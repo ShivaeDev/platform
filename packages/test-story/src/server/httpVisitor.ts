@@ -24,6 +24,7 @@ const WITHOUT_ORIGIN = new Set(["GET", "HEAD"]);
 const SAME_SITE = { Lax: "lax", None: "none", Strict: "strict" } as const;
 
 export const httpVisitor = Effect.fnUntraced(function* (upstream: string, options: HttpVisitorOptions = {}) {
+	const visit = yield* visitHttp;
 	const edge = yield* acquireProxy(upstream, options.edge ?? {}, { presentsForwardedHost: true });
 	const cookies = visitorCookies();
 	let baseUrl = options.baseUrl ?? upstream;
@@ -46,7 +47,7 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 	const request = Effect.fnUntraced(function* (path: string, init: VisitorRequest = {}) {
 		const url = new URL(path, baseUrl);
 		const headers = yield* presented(url, init, !WITHOUT_ORIGIN.has((init.method ?? "GET").toUpperCase()));
-		const response = yield* visitHttp(`${edge.url}${url.pathname}${url.search}`, { ...init, headers });
+		const response = yield* visit(`${edge.url}${url.pathname}${url.search}`, { ...init, headers });
 		cookies.keep(response.headers.getSetCookie(), url, yield* Clock.currentTimeMillis);
 		return response;
 	});

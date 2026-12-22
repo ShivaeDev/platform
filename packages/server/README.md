@@ -427,7 +427,7 @@ For a native RPC server composed without `appHost`, `requestTracingLayer({ sensi
 
 ### Fetch API routes
 
-`fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#reading-request-bodies-on-a-native-route) shows.
+`fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body) shows.
 
 ```ts
 import { Effect } from "effect";
@@ -445,7 +445,7 @@ const webhooks = HttpRouter.add(
 
 ### Calling outside APIs
 
-Use Effect's HTTP client with the status, pagination and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).
+Use Effect's HTTP client with the client and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).
 
 ### A native RPC host of your own
 

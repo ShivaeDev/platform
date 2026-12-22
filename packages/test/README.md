@@ -168,7 +168,7 @@ effectApp(
 
 The override changes the per-test environment used by the wrapper, harness and body. A UTC `DateTime` also works as `clock`: it selects native TestClock and sets its initial instant before the wrapper or harness runs. `TestClock.adjust` advances that clock explicitly. For example, `{ clock: DateTime.makeUnsafe("2026-10-17T12:34:56.000Z") }` pins time to that UTC instant; import `DateTime` from `effect`. The same option is available on a fixture's factory.
 
-Worker acquisition is separate: a Layer that reads the default Clock while it is being built sees live time, even when its tests use TestClock.
+The Layer is built outside the tests: one that reads the default Clock while it is being built sees live time, even when its tests use TestClock.
 
 A `Clock.Clock` supplied by the fixture's Layer takes precedence over the runner's default Clock in the wrapper, harness and body. Reads and sleeps use that fixture Clock, including explicit advancement when it is a native TestClock.
 
@@ -193,7 +193,7 @@ Import the module that defines the name; the package has no root entry. Every so
 - `@shivaedev/test/it.ts`: `it`, with generator-aware `effect` and `live` testers.
 - `@shivaedev/test/adapters/makeEffectIt.ts`: `makeEffectIt({ layer, makeHarness, around?, clock? })`, returning `{ effectApp }`.
 - `@shivaedev/test/withLive.ts`: `withLive(effect)`, a live-time region under either clock.
-- `@shivaedev/test/adapters/runVitest.ts`: `runVitest({ root, include, env?, tests?, reporter?, hookTimeout?, allowOnly? })`, an Effect that runs nested Vitest fixtures for runner stories. It closes the runner after collecting test outcomes, metadata, module errors and unhandled errors.
+- `@shivaedev/test/adapters/runVitest.ts`: `runVitest({ root, include, env?, reporter?, hookTimeout?, allowOnly? })`, an Effect that runs nested Vitest fixtures for runner stories. It closes the runner after collecting test outcomes, metadata, module errors and unhandled errors.
 - `@shivaedev/test/types.ts`: `AnyTestLayer`, `EffectClock`, `EffectTestOptions`, `EffectTestBody`, `EffectTest`, `EffectTester`, `MakeEffectItOptions`, `MakeEffectItResult`, `EffectItTest`, `EffectItTester` and `EffectIt`.
 
 ### Install, setup and limits

@@ -1,5 +1,6 @@
 import { Deferred, Effect, Layer, Ref } from "effect";
 import { SqlClient } from "effect/sql";
+import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { Subject } from "@shivaedev/identity/subject.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -39,6 +40,13 @@ const ownNotes = Effect.fnUntraced(function* ({ owner }: { readonly owner: strin
 	return yield* notesOf(owner);
 });
 
+const ownLists = Effect.fnUntraced(function* (payload: { readonly owner: string }) {
+	const sql = yield* SqlClient.SqlClient;
+	const owned = yield* sql<{ id: string }>`select id from lists where owner = ${payload.owner}`;
+	yield* recordRead(owned.map(({ id }) => notes.bucket.listId(id)));
+	return yield* ownNotes(payload);
+}, Effect.orDie);
+
 const written = Layer.unwrap(
 	Effect.gen(function* () {
 		const listRepository = yield* makeRepository(List, { collection: lists, conflictColumns: ["id"] });
@@ -50,7 +58,7 @@ const written = Layer.unwrap(
 					const visit = yield* visitService.use((current) => current.read());
 					return `${visit.role} ${(yield* SessionUser).role ?? ""}: ${rows.map(({ text }) => text).join(", ")}`;
 				}).pipe(Effect.orDie),
-			"notes.own": ownNotes,
+			"notes.own": ownLists,
 			"notes.write": ({ list, text }) =>
 				Effect.gen(function* () {
 					const { id } = yield* Identity;

@@ -22,36 +22,26 @@ export const activityPage = storyKit({
 	name: "client activity screen",
 	stages: [],
 	verbs: ({ client, raw, host, view, writer }, story) => {
-		const activity = clientActivity(client);
-		const pending = activityScreenSignal(activity);
+		const pending = activityScreenSignal(clientActivity(client));
 		const driver = screenDriver({ act: reactAct, activity: pending, root: view.container, tell: story.tell });
-		function titleShown() {
-			return Effect.sync(() => driver.text("output"));
-		}
 		return {
 			...driver,
-			activity: () => activity.current,
 			closePage: () => view.unmount,
-			findTitle: (title: string) => driver.within("output").findText(title),
 			holdRefresh: () => Effect.sync(host.holdRead),
-			holdSave: () => Effect.sync(host.holdWrite),
 			readMissing: () => raw["page.get"]({ id: 99 }).pipe(Effect.match({ onFailure: (error) => error._tag, onSuccess: (title) => title })),
 			refreshStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.reading)))),
 			releaseRefresh: () => Effect.sync(host.releaseRead),
-			releaseSave: () => Effect.sync(host.releaseWrite),
 			releaseSecondPage: () => Deferred.succeed(host.held, "hint"),
 			retitledUnannounced: (title: string) => {
 				story.tell(`the page is retitled ${JSON.stringify(title)} on the server, and no live update announces it`);
 				return Effect.sync(() => host.retitle(title));
 			},
 			saved: () => Effect.sync(() => driver.text("[data-saved]")),
-			saveStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.writing)))),
 			secondTitle: () => Effect.sync(() => driver.text("[data-second]")),
-			shown: () => Effect.andThen(driver.settle(), titleShown()),
 			startRead: () =>
 				Effect.gen(function* () {
 					const fiber = yield* raw["page.get"]({ id: 1 }).pipe(Effect.forkScoped({ startImmediately: true }));
-					return { cancel: Fiber.interrupt(fiber), result: Fiber.join(fiber) };
+					return { cancel: Fiber.interrupt(fiber) };
 				}),
 			startSettling: () =>
 				Effect.gen(function* () {
@@ -62,7 +52,7 @@ export const activityPage = storyKit({
 					yield* Effect.raceFirst(Deferred.await(observing), Fiber.join(fiber));
 					return { finish: Fiber.join(fiber), state: Effect.sync(() => (fiber.pollUnsafe() === undefined ? "waiting" : "settled")) };
 				}),
-			title: titleShown,
+			title: () => Effect.sync(() => driver.text("output")),
 			writeElsewhere: (title: string) => writer["page.write"]({ id: 1, title }),
 		};
 	},

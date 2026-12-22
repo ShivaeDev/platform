@@ -4,21 +4,33 @@ import { assetDocument } from "#test/assetDocument.ts";
 
 // The second story reads what the first one left behind, because stories and files on a worker share one window, so the order is fixed.
 describe("a story after one that left the window busy", { shuffle: false }, () => {
-	assetDocument.it("leaves a loaded page and a running document request behind", [], function* ({ heading, leavesRequestRunning, loadsPage }) {
-		yield* loadsPage();
-		yield* leavesRequestRunning();
+	assetDocument.it(
+		"loads a page without its external assets, and leaves a session, a draft and a running request behind",
+		[],
+		function* ({ heading, leavesDraft, leavesRequestRunning, loadsPage, loggedErrors, receivedRequests, stored }) {
+			yield* loadsPage();
+			yield* leavesDraft();
 
-		yield* outcomes([["the heading", () => heading(), "Page with external assets"]]);
-	});
+			yield* outcomes([
+				["the heading", () => heading(), "Page with external assets"],
+				["the host's requests", () => receivedRequests(), ["GET /page"]],
+				["the logged errors", () => loggedErrors(), []],
+				["what the document stores", () => stored(), { cookies: "session=ada", draft: "Bread", tab: "list" }],
+			]);
+
+			yield* leavesRequestRunning();
+		},
+	);
 
 	assetDocument.it(
-		"starts the next story on a blank document at the environment's address with no document work running",
+		"starts the next story on a blank document at the environment's address with nothing stored or running",
 		[],
-		function* ({ address, documentWork, heading }) {
+		function* ({ address, documentWork, heading, stored }) {
 			yield* outcomes([
 				["the heading", () => heading(), "no heading"],
 				["the address", () => address(), "http://localhost:3000/"],
 				["the document work", () => documentWork(), "idle"],
+				["what the document stores", () => stored(), { cookies: "", draft: null, tab: null }],
 			]);
 		},
 	);
