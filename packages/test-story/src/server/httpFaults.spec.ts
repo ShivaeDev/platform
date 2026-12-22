@@ -18,12 +18,8 @@ fakeHttpApp.it(
 			["drop", () => asks(COMMENTS, { body: "second", method: "POST" }), "connection lost"],
 			["reset", () => asks(COMMENTS, { body: "third", method: "POST" }), "HTTP 200, then connection lost"],
 			["none left", () => asks(COMMENTS, { body: "fourth", method: "POST" }), 'HTTP 201 {"stored":true}'],
-			["stored comments", () => comments(), ["fourth"]],
-			[
-				"the request log",
-				() => requests(),
-				[`POST ${COMMENTS} 503`, `POST ${COMMENTS} unanswered`, `POST ${COMMENTS} unanswered`, `POST ${COMMENTS} 201`],
-			],
+			["stored comments", comments, ["fourth"]],
+			["the request log", requests, [`POST ${COMMENTS} 503`, `POST ${COMMENTS} unanswered`, `POST ${COMMENTS} unanswered`, `POST ${COMMENTS} 201`]],
 		]);
 	},
 );
