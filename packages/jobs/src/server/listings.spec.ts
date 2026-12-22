@@ -1,7 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { decodeJobs } from "#server/decodeJobs.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
 import { deletedOutside, enqueued, failedByAnOlderWriter, holds, running, storedTogether, waiting } from "#test/postgres/traits.ts";
@@ -82,7 +81,7 @@ const Renamed = defineQueue({ name: "stored", schema: Schema.Struct({ title: Sch
 const diagnostics = { cause: { message: "cause-secret" }, stack: "stack-secret" };
 
 database.it(
-	"a failure an older version stored reads as its tag and message without its secrets, one that nobody can read says so, and a payload that no longer decodes is a typed error",
+	"a failure an older version stored reads as its tag and message without its secrets, one that nobody can read says so, and a job whose payload its queue has outgrown is listed without it",
 	[
 		running("app", [Stored]),
 		enqueued(Stored, {}, { as: "rejected job" }),
@@ -90,7 +89,7 @@ database.it(
 		enqueued(Stored, {}, { as: "timed-out job" }),
 		failedByAnOlderWriter("timed-out job", { value: { ...diagnostics, message: "job timed out" } }),
 	],
-	function* ({ answered, ask, deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listedOutputs, listedSourceOutputs }) {
+	function* ({ deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listed, listedOutputs, listedSourceOutputs }) {
 		const rejected = { _tag: "LegacyRejected", message: "rejected: password=<redacted>" };
 		const timedOut = { _tag: "Error", message: "job timed out" };
 		yield* outcomes([
@@ -100,10 +99,15 @@ database.it(
 			["listed failures", () => listedOutputs("app", "failed", Stored), [timedOut, rejected]],
 		]);
 
-		yield* ask("app", "list failed jobs under a schema they do not fit", (_jobs, inspection) =>
-			Effect.flatMap(inspection.failedJobs(Renamed, { limit: 10 }), decodeJobs(Renamed)),
-		);
-		expect(yield* answered()).toBe('decode stored payload failed with Missing key\n  at ["title"]');
+		yield* enqueue("app", Renamed, { title: "Monday" }, { as: "titled job" });
+		yield* failsAsAnOlderWriter("titled job", timedOut);
+		expect(yield* listed("app", "failed", Renamed)).toMatchObject({
+			jobs: [
+				{ data: { title: "Monday" }, job: "titled job" },
+				{ data: "does not fit the queue", error: "Error: job timed out", job: "timed-out job" },
+				{ data: "does not fit the queue", job: "rejected job" },
+			],
+		});
 
 		yield* enqueue("app", Stored, {}, { as: "garbled job" });
 		yield* failsAsAnOlderWriter("garbled job", { value: { message: 42 } });
@@ -111,7 +115,7 @@ database.it(
 		yield* outcomes([
 			["garbled job", () => jobOutput("garbled job"), unreadable],
 			["its dead letter", () => deadLetterSourceOutput("garbled job"), unreadable],
-			["listed failures with it", () => listedOutputs("app", "failed", Stored), [unreadable, timedOut, rejected]],
+			["listed failures with it", () => listedOutputs("app", "failed", Stored), [unreadable, timedOut, timedOut, rejected]],
 		]);
 	},
 );
