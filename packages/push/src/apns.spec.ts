@@ -197,14 +197,13 @@ for (const reason of ["BadTopic", "MissingTopic", "TopicDisallowed"]) {
 push.it(
 	"APNs answering 503 keeps the delivery for a retry, which reaches the phone",
 	[providers],
-	function* ({ apnsAnswersNext, apnsRequests, deliver, register, registeredToken, retryNow, send }) {
+	function* ({ apnsAnswersNext, apnsRequests, deliver, register, registeredToken, send, timePasses }) {
 		yield* register("alice", "alice's iPhone");
 		yield* apnsAnswersNext(503, "ServiceUnavailable");
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 		yield* deliver();
 
-		yield* retryNow();
-		yield* deliver();
+		yield* timePasses("1 minute");
 
 		const path = `/3/device/${yield* registeredToken("alice's iPhone")}`;
 		expect((yield* apnsRequests("sandbox")).map((request) => request.path)).toStrictEqual([path, path]);
@@ -214,15 +213,13 @@ push.it(
 push.it(
 	"APNs refusing an expired provider token fails the attempt, and the retry signs a new token",
 	[providers],
-	function* ({ apnsAnswersNext, apnsRequests, deliver, recordedFailures, register, retryNow, send, timePasses }) {
+	function* ({ apnsAnswersNext, apnsRequests, deliver, recordedFailures, register, send, timePasses }) {
 		yield* register("alice", "alice's iPhone");
 		yield* apnsAnswersNext(403, "ExpiredProviderToken");
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 		yield* deliver();
 
 		yield* timePasses("1 minute");
-		yield* retryNow();
-		yield* deliver();
 
 		const [refused, retried] = (yield* apnsRequests("sandbox")).map(({ headers }) => headers.authorization);
 		yield* outcomes([

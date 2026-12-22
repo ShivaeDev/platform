@@ -1,14 +1,13 @@
 import { Effect, type Schema } from "effect";
 import type { JobInsert } from "pg-boss";
-import { testingEngine } from "@shivaedev/test-kits/jobs/adapters/testingEngine.ts";
-import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { QueueDefinition } from "#server/definition.ts";
 import { serverTlsAbsent } from "#test/postgres/connections.ts";
-import { countIdleReads, startFetchWatch, startIdleWait, watchChange } from "#test/postgres/controller.ts";
 import { database } from "#test/postgres/database.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { admin, runningIn, type StartOptions, startRuntime } from "#test/postgres/engine.ts";
-import { type Enqueue, enqueueAs, idOf, runtimeVerbs, testingOf } from "#test/postgres/verbs.ts";
+import { passTime } from "#test/postgres/timeVerbs.ts";
+import { type Enqueue, enqueueAs, idOf } from "#test/postgres/verbs.ts";
+import { waitingVerbs } from "#test/postgres/waitingVerbs.ts";
 import type { Registration } from "#test/workers.ts";
 
 const started = Effect.fnUntraced(function* (
@@ -23,8 +22,6 @@ const started = Effect.fnUntraced(function* (
 		return yield* Effect.die(new Error(`${name} did not start: ${answer}`));
 	}
 });
-
-import { waitingVerbs } from "#test/postgres/waitingVerbs.ts";
 
 export function running(name: string, jobs: readonly Registration[] = [], options?: StartOptions) {
 	return database.trait("runtime", `${name} runs the jobs runtime`, (engine) => started(engine, name, jobs, options));
@@ -80,12 +77,6 @@ export function enqueuedUntil<const TPayload extends StoryPayload>(
 
 export function reached(as: string, state: "active" | "completed" | "failed" | "retry") {
 	return database.trait("jobs", `${as} is ${state}`, (engine) => waitingVerbs(engine, () => undefined).untilJob(as, state));
-}
-
-export function interrupted(queue: Pick<QueueDefinition, "name">, count: number) {
-	return database.trait("jobs", `${count} ${queue.name} attempt${count === 1 ? " was" : "s were"} interrupted`, (engine) =>
-		waitingVerbs(engine, () => undefined).untilInterrupted(queue, count),
-	);
 }
 
 export function waiting(gate: string, line = `a job waits at the ${gate} gate`) {
@@ -188,12 +179,6 @@ export function deferred(queue: Pick<QueueDefinition, "name">, count: number, na
 	);
 }
 
-export function ranDeferredNow(queue: Pick<QueueDefinition, "name">, name = "app") {
-	return database.trait("jobs", `the testing controller of ${name} ran deferred ${queue.name} jobs now`, (engine) =>
-		runtimeVerbs(engine, () => undefined).runDeferredNow(name, queue),
-	);
-}
-
 export function deletedJob(as: string) {
 	return database.trait("jobs", `an operator deleted ${as} through pg-boss directly`, function* (engine) {
 		const client = yield* admin(engine);
@@ -202,77 +187,22 @@ export function deletedJob(as: string) {
 	});
 }
 
-export function claimedAndExpired(as: string, cause: "expiry" | "heartbeat") {
-	return database.trait(
-		"afterwards",
-		`another worker claimed ${as} once it was due, and the claim hit a native ${cause} timeout`,
-		function* (engine) {
-			const client = yield* admin(engine);
-			const { id, queue } = idOf(engine, as);
-			yield* Effect.promise(async () => {
-				await client.update(queue.name, {}, { id, startAfter: 0 });
-				const [claim] = await client.fetch(queue.name, { includeMetadata: true });
-				if (claim?.id !== id) {
-					throw new Error(`${as} was not available to claim`);
-				}
-				await Effect.runPromise(testingEngine(client, "pgboss").expireAttempt(claim, cause));
-			});
-		},
-	);
-}
-
-export function controlled(call: (testing: PgBossTesting) => Effect.Effect<unknown, unknown>, request: string, name = "app") {
-	return database.trait("jobs", `the testing controller of ${name} was asked to ${request}`, (engine) =>
-		Effect.suspend(() => call(testingOf(engine, name))),
-	);
-}
-
-export function sent<const TPayload extends StoryPayload>(
-	queue: QueueDefinition<string, TPayload>,
-	payload: Schema.Schema.Type<TPayload>,
-	{ by: name = "app", ...options }: EnqueuedBy,
-) {
-	return database.trait("jobs", `${name} tried to enqueue ${options.as}`, (engine) => enqueueAs(engine, name, queue, payload, options));
-}
-
-export function claimedElsewhere(as: string) {
-	return database.trait("jobs", `another worker has claimed ${as}`, function* (engine) {
+export function claimTimedOut(as: string) {
+	return database.trait("afterwards", `another worker claimed ${as} once it was due and never finished it`, function* (engine) {
 		const client = yield* admin(engine);
 		const { id, queue } = idOf(engine, as);
+		yield* passTime(engine, "1 day");
 		const [claim] = yield* Effect.promise(() => client.fetch(queue.name));
 		if (claim?.id !== id) {
 			return yield* Effect.die(new Error(`${as} was not available to claim`));
 		}
+		yield* passTime(engine, claim.expireInSeconds * 1000 + 1);
+		yield* Effect.promise(() => client.supervise(queue.name));
 	});
-}
-
-export function idleReadsCounted(name: string, gate: string) {
-	return database.trait("runtime", `the idle reads of ${name} are counted against the ${gate} gate`, (engine) => countIdleReads(engine, name, gate));
-}
-
-export function idleWaitStarted(name: string) {
-	return database.trait("jobs", `the testing controller of ${name} has started waiting for idle`, (engine) => startIdleWait(engine, name));
-}
-
-export function fetchesWatched(name: string, queue: Pick<QueueDefinition, "name">, count: number) {
-	return database.trait("jobs", `the testing controller of ${name} is waiting for ${count} ${queue.name} fetches to pass`, (engine) =>
-		startFetchWatch(engine, name, queue, count),
-	);
-}
-
-export function watchingForChange(name: string) {
-	return database.trait("jobs", `the testing controller of ${name} is waiting for a change`, (engine) => watchChange(engine, name, "now"));
 }
 
 export function databaseTimeAt(date: string) {
 	return database.trait("database", `PostgreSQL's jobs clock is at ${date}`, (engine) =>
 		Effect.promise(() => engine.clock.setTime(Date.parse(date))),
 	);
-}
-
-export function engineUnavailable() {
-	return database.trait("jobs", "the testing engine has stopped", function* (engine) {
-		const client = yield* admin(engine);
-		yield* Effect.promise(() => client.stop());
-	});
 }

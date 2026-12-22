@@ -6,48 +6,51 @@ import { database } from "#test/postgres/database.ts";
 import { enqueued, reached, running } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const cases = [
-	{ counts: { activeCount: 0, failedCount: 1, queuedCount: 0 }, retryLimit: 0, state: "failed" },
-	{ counts: { activeCount: 0, failedCount: 0, queuedCount: 1 }, retryLimit: 1, state: "retry" },
-] as const;
+const Orders = defineQueue({
+	name: "control",
+	queue: { retryBackoff: false, retryDelay: 3600, retryLimit: 1 },
+	schema: Schema.Struct({ id: Schema.NumberFromString }),
+});
 
-for (const { counts, retryLimit, state } of cases) {
-	const queue = defineQueue({
-		name: "control",
-		queue: { retryBackoff: false, retryDelay: 3600, retryLimit },
-		schema: Schema.Struct({ id: Schema.NumberFromString }),
-	});
-	const given = [
-		running("app", [worker(queue, { fails: "Try again" }, "succeeds")]),
-		enqueued(queue, { id: 42 }, { as: "job 42" }),
-		reached("job 42", state),
-	];
+const failedAndRetrying = [
+	running("app", [worker(Orders, { fails: "Try again" }, "succeeds")]),
+	enqueued(Orders, { id: 1 }, { as: "failed order", retryLimit: 0 }),
+	reached("failed order", "failed"),
+	enqueued(Orders, { id: 2 }, { as: "retrying order" }),
+	reached("retrying order", "retry"),
+];
 
-	database.it(
-		`retrying a ${state} job runs it again under its original id until it completes`,
-		given,
-		function* ({ attempts, job, retry, untilJob }) {
-			expect(yield* job("job 42")).toMatchObject({ state });
+database.it("counts report a failed job as failed and one waiting to retry as queued", failedAndRetrying, function* ({ answered, ask }) {
+	yield* ask("app", "count control jobs", (jobs) => jobs.counts(Orders));
 
-			yield* retry("app", "job 42");
-			yield* untilJob("job 42", "completed");
+	expect(yield* answered()).toStrictEqual({ activeCount: 0, failedCount: 1, queuedCount: 1, totalCount: 2 });
+});
 
-			yield* outcomes([
-				["attempts", () => attempts(queue), ["job 42", "job 42"]],
-				["job 42", () => job("job 42"), expect.objectContaining({ data: { id: 42 }, job: "job 42", state: "completed" })],
-			]);
-		},
-	);
+database.it(
+	"retrying a failed job or one waiting to retry runs it again under its original id until it completes",
+	failedAndRetrying,
+	function* ({ attempts, job, retry, untilJob }) {
+		for (const as of ["failed order", "retrying order"]) {
+			yield* retry("app", as);
+			yield* untilJob(as, "completed");
+		}
 
-	database.it(`counts report a ${state} job as ${state === "failed" ? "failed" : "queued"}`, given, function* ({ answered, ask }) {
-		yield* ask("app", "count control jobs", (jobs) => jobs.counts(queue));
+		yield* outcomes([
+			["attempts", () => attempts(Orders), ["failed order", "retrying order", "failed order", "retrying order"]],
+			["failed order", () => job("failed order"), expect.objectContaining({ data: { id: 1 }, job: "failed order", state: "completed" })],
+			["retrying order", () => job("retrying order"), expect.objectContaining({ data: { id: 2 }, job: "retrying order", state: "completed" })],
+		]);
+	},
+);
 
-		expect(yield* answered()).toMatchObject(counts);
-	});
-
-	database.it(`enqueueing again under the id of a ${state} job returns nothing`, given, function* ({ answered, enqueue }) {
-		yield* enqueue("app", queue, { id: 42 }, { as: "duplicate", sameIdAs: "job 42" });
-
+database.it(
+	"enqueueing again under the id of a failed job or one waiting to retry answers nothing",
+	failedAndRetrying,
+	function* ({ answered, enqueue }) {
+		yield* enqueue("app", Orders, { id: 1 }, { as: "failed duplicate", sameIdAs: "failed order" });
 		expect(yield* answered()).toBe("nothing");
-	});
-}
+
+		yield* enqueue("app", Orders, { id: 2 }, { as: "retrying duplicate", sameIdAs: "retrying order" });
+		expect(yield* answered()).toBe("nothing");
+	},
+);

@@ -16,7 +16,6 @@ export type Attempt =
 	| "hangs"
 	| "interrupts itself"
 	| { readonly waitsFor: string; readonly afterwards?: Attempt }
-	| { readonly waitsUntilRunning: number }
 	| { readonly fails: string }
 	| { readonly failsTyped: string }
 	| { readonly failsWith: unknown }
@@ -61,6 +60,10 @@ export function workLog() {
 	const running = new Map<string, number>();
 	const peaks = new Map<string, number>();
 	const overlaps: string[] = [];
+	let changes = 0;
+	changed.add(() => {
+		changes += 1;
+	});
 	function gate(name: string): Gate {
 		const existing = gates.get(name);
 		if (existing !== undefined) {
@@ -82,6 +85,7 @@ export function workLog() {
 		interrupted,
 		overlaps,
 		peaks,
+		revision: () => changes,
 		running,
 		started,
 	};
@@ -149,10 +153,6 @@ function run(attempt: Attempt, log: WorkLog, job: JobContext): Effect.Effect<unk
 			Effect.andThen(Deferred.succeed(gate.passed, undefined)),
 		);
 		return attempt.afterwards === undefined ? waited : Effect.andThen(waited, run(attempt.afterwards, log, job));
-	}
-	if ("waitsUntilRunning" in attempt) {
-		const company = attempt.waitsUntilRunning;
-		return untilWork(log, () => ((log.peaks.get(job.name) ?? 0) >= company ? true : undefined));
 	}
 	if ("fails" in attempt) {
 		return Effect.fail(new Error(attempt.fails));
