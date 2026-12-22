@@ -92,6 +92,5 @@ export const commandWire = {
 	join: personal,
 	leave: personal,
 	move: { rejections: { Conflict }, success: Schema.Number },
-	tidy: done,
 	write: personal,
 } as const;
