@@ -24,7 +24,7 @@ releasePullRequest.it(
 			["starter pins", () => onRelease("examples/starter/published-versions.json"), expect.stringContaining('"@shivaedev/platform": "0.15.1"')],
 			["files of the release", releaseFiles, expect.not.stringContaining("draft.md")],
 			["check", () => check(), "valid"],
-			["pull request", gitHub, { body, created: 1, open: true, title: "Release @shivaedev/create-app 0.9.1 and 1 more packages" }],
+			["pull request", gitHub, { body, created: 1, open: true, title: "Release @shivaedev/platform 0.15.1 and 1 more package" }],
 			// The squash commit message is built from the body, and GitHub caps it.
 			["pull request without notes", gitHub, { body: expect.not.stringContaining("Keep a saved draft.") }],
 		]);
