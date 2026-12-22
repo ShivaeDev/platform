@@ -19,4 +19,4 @@ import { browserTracing } from "@shivaedev/react/client/adapters/browserTracing.
 Atom.runtime.addGlobalLayer(browserTracing({ serviceName: "web" }));
 ```
 
-Every save of a form starts a trace of its own. The page sends the traces to [your server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), which passes them on to your collector. When the page's server does not take traces, because it is not Platform's, the page logs one warning and stops sending.
+Every save of a form, every command of `useAction` and `usePendingCommand`, and every action of a notice starts a trace of its own. The page sends the traces to [your server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), which passes them on to your collector. When the page's server does not take traces, because it is not Platform's, the page logs one warning and stops sending.

@@ -14,6 +14,11 @@ app.it(
 			["set up right", () => startsWith({}), "started"],
 			["no secret", () => startsWith({ env: { "BETTER_AUTH_SECRET": undefined } }), expect.stringMatching(/^config error: .*BETTER_AUTH_SECRET/u)],
 			[
+				"no public address in production",
+				() => startsWith({ env: { "NODE_ENV": "production" } }),
+				expect.stringMatching(/^config error: .*PUBLIC_URL/u),
+			],
+			[
 				"a GitHub login on the list",
 				() => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "github:1001,github:octocat" } }),
 				expect.stringMatching(NOT_A_GITHUB_ID),
@@ -38,13 +43,8 @@ app.it(
 	},
 );
 
-app.it(
-	"in production an app needs its public address to start, and a visitor who connects without a proxy causes no warning",
-	[],
-	function* ({ productionVisit }) {
-		yield* outcomes([
-			["with PUBLIC_URL", () => productionVisit({ "PUBLIC_URL": "https://app.example" }), { status: 200, warnings: [] }],
-			["without PUBLIC_URL", () => productionVisit({}), expect.stringMatching(/ConfigError.*"PUBLIC_URL"/su)],
-		]);
-	},
-);
+app.it("in production a visitor who connects without a proxy causes no warning", [], function* ({ productionVisit }) {
+	const visit = yield* productionVisit({ "PUBLIC_URL": "https://app.example" });
+
+	expect(visit).toStrictEqual({ status: 200, warnings: [] });
+});

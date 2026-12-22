@@ -38,8 +38,8 @@ github.it(
 	[commentBy("alice", MARKED), commentBy("alice through the App", MARKED), commentBy("another App", MARKED), commentBy("the App", QUOTED)],
 	function* ({ comments, report }) {
 		const untouched = [`alice: ${MARKED}`, `alice: ${MARKED}`, `another[bot]: ${MARKED}`, `widgets[bot]: ${QUOTED}`];
-		yield* report("90%", { asApp: true });
-		yield* report("95%", { asApp: true });
+		yield* report("90%");
+		yield* report("95%");
 
 		yield* outcomes([["comments", () => comments(), [...untouched, "widgets[bot]: <!-- coverage -->\n95%"]]]);
 	},

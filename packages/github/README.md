@@ -126,10 +126,11 @@ An answer over 1 MiB fails with `ResponseBodyTooLarge`. Each method takes a high
 
 ## Keep one comment on a pull request
 
-The first run writes the comment, and later runs with the same `marker` edit it:
+This needs a [GitHub App](#act-as-a-github-app). Its first run writes the comment, and later runs with the same `marker` edit it. A comment that somebody else wrote is never edited, even when it holds your marker.
 
 ```ts
 import { Effect } from "effect";
+import { GitHubApp } from "@shivaedev/github/app/service.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { tableCell } from "@shivaedev/github/markdown.ts";
 
@@ -137,6 +138,7 @@ const report = Effect.fn("report")(function* (failed: readonly { readonly name: 
 	const github = yield* GitHub;
 	const rows = failed.map(({ error, name }) => `| ${tableCell(name)} | ${tableCell(error)} |`);
 	return yield* github.upsertStickyComment({
+		appId: yield* (yield* GitHubApp).appId(),
 		owner: "acme",
 		repo: "widgets",
 		number: 12,
@@ -146,11 +148,9 @@ const report = Effect.fn("report")(function* (failed: readonly { readonly name: 
 });
 ```
 
-Anyone who can comment can write your marker, and their comment is then the one that is edited. A GitHub App prevents that with `appId: yield* (yield* GitHubApp).appId()`.
-
 A test's name or error can come from a stranger's pull request. `tableCell` and `codeSpan` show it as plain code, so it can mention nobody and break no table.
 
-A token that may not comment fails with `GitHubPermissionDenied`, which is usual for pull requests from a fork, and a locked conversation with `GitHubConversationLocked`.
+An App that may not comment fails with `GitHubPermissionDenied`, and a locked conversation with `GitHubConversationLocked`.
 
 ## Download a workflow's artifact
 
