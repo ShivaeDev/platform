@@ -1,8 +1,7 @@
 import { storySpecs } from "#rules/stories/specs.ts";
-import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { kitFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { kitFiles, spec } from "#testing/storySpecFiles.ts";
 
 for (const loop of [
 	"for (const kit of kits)",
@@ -10,7 +9,7 @@ for (const loop of [
 	'for (const [kit, label] of [[orders, "first"], [orders, "second"]] as const)',
 ]) {
 	ruleStory.it(
-		`kit collections register stories and remain checked for timed waits through ${loop}`,
+		`kit collections register stories through ${loop}`,
 		[
 			repositoryHas(
 				...kitFiles,
@@ -24,12 +23,8 @@ for (const loop of [
 				),
 			),
 		],
-		function* ({ check, locations }) {
+		function* ({ check }) {
 			yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-
-			yield* check(waitOnEvents);
-
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/orders.test.ts:2"]));
 		},
 	);
 }

@@ -1,30 +1,25 @@
-import { Effect, Layer } from "effect";
-import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
+import { Effect } from "effect";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { act, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
-import { openRun } from "#test/screenRun.ts";
+import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import { removals } from "#test/updates/removals.ts";
 import { reportReceiver } from "#test/updates/reportReceiver.ts";
 import {
-	close,
 	driver,
 	type Host,
-	LOGIN,
-	loadsStarted,
+	install,
 	newUpdates,
-	open,
 	openOf,
 	type Publication,
-	reload,
-	reopen,
 	restartCount,
 	routeShown,
-	runningOf,
 	settles,
-	showScreen,
 	type UpdatesStory,
+	waitsForUpdater,
 } from "#test/updates/screen.tsx";
 
 function reportsTo({ requests }: Host): readonly string[] {
@@ -38,21 +33,28 @@ function reportsTo({ requests }: Host): readonly string[] {
 
 export const pageUpdates = storyKit({
 	clock: "test",
-	create: (): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), silent: false, takesReports: true }),
-	inspect: ({ host, running, updates: given }) => ({
+	create: () =>
+		Effect.map(
+			removals,
+			(made): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), removals: made, silent: false, takesReports: true }),
+		),
+	inspect: ({ host, updates: given }) => ({
 		holds: given?.holds(),
-		html: running?.container.innerHTML,
+		html: document.body.innerHTML,
 		reports: host === undefined ? [] : reportsTo(host),
 		route: routeShown(),
 	}),
 	name: "updates of the installed notes app",
 	stages: ["build", "screen"],
 	verbs: (engine, story) => {
-		function happens<E>(line: string, action: () => Effect.Effect<void, E>) {
+		function happens(line: string, action: () => Effect.Effect<void>) {
 			return () => {
 				story.tell(line);
-				return act(Effect.suspend(action)).pipe(Effect.andThen(settles(engine)));
+				return openOf(engine).phone.happens(action());
 			};
+		}
+		function reloads() {
+			return waitsForUpdater(engine, openOf(engine).phone.reloadsPage());
 		}
 		return {
 			click: Effect.fnUntraced(function* (name: string) {
@@ -61,13 +63,12 @@ export const pageUpdates = storyKit({
 				yield* settles(engine);
 				if (restartCount(engine) > before) {
 					story.tell("the phone loads the page that it started");
-					yield* loadsStarted(engine);
-					yield* open(engine);
+					yield* reloads();
 				}
 			}),
 			closesAndReopens: (link?: string) => {
 				story.tell(`the phone ends the app, and the person opens it again${link === undefined ? "" : ` through the link ${link}`}`);
-				return reopen(engine, link);
+				return waitsForUpdater(engine, openOf(engine).phone.closesAndReopens(link));
 			},
 			damagesDownloads: (damages: boolean) => {
 				story.tell(damages ? "downloads arrive damaged from now on" : "downloads arrive whole again");
@@ -94,25 +95,29 @@ export const pageUpdates = storyKit({
 			},
 			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
-			offer: () => Effect.sync(() => runningOf(engine).container.querySelector("aside p")?.textContent),
+			offer: () => Effect.sync(() => document.querySelector("aside p")?.textContent),
 			pageReloads: () => {
 				story.tell("the page loads again");
-				return reload(engine);
+				return reloads();
 			},
 			pressesBack: Effect.fnUntraced(function* () {
 				const { phone } = openOf(engine);
 				story.tell("the person presses back");
-				yield* act(phone.pressesBack());
-				yield* settles(engine);
+				yield* phone.happens(phone.pressesBack());
 				return phone.inFront() ? routeShown() : "another app";
 			}),
 			pressesPageBack: Effect.fnUntraced(function* () {
+				const { history } = yield* Effect.provide(PhonePlugins, openOf(engine).phone.layer);
+				if (!history.canGoBack()) {
+					story.tell("the person presses the page's own back button on the first screen, where it does nothing");
+					return routeShown();
+				}
 				story.tell("the person presses the page's own back button, which loads the page again because the entry before is of the page before");
 				yield* act(Effect.sync(() => window.history.back()));
-				yield* reload(engine);
+				yield* reloads();
 				return routeShown();
 			}),
-			problem: () => Effect.sync(() => runningOf(engine).container.querySelector('[role="status"]')?.textContent),
+			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			publishes: (name: string, options: Publication = {}) => {
 				const { blank = false, flickers = false, forged } = options;
 				const drawn = [blank ? ", which draws nothing" : "", flickers ? ", which empties what it drew at once" : ""].join("");
@@ -134,6 +139,13 @@ export const pageUpdates = storyKit({
 				story.tell(refuses ? "the phone refuses to start another page" : "the phone starts other pages again");
 				return openOf(engine).updates.refusesRestarts(refuses);
 			},
+			removesNote: Effect.fnUntraced(function* () {
+				const { arrives, delivers } = yield* engine.removals.holdsAnswer;
+				yield* driver(engine, story.tell).click({ name: "Remove note", role: "button" });
+				yield* arrives;
+				yield* settles(engine);
+				return { hostAnswers: happens("the host's answer to the removal arrives", () => delivers) };
+			}),
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
@@ -143,10 +155,10 @@ export const pageUpdates = storyKit({
 				story.tell("ten seconds pass");
 				if (yield* openOf(engine).updates.phoneWaitsForPage()) {
 					story.tell("the phone rolls the page back and loads the one before it");
-					yield* reopen(engine);
+					yield* waitsForUpdater(engine, openOf(engine).phone.closesAndReopens());
 				}
 			}),
-			typed: () => Effect.sync(() => runningOf(engine).container.querySelector("input")?.value),
+			typed: () => Effect.sync(() => document.querySelector("input")?.value),
 			types: (text: string) =>
 				driver(engine, story.tell)
 					.enter({ label: "Note" }, text)
@@ -169,20 +181,15 @@ export function installed({ broken, build = 3, system = "Android" }: InstalledOp
 		`${system} runs build ${build} of the notes app, whose person is signed in${broken === undefined ? "" : fault[broken]}`,
 		function* (engine) {
 			engine.silent = broken === "silent";
-			engine.updates = yield* newUpdates(build, broken);
-			engine.host = yield* reportReceiver(() => engine.takesReports);
-			engine.phone = yield* fakePhone({ app: engine.updates.app, host: engine.host.url, login: LOGIN, parts: [engine.updates], system });
-			yield* Effect.addFinalizer(() => close(engine));
-			yield* open(engine);
+			yield* install(engine, yield* newUpdates(build, broken), yield* reportReceiver(() => engine.takesReports), system);
 		},
 	);
 }
 
 export function onTheWeb() {
-	return pageUpdates.trait("screen", "a browser shows the same screen of the notes app", function* (engine) {
-		engine.running = yield* openRun((container) => Effect.sync(() => showScreen(container)), Layer.empty);
-		yield* Effect.addFinalizer(() => close(engine));
-	});
+	return pageUpdates.trait("screen", "a browser shows the same screen of the notes app", ({ removals: { watched } }) =>
+		Effect.asVoid(render(<DraftScreen client={watched.app} />)),
+	);
 }
 
 export function developmentBuild() {

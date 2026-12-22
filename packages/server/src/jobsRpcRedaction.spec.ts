@@ -15,7 +15,7 @@ jobsRedaction.it(
 				{
 					"1": {
 						failed: expect.objectContaining({
-							data: "<redacted>",
+							data: { _tag: "Some", value: "<redacted>" },
 							output: { _tag: "<redacted>", message: "<redacted>" },
 							queue: "mail",
 							state: "failed",

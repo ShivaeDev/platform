@@ -22,6 +22,13 @@ export const Health = query("health", {
 	},
 });
 
+export const Queues = query("queues", {
+	reads: () => [],
+	*run() {
+		return yield* (yield* RegisteredQueues).queues();
+	},
+});
+
 export const Counts = query("counts", {
 	payload: { queue: Schema.String },
 	reads: ({ queue }) => [jobsKeys.counts.item(queue)],
@@ -69,7 +76,7 @@ export const Detail = query("job", {
 			return Option.none<JobsRow>();
 		}
 		const job = found.value;
-		const output = yield* readJobFailure(queue, job.output).pipe(Effect.mapError(() => new JobsPayloadInvalid({ queue })));
+		const output = readJobFailure(job.output);
 		const times = yield* Schema.decodeUnknownEffect(JobTimes)(job).pipe(Effect.mapError(() => new JobsPayloadInvalid({ queue })));
 		return Option.some(
 			new JobsRow({

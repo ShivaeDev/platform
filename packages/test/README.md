@@ -202,6 +202,6 @@ Import the module that defines the name; the package has no root entry. Every so
 pnpm add --save-dev @shivaedev/test @effect/vitest effect vitest
 ```
 
-The package declares `effect` as a peer and `@effect/vitest` as an optional peer. The Vitest runner modules require `@effect/vitest`; install it when using them. The package requires Node.js 24 or later. Use peer versions compatible with the package's `package.json`.
+The package declares `effect` as a peer and `@effect/vitest` and `vitest` as optional peers. The Vitest runner modules require both; install them when using those modules. The package requires Node.js 24 or later. Use peer versions compatible with the package's `package.json`.
 
 - Define a fixture tester in test support and import it from Vitest tests. Calling `makeEffectIt` declares a Vitest fixture; it is not an application runtime factory.

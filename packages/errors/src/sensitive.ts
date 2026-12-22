@@ -92,23 +92,8 @@ export function redactErrorStack(error: Error, sensitive: SensitiveKey): string 
 	return ["message", "name", "stack"].some((key) => sensitive(key)) ? REDACTED : redactText(error.stack, sensitive);
 }
 
-function query(value: string): string {
-	return value
-		.split("&")
-		.map((part) => (part === "" ? part : `${part.split("=", 1)[0]}=${REDACTED}`))
-		.join("&");
-}
-
-function url(value: string): string {
-	const fragment = value.indexOf("#");
-	const target = fragment === -1 ? value : value.slice(0, fragment);
-	const separator = target.indexOf("?");
-	return (
-		(separator === -1 ? target : `${target.slice(0, separator + 1)}${query(target.slice(separator + 1))}`).replaceAll(
-			/(?<authority>(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?\/\/)[^/?#]*@/giu,
-			`$<authority>${REDACTED}@`,
-		) + (fragment === -1 ? "" : `#${REDACTED}`)
-	);
+function maskAddress(address: string): string {
+	return address.replace(/#.+/su, `#${REDACTED}`).replaceAll(/(?<name>[?&][^?=&#]*)=[^&#]*/gu, `$<name>=${REDACTED}`);
 }
 
 const structuredUrl = Schema.decodeUnknownOption(
@@ -125,7 +110,7 @@ export function redactUrl(value: string, key = ""): string {
 		return REDACTED;
 	}
 	if (/(?:^|[._-])query$/iu.test(key)) {
-		return url(`?${value}`).slice(1);
+		return maskAddress(`?${value}`).slice(1);
 	}
 	if (/^\s*[[{]/u.test(value)) {
 		const redacted = structured(value);
@@ -133,6 +118,6 @@ export function redactUrl(value: string, key = ""): string {
 			return redacted;
 		}
 	}
-	// Quotes and whitespace can belong to secret values, so free text has no safe closing delimiter.
-	return value.replaceAll(/(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/|[/?#]).*/gisu, url);
+	// A sentence has its own `?` and `#`, so they only count inside an address, which ends where the word does, or before `name=`.
+	return value.replaceAll(/\/\/[^\s"/?#]*@/gu, `//${REDACTED}@`).replaceAll(/(?:\B\/|\?[\w.~%[\]-]+=)[^\s"`\\]*/gu, maskAddress);
 }

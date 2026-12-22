@@ -43,9 +43,9 @@ app.it(
 );
 
 app.it(
-	"when the owner ends bob's session on one device, that device is out and its open stream ends, and his phone stays signed in",
+	"when the owner ends bob's session on one device, that device is out and its open notes end at the next change, and his phone stays signed in",
 	[people, secondDevice("bob", "bob's phone")],
-	function* ({ followsNotes, profile, recheckPasses, revokes, streamEndings }) {
+	function* ({ announceChange, followsNotes, profile, revokes, streamEndings }) {
 		yield* followsNotes({ cookie: "bob" });
 
 		yield* outcomes([
@@ -54,9 +54,9 @@ app.it(
 			["bob's next request", () => profile({ cookie: "bob" }), UNAUTHORIZED],
 			["his phone", () => profile({ cookie: "bob's phone" }), "bob's profile"],
 		]);
-		yield* recheckPasses();
+		yield* announceChange();
 		yield* outcomes([
-			["his open stream", () => streamEndings(), { "the notes of a caller with cookie bob": UNAUTHORIZED }],
+			["his open notes", () => streamEndings(), { notes: UNAUTHORIZED }],
 			["the owner's own session", () => revokes(owner, "owner"), "ended"],
 			["the owner's next request", () => profile(owner), UNAUTHORIZED],
 		]);

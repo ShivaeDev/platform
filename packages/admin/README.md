@@ -178,17 +178,17 @@ export const jobs = {
 
 The `pgBossQueues` Layer requires the jobs service, the `PgBoss` client that `pgBossLayer` provides and the payload Schemas' decoding services, so the page's operations require only `RegisteredQueues`.
 
-The queries are `admin.jobs.health`, `admin.jobs.counts`, `admin.jobs.running`, `admin.jobs.failed`, `admin.jobs.deadLettered` and `admin.jobs.job`. Counts take `{ queue }`; listings take `{ queue, limit, cursor? }` and return `{ jobs, next }`, where `next` is an `Option<string>`. The running listing returns `JobsRunning` entries from `@shivaedev/admin/jobs/Running.ts`, one per active job of the queue, oldest start first: its `queue`, `id`, `attempt`, `startedOn`, `deadline` and `timeLeft`, a `Duration` to the deadline that is negative once the deadline has passed. Both times and the time left come from PostgreSQL's clock, which the worker and pg-boss's expiry use, and the entry carries no payload. Job lookup takes `{ queue, id }` and returns `Option<JobsRow>`. Each job is a `JobsRow` from `@shivaedev/admin/jobs/Row.ts` carrying its queue, decoded payload, state, attempt and retry counts, output and timestamps. Dead-letter listings return `JobsDeadLetter` from `@shivaedev/admin/jobs/DeadLetter.ts`, which also carries `sourceQueue`, `sourceId` and `sourceOutput`. `sourceQueue` names the original queue, so readers can route to it directly. Once the original succeeds, its copies leave the dead-letter listing. Output and source output use the jobs package's `JobFailure | null` shape (`_tag` and redacted `message`). A zero page limit or malformed listing cursor is rejected as `BadRequest`. Timestamps use UTC `DateTime` values. Jobs decodes the durable payload and masks native `Redacted` values and sensitive keys before the RPC response. Payloads are diagnostic `data: unknown`; narrow them before reading fields. Result serialization does not run the queue's payload encoder or require its encoding services.
+The queries are `admin.jobs.queues`, which returns each queue's `name`, optional `label` and `subject` columns and whether it is a `schedule`, `admin.jobs.health`, `admin.jobs.counts`, `admin.jobs.running`, `admin.jobs.failed`, `admin.jobs.deadLettered` and `admin.jobs.job`. Counts take `{ queue }`; listings take `{ queue, limit, cursor? }` and return `{ jobs, next }`, where `next` is an `Option<string>`. The running listing returns `JobsRunning` entries from `@shivaedev/admin/jobs/Running.ts`, one per active job of the queue, oldest start first: its `queue`, `id`, `attempt`, `startedOn`, `deadline` and `timeLeft`, a `Duration` to the deadline that is negative once the deadline has passed. Both times and the time left come from PostgreSQL's clock, which the worker and pg-boss's expiry use, and the entry carries no payload. Job lookup takes `{ queue, id }` and returns `Option<JobsRow>`. Each job is a `JobsRow` from `@shivaedev/admin/jobs/Row.ts` carrying its queue, decoded payload, state, attempt and retry counts, output and timestamps. Dead-letter listings return `JobsDeadLetter` from `@shivaedev/admin/jobs/DeadLetter.ts`, which also carries `sourceQueue`, `sourceId` and `sourceOutput`. `sourceQueue` names the original queue, so readers can route to it directly. Once the original succeeds, its copies leave the dead-letter listing. Output and source output use the jobs package's `JobFailure | null` shape (`_tag` and redacted `message`). A zero page limit or malformed listing cursor is rejected as `BadRequest`. Timestamps use UTC `DateTime` values. Jobs decodes the durable payload and masks native `Redacted` values and sensitive keys before the RPC response. A row's `data` is an `Option<unknown>` for diagnosis; narrow it before reading fields. It is `None` when the stored payload no longer fits the queue's Schema, for example after a deploy that changed the payload, and the other jobs of the page stay readable. The stored payload then stays on the server, because without its Schema nothing knows which fields are secret. Result serialization does not run the queue's payload encoder or require its encoding services.
 
-Schedule definitions from `defineSchedule` can be passed beside queues. For a worker-only schedule, share a browser-safe object such as `const Cleanup = { name: "cleanup" } as const`. Pass `Cleanup` to `pgBossQueues` and spread it into the worker's `defineSchedule({ ...Cleanup, cron: "17 3 * * *" })`. Scheduled runs use a null payload schema for failed and dead-letter listings and job lookup. With no queues, `pgBossQueues(JobsService)` serves health with no jobs and zero totals.
+Schedule definitions from `defineSchedule` can be passed beside queues. Scheduled runs use a null payload schema for failed and dead-letter listings and job lookup. With no queues, `pgBossQueues(JobsService)` serves health with no jobs and zero totals.
 
-Health reads the declared queues in declaration order, including schedules registered by a separate worker service, and totals only those queues. It has the same refresh timing as jobs health. Unregistered names, including dead-letter queue names passed directly, fail with `JobsQueueUnregistered`. Stored payload decoding failures become `JobsPayloadInvalid`; jobs operation failures become `JobsUnavailable`, carrying the operation name. These declared failures do not expose the original database error.
+Health reads the declared queues in declaration order, including schedules registered by a separate worker service, and totals only those queues. It has the same refresh timing as jobs health. Unregistered names, including dead-letter queue names passed directly, fail with `JobsQueueUnregistered`. Stored rows that cannot be read become `JobsPayloadInvalid`; jobs operation failures become `JobsUnavailable`, carrying the operation name. These declared failures do not expose the original database error.
 
-The `Jobs` module declares no commands, and its bound client has no retry operation. Serving the page performs no jobs read, and a failed jobs request leaves other pages available.
+Serving the page performs no jobs read, and a failed jobs request leaves other pages available.
 
 #### Mount the Jobs view
 
-Pass the page's bound client from its `adminScreen`, or one from `makeClient` in `@shivaedev/contract/makeClient.ts`, and the queues given to `pgBossQueues` to `JobsView`. The view lists failed and dead-lettered jobs with readable failure messages, health, counts, pagination and detail. Its Running tab lists the selected queue's active jobs with their queue, ID, attempt, start time, deadline and the time left as of the last read, shows `past deadline` for a job whose deadline has passed while pg-boss has not yet expired it, and says `No running jobs.` when nothing runs. Like the other listings it pages ten jobs at a time and reads again on Refresh. A caller without `jobs.read` sees a permission refusal. Tailwind applications include `@source "../../node_modules/@shivaedev/admin/src/client";` in their client CSS.
+Pass the page's bound client from its `adminScreen`, or one from `makeClient` in `@shivaedev/contract/makeClient.ts`, to `JobsView`. The view shows the queues given to `pgBossQueues`, in that order, and lists failed and dead-lettered jobs with readable failure messages, health, counts, pagination and detail. Its Running tab lists the selected queue's active jobs with their queue, ID, attempt, start time, deadline and the time left as of the last read, shows `past deadline` for a job whose deadline has passed while pg-boss has not yet expired it, and says `No running jobs.` when nothing runs. Like the other listings it pages ten jobs at a time and reads again on Refresh. A caller without `jobs.read` sees a permission refusal. Tailwind applications include `@source "../../node_modules/@shivaedev/admin/src/client";` in their client CSS.
 
 ```tsx
 import { JobsView } from "@shivaedev/admin/client/JobsView.ts";
@@ -197,37 +197,33 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 const client = makeClient({ jobs: JobsPage.contract });
 const { jobs } = client.api;
 
-<JobsView api={jobs} queues={[Mail]} />;
+<JobsView api={jobs} />;
 ```
 
-For a retry-enabled page, pass `retry={client.runtime.fn(jobs.retry.run)}`. The view offers retry on failed originals; the server also requires `jobs.retry`. Omit both action props for a read-only view. Mount the view as the Jobs page's screen, so `adminApp` guards it with `JobsPage.route.permission`.
+Mount the view as the Jobs page's screen, so `adminApp` guards it with `JobsPage.route.permission`. A viewer whose session also grants `RetryJobs` (`jobs.retry`) sees **Retry job** on a failed original. Everyone else who may read the page sees no such button, and the server refuses the request. The view reads the session from the nearest `PermissionBoundary`, which `SessionApp` provides, and shows no buttons without one.
 
-Queue and schedule labels replace internal names in the queue picker and selected queue heading. A queue's `subject` columns select fields from its masked inspection payload; numbers display as decoded values, and missing fields display `—`. Native `Redacted` fields and sensitive keys remain masked. Failed and dead-lettered jobs use the same subject columns, with dead-letter copies under their source queue's tab rather than separate queue choices. String-only queue lists remain supported and show internal names without subject columns. `defineQueue` checks subject field names against its payload Schema; browser-safe declarations can use `SubjectColumn<typeof PayloadSchema>` from `@shivaedev/jobs/display.ts` to check columns before sharing them with the server.
+Queue and schedule labels replace internal names in the queue picker and selected queue heading. A queue's `subject` columns select fields from its masked inspection payload; numbers display as decoded values, and missing fields display `—`. A job whose payload no longer fits the queue's Schema says so in place of these columns. Native `Redacted` fields and sensitive keys remain masked. Failed and dead-lettered jobs use the same subject columns, with dead-letter copies under their source queue's tab rather than separate queue choices. `defineQueue` checks subject field names against its payload Schema. A queue without a label shows its internal name.
 
-## Declare retry explicitly
+### Retry a failed job
 
-Use `JobsPageWithRetry` from `@shivaedev/admin/jobs/PageWithRetry.ts` and its module `JobsWithRetry` from `@shivaedev/admin/JobsWithRetry.ts` when administrators should be able to retry failed original jobs:
+Grant `RetryJobs` from `@shivaedev/admin/permissions.ts` to each role whose people may retry jobs and run schedules:
 
 ```ts
-import { JobsWithRetry } from "@shivaedev/admin/JobsWithRetry.ts";
-import { JobsPageWithRetry } from "@shivaedev/admin/jobs/PageWithRetry.ts";
+import { role } from "@shivaedev/access/role.ts";
+import { ReadJobs, RetryJobs } from "@shivaedev/admin/permissions.ts";
 
-const jobs = serveAdminPage(JobsPageWithRetry, JobsWithRetry);
+export const Operator = role("operator", [ReadJobs, RetryJobs]);
 ```
 
-This variant adds `admin.jobs.retry`, taking `{ queue, id }` and returning void. It requires `ReadJobs` (`jobs.read`) through the page middleware and `RetryJobs` (`jobs.retry`) from `@shivaedev/admin/permissions.ts` in the operation. A caller with only `jobs.read` receives `Forbidden` and the job stays failed. The operation uses the jobs package's existing retry for a failed job in a declared queue. Missing jobs and jobs in other states fail with `JobsNotFailed` from `@shivaedev/admin/jobs/NotFailed.ts`; unregistered queue names, including dead-letter queues, fail with `JobsQueueUnregistered`. A dead-letter copy's id cannot retry its original.
+The page's `admin.jobs.retry` takes `{ queue, id }` and returns void. It requires `ReadJobs` (`jobs.read`) through the page middleware and `RetryJobs` (`jobs.retry`) from `@shivaedev/admin/permissions.ts` in the operation. A caller with only `jobs.read` receives `Forbidden` and the job stays failed. The operation uses the jobs package's existing retry for a failed job in a declared queue. Missing jobs and jobs in other states fail with `JobsNotFailed` from `@shivaedev/admin/jobs/NotFailed.ts`; unregistered queue names, including dead-letter queues, fail with `JobsQueueUnregistered`. A dead-letter copy's id cannot retry its original. A failed job whose payload no longer fits the queue's Schema can be retried too; the worker refuses it again until the code reads that payload.
 
 A successful bound retry invalidates health, the affected queue's counts, its running, failed and dead-lettered listings, and the original job's detail. Health retains the runtime monitor's refresh timing.
 
 ### Run a schedule now
 
-The retry-enabled page also exposes `admin.jobs.runScheduleNow`, taking `{ queue }` and returning `Option<string>` with the enqueued run ID. Declare a schedule as `{ name, label?, scheduleOptions?: { key? } }` without a payload Schema, or pass its `defineSchedule` definition. The operation calls the jobs service's `runScheduleNow` and requires the same `ReadJobs` and `RetryJobs` permissions as retry. It rejects queues and schedules not passed to `pgBossQueues` with `JobsQueueUnregistered`. The schedule's normal handler processes the run and its timetable stays unchanged.
+The page's `admin.jobs.runScheduleNow` takes `{ queue }` and returns `Option<string>` with the enqueued run ID. Declare a schedule as `{ name, label?, scheduleOptions?: { key? } }` without a payload Schema, or pass its `defineSchedule` definition. The operation calls the jobs service's `runScheduleNow` and requires the same `ReadJobs` and `RetryJobs` permissions as retry. It rejects queues and schedules not passed to `pgBossQueues` with `JobsQueueUnregistered`. The schedule's normal handler processes the run and its timetable stays unchanged.
 
-Pass the schedule declarations and bound action to show **Run now** for a selected schedule:
-
-```tsx
-<JobsView api={jobs} queues={[Mail, Cleanup]} schedules={[Cleanup]} runScheduleNow={client.runtime.fn(jobs.runScheduleNow.run)} />;
-```
+The view shows **Run now** for a selected schedule to a viewer whose session grants `RetryJobs`.
 
 ### Built-in Users page
 
@@ -243,9 +239,8 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 
 const client = makeClient({ users: UsersPage.contract });
 const { users } = client.api;
-const changeRole = client.runtime.fn(users.changeRole.run);
 
-<UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} deleteUser={users.delete} />;
+<UsersView api={users} />;
 ```
 
 To show people a name instead of a role's key, put `RoleNamesContext` from `@shivaedev/admin/client/RoleNamesContext.ts` around the view:
@@ -254,13 +249,13 @@ To show people a name instead of a role's key, put `RoleNamesContext` from `@shi
 const roleNames = { member: "Member", owner: "Account owner" } satisfies Partial<Record<typeof AppAccess.Role.Type, string>>;
 
 <RoleNamesContext.Provider value={roleNames}>
-	<UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} deleteUser={users.delete} />
+	<UsersView api={users} />
 </RoleNamesContext.Provider>;
 ```
 
-`admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, canChangeRoles, canDeleteUsers, viewerId }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Serving installs this middleware using `SessionPolicy`.
+`admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, roles, canChangeRoles, canDeleteUsers, viewerId }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Serving installs this middleware using `SessionPolicy`.
 
-`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission; everyone else reads the role as text. The role cell and the select show the name that `RoleNamesContext` gives each role, and the role's key for a role without one. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
+`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist and which the view offers. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission; everyone else reads the role as text. The role cell and the select show the name that `RoleNamesContext` gives each role, and the role's key for a role without one. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
 
 `admin.users.delete` takes `{ userId }` and requires `DeleteUsers` (`users.delete`) from `@shivaedev/identity/roles.ts`. The view shows a Delete button on every row but the viewer's own only to callers with that permission, and asks for confirmation in the page before deleting. A caller who asks to delete themselves is refused with `Forbidden`; people delete their own account from their account settings, where it asks for their password. The deletion runs `UserDirectory.deleteUser`: the user's owned rows, sessions and sign-in accounts go in one transaction, their next session check answers signed out, and the list refreshes after commit. Deleting the final holder of `AssignRoles` returns `LastRoleAssigner`, and a missing user returns `NotFound`; the view shows each reason. A deletion emits a `User deleted` Effect log with actor id, target id and timestamp.
 

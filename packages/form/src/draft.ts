@@ -1,7 +1,8 @@
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRef from "effect/reactivity/AtomRef";
-import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, settledBaseline, untouched } from "#draftValues.ts";
+import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, untouched } from "#draftValues.ts";
 import type { Persistence, StoredValues } from "#persistence.ts";
+import { holdUnsavedWork } from "#unsavedWork.ts";
 
 export function draft<TValues extends Entries>(initial: TValues, persistence?: Persistence<TValues>) {
 	const none: Entries = {};
@@ -51,7 +52,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 	}
 	function store(value: Draft<TValues>, sameInput = refreshing) {
 		const edited = Object.keys({ ...value.baseline, ...value.current }).filter((name) => !untouched(value, name));
-		persistence?.write(settledBaseline(value), value.current, edited, sameInput);
+		persistence?.write(value.baseline, value.current, edited, sameInput);
 	}
 	if (persistence) {
 		state.subscribe((value) => {
@@ -73,18 +74,25 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 			}
 		});
 	}
+	const edited = Atom.readable((get) => {
+		get(mounted);
+		get.addFinalizer(state.subscribe((value) => get.setSelf(changed(value))));
+		return changed(state.value);
+	});
 	return {
 		dirty: Atom.readable((get) => {
-			get(mounted);
-			get.addFinalizer(state.subscribe((value) => get.setSelf(changed(value))));
-			return changed(state.value);
+			const unsaved = get(edited);
+			if (unsaved) {
+				get.addFinalizer(holdUnsavedWork());
+			}
+			return unsaved;
 		}),
 		mounted,
 		receive: (incoming: TValues): void => {
 			refreshing = true;
 			state.update((held) => ({
 				baseline: incoming,
-				current: changed(held) ? merged(held, incoming) : incoming,
+				current: merged(held, incoming),
 				settled: none,
 			}));
 			refreshing = false;

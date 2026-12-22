@@ -2,20 +2,23 @@ import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
-import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
+import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { NativeStartFailed } from "#client/NativeStartFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
-import { close, driver, hostOf, olderWebView, phoneOf, runningOf, type Shell, silenceOf, start } from "#test/shell/app.ts";
+import { hostOf, olderWebView, phoneOf, type Shell, silenceOf } from "#test/shell/app.ts";
+import { notesClient } from "#test/shell/client/startApp.tsx";
+import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
-import { phoneTheme } from "#test/shell/phoneTheme.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
@@ -25,7 +28,7 @@ const DECLARED = nativeApp();
 export const nativeShell = storyKit({
 	clock: Effect.runSync(DateTime.now),
 	create: (): Shell => ({ app: nativeApp() }),
-	inspect: ({ phone, running }) => ({ bars: phone?.bars(), html: running?.container.innerHTML, path: window.location.href }),
+	inspect: ({ phone }) => ({ bars: phone?.bars(), html: document.body.innerHTML, path: window.location.href }),
 	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
 		Layer.provideMerge(makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url })),
 	),
@@ -34,7 +37,7 @@ export const nativeShell = storyKit({
 	stages: ["page", "phone"],
 	verbs: (shell, story) => {
 		function screen() {
-			return driver(shell, story.tell);
+			return phoneOf(shell).driver(story.tell);
 		}
 		function outcomeOf<R>(starting: Effect.Effect<void, NativeStartFailed, R>) {
 			return starting.pipe(
@@ -46,34 +49,34 @@ export const nativeShell = storyKit({
 			return Effect.andThen(untilTimer(duration), TestClock.adjust(duration));
 		}
 		function dialogs() {
-			return [...runningOf(shell).container.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label"));
+			return [...document.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label"));
 		}
 		const settles = Effect.suspend(() => screen().settle());
 		function phoneActs<R>(line: string, action: Effect.Effect<void, never, R>) {
 			story.tell(line);
-			return act(action).pipe(Effect.andThen(settles));
+			return phoneOf(shell).happens(action);
 		}
 		return {
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
 			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
 			canStart: () => {
 				story.tell("the person opens the app");
-				return outcomeOf(start(shell));
+				return outcomeOf(phoneOf(shell).opens());
 			},
 			canStartDuringSilence: Effect.fnUntraced(function* () {
 				story.tell("the person opens the app and waits ten seconds for the silent plugin");
-				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				const starting = yield* Effect.forkScoped(outcomeOf(phoneOf(shell).opens()));
 				yield* withLive(Effect.timeout(silenceOf(shell).asked, "3 seconds"));
 				yield* TestClock.adjust("10 seconds");
 				return yield* Fiber.join(starting);
 			}),
 			canStartInBrowser: () => {
 				story.tell("someone opens the phone's page in a browser");
-				return outcomeOf(start(shell, Layer.empty));
+				return outcomeOf(Effect.scoped(startPhone(document.createElement("div"), shell.app)));
 			},
 			canStartWithinSeconds: Effect.fnUntraced(function* (seconds: number, atTheEnd: Effect.Effect<void> = Effect.void) {
 				story.tell(`the person opens the app, which asks for its login again and again for ${seconds} seconds`);
-				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				const starting = yield* Effect.forkScoped(outcomeOf(phoneOf(shell).opens()));
 				for (let quarter = 1; quarter <= seconds * 4; quarter += 1) {
 					yield* untilTimer("250 millis");
 					yield* quarter === seconds * 4 ? atTheEnd : Effect.void;
@@ -84,7 +87,7 @@ export const nativeShell = storyKit({
 			canStartWithSlowStorage: Effect.fnUntraced(function* () {
 				story.tell("the person opens the app, and the phone's storage takes 600 milliseconds for each answer");
 				yield* phoneOf(shell).slowsStorage("600 millis");
-				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				const starting = yield* Effect.forkScoped(outcomeOf(phoneOf(shell).opens()));
 				for (let reads = 1; reads <= 4; reads += 1) {
 					yield* passesTimer("600 millis");
 					yield* passesTimer("250 millis");
@@ -98,15 +101,12 @@ export const nativeShell = storyKit({
 			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),
 			closes: () => {
 				story.tell("the phone ends the app");
-				return close(shell);
+				return phoneOf(shell).closes();
 			},
-			closesAndReopens: Effect.fnUntraced(function* (link?: string) {
+			closesAndReopens: (link?: string) => {
 				story.tell(`the phone ends the app, and ${link === undefined ? "the person opens it again" : `the link ${link} opens it again`}`);
-				yield* close(shell);
-				yield* phoneOf(shell).closesAndReopens(link);
-				yield* start(shell);
-				yield* settles;
-			}),
+				return phoneOf(shell).closesAndReopens(link);
+			},
 			dialogs: () => Effect.sync(dialogs),
 			dialogUntilBack: Effect.fnUntraced(function* (button: string) {
 				yield* screen().click({ name: button, role: "button" });
@@ -116,14 +116,14 @@ export const nativeShell = storyKit({
 				return { left: dialogs(), opened };
 			}),
 			follow: (name: string) => screen().click({ name, role: "link" }).pipe(Effect.andThen(settles)),
-			heading: () => Effect.sync(() => runningOf(shell).container.querySelector("h1")?.textContent),
+			heading: () => Effect.sync(() => document.querySelector("h1")?.textContent),
 			hostNamed: () => Effect.sync(() => namedHost()?.origin),
 			inFront: () => Effect.sync(() => phoneOf(shell).inFront()),
 			keepsLogin: () => Effect.sync(() => phoneOf(shell).savedLogin() !== undefined),
 			listening: () => Effect.sync(() => phoneOf(shell).listening().toSorted()),
 			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
-			notes: () => Effect.sync(() => [...runningOf(shell).container.querySelectorAll("li")].map((note) => note.textContent)),
+			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
 			opensLink: (url: string) => phoneActs(`the link ${url} opens the running app`, phoneOf(shell).opensLink(url)),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
@@ -150,20 +150,14 @@ export const nativeShell = storyKit({
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
 			phoneTurns: (theme: "dark" | "light") => phoneActs(`the phone turns ${theme}`, phoneTheme(theme)),
 			pressesBack: () => phoneActs("the person presses back", phoneOf(shell).pressesBack()),
-			reinstalls: Effect.fnUntraced(function* () {
+			reinstalls: () => {
 				story.tell("the person deletes the app, installs it again and opens it");
-				yield* close(shell);
-				yield* phoneOf(shell).reinstalls();
-				yield* start(shell);
-				yield* settles;
-			}),
-			reloadsPage: Effect.fnUntraced(function* () {
+				return phoneOf(shell).reinstalls();
+			},
+			reloadsPage: () => {
 				story.tell("the page loads again");
-				yield* close(shell);
-				yield* phoneOf(shell).reloadsPage();
-				yield* start(shell);
-				yield* settles;
-			}),
+				return phoneOf(shell).reloadsPage();
+			},
 			reportsFromSession: () => Effect.sync(() => hostOf(shell).reportedErrors()),
 			resumes: () => phoneActs("the person comes back to the app", phoneOf(shell).resumes()),
 			resumesOnSlowNetwork: Effect.fnUntraced(function* () {
@@ -260,18 +254,18 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 		if (account !== undefined) {
 			yield* host.register(account);
 		}
-		shell.phone = yield* fakePhone({
+		shell.phone = yield* installedPhone({
 			app: DECLARED,
+			client: () => connectionActivity(notesClient),
 			host: host.url,
 			link,
 			login: login === undefined ? undefined : yield* host.credentialFor(login),
+			start: (container, client) => startPhone(container, shell.app, client),
 			system,
 		});
 		yield* olderWebView;
-		yield* Effect.addFinalizer(() => close(shell));
 		if (opened) {
-			yield* start(shell).pipe(Effect.orDie);
-			yield* driver(shell, () => undefined).settle();
+			yield* shell.phone.opens();
 		}
 	});
 }

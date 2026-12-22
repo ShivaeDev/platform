@@ -46,29 +46,30 @@ for (const [label, custom, shared] of [
 			]);
 		},
 	);
-	commands.it(
-		`${label} protocol releases screen stories when an unsent command times out and never sends it later`,
-		[connected(custom, shared)],
-		function* ({ add, answer, drop, pass, restore, settlement, untilConnected, untilWaiting, value }) {
-			yield* drop();
-			yield* add(2);
-			yield* untilWaiting();
-
-			yield* pass(10_000);
-
-			yield* outcomes([
-				["command answer", answer, "RpcClientError: SocketOpenError Timeout"],
-				["screen settlement", settlement, "settled"],
-			]);
-
-			yield* restore();
-			yield* pass(1000);
-			yield* untilConnected();
-
-			expect(yield* value()).toBe("counter: 0");
-		},
-	);
 }
+
+commands.it(
+	"screen stories are released when an unsent command times out and never sends it later",
+	[connected()],
+	function* ({ add, answer, drop, pass, restore, settlement, untilConnected, untilWaiting, value }) {
+		yield* drop();
+		yield* add(2);
+		yield* untilWaiting();
+
+		yield* pass(10_000);
+
+		yield* outcomes([
+			["command answer", answer, "RpcClientError: SocketOpenError Timeout"],
+			["screen settlement", settlement, "settled"],
+		]);
+
+		yield* restore();
+		yield* pass(1000);
+		yield* untilConnected();
+
+		expect(yield* value()).toBe("counter: 0");
+	},
+);
 
 commands.it(
 	"a command already executed before disconnect fails and is never replayed",
@@ -93,16 +94,20 @@ commands.it(
 commands.it(
 	"an interrupted held command releases screen stories and never reaches the server",
 	[connected()],
-	function* ({ add, cancel, drop, pass, restore, settlement, status, untilConnected, untilWaiting, value }) {
+	function* ({ add, cancel, drop, pageCommands, pass, restore, settlement, status, untilConnected, untilWaiting, value }) {
 		yield* drop();
 		yield* add(5);
 		yield* untilWaiting();
-		expect(yield* status()).toBe("waiting-for-connection");
+		yield* outcomes([
+			["connection", status, "waiting-for-connection"],
+			["page", pageCommands, "a command runs"],
+		]);
 
 		yield* cancel();
 
 		yield* outcomes([
 			["connection", status, "live"],
+			["page", pageCommands, "no command runs"],
 			["screen settlement", settlement, "settled"],
 		]);
 

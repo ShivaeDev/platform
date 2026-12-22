@@ -12,7 +12,7 @@ import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import { Accounts, Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { Coaching } from "#test/notes-app/journal.ts";
 import { Published } from "#test/notes-app/published.ts";
@@ -23,7 +23,6 @@ import { wordsShown } from "#test/notes-app/wordsShown.ts";
 export type Door = "post" | "socket" | "phone";
 
 const contracts = {
-	accounts: Accounts,
 	coaching: Coaching,
 	notes: Notes,
 	published: Published,
@@ -46,7 +45,6 @@ function posted(url: string, headers: Readonly<Record<string, string>>) {
 }
 
 export const openPage = Effect.fnUntraced(function* (url: string, device: string | undefined, door: Door) {
-	const closed = yield* Deferred.make<string>();
 	const reopened = yield* Deferred.make<void>();
 	const sockets: number[] = [];
 	const webSocketConstructor = Layer.succeed(Socket.WebSocketConstructor, (address) => {
@@ -54,11 +52,9 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		if (sockets.length === 2) {
 			Effect.runSync(Deferred.succeed(reopened, undefined));
 		}
-		const socket = new NodeWs.WebSocket(address, {
+		return new NodeWs.WebSocket(address, {
 			headers: door === "phone" ? { origin: PHONE_ORIGIN } : { ...cookieOf(device), origin: new URL(url).origin },
 		});
-		socket.addEventListener("close", ({ code, reason }) => Effect.runSync(Deferred.succeed(closed, `closed with ${code}: ${reason}`)));
-		return socket;
 	});
 	const registry = yield* Effect.acquireRelease(
 		Effect.sync(() => AtomRegistry.make()),
@@ -84,7 +80,6 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		api: made.api,
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
-		closed: Deferred.await(closed),
 		connection: () => registry.get(visiting),
 		reopened: Effect.map(Deferred.await(reopened), () => sockets[1] ?? 0),
 		run,

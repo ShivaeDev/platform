@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
-import { toIncomingMessage } from "@effect/platform-node/NodeHttpServerRequest";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
 import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpRouter } from "effect/http";
+import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -13,6 +13,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
+import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
 import { mcpRoutes } from "#routes.ts";
@@ -21,28 +22,30 @@ import { openDesk } from "#test/Desk.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { archiveTools, audiences, Roles } from "#test/tools.ts";
 
-const PUBLIC_URL = "https://mcp.story.test";
+const UNSERVED_PUBLIC_URL = "https://mcp.story.test";
+const DEV_SERVER_URL = "http://127.0.0.1:5173";
 
-export type Outage = "the key server is gone" | "the key server answers 503" | "the list of admitted accounts cannot be read";
+export type Outage = "the signing keys cannot be read" | "the list of admitted accounts cannot be read";
+
+export type Address = "behind its dev server" | "public";
 
 export type McpHost = Effect.Success<ReturnType<typeof startHost>>;
 
 // The app has a phone app and its own issuer path, and it admits a list of accounts, because each of these makes signing a client in harder.
-export const startHost = Effect.fnUntraced(function* (keys: "from its own process" | "over HTTP") {
-	const inProcess = keys === "from its own process";
+export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const state: { readonly admitted: Set<string>; outage: Outage | undefined } = { admitted: new Set(Object.keys(TEAM)), outage: undefined };
 	const port = Number(new URL(yield* Effect.scoped(loopbackServer(createServer()))).port);
-	const baseUrl = `http://127.0.0.1:${port}`;
-	const publicUrl = inProcess ? PUBLIC_URL : baseUrl;
+	const hostUrl = `http://127.0.0.1:${port}`;
+	const { baseUrl, publicUrl, settings, tokens } = yield* address === "public" ? publicAddress(hostUrl) : devServer(hostUrl);
 	const resource = `${publicUrl}/mcp`;
 	const options = {
 		advanced: { disableOriginCheck: false },
-		"baseURL": { allowedHosts: ["127.0.0.1:*", new URL(PUBLIC_URL).host], fallback: publicUrl },
+		...settings,
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [
 			admin(),
-			jwt({ jwt: { issuer: `${publicUrl}/identity/tenant` } }),
+			tokens,
 			mcpProvider({
 				allowDynamicClientRegistration: true,
 				allowUnauthenticatedClientRegistration: true,
@@ -59,47 +62,39 @@ export const startHost = Effect.fnUntraced(function* (keys: "from its own proces
 			? Config.fail(new ConfigProvider.SourceError({ message: "cannot read the accounts, token=accounts-story-secret" }))
 			: Config.succeed([...state.admitted].map((accountId) => ({ accountId, providerId: "story" }))),
 	);
+	const sql = yield* SqlClient.SqlClient;
+	const breaks = Effect.fnUntraced(function* (outage: Outage) {
+		state.outage = outage;
+		yield* outage === "the signing keys cannot be read"
+			? sql`alter table jwks rename to jwks_away`
+			: sql`alter table if exists jwks_away rename to jwks`;
+	});
 	const mounted = yield* betterAuthMount(
 		{ defaultRole: "user", nativeOrigins: ["https://app.phone.test"], options, roles: Roles },
 		{ origin: { allow: [baseUrl], missing: "allow" }, signIn: { accounts } },
 	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters" } })),
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters", "NODE_ENV": "development" } }),
+			),
 		),
 	);
 	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
 	const oauth = yield* betterAuthMcp({
-		...(inProcess ? { jwks: () => mounted.auth.api.getJwks() } : {}),
 		mounted,
 		resource,
-		roles: Roles,
 	}).pipe(Effect.provide(grants));
 	const desk = yield* openDesk;
 	const recorder = yield* logRecorder;
 	const modules = yield* appModules([], { wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." } });
 	const endpoint = { name: "Story app", resourceMetadataUrl: oauth.resourceMetadataUrl, version: "1" };
-	const publicKeys = HttpRouter.add(
-		"GET",
-		"/api/auth/jwks",
-		Effect.fnUntraced(function* (request) {
-			if (state.outage === "the key server is gone") {
-				toIncomingMessage(request).destroy();
-				return HttpServerResponse.empty();
-			}
-			if (state.outage === "the key server answers 503") {
-				return HttpServerResponse.jsonUnsafe({ message: "JWKS unavailable token=jwks-story-secret" }, { status: 503 });
-			}
-			return HttpServerResponse.jsonUnsafe(yield* Effect.promise(() => mounted.auth.api.getJwks()));
-		}),
-	);
 	yield* Layer.build(
 		appHost({
 			config: { port },
 			group: BrowserApi,
 			handlers: browserHandlers,
 			routes: Layer.mergeAll(
-				publicKeys,
 				mounted.routes,
 				oauth.routes,
 				Layer.mergeAll(
@@ -132,6 +127,7 @@ export const startHost = Effect.fnUntraced(function* (keys: "from its own proces
 	return {
 		auth: mounted.auth,
 		baseUrl,
+		breaks,
 		desk,
 		grants,
 		logs: recorder.logs,
@@ -141,3 +137,21 @@ export const startHost = Effect.fnUntraced(function* (keys: "from its own proces
 		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob") }),
 	};
 });
+
+function publicAddress(baseUrl: string) {
+	return Effect.succeed({
+		baseUrl,
+		publicUrl: UNSERVED_PUBLIC_URL,
+		settings: { "baseURL": { allowedHosts: ["127.0.0.1:*", new URL(UNSERVED_PUBLIC_URL).host], fallback: UNSERVED_PUBLIC_URL } },
+		tokens: jwt({ jwt: { issuer: `${UNSERVED_PUBLIC_URL}/identity/tenant` } }),
+	});
+}
+
+function devServer(hostUrl: string) {
+	return Effect.map(forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } }), ({ url }) => ({
+		baseUrl: url,
+		publicUrl: DEV_SERVER_URL,
+		settings: {},
+		tokens: jwt(),
+	}));
+}

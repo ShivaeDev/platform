@@ -1,43 +1,37 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { alongsideTcp, regularFile, stale, unixHost } from "#test/unix-host/story.ts";
+import { crashedBefore, regularFile, unixHost } from "#test/unix-host/story.ts";
 
-for (const [mode, traits] of [
-	["Unix only", []],
-	["TCP and Unix", [alongsideTcp]],
-] as const) {
-	unixHost.it(`a ${mode} application host answers RPC over its Unix socket`, traits, function* ({ address, read }) {
+unixHost.it(
+	"a host replaces the socket file a crash left, keeps the new one to its own user and from a second host, answers calls and live queries on it, and removes it when it stops",
+	[crashedBefore],
+	function* ({ follow, listensOn, nextResult, read, save, socketFile, starts, stops }) {
 		yield* outcomes([
-			["listener address", () => address(), mode],
-			["RPC answer", () => read(), "Original"],
+			["the start", () => starts(), "started"],
+			["what it listens on", () => listensOn(), "the socket file alone"],
+			["the socket file", () => socketFile(), { mode: 0o600, type: "Socket" }],
+			["a second host", () => starts(), "A listener is already running at app.sock. Stop it before starting another."],
+			["a call", () => read(), "Original"],
 		]);
-	});
-}
-unixHost.it("the live query delivers the saved result over a Unix socket", [], function* ({ follow, nextResult, save }) {
-	yield* follow();
-	expect(yield* nextResult()).toBe("Original");
+		yield* follow();
+		expect(yield* nextResult()).toBe("Original");
 
-	yield* save("Saved through Unix RPC");
+		yield* save("Saved over the socket");
 
-	expect(yield* nextResult()).toBe("Saved through Unix RPC");
-});
-unixHost.it("the published Unix socket has mode 0600", [], function* ({ socketFile }) {
-	expect(yield* socketFile()).toStrictEqual({ mode: 0o600, type: "Socket" });
-});
-unixHost.it("startup replaces a crashed process's stale socket and answers RPC", [stale], function* ({ read }) {
-	expect(yield* read()).toBe("Original");
-});
-unixHost.it("shutdown removes the Unix socket file", [], function* ({ close, socketFile }) {
-	expect(yield* socketFile()).toStrictEqual({ mode: 0o600, type: "Socket" });
+		expect(yield* nextResult()).toBe("Saved over the socket");
+		yield* stops();
+		yield* outcomes([
+			["the socket file after the stop", () => socketFile(), "missing"],
+			["a start with a port as well", () => starts("beside a port"), "started"],
+			["what it listens on now", () => listensOn(), "a port and the socket file"],
+			["a call to the socket file", () => read(), "Original"],
+		]);
+	},
+);
 
-	yield* close();
-
-	expect(yield* socketFile()).toBe("missing");
-});
-
-unixHost.it("a regular file at the socket path refuses startup and keeps its contents", [regularFile], function* ({ startup, fileContents }) {
+unixHost.it("a host refuses to start where a regular file is, and keeps the file", [regularFile], function* ({ fileContents, starts }) {
 	yield* outcomes([
-		["startup", () => startup(), "The Unix socket path is not a socket: app.sock"],
-		["existing file", () => fileContents(), "Keep this file"],
+		["the start", () => starts(), "The Unix socket path is not a socket: app.sock"],
+		["the file", () => fileContents(), "Keep this file"],
 	]);
 });

@@ -7,8 +7,9 @@ import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
+import { returnTarget } from "#client/returnTarget.ts";
 import { SessionBoundary, type SessionBoundaryProps } from "#client/sessionBoundary.ts";
-import { type SessionRouting, SIGN_IN } from "#client/sessionRouter.ts";
+import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { useSentPage } from "#client/useSentPage.ts";
 import { signingOut } from "#signInSearch.ts";
@@ -66,12 +67,6 @@ function identify(session: RegisteredSession): string {
 	return session.user.id;
 }
 
-// A visitor who signed in at the sign-in route continues to the location sign-in was asked to return to.
-function returnTarget(history: RouterHistory | undefined): string | undefined {
-	const location = history?.location ?? window.location;
-	return location.pathname === SIGN_IN ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
-}
-
 export function SessionApp({
 	app,
 	auth,
@@ -83,12 +78,14 @@ export function SessionApp({
 	notices,
 	parseSearch,
 	persist,
+	queryFailure,
+	queryLoading,
 	recheck,
 	session: answered,
 	shell,
 	stringifySearch,
 }: SessionAppProps): ReactNode {
-	const routing = { auth, home, loadFailure, notFound, notices, parseSearch, shell, stringifySearch };
+	const routing = { auth, home, loadFailure, notFound, notices, parseSearch, queryFailure, queryLoading, shell, stringifySearch };
 	const redirectTo = returnTarget(history);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
@@ -106,10 +103,27 @@ export function SessionApp({
 				notices,
 				parseSearch,
 				pending: signedOutPending,
+				queryFailure,
+				queryLoading,
 				shell,
 				stringifySearch,
 			}),
-		[app, auth, checking, history, home, loadFailure, notFound, notices, parseSearch, signedOutPending, shell, stringifySearch],
+		[
+			app,
+			auth,
+			checking,
+			history,
+			home,
+			loadFailure,
+			notFound,
+			notices,
+			parseSearch,
+			queryFailure,
+			queryLoading,
+			signedOutPending,
+			shell,
+			stringifySearch,
+		],
 	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });

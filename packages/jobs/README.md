@@ -1,697 +1,250 @@
 # @shivaedev/jobs
 
-Run PostgreSQL jobs through the same Effect services as the rest of your application. A queue has one payload Schema for enqueueing and handling, and an Effect Layer owns the pg-boss client, workers and schedules.
-
-## Why you want this
-
-A background worker lives outside the request that queued it. Without a shared boundary, the producer writes one payload shape, the worker assumes another, and every worker rebuilds its dependencies and shutdown plumbing. This package puts those decisions in one place:
+Work that runs after the request that asked for it, or at fixed times, kept in your PostgreSQL database. You describe a queue's payload once with a Schema, and its handler is an Effect that uses your app's services; [pg-boss](https://github.com/timgit/pg-boss) stores, retries and schedules the jobs.
 
 ```ts
-import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { Effect, Schema } from "effect";
-import { Mail } from "./services.ts";
-
-const SendEmail = defineQueue({
-	name: "send-email",
-	schema: Schema.Struct({ userId: Schema.NumberFromString }),
-});
-
-const emailWorker = SendEmail.handle(({ userId }) => Effect.flatMap(Mail, (mail) => mail.send(userId)));
-```
-
-`Mail` is the application's Effect service, defined in the guide below. The worker receives a number even though the durable payload stores a string. The same Schema encodes the producer's payload and decodes the worker's input; malformed stored data fails before the handler runs. Provide the worker's services when the jobs Layer starts, and the handler uses that captured context when pg-boss calls it later.
-
-## Using it
-
-### How to think about it
-
-A **queue definition** names a pg-boss queue and the Schema of its payload. Application code uses the Schema's decoded type; pg-boss receives its encoded type. Both must be objects. Defining a queue describes the contract; `queue.handle(handler)` pairs it with the Effect that performs the work.
-
-A **schedule definition** describes a queue with a cron trigger. `schedule.run(effect)` pairs it with an Effect that needs no payload. Queue workers and scheduled workers are **registrations**: the values you put in the jobs Layer's `jobs` list.
-
-The application creates one jobs service with `makePgBoss(identifier, queueNames?)`. Its Layer reads the shared `PgBoss` service, registers the job list and captures the services those workers need. One `pgBossLayer` owns the client and pool for the application; feature registrations drain before that Layer closes its client. Callers use the jobs service to enqueue a decoded payload, look up or retry a job, read queue health and live counts, or list failed and dead-lettered jobs.
-
-Two services work on the client that `pgBossLayer` provides: the one from `makePgBoss` acts on jobs, queues and schedules, and `PgBossInspection` reads them. Their operations emit `PgBossOperations.*` and `PgBossInspection.*` spans. Enqueueing captures the caller’s span before the storage operation, so a worker still links to the request or job that queued it.
-
-Use a distinct literal identifier for each jobs service. The service and its Layer keep that identifier in their types, so providing a Layer for a different identifier leaves the required jobs service unprovided at compile time.
-
-The work separates naturally: declare the application services once, define a queue and its worker for each feature, provide the complete registration list at the runtime boundary, and enqueue from ordinary application Effects.
-
-### Contribute workers to application modules
-
-`jobModule` from `@shivaedev/jobs/server/jobModule.ts` returns `queues` and `workers` fields for an `AppModule` in `@shivaedev/server`. Its queue declarations come from the same registrations its worker Layer runs:
-
-```ts
-import { Effect } from "effect";
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { Jobs, SendEmail, Mail } from "./app.ts";
-
-const jobs = jobModule(Jobs.layer, {
-	jobs: [
-		SendEmail.handle(({ userId }) =>
-			Effect.gen(function* () {
-				const mail = yield* Mail;
-				yield* mail.send(userId);
-			}),
-		),
-	],
-});
-```
-
-Spread these fields into the owning module. Keep the producer's jobs Layer in its services or ports. The application builds `appModules` once and passes its result to `appHost` or `workerHost`; both hosts provide the module's services and ports to their work. Queue definitions without handlers and scheduled workers can also appear in the registration list.
-
-### Share queue names with the browser
-
-Keep names and payload Schemas in a browser-safe module such as `queues.ts`:
-
-```ts
-import { Schema } from "effect";
-
-export const emailQueue = { name: "send-email", schema: Schema.Struct({ userId: Schema.Number }) } as const;
-export const cleanupSchedule = { name: "cleanup-mail" } as const;
-export const queueNames = [emailQueue.name, cleanupSchedule.name] as const;
-```
-
-The client imports `queueNames` for its queue filter, or passes `emailQueue` to the admin jobs page. Server definitions reference the same declarations:
-
-```ts
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
-import { cleanupSchedule, emailQueue, queueNames } from "./queues.ts";
+import { Mail } from "#modules/mail/server/Mail.ts";
 
-export const SendEmail = defineQueue({ ...emailQueue, queue: { retryLimit: 5 } });
-export const Cleanup = defineSchedule({ ...cleanupSchedule, cron: "17 3 * * *" });
-export const Jobs = makePgBoss("@app/Jobs", queueNames);
-```
+export const Jobs = makePgBoss("app/MailJobs");
 
-With the second argument, every `Jobs.layer({ jobs })` checks its registrations against the declared names before registering queues, workers or schedules. A server name absent from the declaration or a declared name absent from the server fails startup with `PgBossQueueNamesError` from `@shivaedev/jobs/server/error.ts`; its `missing` and `unexpected` arrays identify both differences. Order does not matter. Producer queue definitions, queue workers and scheduled workers all contribute their queue names. An empty declaration accepts only an empty registration list. Without the second argument, the service keeps ordinary registration behavior.
+export const SendWelcome = defineQueue({ name: "send-welcome", schema: Schema.Struct({ userId: Schema.Number }) });
 
-Declare names per jobs service, so producer and worker Layers share a declaration when they register the same queues. Keep worker-only schedules in their own service when producers do not register them. Import only the browser-safe declaration module from client code; `defineQueue`, `defineSchedule` and `makePgBoss` stay on the server.
-
-### Label queues and identify jobs
-
-Queue and schedule definitions accept an optional `label`. A queue's `subject` declares display columns by naming fields in its decoded payload Schema:
-
-```ts
-const SendEmail = defineQueue({
-	name: "send-email",
-	label: "Email delivery",
-	schema: Schema.Struct({ userId: Schema.NumberFromString }),
-	subject: [{ field: "userId", label: "Recipient" }],
-});
-```
-
-`subject` fields are checked against the Schema's decoded keys. Keep labels and columns beside the name and Schema in the browser-safe declaration when using the admin Jobs view, then spread that declaration into `defineQueue`. The browser-safe types `QueueDisplay` and `SubjectColumn<PayloadSchema>` come from `@shivaedev/jobs/display.ts`. Pass the declarations to the admin page and view to show their labels and subjects. Subject columns read the masked inspection payload, so native `Redacted` values and sensitive keys stay masked in failed and dead-letter lists. Dead-letter copies stay with the source queue and use its columns. Definitions without labels display their internal names.
-
-### Once per database: install the schema
-
-For an application on the app host of `@shivaedev/server`, register `pgBossSchema` beside the migration loader. The host's `migrate` mode installs or upgrades it after committing the application ledger. Its `check` and `wait` modes include pg-boss readiness in the same check as the numbered migrations.
-
-```ts
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { appDatabase } from "@shivaedev/server/appDatabase.ts";
-
-const database = appDatabase({
-	migrations: {
-		loader,
-		components: [pgBossSchema({ schema: "app_jobs" })],
-		mode: "migrate",
-	},
-	postgresSettings: {},
-});
-```
-
-The component is the only install and upgrade path. It is pending when the schema is missing, its stored version is below the installed pg-boss package's required schema version, or its dead-letter resolution trigger is missing. Version errors name the schema and both versions (`missing` for an absent version); a missing trigger is named in its error. Start every producer and worker with the same schema and `migrate: false`. Use host mode `"wait"` for services that must wait for a deployment's migration process; no additional jobs-layer wait is needed.
-
-With server's `appDatabase`, `appHost` or `workerHost` given `migrations.release`, in any migration mode, each jobs Layer automatically reads sql's optional `WorkerRelease` Context service. When the database belongs to another release, it calls pg-boss `offWork` for every registered worker queue, lets active jobs finish, logs `Workers paused for another database release` once, and idles. Producers and enqueueing continue. When its release owns the marker again and old workers have drained, it registers workers through the normal path and logs `Workers resumed for database release`. Equality permits rollbacks; no version ordering or payload compatibility policy is added. Without that service, the Layer registers its workers at startup and never pauses them. A Layer with only queue definitions and no retired names takes no part in the release, so a producer never holds back another release's workers.
-
-A paused worker keeps its process registered with sql's worker release while active jobs drain, so the owning release waits for it; [sql's worker release](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md) owns the heartbeat and how long a crashed worker can block. Closing the jobs Layer's scope waits for the native pg-boss `stop` before releasing the services the Layer captured. Choose the three bounds together: each queue's `expireInSeconds`, a `stop: { timeout }` in milliseconds that covers it, and a host termination grace beyond that timeout. For example, a queue with `expireInSeconds: 60` pairs with `stop: { timeout: 65_000 }` under a 75-second termination grace.
-
-Worker registrations drain concurrently when their Layer closes. `stop.timeout` bounds each drain in milliseconds, defaulting to 30 seconds. Work that finishes within that budget completes normally. At the timeout, the adapter logs a warning naming the queue and interrupts its in-flight Effect fibers before releasing their services. Keep handlers interruptible, as described under [batch expiry](#size-batches-against-expiry). After the drain, shutdown waits for pg-boss's connections to close, for at most two seconds.
-
-The component installs or upgrades pg-boss through the provided Effect SQL client without starting workers or schedules. Put it in the `components` of `makePostgresTestLayer`'s migrations too, so stories inherit the schema from the migrated template:
-
-```ts
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-
-const testLayer = makePostgresTestLayer({
-	migrations: { loader, components: [pgBossSchema({ schema: "app_jobs" })], lockTimeout: "5 seconds" },
-	url,
-});
-```
-
-Installation fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. Upgrades apply pg-boss's migration SQL and concurrent index builds, including partition indexes, before returning. Pending index commands are recorded in pg-boss's BAM table in the same transaction as the schema version. A retry resumes unfinished commands and repairs invalid indexes left by failed builds, even when the schema version has already committed.
-
-After installation, pass the same schema and `migrate: false` to `pgBossLayer` to start producers and workers without schema installation or migration. Startup fails if the schema is missing. Ordinary Layer startup retains pg-boss's default migration behavior when `migrate` is omitted.
-
-### Once per application: the jobs service
-
-Define the application's jobs service and worker dependencies in `services.ts`. The application's `#mail` alias points to its mail service folder:
-
-```ts
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
-import { Mail } from "#mail/service.ts";
-
-export { Mail };
-export const Jobs = makePgBoss("@app/Jobs");
-export const MailLive = Mail.layer;
-```
-
-`Jobs` is the service that callers yield. `Mail` is a separate domain service that workers use. Its `service.ts` declares its requirements once and inventories operations imported from sibling files:
-
-```ts
-import { Effect } from "effect";
-import { defineService } from "@shivaedev/service/defineService.ts";
-import { removeExpired } from "./removeExpired.ts";
-import { send } from "./send.ts";
-
-export const Mail = defineService({
-	id: "@app/Mail",
-	requires: [],
-	initialize: Effect.void,
-	methods: () => ({ removeExpired, send }),
-});
-```
-
-`send.ts` holds one traced operation:
-
-```ts
-import { Effect } from "effect";
-
-export const send = Effect.fn("Mail.send")((userId: number) => Effect.log({ event: "send_email", userId }));
-```
-
-`removeExpired.ts` holds the other operation:
-
-```ts
-import { Effect } from "effect";
-
-export const removeExpired = Effect.fn("Mail.removeExpired")(() => Effect.log({ event: "remove_expired_mail" }));
-```
-
-The example logs domain calls; the application supplies its mail implementation. An operation that needs another service yields it from the environment, and `requires` declares that service on `Mail`. Its initializer holds only owned lifetime state. The jobs package does not need a provider-specific interface.
-
-Registration collections retain their workers' handler, payload-decoding and scheduled-effect service requirements in `Jobs.layer`. Use `satisfies readonly JobRegistration[]` to check a reusable collection while preserving its inferred requirements, or annotate it as `readonly JobRegistration<Services>[]` with the union of services it needs. A plain `JobRegistration[]` leaves requirements `unknown`. Queue workers require both their queue and handler; scheduled workers require both their schedule and effect. Incomplete registrations are TypeScript errors. Producer-only queue definitions need no handler or decoding services at startup.
-
-### Once per feature: the payload and handler
-
-Define the feature's registrations in `jobs.ts`:
-
-```ts
-import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
-import { Effect, Schema } from "effect";
-import { Mail } from "./services.ts";
-
-export const SendEmail = defineQueue({
-	name: "send-email",
-	schema: Schema.Struct({ userId: Schema.NumberFromString }),
-	queue: { retryLimit: 5 },
-});
-
-export const emailWorker = SendEmail.handle(({ userId }, job) =>
+export const sendWelcome = SendWelcome.handle(({ userId }) =>
 	Effect.gen(function* () {
 		const mail = yield* Mail;
-		yield* mail.send(userId);
-		yield* Effect.log({ jobId: job.id });
+		yield* mail.sendWelcome(userId);
 	}),
 );
 
-export const Cleanup = defineSchedule({
-	name: "cleanup-mail",
-	cron: "17 3 * * *",
-});
-
-export const cleanupWorker = Cleanup.run(Effect.flatMap(Mail, (mail) => mail.removeExpired()));
-```
-
-The queue takes `{ userId: number }` in application code and stores `{ userId: string }`. Its handler receives the decoded number and a job context, including the job's `id`, `retryCount` and `deferralCount`. Both counts start at zero. `retryCount` is the native retry count; `deferralCount` counts accepted `RetryAt` deferrals before this attempt, independently of native retries. Keep the queue definition available to producers; the runtime registers the worker created by `handle`.
-
-The schedule runs a payload-free Effect. This schedule registers its cron expression with `tz: "UTC"`. The package creates a `<name>-dlq` dead-letter queue for both kinds of worker and supplies `retryLimit: 3` and `retryBackoff: true` by default. The email queue above overrides the retry limit to five. These are pg-boss registration settings; pg-boss runs the retry and scheduling engine.
-
-pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field.
-
-Only a Layer whose `jobs` list contains a schedule registration such as `cleanupWorker` registers that cron. A request runtime that declares only queues never runs scheduled Effects. A development process that starts the worker runs its schedules locally too; leave schedule registrations out of that worker when the app should not run them in development.
-
-The Layer requires the workers' Effect services. Leaving `Mail` unprovided leaves that requirement in the resulting Effect's type. A primitive Schema such as `Schema.String` is rejected as a queue definition because the durable contract must be an object.
-
-### Retire queues and schedules
-
-Declare obsolete queue names in the worker Layer:
-
-```ts
-const live = Jobs.layer({ jobs: [sendEmailWorker, cleanupWorker], retired: ["old-mail", "old-cleanup"] });
-```
-
-Startup stops local workers for each retired name and deletes its queue through pg-boss, including its schedules and queued jobs, before registering current workers. Missing queues can be retired again on subsequent starts. With `WorkerRelease`, retirement waits until this deployment holds the database release, including Layers with no current jobs. Names still registered by the Layer, and their dead-letter queue names, are rejected before any deletion.
-
-Dead-letter queues remain unless explicitly included in `retired`; list a source queue before its dead-letter queue when retiring both. Put retirement in the worker deployment that owns those queues and remove the old registrations from other running deployments. `unschedule` removes a single schedule and keeps its queue.
-
-### Backlog throughput and concurrency
-
-Queue and schedule workers default to `batchSize: 10`. pg-boss fetches again immediately after a full batch completes, until a fetch returns fewer jobs than that. The adapter runs handlers sequentially within each batch, and pg-boss defaults `localConcurrency` to one. Set `localConcurrency` to run multiple batches at once:
-
-```ts
-const Compare = defineQueue({
-	name: "compare",
-	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { batchSize: 1, localConcurrency: 5 },
+export const signedUp = Effect.fn("Users.signedUp")(function* (userId: number) {
+	const jobs = yield* Jobs;
+	yield* jobs.enqueue(SendWelcome, { userId });
 });
 ```
 
-This worker runs up to five handlers at once, and each of them fetches its next job as soon as it finishes one. `batchSize` and `localConcurrency` are the two options of `worker`. Each job is settled separately through pg-boss: success completes that job, and a typed failure, payload decoding failure or defect fails only that job with its own error. A failed job does not spend the retries of other jobs in its batch or rerun their successful handlers. Interruption stops the batch and leaves the interrupted and remaining jobs to pg-boss expiry; handlers must still tolerate repeated side effects across retries and interrupted attempts.
+**A handler can run twice for one job**: after a failure, and after a process that died half-way. Write it so that the second run does no harm.
 
-The worker logs each attempt that fails or reaches its deadline as one error-level line, written through the worker Layer's captured Effect context. A failed attempt, including one whose payload fails to decode, logs `Job attempt failed` with the failure as the line's cause, passed through the errors package's diagnostic redaction. An attempt that times out logs `Job attempt hit its 60s deadline` for a job with `expireInSeconds: 60`. That covers an attempt stopped at its deadline, whether the worker's deadline or pg-boss's own batch timeout fires first; a claimed job whose window had already passed when its batch reached it; and each job its batch leaves to pg-boss's expiry after another job stops it, once pg-boss ends that job's claim after its window has passed on PostgreSQL's clock. Each line carries the job span's `job.queue`, `job.id` and `job.attempt` annotations and `job.outcome`, which is `failed` or `deadline`, and each attempt logs at most one. A success, a `RetryAt` deferral, an abort of the job's signal before its window has passed and an interruption by shutdown or a drain timeout log no such line. The line is a log, not a report: a handler that wants its failure reported through an `ErrorReporter` does so in its own Effect.
+## Put work in a queue
 
-A job starts as soon as its enqueue commits, in whichever process works its queue: PostgreSQL's LISTEN/NOTIFY wakes an idle worker, and a worker also wakes when a delayed job, a deferral or a retry comes due. Beside that each worker polls every two seconds, which finds what no wake announces, such as a retry that came due while the rest of its batch still ran.
+`yield* jobs.enqueue(queue, payload)` stores the job, and a worker starts it at once. Inside a SQL transaction the job belongs to that transaction: it is stored when your rows are, and a rollback takes it back too. This needs the jobs and the app's `SqlClient` on the same database.
 
-### Defer until a provider is ready
+The result is `Option.some(id)`, or `Option.none()` when the queue refused the job because the same work is [already there](#do-the-same-work-only-once).
 
-Fail a queue handler or scheduled Effect with `RetryAt` when a provider gives a time to try again:
+To start later, pass `startAfter` as seconds or a date:
 
 ```ts
-import { DateTime, Effect } from "effect";
+yield* jobs.enqueue(SendWelcome, { userId }, { startAfter: 3600 });
+```
+
+A handler can enqueue too: yield `Jobs` in it, and list the queue it fills in the same `jobs` list as the handler.
+
+## Run something at fixed times
+
+```ts
+import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
+
+const RemoveDrafts = defineSchedule({ name: "remove-drafts", cron: "17 3 * * *" });
+
+export const removeDrafts = RemoveDrafts.run(removeOldDrafts);
+```
+
+`removeOldDrafts` is any Effect. The time is UTC; pass `schedule: { tz: "Europe/Berlin" }` for another zone. A schedule runs at most once a minute.
+
+A schedule runs wherever a worker lists it, so the worker you start on your own machine runs it as well.
+
+## Connect the jobs to the app
+
+A module lists its handlers and schedules with `jobModule`, and passes the result to its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+
+```ts
+import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+
+const mailJobs = jobModule(Jobs.layer, { jobs: [sendWelcome, removeDrafts] });
+
+export const mailRegistration = {
+	ports: Jobs.layer({ jobs: [SendWelcome] }),
+	queues: mailJobs.queues,
+	services: Mail.layer,
+	workers: mailJobs.workers,
+} satisfies AppModule;
+```
+
+`workers` run in the worker process. `ports` gives the rest of the app `Jobs` to enqueue with: a queue listed without its handler can be filled there, and nothing in that process works it.
+
+Each process needs one connection for all its modules, and the migrations need pg-boss's tables:
+
+```ts
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+
+export const jobsConnection = pgBossLayer({ migrate: false, stop: { timeout: 65_000 } });
+
+export const jobsMigrations = { components: [pgBossSchema()] };
+```
+
+The connection goes to `DATABASE_URL` unless you pass a `connectionString`. `migrate: false` leaves creating and upgrading those tables to your migrations. The starter shows the whole set-up: the [connection](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/jobsLayer.ts), the [worker process](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/applicationWorker.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
+
+What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose `stop.timeout` or run two releases side by side.
+
+## Do the same work only once
+
+**The same job never twice.** Name the payload fields that make a job the same:
+
+```ts
+const SendInvoice = defineQueue({
+	name: "send-invoice",
+	schema: Schema.Struct({ invoiceId: Schema.Number, requestedBy: Schema.String }),
+	id: ["invoiceId"],
+});
+```
+
+A second `enqueue` for the invoice answers `Option.none()`, even when `requestedBy` differs. This holds until pg-boss deletes the first job, seven days after it finished or failed for good. To send a failed one again before that, [retry it](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md#read-and-retry). For longer than seven days, keep a mark in your own table.
+
+**One at a time for each thing.** Name the thing with `key` and choose a `policy`:
+
+```ts
+const RefreshAccount = defineQueue({
+	name: "refresh-account",
+	schema: Schema.Struct({ accountId: Schema.Number }),
+	key: ["accountId"],
+	queue: { policy: "stately" },
+});
+```
+
+| `policy`      | For each key, there can be                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `"stately"`   | one running and one waiting. Use it for "refresh this": a change during a run leads to one more run. |
+| `"exclusive"` | one, waiting or running.                                                                             |
+| `"singleton"` | one running and any number waiting. Use it when every job counts but two must not overlap.           |
+
+With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state.
+
+None of them promises an order. A job that waits for its retry lets the next one pass.
+
+With `stately`, a job that passes this way has **one try only** and counts as failed after it. The older job keeps its tries, and because it reads the current state, it makes up for the newer one.
+
+## When a job fails
+
+A handler that fails, or gets a payload its Schema refuses, is tried again nine times, with a longer pause before each try. That takes about 13 minutes, so a provider that is down for a few minutes costs you nothing. Then the job stays `failed`, and a copy goes to the queue's dead-letter queue, named after it with `-dlq`.
+
+The log has a warning for each try and an error only for the last one. So a mistake in your handler shows as an error about a quarter of an hour late.
+
+Give a queue its own numbers when it has to outlast a longer outage, or when late is worse than never:
+
+```ts
+const SendReceipt = defineQueue({
+	name: "send-receipt",
+	schema: Schema.Struct({ orderId: Schema.Number }),
+	queue: { retryLimit: 6, retryDelay: 30 },
+});
+```
+
+`retryDelay` is the first pause in seconds. Each pause is about twice as long as the last one, so these six tries span at least half an hour. Set both: `retryDelay: 30` alone spreads nine tries over hours.
+
+Fail with one of these to choose something else:
+
+```ts
+import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
 import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 
-const waitForQuota = Effect.fail(
-	new RetryAt({
-		at: DateTime.makeUnsafe("2030-01-01T00:01:00Z"),
-		reason: "Provider quota resets",
-	}),
-);
+const refused = Effect.fail(new PermanentFailure({ reason: "The address does not exist" }));
+const later = Effect.fail(new RetryAt({ at: quotaResetsAt, reason: "Provider quota" }));
 ```
 
-The same job returns to waiting with `startAfter` set to `at`; its ID, singleton key, payload and retry count stay unchanged. A past or current `at` is eligible on the next fetch. Deferral does not dead-letter the job or log a client error. Its job span ends OK with a `job.deferred` event whose `at` is an ISO UTC string and whose `reason` is the supplied string. A worker wakes when the deferral becomes due. Stately jobs sharing a singleton key can defer together and still run one at a time. While waiting, their native job metadata reports the adapter's `effect-stately-deferred` policy; a database trigger restores `stately` when pg-boss claims them, preserving its active-job exclusion.
+- `PermanentFailure` gives up at once, because another try cannot help.
+- `RetryAt` runs the job again at the time you give, for a provider that says when to come back. It uses up no retry and is not logged as a failure. A job may do this ten times; from then on it counts as a normal failure.
 
-A job may defer ten times. After that, `RetryAt` follows the normal failure and retry path. The adapter stores the count in its own table in the pg-boss schema, preserving it across worker restarts, ordinary failures and expiry. Queue handlers read this table before every attempt, including handlers that never defer. Automatic migrations and the `pgBossSchema` migration component create this table and the stately claim trigger; apply the component before starting workers with `migrate: false`.
+## Give long work its own limits
 
-A queue handler can use `job.deferralCount` to grow its `RetryAt` backoff without an application column. The count survives worker restarts and native retries; a deferral leaves `job.retryCount` unchanged.
+An attempt has 15 minutes unless the queue sets `expireInSeconds`. After that the handler is interrupted and the job is tried again.
 
-### Fail for good on the first attempt
-
-Fail a queue handler with `PermanentFailure` when another attempt cannot succeed, such as when a provider refuses the content itself:
-
-```ts
-import { Effect } from "effect";
-import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
-
-const refuseAddress = Effect.fail(new PermanentFailure({ reason: "The provider refused the address" }));
-```
-
-The job skips its remaining retries: it goes straight to `failed` and its dead-letter queue, with `reason` as the failure's message in the listings. Its stored `retryLimit` drops to the retries it had used. `retry(queue, id)` still runs it again. When the retries cannot be given up, because the database refuses the write, the worker logs why and fails the attempt as an ordinary failure, so the job retries as before. Failures that can recover, such as an outage or a wrong credential, belong in an ordinary typed failure, which keeps its retries.
-
-### One active job per entity
-
-Put related job kinds in one tagged-union queue and choose the entity key in the definition:
+**A worker takes up to ten jobs at once and runs them one after another, and the time of all ten starts when they are taken.** Ten jobs of two minutes do not fit into fifteen. Give work that takes more than a few seconds a batch of one:
 
 ```ts
-const PullRequestJobs = defineQueue({
-	name: "pull-request",
-	schema: Schema.Union([
-		Schema.TaggedStruct("Refresh", { pullRequestId: Schema.NumberFromString }),
-		Schema.TaggedStruct("Reconcile", { pullRequestId: Schema.NumberFromString }),
-	]),
-	queue: { policy: "singleton" },
-	key: ["pullRequestId"],
+const ImportBook = defineQueue({
+	name: "import-book",
+	schema: Schema.Struct({ bookId: Schema.Number }),
+	queue: { expireInSeconds: 300 },
 	worker: { batchSize: 1, localConcurrency: 3 },
 });
-
-const refresh = Effect.flatMap(Jobs, (jobs) => jobs.enqueue(PullRequestJobs, { _tag: "Refresh", pullRequestId: 42 }));
 ```
 
-`queue.policy` is `standard`, `singleton`, `stately` or `exclusive`, and TypeScript rejects typos. `key: ["field", ...]` names the payload fields that make up pg-boss's `singletonKey`, so the policy's limit applies per key instead of to the whole queue. The `singleton` policy requires a key; `stately` and `exclusive` accept one; a `standard` queue takes none. Each part names a required scalar or `DateTime` field in the decoded payload schema, so `pullRequestId` contributes its numeric value. `enqueue` supplies pg-boss's `singletonKey` automatically; callers cannot supply a conflicting key in send options. A keyless queue still accepts a `singletonKey` in send options.
+`localConcurrency` is how many batches run side by side in one process, one unless you set it.
 
-The other keyed policies take the same `key`:
-
-```ts
-const AccountSync = defineQueue({
-	name: "account-sync",
-	schema: Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc }),
-	queue: { policy: "stately" },
-	key: ["account", "turnedOnAt"],
-});
-```
-
-With a key, a `stately` or `exclusive` queue holds one waiting job per key: enqueuing another job for a key with a waiting job returns `None`, while a job for another key is enqueued. A `stately` queue also runs one job per key at a time: the next job for a key waits while that key's job runs, and jobs for other keys run alongside.
-
-For `singleton`, PostgreSQL guarantees one active job per key across workers, including different job kinds in this queue. Different keys can run in parallel when workers have capacity. A job waiting to retry frees its key for another job; exhausting retries sends it to the dead-letter queue and leaves the key available.
-
-Singleton guarantees one active job per key, not order. Ordering stays the application's job. Keep handlers idempotent and write state only when the source is newer than what is stored, so an older event or retry cannot overwrite newer state.
-
-### Deterministic job IDs
-
-Declare the payload fields that identify a job:
+The handler's second argument knows how much time is left, for a request that must not outlast the job:
 
 ```ts
-const Revisions = defineQueue({
-	name: "revisions",
-	schema: Schema.Struct({ tenant: Schema.String, revision: Schema.NumberFromString, note: Schema.String }),
-	id: ["tenant", "revision"],
-	key: ["tenant"],
-	queue: { policy: "singleton" },
-});
-```
-
-`id` derives a deterministic UUID from the queue name and its ordered payload parts. Enqueuing the same parts again returns `None` while pg-boss retains that job, even if other fields change. Different queue names have separate identities. Here, different revisions create separate jobs while sharing the tenant's singleton key. Callers cannot pass an `id` or `singletonKey` that the queue owns.
-
-Both declarations accept fields whose decoded values are strings, numbers, booleans, null or `DateTime` values. A `DateTime.Utc` or `DateTime.Zoned` part contributes its instant in ISO 8601 UTC, such as `2026-03-01T09:30:00.000Z`, so equal instants give the same identity whatever their zone or construction; a zoned value's zone does not contribute. A JavaScript `Date` is not a part; decode the field with a DateTime schema such as `Schema.DateTimeUtc`. Parts preserve value types and field boundaries, including separators in strings, so a `DateTime` differs from its ISO string. An empty list gives every payload the same identity within the queue. Omit `id` to keep pg-boss's generated IDs or caller-supplied IDs. Identity is separate from tracing metadata.
-
-### Size batches against expiry
-
-pg-boss marks every job in a fetched batch active together. Each job's expiry window starts at its stored `startedOn`, including time waiting for earlier handlers. Size each queue's batch so its sequential work fits within that window; use a small batch for long-running work and keep the default for short work:
-
-```ts
-const Ingest = defineQueue({
-	name: "ingest",
-	schema: Schema.Struct({ sourceId: Schema.String }),
-	queue: { expireInSeconds: 300 },
-	worker: { batchSize: 1 },
-});
-
-const IndexTitle = defineQueue({
-	name: "index-title",
-	schema: Schema.Struct({ titleId: Schema.String }),
-});
-```
-
-`Ingest` fetches one job at a time; `IndexTitle` keeps the default batch of ten. Configure the expiry for the work's expected duration. Increasing `localConcurrency` adds batches; it does not extend any job's window.
-
-The adapter enforces each queue or scheduled job's deadline using pg-boss's `startedOn` and `expireInSeconds`. It reads PostgreSQL time once per claimed batch and translates the remaining expiry to the runtime Clock, so a different runtime date does not change the budget. It skips jobs whose window has already passed and interrupts a running Effect at its deadline, and logs both at error level as described under [backlog throughput and concurrency](#backlog-throughput-and-concurrency). Expired jobs remain for pg-boss's expiry and retry engine. Interruption stops the rest of that batch, as described above.
-
-An interrupted batch waits for pg-boss to release its original claims before returning successfully. Settlement reads use exponential backoff from 25 ms to 500 ms between reads, with a bound of one second after the latest fetched job's deadline, including a read that never resolves. If settlement cannot be observed within that bound, the callback fails with `PgBossError` (`operation: "settle"`, with a redacted `TimeoutError` and its readable tag and message) and logs the error through the worker's captured Effect context.
-
-Queue handlers can yield `job.remainingBudget`, an `Effect.Effect<Duration.Duration>` that recomputes the time left at each read and clamps it to zero. Use it to size a downstream operation's timeout:
-
-```ts
-import { Duration, Effect } from "effect";
-
-const ingestWorker = Ingest.handle(({ sourceId }, job) =>
+export const importBook = ImportBook.handle(({ bookId }, job) =>
 	Effect.gen(function* () {
-		const budget = yield* job.remainingBudget;
-		yield* Effect.log({ sourceId, remainingMilliseconds: Duration.toMillis(budget) });
+		yield* download(bookId).pipe(Effect.timeout(yield* job.remainingBudget));
 	}),
 );
 ```
 
-Keep handler work interruptible and use cancellation-aware Effect integrations for external operations. A deadline interrupts the Effect fiber; it cannot stop an uninterruptible region or an external side effect that ignores cancellation. Handlers must tolerate retries.
+## Rename, remove or change a queue
 
-### Once per runtime: provide the workers
-
-Build the jobs Layer in `runtime.ts`:
+Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:
 
 ```ts
-import { Layer, type Redacted } from "effect";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { cleanupWorker, emailWorker } from "./jobs.ts";
-import { Jobs, MailLive } from "./services.ts";
-
-export const jobsLayer = (databaseUrl: Redacted.Redacted<string>) =>
-	Jobs.layer({ jobs: [emailWorker, cleanupWorker] }).pipe(
-		Layer.provide(MailLive),
-		Layer.merge(PgBossInspection.layer),
-		Layer.provide(pgBossLayer({ connectionString: databaseUrl, schema: "app_jobs" })),
-	);
-```
-
-The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size, schema, migration and stop settings in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client.
-
-A pooled connection closes after ten minutes, or after one minute without use. Expired connections close when released, and subsequent jobs operations acquire a replacement. Beside the pool, each client holds one connection that listens for new jobs, also in a process that only enqueues.
-
-Once its workers fetch, the Layer logs `Worker ready to take jobs` at info through its captured Effect context: at startup without `WorkerRelease`, and the first time its release owns the database with it. The line means that this process fetches jobs, not that it has started: with a release, a replacement worker logs it only after the old release's workers have drained, and a process whose release never owns the database never logs it. Pausing and resuming for a release logs no second line, and a Layer whose jobs are only queue definitions logs none. Layers that share one client log the line once between them, so a process that provides one `pgBossLayer` to all its modules' jobs Layers logs it once, and a process with two separate clients logs it twice.
-
-Keep the Layer in the application's worker runtime scope. A short scope is useful for an acquisition or health check; a worker process needs its scope to remain open while it handles jobs.
-
-`pgBossLayer` constructs its client with the factory in the `JobsClientFactory` service from `@shivaedev/jobs/server/JobsClientFactory.ts`. The service is a `Context.Reference` whose default constructs a plain `PgBoss`, so production code provides nothing. To construct every client of a runtime differently, such as with a test controller's factory, provide one Layer where that runtime's jobs Layers are built: `Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory))`. A `pgBossLayer` built outside that Layer keeps the default factory.
-
-```ts
-import { Effect, type Redacted } from "effect";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
-import { SendEmail } from "./jobs.ts";
-import { jobsLayer } from "./runtime.ts";
-
-const inspectJobs = (databaseUrl: Redacted.Redacted<string>) =>
-	Effect.scoped(
-		Effect.gen(function* () {
-			const inspection = yield* PgBossInspection;
-			return yield* inspection.health([SendEmail]);
-		}).pipe(Effect.provide(jobsLayer(databaseUrl))),
-	);
-```
-
-This Effect starts the jobs Layer, reads health and closes the scope. The client stops when that scope closes.
-
-### In application code: enqueue
-
-```ts
-import { Effect } from "effect";
-import { SendEmail } from "./jobs.ts";
-import { Jobs } from "./services.ts";
-
-export const enqueueEmail = (userId: number) =>
-	Effect.gen(function* () {
-		const jobs = yield* Jobs;
-		return yield* jobs.enqueue(SendEmail, { userId });
-	});
-```
-
-Provide `Jobs` through the application's existing runtime. `enqueue` takes the decoded payload, so passing a string `userId` is a type error. It encodes the number to a string before calling pg-boss. The result type is `Option.Option<string>`: a job identifier becomes `Some`, and a `null` send result becomes `None`.
-
-`PgBossPayloadError` names a payload boundary failure; malformed durable input is rejected before the worker's domain code runs. `PgBossError` and `PgBossPayloadError` state `isRetryable` as `false`, which makes them infrastructure failures, as the `InfrastructureFailure` type of `@shivaedev/errors/infrastructure.ts` describes, that no operation declares; an RPC boundary answers them with its unexpected rejection.
-
-### Trace jobs
-
-Each queue or scheduled job attempt runs in one root consumer span named for its queue. The span encloses payload decoding and the whole handler, so top-level `Effect.fn` steps are children of the job span. Its attributes include `job.id`, `job.queue`, `job.name`, the one-based `job.attempt` and pg-boss's zero-based `job.retry_count`. A failed handler ends the span with its failure.
-
-`enqueue` captures the current Effect span, including an external parent span, when present. It stores that context in a typed envelope in pg-boss's existing job `data`; the adapter unwraps the envelope before Schema decoding in the handler and `getJob`, so the application's payload Schema stays unchanged. Jobs sent without a span keep their ordinary encoded payload, and workers also accept those unwrapped jobs. Direct pg-boss data readers see the envelope for traced sends.
-
-The consumer span links to the sender rather than sharing its parent trace, following OpenTelemetry messaging conventions for asynchronous processing. Each retry gets its own job trace. Provide the application's Effect tracer when building the worker Layer; the worker uses that captured tracer.
-
-### Read health
-
-```ts
-import { Effect } from "effect";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
-import { Cleanup, SendEmail } from "./jobs.ts";
-
-export const readJobCounts = Effect.gen(function* () {
-	const inspection = yield* PgBossInspection;
-	const health = yield* inspection.health([SendEmail, Cleanup]);
-	return {
-		active: health.activeTotal,
-		deadLettered: health.deadLetteredTotal,
-		failed: health.failedTotal,
-		queued: health.queuedTotal,
-		ready: health.readyTotal,
-	};
+const mailJobs = jobModule(Jobs.layer, {
+	jobs: [sendWelcome],
+	retired: ["remove-drafts", "remove-drafts-dlq"],
 });
 ```
 
-`health(queues)` reads the named queues, in order, whichever runtime registered them. It exposes pg-boss cached queue counts as data. It stays cheap and follows the pg-boss monitor interval; it does not establish that a queue has just drained. Its total fields include each named queue's active, failed, queued and ready counts, plus the dead-letter queue's queued count. Decide in the application which values affect an HTTP health response or an alert.
+What you set under `queue` can change with a release and applies to jobs enqueued from then on. A setting you delete from the code keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
 
-### Inspect stored work
+A payload that changes shape meets jobs stored by the last release. Add new fields as optional, or use a new queue name.
 
-`PgBossInspection` from `@shivaedev/jobs/server/inspection/service.ts` is the one read service, which admin pages and the testing controller use too. Provide `PgBossInspection.layer` with your `pgBossLayer`.
-
-`getJob`, `failedJobs` and `deadLetteredJobs` return the stored payload as a `Redacted` value, because only the queue knows its Schema. `decodeJob(queue)` and `decodeJobs(queue)` from `@shivaedev/jobs/server/decodeJobs.ts` turn those results into jobs with decoded, masked `data`. `activeJobs` reads no payload. `storedJobs(queue, options?)` returns the native stored metadata, such as `startAfter`, `expireInSeconds` and `keepUntil`, with the encoded payload in plain form, so keep it inside trusted server code. `deferred(queue)` reads stored RetryAt reasons and requested times. `counts`, `health`, `schedules` and `busy` serve queue diagnostics and controller readouts.
-
-`changes()` acquires a scoped PostgreSQL listener and returns `revision` and `waitForChange(after)`. Capture its revision before reading, then wait against that revision to avoid missing a change between the read and the wait. The signal wakes for committed job changes from any client. Local deferrals advance the revision before the worker continues its batch, without waiting for PostgreSQL notifications. It is a hint to read again, not a durable event log. The caller owns the listener's scope.
-
-Automatic migration and the `pgBossSchema` migration component install the queue-change trigger. Applications using `migrate: false` apply the component before using change signals.
-
-### Administer queues and schedules
-
-`runScheduleNow(schedule)` enqueues one immediate run using the registered schedule's queue, payload and options, with `startAfter: 0`. Pass the schedule definition, including its `scheduleOptions.key` when keyed. The worker processes it as a normal job, and the cron registration stays unchanged. The result is `Option<string>`, containing the new run's ID when pg-boss accepts it. A missing registration fails with `PgBossNotFoundError`.
+## Keep a secret in a payload
 
 ```ts
-const jobs = yield* Jobs;
-const runId = yield* jobs.runScheduleNow(Cleanup);
+const SendLogin = defineQueue({
+	name: "send-login",
+	schema: Schema.Struct({ link: Schema.Redacted(Schema.String), to: Schema.String }),
+});
+
+export const sendLogin = SendLogin.handle(({ link, to }) => mailLink(to, Redacted.value(link)));
 ```
 
-`unschedule(schedule)` removes the registration named by the schedule definition and its `scheduleOptions.key` (the empty key by default). Other keys for that queue stay registered. A missing registration fails with `PgBossNotFoundError`, carrying `operation: "unschedule"`, `queue` and `key`.
+Logs and the Jobs page then mask the link. **PostgreSQL stores it readable**, so anybody who can read the database or a backup can read it.
 
-`deleteQueue(queue)` stops local workers for that name and deletes the queue through the owned client. Other queues stay in place. A missing queue fails with `PgBossNotFoundError` with `operation: "deleteQueue"` and `queue`; a native refusal, such as deleting a dead-letter queue still in use, fails with `PgBossError`.
+## See what the jobs do
 
-`refreshQueueStats(queue?)` requests a native pg-boss supervisor pass for one queue, or all queues when omitted, so `health` can read refreshed counts. The pass also performs native queue maintenance and respects pg-boss's monitor intervals and backoff; it does not promise a fresh snapshot on every call. Use `counts` for an immediate live read.
-
-### Read live counts and retry a job
+The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. `label` and `subject` say what it shows for a queue and for each of its jobs:
 
 ```ts
-import { Effect, Option } from "effect";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
-import { SendEmail } from "./jobs.ts";
-import { Jobs } from "./services.ts";
-
-export const inspectEmail = (id: string) =>
-	Effect.gen(function* () {
-		const inspection = yield* PgBossInspection;
-		const job = yield* inspection.getJob(SendEmail, id);
-		if (Option.isSome(job) && job.value.state === "failed") {
-			yield* (yield* Jobs).retry(SendEmail, id);
-		}
-		const counts = yield* inspection.counts(SendEmail);
-		return counts.queuedCount === 0 && counts.activeCount === 0;
-	});
-```
-
-`counts(queue)` reads the job table directly on each call. `queuedCount` includes created and retry-waiting jobs, including future jobs; `activeCount` counts running jobs, `failedCount` counts retained failures, and `totalCount` includes retained terminal jobs. A queue has drained when queued and active counts are both zero. These counts are a snapshot, so a producer can enqueue more work after the query returns.
-
-`getJob(queue, id)` returns `None` when the ID is absent, or `Some` jobs-owned `Job` metadata. `decodeJob(queue)` decodes its payload with the queue's Schema, and then the errors package's redactor masks native `Redacted` values and sensitive keys, including nested objects and arrays. Invalid stored data fails with `PgBossPayloadError`, and the Effect requires the Schema's decoding services. `retry(queue, id)` reuses the original ID: it makes a failed job eligible for another attempt and pulls a retry-waiting job forward to run now. Missing IDs and jobs in other states are left unchanged. Its dead-letter copies stay listed while the retry is pending or fails again; a successful completion removes those copies in the same database transaction.
-
-### List failed and dead-lettered jobs
-
-```ts
-import { Effect, Option } from "effect";
-import { decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
-import { SendEmail } from "./jobs.ts";
-
-export const failedEmails = (cursor?: string) =>
-	Effect.gen(function* () {
-		const inspection = yield* PgBossInspection;
-		const failed = yield* inspection.failedJobs(SendEmail, { cursor, limit: 20 }).pipe(Effect.flatMap(decodeJobs(SendEmail)));
-		const deadLettered = yield* inspection.deadLetteredJobs(SendEmail, { limit: 20 });
-		return {
-			deadLettered: deadLettered.jobs.map((job) => ({ id: job.id, original: Option.getOrNull(job.sourceId), error: job.sourceOutput })),
-			failed: failed.jobs.map((job) => ({ id: job.id, attempt: job.attempt, error: job.output, data: job.data })),
-			next: Option.getOrUndefined(failed.next),
-		};
-	});
-```
-
-`health` and `counts` say how many jobs failed; these two listings say which ones and why. `failedJobs(queue, options)` lists the queue's jobs in the `failed` state: the ones that used up their retries or failed with `PermanentFailure`. `deadLetteredJobs(queue, options)` lists every job in the queue's dead-letter queue. Dead-letter entries live in the `-dlq` queue: each is a new job with its own ID that pg-boss copied there when the original failed for good. Both listings read pg-boss's `job` table on each call, through pg-boss's own connection and in its configured schema, so applications never query pg-boss tables themselves. Automatic migration and the `pgBossSchema` migration component install the completion trigger that clears resolved copies, including copies whose retained source already completed. Applications using `migrate: false` must apply the component when upgrading.
-
-Each page holds at most `limit` jobs, newest first by creation time; a dead-letter copy is created when its original fails for good. `limit` must be a positive integer. When more jobs remain, `next` is `Some` opaque cursor; pass it back as `cursor` for the following page, and stop when `next` is `None`. Paging continues from the last job it returned, so jobs that fail while you page appear in a fresh listing instead of shifting later pages, and no job appears twice. A malformed cursor or limit fails with `SchemaError` before pg-boss is called.
-
-An entry carries the job's `id`, `queue`, native `state`, `retryCount`, `retryLimit` and `attempt`, the one-based number of its last started attempt (zero for a job that never started). `createdOn` is a UTC `DateTime`; `startedOn` and `completedOn` are `Option`s of UTC `DateTime`s. `output` is `JobFailure | null`, decoded through `JobFailure` from `@shivaedev/jobs/JobFailure.ts`. Handler failures store only `{ _tag: string, message: string }`, with the message redacted through `@shivaedev/errors`; stack traces, cause chains and other error fields are omitted. `null` means pg-boss stored no output. Direct failures and native pg-boss failures wrapped in `{ value: failure }` share the same sanitized readout in details and listings. Failures without a tag decode with `_tag: "Error"`; decoding also redacts messages from older stored failures. Stored output that does not match the Schema fails the listing with `PgBossPayloadError`. `decodeJobs(queue)` decodes and masks `data` as `decodeJob` does, including traced payloads, and invalid stored data fails the page with `PgBossPayloadError`. A dead-letter entry adds `sourceQueue`, the source queue name without the dead-letter suffix, `sourceId`, the original job's ID as an `Option`, and `sourceOutput`, the original's decoded `JobFailure | null`. The copy has not run, so its own `output` stays `null` and its `attempt` is zero.
-
-`readJobFailure(queue, output)` from `@shivaedev/jobs/server/readJobFailure.ts` exposes this readout for adapters. It returns an Effect with `JobFailure | null` and fails with `PgBossPayloadError` when stored output cannot be decoded.
-
-Pass a failed entry's `id` to `retry(queue, id)` to run that job again under its original ID; once it completes it leaves the failed listing and its copies leave the dead-letter listing. Dead-letter IDs belong to the `-dlq` queue, so `retry(queue, id)` does not find them and leaves them unchanged.
-
-### List running jobs
-
-`counts` says how many jobs are active; `activeJobs(queue, options)` says which ones and how long each has left. It lists the queue's jobs in the `active` state, the ones a worker has claimed and not yet settled, oldest start first, paged like the failed listing with `limit` and `cursor`. It reads pg-boss's `job` table through pg-boss's own connection.
-
-```ts
-const running = yield* inspection.activeJobs(SendEmail, { limit: 20 });
-const late = running.jobs.filter((job) => Duration.isNegative(job.timeLeft));
-```
-
-Each `ActiveJob` carries `id`, `queue`, `attempt` (the one-based number of the running attempt), `startedOn`, `deadline` and `timeLeft`. `deadline` is `startedOn` plus the job's `expireInSeconds`, the moment pg-boss expires the attempt. `startedOn` and `deadline` are UTC `DateTime`s on PostgreSQL's clock, and `timeLeft` is a `Duration` measured against pg-boss's `job_now()` in the same query, so an application or browser clock that drifts does not shift it. It is negative for a job whose deadline has passed and that pg-boss has not yet expired. An entry carries no payload, so the read needs no decoding services and exposes no job data. A malformed cursor or limit fails with `SchemaError` before pg-boss is called.
-
-### Queue settings on startup
-
-`queue` takes `policy`, `expireInSeconds` and the retry settings `retryLimit`, `retryDelay`, `retryBackoff` and `retryDelayMax`, with pg-boss's meaning. The definition owns the queue's name, and the adapter owns its dead-letter queue.
-
-Startup creates missing queues and reconciles declared settings on existing queues through `updateQueue`. Unspecified settings keep their stored values; the adapter always supplies its default retry settings and dead-letter destination. Changing an explicitly declared `policy` on an existing queue fails startup with `PgBossQueueOptionsError`; its `queue`, `options` and message identify the conflict. Queue setting changes apply to subsequently enqueued jobs. Schedule queues follow the same registration path.
-
-### Separate producers and workers
-
-Pass a queue definition directly in the jobs Layer to create its queue and dead-letter queue without starting a consumer:
-
-```ts
-import { SendEmail } from "./jobs.ts";
-import { Jobs } from "./services.ts";
-
-export const producerLayer = Jobs.layer({ jobs: [SendEmail] });
-```
-
-Provide the app `pgBossLayer` to this Layer in the request runtime and call `jobs.enqueue(SendEmail, { userId })` as above. A separate worker process registers `SendEmail.handle(...)` against the same database. Producer queues use the same retry options and appear in `health`; only worker registrations capture handler services.
-
-### Enqueue follow-ups from a handler
-
-A handler can yield the same `Jobs` service that owns it. The Layer supplies that service from its scoped client; other handler and Schema service requirements remain required inputs to the Layer.
-
-```ts
-const Receipt = defineQueue({
-	name: "receipt",
+export const SendWelcome = defineQueue({
+	name: "send-welcome",
+	label: "Welcome emails",
 	schema: Schema.Struct({ userId: Schema.Number }),
+	subject: [{ field: "userId", label: "User" }],
 });
-
-const sendAndQueueReceipt = SendEmail.handle(({ userId }) =>
-	Effect.gen(function* () {
-		const mail = yield* Mail;
-		yield* mail.send(userId);
-		const jobs = yield* Jobs;
-		yield* jobs.enqueue(Receipt, { userId });
-	}),
-);
-
-const live = Jobs.layer({ jobs: [sendAndQueueReceipt, Receipt] }).pipe(Layer.provide(MailLive));
 ```
 
-Include every target queue in `jobs`, as either a worker or a producer-only definition. Startup creates all queues before starting consumers. The example registers `Receipt` for another process to consume. A follow-up target can also have a worker in the same Layer. Scheduled effects can yield `Jobs` too. Keep one jobs Layer in the process's native Layer graph; that Layer owns one client for enqueueing and handling.
+The page shows only the queues and schedules you give it, so add each new one there:
 
-### Test through the queue contract
+```ts
+import { Layer } from "effect";
+import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
 
-Use the controller from [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#jobs) in your application story kit.
+export const shownQueues = pgBossQueues(Jobs, SendWelcome, RemoveDrafts).pipe(Layer.provideMerge(Jobs.layer({ jobs: [] })));
+```
 
-### API
+To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 
-Import the module that defines the name; the package has no root entry.
+## Test it
 
-| Module                                         | Public names                                                                                                                                                                                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@shivaedev/jobs/display.ts`                   | `QueueDisplay`, `SubjectColumn`                                                                                                                                                                                                          |
-| `@shivaedev/jobs/JobFailure.ts`                | `JobFailure`: the schema of a failed job's stored output.                                                                                                                                                                                |
-| `@shivaedev/jobs/server/definition.ts`         | `defineQueue`, `jobContext`, `RetryAt`; `DefineQueueOptions`, `JobContext`, `JobPayloadSchema`, `JobRegistration`, `PayloadParts`, `QueueDefinition`, `QueueWorker`, `RegistrationRequirements`, `ScheduleDefinition`, `ScheduledWorker` |
-| `@shivaedev/jobs/server/PermanentFailure.ts`   | `PermanentFailure`: the failure that gives up a job's remaining retries.                                                                                                                                                                 |
-| `@shivaedev/jobs/server/service.ts`            | `makePgBoss`, `pgBossLayer`; `PgBossDefinition`, `PgBossLayerOptions`, `PgBossOptions`, `PgBossService`                                                                                                                                  |
-| `@shivaedev/jobs/server/PgBoss.ts`             | `PgBoss`: the shared client Context service.                                                                                                                                                                                             |
-| `@shivaedev/jobs/server/JobsClientFactory.ts`  | `JobsClientFactory`: the client factory `pgBossLayer` uses, by default a plain `PgBoss`.                                                                                                                                                 |
-| `@shivaedev/jobs/server/schema.ts`             | `pgBossSchema`; `PgBossSchemaOptions`                                                                                                                                                                                                    |
-| `@shivaedev/jobs/server/health.ts`             | `deadLetterQueueName`; `ActiveJob`, `DeadLetteredJob`, `JobPage`, `JobPageOptions`, `JobsHealth`, `ListedJob`, `QueueCounts`, `QueueHealth`                                                                                              |
-| `@shivaedev/jobs/server/error.ts`              | `PgBossError`, `PgBossNotFoundError`, `PgBossPayloadError`, `PgBossQueueNamesError`, `PgBossQueueOptionsError`, `toPgBossError`; `PgBossOperation`                                                                                       |
-| `@shivaedev/jobs/server/queueOptions.ts`       | `QueueOptions`, `QueuePolicy`, `RetryOptions`                                                                                                                                                                                            |
-| `@shivaedev/jobs/server/WorkerOptions.ts`      | `WorkerOptions`                                                                                                                                                                                                                          |
-| `@shivaedev/jobs/server/enqueueOptions.ts`     | `EnqueueOptions`, `QueueEnqueueOptions`, `ScheduleOptions`                                                                                                                                                                               |
-| `@shivaedev/jobs/server/job.ts`                | `Job`, `JobState`, `WorkerJob`                                                                                                                                                                                                           |
-| `@shivaedev/jobs/server/clientOptions.ts`      | `ClientOptions`, `StopOptions`, `Clock`                                                                                                                                                                                                  |
-| `@shivaedev/jobs/server/ClientDatabase.ts`     | `ClientDatabase`                                                                                                                                                                                                                         |
-| `@shivaedev/jobs/server/engineClient.ts`       | `EngineClient`, `EngineSchedule`                                                                                                                                                                                                         |
-| `@shivaedev/jobs/server/adapters/client.ts`    | `PgBossClient`, `PgBossClientFactory`, `JobReadOptions`                                                                                                                                                                                  |
-| `@shivaedev/jobs/server/inspection/service.ts` | `PgBossInspection`                                                                                                                                                                                                                       |
-| `@shivaedev/jobs/server/decodeJobs.ts`         | `decodeJob(queue)`, `decodeJobs(queue)`                                                                                                                                                                                                  |
-| `@shivaedev/jobs/server/defineSchedule.ts`     | `defineSchedule`; `DefineScheduleOptions`                                                                                                                                                                                                |
-| `@shivaedev/jobs/server/jobModule.ts`          | `jobModule`                                                                                                                                                                                                                              |
-| `@shivaedev/jobs/server/readJobFailure.ts`     | `readJobFailure(queue, output)`                                                                                                                                                                                                          |
+A story runs your real workers on its own database with [`makePgBossTesting`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md): it waits until the queues are empty, moves the time forward and makes an enqueue fail.
 
-Jobs declares its public types independently of pg-boss. The option fields keep their familiar names: `queue` uses `QueueOptions`; `worker` uses `WorkerOptions`; a schedule's `schedule` uses `ScheduleOptions`; enqueueing uses `EnqueueOptions`. A queue also requires `name` and `schema`; a schedule requires `name` and `cron`.
-
-The adapter settles each job itself and does not expose pg-boss's transaction client to handlers.
-
-`pgBossLayer(options)` accepts `PgBossOptions`: the redacted `connectionString`, `max` connections, `migrate`, `schema` and `stop: { timeout }`. `Jobs.layer(options)` accepts registrations and retired names.
-
-pg-boss client `error` events are logged as `{ event: "pg_boss_error", message }` with secrets redacted from the message, at error level, or at debug level for a terminated connection (SQLSTATE `57P01`). Events that arrive after the client stops are logged the same way.
-
-Direct callers use `jobContext(job, deadline)`, where `deadline` is in runtime Clock milliseconds: measure the remaining expiry against PostgreSQL time, then add it to the runtime Clock time. Registered workers receive that translation automatically.
-
-`PgBossError` has `operation`, optional `queue` and a `Redacted` `original`. Its message names the operation and the queue. For `settle`, it includes the original failure's tag and message through the same redaction as stored job failures. Other operations show only the original error's class and `code`, such as a PostgreSQL SQLSTATE, because the original message can quote payloads or connection strings. A registration failure names the queue it was preparing. `PgBossPayloadError` has `direction`, `queue` and a `Redacted` `original`. Those fields distinguish the pg-boss operation from the payload boundary.
-
-### Install, setup and limits
+## Install
 
 ```sh
 pnpm add @shivaedev/jobs @effect/sql-pg effect
 ```
 
-The package requires Node.js 24 or later and PostgreSQL. `effect`, `pg-boss` and `@effect/sql-pg` are required peers. The PostgreSQL compiler builds paged listing queries for the existing pg-boss connection; it opens no additional pool. pnpm installs `pg-boss` as the jobs package’s peer; apps do not list `pg-boss` themselves.
-
-`connectionString` configures pg-boss's own `pg` Pool, separately from the application's Effect SQL pool, and pg-boss's driver decides how its `sslmode` behaves. Set the TLS mode in that URL; the [framework database connection security guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security) compares the drivers and the application's connection paths.
-
-Provide the database connection and job registrations at the application runtime boundary. Application services own the domain work and provider calls; pg-boss owns queue execution. When `SqlClient` is provided and a SQL transaction is active, `enqueue` uses pg-boss’s per-call `db` option on that transaction’s connection. The application write and queued jobs commit or roll back together. The jobs client and SQL client must use the same PostgreSQL database. Outside a transaction, enqueueing keeps using the jobs client as usual. To keep enqueueing independent of an application transaction, move it after the transaction returns and handle its failure separately.
-
-### Secret payload fields
-
-Use native `Schema.Redacted` or `Schema.RedactedFromValue` for fields such as one-time links. Jobs uses Effect's JSON codec at the durable boundary, so PostgreSQL stores the real value and the worker receives a `Redacted` value it can unwrap with `Redacted.value`. This masks inspection data; it does not encrypt queue storage.
-
-```ts
-const Confirmation = defineQueue({
-	name: "confirmation",
-	schema: Schema.Struct({ href: Schema.Redacted(Schema.String) }),
-});
-const sendConfirmation = Confirmation.handle(({ href }) => sendMail(Redacted.value(href)));
-```
-
-`decodeJob` and `decodeJobs` expose masked diagnostic data, without recoverable `Redacted` wrappers. Worker log messages and annotations use the errors package's redaction policy too. Keep secrets wrapped when logging or constructing errors; unwrapping a value into arbitrary text removes its sensitivity marker. The existing errors redactor bounds diagnostic depth, collection size and text length.
+It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client, and read `sslmode` in their own way: see [database connection security](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security).

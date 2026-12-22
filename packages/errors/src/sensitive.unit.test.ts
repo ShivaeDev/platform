@@ -39,7 +39,12 @@ it.each([
 	["a private key", "read -----BEGIN RSA PRIVATE KEY-----\nMIIkey\n-----END RSA PRIVATE KEY----- twice", "read <redacted> twice"],
 	["a private key cut before its footer", "read -----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNz", "read <redacted>"],
 	["a connection string", "connect postgres://app:hunter2@db.internal:5432/app failed", "connect postgres://<redacted>@db.internal:5432/app failed"],
-	["an address with a query and a fragment", "GET /callback?code=c1&state=s 1#id", "GET /callback?code=<redacted>&state=<redacted>#<redacted>"],
+	[
+		"an address with a query and a fragment inside a sentence",
+		"GET https://app.test/callback?code=c1&state=s1#id failed. Try #2?",
+		"GET https://app.test/callback?code=<redacted>&state=<redacted>#<redacted> failed. Try #2?",
+	],
+	["an address without a scheme", "open localhost:3000/path?code=c1 to sign in", "open localhost:3000/path?code=<redacted> to sign in"],
 	[
 		"an address in JSON",
 		'{"url":"https://example.test/path?code=c1","status":"ready"}',
@@ -50,7 +55,7 @@ it.each([
 });
 
 it.each([
-	["url.query", "code=c1&bare", "code=<redacted>&bare=<redacted>"],
+	["url.query", "code=c1&state=s 1", "code=<redacted>&state=<redacted>"],
 	["url.fragment", "id", "<redacted>"],
 	["url.username", "alice", "<redacted>"],
 ])("masks the value of the %s attribute", (key, text, masked) => {
@@ -67,6 +72,10 @@ it.each([
 
 it.each([
 	["an ordinary sentence", 'TypeError: "a public operation" is not a function; status=ready'],
+	["a sentence with a number", "Order #42 is already paid."],
+	["a sentence after a number", "Issue #12: disk full, retry in 5 s"],
+	["a sentence after a question", "This name is taken. Is it yours? Sign in to edit it."],
+	["a question at the start", "Lost? Reload the page."],
 	["a stack frame in a file named after a secret", "Error: connect\n    at connect (file:///srv/token.ts:1:2)\n    at /srv/password.js:3:4"],
 ])("keeps %s readable", (_name, text) => {
 	expect(redactText(text, isSensitiveKey)).toBe(text);

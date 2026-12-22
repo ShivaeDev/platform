@@ -232,11 +232,13 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 
 class Note extends Model.Class<Note>("Note")({
-	id: Model.Generated(Schema.Number),
+	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
 	title: Schema.String,
 	userId: owner(bucket(Schema.NullOr(Schema.String))),
 }) {}
 ```
+
+PostgreSQL generates this `id`: it has no `insert` variant, so an insert leaves it out, and it has the `update` variant that `makeRepository` needs from an ID column. `Model.GeneratedByDb` has no `update` variant and does not work as an ID.
 
 `owner(schema)` is a schema annotation like `bucket`, so a field can carry both marks and keeps both meanings. The field decodes to the user id string and may be nullable. Building a repository dies with `OwnerFieldError`, naming the table and the fields, when a model marks two owner fields or marks a `serverOnly` or `encrypted` field as owner.
 
@@ -605,17 +607,13 @@ const result = yield* pullRequests.upsert(incoming, {
 
 `updateWhere` uses the repository filter shape: equality, `in`, ranges and text patterns combine with AND. A field names the stored column; `{ excluded: "field" }` refers to an incoming column of the same decoded type, in equality or range operands. The reference stands alone in its object; a key beside `excluded` fails with `SchemaError`. Literal values pass through their field codecs. The condition becomes `DO UPDATE SET ... WHERE ...` and does not restrict inserts. PostgreSQL evaluates it while holding the conflicting row lock, so an older or equal incoming timestamp cannot overwrite a newer stored revision.
 
-`upsert` returns `{ row, inserted }`: `row` is the decoded model and `inserted` is `true` for an insert and `false` for an update. Read the model from `saved.row` or destructure `{ row }`. `upsertMany` returns the same shape for each returned row. `UpsertRow` is exported from `@shivaedev/sql/upsertResult.ts`.
-
-With `updateWhere`, the typed result is `{ _tag: "Inserted", row, inserted: true }`, `{ _tag: "Updated", row, inserted: false }` or `{ _tag: "Unchanged" }`. Unchanged results carry no row and announce no change keys. `UpsertFilter` and `UpsertResult` are exported from `@shivaedev/sql/conditionalUpsert.ts`.
-
-`upsertMany(inputs, { updateColumns, updateWhere })` accepts the same condition and returns one tagged result per input, in input order. It executes one statement per input inside one transaction, so a later failure rolls back earlier writes. This uses more database round trips than an unconditional batch. Other batch calls use the chunked statements described below.
+`upsert` returns `{ row, inserted }`: `row` is the decoded model and `inserted` is `true` for an insert and `false` for an update. With `updateWhere` it returns an `Option` of that, and `Option.none` means the condition kept the stored row, which announces no change. `upsertMany` returns `{ row, inserted }` for each row it wrote and leaves out the rows a condition kept. `UpsertRow` is exported from `@shivaedev/sql/upsertResult.ts` and `UpsertFilter` from `@shivaedev/sql/UpsertFilter.ts`.
 
 Versioned repositories with `conflictColumns` offer `insertOrIgnore`; other conflict writes remain unavailable because they would overwrite rows without comparing versions. `versionColumn` accepts a scalar or composite `idColumn`.
 
 ### Batch writes
 
-Every unversioned repository also offers `insertMany(inputs)`, without requiring `conflictColumns`. Each batch method accepts a readonly array of decoded model insert inputs. `insertMany` and `insertManyOrIgnore` return decoded models; `upsertMany` returns `{ row, inserted }` results, or the tagged outcomes described above when conditional. Empty inputs return `[]` without writing.
+Every unversioned repository also offers `insertMany(inputs)`, without requiring `conflictColumns`. Each batch method accepts a readonly array of decoded model insert inputs. `insertMany` and `insertManyOrIgnore` return decoded models; `upsertMany` returns `{ row, inserted }` results. Empty inputs return `[]` without writing.
 
 ```ts
 const saved = yield* readings.upsertMany(
@@ -627,7 +625,7 @@ const saved = yield* readings.upsertMany(
 );
 ```
 
-Unconditional batch writes use one `INSERT ... RETURNING` statement per chunk, with at most 1,000 rows and 10,000 bind parameters per statement, below PostgreSQL's 65,535 parameter limit. Missing optional fields use SQL `DEFAULT`; an explicit null stays null. Return values contain the rows returned by the database, with ignored conflicts omitted. PostgreSQL's native conflict rules apply within each chunk, including an error when an upsert tries to update the same stored row twice.
+Batch writes use one `INSERT ... RETURNING` statement per chunk, with at most 1,000 rows and 10,000 bind parameters per statement, below PostgreSQL's 65,535 parameter limit. Missing optional fields use SQL `DEFAULT`; an explicit null stays null. Return values contain the rows returned by the database, with ignored conflicts omitted. An `upsertMany` that would write the same row twice in one statement fails with `SqlError`, with or without a condition.
 
 Each batch call starts `transact`, so a later chunk failure rolls back earlier chunks. A surrounding `transact` groups several calls into one commit and one deduplicated change batch.
 
@@ -796,7 +794,7 @@ The transaction rules follow the database owner:
 - Keys belong to the `SqlClient` in the recording Effect's context. Entering another client's transaction does not move an existing client's keys. Re-entering a still-open transaction on the original client joins its own savepoint.
 - Recording from a fiber after its transaction finishes dies. Record every changed key before the body returns.
 
-Begin the outermost changed transaction with `transact`. Native read-only and raw SQL transactions remain supported. Both `transact` and `invalidateOnCommit` refuse an unowned native outer transaction at runtime. Outside a transaction, `invalidateOnCommit` publishes immediately.
+Begin the outermost changed transaction with `transact`. Native read-only and raw SQL transactions remain supported. Both `transact` and `invalidateOnCommit` refuse an unowned native outer transaction at runtime. Outside a transaction, `invalidateOnCommit` publishes immediately, to the same readers as after a commit.
 
 PostgreSQL commit visibility decides publication even when a caller is interrupted while `COMMIT` is in flight: if the database commits, keys publish and the caller remains interrupted. If invalidation itself fails after commit, the failure is logged and the committed result stands. Do not treat a notification failure as evidence that the write can be retried safely.
 
@@ -944,7 +942,7 @@ const delivery = postgresChanges({
 });
 ```
 
-`pg` is the application's `@effect/sql-pg` client; the binding accepts its native SQL and `listen` methods without creating another pool. LISTEN requires a direct or session-mode connection. Reserve one session connection for LISTEN and another for writes and heartbeats; use a pool client with at least two connections. Compose `delivery` into the Layer that provides feature services using `transact`, alongside the existing SQL and Reactivity services. The [reference server](https://github.com/ShivaeDev/platform/blob/main/packages/react/src/test-support/postgres-example/server.ts) shows the complete composition. The binding sends `select pg_notify(...)` through the writing transaction's `SqlClient`, so a rollback wakes no process. Its transaction sink leaves delivery to the listener, including in the writing process. Unframed `invalidateOnCommit` calls retain local invalidation; cross-process writes must use `transact`.
+`pg` is the application's `@effect/sql-pg` client; the binding accepts its native SQL and `listen` methods without creating another pool. LISTEN requires a direct or session-mode connection. Reserve one session connection for LISTEN and another for writes and heartbeats; use a pool client with at least two connections. Compose `delivery` into the Layer that provides feature services using `transact`, alongside the existing SQL and Reactivity services. The [reference server](https://github.com/ShivaeDev/platform/blob/main/packages/react/src/test-support/postgres-example/server.ts) shows the complete composition. The binding sends `select pg_notify(...)` through the writing transaction's `SqlClient`, so a rollback wakes no process. Its transaction sink leaves delivery to the listener, including in the writing process. Outside a transaction, `invalidateOnCommit` sends its keys at once. When sending fails there, the write stands, the failure is logged and only this process refreshes its readers.
 
 The Layer also provides `CommandPublication` from `@shivaedev/changes/commandPublication.ts`. Call `publish(keys)` after a command's write commits to announce its declared keys through the bound client. An enclosing `transact` delays these keys until its outer commit and discards them on rollback. `publish(keys, sync)` sends the command's sync token on the same channel behind those keys: in the keys' own notification transaction, in a notification of its own when there are no keys, and after the outer commit inside an enclosing `transact`, which sends nothing when it rolls back. Every listening process hands the token to its `synced` function in the order the channel delivered it, and ignores a payload that names no valid client and number. Publication failures use the typed `CommandPublicationError`; `recover` resynchronizes local streams and broadcasts Resync through PostgreSQL. Recovery failures use the same typed error, so the command boundary can log a delivery gap while preserving the committed result.
 
@@ -970,11 +968,11 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/repository.ts`: `OptimisticConcurrencyError` — Typed stale or missing-row failure for versioned writes, with `tableName`, `id`, `expectedVersion`, `reason: "missing" | "stale"`.
 - `@shivaedev/sql/allRows.ts`: `allRows` — Filter for `delete` and `deleteBatched` that removes every row; both refuse a filter without a defined entry.
 - `@shivaedev/sql/tupleIn.ts`: `tupleIn(model, fields, tuples, types)` — Filter entry matching two or more fields together against a list of tuples, for `where` in reads and unversioned deletes.
-- `@shivaedev/sql/upsertResult.ts`: `UpsertRow` — The `{ row, inserted }` result of an unconditional upsert.
-- `@shivaedev/sql/conditionalUpsert.ts`: `UpsertFilter`, `UpsertResult` — The `updateWhere` filter shape and the tagged `Inserted`, `Updated` or `Unchanged` result of a conditional upsert.
+- `@shivaedev/sql/upsertResult.ts`: `UpsertRow` — The `{ row, inserted }` result of an upsert.
+- `@shivaedev/sql/UpsertFilter.ts`: `UpsertFilter` — The `updateWhere` filter shape of a conditional upsert.
 - `@shivaedev/sql/mapSqlError.ts`: `mapSqlError({ constraints, fallback })` — Mapper from named constraint violations to application errors, with a fallback for every other `SqlError`.
 - `@shivaedev/sql/transact.ts`: `transact(effect, options?)` or `effect.pipe(transact(options?))` — Optional `onSqlError` mapper; without it `SqlError` stays in the error channel; requires `SqlClient` and `Reactivity`.
-- `@shivaedev/sql/transact.ts`: `invalidateOnCommit(keys, options?)` — Records keys for its client, or invalidates immediately outside a transaction.
+- `@shivaedev/sql/transact.ts`: `invalidateOnCommit(keys, options?)` — Records keys for its client, or publishes them immediately outside a transaction.
 - `@shivaedev/sql/advisoryXactLock.ts`: `advisoryXactLock(key)`, `AdvisoryLockOutsideTransaction` — PostgreSQL transaction lock on a bigint or string hashed with `hashtextextended(key, 0)`; requires an active transaction on the current `SqlClient`.
 - `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case filename pattern for `.ts` migrations and the `.sql` files they read.
 - `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; only `.ts` files run, and a `.sql` file runs when a migration reads it through `sqlScript`.

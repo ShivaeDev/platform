@@ -4,7 +4,6 @@ import { importGraph } from "#imports/graph.ts";
 import { isTooling } from "#imports/isTooling.ts";
 import { packageNameOf } from "#imports/packageName.ts";
 import { packageOf } from "#imports/workspace.ts";
-import { ambientModules } from "#knip/ambientModules.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { entryPointsOf, isApplication, provider } from "#manifests/entryPoints.ts";
 import { isTestCode } from "#naming/testName.ts";
@@ -16,7 +15,6 @@ function importedPackage(specifier: string) {
 
 export const entryPointFindings = Effect.fn("Knip.entryPointFindings")(function* (inputs: RuleInputs, findings: Findings) {
 	const graph = yield* importGraph(inputs);
-	const ambient = yield* ambientModules(inputs);
 	const unusedFiles = new Set(findings.filter((finding) => finding.subject?.startsWith("files:")).map((finding) => finding.file));
 	const workspace = new Map(graph.packages.map(({ name, directory }) => [name, directory]));
 	const directories = [".", ...graph.packages.map(({ directory }) => directory)];
@@ -42,10 +40,6 @@ export const entryPointFindings = Effect.fn("Knip.entryPointFindings")(function*
 			return true;
 		}
 		const directory = owner(finding.file);
-		const entries = policies.get(directory) ?? [];
-		if (kind === "unlisted") {
-			return !ambient(name) && provider(entries, name, development(directory, finding.file), true) === undefined;
-		}
 		if (kind !== "dependencies" && kind !== "devDependencies") {
 			return true;
 		}

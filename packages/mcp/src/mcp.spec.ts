@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { connected, mcpStory, ownKeysStory, signedIn } from "#test/mcpStory.ts";
+import { connected, developmentStory, mcpStory, signedIn } from "#test/mcpStory.ts";
 import { startStory } from "#test/startStory.ts";
 
 const SIGN_IN = "unauthorized, sign in through /.well-known/oauth-protected-resource/mcp";
@@ -20,25 +20,21 @@ mcpStory.it("Alice connects Claude from nothing but the address, and it acts as 
 	]);
 });
 
+developmentStory.it(
+	"in development an app without a public address starts, and Alice connects Claude to its dev server",
+	[],
+	function* ({ calls, connects }) {
+		yield* connects("Alice");
+
+		yield* outcomes([["who Claude acts as", () => calls("Alice", "whoami"), "Alice"]]);
+	},
+);
+
 mcpStory.it("a desktop client that names its own origin and has a secret signs in as Alice", [], function* ({ calls, connects }) {
 	yield* connects("Alice", "Alice's desktop app", { origin: "app://desktop-client", secret: true });
 
 	yield* outcomes([["who it acts as", () => calls("Alice's desktop app", "whoami"), "Alice"]]);
 });
-
-ownKeysStory.it(
-	"an app that checks tokens with its own keys lets Alice in and nobody with a bad token",
-	[],
-	function* ({ asksWithBadToken, calls, connects }) {
-		yield* connects("Alice");
-
-		yield* outcomes([
-			["who Claude acts as", () => calls("Alice", "whoami"), "Alice"],
-			["an altered token", () => asksWithBadToken("altered"), { answer: SIGN_IN, logged: [] }],
-			["an expired token", () => asksWithBadToken("expired"), { answer: SIGN_IN, logged: ["MCP access token has a missing or invalid exp claim"] }],
-		]);
-	},
-);
 
 mcpStory.it(
 	"nobody gets in without a good token: each is sent to sign in, and the log names the claim that is wrong and nothing else",
@@ -93,18 +89,12 @@ mcpStory.it(
 	"while the app cannot check Alice's token, Claude is told to come back and not to sign in again",
 	[signedIn("Alice")],
 	function* ({ asksMcp, breaks, errors }) {
-		yield* breaks("the key server is gone");
-		yield* outcomes([["no key server", () => asksMcp({ token: "Alice" }), "unavailable"]]);
-		yield* breaks("the key server answers 503");
-		yield* outcomes([["a key server that is down", () => asksMcp({ token: "Alice" }), "unavailable"]]);
+		yield* breaks("the signing keys cannot be read");
+		yield* outcomes([["no signing keys", () => asksMcp({ token: "Alice" }), "unavailable"]]);
 		yield* breaks("the list of admitted accounts cannot be read");
 		yield* outcomes([
 			["no list of admitted accounts", () => asksMcp({ token: "Alice" }), "unavailable"],
-			[
-				"the log, without the secrets",
-				() => errors(),
-				["JWKS fetch failed", "Jwks failed: JWKS unavailable token=<redacted>", "cannot read the accounts, token=<redacted>"],
-			],
+			["the log, without the secrets", () => errors(), ["PgConnection: Query failed", "cannot read the accounts, token=<redacted>"]],
 		]);
 	},
 );

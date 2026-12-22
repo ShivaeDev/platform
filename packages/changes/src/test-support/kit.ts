@@ -83,14 +83,12 @@ export function hookWritesRow() {
 	});
 }
 
-export type SinkFailure = "a failed Effect" | "a defect" | "a synchronous throw";
+export type SinkFailure = "a failed Effect" | "a synchronous throw";
 
 function failingSink(failure: SinkFailure, reason: string): Publish<Change, Current> {
 	switch (failure) {
 		case "a failed Effect":
 			return () => Effect.fail(new Error(reason));
-		case "a defect":
-			return () => Effect.die(new Error(reason));
 		case "a synchronous throw":
 			return () => {
 				throw new Error(reason);

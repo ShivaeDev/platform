@@ -12,7 +12,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AccountChange, changeAccount } from "#test/accountChanges.ts";
 import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#test/badToken.ts";
 import { browserIdentity } from "#test/browserRpc.ts";
-import { type Outage, startHost } from "#test/McpHost.ts";
+import { type Address, type Outage, startHost } from "#test/McpHost.ts";
 import { callTool, connect, listTools, whoami } from "#test/mcpClient.ts";
 import { refreshClient } from "#test/refreshClient.ts";
 import { type ClientKind, type SignedInClient, signInClient } from "#test/signInClient.ts";
@@ -26,8 +26,8 @@ type Device = Member | "Alice's desktop app" | "Alice's old token" | "Alice's ta
 type ForgedToken = "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
 type BadToken = keyof typeof BAD_TOKENS | ForgedToken;
 
-const startEngine = Effect.fnUntraced(function* (keys: Parameters<typeof startHost>[0]) {
-	const host = yield* startHost(keys);
+const startEngine = Effect.fnUntraced(function* (address: Address) {
+	const host = yield* startHost(address);
 	const reading: { call: Fiber.Fiber<unknown, unknown> | undefined } = { call: undefined };
 	return {
 		...host,
@@ -83,11 +83,11 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 	return changesClaims(kind) ? yield* signedWith(engine, token, BAD_TOKENS[kind]) : yield* forgedToken(engine, token, kind);
 });
 
-function mcpKit(keys: Parameters<typeof startHost>[0]) {
+function appStory(address: Address) {
 	return storyKit({
 		around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
 		clock: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
-		create: () => startEngine(keys),
+		create: () => startEngine(address),
 		inspect: (engine) => ({ clients: [...engine.signedIn.keys()], warnings: warnings(engine.logs) }),
 		layer: postgres,
 		name: "an app's MCP endpoint",
@@ -137,11 +137,10 @@ function mcpKit(keys: Parameters<typeof startHost>[0]) {
 						const answer = yield* whoami(`${engine.baseUrl}/mcp`, bearer(yield* badToken(engine, kind)));
 						return { answer, logged: warnings(engine.logs).slice(before) };
 					}),
-				breaks: (outage: Outage) =>
-					Effect.sync(() => {
-						story.tell(outage);
-						engine.state.outage = outage;
-					}),
+				breaks: (outage: Outage) => {
+					story.tell(outage);
+					return engine.breaks(outage);
+				},
 				calls: (device: Device, tool: string, parameters?: Readonly<Record<string, unknown>>) => {
 					story.tell(`${device} calls ${tool}`);
 					return callTool(held(engine.clients, device), tool, parameters);
@@ -216,6 +215,9 @@ function mcpKit(keys: Parameters<typeof startHost>[0]) {
 	});
 }
 
+export const mcpStory = appStory("public");
+export const developmentStory = appStory("behind its dev server");
+
 // An error is logged as what failed, followed by the redacted cause.
 function reasonOf(message: unknown): unknown {
 	const [, cause]: unknown[] = Array.isArray(message) ? message : [];
@@ -226,9 +228,6 @@ function reasonOf(message: unknown): unknown {
 function warnings(logs: Engine["logs"]) {
 	return logs.filter(({ level }) => level === "Warn" || level === "Error").map(({ message }) => message);
 }
-
-export const mcpStory = mcpKit("over HTTP");
-export const ownKeysStory = mcpKit("from its own process");
 
 export function connected(person: Member, device: Device = person, kind?: ClientKind) {
 	return mcpStory.trait("clients", `${person} has connected ${device === person ? "Claude" : device}`, (engine) =>

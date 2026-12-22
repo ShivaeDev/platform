@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { REDACTED } from "@shivaedev/errors/sensitive.ts";
 import { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 
 export interface JobsQueue {
@@ -8,7 +9,11 @@ export interface JobsQueue {
 
 export class JobsUnavailable extends Schema.TaggedError<JobsUnavailable>()("JobsUnavailable", {
 	operation: Schema.String,
-}) {}
+}) {
+	get isTransient(): true {
+		return true;
+	}
+}
 
 export class JobsPayloadInvalid extends Schema.TaggedError<JobsPayloadInvalid>()("JobsPayloadInvalid", {
 	queue: Schema.String,
@@ -47,7 +52,7 @@ export const JobFields = {
 	attempt: Schema.Number,
 	completedOn: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
 	createdOn: Schema.DateTimeUtcFromString,
-	data: Schema.Unknown.annotate({ sensitive: true }),
+	data: Schema.Option(Schema.Unknown).annotate({ redactionMask: { _tag: "Some", value: REDACTED }, sensitive: true }),
 	id: Schema.String,
 	output: Schema.NullOr(JobFailure).annotate({ sensitive: true }),
 	queue: Schema.String,

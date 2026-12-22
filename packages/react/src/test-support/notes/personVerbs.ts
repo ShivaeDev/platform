@@ -1,7 +1,9 @@
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
+import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { remembered } from "#test/notes/browserAuth.ts";
+import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
 
@@ -24,6 +26,14 @@ export function personVerbs(world: World, person: Person) {
 	}
 	function moves(steps: number) {
 		return Effect.flatMap(tab, ({ history }) => acts(() => Effect.promise(() => reactAct(async () => history.go(steps)))));
+	}
+	// React hears a pointer that leaves an element as one that moves out of it.
+	function pointer(name: string, type: "pointercancel" | "pointerdown" | "pointerleave" | "pointerup") {
+		return acts((driver) =>
+			Effect.map(driver.find({ name, role: "button" }), (button) =>
+				button.dispatchEvent(new PointerEvent(type === "pointerleave" ? "pointerout" : type, { bubbles: true })),
+			),
+		);
 	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
@@ -51,22 +61,25 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "Title" }),
 			})),
 		error: (label: string) => sees((driver) => driver.fieldError({ label })),
-		// The page that stands where a page of the app should be: what it says and whether she can try again.
 		failureScreen: () =>
 			sees((_, container) => {
 				const alert = container.querySelector("[role=alert]");
 				return { heading: container.querySelector("h1")?.textContent, says: alert?.textContent };
 			}),
 		field: (label: string) => sees((driver) => driver.value({ label })),
+		firstPaint: () => Effect.map(tab, ({ firstPaint }) => firstPaint),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
 		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
+		holdsDown: (name: string) => pointer(name, "pointerdown"),
 		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
+		letsGoOf: (name: string, how: "pointercancel" | "pointerleave" | "pointerup") => pointer(name, how),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
+		look: () => Effect.sync(pageLook),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
 		newNote: () =>
 			sees((driver, container) => ({
@@ -89,11 +102,14 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),
 		pageRejects: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
+		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
+		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
 		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
 		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.sync(remembered),
+		sentPage: () => Effect.map(tab, ({ sent }) => sent?.readout()),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
@@ -124,6 +140,9 @@ export function personVerbs(world: World, person: Person) {
 			world.browsers.set(person, shared);
 		}),
 		text: () => sees((_, container) => container.textContent),
+		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
+		titleBar: () =>
+			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
 		tries: Effect.fnUntraced(function* (name: string) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));

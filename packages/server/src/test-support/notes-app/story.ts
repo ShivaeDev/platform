@@ -4,9 +4,9 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { close, start } from "#test/app-host/lifecycle.ts";
+import { cleanUp, close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
+import { traceVerbs } from "#test/app-host/traceVerbs.ts";
 import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
 import {
 	hostWithoutCalls,
@@ -22,6 +22,7 @@ import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
+import { pageReportVerbs } from "#test/notes-app/pageReportVerbs.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
@@ -90,7 +91,7 @@ export const notesApp = storyKit({
 			upload: { abandoned: yield* Deferred.make<void>(), started: yield* Deferred.make<void>() },
 			without: "nothing",
 		};
-		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie));
+		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie, Effect.andThen(cleanUp(app.first))));
 		return app;
 	},
 	inspect: ({ ledger, members, pages }) => ({ ledger, members, pages: [...pages.keys()] }),
@@ -126,9 +127,11 @@ export const notesApp = storyKit({
 		return {
 			...doorVerbs(app, story.tell),
 			...hostVerbs(app, story.tell),
+			...pageReportVerbs(app.first, story.tell),
 			...phoneVerbs(app.first, story.tell),
 			...siteVerbs(app.first, app.upload, story.tell),
 			...stagedVerbs(app, story.tell),
+			...traceVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),
 			claims: (device: string, account: string, question: Question) => {
 				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);
@@ -180,25 +183,6 @@ export const notesApp = storyKit({
 					Effect.forEach(devices, (device) => Effect.flatMap(page(device), ({ reopened }) => reopened), { concurrency: "unbounded" }),
 					(moments) => Math.max(...moments) - Math.min(...moments),
 				),
-			renames: (device: string, title: string, of?: string) => {
-				story.tell(`${device} renames ${of ?? "their own account"} to ${title}`);
-				return answered(
-					Effect.flatMap(page(device), ({ api, run }) =>
-						run(api.accounts.rename.run({ title }, of === undefined ? {} : { subject: of })).pipe(Effect.as("renamed")),
-					),
-				);
-			},
-			revalidationPasses: () => {
-				story.tell("thirty seconds pass and the host checks its sessions again");
-				return untilTimer("30 seconds").pipe(
-					Effect.andThen(
-						Effect.sync(() => {
-							app.members.lookups.length = 0;
-						}),
-					),
-					Effect.andThen(passes("30 seconds", Effect.void)),
-				);
-			},
 			roleBecomes: (person: string, role: string) => {
 				story.tell(`${person}'s role becomes ${role}`);
 				return Effect.sync(() => app.members.roles.set(person, role));
@@ -241,7 +225,6 @@ export const notesApp = storyKit({
 				story.tell(`${device} signs out`);
 				return Effect.sync(() => app.members.devices.delete(device));
 			},
-			socketClosed: (device: string) => Effect.flatMap(page(device), ({ closed }) => closed),
 			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
 			storeGoesDown: () => {
 				story.tell("the session store goes down");

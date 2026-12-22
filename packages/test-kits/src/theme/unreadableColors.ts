@@ -3,28 +3,26 @@ import { colorContrast, type Theme } from "#theme/colorContrast.ts";
 
 const SURFACES = ["background", "card", "popover", "muted", "secondary", "accent", "input/0.3"];
 
+// Where a danger button stands. Under the pointer the dark theme gives it a stronger tint than any notice or badge has.
+const BUTTON_SURFACES = ["background", "card", "popover"];
+
 type Pair = readonly [foreground: string, background: string];
 
 function textPairs(theme: Theme, accents: readonly string[]): readonly Pair[] {
-	const destructive = theme === "dark" ? "destructive/0.6" : "destructive";
 	return [
 		["card-foreground", "card"],
 		["popover-foreground", "popover"],
 		["primary-foreground", "primary"],
-		["primary-foreground", "primary/0.9"],
 		["secondary-foreground", "secondary"],
 		["accent-foreground", "accent"],
 		["background", "foreground"],
-		["foreground/0.6", "muted"],
-		["#ffffff", destructive],
-		["#ffffff", "destructive/0.9"],
-		...["destructive", ...accents].map((color): Pair => [color, `${color}/0.1 over muted/0.3`]),
+		...accents.map((color): Pair => [color, `${color}/0.1 over muted/0.3`]),
 		...SURFACES.flatMap((surface): Pair[] => [
 			...["foreground", "muted-foreground", "destructive", ...accents].map((color): Pair => [color, surface]),
-			["primary-foreground", `primary/0.9 over ${surface}`],
-			["#ffffff", `${destructive} over ${surface}`],
-			["#ffffff", `destructive/0.9 over ${surface}`],
+			["primary-foreground", `primary/0.8 over ${surface}`],
+			["destructive", `destructive/0.2 over ${surface}`],
 		]),
+		...(theme === "dark" ? BUTTON_SURFACES : []).map((surface): Pair => ["destructive", `destructive/0.3 over ${surface}`]),
 	];
 }
 

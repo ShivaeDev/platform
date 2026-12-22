@@ -16,12 +16,13 @@ const exceptions = [
 	{ files: ["src/missing.ts"], reason: REASON, rules: ["comments/no-jsdoc", ANY] },
 	{ files: ["src/items.ts"], reason: REASON, rules: [SHADOW] },
 	{ files: ["src/legacy.ts"], reason: REASON, rules: [ANY] },
+	{ files: ["src/parse.ts"], reason: REASON, rules: ["tests/wait-on-events"] },
 ];
 
 const LEGACY_OFF = { includes: ["src/legacy.ts"], linter: { rules: { suspicious: { noExplicitAny: "off" } } } };
 
 repositoryStory.it(
-	"lint prints the exception that would allow a finding, and refuses exceptions that cover nothing or stand in biome.json",
+	"lint prints the exception that would allow a finding, and refuses exceptions that cover nothing, cover a rule without exceptions or stand in biome.json",
 	[
 		qualityInstalled(),
 		repositoryHas(
@@ -48,6 +49,11 @@ repositoryStory.it(
 				["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
 				["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
 				["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],
+				[
+					"exception for a promise",
+					() => stdout(),
+					expect.stringContaining("tests/wait-on-events src/parse.ts names a rule that takes no exceptions"),
+				],
 				["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
 			]);
 		});

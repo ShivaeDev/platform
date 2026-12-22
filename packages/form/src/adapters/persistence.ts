@@ -1,6 +1,6 @@
 import { Data, Effect, Option, type Schema, Semaphore } from "effect";
 import { draftCodec } from "#adapters/draftCodec.ts";
-import type { DraftOperation, PersistedDraftConfig, Persistence } from "#persistence.ts";
+import type { DraftOperation, DraftStorage, PersistedDraftConfig, Persistence } from "#persistence.ts";
 
 class DraftStorageUnavailable extends Data.TaggedError("DraftStorageUnavailable")<{ readonly cause: unknown }> {}
 
@@ -19,6 +19,11 @@ export function persistence<TSchema extends Schema.Constraint>(
 	const codec = draftCodec(schema, config, initialValues);
 	const serial = Semaphore.makeUnsafe(1);
 	let revision: { value: string | undefined } = { value: undefined };
+	let opened: DraftStorage | undefined;
+	function openStorage() {
+		opened ??= config.storage();
+		return opened;
+	}
 	function active() {
 		return config.session?.active !== false;
 	}
@@ -27,7 +32,7 @@ export function persistence<TSchema extends Schema.Constraint>(
 	}
 	function clear(expected = revision.value) {
 		if (expected !== undefined) {
-			run(operation(() => config.storage().removeItem(config.key, expected)));
+			run(operation(() => openStorage().removeItem(config.key, expected)));
 		}
 	}
 	function read(raw: string | null) {
@@ -44,7 +49,7 @@ export function persistence<TSchema extends Schema.Constraint>(
 	config.session?.track(config.key, () =>
 		run(
 			Effect.gen(function* () {
-				const storage = yield* operation(config.storage);
+				const storage = yield* operation(openStorage);
 				const raw = yield* operation(() => storage.getItem(config.key));
 				if (raw !== null && Option.isSome(codec.read(raw))) {
 					yield* operation(() => storage.removeItem(config.key, raw));
@@ -61,12 +66,11 @@ export function persistence<TSchema extends Schema.Constraint>(
 		observe: (receive) => {
 			let stopped = false;
 			function changed(raw: string | null, loaded = false) {
-				const known = revision.value === (raw ?? undefined);
-				if (stopped || !active() || (known && !loaded)) {
+				if (stopped || !active()) {
 					return;
 				}
 				const parsed = read(raw);
-				if (parsed && receive(parsed.values, loaded && !known)) {
+				if (parsed && receive(parsed.values, loaded)) {
 					revision = { value: raw ?? undefined };
 				}
 			}
@@ -76,7 +80,7 @@ export function persistence<TSchema extends Schema.Constraint>(
 					if (!active()) {
 						return;
 					}
-					const storage = yield* operation(config.storage);
+					const storage = yield* operation(openStorage);
 					unsubscribe = yield* operation(() => storage.subscribe?.(config.key, (incoming) => changed(incoming)));
 					changed(yield* operation(() => storage.getItem(config.key)), true);
 				}).pipe(Effect.catchTag("DraftStorageUnavailable", () => Effect.void)),
@@ -107,7 +111,7 @@ export function persistence<TSchema extends Schema.Constraint>(
 			} else {
 				revision = { value: raw };
 			}
-			run(operation(() => (active() ? config.storage().setItem(config.key, raw, expected) : undefined)));
+			run(operation(() => (active() ? openStorage().setItem(config.key, raw, expected) : undefined)));
 		},
 	};
 }

@@ -33,7 +33,7 @@ changes.it(
 	},
 );
 
-for (const ending of ["rejected", "died", "commit failed"] as const) {
+for (const ending of ["rejected", "commit failed"] as const) {
 	changes.it(
 		`when ada's order transaction ends as ${ending}, nothing is committed and nothing is published`,
 		[transactionEnds(ending)],

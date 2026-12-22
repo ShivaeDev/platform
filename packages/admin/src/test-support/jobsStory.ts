@@ -5,10 +5,10 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { answered } from "#test/answers.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
-import { Mail, Private, queues } from "#test/jobsPages.ts";
+import { Mail, Private } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
 import { openAdminPage } from "#test/openAdminPage.tsx";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
@@ -30,18 +30,17 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 	names.set(id, name);
 }
 
-const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member, bareNames: boolean, tell: (line: string) => void) {
+const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
 	yield* engine.jobs.refreshQueueStats();
 	const { protocol } = yield* engine.visit(person);
 	const { session, user } = engine.team[person];
 	engine.open.page = yield* openAdminPage(
 		{
 			protocol,
-			queues: bareNames ? queues.map(({ name }) => name) : queues,
 			roleNames: {},
 			sessionId: session.id,
 			signOut: Effect.void,
-			tell,
+			tell: () => undefined,
 			user: { id: user.id, role: TEAM[person] },
 		},
 		"/admin/jobs",
@@ -74,8 +73,8 @@ export const jobsStory = storyKit({
 			return Effect.andThen(driver.click({ name, role }), driver.settle());
 		}
 		engine.names.set(UNKNOWN_JOB, "an unknown job");
-		const asks = Effect.fnUntraced(function* (door: "retry" | "runScheduleNow", queue: string, id: string) {
-			const rpc = yield* (yield* engine.visit("Ada")).rpc(JobsPageWithRetry.contract);
+		const asks = Effect.fnUntraced(function* (person: Member, door: "retry" | "runScheduleNow", queue: string, id: string) {
+			const rpc = yield* (yield* engine.visit(person)).rpc(JobsPage.contract);
 			const ask = door === "retry" ? rpc["admin.jobs.retry"]({ id, queue }) : rpc["admin.jobs.runScheduleNow"]({ queue });
 			return yield* answered(Effect.as(ask, "accepted"), (job) => nameOf(engine, job));
 		}, Effect.scoped);
@@ -124,14 +123,14 @@ export const jobsStory = storyKit({
 				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());
 			},
 			refreshesOffline: () => pageOf(engine).driver.within('[role="tabpanel"]').click({ name: "Refresh", role: "button" }),
-			retriesDirectly: (queue: string, name: string) => {
-				story.tell(`Ada sends the request that retries ${name} in ${queue}`);
-				return asks("retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);
+			retriesDirectly: (queue: string, name: string, person: Member = "Ada") => {
+				story.tell(`${person} sends the request that retries ${name} in ${queue}`);
+				return asks(person, "retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);
 			},
 			rows: () => Effect.sync(() => shownRows(engine)),
-			runsDirectly: (queue: string) => {
-				story.tell(`Ada sends the request that runs ${queue} now`);
-				return asks("runScheduleNow", queue, "");
+			runsDirectly: (queue: string, person: Member = "Ada") => {
+				story.tell(`${person} sends the request that runs ${queue} now`);
+				return asks(person, "runScheduleNow", queue, "");
 			},
 			scheduledRuns: () => Effect.sync(() => engine.scheduledRuns.length),
 			sendsMail: (id: number) => {
@@ -148,13 +147,7 @@ export const jobsStory = storyKit({
 });
 
 export function jobsOpen(person: Member) {
-	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person, false, () => undefined));
-}
-
-export function jobsOpenWithBareNames(person: Member) {
-	return jobsStory.trait("page", `${person} has the jobs page of an app without queue labels open`, (engine) =>
-		opensJobs(engine, person, true, () => undefined),
-	);
+	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person));
 }
 
 export function mailFails(...ids: readonly number[]) {
@@ -195,16 +188,30 @@ export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the sche
 	jobs.unschedule(ScheduledWorker),
 );
 
-export function olderAppFails(name: string, what: string, output: object, data: object = { key: name }) {
+function olderAppFails(name: string, what: string, output: object) {
 	return jobsStory.trait("jobs", `an older version of the app sent ${name} and failed it with ${what}`, function* (engine) {
-		named(engine, yield* engine.failsInOlderApp(data, output), name);
+		named(engine, yield* engine.failsInOlderApp({ key: name }, output), name);
 		yield* engine.testing.timePasses("1 second");
 	});
 }
 
-export const staleSyncFails = olderAppFails(
-	"sync 7",
-	"a payload that the queue no longer accepts",
-	{ _tag: "LegacyRejected", message: "sync rejected" },
-	{ invalid: "payload" },
+export const unfitMailFails = jobsStory.trait(
+	"jobs",
+	"mail 13, sent before a deploy changed what a mail holds, failed and left a dead letter",
+	function* (engine) {
+		named(engine, yield* engine.olderAppSends(Mail.name, { password: "old-secret", recipient: "old-secret" }), "mail 13");
+		yield* engine.testing.timePasses("1 second");
+		yield* namesDeadLetters(engine);
+	},
 );
+
+export const oldSyncFailures = [
+	olderAppFails("sync 7", "its own failure", {
+		"_tag": "LegacyRejected",
+		"cause": { message: "cause-secret" },
+		"message": "sync rejected: password=admin-job-secret",
+		"stack": "stack-secret",
+	}),
+	olderAppFails("sync 8", "pg-boss's own timeout", { value: { message: "job timed out" } }),
+	olderAppFails("sync 9", "a record that nobody can read", { value: { message: 42, note: "record-secret" } }),
+];

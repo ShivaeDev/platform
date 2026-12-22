@@ -43,6 +43,7 @@
 	},
 	"files": [
 		"dist",
+		"docs",
 		"src",
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
@@ -61,6 +62,7 @@
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/form": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/push": "workspace:*"

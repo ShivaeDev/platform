@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { Rpc } from "effect/rpc";
 import { hasPermission, type Permission } from "@shivaedev/access/permission.ts";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
@@ -9,10 +9,8 @@ import { subjectHeader } from "@shivaedev/contract/subjectHeader.ts";
 import { Identity, SessionUser, type SessionUserValue } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
-import { recheckSession } from "#server/recheckSession.ts";
-import { revalidateStream } from "#server/revalidateStream.ts";
+import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { SubjectRecheck } from "#server/SubjectRecheck.ts";
 import { resolveSession } from "#server/session.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
 import { type DelegationRequest, type DelegationRule, Subject, SubjectId, type SubjectMiddleware, SubjectResolver } from "#subject.ts";
@@ -27,8 +25,8 @@ function delegationRequest(rpc: Rpc.AnyWithProps, subject: string): DelegationRe
 	return { kind: operationKind(rpc), module, operation: rpc._tag.slice(module.length + 1), subject: SubjectId(subject) };
 }
 
-// The one place that decides whether an actor may act for a subject; the guard asks it before the handler runs, at every stream
-// recheck and, for a delegated subject, before each update a live query's changes stream sends.
+// The one place that decides whether an actor may act for a subject; the guard asks it before the handler runs
+// and before each update a live query's changes stream sends.
 function authorize<E>(
 	policy: Policy<E>,
 	actor: Pick<SessionUserValue, "id" | "permissions">,
@@ -47,20 +45,6 @@ function authorize<E>(
 	);
 }
 
-function recheckEachUpdate<E>(check: Effect.Effect<void, E>) {
-	return <A, TError, R>(effect: Effect.Effect<A, TError, R>) =>
-		Effect.flatMap(Deferred.make<never, E>(), (refused) =>
-			Effect.raceFirst(
-				Effect.provideService(
-					effect,
-					SubjectRecheck,
-					Effect.catch(check, (error) => Effect.andThen(Deferred.fail(refused, error), Effect.never)),
-				),
-				Deferred.await(refused),
-			),
-		);
-}
-
 function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 	return (effect, { headers, rpc }) =>
 		Effect.gen(function* () {
@@ -76,13 +60,11 @@ function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 			const wanted = subjectHeader(headers) ?? subjectHeader(yield* transportHeaders(headers));
 			const id = policy.kind === "self" ? user.id : (wanted ?? user.id);
 			yield* authorize(policy, user, id, rpc);
-			const lookup = recheckSession(headers, rpc._tag).pipe(
+			const lookup = resolveSession(headers, rpc._tag).pipe(
 				Effect.tap((next) => (Option.isSome(next) ? authorize(policy, next.value.user, id, rpc) : Effect.void)),
 			);
-			const delegated = policy.kind === "delegated" && id !== user.id;
 			return yield* effect.pipe(
-				delegated ? recheckEachUpdate(authorize(policy, user, id, rpc)) : (handled) => handled,
-				revalidateStream(rpc, user.id, lookup),
+				recheckEachUpdate(rpc, user.id, lookup),
 				Effect.provideService(Subject, { id: SubjectId(id) }),
 				Effect.provideService(Identity, { id: user.id }),
 				Effect.provideService(SessionUser, sessionUser),

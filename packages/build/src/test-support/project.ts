@@ -7,7 +7,7 @@ import { Compiler } from "#compiler/service.ts";
 import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, DEPENDENCY_ENTRIES } from "#test/browserPages.ts";
-import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test/fixtureProject.ts";
+import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
@@ -35,6 +35,11 @@ export const project = storyKit({
 	stages: ["project", "page", "generated"],
 	verbs: (engine, story) => ({
 		...generateVerbs(engine, story.tell),
+		browserLoads: Effect.fn("BuildStory.browserLoads")(function* (file: string) {
+			story.tell(`the browser loads ${file}`);
+			const { url } = yield* runningDevServer(engine);
+			return yield* Effect.promise(() => fetch(`${url}/@fs${engine.root}/${file}`).then(({ ok }) => (ok ? "loaded" : "failed")));
+		}),
 		browserLoadsThePage: Effect.fn("BuildStory.browserLoadsThePage")(function* () {
 			story.tell("the browser loads the page's script and the generated client it imports");
 			const { url } = yield* runningDevServer(engine);
@@ -42,6 +47,11 @@ export const project = storyKit({
 				Effect.promise(() => fetch(`${url}${file}`).then((response) => response.text().then(() => response.ok))),
 			);
 			return answers.every(Boolean) ? "loaded" : "failed";
+		}),
+		browserOpensThePage: Effect.fn("BuildStory.browserOpensThePage")(function* () {
+			story.tell("the browser opens the page the dev server serves");
+			const { url } = yield* runningDevServer(engine);
+			return yield* Effect.promise(() => fetch(url).then((response) => response.text()));
 		}),
 		// A reload for an earlier write, such as one of the fixture's own that macOS reports late, answers no question of the story.
 		browserReceives: Effect.fn("BuildStory.browserReceives")(function* () {
@@ -132,6 +142,18 @@ export const project = storyKit({
 			story.tell(`vitest runs start at once with ${configs.join(" and ")}`);
 			return Effect.forEach(configs, (config) => vitestRun(engine.root, config), { concurrency: "unbounded" });
 		},
+		savesThroughDraft: Effect.fn("BuildStory.savesThroughDraft")(function* (file: string, text: string) {
+			story.tell(`the author's editor writes a draft beside ${file}, and renames it to ${file} once the dev server has seen the draft`);
+			const { written } = yield* runningDevServer(engine);
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			const saved = path.join(engine.root, file);
+			const draft = `${saved}.draft`;
+			engine.lastEdited = saved;
+			yield* fs.writeFileString(draft, text);
+			yield* Effect.repeat(Queue.take(written), { until: (seen) => seen === draft });
+			yield* fs.rename(draft, saved);
+		}),
 		startsTheDevServer: Effect.fn("BuildStory.startsTheDevServer")(function* () {
 			story.tell("the author starts the vite dev server and the browser connects to it");
 			const started = yield* viteDevServer(engine.viteRoot).pipe(
@@ -256,6 +278,6 @@ export function pricingPageWithLoader() {
 
 export function generatedOnce() {
 	return project.trait("generated", "generate has written the application's files", ({ root }) =>
-		generatedOncePerFile(root, generateIn(root, false)),
+		generatedOncePerWorker(root, generateIn(root, false)),
 	);
 }

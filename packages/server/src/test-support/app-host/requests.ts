@@ -1,17 +1,9 @@
 import { request } from "node:http";
-import { Effect, Layer, Result } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { OtlpSerialization, OtlpTracer } from "effect/observability";
-import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
-import { answered, decodedErrorWords, resultOf } from "@shivaedev/test-story/server/answers.ts";
-import { call } from "#test/app-host/fixture.ts";
-import { healthVerbs } from "#test/app-host/healthVerbs.ts";
-import { directPing, ping } from "#test/app-host/ping.ts";
+import { Effect, Result } from "effect";
+import { ping } from "#test/app-host/ping.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { rawTarget } from "#test/app-host/rawTarget.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
-
-type Headers = Readonly<Record<string, string>>;
 
 export function requests(state: HostState, tell: (line: string) => void) {
 	function fetched(path: string, init?: RequestInit) {
@@ -36,48 +28,13 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			tell(`a client sends ${calls.map(({ id, tag }) => `${tag} as request ${id}`).join(", ")} in one NDJSON batch`);
 			return recordedNdjson(calls.map((value) => `${JSON.stringify({ _tag: "Request", headers: [], ...value })}\n`).join(""), false);
 		},
-		directPing: () => {
-			tell("an independent native RPC server serves the shared group without host middleware");
-			return directPing();
-		},
-		greet: (viewer: string, headers: Headers = {}) => {
-			tell(`${viewer} calls the greeting RPC`);
-			return io(() => call(state.url, viewer, headers)).pipe(Effect.map((result) => resultOf(result, decodedErrorWords)));
-		},
-		...healthVerbs(state, tell),
-		exportBrowserSpan: () => {
-			tell("a browser-style Effect OTLP tracer exports a span with JSON to the host's browser trace route");
-			const tracer = OtlpTracer.layer({ resource: { serviceName: "browser-app" }, url: `${state.url}${BROWSER_TRACES_PATH}` }).pipe(
-				Layer.provide(OtlpSerialization.layerJson),
-				Layer.provide(FetchHttpClient.layer),
-			);
-			const span = Effect.void.pipe(
-				Effect.withSpan("browser render", {
-					attributes: {
-						"app.note": "kept-browser-note",
-						password: "hidden-browser-password",
-						"url.full": "https://app.example/notes?token=hidden-browser-url-token",
-						"url.query": "draft=hidden-browser-query",
-					},
-				}),
-			);
-			return io(() => Effect.runPromise(Effect.provide(span, tracer)));
-		},
+
 		httpAnswer: () => fetched("/").pipe(Effect.match({ onFailure: () => "refuses connections", onSuccess: () => "answers" })),
-		ping: (options?: Parameters<typeof ping>[1]) => {
-			tell(`the native RPC client pings ${state.rpcPath}`);
-			return io(() => ping(`${state.url}${state.rpcPath}`, options));
+		ping: () => {
+			tell("the native RPC client pings /rpc");
+			return io(() => ping(`${state.url}/rpc`));
 		},
-		pingOutcome: (options?: Parameters<typeof ping>[1]) => {
-			tell(`the native RPC client pings ${state.rpcPath}${options?.authenticated ? " through the authenticated group" : ""}`);
-			return answered(io(() => ping(`${state.url}${state.rpcPath}`, options)));
-		},
-		postBrowserTraces: (body: string, contentType = "application/json") => {
-			tell(`the browser posts ${contentType} to the host's browser trace route`);
-			return fetched(BROWSER_TRACES_PATH, { body, headers: { "content-type": contentType }, method: "POST" }).pipe(
-				Effect.map(({ status }) => status),
-			);
-		},
+
 		postNdjson: (body: string, options: { readonly chunked?: boolean } = {}) => {
 			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc${options.chunked ? " in chunks" : ""}`);
 			return recordedNdjson(body, options.chunked ?? false);
@@ -92,14 +49,7 @@ export function requests(state: HostState, tell: (line: string) => void) {
 				})),
 			);
 		},
-		problem: (path: string, init?: RequestInit) => {
-			tell(`${init?.method ?? "GET"} ${path} and read the problem it answers`);
-			return Effect.map(fetched(path, init), ({ body, headers, status }) => ({
-				contentType: headers.get("content-type"),
-				problem: body === "" ? undefined : JSON.parse(body),
-				status,
-			}));
-		},
+
 		publicFailure: (payload: Parameters<typeof callPublicFailure>[1]) => {
 			tell("the native RPC client calls an RPC that fails with public data");
 			return io(() => callPublicFailure(state.url, payload)).pipe(
@@ -110,19 +60,15 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			tell(`a client sends GET ${target} over a raw socket`);
 			return io(() => rawTarget(state.url, target));
 		},
-		reportBrowserError: (message: string, options?: { readonly kind?: string; readonly stack?: string; readonly headers?: Headers }) => {
+		reportBrowserError: (message: string) => {
 			tell("the browser reports an uncaught error over HTTP");
 			return fetched("/_platform/errors", {
-				body: JSON.stringify({
-					kind: options?.kind ?? "error",
-					message,
-					stack: options?.stack,
-					url: `${state.url}/orders/12345/items?token=hidden-url-token`,
-				}),
-				headers: { "content-type": "application/json", ...options?.headers },
+				body: JSON.stringify({ kind: "error", message, url: `${state.url}/orders` }),
+				headers: { "content-type": "application/json" },
 				method: "POST",
 			});
 		},
+
 		request: (path = "/", init?: RequestInit) => {
 			tell(`${init?.method ?? "GET"} ${path}`);
 			return fetched(path, init);

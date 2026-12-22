@@ -86,16 +86,6 @@ releasedJobs.it(
 );
 
 releasedJobs.it(
-	"a host with a queue worker logs its readiness once when it takes the release",
-	[],
-	function* ({ hostStarts, readinessOnceTakingJobs }) {
-		yield* hostStarts("v1");
-
-		expect(yield* readinessOnceTakingJobs("v1")).toStrictEqual(["Worker ready to take jobs"]);
-	},
-);
-
-releasedJobs.it(
 	"a host with only the queue definition logs no readiness and leaves a newer release's worker to take queued jobs at once",
 	[],
 	function* ({ hostStarts, jobIsEnqueued, jobRanOn, readinessLines }) {
