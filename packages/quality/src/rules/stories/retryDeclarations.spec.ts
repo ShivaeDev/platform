@@ -55,7 +55,7 @@ ruleStory.it(
 		yield* assertThat(new Set(yield* messages()), (actual) =>
 			actual.toEqual(
 				new Set([
-					"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock.",
+					"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock. If the run has to repeat a failed test, `vitest-rerun --reruns` does it and records the flake.",
 				]),
 			),
 		);

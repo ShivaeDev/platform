@@ -17,12 +17,12 @@ import { defineRule } from "#rule.ts";
 import { memberName, nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const MESSAGE =
-	"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock.";
+	"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock. If the run has to repeat a failed test, `vitest-rerun --reruns` does it and records the flake.";
 const REGISTRARS: ReadonlySet<string | undefined> = new Set(["it", "test", "describe", "suite"]);
 const RUNNER_CONFIG = /(?:^|\/)vite(?:st)?\.[^/]*$/u;
 const SCRIPTS = /(?:^|\/)package\.json$|\.(?:sh|ya?ml)$/u;
 const RETRIED_RUN = /\bvitest\b.*\s--retry\b/u;
-const RETRY_COMMAND = /^.*\bvitest\b.*\s--retry\b.*$/u;
+const RETRY_COMMAND = /^[^("'\n]*\bvitest\b.*\s--retry\b/u;
 const RETRY_FLAG = /^--retry(?:=|$)/u;
 
 function registers(callee: Expression): boolean {
