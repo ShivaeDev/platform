@@ -119,6 +119,20 @@ jobs:
       - run: pnpm db:setup
       - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
         run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51095479684
+          pattern: compiled-*
+          merge-multiple: true
+          path: .ci/compiled
+      - name: Unpack what an earlier run compiled
+        run: |
+          mkdir -p node_modules
+          time for file in .ci/compiled/transforms-*.tar.zst; do tar --zstd --skip-old-files -xf "$file"; done
+          time for file in .ci/compiled/compiled-*.tar.zst; do tar --zstd --skip-old-files -xf "$file" -C /tmp; done
+          du -sh node_modules/.vitest-cache /tmp/node-compile-cache .ci/compiled
+          find node_modules/.vitest-cache -type f | wc -l; find /tmp/node-compile-cache -type f | wc -l
       - name: Test workspace shard
         run: >-
           time pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
