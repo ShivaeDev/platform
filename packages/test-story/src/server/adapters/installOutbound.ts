@@ -19,10 +19,11 @@ interface Registration {
 	refused?: Error;
 }
 
-const registrations = new Set<Registration>();
-let restoreDispatchers: (() => void) | undefined;
+type Registrations = Set<Registration>;
 
-function routingFor(hostname: string) {
+let installed: Registrations | undefined;
+
+function routingFor(registrations: Registrations, hostname: string) {
 	let target: string | undefined;
 	let latest: Registration | undefined;
 	for (const registration of registrations) {
@@ -32,7 +33,8 @@ function routingFor(hostname: string) {
 	return { latest, target };
 }
 
-function installDispatchers() {
+function installDispatchers(): Registrations {
+	const registrations: Registrations = new Set();
 	const slots = ["undici.globalDispatcher.1", "undici.globalDispatcher.2"].flatMap((name) => {
 		const key = Symbol.for(name);
 		const previous: unknown = Reflect.get(globalThis, key);
@@ -41,59 +43,43 @@ function installDispatchers() {
 	if (slots.length === 0) {
 		throw new Error("test-story outbound routing needs Node's built-in fetch dispatcher. Run the stories in Node.js 24 or newer.");
 	}
-	function restore() {
-		for (const { key, previous } of slots) {
-			Object.defineProperty(globalThis, key, { value: previous });
-		}
+	for (const { key, previous } of slots) {
+		const router: Dispatcher = {
+			dispatch(options, handler) {
+				const { hostname, origin } = new URL(options.origin);
+				const { latest, target } = routingFor(registrations, hostname);
+				if (
+					latest !== undefined
+					&& target === undefined
+					&& !["localhost", "[::1]"].includes(hostname)
+					&& !(isIP(hostname) === 4 && hostname.startsWith("127."))
+				) {
+					latest.refused = unrouted(origin, hostname);
+					throw latest.refused;
+				}
+				return previous.dispatch(target === undefined ? options : { ...options, origin: target }, handler);
+			},
+		};
+		Object.defineProperty(globalThis, key, { value: router });
 	}
-	try {
-		for (const { key, previous } of slots) {
-			const router: Dispatcher = {
-				dispatch(options, handler) {
-					const hostname = new URL(options.origin).hostname;
-					const { latest, target } = routingFor(hostname);
-					if (
-						latest !== undefined
-						&& target === undefined
-						&& !["localhost", "[::1]"].includes(hostname)
-						&& !(isIP(hostname) === 4 && hostname.startsWith("127."))
-					) {
-						latest.refused = unrouted(hostname);
-						throw latest.refused;
-					}
-					return previous.dispatch(target === undefined ? options : { ...options, origin: target }, handler);
-				},
-			};
-			Object.defineProperty(globalThis, key, { value: router });
-		}
-	} catch (error) {
-		restore();
-		throw error;
-	}
-	return restore;
+	return registrations;
 }
 
-export function installOutbound(routes: Readonly<Record<string, string>>) {
-	// A data URL initializes Node's bundled Undici without sending an HTTP request.
-	return Effect.promise(() => fetch("data:,")).pipe(
-		Effect.map(() => {
-			const registration: Registration = {
-				origins: new Map(Object.entries(routes).map(([hostname, target]) => [hostname, new URL(target).origin])),
-			};
-			if (restoreDispatchers === undefined) {
-				restoreDispatchers = installDispatchers();
-			}
-			registrations.add(registration);
-			return () => {
-				registrations.delete(registration);
-				if (registrations.size === 0) {
-					restoreDispatchers?.();
-					restoreDispatchers = undefined;
-				}
-				if (registration.refused !== undefined) {
-					throw registration.refused;
-				}
-			};
-		}),
-	);
-}
+export const installOutbound = Effect.fnUntraced(function* (routes: Readonly<Record<string, string>>) {
+	if (installed === undefined) {
+		// A data URL initializes Node's bundled Undici without sending an HTTP request.
+		yield* Effect.promise(() => fetch("data:,"));
+	}
+	installed ??= installDispatchers();
+	const registrations = installed;
+	const registration: Registration = {
+		origins: new Map(Object.entries(routes).map(([hostname, target]) => [hostname, new URL(target).origin])),
+	};
+	registrations.add(registration);
+	return () => {
+		registrations.delete(registration);
+		if (registration.refused !== undefined) {
+			throw registration.refused;
+		}
+	};
+});

@@ -15,7 +15,7 @@ const partialWriteEngine = Effect.fnUntraced(function* () {
 		sql,
 		tableName,
 		sql`id text primary key, name text not null, note text, owner text not null,
-		details jsonb, "firstSeen" timestamptz not null, "updatedAt" timestamptz not null`,
+		details jsonb, "firstSeen" timestamptz not null`,
 	);
 	const profiles = yield* makeRepository(Profile, {
 		collection: collection(tableName, Schema.Number, { owner: Schema.String }),
@@ -34,7 +34,5 @@ export const partialWrites = storyKit({
 });
 
 export function profileStored() {
-	return partialWrites.trait("rows", "profile 1 belongs to alice with its original first-seen and update times", ({ profiles }) =>
-		profiles.insertVoid(original),
-	);
+	return partialWrites.trait("rows", "profile 1 belongs to alice with its original first-seen time", ({ profiles }) => profiles.insertVoid(original));
 }

@@ -1,10 +1,9 @@
-import { Effect, Fiber, Queue, Redacted, Stream } from "effect";
+import { Effect, Redacted } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { Migrator } from "effect/sql";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { localOwner } from "#server/localOwner.ts";
 import { machineTokenMigration } from "#server/machineTokenMigration.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
@@ -55,10 +54,6 @@ export const ownerStory = storyKit({
 		let current = host;
 		const previousOwner = Redacted.value(host.local.token);
 		const machineToken = Redacted.value(machine.token);
-		let subscription: { readonly next: Effect.Effect<string, unknown>; readonly closed: Effect.Effect<{ code: number; reason: string }> } | undefined;
-		function closed() {
-			return subscription === undefined ? Effect.die("No live query is open") : subscription.closed;
-		}
 		function token(caller: "owner" | "machine" | "missing" | "invalid" | "previous owner") {
 			switch (caller) {
 				case "missing":
@@ -75,26 +70,16 @@ export const ownerStory = storyKit({
 		}
 		return {
 			audit: () => Effect.sync(() => [...current.audit]),
+			machineOpensSocket: () => {
+				story.tell("the machine opens the RPC socket with its credential");
+				return Effect.map(socketClient(current.url, machineToken), (client) => () => answered(client["local.profile"]()));
+			},
 			manage: (caller: "owner" | "machine", socket = false) =>
 				Effect.gen(function* () {
 					story.tell(`${caller} runs the owner command over ${socket ? "WebSocket" : "HTTP"}`);
 					const credential = token(caller) ?? "";
-					const client = socket ? (yield* socketClient(current.url, credential)).client : yield* httpClient(current.url, credential);
+					const client = socket ? yield* socketClient(current.url, credential) : yield* httpClient(current.url, credential);
 					return yield* answered(client["owner.manage"]());
-				}),
-			openLiveQuery: () =>
-				Effect.gen(function* () {
-					story.tell("the machine opens its live query with a first-frame bearer");
-					const connection = yield* socketClient(current.url, machineToken);
-					const hints = yield* Queue.unbounded<string>();
-					const following = yield* connection.client["local.$changes"]({ queries: [{ payload: undefined, query: "profile" }] }).pipe(
-						Stream.runForEach((hint) => Queue.offer(hints, hint._tag)),
-						Effect.forkScoped,
-					);
-					subscription = {
-						closed: connection.closed,
-						next: Effect.raceFirst(Queue.take(hints), Fiber.join(following).pipe(Effect.andThen(Effect.die("Subscription ended")))),
-					};
 				}),
 			ownerStartsDeclaring: (origins: readonly string[]) => {
 				story.tell(`a local owner starts naming the native origins ${origins.join(", ")}`);
@@ -123,18 +108,14 @@ export const ownerStory = storyKit({
 			profileOverSocketFrom: (origin: string) =>
 				Effect.gen(function* () {
 					story.tell(`the owner reads the owner profile over the RPC socket from ${origin}`);
-					const connection = yield* socketClient(current.url, Redacted.value(current.local.token), origin);
-					return yield* answered(connection.client["local.profile"]());
+					const client = yield* socketClient(current.url, Redacted.value(current.local.token), origin);
+					return yield* answered(client["local.profile"]());
 				}),
 			rebuildHost: () =>
 				Effect.gen(function* () {
 					story.tell("another loopback host starts with a fresh owner credential over the same PostgreSQL database");
 					current = yield* ownerHost(nativeOrigins);
 				}),
-			recheckPasses: () => {
-				story.tell("thirty seconds pass, and the host checks every open session again");
-				return untilTimer("30 seconds").pipe(Effect.andThen(passes("30 seconds", closed())), Effect.asVoid);
-			},
 			revoke: () => {
 				story.tell("the owner revokes the machine token in PostgreSQL");
 				return current.local.machines.revoke(machine.id);
@@ -147,8 +128,6 @@ export const ownerStory = storyKit({
 				story.tell(`a client at ${origin} opens the RPC socket`);
 				return socketUpgrade(`${current.url.replace(/^http/u, "ws")}?auth=frame`, origin);
 			},
-			subscriptionClosed: closed,
-			subscriptionUpdate: () => (subscription === undefined ? Effect.die("No live query is open") : subscription.next),
 		};
 	},
 });

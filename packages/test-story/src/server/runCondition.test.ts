@@ -72,16 +72,8 @@ storyRunner.it(
 	},
 );
 
-storyRunner.it("without the PostgreSQL URL CI fails and does not skip", [], function* ({ results, run }) {
-	yield* run("requiredStories", { variables: { "CI": "true" } });
-
-	expect(yield* results()).toStrictEqual([
-		"module error: PostgreSQL kit not run in CI: set BAKERY_TEST_DATABASE_URL to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.",
-	]);
-});
-
 storyRunner.it("with the PostgreSQL URL the kit runs in CI and says nothing", [], function* ({ results, run }) {
-	yield* run("requiredStories", { variables: { "BAKERY_TEST_DATABASE_URL": "postgresql://database.example/bakery_test", "CI": "true" } });
+	yield* run("requiredStories", { variables: { "BAKERY_TEST_DATABASE_URL": "postgresql://localhost:5432/bakery_test", "CI": "true" } });
 
 	expect(yield* results()).toStrictEqual(STORIES.map((name) => `${name}: passed`));
 });

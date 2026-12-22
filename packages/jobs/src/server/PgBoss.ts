@@ -1,7 +1,4 @@
 import { Context } from "effect";
-import type { StopOptions } from "#server/clientOptions.ts";
 import type { AcquiredClient } from "#server/lifecycle.ts";
 
-export class PgBoss extends Context.Service<PgBoss, AcquiredClient & { readonly schema: string; readonly stop: StopOptions | undefined }>()(
-	"@shivaedev/jobs/PgBoss",
-) {}
+export class PgBoss extends Context.Service<PgBoss, AcquiredClient & { readonly schema: string }>()("@shivaedev/jobs/PgBoss") {}

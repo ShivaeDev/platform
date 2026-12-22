@@ -8,15 +8,13 @@ import { validateLiveGroup } from "@shivaedev/contract/liveGroup.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { SensitiveFieldConflict } from "@shivaedev/errors/schemaFieldScope.ts";
-import { InvalidRedactionMask } from "@shivaedev/errors/wireMask.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { layerLiveMemoryProtocol } from "#contract/liveMemoryProtocol.ts";
 import { layerMemoryProtocol } from "#contract/testing.ts";
 
 const LoggedSet = Schema.Struct({ reps: Schema.Number.annotate({ sensitive: true }) });
 const HiddenSets = Schema.Struct({ best: LoggedSet, logged: LoggedSet });
-const Attempts = Schema.Number.check(Schema.isGreaterThan(0));
-const Exhausted = Schema.Struct({ attempts: Attempts });
+const Exhausted = Schema.Struct({ attempts: Schema.Number });
 class SetRefused extends Schema.TaggedError<SetRefused>()("SetRefused", { reps: Schema.Number.annotate({ sensitive: true }) }) {}
 const shownSets = { best: { reps: 12 }, logged: { reps: 8 } };
 const PublicSet = Schema.Struct({ reps: Schema.Number });
@@ -41,12 +39,6 @@ const groups = {
 	"a group whose best set shows reps that its logged set hides": RpcGroup.make(
 		Rpc.make("Sets.read", { error: Exhausted, success: Schema.Struct({ best: Schema.Struct({ reps: Schema.Number }), logged: LoggedSet }) }),
 	),
-	"a group whose failure hides a positive count behind a mask of zero": RpcGroup.make(
-		Rpc.make("Sets.read", {
-			error: Schema.Struct({ attempts: Attempts.annotate({ redactionMask: 0, sensitive: true }) }),
-			success: HiddenSets,
-		}),
-	),
 	"a group whose sets all hide their reps": RpcGroup.make(Rpc.make("Sets.read", { error: Exhausted, success: HiddenSets })),
 };
 
@@ -67,9 +59,7 @@ export type SetGroup = keyof typeof groups;
 const sets = shownSets;
 
 function refusedOrDie(defect: unknown) {
-	return defect instanceof SensitiveFieldConflict || defect instanceof InvalidRedactionMask
-		? Effect.succeed(`refused: ${defect.message}`)
-		: Effect.die(defect);
+	return defect instanceof SensitiveFieldConflict ? Effect.succeed(`refused: ${defect.message}`) : Effect.die(defect);
 }
 
 export const memoryGroups = storyKit({

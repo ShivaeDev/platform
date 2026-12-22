@@ -28,7 +28,11 @@ export interface HookBehaviour {
 	readonly unannounced?: string;
 }
 
-export function membersOnly(nameOf: (userId: string) => string, holds: HoldPoints, { broken, unannounced }: HookBehaviour) {
+export function membersOnly(
+	nameOf: (userId: string) => string,
+	holds: HoldPoints,
+	{ broken, unannounced }: HookBehaviour,
+): BetterAuthDatabaseHooks<Membership> {
 	const admits = Effect.fn("App.admits")(function* (userId: string) {
 		const name = nameOf(userId);
 		if (name === broken) {
@@ -39,7 +43,7 @@ export function membersOnly(nameOf: (userId: string) => string, holds: HoldPoint
 			return yield* Effect.fail({ code: "MEMBERS_ONLY", message: "Membership is required" });
 		}
 	});
-	const signIn: BetterAuthDatabaseHooks<Membership> = {
+	return {
 		session: {
 			create: {
 				after: ({ userId }) =>
@@ -48,5 +52,4 @@ export function membersOnly(nameOf: (userId: string) => string, holds: HoldPoint
 			},
 		},
 	};
-	return { admits, signIn };
 }

@@ -23,7 +23,7 @@ Routes are those of [`fakeHttpService`](https://github.com/ShivaeDev/platform/bl
 ## Installations and tokens
 
 - Every installation exists, until `installations` names the only ones that do. Another one's exchange answers 404.
-- `suspend(installationId)` refuses its exchanges with 403 until `unsuspend(installationId)`. `suspended` names those that start that way.
+- `suspend(installationId)` refuses its exchanges with 403 until `unsuspend(installationId)`.
 - A token lives an hour of the story's clock, or as long as `tokenLifetime` says, and `setTokenLifetime(duration)` changes that for later ones. The client renews it five minutes before the end.
 - `revoke(installationId)` ends the tokens that the installation has. The next request gets 401, and the client exchanges a new one.
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.23.0 - 2026-12-22
+
+### Changed
+
+- The value after a secret name in a text is found by one rule, so `"user.password": Cannot encode` now loses the word after the colon, and a token is masked wherever its prefix stands. The name of a script before a colon, as `token.ts:1:2` in a stack frame, stays readable.
+
+### Fixed
+
+- `redactBrowserText` and `redactText` read a text once, however many quotes or PostgreSQL phrases it holds. Before, a crafted browser error report of 16 KB kept the server's thread busy for about a quarter of a second. A quote that nothing closes is now masked to the end of the text.
+- A message with a `?` or a `#`, such as "Order #42 is already paid.", reaches the browser, the log and the error report whole. Masking took each of them for the start of a web address and hid the text after it. It now masks the query, the fragment and the sign-in part of an address only, up to the next space or double quote, so a value in an address with a bare space in it is masked up to that space.
+
+### Breaking
+
+- `isIdentifierSegment` is no longer exported. Use `maskedPath`.
+
 ## 0.22.1 - 2026-12-22
 
 ### Changed

@@ -4,7 +4,6 @@ import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
 import { Home } from "#client/Home.tsx";
 import { Notices } from "#client/Notices.tsx";
 import { Shell } from "#client/Shell.tsx";
-import { parseSearch, stringifySearch } from "#client/search.ts";
 
 function NotFound(): ReactElement {
 	return (
@@ -22,7 +21,5 @@ export const routing = {
 	home: Home,
 	notFound: NotFound,
 	notices: Notices,
-	parseSearch,
 	shell: Shell,
-	stringifySearch,
 } satisfies SessionRouting;

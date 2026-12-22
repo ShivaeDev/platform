@@ -5,11 +5,17 @@ import type { signedIn } from "#readPolicy.ts";
 import { board } from "#test/notes/Board.ts";
 import { startWithoutPolicies } from "#test/notes/host.ts";
 import { sentence } from "#test/notes/page.ts";
+import type { ListsFault } from "#test/notes/Readings.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
 import { timePasses } from "#test/notes/timePasses.ts";
 
 export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		// Somebody with a database console tells the app nothing.
+		changesByHand: (id: number, text: string) => {
+			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
+			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
+		},
 		// The host is already up, so its check at the start has passed.
 		changesPolicyOfBoard: (policy: typeof signedIn | undefined) => {
 			tell(`the running app ${policy === undefined ? "loses" : "changes"} the read policy of the notice board`);
@@ -22,13 +28,16 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 				(declared) => Effect.sync(() => Reflect.set(board, "readPolicy", declared)),
 			);
 		},
-		findsListsBroken: () => {
-			tell("the server can no longer read anybody's lists");
-			return Effect.sync(() => app.readings.broken.add("my lists"));
-		},
 		hearsDatabaseNewsAgain: () => {
 			tell("the server is told about saved changes again");
-			return timePasses(app.logs.untilLogged(({ message }) => String(message).includes("listener recovered"), { name: "the recovered listener" }));
+			return timePasses(
+				app.pages,
+				app.logs.untilLogged(({ message }) => String(message).includes("listener recovered"), { name: "the recovered listener" }),
+			);
+		},
+		holds: (what: "catchUps" | "replies") => {
+			tell(`the server holds its ${what === "replies" ? "answer to each saved change" : "word that a catch-up is over"}`);
+			return app.readings[what].close;
 		},
 		holdsAnswers: () => {
 			tell("the server holds what it has read before it answers");
@@ -38,9 +47,18 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			tell("the server holds each change before it saves it");
 			return app.readings.saves.close;
 		},
+		keepsNotes: () =>
+			Effect.map(
+				SqlClient.SqlClient.use((sql) => sql`select text from notes order by id`),
+				(rows) => rows.map(({ text }) => text),
+			),
 		letsAnswersGo: () => {
 			tell("the server lets its answers go");
 			return app.readings.answers.open;
+		},
+		letsGo: (what: "catchUps" | "replies") => {
+			tell("the server lets go what it held");
+			return app.readings[what].open;
 		},
 		letsRead: (reader: Person, owner: Person) => {
 			tell(`the team's roster lets ${reader} read ${owner}'s notes again`);
@@ -50,6 +68,12 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			tell("the server saves what it held");
 			return app.readings.saves.open;
 		},
+		listsFail: (fault: ListsFault) => {
+			tell(`from now on the lists ${fault}`);
+			return Effect.sync(() => {
+				app.readings.lists.fault = fault;
+			});
+		},
 		losesDatabaseNews: () => {
 			tell("the server loses the connection that tells it about saved changes");
 			return SqlClient.SqlClient.use(
@@ -58,7 +82,9 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 		},
 		readsListsAgain: () => {
 			tell("the server reads the lists again");
-			return Effect.sync(() => app.readings.broken.delete("my lists"));
+			return Effect.sync(() => {
+				app.readings.lists.fault = undefined;
+			});
 		},
 		rosterAsked: () => Effect.sync(() => [...app.directory.asked]),
 		rosterGoesDown: () => {
@@ -83,7 +109,6 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 		},
 		untilAnswerWaits: () => Queue.take(app.readings.waiting),
 		warned: () => Effect.sync(() => app.logs.logs.filter(({ level }) => level === "Warn").map(({ message }) => String(message))),
-		// Whose notes a handler read, for anybody.
 		wasRead: () => Effect.sync(() => [...app.readings.read]),
 	};
 }

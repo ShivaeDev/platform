@@ -9,8 +9,7 @@ import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/
 import type { DelegationRuleMissing } from "#DelegationRuleMissing.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
-import { currentSessionContext } from "#server/currentSessionContext.ts";
-import { revalidateStream } from "#server/revalidateStream.ts";
+import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
 import type { SessionShape } from "#server/session.ts";
 import { accountSubject, delegatedSubject, Subject, type SubjectId, type SubjectResolver, selfSubject } from "#subject.ts";
 
@@ -53,8 +52,7 @@ expectTypeOf<Rpc.ServicesServer<RpcGroup.Rpcs<typeof Own>>>().toEqualTypeOf<neve
 expectTypeOf<Rpc.ServicesClient<RpcGroup.Rpcs<typeof Own>>>().toEqualTypeOf<never>();
 
 const lookup = Effect.succeed(Option.none<SessionShape>());
-currentSessionContext<SessionShape, never>("alice", lookup);
-revalidateStream<SessionShape, never>(Rpc.make("read"), "alice", lookup);
+recheckEachUpdate<SessionShape, never, never>(Rpc.make("read"), "alice", lookup);
 
 const Coached = contract("coached", {
 	commands: [write],

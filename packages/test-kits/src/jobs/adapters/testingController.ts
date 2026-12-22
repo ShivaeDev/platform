@@ -27,7 +27,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		started === undefined ? Effect.die(new Error("Provide the testing clientFactory to a jobs Layer first")) : Effect.succeed(started),
 	);
 	const observe = Effect.fnUntraced(function* (client: EngineClient, schema: string, time: PgBossTestClock | undefined) {
-		const boss = { client, schema, stop: undefined };
+		const boss = { client, schema };
 		const inspection = Context.get(
 			yield* Layer.buildWithScope(Layer.provide(PgBossInspection.layer, Layer.succeed(PgBoss, boss)), scope),
 			PgBossInspection,

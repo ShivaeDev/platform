@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 - 2026-12-22
+
+### Added
+
+- `defineEmailQueue` takes a `label` beside the `name`, which the admin Jobs page shows.
+
+### Changed
+
+- the Jobs page shows the queue of `authEmailQueue` as "Account emails".
+
 ## 0.12.6 - 2026-12-22
 
 ### Changed

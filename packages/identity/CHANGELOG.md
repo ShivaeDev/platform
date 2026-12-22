@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.61.0 - 2026-12-22
+
+### Added
+
+- `UserDirectory` has `roles()`, the role names of the app's auth declaration.
+- `authTestDatabase` has `omitRoleColumn`. It removes the role column, so a story can start from a database that did not store roles yet.
+
+### Fixed
+
+- An app that serves MCP with sign-in starts in development without `PUBLIC_URL`. `betterAuthMount` gives Better Auth the development address `http://127.0.0.1:5173` for calls outside a request.
+- A failed account role seed and a failed sign-in policy check now reach the application's log. Both lines carry the redacted reason, the request id and the trace of the sign-in. Before, writing the line failed and nobody saw it.
+
+### Breaking
+
+- your own `UserDirectory` implementation needs `roles`: `roles: () => Effect.succeed(AppAccess.Role.literals)`.
+- Nothing checks an idle connection every 30 seconds any more. The session and the guard's own rule (a permission, an account permission, a delegation rule) are checked before each update of a live query. Somebody who was signed out on another device keeps seeing what is already on the screen until the next change, the next request or the return to the tab, and never gets anything newer. A `stream()` that a handler writes itself is checked at its start and then runs until one side ends it: a stream that must notice an ended session asks for it itself.
+- `revalidateStream`, `recheckSession`, `currentSessionContext`, `SocketSession`, `makeSocketSession`, `revalidateSession`, `SessionSnapshot`, `SubjectRecheck` and `socketMonitor` are gone. A custom authentication middleware pipes its effect through `recheckEachUpdate(rpc, userId, lookup)` from `server/recheckEachUpdate.ts`, also under `appHost`: without it a live query keeps the access it started with.
+- `signIn` of `betterAuthMount` takes only `accounts`, which is required; `rule` and `recheckInterval` are gone. Write a rule of your own as an Effect in the mount's `databaseHooks.session.create.before` and fail it with `{ code, message }` to refuse a sign-in. It runs at sign-in only, so revoke the sessions of a person who loses access later.
+- `defineAuth` refuses `basePath` at compile time, because every client of the platform reaches auth at `/api/auth`. Remove the option.
+- `authQuery` is gone, with `@shivaedev/identity/client/adapters/authQuery.ts`. Use `authSession` to read the session and `authCall` for every other call to the Better Auth client.
+- `@shivaedev/identity/server/better-auth/clientIpHeaders.ts` is now `@shivaedev/identity/server/better-auth/setClientAddress.ts`.
+- `withBearerSessions`, `hasSessionCookie` and `sessionHeaders` moved from `@shivaedev/identity/server/better-auth/adapters/bearerSessions.ts` to `@shivaedev/identity/server/better-auth/bearerSessions.ts`, and `cookieSessionResponse` to `@shivaedev/identity/server/better-auth/adapters/cookieSessionResponse.ts`.
+
 ## 0.60.0 - 2026-12-22
 
 ### Breaking

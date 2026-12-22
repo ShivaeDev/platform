@@ -3,13 +3,26 @@ import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { OauthGrant, OauthGrants } from "#server/oauthGrants.ts";
 
+export interface GrantStorage {
+	readonly adapter: {
+		readonly transaction: <A>(run: (adapter: Pick<AuthContext["adapter"], "deleteMany">) => Promise<A>) => Promise<A>;
+	};
+}
+
 export interface OauthGrantAuth {
 	readonly $context: Promise<{
-		readonly adapter: Pick<AuthContext["adapter"], "findOne" | "findMany"> & {
-			readonly transaction: <A>(run: (adapter: Pick<AuthContext["adapter"], "deleteMany">) => Promise<A>) => Promise<A>;
-		};
+		readonly adapter: GrantStorage["adapter"] & Pick<AuthContext["adapter"], "findOne" | "findMany">;
 		readonly internalAdapter: Pick<AuthContext["internalAdapter"], "findUserById">;
 	}>;
+}
+
+export async function deleteGrants({ adapter }: GrantStorage, userId: string, clientId?: string) {
+	const where = [{ field: "userId", value: userId }, ...(clientId === undefined ? [] : [{ field: "clientId", value: clientId }])];
+	await adapter.transaction(async (transaction) => {
+		for (const model of ["oauthConsent", "oauthAccessToken", "oauthRefreshToken"]) {
+			await transaction.deleteMany({ model, where });
+		}
+	});
 }
 
 function unavailable(cause: unknown) {
@@ -24,15 +37,7 @@ export function betterAuthOauthGrants(options: {
 	const revoke = Effect.fn("Identity.revoke")(function* (userId: string, clientId?: string) {
 		yield* Effect.tryPromise({
 			catch: unavailable,
-			try: async () => {
-				const { adapter } = await auth.$context;
-				const where = [{ field: "userId", value: userId }, ...(clientId === undefined ? [] : [{ field: "clientId", value: clientId }])];
-				await adapter.transaction(async (transaction) => {
-					for (const model of ["oauthConsent", "oauthAccessToken", "oauthRefreshToken"]) {
-						await transaction.deleteMany({ model, where });
-					}
-				});
-			},
+			try: async () => deleteGrants(await auth.$context, userId, clientId),
 		});
 	});
 	return Layer.succeed(OauthGrants, {

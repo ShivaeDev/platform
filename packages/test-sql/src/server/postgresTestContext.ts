@@ -20,9 +20,8 @@ export const postgresTestContext = Effect.fnUntraced(function* <E = never, R = n
 	const connectionOptions = { ...options, maxConnections: options.maxConnections ?? 2 };
 	yield* stopWaitingForDisk(options.url, connectionOptions);
 	const { awaitCleanup, release } = yield* databaseCleanup(options.url, connectionOptions);
-	const empty = yield* database(options.url, release, undefined, connectionOptions);
-	const template = options.prepare === false ? empty : yield* database(options.url, release, empty.name, connectionOptions);
-	if (options.prepare !== false) {
+	const template = options.prepare === false ? undefined : yield* database(options.url, release, undefined, connectionOptions);
+	if (template !== undefined) {
 		yield* Effect.scoped(
 			Effect.gen(function* () {
 				const services = yield* Layer.build(postgresLayer(template.url, connectionOptions));
@@ -38,11 +37,11 @@ export const postgresTestContext = Effect.fnUntraced(function* <E = never, R = n
 			}),
 		);
 	}
-	const shared = yield* database(options.url, release, template.name, connectionOptions);
+	const shared = yield* database(options.url, release, template?.name, connectionOptions);
 	const services = yield* Layer.build(postgresLayer(shared.url, connectionOptions));
 	const clone: PostgresTestDatabaseService["clone"] = (source) =>
 		Effect.gen(function* () {
-			const target = yield* database(options.url, release, source === "empty" ? empty.name : template.name, connectionOptions);
+			const target = yield* database(options.url, release, source === "empty" ? undefined : template?.name, connectionOptions);
 			const context = yield* Layer.build(
 				postgresLayer(target.url, connectionOptions).pipe(Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue()))),
 			);
