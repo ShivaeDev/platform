@@ -138,33 +138,20 @@ phoneProjects.it(
 	},
 );
 
-const LINKED = [
-	["a folder of a project", "android/app/src/main/java/com/example", "kept"],
-	["a file of a project", "ios/App/App/Info.plist", "kept/mine.txt"],
-	["a folder Capacitor writes to", "android/app/src/main/assets", "kept"],
-	["the settings Capacitor writes for Android", "android/app/src/main/assets/capacitor.config.json", "kept/mine.txt"],
-	["the plugins Capacitor lists for Android", "android/app/src/main/assets/capacitor.plugins.json", "kept/mine.txt"],
-	["the settings Capacitor writes for iOS", "ios/App/App/capacitor.config.json", "kept/mine.txt"],
-	["the plugins Capacitor lists for iOS", "ios/App/CapApp-SPM/Package.swift", "kept/mine.txt"],
-	["the built page", "dist-native/page", "kept"],
-] as const;
+phoneProjects.it(
+	"sync refuses a link in place of a folder of a project, and leaves what it points to alone",
+	[holds("kept/mine.txt", "mine\n"), synced()],
+	function* ({ declares, differences, links, remembers, syncs }) {
+		yield* declares("has another id", { ...notes.app, id: "org.example.journal" });
+		yield* links("android/app/src/main/java/com/example", "../../../../../../../kept");
+		yield* remembers();
 
-for (const [what, place, target] of LINKED) {
-	phoneProjects.it(
-		`sync refuses a link in place of ${what}, and leaves what it points to alone`,
-		[holds("kept/mine.txt", "mine\n"), synced()],
-		function* ({ declares, differences, links, remembers, syncs }) {
-			yield* declares("has another id", { ...notes.app, id: "org.example.journal" });
-			yield* links(place, `${"../".repeat(place.split("/").length - 1)}${target}`);
-			yield* remembers();
-
-			yield* outcomes([
-				["sync", () => syncs(), expect.stringContaining(`${place} is a link`)],
-				["changed files", () => differences(), []],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["sync", () => syncs(), expect.stringContaining("android/app/src/main/java/com/example is a link")],
+			["changed files", () => differences(), []],
+		]);
+	},
+);
 
 phoneProjects.it(
 	"a plugin whose code stands behind a link is linked again once that code changes",

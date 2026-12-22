@@ -146,18 +146,6 @@ export function unreadable(name: string) {
 	);
 }
 
-export function keyLinkedInside(name: string) {
-	return releases.trait("world", `${name} names a link to a file inside the repository`, function* (world) {
-		const fs = yield* FileSystem.FileSystem;
-		const path = yield* Path.Path;
-		const inside = path.join(world.root, "node_modules/key");
-		const link = path.join(world.folder, "keys/link");
-		yield* fs.copyFile(world.environment.get(name) ?? "", inside);
-		yield* fs.symlink(inside, link);
-		world.environment.set(name, link);
-	});
-}
-
 export const nothingIgnored = releases.trait("world", "git does not ignore the generated projects yet", function* ({ root }) {
 	yield* writeFiles(root, { ".gitignore": "node_modules/\n" });
 	yield* commitAll(root);
@@ -189,10 +177,6 @@ export function keychainWithout(what: "certificate" | "password") {
 		}
 	});
 }
-
-export const keychainLocked = given("the Keychain is locked", ({ keychain }) => {
-	keychain.locked = true;
-});
 
 export const olderCertificateName = given("the distribution certificate has the name Apple used before", ({ keychain }) => {
 	keychain.identities = ["iPhone Distribution: Notes (QWERTY6789)"];
