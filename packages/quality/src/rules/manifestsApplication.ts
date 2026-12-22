@@ -71,7 +71,7 @@ const duplicateFindings = Effect.fn("Manifests.duplicateFindings")(function* (
 	manifest: unknown,
 	workspace: ReadonlyMap<string, string>,
 ): Effect.fn.Return<readonly Finding[], ManifestReadFailure> {
-	const entryPoints = (yield* entryPointsOf(inputs, directory, manifest, workspace)).filter((entry) => entry.declared !== undefined);
+	const entryPoints = (yield* entryPointsOf(inputs, directory, manifest, workspace)).filter(({ declared }) => declared);
 	return DEPENDENCY_FIELDS.flatMap((field) =>
 		dependencyNames(manifest, field).flatMap((name) => {
 			const entry = entryPoints.find((candidate) => candidate.provides.has(name));

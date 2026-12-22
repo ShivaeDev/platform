@@ -5,9 +5,11 @@ import { assertThat } from "#testing/assertThat.ts";
 const SHOP = {
 	"package.json": '{ "name": "shop", "type": "module", "imports": { "#*": "./src/*" } }',
 	"src/cart.ts": `import type { Order } from "#order.ts";
+import type { Discount } from "#discount.ts";
+import { LINES } from "#printer.ts";
 import { reduced } from "#discount.ts"; // reported: 3 modules import each other at runtime: src/cart.ts, src/discount.ts, src/price.ts. One loop: src/cart.ts -> src/discount.ts -> src/price.ts -> src/cart.ts. Move what they share into a module that imports neither, or import only types with \`import type\`.
 
-export const cartOf = (order: Order) => reduced(order.items);
+export const cartOf = (order: Order): Discount => reduced(order.items.slice(LINES));
 export const EMPTY = [];
 `,
 	"src/checkout.ts": `import { cartOf } from "#cart.ts";
@@ -17,6 +19,7 @@ export const checkout = [cartOf, printReceipt];
 `,
 	"src/discount.ts": `import { priceOf } from "#price.ts";
 
+export type Discount = number;
 export const reduced = (items: readonly string[]) => priceOf(items) / 2;
 `,
 	"src/item.ts": `import type { Order } from "#order.ts";
@@ -50,7 +53,7 @@ export const printReceipt = () => LINES;
 
 export const account = home;
 `,
-	"src/routes/home.ts": `export const home = () => import("#routes/account.ts");
+	"src/routes/home.ts": `export const home = () => [import("#routes/account.ts"), import("#cart.ts")];
 `,
 };
 

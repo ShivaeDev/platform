@@ -24,11 +24,11 @@ export const importsAliased = defineRule({
 		const targets = yield* importTargets(inputs.root, sites);
 		return sites.flatMap(({ from, line, specifier }, index) => {
 			const target = targets[index];
-			const imported = target?.kind === "file" ? target.path : from;
+			const imported = target?.kind === "file" ? target.path : undefined;
 			const home = packageOf(packages, from);
-			const owner = packageOf(packages, imported);
+			const owner = imported === undefined ? home : packageOf(packages, imported);
 			const directory = home?.directory ?? ".";
-			if (isPackageRootConfig(directory, from) && isPackageRootConfig(directory, imported)) {
+			if (imported !== undefined && isPackageRootConfig(directory, from) && isPackageRootConfig(directory, imported)) {
 				return [];
 			}
 			const repair =
