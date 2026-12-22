@@ -1,25 +1,21 @@
-import { Cause, Exit } from "effect";
+import { Effect } from "effect";
+import { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { PRIVATE_FIELD, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { type InboxState, loggedLines } from "#test/host.ts";
+import { TIMESTAMPED_SECRET } from "#test/timestampedSource.ts";
 
-function spans(state: InboxState) {
-	return state.telemetry.spans.map(({ name, attributes, events, status }) => ({
-		attributes: [...attributes],
-		events: events.map(([eventName, , fields]) => ({ fields, name: eventName })),
-		exit: status._tag === "Ended" ? status.exit : undefined,
-		name,
-	}));
-}
+const REQUEST_SPAN = "POST /hooks/:source";
+const ERROR_STATUS = 2;
 
 export function secretsSeenIn(state: InboxState) {
 	const places = {
 		"exported telemetry": state.receiver?.requests.map(({ body }) => body.toString()).join("\n") ?? "",
 		"logs": JSON.stringify(loggedLines(state)),
-		"spans": JSON.stringify(spans(state)),
 		"the answer": JSON.stringify(state.answers),
 	};
 	const secrets: ReadonlyArray<readonly [string, string]> = [
 		["the signing key", WEBHOOK_SECRET],
+		["the timestamped source's signing key", TIMESTAMPED_SECRET],
 		["a private body field", PRIVATE_FIELD],
 		...state.sent.flatMap(({ body, signature }) => [
 			["the raw body", body] as const,
@@ -36,20 +32,29 @@ export function secretsSeenIn(state: InboxState) {
 	return seen;
 }
 
-export function spanNames(state: InboxState) {
-	return state.telemetry.spans.map(({ name }) => name);
-}
+export const collectTelemetry = Effect.fnUntraced(function* (state: InboxState) {
+	state.receiver = yield* otlpReceiver();
+});
 
-export function requestOutcomes(state: InboxState) {
-	return state.telemetry.spans
-		.filter(({ name }) => name === "POST")
-		.map(({ attributes, status }) => {
-			const response = attributes.get("http.response.status_code");
-			if (status._tag !== "Ended") {
-				return { outcome: "running", response };
-			}
-			return Exit.isFailure(status.exit)
-				? { failure: Cause.pretty(status.exit.cause), outcome: "failed", response }
-				: { outcome: "succeeded", response };
-		});
+export const exportedTelemetry = Effect.fnUntraced(function* (state: InboxState) {
+	const receiver = state.receiver;
+	if (receiver === undefined) {
+		return yield* Effect.die(new Error("No telemetry collector is running"));
+	}
+	let completed = 0;
+	yield* receiver.untilSpan(
+		({ name }) => {
+			completed += name === REQUEST_SPAN ? 1 : 0;
+			return completed === state.answers.length;
+		},
+		{ name: "the completed webhook requests", timeout: "5 seconds" },
+	);
+	return receiver.requests.map(({ body }) => body.toString()).join("\n");
+});
+
+// What a failed request's span says about its failure, in the order the requests were sent.
+export function failedRequests(state: InboxState) {
+	return (state.receiver?.spans ?? []).flatMap(({ events, name, status }) =>
+		name === REQUEST_SPAN && status.code === ERROR_STATUS ? [JSON.stringify({ events, status })] : [],
+	);
 }

@@ -3,7 +3,7 @@ import { githubHeaders } from "@shivaedev/test-kits/webhooks/adapters/githubHead
 import type { WebhookSigner } from "@shivaedev/test-kits/webhooks/deliver.ts";
 import { githubStrategy } from "#server/github.ts";
 import { WebhookUnauthorized } from "#server/WebhookUnauthorized.ts";
-import { sources } from "#test/fixture.ts";
+import { github } from "#test/fixture.ts";
 
 export const TIMESTAMPED_SECRET = "timestamped-story-signing-secret";
 
@@ -16,7 +16,7 @@ export function timestampedHeaders(at?: number): WebhookSigner {
 }
 
 export const timestampedSource = {
-	...sources.github,
+	...github,
 	key: Config.Redacted("TIMESTAMPED_WEBHOOK_SECRET"),
 	strategy: {
 		delivery: githubStrategy.delivery,
