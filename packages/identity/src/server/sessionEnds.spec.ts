@@ -8,42 +8,29 @@ const alice = signedIn("alice");
 const page = { cookie: "alice", from: "the app" };
 
 app.it(
-	"once alice signs out, her next request is unauthorized and every stream she left open ends within thirty seconds",
+	"once alice signs out, her next request is unauthorized and everything she left open ends at the next change",
 	[alice],
-	function* ({ followsEverything, profile, recheckPasses, signsOut, streamEndings }) {
+	function* ({ announceChange, followsEverything, profile, signsOut, streamEndings }) {
 		yield* followsEverything(page);
 
 		yield* signsOut(page);
 		expect(yield* profile(page)).toBe(UNAUTHORIZED);
 
-		yield* recheckPasses();
+		yield* announceChange();
 		expect(yield* streamEndings()).toStrictEqual(everyStream(UNAUTHORIZED));
 	},
 );
 
 app.it(
-	"while the session storage is down, every stream alice left open ends as auth unavailable at the next check",
+	"while the session storage is down, everything alice left open ends as auth unavailable at the next change",
 	[alice],
-	function* ({ followsEverything, recheckPasses, sessionStorageFails, streamEndings }) {
+	function* ({ announceChange, followsEverything, sessionStorageFails, streamEndings }) {
 		yield* followsEverything(page);
 
 		yield* sessionStorageFails();
-		yield* recheckPasses();
+		yield* announceChange();
 
 		expect(yield* streamEndings()).toStrictEqual(everyStream("failed with auth unavailable"));
-	},
-);
-
-app.it(
-	"one session lookup per connection checks all the streams alice has open on it",
-	[alice],
-	function* ({ followsEverything, openConnections, recheckPasses, sessionLookups }) {
-		yield* followsEverything(page);
-		const before = yield* sessionLookups();
-
-		yield* recheckPasses();
-
-		expect((yield* sessionLookups()) - before).toBe(yield* openConnections());
 	},
 );
 
@@ -60,36 +47,18 @@ app.it(
 		yield* announceChange();
 		yield* outcomes([
 			["request", () => profile(page), UNAUTHORIZED],
-			["stream", () => streamEndings(), { "note over socket": UNAUTHORIZED }],
+			["stream", () => streamEndings(), { note: UNAUTHORIZED }],
 		]);
 	},
 );
 
-app.it(
-	"a change that reaches alice's stream after she signed out ends it at once, before any interval passes",
-	[alice],
-	function* ({ announceChange, followsNote, signsOut, streamEndings }) {
-		yield* followsNote(page);
+app.it("a visitor who never signed in keeps hearing of changes on a public page", [], function* ({ announceChange, followsGreeting, nextUpdate }) {
+	yield* followsGreeting({ from: "the app" });
 
-		yield* signsOut(page);
-		yield* announceChange();
+	yield* announceChange();
 
-		expect(yield* streamEndings()).toStrictEqual({ "note over socket": UNAUTHORIZED });
-	},
-);
-
-app.it(
-	"a visitor who never signed in keeps a public stream open past every check",
-	[],
-	function* ({ announceChange, followsGreeting, nextUpdate, recheckPasses }) {
-		yield* followsGreeting({ from: "the app" });
-
-		yield* recheckPasses();
-		yield* announceChange();
-
-		expect(yield* nextUpdate("greeting")).toBe("Unchanged");
-	},
-);
+	expect(yield* nextUpdate("greeting")).toBe("Unchanged");
+});
 
 app.it(
 	"when alice loses the role that reads notes her open stream is denied the next one, and it resumes once she has the role again",

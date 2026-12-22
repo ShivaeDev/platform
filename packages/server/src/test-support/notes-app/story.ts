@@ -4,7 +4,6 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
 import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
@@ -188,17 +187,6 @@ export const notesApp = storyKit({
 					),
 				);
 			},
-			revalidationPasses: () => {
-				story.tell("thirty seconds pass and the host checks its sessions again");
-				return untilTimer("30 seconds").pipe(
-					Effect.andThen(
-						Effect.sync(() => {
-							app.members.lookups.length = 0;
-						}),
-					),
-					Effect.andThen(passes("30 seconds", Effect.void)),
-				);
-			},
 			roleBecomes: (person: string, role: string) => {
 				story.tell(`${person}'s role becomes ${role}`);
 				return Effect.sync(() => app.members.roles.set(person, role));
@@ -241,7 +229,6 @@ export const notesApp = storyKit({
 				story.tell(`${device} signs out`);
 				return Effect.sync(() => app.members.devices.delete(device));
 			},
-			socketClosed: (device: string) => Effect.flatMap(page(device), ({ closed }) => closed),
 			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
 			storeGoesDown: () => {
 				story.tell("the session store goes down");

@@ -1,9 +1,9 @@
-import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
-import { query, stream } from "@shivaedev/contract/operation.ts";
+import { query } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
@@ -30,7 +30,6 @@ export const Members = contract("members", {
 			success: Schema.Struct({ identity: Seen, user: Seen }),
 		}),
 	],
-	streams: [stream("follow", { reads: () => [], success: Schema.String })],
 }).middleware(AuthenticatedUser);
 
 const Linked = contract("linked", {
@@ -65,7 +64,6 @@ const applications = {
 	ids: rpcHandlers(Ids.application, { "ids.whoami": () => Effect.map(Identity, (identity) => ({ ...identity })) }),
 	linked: rpcHandlers(Linked.application, { "linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]) }),
 	members: rpcHandlers(Members.application, {
-		"members.follow": () => Stream.concat(Stream.succeed("following"), Stream.never),
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.profile": () =>
 			Effect.gen(function* () {

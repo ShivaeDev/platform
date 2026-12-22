@@ -102,9 +102,9 @@ app.it(
 );
 
 app.it(
-	"when alice's role is taken away her session stays, but it opens no door any more, her page learns of it and her open stream ends at the next check",
+	"when alice's role is taken away her session stays, but it opens no door any more, her page learns of it and the notes she has open end at the next change",
 	[signedIn("alice")],
-	function* ({ becomes, clientSession, followsNotes, opensEveryDoor, recheckPasses, streamEndings }) {
+	function* ({ announceChange, becomes, clientSession, followsNotes, opensEveryDoor, streamEndings }) {
 		yield* followsNotes({ cookie: "alice" });
 		expect(yield* clientSession({ cookie: "alice" })).toStrictEqual({
 			cached: "private, no-store",
@@ -113,20 +113,20 @@ app.it(
 		});
 
 		yield* becomes("alice", "guest");
-		yield* recheckPasses();
+		yield* announceChange();
 
 		yield* outcomes([
 			["the doors", () => opensEveryDoor({ cookie: "alice" }), REFUSED],
 			["her page", () => clientSession({ cookie: "alice" }), { permissions: [], role: "guest" }],
-			["her stream", () => streamEndings(), { "the notes of a caller with cookie alice": FORBIDDEN }],
+			["her notes", () => streamEndings(), { notes: FORBIDDEN }],
 		]);
 	},
 );
 
 app.it(
-	"alice reads what is hers and nothing of bob's, erin whose role may read everyone's notes reads his too, and she loses his desk with that role",
+	"alice reads what is hers and nothing of bob's, erin whose role may read everyone's notes reads his too, and his desk, which she has open, ends at the first change after she loses that role",
 	[signedInAs({ alice: "member", bob: "guest", erin: "editor" })],
-	function* ({ becomes, followsDeskOf, readsNotesOf, recheckPasses, streamEndings }) {
+	function* ({ announceChange, becomes, followsDeskOf, readsNotesOf, streamEndings }) {
 		yield* followsDeskOf({ cookie: "erin" }, "bob");
 
 		yield* outcomes([
@@ -137,7 +137,7 @@ app.it(
 		]);
 
 		yield* becomes("erin", "member");
-		yield* recheckPasses();
+		yield* announceChange();
 		yield* outcomes([
 			["erin, bob's, as a member", () => readsNotesOf({ cookie: "erin" }, "bob"), { archive: FORBIDDEN, desk: "failed with not your notes" }],
 			["the desk she had open", () => streamEndings(), { "bob's desk": "failed with not your notes" }],

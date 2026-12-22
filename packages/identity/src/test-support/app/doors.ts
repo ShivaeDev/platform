@@ -1,8 +1,8 @@
-import { Effect, Schema, Stream } from "effect";
+import { Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { contract } from "@shivaedev/contract/contract.ts";
-import { query, stream } from "@shivaedev/contract/operation.ts";
+import { query } from "@shivaedev/contract/operation.ts";
 import { Forbidden, isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { SessionUser } from "#identity.ts";
@@ -23,7 +23,6 @@ function open<const TName extends string>(name: TName) {
 
 const Notes = contract("notes", {
 	queries: [open("read"), open("shred")],
-	streams: [stream("follow", { reads: () => [], success: Schema.String })],
 }).middleware(NotesPermission);
 
 const Books = contract("books", { queries: [open("read")] }).middleware(BooksPermission);
@@ -34,7 +33,6 @@ const Archive = contract("archive", {
 
 const Desk = contract("desk", {
 	queries: [open("read")],
-	streams: [stream("follow", { reads: () => [], success: Schema.String })],
 	subject: accountSubject({ deny: (owner) => new NotYourNotes({ owner }), permission: ReadNotes, refusal: NotYourNotes }),
 });
 
@@ -51,12 +49,8 @@ const subjectId = Effect.map(Subject, ({ id }) => String(id));
 export const doorHandlers = {
 	archive: rpcHandlers(Archive.application, { "archive.read": ({ owner }) => Effect.as(requireAccess(ReadNotes, owner), owner) }),
 	books: rpcHandlers(Books.application, { "books.read": () => opened("the books") }),
-	desk: rpcHandlers(Desk.application, {
-		"desk.follow": () => Stream.concat(Stream.fromEffect(subjectId), Stream.never),
-		"desk.read": () => subjectId,
-	}),
+	desk: rpcHandlers(Desk.application, { "desk.read": () => subjectId }),
 	notes: rpcHandlers(Notes.application, {
-		"notes.follow": () => Stream.concat(Stream.succeed("following"), Stream.never),
 		"notes.read": () => opened("the notes"),
 		"notes.shred": () => Effect.andThen(requirePermission(KeepBooks), opened("the shredder")),
 	}),

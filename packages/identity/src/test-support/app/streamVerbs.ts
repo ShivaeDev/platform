@@ -5,7 +5,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
@@ -15,16 +14,17 @@ import type { Host } from "#test/app/host.ts";
 import { type AppRole, Roles } from "#test/app/roles.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
-const RECHECK = "30 seconds";
-
 type Client = Effect.Success<ReturnType<typeof client>>;
 
 const STREAMS = {
 	accounts: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "accounts" }] }),
+	desk: (rpc: Client) => rpc("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	greeting: (rpc: Client) => rpc("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
 	identity: (rpc: Client) => rpc("ids.$changes", { queries: [{ payload: undefined, query: "whoami" }] }),
 	note: (rpc: Client) => rpc("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
+	notes: (rpc: Client) => rpc("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 };
+const EVERY_STREAM = ["accounts", "desk", "greeting", "identity", "note", "notes"] as const;
 
 interface OpenStream {
 	readonly ending: Effect.Effect<unknown>;
@@ -32,19 +32,11 @@ interface OpenStream {
 }
 
 export function everyStream(words: string) {
-	return {
-		"a stream over HTTP": words,
-		"accounts over socket": words,
-		"greeting over socket": words,
-		"identity over socket": words,
-		"note over socket": words,
-	};
+	return Object.fromEntries(EVERY_STREAM.map((name) => [name, words]));
 }
 
 export function streamVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
 	const streams = new Map<string, OpenStream>();
-	// Each socket and each stream over HTTP checks its session on a timer of its own; the shell's socket is the first of them.
-	let checks = 0;
 	function stream(name: string) {
 		const found = streams.get(name);
 		return found === undefined ? Effect.die(`No stream named ${name} is open`) : Effect.succeed(found);
@@ -68,21 +60,15 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 		yield* delivered(opened);
 		tell(`${label} is open and has delivered`);
 	});
-	function follow(name: keyof typeof STREAMS, rpc: Client) {
-		const updates: Stream.Stream<{ _tag: string; value?: unknown }, unknown> = STREAMS[name](rpc);
+	function shown(label: string, updates: Stream.Stream<{ _tag: string; value?: unknown }, unknown>) {
 		return opens(
-			`${name} over socket`,
+			label,
 			Stream.map(updates, (update) => (update._tag === "Result" ? named(String(update.value)) : update._tag)),
 		);
 	}
-	// A connection starts its next wait only once its last check is done, so time moves when every one of them waits again.
-	function passes(duration: Duration.Input) {
-		return Effect.forEach(Array.from({ length: Math.max(checks, 1) }), () => untilTimer(RECHECK)).pipe(Effect.andThen(TestClock.adjust(duration)));
-	}
-	function socket(caller: Caller) {
-		checks += 1;
+	function follow(caller: Caller, names: readonly (keyof typeof STREAMS)[]) {
 		tell(`${words(caller)} opens a socket`);
-		return client(host, headersOf(caller), "socket");
+		return Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) => Effect.forEach(names, (name) => shown(name, STREAMS[name](rpc))));
 	}
 	return {
 		announceChange: () => {
@@ -102,31 +88,17 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			return Effect.flatMap(authTestDatabase, (storage) => storage.expireSessions(name === undefined ? undefined : account(name).user.id));
 		},
 		followsDeskOf: (caller: Caller, name: string) =>
-			Effect.gen(function* () {
-				const rpc = yield* client(host, headersOf(caller));
-				yield* opens(`${name}'s desk`, rpc("desk.follow", undefined, { headers: withSubject(undefined, account(name).user.id) }));
-				checks += 1;
-			}),
-		followsEverything: (caller: Caller) =>
-			Effect.gen(function* () {
-				const rpc = yield* socket(caller);
-				yield* Effect.forEach(["accounts", "greeting", "identity", "note"] as const, (name) => follow(name, rpc));
-				yield* opens("a stream over HTTP", (yield* client(host, headersOf(caller)))("members.follow", undefined));
-				checks += 1;
-			}),
-		followsGreeting: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("greeting", rpc)),
-		followsNote: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("note", rpc)),
-		followsNotes: (caller: Caller) =>
-			Effect.gen(function* () {
-				yield* opens(`the notes of ${words(caller)}`, (yield* client(host, headersOf(caller)))("notes.follow", undefined));
-				checks += 1;
-			}),
-		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(`${name} over socket`), delivered),
-		openConnections: () => Effect.sync(() => checks),
-		recheckPasses: () => {
-			tell("thirty seconds pass, and the host checks every open session again");
-			return passes(RECHECK);
-		},
+			Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) =>
+				shown(
+					`${name}'s desk`,
+					rpc("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }, { headers: withSubject(undefined, account(name).user.id) }),
+				),
+			),
+		followsEverything: (caller: Caller) => follow(caller, EVERY_STREAM),
+		followsGreeting: (caller: Caller) => follow(caller, ["greeting"]),
+		followsNote: (caller: Caller) => follow(caller, ["note"]),
+		followsNotes: (caller: Caller) => follow(caller, ["notes"]),
+		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(name), delivered),
 		sessionStorageFails: () =>
 			Effect.sync(() => {
 				tell("the session storage stops answering");
@@ -147,7 +119,7 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			}),
 		timePasses: (duration: Duration.Input) => {
 			tell(`${String(duration)} pass`);
-			return passes(duration);
+			return TestClock.adjust(duration);
 		},
 	};
 }
