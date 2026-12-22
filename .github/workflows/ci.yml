@@ -46,10 +46,10 @@ jobs:
       - run: pnpm typecheck
       # These specs need neither archives nor PostgreSQL, and this job ends long before the last one.
       - name: Install Chromium for the browser-check specs
-        if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
+        if: github.event_name == 'merge_group' || contains(fromJSON('["release/next", "claude/garden-ci-minutes-archive-download"]'), github.head_ref)
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
       - name: Test browser-check in Chromium
-        if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
+        if: github.event_name == 'merge_group' || contains(fromJSON('["release/next", "claude/garden-ci-minutes-archive-download"]'), github.head_ref)
         run: pnpm --filter @shivaedev/browser-check test --project slow
 
   tests:
@@ -147,7 +147,7 @@ jobs:
 
   # The packed checks run in the merge queue and on the release pull request. This job packs the archives for all of them.
   consumers:
-    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
+    if: github.event_name == 'merge_group' || contains(fromJSON('["release/next", "claude/garden-ci-minutes-archive-download"]'), github.head_ref)
     name: packed consumers
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 8
@@ -172,7 +172,7 @@ jobs:
 
   # It does not need the job that packs the archives: GitHub would start it only after that job's own checks, and its set-up fills most of the wait.
   published-starter:
-    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
+    if: github.event_name == 'merge_group' || contains(fromJSON('["release/next", "claude/garden-ci-minutes-archive-download"]'), github.head_ref)
     name: Packed starter (${{ matrix.variant }})
     permissions:
       contents: read
@@ -183,6 +183,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [ full, minimal ]
+        attempt: [ 1, 2, 3 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
