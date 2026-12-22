@@ -129,6 +129,8 @@ it("native RPC still requires its group, handlers and session policy together", 
 	appHost({ group, handlers });
 });
 
+// @ts-expect-error The folder of the built client is named as the root of the static file options.
+appHost({ assets: "dist/client", routes: Layer.empty, services: Layer.empty });
 // @ts-expect-error Database host options belong to the database entry.
 appHost({ migrations, postgresSettings: {} });
 // @ts-expect-error Deferred database construction belongs to the database entry.
@@ -142,7 +144,7 @@ it("host options beside a deferred application are refused, since only the optio
 	// @ts-expect-error Alias hosts belong in the options the application Effect returns.
 	databaseHost({ aliasHosts: ["www.example.test"], application, migrations, postgresSettings: {} });
 	// @ts-expect-error Assets belong in the options the application Effect returns.
-	databaseHost({ application, assets: "dist/client", migrations, postgresSettings: {} });
+	databaseHost({ application, assets: { root: "dist/client" }, migrations, postgresSettings: {} });
 	// @ts-expect-error Browser traces belong in the options the application Effect returns.
 	databaseHost({ application, browserTraces: true, migrations, postgresSettings: {} });
 	// @ts-expect-error Routes belong in the options the application Effect returns.
