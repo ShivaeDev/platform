@@ -15,7 +15,7 @@ export function appViteConfig(
 	const apiPort = vitePort("PORT", 3000);
 	return {
 		plugins: [...plugins, ...buildPlugin(build)],
-		resolve: { conditions: [...conditions, ...defaultClientConditions], tsconfigPaths: true },
+		resolve: { conditions: [...conditions, ...defaultClientConditions] },
 		server: {
 			// A plugin may not load any module, not only a file, from outside the allowed paths.
 			fs: { strict: "extended" as const },
