@@ -16,7 +16,9 @@ Before you add a story, name the person and the ordinary action that brings them
 
 If nobody realistic does it, leave out both the code and the story, and do not list the case in the pull request, because a list of skipped cases makes the reader settle them again. Do the same when a reload, a second try by hand or a redeploy puts it right. A name works better than a score for likelihood and severity: a score bends towards the work you already want to do.
 
-Four kinds of harm survive a reload and always deserve a story: a person sees or does what they may not, an outsider sends hostile input, data is lost, or an error stays hidden.
+Four kinds of harm survive a reload and deserve a story: a person sees or does what they may not, an outsider gains something by hostile input, data is lost, or an error stays hidden. The person is the one who is hurt, not the one who made the mistake. A setting that a developer mistypes needs no story when the mistake refuses everybody, because it shows itself.
+
+An outsider controls less than it seems, so ask two things. Who wrote the input? GitHub's record of a pull request, a PostgreSQL answer and a Railway variable come from services we chose to trust. A file that somebody committed to a fork is a stranger's, even though GitHub delivers it. And what do they gain that ordinary input would not give them? A malformed host name that ends in the same refusal as a well-formed one gains nothing. Whoever already runs scripts in our page, holds the signing key or sits at the developer's own laptop has what the story would protect.
 
 A reviewer owes the same answer. Ask for a test or a guard only when you can write the person and the day into the comment. When a comment asks for one without them and you cannot name them either, decline it in one sentence.
 
@@ -24,14 +26,15 @@ Then name the plausible mistake in this code that the story would catch. Without
 
 ## Tell each claim once
 
-Most wasted stories are true. They repeat a claim that another story already makes, so look for that story before you write yours. A case earns its own story when it can break while the others still hold.
+Most wasted stories are true. They repeat a claim that another story already makes, so look for that story before you write yours, in the other packages too: a story anywhere counts when it runs this code for real. A case earns its own story when it can break while the others still hold. A row in a table is a case as well, and needs a person of its own.
 
 - **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once, if possible inside a story you already have.
-- **Limits.** Tell one story well past the limit, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
+- **Limits.** Set a limit far above what any person needs, or leave it out. Tell one story well past it, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
 - **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run.
-- **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller the place must refuse.
+- **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller that the place could treat differently; when it refuses before it looks at the caller, one is enough.
 - **Encodings and transports.** Tell the stories on the one production uses. If people rely on a second one, a single story shows that it works too.
 - **One act, many observers.** Act once and check everyone who sees the result.
+- **Pure functions.** A calculation with no engine behind it, such as matching an address to a range, gets a plain unit test in the package that owns it, instead of a story in each package that calls it.
 
 These loops register ten stories for one claim. Each kind of crash runs five times, once per observer and once to look for leaked secrets (two of the five are shown):
 
