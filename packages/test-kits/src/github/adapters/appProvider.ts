@@ -15,8 +15,7 @@ const TokenScope = Schema.fromJsonString(
 	Schema.Struct({
 		permissions: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 		repositories: Schema.optionalKey(Schema.Array(Schema.String)),
-		repositoryIds: Schema.optionalKey(Schema.Array(Schema.Number)),
-	}).pipe(Schema.encodeKeys({ repositoryIds: "repository_ids" })),
+	}),
 );
 
 function refusal(status: number, message: string) {

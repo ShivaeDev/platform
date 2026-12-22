@@ -153,7 +153,7 @@ function peopleKit<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, 
 				names: reads(shownNames),
 				noteOwners: () =>
 					SqlSchema.findAll({
-						execute: () => engine.sql`select "userId" from notes order by "userId"`,
+						execute: () => engine.sql`select user_id as "userId" from notes order by user_id`,
 						Request: Schema.Void,
 						Result: NoteOwner,
 					})(undefined).pipe(Effect.map((rows) => rows.map(({ userId }) => userId))),
@@ -206,7 +206,7 @@ export function hasRole(person: Member, role: Role) {
 }
 
 export const everyoneKeepsNotes = peopleStory.trait("people", "everyone in the team keeps a note", ({ sql, team }) =>
-	Effect.forEach(Object.values(team), ({ user }) => sql`insert into notes (title, "userId") values ('a note', ${user.id})`, { discard: true }),
+	Effect.forEach(Object.values(team), ({ user }) => sql`insert into notes (title, user_id) values ('a note', ${user.id})`, { discard: true }),
 );
 
 export const bobSignedInLongAgo = peopleStory.trait("people", "Bob signed in on 1 January and was last here on 2 January", ({ accounts, team }) =>

@@ -27,7 +27,11 @@ export function pageReportVerbs(host: HostState, tell: (line: string) => void) {
 			Effect.sync(() =>
 				host.logs.logs
 					.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
-					.map(({ cause, level, message }) => ({ level, text: `${String(message)}\n${Cause.pretty(cause)}` })),
+					.map(({ annotations, cause, level, message }) => ({
+						level,
+						text: `${String(message)}\n${Cause.pretty(cause)}`,
+						user: annotations["user.id"],
+					})),
 			),
 		pageErrorSpans: () =>
 			Effect.sync(() =>
