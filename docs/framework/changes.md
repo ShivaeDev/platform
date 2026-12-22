@@ -27,7 +27,7 @@ yield* Effect.gen(function* () {
 }).pipe(transact());
 ```
 
-The table-to-key declaration also goes directly to `withChangeCoverage(body, moved)`. `moved.record({ publication: "local" })` refreshes local readers after commit without sending NOTIFY. `invalidateOnCommit(keys, { publication: "local" })` supports the same option. Publication defaults to `"shared"`; shared recordings in the same transaction still publish, and a key recorded both ways publishes once. Both kinds disappear on rollback.
+`moved.record({ publication: "local" })` refreshes local readers after commit without sending NOTIFY. `invalidateOnCommit(keys, { publication: "local" })` supports the same option. Publication defaults to `"shared"`; shared recordings in the same transaction still publish, and a key recorded both ways publishes once. Both kinds disappear on rollback.
 
 ## Host and session defaults
 
@@ -45,11 +45,9 @@ A query that declares `reads(payload, viewer)` or `readsCollections` listens exa
 
 PostgreSQL's `pg_stat_xact_user_tables` scan counters cannot identify a query's dependencies from one snapshot at the end of a read-only transaction. On PostgreSQL 18.6 with `track_counts` enabled, `seq_scan` and `idx_scan` can retain reads from earlier committed transactions on the same connection until PostgreSQL flushes its pending statistics. Treating every positive counter as a dependency would subscribe later queries to tables they did not read. Read keys therefore come from each read's arguments or the contract's declarations, with no extra SQL statement for automatic read tracking.
 
-## Catch uncovered SQL in stories
+## Check published keys in stories
 
-The sql story kit exposes `withChangeCoverage(body, { covers }?)`, also exported from `@shivaedev/test-kits/sql/testing.ts`. It runs the body inside `transact`, compares `pg_stat_xact_user_tables` counters before and after it, and requires every declared record and bucket key to have been recorded through `invalidateOnCommit`. Repositories declare their keys automatically. Raw SQL writers pass their `changes` declaration as the second argument, or use `{ covers: { notes: [notes.item(id), notes.bucket.listId(oldList), notes.bucket.listId(newList)] } }`, including every bucket the row belongs to. Both shared and local recordings count. A table name alone covers nothing. The check fails with `UnannouncedWrites` before commit and rolls back the body when declarations or recordings are missing. It checks declared keys rather than inspecting arbitrary SQL to infer affected rows; the raw writer remains responsible for complete declarations. PostgreSQL's transaction statistics retain writes from rolled-back savepoints, so those writes still need declarations.
-
-The sql kit's `body.pipe(expectPublished(keys))`, also exported from `@shivaedev/test-kits/sql/testing.ts`, observes `Published` events on the existing channel and compares distinct keys without regard to order. Wrap the committing body so the check sees publication after commit. Rolled-back keys do not count. `PublishedKeysMismatch` reports `expected` and `actual` keys in its fields and message. It preserves the body's result and existing delivery; an assertion failure after commit cannot undo the write.
+`body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` observes `Published` events on the existing channel and compares distinct keys without regard to order. Wrap the committing body so the check sees publication after commit. Rolled-back keys do not count. `PublishedKeysMismatch` reports `expected` and `actual` keys in its fields and message. It preserves the body's result and existing delivery; an assertion failure after commit cannot undo the write.
 
 For live delivery, use `watchHints(viewerStream)` from `@shivaedev/test-kits/contract/testing.ts` to observe a scoped subscription's pushed `Result`, `Unchanged` and `QueryReadDenied` updates through its `hints` SubscriptionRef. Assert delivered values or the rendered screen rather than change keys. Server reconciliation reruns authorized queries and pushes their results itself.
 
