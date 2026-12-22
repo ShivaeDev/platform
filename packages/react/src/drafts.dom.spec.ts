@@ -108,6 +108,27 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a storage that answers late neither overwrites what she has typed since nor brings back what she saved",
+	[hasMilk, opens("alice", "/notes/1")],
+	function* ({ alice }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.closesTheTab();
+		yield* alice.storageStalls();
+		yield* alice.opensTab("/notes/1");
+		yield* alice.types("Title", "Buy soy milk");
+		yield* alice.storageAnswers();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy soy milk" });
+
+		yield* alice.storageStalls();
+		yield* alice.types("Text", "2 litres");
+		yield* alice.presses("Save");
+		yield* alice.storageAnswers();
+		yield* alice.reloads();
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "2 litres", title: "Buy soy milk" });
+	},
+);
+
+notesApp.it(
 	"in a browser that blocks storage she can still write, save and sign out",
 	[hasMilk, blocksStorage("alice"), opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone }) {

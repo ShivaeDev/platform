@@ -43,6 +43,14 @@ export function personVerbs(world: World, person: Person) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
+		storageAnswers: () =>
+			Effect.flatMap(browser, ({ storage }) =>
+				Effect.andThen(
+					storage.open,
+					acts(() => Effect.void),
+				),
+			),
+		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switchesTab: () => Effect.flatMap(browser, (open) => open.showOtherTab),
 		types: (label: string, value: string) => acts((driver) => driver.enter({ label }, value)),
