@@ -1,15 +1,18 @@
-import { type Duration, Effect, Fiber, Queue, Stream } from "effect";
+import { Context, type Duration, Effect, Fiber, Queue, Stream } from "effect";
+import * as Reactivity from "effect/reactivity/Reactivity";
+import type { SqlClient } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
+import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
-import { Roles } from "#test/app/api.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { client } from "#test/app/clients.ts";
 import type { Host } from "#test/app/host.ts";
+import { type AppRole, Roles } from "#test/app/roles.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 const RECHECK = "30 seconds";
@@ -86,14 +89,23 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			tell("the app announces a change to everyone who follows it");
 			return host.announce;
 		},
-		becomes: (name: string, role: "guest" | "member") => {
-			tell(`${name}'s role becomes ${role}`);
-			return assignRole({ roles: Roles }, account(name).user.id, role);
+		// An operator's script has no Reactivity service, so the kit's own is taken away from it.
+		becomes: (name: string, role: AppRole) => {
+			tell(`an operator's script makes ${name} ${role}`);
+			return assignRole({ roles: Roles }, account(name).user.id, role).pipe(
+				Effect.updateContext((services: Context.Context<SqlClient.SqlClient>) => Context.omit(Reactivity.Reactivity)(services)),
+			);
 		},
 		expireStoredSessions: (name?: string) => {
 			tell(`${name === undefined ? "every" : `${name}'s`} stored session expires`);
 			return Effect.flatMap(authTestDatabase, (storage) => storage.expireSessions(name === undefined ? undefined : account(name).user.id));
 		},
+		followsDeskOf: (caller: Caller, name: string) =>
+			Effect.gen(function* () {
+				const rpc = yield* client(host, headersOf(caller));
+				yield* opens(`${name}'s desk`, rpc("desk.follow", undefined, { headers: withSubject(undefined, account(name).user.id) }));
+				checks += 1;
+			}),
 		followsEverything: (caller: Caller) =>
 			Effect.gen(function* () {
 				const rpc = yield* socket(caller);
@@ -103,6 +115,11 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			}),
 		followsGreeting: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("greeting", rpc)),
 		followsNote: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("note", rpc)),
+		followsNotes: (caller: Caller) =>
+			Effect.gen(function* () {
+				yield* opens(`the notes of ${words(caller)}`, (yield* client(host, headersOf(caller)))("notes.follow", undefined));
+				checks += 1;
+			}),
 		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(`${name} over socket`), delivered),
 		openConnections: () => Effect.sync(() => checks),
 		recheckPasses: () => {
