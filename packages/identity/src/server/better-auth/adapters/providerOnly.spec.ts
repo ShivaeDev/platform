@@ -1,3 +1,6 @@
+import { admin } from "better-auth/plugins/admin";
+import { Effect } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { providerOnly, withoutPreset } from "#test/better-auth/providerOnly.ts";
@@ -14,31 +17,23 @@ const closedEndpoints = [
 	["/verify-email", "GET"],
 	["/sign-in/magic-link", "POST"],
 	["/magic-link/verify", "GET"],
-	["/admin/set-role", "POST"],
-	["/admin/get-user", "GET"],
-	["/admin/create-user", "POST"],
-	["/admin/update-user", "POST"],
-	["/admin/list-users", "GET"],
-	["/admin/list-user-sessions", "POST"],
-	["/admin/unban-user", "POST"],
-	["/admin/ban-user", "POST"],
-	["/admin/impersonate-user", "POST"],
-	["/admin/stop-impersonating", "POST"],
-	["/admin/revoke-user-session", "POST"],
-	["/admin/revoke-user-sessions", "POST"],
-	["/admin/remove-user", "POST"],
-	["/admin/set-user-password", "POST"],
-	["/admin/has-permission", "POST"],
+	...Object.values(admin().endpoints).map(({ options, path }) => [path, options.method] as const),
 ] as const;
 
-for (const [path, method] of closedEndpoints) {
-	providerOnly.it(`the provider-only mount refuses ${method} ${path} even for an administrator`, [], function* ({ call }) {
-		expect(yield* call(path, method)).toStrictEqual({ body: "Not Found", status: 404 });
-	});
-}
+providerOnly.it(
+	"the provider-only mount answers 404 on every password and email endpoint and on every endpoint of the admin plugin, even to an administrator",
+	[],
+	function* ({ call }) {
+		const answers = yield* Effect.forEach(closedEndpoints, ([path, method]) =>
+			Effect.map(call(path, method), ({ status }) => ({ method, path, status })),
+		);
 
-providerOnly.it("the admin user list stays available when no preset is selected", [withoutPreset], function* ({ listUsers }) {
-	expect(yield* listUsers()).toStrictEqual({ names: ["alice"], status: 200 });
+		expect(answers.filter(({ status }) => status !== HttpStatus.fromLiteral("NotFound"))).toStrictEqual([]);
+	},
+);
+
+providerOnly.it("without the preset an administrator still lists the users", [withoutPreset], function* ({ call }) {
+	expect(yield* call("/admin/list-users", "GET")).toMatchObject({ body: { users: [{ name: "alice" }] }, status: HttpStatus.fromLiteral("OK") });
 });
 
 const credentials = [

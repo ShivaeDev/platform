@@ -17,34 +17,17 @@ signInPolicy.it(
 );
 
 signInPolicy.it(
-	"admitted alice reads her linked GitHub account ID through her session",
-	[allowed("alice"), withProviderAccounts, mintedSession("alice")],
-	function* ({ providerAccounts }) {
-		expect(yield* providerAccounts("alice")).toStrictEqual([{ accountId: "1001", providerId: "github" }]);
-	},
-);
-
-signInPolicy.it(
-	"after alice leaves the allowlist, her provider-account request is refused",
-	[allowed("alice", "bob"), withProviderAccounts, mintedSession("alice")],
-	function* ({ providerAccounts, remove }) {
-		expect(yield* providerAccounts("alice")).toStrictEqual([{ accountId: "1001", providerId: "github" }]);
+	"alice reads her linked GitHub account id through her session until she leaves the list, and bob, who is not on it, is refused at sign-in and at the account request",
+	[allowed("alice", "carol"), withProviderAccounts, mintedSession("alice")],
+	function* ({ providerAccounts, remove, signIn }) {
+		yield* outcomes([
+			["alice's accounts", () => providerAccounts("alice"), [{ accountId: "1001", providerId: "github" }]],
+			["bob's sign-in", () => signIn("bob"), "refused"],
+			["bob's accounts", () => providerAccounts("bob"), "failed with unauthorized"],
+		]);
 
 		yield* remove("alice");
 
 		expect(yield* providerAccounts("alice")).toBe("failed with unauthorized");
-	},
-);
-
-signInPolicy.it(
-	"with provider accounts enabled, bob outside the allowlist is refused at sign-in and at the account RPC",
-	[allowed("alice"), withProviderAccounts],
-	function* ({ providerAccounts, signIn, signInAnswer }) {
-		yield* signIn("bob");
-
-		yield* outcomes([
-			["bob's accounts", () => providerAccounts("bob"), "failed with unauthorized"],
-			["bob's sign-in", () => signInAnswer("bob"), "refused"],
-		]);
 	},
 );

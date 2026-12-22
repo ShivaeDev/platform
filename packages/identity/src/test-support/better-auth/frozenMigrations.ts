@@ -20,6 +20,8 @@ const columns = Effect.flatMap(
 	order by table_name, ordinal_position`.withoutTransform,
 );
 
+type UserFields = NonNullable<NonNullable<BetterAuthOptions["user"]>["additionalFields"]>;
+
 export const frozenAuthMigrations = storyKit({
 	around: withIdentityDatabase,
 	clock: storyClock,
@@ -36,37 +38,21 @@ export const frozenAuthMigrations = storyKit({
 	runIf: testDatabase,
 	stages: ["history"],
 	verbs: (engine, story) => ({
-		addRoleOption: () =>
-			Effect.sync(() => {
-				story.tell("the current options add a required role with the member default");
-				engine.options = {
-					...engine.options,
-					user: { additionalFields: { role: { defaultValue: "member", required: true, type: "string" } } },
-				};
-			}),
-		changeRoleType: () =>
-			Effect.sync(() => {
-				engine.options = { ...engine.options, user: { additionalFields: { role: { required: true, type: "number" } } } };
-			}),
 		checkSchema: (defaultRole?: string) =>
 			assertBetterAuthSchema({ defaultRole, options: engine.options }).pipe(
 				Effect.as("current"),
 				Effect.catchTag("BetterAuthSchemaDrift", (error) => Effect.succeed(error.message)),
 			),
+		declareUserFields: (fields: UserFields) =>
+			Effect.sync(() => {
+				story.tell(`the current options declare the user fields ${JSON.stringify(fields)}`);
+				engine.options = { ...engine.options, user: { additionalFields: fields } };
+			}),
 		generateFirst: (defaultRole?: string) => engine.files.generate("0001_auth", { defaultRole, options: engine.options }),
 		generateNext: (defaultRole?: string) => engine.files.generate("0003_roles", { defaultRole, options: engine.options }),
-		makeRoleNullable: () => engine.storage.omitRole("no-existing-user"),
-		makeRoleOptional: () =>
-			Effect.sync(() => {
-				engine.options = { ...engine.options, user: { additionalFields: { role: { required: false, type: "string" } } } };
-			}),
 		migrate: () => engine.files.migrate(),
 		migrateLiveRoles: () => engine.files.migrate(liveAuthAlteration),
 		replayOnFreshDatabase: () => withIsolatedDatabase(Effect.andThen(engine.files.migrate(), authMigrationSchema)),
-		requireRole: () =>
-			Effect.sync(() => {
-				engine.options = { ...engine.options, user: { additionalFields: { role: { required: true, type: "string" } } } };
-			}),
 		storedColumns: () => columns,
 		storedRoleColumn: () => engine.storage.roleColumn,
 		storedSchema: () => authMigrationSchema,

@@ -30,8 +30,6 @@ export const signInPolicy = storyKit({
 			github,
 			host: {},
 			policy: undefined,
-			signIns: new Map(),
-			signUps: new Map(),
 		};
 		return engine;
 	},

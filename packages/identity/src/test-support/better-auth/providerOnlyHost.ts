@@ -11,7 +11,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
-export const providerOnlyHost = Effect.fnUntraced(function* (disabledPaths: string[], preset: boolean) {
+export const providerOnlyHost = Effect.fnUntraced(function* (preset: boolean) {
 	const accountHooks: string[] = [];
 	const options = {
 		account: { storeAccountCookie: true },
@@ -32,7 +32,6 @@ export const providerOnlyHost = Effect.fnUntraced(function* (disabledPaths: stri
 				},
 			},
 		},
-		disabledPaths,
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), magicLink({ sendMagicLink: async () => undefined }), testUtils()],

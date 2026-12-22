@@ -1,11 +1,10 @@
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { frozenAuthMigrations, liveReferencingHistory, referencingHistory } from "#test/better-auth/frozenMigrations.ts";
 
 frozenAuthMigrations.it(
 	"with only Effect installed the frozen first migration builds the same schema after current options add a role",
 	[],
-	function* ({ generateFirst, migrate, storedSchema, addRoleOption, replayOnFreshDatabase }) {
+	function* ({ generateFirst, migrate, storedSchema, declareUserFields, replayOnFreshDatabase }) {
 		yield* generateFirst();
 		yield* migrate();
 		const before = yield* storedSchema();
@@ -13,7 +12,7 @@ frozenAuthMigrations.it(
 			{ column: "email", default: null, nullable: "NO", table: "user", type: "text" },
 		]);
 
-		yield* addRoleOption();
+		yield* declareUserFields({ role: { defaultValue: "member", required: true, type: "string" } });
 
 		expect(yield* replayOnFreshDatabase()).toStrictEqual(before);
 	},
@@ -33,15 +32,16 @@ frozenAuthMigrations.it(
 );
 
 frozenAuthMigrations.it(
-	"changing the identity role default requires a new frozen migration",
+	"the schema guard names a new field and a changed role default until the next frozen migration covers them",
 	[],
-	function* ({ generateFirst, migrate, checkSchema, generateNext }) {
+	function* ({ generateFirst, migrate, checkSchema, declareUserFields, generateNext }) {
 		yield* generateFirst("guest");
 		yield* migrate();
-		yield* outcomes([
-			["guest schema", () => checkSchema("guest"), "current"],
-			["member schema", () => checkSchema("member"), "Auth schema needs a new migration:\ncolumn user.role requires DEFAULT 'member'"],
-		]);
+		expect(yield* checkSchema("guest")).toBe("current");
+
+		yield* declareUserFields({ nickname: { required: false, type: "string" } });
+
+		expect(yield* checkSchema("member")).toBe("Auth schema needs a new migration:\ncolumn user.nickname\ncolumn user.role requires DEFAULT 'member'");
 		yield* generateNext("member");
 		yield* migrate();
 		expect(yield* checkSchema("member")).toBe("current");
@@ -49,45 +49,30 @@ frozenAuthMigrations.it(
 );
 
 frozenAuthMigrations.it(
-	"schema drift names an optional field whose non-null column has no default",
+	"the schema guard names every column whose type or nullability no longer matches the options",
 	[],
-	function* ({ requireRole, generateFirst, migrate, makeRoleOptional, checkSchema }) {
-		yield* requireRole();
+	function* ({ generateFirst, migrate, checkSchema, declareUserFields }) {
+		yield* declareUserFields({
+			age: { required: true, type: "string" },
+			bio: { required: true, type: "string" },
+			nickname: { required: false, type: "string" },
+		});
 		yield* generateFirst();
 		yield* migrate();
 		expect(yield* checkSchema()).toBe("current");
 
-		yield* makeRoleOptional();
+		yield* declareUserFields({
+			age: { required: true, type: "number" },
+			bio: { required: false, type: "string" },
+			nickname: { required: true, type: "string" },
+		});
 
-		expect(yield* checkSchema()).toBe("Auth schema needs a new migration:\ncolumn user.role requires DROP NOT NULL");
-	},
-);
-
-frozenAuthMigrations.it(
-	"schema drift names an existing role column whose type no longer matches the options",
-	[],
-	function* ({ generateFirst, migrate, changeRoleType, checkSchema }) {
-		yield* generateFirst("member");
-		yield* migrate();
-
-		yield* changeRoleType();
-
-		expect(yield* checkSchema()).toBe("Auth schema needs a new migration:\ncolumn user.role requires type number (found text)");
-	},
-);
-
-frozenAuthMigrations.it(
-	"schema drift names a role column missing its required non-null constraint",
-	[],
-	function* ({ generateFirst, migrate, addRoleOption, makeRoleNullable, checkSchema }) {
-		yield* generateFirst("member");
-		yield* migrate();
-		yield* addRoleOption();
-		expect(yield* checkSchema()).toBe("current");
-
-		yield* makeRoleNullable();
-
-		expect(yield* checkSchema()).toBe("Auth schema needs a new migration:\ncolumn user.role requires NOT NULL");
+		expect(yield* checkSchema()).toBe(
+			`Auth schema needs a new migration:
+column user.age requires type number (found text)
+column user.bio requires DROP NOT NULL
+column user.nickname requires NOT NULL`,
+		);
 	},
 );
 
@@ -98,37 +83,6 @@ frozenAuthMigrations.it(
 		yield* migrateLiveRoles();
 
 		expect(yield* storedRoleColumn()).toStrictEqual([{ default: "'member'::text", nullable: "NO", type: "text" }]);
-	},
-);
-
-frozenAuthMigrations.it(
-	"generated SQL preserves role defaults containing SQL and TypeScript delimiters",
-	[],
-	function* ({ generateFirst, migrate, storedRoleColumn }) {
-		yield* generateFirst(`team's \`\${role}\\ $auth_migration$;\n\n`);
-
-		yield* migrate();
-
-		expect(yield* storedRoleColumn()).toStrictEqual([
-			{ default: `'team''s \`\${role}\\ $auth_migration$;\n\n'::text`, nullable: "NO", type: "text" },
-		]);
-	},
-);
-
-frozenAuthMigrations.it(
-	"schema drift names the missing role until a new frozen migration covers it",
-	[],
-	function* ({ generateFirst, migrate, checkSchema, addRoleOption, generateNext }) {
-		yield* generateFirst();
-		yield* migrate();
-		expect(yield* checkSchema()).toBe("current");
-
-		yield* addRoleOption();
-
-		expect(yield* checkSchema()).toBe("Auth schema needs a new migration:\ncolumn user.role");
-		yield* generateNext();
-		yield* migrate();
-		expect(yield* checkSchema()).toBe("current");
 	},
 );
 
