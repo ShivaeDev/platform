@@ -19,23 +19,16 @@ interface Held {
 
 interface ProbeProps {
 	readonly denied: Unauthorized;
-	readonly dies: boolean;
 	readonly held: Held;
 }
 
-function CreateProbe({ held, denied, dies }: ProbeProps) {
-	held.current = useCreate(
-		{ run: (_values: Name) => (dies ? Effect.die(new Error("Save died")) : Effect.fail(denied)), runtime },
-		{ fields: Name, initialValues: { name: "" } },
-	);
+function CreateProbe({ held, denied }: ProbeProps) {
+	held.current = useCreate({ run: (_values: Name) => Effect.fail(denied), runtime }, { fields: Name, initialValues: { name: "" } });
 	return createElement(SaveControls, { held });
 }
 
-function EditorProbe({ held, denied, dies }: ProbeProps) {
-	held.current = useEditor(
-		{ run: (_values: Name) => (dies ? Effect.die(new Error("Save died")) : Effect.fail(denied)), runtime },
-		{ fields: Name, query, values: (row) => row },
-	);
+function EditorProbe({ held, denied }: ProbeProps) {
+	held.current = useEditor({ run: (_values: Name) => Effect.fail(denied), runtime }, { fields: Name, query, values: (row) => row });
 	return createElement(SaveControls, { held });
 }
 
@@ -61,7 +54,6 @@ function SaveControls({ held }: { readonly held: Held }) {
 			value: name.value,
 		}),
 		createElement("button", { onClick: current.save, type: "button" }, "Save"),
-		Option.isSome(current.cause) ? createElement("p", { role: "alert" }, "created" in current ? "Could not create" : "Could not save") : null,
 		createElement("output", null, statusOf(current)),
 		Option.match(current.failure, {
 			onNone: () => null,
@@ -69,7 +61,7 @@ function SaveControls({ held }: { readonly held: Held }) {
 		}),
 	);
 }
-export const saveSession = Effect.fnUntraced(function* (view: Rendered, kind: "create" | "editor", dies = false) {
+export const saveSession = Effect.fnUntraced(function* (view: Rendered, kind: "create" | "editor") {
 	const denied = new Unauthorized({ message: "Session expired before saving" });
 	const rechecks: string[] = [];
 	const held: Held = {};
@@ -82,7 +74,7 @@ export const saveSession = Effect.fnUntraced(function* (view: Rendered, kind: "c
 						rechecks.push("expired-session");
 					},
 				},
-				createElement(kind === "create" ? CreateProbe : EditorProbe, { denied, dies, held }),
+				createElement(kind === "create" ? CreateProbe : EditorProbe, { denied, held }),
 			),
 		);
 	}
