@@ -62,11 +62,11 @@ socketProxy.it(
 		clientCloses,
 		online,
 		clientOpens,
-		waitForClientFrame,
 		reconnected,
 		releaseClientFrames,
 		reconnection,
-		read,
+		startsRead,
+		readResult,
 		sockets,
 		socketUrl,
 	}) {
@@ -79,7 +79,7 @@ socketProxy.it(
 
 		yield* online();
 		yield* clientOpens();
-		yield* waitForClientFrame();
+		yield* startsRead();
 
 		expect(reconnected()).toBe(false);
 
@@ -87,7 +87,7 @@ socketProxy.it(
 		yield* reconnection();
 
 		expect(reconnected()).toBe(true);
-		expect(yield* read()).toBe("First page");
+		expect(yield* readResult()).toBe("First page");
 		expect(sockets()).toStrictEqual([socketUrl(), socketUrl()]);
 	},
 );

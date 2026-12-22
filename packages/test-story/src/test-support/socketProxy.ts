@@ -84,7 +84,6 @@ export const socketProxy = storyKit({
 				pending.read = yield* client["page.get"]({ id: 1 }).pipe(Effect.forkScoped);
 				yield* Queue.take(transport.sent);
 			}),
-		waitForClientFrame: () => transport.buffered,
 		writeElsewhere: (title: string) => {
 			story.tell(`another client writes ${JSON.stringify(title)}`);
 			return writer["page.write"]({ id: 1, title });
