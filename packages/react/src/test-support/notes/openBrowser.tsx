@@ -66,7 +66,6 @@ type Tab = Effect.Success<ReturnType<typeof openTab>>;
 export const openBrowser = Effect.fnUntraced(function* (host: Host, tell: (line: string) => void) {
 	const visitor = yield* httpVisitor(host.url);
 	const storage = yield* Latch.make(true);
-	// The last tab is the one in front.
 	const tabs: Tab[] = [];
 	function tab(): Tab {
 		const front = tabs.at(-1);
