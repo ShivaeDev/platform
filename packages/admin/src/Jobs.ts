@@ -5,7 +5,7 @@ import { requirePermission } from "@shivaedev/identity/server/requirePermission.
 import { adminJobsWire } from "#generated/Jobs.ts";
 import { jobsKeys } from "#jobs/keys.ts";
 import { JobsPermission, RetryJobs } from "#permissions.ts";
-import { Counts, DeadLettered, Detail, Failed, Health, Running } from "#server/jobsReads.ts";
+import { Counts, DeadLettered, Detail, Failed, Health, Queues, Running } from "#server/jobsReads.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 
 const Retry = command("retry", {
@@ -42,6 +42,6 @@ const RunScheduleNow = command("runScheduleNow", {
 export const Jobs = defineModule({
 	middleware: JobsPermission,
 	name: "admin.jobs",
-	operations: [Health, Counts, Running, Failed, DeadLettered, Detail, Retry, RunScheduleNow],
+	operations: [Queues, Health, Counts, Running, Failed, DeadLettered, Detail, Retry, RunScheduleNow],
 	wire: adminJobsWire,
 });

@@ -13,12 +13,11 @@ export function applicationWorker<R = never, E = never, TRequirements = never>(c
 }) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
 			const configuredRelease = yield* Config.option(Config.String("RAILWAY_GIT_COMMIT_SHA"));
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
-			const database = databaseOptions(databaseUrl, modules.migrations, "wait", config?.poolSizes?.sql);
-			const jobs = jobsLayer(databaseUrl, config?.poolSizes?.jobs).pipe(Layer.provideMerge(replacements));
+			const database = databaseOptions(config?.databaseUrl, modules.migrations, "wait", config?.poolSizes?.sql);
+			const jobs = jobsLayer(config?.databaseUrl, config?.poolSizes?.jobs).pipe(Layer.provideMerge(replacements));
 			const services = modules.services.pipe(Layer.provideMerge(jobs));
 			return workerHost({
 				...modules,

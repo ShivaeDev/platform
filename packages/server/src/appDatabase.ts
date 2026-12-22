@@ -14,6 +14,7 @@ import type { AppHostFactory } from "#AppHostFactory.ts";
 import type { AppHostInput } from "#AppHostInput.ts";
 import { deferredHost, migratedHost } from "#appDatabaseHttp.ts";
 import { appHostHttp } from "#appHostHttp.ts";
+import { databaseUrlOf } from "#databaseUrlOf.ts";
 import { defaultChangesChannel } from "#defaultChangesChannel.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
@@ -32,7 +33,7 @@ export interface AppDatabaseOptions<R = never, E = never> {
 export interface DatabaseConfig extends PostgresOptions {
 	readonly changes?: Partial<Omit<PostgresChangesOptions, "client" | "connectionSetting" | "resync" | "synced">>;
 	readonly clock?: Clock.Clock;
-	readonly databaseUrl?: Redacted.Redacted<string>;
+	readonly databaseUrl?: Redacted.Redacted<string> | undefined;
 }
 
 export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
@@ -42,11 +43,7 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 		idleTimeout: options.config?.idleTimeout ?? "1 minute",
 	} satisfies DatabaseConfig;
 	const clock = Layer.succeed(Clock.Clock, config.clock ?? Clock.Clock.defaultValue());
-	const pool = Layer.unwrap(
-		Effect.map(options.config?.databaseUrl === undefined ? Config.Redacted("DATABASE_URL") : Effect.succeed(options.config.databaseUrl), (url) =>
-			postgresLayer(url, config).pipe(Layer.provide(clock)),
-		),
-	);
+	const pool = Layer.unwrap(Effect.map(databaseUrlOf(options.config), (url) => postgresLayer(url, config).pipe(Layer.provide(clock))));
 	const live = liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer));
 	const migrations = options.migrations;
 	const worker =
@@ -62,7 +59,7 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 			const client = yield* PgClient.PgClient;
 			yield* applyPostgresSettings(options.postgresSettings);
 			const hints = yield* LiveServer;
-			const url = options.config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
+			const url = yield* databaseUrlOf(options.config);
 			const name = yield* Config.String("APP_NAME").pipe(Config.withDefault(new URL(Redacted.value(url)).pathname));
 			const channel = changes?.channel ?? (yield* defaultChangesChannel(name));
 			return postgresChanges({

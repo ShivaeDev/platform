@@ -25,13 +25,12 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 }) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
-			const database = databaseOptions(databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
+			const database = databaseOptions(config?.databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
 			const producers = modules.services;
 			const services = producers.pipe(
-				Layer.provide(jobsLayer(databaseUrl, config?.poolSizes?.jobs)),
+				Layer.provide(jobsLayer(config?.databaseUrl, config?.poolSizes?.jobs)),
 				Layer.provideMerge(replacements),
 				Layer.merge(replacements),
 			);

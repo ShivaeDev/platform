@@ -74,7 +74,7 @@ export const dispatchers = storyKit({
 			},
 			opensRouting: () => {
 				story.tell("a scope routes github.com to the local server");
-				return routeOutbound({ "github.com": "http://127.0.0.1:4321" }, { passthrough: true }).pipe(Effect.provideService(Scope.Scope, scope));
+				return routeOutbound({ "github.com": "http://127.0.0.1:4321" }).pipe(Effect.provideService(Scope.Scope, scope));
 			},
 			sends: (origin: string) => {
 				story.tell(`the application sends to ${origin}`);

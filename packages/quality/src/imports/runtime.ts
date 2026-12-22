@@ -43,11 +43,6 @@ const runtimeFoldersOf = Effect.fn("Imports.runtimeFoldersOf")(function* (root: 
 	});
 });
 
-export interface RuntimeDeclarationProblem {
-	readonly directory: string;
-	readonly message: string;
-}
-
 const problemsFor = Effect.fn("Imports.problemsFor")(function* (root: string, owner: Owner, manifest: object | undefined) {
 	const value = declaredValue(manifest);
 	if (value === undefined) {
