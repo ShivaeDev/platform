@@ -128,7 +128,7 @@ const mounted = yield* betterAuthMount(AppAuth, {
 
 A page there calls with `credentials: "include"`. If it is not under the same domain as the app, its cookies also need `SameSite=None; Secure`, and some browsers still block them.
 
-Until you say otherwise, the app answers only the machine it runs on. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md) shows what to set for a server.
+The app answers only the machine it runs on, until you put a proxy before it. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#put-it-behind-a-proxy) shows what both need.
 
 ## Serve your pages
 
