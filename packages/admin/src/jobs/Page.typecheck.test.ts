@@ -45,7 +45,7 @@ type JobRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: 
 expectTypeOf<JobRpc["successSchema"]["EncodingServices"]>().toEqualTypeOf<never>();
 expectTypeOf<JobRpc["successSchema"]["DecodingServices"]>().toEqualTypeOf<never>();
 expectTypeOf<JobRpc["successSchema"]["Type"]>().toEqualTypeOf<Option.Option<JobsRow>>();
-expectTypeOf<JobsRow["data"]>().toEqualTypeOf<unknown>();
+expectTypeOf<JobsRow["data"]>().toEqualTypeOf<Option.Option<unknown>>();
 expectTypeOf<JobsRow["state"]>().toEqualTypeOf<JobState>();
 expectTypeOf<JobsRow["output"]>().toEqualTypeOf<JobFailure | null>();
 type ReadOnly = typeof JobsPage.contract.declaration;

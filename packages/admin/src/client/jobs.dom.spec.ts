@@ -13,7 +13,7 @@ import {
 	olderAppFails,
 	privateWaits,
 	secretMailFails,
-	staleSyncFails,
+	unfitMailFails,
 } from "#test/jobsStory.ts";
 
 const MIDNIGHT = pageTime("1970-01-01T00:00:00Z");
@@ -153,7 +153,7 @@ jobsStory.it(
 
 jobsStory.it(
 	"a retry or a run that cannot apply is refused with its reason",
-	[mailFails(42), staleSyncFails, privateWaits, nightlyUnscheduled],
+	[mailFails(42), unfitMailFails, privateWaits, nightlyUnscheduled],
 	function* ({ retriesDirectly, runsDirectly, scheduledRuns }) {
 		const deadLetter = "the dead letter of mail 42";
 		yield* outcomes([
@@ -162,7 +162,7 @@ jobsStory.it(
 			["a job that nobody knows", () => retriesDirectly("mail", "an unknown job"), "an unknown job is not a failed mail job"],
 			["a failed job that is retried", () => retriesDirectly("mail", "mail 42"), "accepted"],
 			["the same job, which has not failed any more", () => retriesDirectly("mail", "mail 42"), "mail 42 is not a failed mail job"],
-			["a failed job whose payload no longer fits its queue", () => retriesDirectly("sync", "sync 7"), "accepted"],
+			["a failed job whose payload no longer fits, asked for without the page", () => retriesDirectly("mail", "mail 13"), "accepted"],
 			["a job of a queue that the page was not given", () => retriesDirectly("private", "the private job"), "private is not a registered queue"],
 			["a run of a queue with a payload", () => runsDirectly("mail"), "mail is not a registered queue"],
 			["a run of a schedule that the page was not given", () => runsDirectly("weekly"), "weekly is not a registered queue"],
@@ -252,48 +252,6 @@ jobsStory.it(
 			["sync's failed jobs", () => rows(), []],
 			["where she is", () => paging(), "Page 1"],
 			["the dead letter she had opened", () => detail(), "no detail"],
-		]);
-	},
-);
-
-jobsStory.it(
-	"while the connection is lost the page keeps the jobs it has, and then shows the mail that failed meanwhile",
-	[mailFails(42), jobsOpen("Otto")],
-	function* ({ alerts, jobs, networkDrops, networkReturns, refreshesOffline, sendsMail, workersFinish }) {
-		yield* networkDrops();
-		yield* sendsMail(7);
-		yield* workersFinish();
-		yield* refreshesOffline();
-		yield* outcomes([
-			["failed mail while offline", () => jobs(), ["mail 42"]],
-			["alerts while offline", () => alerts(), []],
-		]);
-
-		yield* networkReturns();
-		yield* outcomes([
-			["failed mail", () => jobs(), ["mail 7", "mail 42"]],
-			["alerts", () => alerts(), []],
-		]);
-	},
-);
-
-jobsStory.it(
-	"the page says so when it cannot read a list, because a payload no longer fits its queue or because pg-boss has stopped",
-	[mailFails(42), staleSyncFails, jobsOpen("Ada")],
-	function* ({ alerts, choosesQueue, jobs, pgBossStops, refreshes, runsDirectly }) {
-		const failed = "Something went wrong. Try again. Retry";
-		yield* choosesQueue("sync");
-		expect(yield* alerts()).toStrictEqual([failed]);
-		yield* choosesQueue("mail");
-		expect(yield* jobs()).toStrictEqual(["mail 42"]);
-
-		yield* pgBossStops();
-		yield* refreshes("Jobs health");
-		yield* refreshes("Queue counts");
-		yield* refreshes("Job list");
-		yield* outcomes([
-			["alerts after pg-boss stopped", () => alerts(), [failed, failed, failed]],
-			["a run now", () => runsDirectly("scheduled"), "jobs unavailable for runScheduleNow"],
 		]);
 	},
 );

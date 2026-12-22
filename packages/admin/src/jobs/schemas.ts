@@ -47,7 +47,7 @@ export const JobFields = {
 	attempt: Schema.Number,
 	completedOn: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
 	createdOn: Schema.DateTimeUtcFromString,
-	data: Schema.Unknown.annotate({ sensitive: true }),
+	data: Schema.Option(Schema.Unknown).annotate({ sensitive: true }),
 	id: Schema.String,
 	output: Schema.NullOr(JobFailure).annotate({ sensitive: true }),
 	queue: Schema.String,

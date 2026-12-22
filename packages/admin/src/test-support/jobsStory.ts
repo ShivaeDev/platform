@@ -195,16 +195,19 @@ export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the sche
 	jobs.unschedule(ScheduledWorker),
 );
 
-export function olderAppFails(name: string, what: string, output: object, data: object = { key: name }) {
+export function olderAppFails(name: string, what: string, output: object) {
 	return jobsStory.trait("jobs", `an older version of the app sent ${name} and failed it with ${what}`, function* (engine) {
-		named(engine, yield* engine.failsInOlderApp(data, output), name);
+		named(engine, yield* engine.failsInOlderApp({ key: name }, output), name);
 		yield* engine.testing.timePasses("1 second");
 	});
 }
 
-export const staleSyncFails = olderAppFails(
-	"sync 7",
-	"a payload that the queue no longer accepts",
-	{ _tag: "LegacyRejected", message: "sync rejected" },
-	{ invalid: "payload" },
+export const unfitMailFails = jobsStory.trait(
+	"jobs",
+	"mail 13, sent before a deploy changed what a mail holds, failed and left a dead letter",
+	function* (engine) {
+		named(engine, yield* engine.olderAppSends(Mail.name, { password: "old-secret", recipient: "old-secret" }), "mail 13");
+		yield* engine.testing.timePasses("1 second");
+		yield* namesDeadLetters(engine);
+	},
 );
