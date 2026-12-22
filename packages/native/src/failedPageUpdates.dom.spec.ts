@@ -151,7 +151,7 @@ pageUpdates.it(
 pageUpdates.it(
 	"a check without a connection keeps the update that is ready, and the next one works",
 	[installed()],
-	function* ({ goesOffline, offer, publishes, resumes }) {
+	function* ({ goesOffline, holds, offer, publishes, resumes }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesOffline(true);
@@ -162,7 +162,7 @@ pageUpdates.it(
 		yield* publishes("the third page");
 		yield* resumes();
 
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* holds()).toStrictEqual(["the third page, pending"]);
 	},
 );
 
