@@ -1,10 +1,8 @@
-import { Clock, ConfigProvider, Context, Effect, Exit, Layer, Option, References } from "effect";
+import { Clock, ConfigProvider, Context, Effect, Exit, Layer, ManagedRuntime, Option, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
-import { makePlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
-import { runtimeLayer } from "#test/app-host/runtimeLayer.ts";
 import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
 import { clockedLayer } from "#test/clockedLayer.ts";
 
@@ -14,13 +12,12 @@ export function start(state: HostState) {
 			const layer = state
 				.build(state)
 				.pipe(
-					Layer.provideMerge(runtimeLayer(state.runtimeLifecycle)),
 					(built) => clockedLayer(built, clock),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env, preserveEmptyStrings: true }))),
 					Layer.provide(state.process),
 					Layer.provideMerge(Layer.merge(state.logs.layer, Layer.succeed(References.MinimumLogLevel, state.minimumLogLevel))),
 				);
-			state.runtime = makePlatformRuntime(layer);
+			state.runtime = ManagedRuntime.make(layer);
 			const exit = await state.runtime.runPromiseExit(HttpServer.HttpServer);
 			if (Exit.isFailure(exit)) {
 				state.bootFailure = exit.cause;
@@ -47,7 +44,6 @@ export function close(state: HostState) {
 		io(async () => {
 			state.clientAbort?.controller.abort();
 			state.proxy?.setResponsive(true);
-			state.subscription?.outgoing?.destroy();
 			state.agent?.destroy();
 			await state.runtime?.dispose();
 		}),

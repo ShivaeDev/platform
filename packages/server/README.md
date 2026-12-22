@@ -39,8 +39,6 @@ The host composes pieces that live in their own packages. Request identity, sess
 
 The RPC host composes contract's `CommandGuard` with `publishCommand` and the `CommandPublication` port from `@shivaedev/changes/commandPublication.ts`. Session middleware supplies the viewer. Successful commands publish declared changes after their handlers finish committing, deduplicating changes already announced by the handler. Publication retries do not repeat the write; exhausted retries request a live resync while preserving the committed result. Failed commands publish no declared changes. A command that carries a sync token has it sent behind its keys through the same port once its handler has finished, including when it has no keys left to publish, and the host hands each token it receives to its live streams of the client the token names. A failed command sends no token. The host also serves the `platform.liveSync.request` command of contract's `LiveSync`, which writes nothing and exists to carry a token; [When a command's change is on the screen](https://github.com/ShivaeDev/platform/tree/main/packages/contract#when-a-commands-change-is-on-the-screen) describes what clients build from it.
 
-The optional modules solve different boundaries. `adapters/makePlatformRuntime.ts` carries Effect services into Promise callers, and `subscriptionSignal.ts` combines subscription cancellation sources. Choose the modules that match the application rather than adopting every integration.
-
 ### Adopt the host before replacing an existing API
 
 For an app migrating from tRPC or another HTTP API, omit both `group` and `handlers` and mount the existing API through `routes`. This is a supported migration step towards native RPC; new apps use native contracts and handlers. Without a group the host installs no native RPC endpoint or RPC preflight policy, so an existing API can keep `/rpc`. The existing API continues to own its authentication and CORS policy. Supply `sessions` only if application routes or browser error reporting need the host's session policy. A host given no `sessions` leaves `SessionPolicy` among its Layer's requirements when a route reads it, so the missing policy fails to typecheck instead of failing a request.
@@ -206,7 +204,7 @@ const Server = appHost({
 NodeRuntime.runMain(Layer.launch(Server));
 ```
 
-`app.ts` exports the application's contracts, native Layers, numbered `Migrator.Loader` and a `Layer.Layer<SessionPolicy>` from `@shivaedev/identity/server/SessionPolicy.ts`. The database host entry needs the optional peers `@effect/platform-node` and `@effect/sql-pg` at the workspace's Effect version; install both for this entry point. Hosts without database wiring import `appHost` from `@shivaedev/server/appHost.ts` and need only the Node peer. `adapters/makePlatformRuntime.ts`, `subscriptionSignal.ts` and `rpc-server/publicConfigLayer.ts` still work without them.
+`app.ts` exports the application's contracts, native Layers, numbered `Migrator.Loader` and a `Layer.Layer<SessionPolicy>` from `@shivaedev/identity/server/SessionPolicy.ts`. The database host entry needs the optional peers `@effect/platform-node` and `@effect/sql-pg` at the workspace's Effect version; install both for this entry point. Hosts without database wiring import `appHost` from `@shivaedev/server/appHost.ts` and need only the Node peer. `rpc-server/publicConfigLayer.ts` works without them.
 
 The `sessions` Layer provides one identity `SessionPolicy` to handler middleware, sockets, change subscriptions and application routes. Construct it with `Layer.succeed(SessionPolicy, { origin, provider, roles })`; policy readers take no policy argument.
 
@@ -494,65 +492,9 @@ const webhooks = HttpRouter.add(
 
 Use Effect's HTTP client with the status, pagination and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).
 
-### Promise callers: one application runtime
-
-Build the application Layer once. `withCurrentServices(evaluate)` returns an Effect that runs a Promise callback with the calling fiber's services, so the callback's own `runPromise` calls on the same runtime see them across awaits:
-
-```ts
-import { Context, Effect, Layer } from "effect";
-import { makePlatformRuntime } from "@shivaedev/server/adapters/makePlatformRuntime.ts";
-
-class Greeting extends Context.Service<Greeting, string>()("app/Greeting") {}
-
-const runtime = makePlatformRuntime(Layer.succeed(Greeting, "application"));
-const base = await runtime.runPromise(Greeting);
-const request = await Effect.runPromise(
-	runtime
-		.withCurrentServices(async () => {
-			await Promise.resolve();
-			return runtime.runPromise(Greeting);
-		})
-		.pipe(Effect.provideService(Greeting, "request")),
-);
-await runtime.dispose();
-```
-
-`base` is `"application"` and `request` is `"request"`. The application's resource Layer is acquired once across calls. An explicit `developmentCacheKey` shares a runtime between calls with that key during development. Each key belongs to one application runtime definition. A callback that throws or rejects fails the Effect with `Cause.UnknownError`, whose `cause` is the original error.
-
-Promise code that holds a `Context` runs the handoff with `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`. Inside a callback, `currentServices()` returns the services it runs with, such as for a library hook that must reach them without an Effect; outside any callback it returns `undefined`.
-
-A nested `withCurrentServices` call runs with the whole environment of its own fiber. Started through the runtime's `runPromise`, that environment already holds the outer call's services, so the inner callback inherits them and sees only its own overrides replaced; the outer services return once it ends.
-
-### Node subscriptions: combine cancellation and clean up
+### A native RPC host of your own
 
 A native RPC host serves what `appHost` serves through two pieces. `yield* servedGroup(group, websocket)` from `@shivaedev/server/servedGroup.ts` returns the `group` to serve, with the read policy guard and the command guard in place, and the `guards` Layer to provide: a host with `websocket: false` refuses `$changes` calls with `WebSocketRequired`, as `appHost`'s HTTP route does. `servedHandlers(group, handlers, buildVersion?)` from `@shivaedev/server/servedHandlers.ts` adds the group's change stream, the host version and live sync to the application's handlers; the change stream depends on the ordinary handlers because a subscription runs the authorized query to produce its first result. `appHost` composes both itself.
-
-A long-lived response can receive cancellation from a Web request, a procedure and its underlying Node connection:
-
-```ts
-import type { IncomingMessage } from "node:http";
-import { nodeSubscriptionSignal } from "@shivaedev/server/subscriptionSignal.ts";
-
-export async function consumeSubscription(
-	request: Request,
-	nodeRequest: IncomingMessage,
-	procedureSignal: AbortSignal,
-	consume: (signal: AbortSignal) => Promise<void>,
-) {
-	const subscription = nodeSubscriptionSignal({
-		nodeRequest,
-		request,
-		signals: [procedureSignal],
-	});
-	try {
-		await consume(subscription.signal);
-	} finally {
-		subscription.dispose();
-	}
-}
-```
-
-The signal aborts on an additional signal, socket close, incomplete request close or an already destroyed connection. Normal completion of a request does not abort a continuing response. Without an explicit `nodeRequest`, the helper can read one from an srvx Web request's `runtime.node.req`. `dispose()` removes Node listeners and can be called repeatedly.
 
 ### Stories against a child host
 
@@ -622,23 +564,21 @@ Railway's template connects as the `postgres` superuser. Its wrapper appends `ma
 
 Import the module that defines the name; there is no package-root entry. Paths below follow `@shivaedev/server/`.
 
-| Module                                                                          | Names and purpose                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appHost.ts`                                                                    | `appHost`, `AppHttpHostOptions`: scoped HTTP host without a SQL pool, with loopback defaults and optional proxy trust.                                                                                                                                        |
-| `appDatabase.ts`                                                                | `appHost`, `appDatabase`, `DatabaseConfig`: database-backed host and PostgreSQL composition with migrations, Reactivity and contract's `LiveServer`.                                                                                                          |
-| `workerHost.ts`                                                                 | `workerHost`, `WorkerHostConfig`: scoped PostgreSQL, services and job workers with the host's redaction and OTLP export.                                                                                                                                      |
-| `setupDatabases.ts`                                                             | `setupDatabases()`: prepare the local development and test databases.                                                                                                                                                                                         |
-| `adapters/development.ts`                                                       | `development({ server, worker?, conditions? })`, `runDevelopment(options)`: run the server, the worker if there is one, and Vite in watch mode.                                                                                                               |
-| `rpc-server/publicConfigLayer.ts`                                               | `publicConfigLayer(declaration, path?)`: serve a `publicConfig` declaration from native Config.                                                                                                                                                               |
-| `localTracing.ts`                                                               | `localTracing(options?)`: scoped local SQLite spans and correlated logs with configurable attribute indexes.                                                                                                                                                  |
-| `otlpTracing.ts`                                                                | `otlpTracing`: redacting Railway OTLP export of spans, logs and error reports for a process composed without `appHost` or `workerHost`.                                                                                                                       |
-| `RedactionPolicy.ts`                                                            | `RedactionPolicy`: provide the app's diagnostic key predicate derived by errors.                                                                                                                                                                              |
-| `redactingDiagnostics.ts`, `redactingTracer.ts`, `redactingRpcSerialization.ts` | `redactingDiagnostics(sensitive)`, `redactingTracer(sensitive)`, `redactingRpcSerialization(sensitive)`: compose native diagnostic and NDJSON boundaries. `redactingRpcSerialization` reads `RpcSerialization` from the Effect environment.                   |
-| `migrationsIn.ts`                                                               | `migrationsIn(directory)`: an `AppModule` `migrations` value that loads the `migrations` folder in `directory` under Node.                                                                                                                                    |
-| `applicationServices.ts`                                                        | `applicationServices<Services>()`: name in an `AppModule` the services the host's deferred `application` provides.                                                                                                                                            |
-| `adapters/makePlatformRuntime.ts`                                               | `makePlatformRuntime(layer, { developmentCacheKey? })`, returning a `PlatformRuntime` whose `withCurrentServices(evaluate)` is an Effect failing with `Cause.UnknownError`; `PlatformRuntimeOptions`, `PlatformRuntimeServices`, `PlatformRuntimeBuildError`. |
-| `subscriptionSignal.ts`                                                         | `nodeSubscriptionSignal({ nodeRequest?, request?, signals? })`, returning `{ signal, dispose }`.                                                                                                                                                              |
-| `servedGroup.ts`, `servedHandlers.ts`                                           | `servedGroup(group, websocket)`, `servedHandlers(group, handlers, buildVersion?)`: the served group, guards and handlers `appHost` composes, for a native RPC host.                                                                                           |
+| Module                                                                          | Names and purpose                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appHost.ts`                                                                    | `appHost`, `AppHttpHostOptions`: scoped HTTP host without a SQL pool, with loopback defaults and optional proxy trust.                                                                                                                      |
+| `appDatabase.ts`                                                                | `appHost`, `appDatabase`, `DatabaseConfig`: database-backed host and PostgreSQL composition with migrations, Reactivity and contract's `LiveServer`.                                                                                        |
+| `workerHost.ts`                                                                 | `workerHost`, `WorkerHostConfig`: scoped PostgreSQL, services and job workers with the host's redaction and OTLP export.                                                                                                                    |
+| `setupDatabases.ts`                                                             | `setupDatabases()`: prepare the local development and test databases.                                                                                                                                                                       |
+| `adapters/development.ts`                                                       | `development({ server, worker?, conditions? })`, `runDevelopment(options)`: run the server, the worker if there is one, and Vite in watch mode.                                                                                             |
+| `rpc-server/publicConfigLayer.ts`                                               | `publicConfigLayer(declaration, path?)`: serve a `publicConfig` declaration from native Config.                                                                                                                                             |
+| `localTracing.ts`                                                               | `localTracing(options?)`: scoped local SQLite spans and correlated logs with configurable attribute indexes.                                                                                                                                |
+| `otlpTracing.ts`                                                                | `otlpTracing`: redacting Railway OTLP export of spans, logs and error reports for a process composed without `appHost` or `workerHost`.                                                                                                     |
+| `RedactionPolicy.ts`                                                            | `RedactionPolicy`: provide the app's diagnostic key predicate derived by errors.                                                                                                                                                            |
+| `redactingDiagnostics.ts`, `redactingTracer.ts`, `redactingRpcSerialization.ts` | `redactingDiagnostics(sensitive)`, `redactingTracer(sensitive)`, `redactingRpcSerialization(sensitive)`: compose native diagnostic and NDJSON boundaries. `redactingRpcSerialization` reads `RpcSerialization` from the Effect environment. |
+| `migrationsIn.ts`                                                               | `migrationsIn(directory)`: an `AppModule` `migrations` value that loads the `migrations` folder in `directory` under Node.                                                                                                                  |
+| `applicationServices.ts`                                                        | `applicationServices<Services>()`: name in an `AppModule` the services the host's deferred `application` provides.                                                                                                                          |
+| `servedGroup.ts`, `servedHandlers.ts`                                           | `servedGroup(group, websocket)`, `servedHandlers(group, handlers, buildVersion?)`: the served group, guards and handlers `appHost` composes, for a native RPC host.                                                                         |
 
 ### Install, setup and limits
 
@@ -646,7 +586,7 @@ Import the module that defines the name; there is no package-root entry. Paths b
 pnpm add @shivaedev/server effect
 ```
 
-Effect is the only required peer. `adapters/makePlatformRuntime.ts`, `subscriptionSignal.ts` and `rpc-server/publicConfigLayer.ts` work without the optional peers; a module's import path is its path under `src/`. Every module is server code: the runtime uses Node's `AsyncLocalStorage`, and browser code imports contracts from `@shivaedev/contract`, identity declarations from `@shivaedev/identity` and error schemas from `@shivaedev/errors` instead.
+Effect is the only required peer. `rpc-server/publicConfigLayer.ts` works without the optional peers; a module's import path is its path under `src/`. Every module is server code: browser code imports contracts from `@shivaedev/contract`, identity declarations from `@shivaedev/identity` and error schemas from `@shivaedev/errors` instead.
 
 Install the optional peers for the selected integration:
 
@@ -658,6 +598,5 @@ Install the optional peers for the selected integration:
 - The package needs Node 24 or newer.
 - `appHost` adds tracing last on its server-side copy of the group. When composing a native RPC server directly, add `RequestTracing` last on the group so it wraps authentication too; see the [native-server example](https://github.com/ShivaeDev/platform/blob/main/docs/framework/request-context.md#request-id-identity-and-logging). Middleware outside that tracing boundary is responsible for its own diagnostics.
 - Redaction recognizes declared field names and common credential shapes. Mark sensitive fields in RPC schemas and configure extra names once with `config.sensitiveKeys`. Keep sensitive values out of ordinary prose.
-- A development cache key applies only under `NODE_ENV=development` or `test`; in a deployment, unset `NODE_ENV` and `staging` included, it is ignored. The application owns runtime disposal.
 
 The [framework request-context guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/request-context.md) explains the browser and native-client Origin choices.
