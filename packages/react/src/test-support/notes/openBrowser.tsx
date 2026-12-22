@@ -35,7 +35,7 @@ interface Setting {
 }
 
 interface BrowserState {
-	readonly connection: { lost: boolean };
+	readonly connection: { lost: boolean; made: number };
 	readonly kept: ReturnType<typeof memoryQueryStorage>;
 	readonly storage: Latch.Latch;
 }
@@ -50,7 +50,10 @@ const openTab = Effect.fnUntraced(function* (
 	const connected = yield* SubscriptionRef.make(false);
 	factory.addGlobalLayer(
 		Layer.succeed(RpcClient.ConnectionHooks, {
-			onConnect: SubscriptionRef.set(connected, true),
+			onConnect: Effect.suspend(() => {
+				connection.made += 1;
+				return SubscriptionRef.set(connected, true);
+			}),
 			onDisconnect: SubscriptionRef.set(connected, false),
 		}),
 	);
@@ -112,7 +115,7 @@ type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
-	const state: BrowserState = { connection: { lost: false }, kept: memoryQueryStorage(), storage };
+	const state: BrowserState = { connection: { lost: false, made: 0 }, kept: memoryQueryStorage(), storage };
 	const { connection } = state;
 	const tabs: Tab[] = [];
 	function tab(): Tab {
@@ -160,6 +163,7 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		storage,
 		tab,
 		tabs,
+		timesConnected: () => connection.made,
 	};
 });
 

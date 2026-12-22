@@ -134,6 +134,7 @@ export function personVerbs(world: World, person: Person) {
 			world.browsers.set(person, shared);
 		}),
 		text: () => sees((_, container) => container.textContent),
+		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
 		titleBar: () =>
 			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
 		tries: Effect.fnUntraced(function* (name: string) {

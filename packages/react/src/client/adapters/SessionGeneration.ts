@@ -65,7 +65,12 @@ export function SessionGeneration<TSession, TClient>({
 	useEffect(() => registerSessionRecheck(owned.registry, recheckLatest), [owned, recheckLatest]);
 	useEffect(() => {
 		owned.mounted += 1;
+		// The session keeps its connection on a page that reads nothing, so the next page or save waits for no handshake.
+		const releases = liveBindings(owned.client).map((binding) => owned.registry.mount(binding[LiveConnection].connection));
 		return () => {
+			for (const release of releases) {
+				release();
+			}
 			owned.mounted -= 1;
 			queueMicrotask(() => {
 				if (owned.mounted > 0) {
