@@ -1,7 +1,7 @@
-// An application's notes module: its operations cover every wire form, a field rejection, a twin rejection class, a rejection
-// named like one of Effect's own errors, a stale versioned write, a query whose policy reads the store, a query that declares
-// no keys, a command that declares its key in its own file and a type declared globally in the project's declaration file.
-// Paths are relative to the project; the kit writes package.json and tsconfig.json.
+// An application's notes module: its operations cover every wire form, a field rejection raised with its cause, a twin rejection
+// class, a rejection named like one of Effect's own errors, a stale versioned write, a query whose policy reads the store, a
+// query that declares no keys, a command that declares its key in its own file and a type declared globally in the project's
+// declaration file. Paths are relative to the project; the kit writes package.json and tsconfig.json.
 export const NOTES_PROJECT: Readonly<Record<string, string>> = {
 	"src/modules/notes/archive.ts": `import { Schema } from "effect";
 
@@ -19,7 +19,7 @@ export const Create = command("create", {
 		const { title } = yield* Schema.decodeUnknownEffect(NoteFields)(draft);
 		const store = yield* NotesStore;
 		if (title === "reserved") {
-			return yield* new TitleTaken({ field: "title", message: "That title is reserved" });
+			return yield* Object.assign(new TitleTaken({ field: "title", message: "That title is reserved" }), { cause: title });
 		}
 		const id = yield* store.insert(title).pipe(Effect.map((row) => row.id));
 		return new NoteCard({ id, title });
