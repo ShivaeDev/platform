@@ -21,3 +21,7 @@
 ### Changed
 
 - `tests/queue-readouts` reports only the `jobs` readout of a jobs test controller, because `snapshot` is gone.
+
+### Fixed
+
+- A jobs test controller with a `clock` runs the jobs that the app enqueues inside its own SQL transaction. They were dated in real time, which the story's clock had not reached, so `runUntilIdle` left them out.

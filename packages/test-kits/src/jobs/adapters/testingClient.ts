@@ -1,4 +1,4 @@
-import { PgBoss } from "pg-boss";
+import { enableClockOverride, PgBoss } from "pg-boss";
 import type { ClientOptions } from "@shivaedev/jobs/server/clientOptions.ts";
 import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
@@ -32,8 +32,16 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 			}
 			return createQueue(name, withRetryPolicy(settings));
 		},
-		send: (name, data, settings = {}) =>
-			failures.delete(name) ? Promise.reject(new Error("Injected pg-boss send failure")) : send(name, data, withRetryPolicy(settings)),
+		send: async (name, data, settings = {}) => {
+			if (failures.delete(name)) {
+				throw new Error("Injected pg-boss send failure");
+			}
+			if (options.clock !== undefined) {
+				// The app's own transaction runs on a connection that reads real time until it opts in to pg-boss's test clock.
+				await settings.db?.executeSql(enableClockOverride());
+			}
+			return send(name, data, withRetryPolicy(settings));
+		},
 		start: async () => {
 			const result = await start();
 			await started(client);

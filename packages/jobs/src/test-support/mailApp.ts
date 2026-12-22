@@ -1,5 +1,7 @@
 import { Context, Deferred, type Duration, Effect, Layer, Schema } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
+import { transact } from "@shivaedev/sql/transact.ts";
 import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { FailedJob } from "@shivaedev/test-kits/jobs/testingIdle.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -25,6 +27,7 @@ interface MailApp {
 	jobs: PgBossService | undefined;
 	readonly refusals: Map<string, number>;
 	readonly reports: string[];
+	readonly sql: SqlClient.SqlClient;
 	testing: PgBossTesting | undefined;
 	website: PgBossService | undefined;
 	readonly writing: Deferred.Deferred<void>;
@@ -33,7 +36,7 @@ interface MailApp {
 export const mailApp = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
-	*create(): Effect.fn.Return<MailApp, never, PostgresTestDatabase> {
+	*create(): Effect.fn.Return<MailApp, never, PostgresTestDatabase | SqlClient.SqlClient> {
 		return {
 			database: yield* PostgresTestDatabase,
 			failed: [],
@@ -41,6 +44,7 @@ export const mailApp = storyKit({
 			jobs: undefined,
 			refusals: new Map(),
 			reports: [],
+			sql: yield* SqlClient.SqlClient,
 			testing: undefined,
 			website: undefined,
 			writing: yield* Deferred.make<void>(),
@@ -60,8 +64,10 @@ export const mailApp = storyKit({
 		},
 		reports: () => Effect.sync(() => engine.reports),
 		sendMail: (to: string, startAfter = 0) => {
-			story.tell(`the app sends mail to ${to}`);
-			return Effect.suspend(() => running(engine.jobs).enqueue(Mail, { to }, { startAfter }));
+			story.tell(`the app sends mail to ${to} in a transaction of its own`);
+			return Effect.suspend(() => transact(running(engine.jobs).enqueue(Mail, { to }, { startAfter }))).pipe(
+				Effect.provideService(SqlClient.SqlClient, engine.sql),
+			);
 		},
 		sendMailFromWebsite: (to: string) => {
 			story.tell(`the website sends mail to ${to} through its own client`);
