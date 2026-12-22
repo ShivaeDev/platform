@@ -1,10 +1,12 @@
 import { Effect, Option, Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
-import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { Authenticated } from "@shivaedev/identity/middleware.ts";
-import { ItemRepeated, Note, NoteDraft, NoteStore, TitleTaken } from "#test/notes/Store.ts";
+import { ItemRepeated, Note, NoteDraft, NoteLocked, NoteStore, NoteSyncing, TitleTaken } from "#test/notes/Store.ts";
+
+const refusals = { AuthUnavailable, Conflict, Forbidden, NoteLocked, NoteSyncing, TooManyRequests };
 
 const Add = command("add", {
 	payload: NoteDraft,
@@ -32,6 +34,22 @@ const List = query("list", {
 	},
 });
 
+const Remove = command("remove", {
+	payload: { id: Note.fields.id },
+	*run({ id }) {
+		const { id: owner } = yield* Identity;
+		return yield* (yield* NoteStore).remove(id, owner);
+	},
+});
+
+const Restore = command("restore", {
+	payload: { note: Note },
+	*run({ note }) {
+		const { id: owner } = yield* Identity;
+		return yield* (yield* NoteStore).restore({ ...note, owner });
+	},
+});
+
 const Save = command("save", {
 	payload: { id: Note.fields.id, text: Note.fields.text, title: NoteDraft.fields.title, version: Note.fields.version },
 	*run(note) {
@@ -43,11 +61,13 @@ const Save = command("save", {
 export const Notes = defineModule({
 	middleware: Authenticated,
 	name: "notes",
-	operations: [Add, Get, List, Save],
+	operations: [Add, Get, List, Remove, Restore, Save],
 	wire: {
 		add: { rejections: { ItemRepeated, TitleTaken }, success: Note },
-		get: { rejections: { NotFound }, success: Note },
+		get: { rejections: { ...refusals, NotFound }, success: Note },
 		list: { rejections: {}, success: Schema.Array(Note) },
-		save: { rejections: { Conflict, TitleTaken }, success: Note },
+		remove: { rejections: { NotFound }, success: Note },
+		restore: { rejections: { TitleTaken }, success: Note },
+		save: { rejections: { ...refusals, TitleTaken }, success: Note },
 	},
 });
