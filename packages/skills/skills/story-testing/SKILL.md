@@ -18,6 +18,8 @@ If nobody realistic does it, leave out both the code and the story, and do not l
 
 Four kinds of harm survive a reload and always deserve a story: a person sees or does what they may not, an outsider sends hostile input, data is lost, or an error stays hidden.
 
+An outsider controls less than it seems, so ask who wrote the input. GitHub's record of a pull request, a PostgreSQL answer and a Railway variable come from services we chose to trust. A file that somebody committed to a fork is a stranger's, even though GitHub delivers it. Prove once that the outsider is refused, and stop there: whoever already runs scripts in our page, holds the signing key or sits at the developer's own laptop has what the story would protect.
+
 A reviewer owes the same answer. Ask for a test or a guard only when you can write the person and the day into the comment. When a comment asks for one without them and you cannot name them either, decline it in one sentence.
 
 Then name the plausible mistake in this code that the story would catch. Without one, the story cannot fail, or it tests somebody else's promise: Effect, React, PostgreSQL and every package test their own behaviour, and a test helper is proven by the stories that use it.
@@ -27,7 +29,7 @@ Then name the plausible mistake in this code that the story would catch. Without
 Most wasted stories are true. They repeat a claim that another story already makes, so look for that story before you write yours. A case earns its own story when it can break while the others still hold.
 
 - **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once, if possible inside a story you already have.
-- **Limits.** Tell one story well past the limit, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
+- **Limits.** Set a limit far above what any person needs, or leave it out. Tell one story well past it, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
 - **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run.
 - **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller the place must refuse.
 - **Encodings and transports.** Tell the stories on the one production uses. If people rely on a second one, a single story shows that it works too.
