@@ -30,7 +30,10 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 	const runtime = configuredRuntime(config);
 	const { decode, snapshot } = validation(schema);
 
-	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft, initialValues) : undefined);
+	const { key, session } = config.persistedDraft ?? {};
+	// Without a session nobody owns the text, so a form of a signed-out page stores nothing.
+	const stored = key === undefined || session === undefined ? undefined : persistence(schema, key, session, initialValues);
+	const editing = draft(initialValues, stored);
 	const { values } = editing;
 	const status = statusOf();
 	const noted = trackRejections(values, status);
