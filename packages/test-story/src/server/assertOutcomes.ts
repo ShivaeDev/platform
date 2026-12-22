@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect";
-import * as Formatter from "effect/Formatter";
-import * as Result from "effect/Result";
 import { type DeeplyAllowMatchers, expect } from "vitest";
+import { exactly, isMatcher, matches } from "#server/matches.ts";
 import type { NumericBound } from "#server/outcomeMatchers.ts";
 
 type NativeMatcher = Exclude<DeeplyAllowMatchers<number>, number>;
@@ -13,36 +12,14 @@ export type Expected<T> =
 				? { readonly [TKey in keyof T]?: Expected<T[TKey]> }
 				: T | (T extends number ? NumericBound : never));
 
-const MATCHER = Symbol.for("jest.asymmetricMatcher");
-
-function isMatcher(value: unknown): boolean {
-	return typeof value === "object" && value !== null && "$$typeof" in value && value.$$typeof === MATCHER;
-}
-
-// A matcher's own asymmetricMatch skips the equality testers toMatchObject applies, such as those for Sets and Maps.
-function matches(actual: unknown, matcher: unknown): boolean {
-	return Result.isSuccess(Result.try(() => expect({ value: actual }).toMatchObject({ value: matcher })));
-}
-
-// toMatchObject asks only for the keys of an expected object, so one without keys matches everything, and any object
-// can match a list. Such an object matches only what equals it.
-function exactly(expected: object, actual: unknown): unknown {
-	return Result.isSuccess(Result.try(() => expect({ value: actual }).toEqual({ value: expected })))
-		? actual
-		: {
-				$$typeof: MATCHER,
-				asymmetricMatch: () => false,
-				toAsymmetricMatcher: () => Formatter.format(expected),
-				toString: () => "exactly",
-			};
-}
-
 // A field that settles to itself keeps the object it is in, because a copy loses what is not a field, as in a typed array.
 function settledFields(actual: object, expected: object, ancestors: ReadonlySet<object>): object {
 	const fields = Object.entries(expected).map(([key, item]) => [key, settled(Reflect.get(actual, key), item, ancestors)] as const);
-	return fields.every(([key, item]) => Object.is(item, Reflect.get(expected, key)))
-		? expected
-		: Object.assign(Object.create(Object.getPrototypeOf(expected)), Object.fromEntries(fields));
+	if (fields.every(([key, item]) => Object.is(item, Reflect.get(expected, key)))) {
+		return expected;
+	}
+	const copy: object = Object.create(Object.getPrototypeOf(expected));
+	return Object.assign(copy, Object.fromEntries(fields));
 }
 
 function isEmptyObject(value: object): boolean {
