@@ -1,7 +1,6 @@
 import { Option } from "effect";
 import { useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
 import { Checklist } from "#test/notes/Checklist.tsx";
@@ -10,7 +9,7 @@ import type { Note } from "#test/notes/Store.ts";
 import { TextField } from "#test/notes/TextField.tsx";
 
 interface NewNoteProps {
-	readonly draft: PersistedDraftConfig;
+	readonly draft: string;
 	readonly notes: ContractClient<typeof Notes>;
 }
 
@@ -44,7 +43,7 @@ export function NewNote({ draft, notes }: NewNoteProps) {
 		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
-		persistedDraft: draft,
+		persistedDraft: { key: draft },
 	});
 	return (
 		<form

@@ -14,6 +14,7 @@ import { deployUpdate } from "#client/deployUpdate.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
+import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
@@ -25,7 +26,6 @@ import type { Person } from "#test/notes/people.ts";
 import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
 import { sentPage } from "#test/notes/sentPage.tsx";
-import { tabPersistence } from "#test/notes/tabPersistence.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
@@ -63,18 +63,21 @@ const openTab = Effect.fnUntraced(function* (
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
 	const marketed = parts.own.has("marketing pages");
-	const modules = [accountModule(auth, parts), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
+	const modules = [accountModule(auth, parts), notesModule(parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const update = parts.own.has("word of a new version")
 		? deployUpdate({ ...socket, loadedVersion: host.build(), reload: () => globalThis.location.reload(), runtime: factory })
 		: undefined;
-	const routes = routing({ auth, parts, runtime, update });
+	const noticeCorner = `notices-${crypto.randomUUID()}`;
+	const routes = routing({ auth, noticeCorner, parts, runtime, update });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
+	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage) : undefined;
+	const persist = parts.own.has("stored notes") ? kept.layer : bridged;
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
 	const view = yield* shows(
 		<StrictMode>
-			<App app={work.app} auth={auth} history={history} persist={parts.own.has("stored notes") ? kept.layer : undefined} routes={routes} />
+			<App app={work.app} auth={auth} history={history} persist={persist} routes={routes} />
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
@@ -111,7 +114,16 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
-	return { becomes, driver, firstPaint, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
+	return {
+		becomes,
+		driver,
+		firstPaint,
+		forgetsLeftPages: work.forgetsLeftPages,
+		history,
+		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		sent,
+		view,
+	};
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;

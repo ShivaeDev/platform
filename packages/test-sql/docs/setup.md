@@ -1,54 +1,27 @@
 # Setup
 
-For someone who connects an application's own database setup to its tests. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#prepare-one-fixture) shows the usual case.
+For someone whose test database needs more than the application's migrations. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits) shows the usual case.
 
-## The application sets up its own database
+## Rows that every story needs
 
-When the application has one function for its whole setup, pass it as `initialize` in place of `migrations`:
+`fixtures` runs once, after the setup, and every copy then has its rows. Rows of a single story belong in a trait instead.
 
 ```ts
-const layer = makePostgresTestLayer({
-	url: testDatabase.url,
-	initialize: (templateUrl) => migrateDatabase(templateUrl),
+export const postgres = makePostgresTestLayer({
+	...clientOptions({ url: testDatabase.url }),
+	initialize, // the function in the README
+	fixtures: Effect.gen(function* () {
+		const sql = yield* SqlClient.SqlClient;
+		yield* sql`insert into countries ${sql.insert([{ code: "DE" }, { code: "FR" }])}`;
+	}),
 });
 ```
 
-It runs once, before the fixtures. A story about the first deployment can still start from the empty database.
+Fixtures that need a client of their own, as Better Auth does, are a function of the database's address: `fixtures: (templateUrl) => …`. Acquire the client inside it, so that it closes before the first copy is made: PostgreSQL copies only a database that nobody uses.
 
-## Fixtures that bring their own pool
+## A package without migrations
 
-`fixtures` is an Effect on the prepared database. When it needs a client of its own, as Better Auth does, make it a function of the database's URL and acquire the client inside:
-
-```ts
-import * as PgClient from "@effect/sql-pg/PgClient";
-
-const layer = makePostgresTestLayer({
-	url,
-	migrations: appMigrations,
-	fixtures: (templateUrl) =>
-		Effect.gen(function* () {
-			const client = yield* PgClient.makeClient({ url: templateUrl });
-			yield* client`create table app_fixture (name text not null)`;
-			yield* client`insert into app_fixture values ('Original')`;
-		}),
-});
-```
-
-The client closes before the first copy is made, because PostgreSQL copies only a database that nobody uses.
-
-`prepare: false` leaves out migrations and fixtures, for a file whose tests all start empty. A kit whose engine creates its own schema takes `emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` as its layer, with `around: withIsolatedDatabase`, so that each story gets an empty database.
-
-## The app's column names
-
-Spread the options that the app's own client gets, so that the tests map names as the host does:
-
-```ts
-const layer = makePostgresTestLayer({
-	...clientOptions(config, { snakeCase: true }),
-	url: testDatabase.url,
-	migrations: appMigrations,
-});
-```
+When the engine creates its own tables, as a job queue does, take `emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` as the kit's layer, with the same `around: withIsolatedDatabase`.
 
 ## Too many connections
 

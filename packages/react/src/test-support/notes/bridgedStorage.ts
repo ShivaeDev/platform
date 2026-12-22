@@ -1,11 +1,18 @@
 import { Effect, type Latch, Layer } from "effect";
+import { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
-import { draftPersistence } from "@shivaedev/form/adapters/draftPersistence.ts";
 import { type DraftStorage, DraftStorageProvider } from "@shivaedev/form/persistence.ts";
 
 // The tabs of a story share one happy-dom window, so what a tab changes is told here to the others, and never to itself, as browsers do.
 // A desktop app keeps its drafts behind a slow bridge, so every answer waits until this storage answers.
-export function tabPersistence(answers: Latch.Latch) {
+const noStoredNotes = Layer.succeed(QueryStorageProvider, () => ({
+	clear: () => undefined,
+	getAll: () => [],
+	removeItems: () => undefined,
+	setItems: () => undefined,
+}));
+
+export function bridgedStorage(answers: Latch.Latch) {
 	let changesHere = false;
 	function announced(storage: DraftStorage): DraftStorage {
 		const { subscribe } = storage;
@@ -22,6 +29,7 @@ export function tabPersistence(answers: Latch.Latch) {
 		return {
 			...storage,
 			getItem: (key) => answers.whenOpen(Effect.sync(() => globalThis.localStorage.getItem(key))),
+			keys: (start) => answers.whenOpen(Effect.sync(() => Object.keys(globalThis.localStorage).filter((key) => key.startsWith(start)))),
 			removeItem: (key, expected) => answers.whenOpen(Effect.sync(() => told(key, () => storage.removeItem(key, expected)))),
 			setItem: (key, value, expected) => answers.whenOpen(Effect.sync(() => told(key, () => storage.setItem(key, value, expected)))),
 			...(subscribe && {
@@ -38,5 +46,5 @@ export function tabPersistence(answers: Latch.Latch) {
 		DraftStorageProvider,
 		Effect.map(DraftStorageProvider, (open) => () => announced(open())),
 	);
-	return Effect.provide(draftPersistence, Layer.provide(announcing, browserDraftStorage));
+	return Layer.merge(noStoredNotes, Layer.provide(announcing, browserDraftStorage));
 }

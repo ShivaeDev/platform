@@ -40,10 +40,10 @@ releases.it(
 );
 
 releases.it(
-	"an app with every part goes out with the permissions that a download and a plugin of its own bring",
+	"an app with every part goes out with the permissions that a download and a plugin of its own bring, while its host still serves the page of the Capacitor before",
 	[
 		withPush,
-		takesUpdates("it takes"),
+		takesUpdates("was built with Capacitor 8", { capacitor: 8 }),
 		pluginWithOwnPermission,
 		builds("asks for what a download needs", {
 			permissions: [

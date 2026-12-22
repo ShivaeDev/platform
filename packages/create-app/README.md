@@ -56,7 +56,7 @@ Run `pnpm run setup` after cloning the generated repository to install dependenc
 
 After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 
-The app selects `story-testing` from `@shivaedev/skills`. Setup syncs the installed instructions to `<app>/.agents/skills/story-testing/`, and `AGENTS.md` links to that local copy. `pnpm lint` rejects edits to managed skills. After changing the skills dependency, run `pnpm skills:sync` and commit the copies and manifest.
+The app selects `story-testing` and `worth-it` from `@shivaedev/skills`. Setup syncs the installed instructions to `<app>/.agents/skills/`, and `AGENTS.md` links to those local copies. `pnpm lint` rejects edits to managed skills. After changing the skills dependency, run `pnpm skills:sync` and commit the copies and manifest.
 
 ### Add a resource
 
