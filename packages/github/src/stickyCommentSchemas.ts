@@ -8,7 +8,7 @@ export const PullRequestComment = Schema.Struct({
 }).pipe(Schema.encodeKeys({ performedViaGithubApp: "performed_via_github_app" }));
 
 export const StickyComment = Schema.Struct({
-	appId: Schema.optional(Schema.Number),
+	appId: Schema.Number,
 	body: Schema.String,
 	marker: Schema.String,
 	number: Schema.Number,
