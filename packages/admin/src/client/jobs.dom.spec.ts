@@ -283,13 +283,12 @@ jobsStory.it(
 );
 
 jobsStory.it("the page says so when pg-boss has stopped", [jobsOpen("Ada")], function* ({ alerts, pgBossStops, refreshes, runsDirectly }) {
-	const failed = "Something went wrong. Try again. Retry";
 	yield* pgBossStops();
 	yield* refreshes("Jobs health");
 	yield* refreshes("Queue counts");
 	yield* refreshes("Job list");
 	yield* outcomes([
-		["alerts", () => alerts(), [failed, failed, failed]],
+		["alerts", () => alerts(), ["Something went wrong. Try again.RetryDismiss"]],
 		["a run now", () => runsDirectly("scheduled"), "jobs unavailable for runScheduleNow"],
 	]);
 });

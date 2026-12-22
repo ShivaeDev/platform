@@ -8,6 +8,7 @@ export interface AppParts {
 	onCaughtError?: RootOptions["onCaughtError"];
 	readonly own: Set<
 		| "error screen"
+		| "look for its lists"
 		| "failure screen"
 		| "marketing pages"
 		| "note count in the menu"
