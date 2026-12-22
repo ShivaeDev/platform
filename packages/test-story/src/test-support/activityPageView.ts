@@ -1,4 +1,4 @@
-import { RegistryContext, useAtom, useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -28,7 +28,9 @@ export function ActivityPageView({ client }: { readonly client: PageClient }) {
 	const [saved, setSaved] = useState("No receipt");
 	const [second, setSecond] = useState(false);
 	const registry = useContext(RegistryContext);
-	const result = useAtomValue(client.api.read.get.query({ id: 1 }));
+	const page = client.api.read.get.query({ id: 1 });
+	const result = useAtomValue(page);
+	const refresh = useAtomRefresh(page);
 	const [title, setTitle] = useAtom(titleDraft);
 	return createElement(
 		"main",
@@ -49,6 +51,7 @@ export function ActivityPageView({ client }: { readonly client: PageClient }) {
 			"Save",
 		),
 		createElement("p", { "data-saved": true }, saved),
+		createElement("button", { onClick: refresh, type: "button" }, "Refresh"),
 		createElement("button", { onClick: () => setSecond(true), type: "button" }, "Open second page"),
 		second ? createElement(SecondPage, { client }) : null,
 	);

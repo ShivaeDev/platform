@@ -34,6 +34,24 @@ activityPage.it("settling waits for a new live query's first result", [], functi
 });
 
 activityPage.it(
+	"settling after Refresh waits for the late answer and shows the new title",
+	[],
+	function* ({ shown, holdRefresh, retitledUnannounced, click, refreshStarted, startSettling, title, releaseRefresh }) {
+		expect(yield* shown()).toBe("First page");
+		yield* retitledUnannounced("Second edition");
+		yield* holdRefresh();
+
+		yield* click({ name: "Refresh", role: "button" });
+		yield* refreshStarted();
+		const settling = yield* startSettling();
+		yield* releaseRefresh();
+		yield* settling.finish;
+
+		expect(yield* title()).toBe("Second edition");
+	},
+);
+
+activityPage.it(
 	"settling waits for the command receipt",
 	[],
 	function* ({ shown, holdSave, enter, click, saveStarted, startSettling, releaseSave, saved }) {

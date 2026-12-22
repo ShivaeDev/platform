@@ -4,7 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement } from "react";
-import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
@@ -30,7 +30,7 @@ export const readPage = storyKit({
 		const view = yield* render(createElement(ReadPageView, { client, fetch, sessionPending }));
 		const screen = screenDriver({
 			act: reactAct,
-			activity: activityScreenSignal(clientActivity(client), isClientIdle),
+			activity: activityScreenSignal(clientActivity(client)),
 			pending: AtomRegistry.toStream(view.registry, sessionPending),
 			root: view.container,
 			tell: () => undefined,

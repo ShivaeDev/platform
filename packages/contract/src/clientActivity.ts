@@ -41,9 +41,9 @@ export function isClientSettled(state: ClientActivityState): boolean {
 	return state.commands === 0 && state.initialQueries === 0 && state.unreflectedCommands === 0 && state.resumingQueries === 0 && state.catchUps === 0;
 }
 
-export function activityScreenSignal(activity: ClientActivity, settled = isClientSettled) {
+export function activityScreenSignal(activity: ClientActivity) {
 	function screenState(state: ClientActivityState) {
-		return { connectionStatus: state.connectionStatus, pending: !settled(state) };
+		return { connectionStatus: state.connectionStatus, pending: !(isClientSettled(state) && isClientIdle(state)) };
 	}
 	return Object.assign(Stream.map(activity, screenState), { current: Effect.map(activity.current, screenState) });
 }

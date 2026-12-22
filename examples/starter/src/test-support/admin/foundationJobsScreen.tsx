@@ -27,7 +27,7 @@ export const foundationJobsScreen = storyKit({
 				webSocketConstructor: layerWebSocketConstructor,
 			},
 		);
-		const surface: ScreenSurface = { activity: (settled) => activityScreenSignal(clientActivity(client), settled), view: undefined };
+		const surface: ScreenSurface = { activity: activityScreenSignal(clientActivity(client)), view: undefined };
 		return { client, surface };
 	},
 	inspect: ({ surface }) => ({ text: surface.view?.container.textContent }),

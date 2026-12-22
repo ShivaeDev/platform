@@ -72,7 +72,7 @@ export function driver(shell: Shell, tell: (line: string) => void) {
 	const { container, watched } = runningOf(shell);
 	return screenDriver({
 		act: reactAct,
-		activity: watched.activity(),
+		activity: watched.activity,
 		pending: () => container.querySelector('[role="status"]') !== null,
 		root: container,
 		sync: watched.sync,

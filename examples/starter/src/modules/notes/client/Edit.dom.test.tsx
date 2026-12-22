@@ -45,12 +45,12 @@ screens.it(
 screens.it(
 	"after a conflict, Refresh keeps the draft and the next save stores it trimmed and clears the conflict notice",
 	[editingNote(), noteRevisedElsewhere("Saved elsewhere")],
-	function* ({ alert, clickControl, controlValue, enterControl, saveState, settle, settleQuery }) {
+	function* ({ alert, clickControl, controlValue, enterControl, saveState, settle }) {
 		yield* enterControl({ label: "Title" }, "  My draft  ");
 		yield* clickControl({ name: "Save note", role: "button" });
 		yield* settle();
 		yield* clickControl({ name: "Refresh", role: "button" });
-		yield* settleQuery();
+		yield* settle();
 		expect(yield* alert()).toBe(CONFLICT);
 
 		yield* clickControl({ name: "Save note", role: "button" });
