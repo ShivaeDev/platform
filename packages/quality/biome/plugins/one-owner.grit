@@ -2,7 +2,7 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 JsCallExpression(callee=$callee) as $match where {
-	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect|contract|(?:.*\.)?TaggedError(?:Class)?(?:<.*>\(\))?)",
+	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect|contract|(?:.*\.)?TaggedError(?:Class)?(?:(?:<.*>)?\(\))?)",
 	! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*",
 	$match <: or {
 		or {
