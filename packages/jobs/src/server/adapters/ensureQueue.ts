@@ -13,7 +13,7 @@ export const ensureQueue = Effect.fnUntraced(function* (
 	options: Omit<ClientQueueOptions, "deadLetter" | "notify">,
 ) {
 	const deadLetter = deadLetterQueueName(name);
-	const desired = { retryBackoff: true, retryLimit: 3, ...options, deadLetter, notify: true };
+	const desired = { retryBackoff: true, retryLimit: 9, ...options, deadLetter, notify: true };
 	yield* attempt(() => client.createQueue(deadLetter));
 	yield* attempt(() => client.createQueue(name, desired));
 	const existing = yield* attempt(() => client.getQueue(name));
