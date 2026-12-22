@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { names } from "#test/lifecycle.ts";
-import { required } from "#test/requiredFields.ts";
+import { required } from "#test/required.ts";
 import { runtimeValidation } from "#test/runtimeValidation.ts";
 import { passwords } from "#test/schemaMessages.ts";
 
@@ -38,15 +38,15 @@ required.it(
 		yield* validate();
 
 		yield* outcomes([
-			["name", () => feedbackOn("name"), "Enter your name"],
-			["name path", () => feedbackAt(["name"]), "Enter your name"],
-			["role", () => feedbackOn("role"), "Choose a role"],
+			["name", () => feedbackOn("name"), "Required"],
+			["name path", () => feedbackAt(["name"]), "Required"],
+			["role", () => feedbackOn("role"), "Required"],
 			["code", () => feedbackOn("code"), "Expected a value with a length of at least 3"],
 			["slug", () => feedbackOn("slug"), "Choose a slug"],
 			[
 				"typed feedback",
 				() => validationFeedback(),
-				{ messages: { code: "Expected a value with a length of at least 3", name: "Enter your name", role: "Choose a role", slug: "Choose a slug" } },
+				{ messages: { code: "Expected a value with a length of at least 3", name: "Required", role: "Required", slug: "Choose a slug" } },
 			],
 			["handler calls", () => serverReceived(), []],
 		]);

@@ -1,43 +1,55 @@
-import { Cause, Effect, Option, Stream } from "effect";
+import { Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
-import { hostWithoutSessions, type Members, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
-import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
+import { hostWithoutDatabase, hostWithoutSessions, type Members, type Modules, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
+import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
+import { coachingModule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
+import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
+import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
+import { statisticsModule } from "#test/notes-app/statistics.ts";
+import { untilPublicationGivesUp } from "#test/notes-app/untilPublicationGivesUp.ts";
 import { upgradeVerbs } from "#test/notes-app/upgradeVerbs.ts";
+import { wordsShown } from "#test/notes-app/wordsShown.ts";
 import { testDatabase } from "#test/postgres.ts";
 
 export interface NotesApp {
-	coaching: typeof coachingModule | typeof coachingWithoutRule;
 	readonly env: Record<string, string>;
 	readonly first: HostState;
 	readonly ledger: string[];
 	readonly members: Members;
+	readonly modules: Modules;
 	readonly onSecondHost: Set<string>;
 	readonly pages: Map<string, Page>;
 	readonly second: HostState;
 	readonly unlisted: Set<string>;
-	withoutSessions: boolean;
+	without: "nothing" | "sessions" | "a database";
 }
 
-// A device is a person, or one of a person's devices such as "alice's phone".
-function personOf(device: string) {
-	return device.split("'")[0] ?? device;
+// PostgreSQL announces at most 8,000 bytes at once, so a theme with this name is saved but cannot be announced.
+const LONG_THEME = "dark ".repeat(1600);
+
+function answered<A, E, R>(call: Effect.Effect<A, E, R>) {
+	return answeredWith(call, wordsShown);
 }
 
 const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 	for (const host of app.onSecondHost.size === 0 ? [app.first] : [app.first, app.second]) {
 		Object.assign(host.env, app.env);
-		host.build = app.withoutSessions ? hostWithoutSessions : notesHost(app.coaching, app.members, app.ledger);
+		host.build = {
+			"a database": hostWithoutDatabase(app.members, app.ledger),
+			nothing: notesHost(app.modules, app.members, app.ledger),
+			sessions: hostWithoutSessions,
+		}[app.without];
 		yield* start(host);
 	}
 });
@@ -49,16 +61,16 @@ export const notesApp = storyKit({
 	*create() {
 		const database = yield* PostgresTestDatabase;
 		const app: NotesApp = {
-			coaching: coachingModule,
 			env: {},
 			first: { ...(yield* emptyHost), database },
 			ledger: [],
 			members: { devices: new Map(), lookups: [], roles: new Map(), store: "up" },
+			modules: { coaching: coachingModule, published: publishedModule, statistics: statisticsModule },
 			onSecondHost: new Set(),
 			pages: new Map(),
 			second: { ...(yield* emptyHost), database },
 			unlisted: new Set(),
-			withoutSessions: false,
+			without: "nothing",
 		};
 		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie));
 		return app;
@@ -90,18 +102,46 @@ export const notesApp = storyKit({
 		function named(question: Question, of: string | undefined) {
 			return of === undefined ? `the ${question}` : `${of}'s ${question}`;
 		}
+		function savesTheme(device: string, theme: string, door?: Door) {
+			return answered(Effect.flatMap(page(device, door), ({ call }) => call((client) => client("theme.save", { theme })).pipe(Effect.as("saved"))));
+		}
 		return {
+			...hostVerbs(app, story.tell),
 			...phoneVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),
 			claims: (device: string, account: string, question: Question) => {
 				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);
 				return answered(Effect.flatMap(page(device), (opened) => ask(opened, question, { of: personOf(device), subject: account })));
 			},
+			countsFromNow: () =>
+				Effect.sync(() => {
+					app.ledger.length = 0;
+					app.members.lookups.length = 0;
+				}),
+			downloads: (device: string) => {
+				story.tell(`${device} downloads their notes`);
+				return answered(
+					Effect.flatMap(page(device), ({ call }) => call((client) => Stream.runCollect(client("notes.download", undefined)))).pipe(
+						Effect.map((texts) => texts.join(", ")),
+					),
+				);
+			},
 			ended: (device: string, question: Question, of?: string) =>
 				Effect.flatMap(page(device), (opened) => opened.untilEnded(named(question, of), live(opened, question, asked(device, of)))),
 			notesRead: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("were read"))),
 			noticed: () => Effect.sync(() => app.ledger.filter((line) => line !== "the app opened")),
 			openings: () => Effect.sync(() => app.ledger.filter((line) => line === "the app opened").length),
+			opens: (devices: readonly string[], questions: readonly Question[]) => {
+				story.tell(`${devices.join(", ")} open ${questions.join(" and ")}`);
+				return Effect.forEach(
+					devices,
+					(device) =>
+						Effect.flatMap(page(device), (opened) =>
+							Effect.forEach(questions, (question) => opened.watch(named(question, undefined), live(opened, question, asked(device)))),
+						),
+					{ concurrency: "unbounded", discard: true },
+				);
+			},
 			reads: (device: string, question: Question, of?: string, door?: Door) => {
 				story.tell(`${device} asks for ${named(question, of)}${door === undefined ? "" : ` by ${door}`}`);
 				return asking(device, question, of, door);
@@ -114,6 +154,11 @@ export const notesApp = storyKit({
 					),
 				);
 			},
+			reconnectSpread: (devices: readonly string[]) =>
+				Effect.map(
+					Effect.forEach(devices, (device) => Effect.flatMap(page(device), ({ reopened }) => reopened), { concurrency: "unbounded" }),
+					(moments) => Math.max(...moments) - Math.min(...moments),
+				),
 			renames: (device: string, title: string, of?: string) => {
 				story.tell(`${device} renames ${of ?? "their own account"} to ${title}`);
 				return answered(
@@ -137,9 +182,18 @@ export const notesApp = storyKit({
 				story.tell(`${person}'s role becomes ${role}`);
 				return Effect.sync(() => app.members.roles.set(person, role));
 			},
+			savesLongTheme: (device: string, meanwhile?: "the database goes away") => {
+				story.tell(
+					`${device} chooses a theme whose name is too long to announce${meanwhile === undefined ? "" : `, and after the commit ${meanwhile}`}`,
+				);
+				return untilPublicationGivesUp(
+					savesTheme(device, LONG_THEME),
+					Effect.sync(() => meanwhile && app.first.proxy?.setReachable(false)),
+				);
+			},
 			savesTheme: (device: string, theme: string, door?: Door) => {
 				story.tell(`${device} chooses the theme ${theme}`);
-				return answered(Effect.flatMap(page(device, door), ({ call }) => call((client) => client("theme.save", { theme })).pipe(Effect.as("saved"))));
+				return savesTheme(device, theme, door);
 			},
 			sessionLookups: () => Effect.sync(() => [...app.members.lookups]),
 			shown: (device: string, question: Question, of?: string) =>
@@ -148,6 +202,15 @@ export const notesApp = storyKit({
 						opened.sync,
 						Effect.sync(() => opened.shown(named(question, of))),
 					),
+				),
+			shownIn: (devices: readonly string[], questions: readonly Question[]) =>
+				Effect.map(
+					Effect.forEach(devices, (device) =>
+						Effect.flatMap(page(device), (opened) =>
+							Effect.map(opened.sync, () => questions.map((question) => opened.shown(named(question, undefined)))),
+						),
+					),
+					(seen) => seen.flat(),
 				),
 			signsIn: (person: string, device: string) => {
 				story.tell(`${person} signs in on ${device}`);
@@ -159,21 +222,18 @@ export const notesApp = storyKit({
 			},
 			socketClosed: (device: string) => Effect.flatMap(page(device), ({ closed }) => closed),
 			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
-			startup: () =>
-				Effect.sync(() => {
-					const failure = Option.flatMap(Option.fromUndefinedOr(app.first.bootFailure), Cause.findErrorOption);
-					return Option.match(failure, { onNone: () => "started", onSome: (error) => (error instanceof Error ? error.message : errorWords(error)) });
-				}),
 			storeGoesDown: () => {
 				story.tell("the session store goes down");
 				return Effect.sync(() => {
 					app.members.store = "down";
 				});
 			},
+			themeSaves: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("saved a theme"))),
 			unassigned: (coach: string, client: string) => {
 				story.tell(`${coach} stops being ${client}'s coach`);
 				return SqlClient.SqlClient.use((sql) => sql`delete from coaching_assignments where coach = ${coach} and client = ${client}`);
 			},
+			visitConnection: (device: string) => Effect.flatMap(page(device), ({ connection, sync }) => Effect.andThen(sync, Effect.sync(connection))),
 			visitTogether: (devices: readonly string[], door: Door) => {
 				story.tell(`${devices.join(" and ")} visit at the same moment by ${door}`);
 				return Effect.forEach(
@@ -201,66 +261,3 @@ export const notesApp = storyKit({
 		};
 	},
 });
-
-export function signedIn(...devices: readonly string[]) {
-	return notesApp.trait("configured", `${devices.join(" and ")} signed in`, ({ members }) => {
-		for (const device of devices) {
-			members.devices.set(device, personOf(device));
-		}
-	});
-}
-
-export function hasRole(person: string, role: string) {
-	return notesApp.trait("configured", `${person} has the role ${role}`, ({ members }) => {
-		members.roles.set(person, role);
-	});
-}
-
-export function onSecondHost(...devices: readonly string[]) {
-	return notesApp.trait("configured", `${devices.join(" and ")} reached a second host of the app`, (app) => {
-		for (const device of devices) {
-			app.onSecondHost.add(device);
-		}
-	});
-}
-
-export function onUnlistedAddress(device: string) {
-	return notesApp.trait("configured", `${device} opened the app at an address its session policy does not list`, ({ unlisted }) => {
-		unlisted.add(device);
-	});
-}
-
-export const ruleForgotten = notesApp.trait("configured", "the app registers its coaching module without the delegation rule", (app) => {
-	app.coaching = coachingWithoutRule;
-	app.first.expectBootFailure = true;
-});
-
-export const withoutSessions = notesApp.trait("configured", "the app has no sessions", (app) => {
-	app.withoutSessions = true;
-});
-
-export const behindProxy = notesApp.trait("configured", "the app trusts the proxy in front of it", ({ env }) => {
-	env.TRUSTED_PROXY = "127.0.0.1";
-});
-
-export function wrote(person: string, text: string) {
-	return notesApp.trait("open", `${person} wrote the note "${text}"`, () =>
-		SqlClient.SqlClient.use((sql) =>
-			sql`insert into lists (id, owner) values (${`${person}'s list`}, ${person}) on conflict do nothing`.pipe(
-				Effect.andThen(sql`insert into notes (id, "listId", text) values (${`${person}'s list/${text}`}, ${`${person}'s list`}, ${text})`),
-			),
-		),
-	);
-}
-
-export function keptJournal(person: string, note: string, diary = "") {
-	return notesApp.trait("open", `${person}'s journal says "${note}"${diary === "" ? "" : ` and their diary "${diary}"`}`, () =>
-		SqlClient.SqlClient.use((sql) => sql`insert into coaching_notes (client, note, diary) values (${person}, ${note}, ${diary})`),
-	);
-}
-
-export function coaches(coach: string, client: string) {
-	return notesApp.trait("open", `${coach} is ${client}'s coach`, () =>
-		SqlClient.SqlClient.use((sql) => sql`insert into coaching_assignments (coach, client) values (${coach}, ${client})`),
-	);
-}

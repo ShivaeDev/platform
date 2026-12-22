@@ -1,22 +1,21 @@
 import { expect } from "vitest";
-import { restartStory } from "#test/restart/story.ts";
+import { atLeast } from "@shivaedev/test-story/server/outcomeMatchers.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { signedIn, wrote } from "#test/notes-app/traits.ts";
 
-const bothQueriesInEveryTab = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`tab ${index + 1}`, [1, 2]]));
+const tabs = Array.from({ length: 12 }, (_, index) => `alice's tab ${index + 1}`);
 
-restartStory.it(
-	"after the host restarts, each of twelve live tabs reruns both mounted queries on the replacement host",
-	[],
-	function* ({ queriesAnsweredByCurrentHost, restart }) {
-		expect(yield* queriesAnsweredByCurrentHost()).toStrictEqual(bothQueriesInEveryTab);
+notesApp.it(
+	"after the host restarts, alice's twelve open tabs come back at different moments and all show what she saves next",
+	[signedIn("alice", ...tabs), wrote("alice", "Buy milk")],
+	function* ({ opens, reconnectSpread, restarts, shownIn, writes }) {
+		yield* opens(tabs, ["notes"]);
 
-		yield* restart();
+		yield* restarts();
+		yield* outcomes([["milliseconds between the first and the last", () => reconnectSpread(tabs), atLeast(50)]]);
+		yield* writes("alice", "Call mum");
 
-		expect(yield* queriesAnsweredByCurrentHost()).toStrictEqual(bothQueriesInEveryTab);
+		expect(yield* shownIn(tabs, ["notes"])).toStrictEqual(tabs.map(() => ["Buy milk", "Buy milk, Call mum"]));
 	},
 );
-
-restartStory.it("after the host restarts, the twelve tabs' first reruns spread over more than 50 ms", [], function* ({ restart, rerunSpread }) {
-	yield* restart();
-
-	expect(yield* rerunSpread()).toBe("spread over more than 50 ms");
-});

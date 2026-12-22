@@ -1114,9 +1114,7 @@ These rules apply to each component and test you write.
 
 A changed editor `query` starts a new form for the new row, so keep the query atom's identity stable for the same record. Nothing else replaces a form: both hooks keep the `fields` and `runtime` of their first render. When the fields themselves must change, give the component a different React `key`.
 
-`useEditor`, `useCreate` and the lower-level `submission` accept form’s `requiredMessages`, `checks`, `debounce` and `arrayKeys`. Required wording and checks use encoded field names and values; check services come from the operation's runtime, and array key selectors receive encoded elements. Form owns check scheduling, stale feedback and keyed rejection tracking.
-
-`initialValues` (create), `values` (editor), `persistedDraft`, `requiredMessages`, `checks`, `debounce` and `arrayKeys` are setup options, captured when the hook creates a form: on its first render, and for an editor again when its `query` changes. Successful creates reuse the captured setup options for the next entry. Changing setup options does not replace an existing form; remount the component with a different React `key` to apply them. An editor's `loaded` value remains a fallback for query data, as with `useLoaderQuery`.
+`initialValues` (create), `values` (editor) and `persistedDraft` are setup options, captured when the hook creates a form: on its first render, and for an editor again when its `query` changes. Successful creates reuse the captured setup options for the next entry. Changing setup options does not replace an existing form; remount the component with a different React `key` to apply them. An editor's `loaded` value remains a fallback for query data, as with `useLoaderQuery`.
 
 #### Resume and refresh policy
 
@@ -1370,7 +1368,7 @@ const screen = screenDriver({ act, pending, root: view.container, tell: story.te
 
 Import the defining `.ts` module, such as `@shivaedev/react/client/editor.ts`. There is no root import. `useSessionRecheck()` from `client/sessionBoundary.ts` requests the boundary’s shared session check.
 
-Prefer `useEditor` and `useCreate` when binding a form to a command. The lower-level modules expose the same composition pieces: `submission` from `submission.ts` makes a form and its submission snapshot reader, `rejecting` from `@shivaedev/form/fieldRejection.ts` maps save failures through a submitter, and `useSaveState` from `client/saveState.ts` observes submission and invokes a success callback. `FieldRejection`, `RejectField` and `fieldRejectionOf` also belong to `@shivaedev/form/fieldRejection.ts`; `AtomServices` belongs to `AtomServices.ts`.
+Prefer `useEditor` and `useCreate` when binding a form to a command. The lower-level modules expose the same composition pieces: `submission` from `submission.ts` makes a form and its submission snapshot reader and `useSaveState` from `client/saveState.ts` observes submission and invokes a success callback. `FieldRejection` and `fieldRejectionOf` belong to `@shivaedev/form/fieldRejection.ts`; `AtomServices` belongs to `AtomServices.ts`.
 
 ### Install, setup and limits
 

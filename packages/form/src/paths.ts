@@ -1,8 +1,5 @@
-import { Equal } from "effect";
+import { Equal, Predicate } from "effect";
 import type { Path } from "#shape.ts";
-
-export type Key = (element: unknown) => PropertyKey;
-export type KeySelectors = ReadonlyMap<string, Key>;
 
 export interface PathMessage {
 	readonly message: string;
@@ -27,26 +24,36 @@ function lookup(value: unknown, path: readonly PropertyKey[]): { readonly value:
 	return { value: current };
 }
 
-function uniqueIndex(values: readonly unknown[], key: PropertyKey, select: Key): number | undefined {
-	const matches = values.flatMap((value, index) => (select(value) === key ? [index] : []));
+function idOf(row: unknown): string | number | undefined {
+	const id = Predicate.hasProperty(row, "id") ? row.id : undefined;
+	return Predicate.isString(id) || Predicate.isNumber(id) ? id : undefined;
+}
+
+function soleRow(rows: readonly unknown[], id: string | number): number | undefined {
+	const matches = rows.flatMap((row, index) => (idOf(row) === id ? [index] : []));
 	return matches.length === 1 ? matches[0] : undefined;
 }
 
-export function retainedPath(path: Path, previous: unknown, current: unknown, keys: KeySelectors): Path | undefined {
-	const select = keys.get(path[0]);
-	let next = path;
-	if (select !== undefined && typeof path[1] === "number") {
-		const before = lookup(previous, [path[0]])?.value;
-		const after = lookup(current, [path[0]])?.value;
-		if (!(Array.isArray(before) && Array.isArray(after) && Object.hasOwn(before, path[1]))) {
-			return undefined;
-		}
-		const key = select(before[path[1]]);
-		const index = uniqueIndex(after, key, select);
-		if (index === undefined || uniqueIndex(before, key, select) !== path[1]) {
-			return undefined;
-		}
-		next = [path[0], index, ...path.slice(2)];
+// Where the row the path leads through stands now. A row without an id is taken to stay where it was, and rows that share one cannot be followed.
+function followedRow(path: Path, previous: unknown, current: unknown): Path | undefined {
+	const [name, index, ...rest] = path;
+	const before = lookup(previous, [name])?.value;
+	const after = lookup(current, [name])?.value;
+	if (typeof index !== "number" || !Array.isArray(before) || !Array.isArray(after)) {
+		return path;
+	}
+	const id = idOf(before[index]);
+	if (id === undefined || Equal.equals(before, after)) {
+		return path;
+	}
+	const row = soleRow(after, id);
+	return row === undefined || soleRow(before, id) !== index ? undefined : [name, row, ...rest];
+}
+
+export function retainedPath(path: Path, previous: unknown, current: unknown): Path | undefined {
+	const next = followedRow(path, previous, current);
+	if (next === undefined) {
+		return undefined;
 	}
 	const before = lookup(previous, path);
 	const after = lookup(current, next);

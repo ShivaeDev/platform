@@ -50,9 +50,5 @@ export const hostClock = storyKit({
 		elapsedMilliseconds: () => Effect.sync(() => state.elapsed),
 		nextHint: () => state.feed.next,
 		read: () => state.client("clock.read", undefined),
-		write: (title: string) => {
-			story.tell(`the client asks the worker to write ${title}`);
-			return state.client("clock.write", { title }).pipe(Effect.andThen(state.testing.runUntilIdle()));
-		},
 	}),
 });
