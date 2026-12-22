@@ -6,9 +6,9 @@ import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { command, writeJson } from "#package-check/io.ts";
 import type { Package } from "#package-check/model.ts";
+import { fixtureRegistry } from "#package-check/test-support/fixtureRegistry.ts";
 import { generateStarter } from "#starter-published/generate.ts";
 import { runStarter } from "#starter-published/run.ts";
-import { pinRegistry } from "#starter-published/test-support/pinRegistry.ts";
 
 const NAME = "@fixture/local-postgres";
 const UNRELATED = "@fixture/unrelated";
@@ -17,7 +17,15 @@ export const pinnedApp = storyKit({
 	after: {
 		*source(engine) {
 			const fs = yield* FileSystem.FileSystem;
-			const registry = yield* pinRegistry(engine.root, engine.peer);
+			const { url: registry } = yield* fixtureRegistry(engine.root, [
+				{
+					declarations: "export declare function assertLocalDatabase(value: string, names: readonly string[]): void;\n",
+					manifest: { name: NAME, peerDependencies: { effect: engine.peer }, types: "index.d.ts", version: "1.0.0" },
+				},
+				{ declarations: "", manifest: { description: "published on npm", name: UNRELATED, version: "1.0.0" } },
+				{ declarations: "", manifest: { name: "effect", version: "4.1.1" } },
+				{ declarations: "", manifest: { name: "@shivaedev/create-app", version: "1.0.0" } },
+			]);
 			const starter = join(engine.root, "examples/starter");
 			yield* fs.writeFileString(
 				join(starter, "pnpm-workspace.copy.yaml"),
