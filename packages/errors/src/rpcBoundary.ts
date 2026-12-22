@@ -76,12 +76,7 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema) {
 	const declared = Schema.is(schema);
 	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"] | InternalServerError, R> =>
-		Effect.catchCause(self, (cause) => {
-			if (Cause.hasInterruptsOnly(cause)) {
-				return Effect.failCause(Cause.fromReasons(cause.reasons.filter(Cause.isInterruptReason)));
-			}
-			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording));
-		});
+		Effect.catchCause(self, (cause) => Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording)));
 }
 
 function boundaryAnswer<E>(

@@ -6,7 +6,6 @@ export const proxyTransport = Effect.gen(function* () {
 	const opened = yield* Queue.unbounded<void>();
 	const closed = yield* Queue.unbounded<void>();
 	const sent = yield* Queue.unbounded<void>();
-	const buffered = yield* Queue.unbounded<void>();
 	const addresses: string[] = [];
 	const frames: (() => void)[] = [];
 	let gateFrames = false;
@@ -21,18 +20,16 @@ export const proxyTransport = Effect.gen(function* () {
 			socket.send = (data) => {
 				if (gateFrames) {
 					frames.push(() => send(data));
-					Queue.offerUnsafe(buffered, undefined);
 				} else {
 					send(data);
-					Queue.offerUnsafe(sent, undefined);
 				}
+				Queue.offerUnsafe(sent, undefined);
 			};
 			return socket;
 		}),
 	).pipe(Layer.provide(layerWebSocketConstructor));
 	return {
 		addresses: () => [...addresses],
-		buffered: Queue.take(buffered),
 		closed: Queue.take(closed),
 		gateFrames: () => {
 			gateFrames = true;

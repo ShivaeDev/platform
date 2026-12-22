@@ -1,6 +1,14 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { allowedList, gitHubAnswers, githubEntries, onlyMembersSignIn, passwordResets, usersAreRenamed } from "#test/app/signInTraits.ts";
+import {
+	allowedList,
+	gitHubAnswers,
+	githubEntries,
+	onlyMembersSignIn,
+	passwordResets,
+	roleSeedFailsFor,
+	usersAreRenamed,
+} from "#test/app/signInTraits.ts";
 import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
 import { app, passwordMember } from "#test/app/story.ts";
 
@@ -22,6 +30,27 @@ app.it(
 			{ requestId: "bob-signs-in", traced: true, user: "bob" },
 			{ requestId: "bob-signs-in", traced: true, user: "bob" },
 			{ requestId: undefined, traced: false, user: "bob" },
+		]);
+	},
+);
+
+app.it(
+	"when the app cannot store a role or read its list, the member is turned away and the operator finds why in the log and the trace of that request",
+	[allowedList(githubEntries("alice", "bob")), roleSeedFailsFor("bob"), people],
+	function* ({ allowedAccountsBecome, hostStops, logged, loggedReasons, passwordSignIn }) {
+		expect(yield* passwordSignIn("bob")).toBe("role_seed_failed");
+		yield* allowedAccountsBecome("github:password=opensesame");
+		expect(yield* passwordSignIn("alice")).toBe("sign_in_unavailable");
+
+		yield* hostStops();
+		yield* outcomes([
+			["the role", () => logged("Account role seed failed"), [{ requestId: "bob-signs-in", traced: true }]],
+			["the list", () => logged("Sign-in policy check failed"), [{ requestId: "alice-signs-in", traced: true }]],
+			[
+				"why",
+				() => loggedReasons(),
+				["Role storage is unavailable: password=<redacted>", expect.stringMatching(/github:password=<redacted>.*AUTH_ALLOWED_ACCOUNTS/u)],
+			],
 		]);
 	},
 );

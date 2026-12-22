@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
@@ -7,6 +7,7 @@ import { Identity } from "@shivaedev/identity/identity.ts";
 import { delegatedSubject, Subject } from "@shivaedev/identity/subject.ts";
 import type { AppModule } from "#AppModule.ts";
 import { CoachDelegation } from "#test/notes-app/coach-delegation/service.ts";
+import { coachingMigrations } from "#test/notes-app/src/server/coachingMigrations.ts";
 
 export class NotYourClient extends Schema.TaggedError<NotYourClient>()("NotYourClient", { client: Schema.String }) {}
 export class DiaryPrivate extends Schema.TaggedError<DiaryPrivate>()("DiaryPrivate", { client: Schema.String }) {}
@@ -22,7 +23,7 @@ const notes = collection("coaching_notes", Schema.String);
 const storedNote = Effect.fnUntraced(function* (column: "note" | "diary") {
 	const { id } = yield* Subject;
 	const sql = yield* SqlClient.SqlClient;
-	const [row] = yield* sql<{ text: string }>`select ${sql(column)} as text from coaching_notes where client = ${id}`.pipe(Effect.orDie);
+	const [row] = yield* sql<{ text: string }>`select ${sql(column)} as text from coaching_notes where client = ${id}`;
 	return `${id}: ${row?.text ?? "nothing yet"}`;
 });
 
@@ -70,17 +71,7 @@ export const Coaching = defineModule({
 	},
 });
 
-const migrations = {
-	loader: Migrator.fromRecord({
-		"002_coaching": SqlClient.SqlClient.use((sql) =>
-			sql`create table coaching_notes (client text primary key, note text not null, diary text not null)`.pipe(
-				Effect.andThen(sql`create table coaching_assignments (coach text not null, client text not null)`),
-			),
-		),
-	}),
-};
-
-export const coachingModule = { migrations, module: Coaching, services: CoachDelegation.layer } satisfies AppModule;
+export const coachingModule = { migrations: coachingMigrations, module: Coaching, services: CoachDelegation.layer } satisfies AppModule;
 
 // The same module registered by an application that forgot the delegation rule's service.
-export const coachingWithoutRule = { migrations, module: Coaching } satisfies AppModule;
+export const coachingWithoutRule = { migrations: coachingMigrations, module: Coaching } satisfies AppModule;

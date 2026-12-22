@@ -64,6 +64,7 @@ const Host = appHost({
 		loader,
 		components: [pgBossSchema(), webhookReceipts()],
 	},
+	postgresSettings: {},
 	application: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		const jobs = Jobs.layer({ jobs: [IndexIssue] }).pipe(Layer.provide(pgBossLayer({ connectionString: databaseUrl, migrate: false })));

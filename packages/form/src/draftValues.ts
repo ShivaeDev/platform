@@ -1,7 +1,5 @@
 import { Equal } from "effect";
 
-const omitted = Symbol("omitted");
-
 export type Entries = Readonly<Record<string, unknown>>;
 
 export interface Draft<TValues> {
@@ -16,15 +14,11 @@ function sameField(left: Entries, right: Entries, name: string): boolean {
 
 export function settledBaseline<TValues>(held: Draft<TValues>): TValues;
 export function settledBaseline({ baseline, settled }: Draft<Entries>): Entries {
-	return Object.fromEntries(Object.entries({ ...baseline, ...settled }).filter(([, value]) => value !== omitted));
+	return { ...baseline, ...settled };
 }
 
 export function untouched({ baseline, current, settled }: Draft<Entries>, name: string): boolean {
-	return (
-		sameField(current, baseline, name)
-		|| (Object.hasOwn(settled, name)
-			&& (settled[name] === omitted ? !Object.hasOwn(current, name) : Object.hasOwn(current, name) && Equal.equals(current[name], settled[name])))
-	);
+	return sameField(current, baseline, name) || (Object.hasOwn(settled, name) && sameField(current, settled, name));
 }
 
 export function changed(held: Draft<Entries>): boolean {
@@ -43,12 +37,8 @@ export function merged(held: Draft<Entries>, incoming: Entries): unknown {
 	return result;
 }
 
-function matching(current: Entries, submitted: Entries, baseline: Entries): Entries {
-	return Object.fromEntries(
-		Object.keys({ ...baseline, ...current, ...submitted })
-			.filter((name) => sameField(current, submitted, name))
-			.map((name) => [name, Object.hasOwn(submitted, name) ? submitted[name] : omitted]),
-	);
+function matching(current: Entries, submitted: Entries): Entries {
+	return Object.fromEntries(Object.entries(submitted).filter(([name]) => sameField(current, submitted, name)));
 }
 
 export function mergeObserved<TValues>(current: TValues, incoming: TValues, local: ReadonlySet<string>): TValues;
@@ -83,7 +73,7 @@ export function accepted<TValues extends Entries>(held: Draft<TValues>, baseline
 export function accepted(held: Draft<Entries>, baseline: Entries, submitted: Entries, incoming?: Entries): Draft<Entries> {
 	if (held.baseline !== baseline) {
 		const current = incoming === undefined ? held.current : adoptedFromRefresh(held, submitted, incoming);
-		return { ...held, current, settled: matching(current, submitted, held.baseline) };
+		return { ...held, current, settled: matching(current, submitted) };
 	}
 	return {
 		...held,

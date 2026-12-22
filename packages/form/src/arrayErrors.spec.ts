@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { emptyAnswers, sameText, unkeyedAnswers } from "#test/arrayForms.ts";
+import { emptyAnswers, linesWithoutIds, twin, twinAnswers } from "#test/arrayForms.ts";
 
 emptyAnswers.it("submitting shows Required on the empty answer's text and on no other answer", [], function* ({ answerError, submit }) {
 	expect(yield* answerError("empty", "text")).toBeUndefined();
@@ -55,17 +55,29 @@ emptyAnswers.it("the empty answer's Required moves with it to the front", [empty
 	]);
 });
 
-unkeyedAnswers.it(
-	"without array keys, a rejection stays at its position when an answer with the same text moves there",
-	[unkeyedAnswers.submitted()],
-	function* ({ answerErrorAt, moveAnswerToFront }) {
-		expect(yield* answerErrorAt(0, "text")).toBe("Rejected");
+twinAnswers.it(
+	"of two answers with the same id, the one that stays does not take over the other's rejection",
+	[twinAnswers.submitted()],
+	function* ({ enter, feedbackAt }) {
+		expect(yield* feedbackAt(["answers", 0, "text"])).toBe("Rejected");
 
-		yield* moveAnswerToFront(sameText.id);
+		yield* enter("answers", [twin]);
 
+		expect(yield* feedbackAt(["answers", 0, "text"])).toBeUndefined();
+	},
+);
+
+linesWithoutIds.it(
+	"lines without an id keep a rejection at its place while the same text stands there, and lose it with the text",
+	[linesWithoutIds.submitted()],
+	function* ({ enter, feedbackAt }) {
+		yield* enter("lines", [{ text: "Eggs" }, { text: "Flour" }, { text: "Milk" }]);
+		expect(yield* feedbackAt(["lines", 0, "text"])).toBe("Rejected");
+
+		yield* enter("lines", [{ text: "Flour" }, { text: "Eggs" }, { text: "Milk" }]);
 		yield* outcomes([
-			["first position, now the same-text answer", () => answerErrorAt(0, "text"), "Rejected"],
-			["second position, now the first answer", () => answerErrorAt(1, "text"), undefined],
+			["first line", () => feedbackAt(["lines", 0, "text"]), undefined],
+			["second line", () => feedbackAt(["lines", 1, "text"]), undefined],
 		]);
 	},
 );

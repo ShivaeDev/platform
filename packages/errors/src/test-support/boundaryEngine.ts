@@ -98,10 +98,6 @@ export const boundaryEngine = storyKit({
 					yield* Deferred.await(acquired);
 				});
 			},
-			succeed: (value: string) => {
-				story.tell("the request succeeds");
-				return run(Effect.succeed(value));
-			},
 			wireAnswer: () => Effect.sync(() => observe(state.last).wire),
 		};
 	},
