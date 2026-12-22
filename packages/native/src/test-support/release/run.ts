@@ -30,7 +30,7 @@ interface Printed {
 }
 
 function answered({ exitCode, stderr, stdout }: Printed): string {
-	return exitCode === 0 ? stdout.trim() : `refused: ${stderr.trim().replace("shivaedev-native: ", "")}`;
+	return exitCode === 0 ? stdout.trim() : `refused: ${stderr.trim()}`;
 }
 
 export const runCli = Effect.fn("ReleaseStory.runCli")(function* (world: World, args: readonly string[]) {

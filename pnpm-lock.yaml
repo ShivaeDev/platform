@@ -1680,9 +1680,6 @@ importers:
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
-      '@shivaedev/script':
-        specifier: workspace:*
-        version: link:../script
     devDependencies:
       '@aparajita/capacitor-secure-storage':
         specifier: 'catalog:'
