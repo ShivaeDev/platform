@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.0 - 2026-12-22
+
+### Breaking
+
+- An open stream always checks its session again every 30 seconds, which was the default. `streamRevalidationInterval` is gone from `SessionPolicy` and `localOwner`, and `makeSocketSession()` and `revalidateSession(check)` take no interval. Delete the setting and the argument.
+
 ## 0.59.0 - 2026-12-22
 
 ### Breaking

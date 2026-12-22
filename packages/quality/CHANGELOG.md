@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.106.0 - 2026-12-22
+
+### Added
+
+- `quality lint --rule <id>` checks only the named rule, or rules when the option is repeated, so a repair does not wait for the whole gate.
+
+### Changed
+
+- `tests/named-values` reports a number only where it is written into `toBe` or `toHaveLength`. It no longer follows a constant of the spec.
+- `tests/spec-helpers` knows a reader by the names of the methods that it calls, and no longer asks for their types.
+- `tests/global-retries` also reports `test.retry` in a Vitest config and `--retry` in a script that runs Vitest. It reads the options where they are written and no longer follows variables.
+- `files/named-after-export`, `docs/references`, `effect/service-definition-assembly` and `effect/service-folders` read modules with TypeScript 7.
+- The `Compiler` service's `sourceTrees` takes files with only a `path` and a `text`, and keeps the type of the files it is given.
+- `quality lint` starts Biome once for all its rules in a full run instead of twice, and needs about a third less processor time for it. The findings stay the same.
+- The `ambient-runtime` Biome plugin takes about half the time. Its browser I/O bans moved to a plugin of their own, `browser-io`, with the same messages.
+- When `baseline prune` cannot follow moved files, its warning names the one Git command that repairs the checkout.
+- The baseline merge driver no longer deletes old `.merge_file_*` files that an interrupted merge left in the repository. Delete such files by hand.
+- Quality no longer installs TypeScript 6.
+- The story rules read modules with TypeScript 7 and share its trees with the other rules, which lowers the memory a lint needs.
+- `react/jsx-conditionals`, `suppressions/no-double-cast`, `structure/no-barrel`, `tests/follow`, `files/folder-names`, `files/other-names`, `suppressions/biome-overrides`, `manifests/source-first` and the bundler entries of `code/unused` read syntax with TypeScript 7.
+- `tests/story-specs` finds what a `.unit` test runs through the imports of each module it reaches. It no longer follows a runner that is destructured from `Effect`, named by a variable, re-exported by `export * from "effect/Effect"`, or loaded with `require` or `import()`.
+
+### Fixed
+
+- `tests/adapter-only-fakes` no longer takes a platform global for owned code when a script of the repository assigns one of its members, such as `Date.now = …`.
+- `files/other-names` follows a package import alias that leads into another workspace package or has the longer suffix of two patterns, so it now names stylesheets it did not see before.
+
+### Breaking
+
+- `tests/story-setup` is gone. `tests/spec-helpers` now reports a test that writes a fixture file, and a helper is no longer reported for a name such as `makeOrder` alone. Move settings and exceptions of `tests/story-setup` in `quality.config.ts` to `tests/spec-helpers`, and run `quality baseline write --rule tests/spec-helpers` if your baseline holds entries of the old rule.
+- `effect/shared-error-classes` and `operations/old-form` are gone as rules. The Biome preset reports both as `biome/plugin`: a `TaggedError` with a tag that `@shivaedev/errors/taxonomy.ts` owns, and a `contract` that lists queries or commands. An app with baseline entries for the old ids runs `quality baseline write --rule biome/plugin` to record what is left, then `quality baseline prune` to drop the old entries.
+- The plugin sees a contract called by name with a literal name and a list written as `queries:` or `commands:`, and a tag passed to a `TaggedError` constructor. It no longer sees a call through a namespace import, a class that sets `_tag` itself, or a subclass of a shared error.
+- `@shivaedev/quality/sharedErrorCatalog.ts` is gone, and Quality no longer installs `@shivaedev/errors`.
+- Biome's `noDoneCallback` is off, because Vitest passes no done callback and TypeScript rejects a call of one. Remove a suppression or exception that names it.
+- `noDefaultExport` reports a default export typed as another tool's `Plugin`. A repository with such a file excepts it in `quality.config.ts`.
+- In a linked worktree, a pre-commit hook that another hook manager writes has to start Quality at the top of the repository. Quality no longer looks for the top itself when such a hook starts it in a package folder or with a separate git directory. The hook that `quality hooks install` writes needs no change.
+- `quality baseline prune` no longer accepts `--against`. It follows moved files from the merge base with `origin/HEAD`, or with `origin/main` where the clone has no `origin/HEAD`. If your default branch has another name, run `git remote set-head origin --auto` once in the checkout and delete the option.
+- `typeScript` is no longer an input of a custom rule. Yield `Compiler` from `@shivaedev/quality/compiler/service.ts` and call `packageProgram(root, directory, files)` for types or `sourceTrees(files)` for syntax. Declare `"@typescript/native": "npm:typescript@<version>"` in your repository, with the version that Quality depends on, for node guards (`@typescript/native/ast`) and flags (`@typescript/native/sync`).
+- `TypeScriptProgram` of `rule.ts` is gone. Use `PackageProgram` from `@shivaedev/quality/compiler/packageProgram.ts`.
+- `typeScriptProgram.ts` (`typeScriptProgram`, `sourcesProgram`) is gone. Use `packageProgram` of `Compiler`.
+- `imports/projects.ts` (`projectsFor`) is gone. Use `resolveModules` of `Compiler`.
+- `declaration-files/*` (`DeclarationFiles`) is gone. `Compiler` keeps installed declarations itself, so remove the Layer.
+- `rules/parse.ts` (`parse`, `parses`, `withSharedTrees`) is gone. Use `sourceTrees` of `Compiler`, which leaves out files that TypeScript cannot parse and shares each tree.
+- `compiler/layers.ts` (`compilerLayers`) is gone. Use `Compiler.layer`.
+- `tests/queue-readouts` is gone. Remove its id from the rule settings and exceptions in `quality.config.ts`.
+- `needs` of a local rule no longer accepts `"story-program"`, because nothing outside the built-in rules could read that program. Remove it.
+
 ## 0.105.0 - 2026-12-22
 
 ### Changed

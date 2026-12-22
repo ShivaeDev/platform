@@ -1,11 +1,10 @@
 import { Effect, Option, type Scope } from "effect";
-import { Headers, HttpServerRequest, type HttpServerResponse } from "effect/http";
+import { HttpServerRequest, type HttpServerResponse } from "effect/http";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
-import { type AuthUnavailable, Forbidden, isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { makeSocketSession, SocketSession } from "@shivaedev/identity/server/socketSession.ts";
 import { bearerSocketRpc } from "#bearerSocketRpc.ts";
 import type { HostSessions } from "#hostOptions.ts";
@@ -26,24 +25,25 @@ export function socketRpc(
 	policy: HostSessions<never>,
 	trustedProxy: string | undefined,
 ) {
-	return Effect.gen(function* () {
-		const request = yield* HttpServerRequest.HttpServerRequest;
-		const nativeOrigins = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy))?.nativeOrigins;
-		if (!((yield* UnixSocketRequest) || localTransport(trustedProxy, nativeOrigins)(request))) {
-			return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
-		}
-		if (policy.policy !== "loopback") {
-			if (new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
-				return yield* bearerSocketRpc(handler);
-			}
-			yield* resolveSession(Headers.empty, "$connect");
-			const session = yield* makeSocketSession();
-			return yield* Effect.provideService(handler, SocketSession, session);
-		}
-		return yield* handler;
-	}).pipe(Effect.catchIf(isAuthUnavailable, refused), Effect.catchIf(isForbidden, refused));
+	return serve(handler, policy, trustedProxy);
 }
 
-function refused(error: AuthUnavailable | Forbidden) {
-	return Effect.succeed(ProblemDetails.toResponse(problemDetails(error)));
-}
+const serve = Effect.fnUntraced(function* (
+	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
+	policy: HostSessions<never>,
+	trustedProxy: string | undefined,
+) {
+	const request = yield* HttpServerRequest.HttpServerRequest;
+	const nativeOrigins = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy))?.nativeOrigins;
+	if (!((yield* UnixSocketRequest) || localTransport(trustedProxy, nativeOrigins)(request))) {
+		return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+	}
+	if (policy.policy !== "loopback") {
+		if (new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
+			return yield* bearerSocketRpc(handler);
+		}
+		const session = yield* makeSocketSession();
+		return yield* Effect.provideService(handler, SocketSession, session);
+	}
+	return yield* handler;
+});

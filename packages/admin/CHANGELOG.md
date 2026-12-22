@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.0 - 2026-12-22
+
+### Fixed
+
+- The users page shows why the newest action failed. A failed deletion no longer hides the reason of a role change that fails after it.
+
+### Breaking
+
+- `adminApp` no longer takes `roleNames`. Before, an app wrote `adminApp({ modules, roleNames, shell })`. Now it writes `adminApp({ modules, shell })` and puts `<RoleNamesContext.Provider value={roleNames}>` from `@shivaedev/admin/client/RoleNamesContext.ts` around its `UsersView`. An app that never passed `roleNames` changes nothing.
+
 ## 0.37.6 - 2026-12-22
 
 ### Changed

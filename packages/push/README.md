@@ -23,13 +23,13 @@ Every phone that `note.owner` allowed notifications on shows "Water the plants".
 
 The phone makes a **device key**, 32 random bytes that never leave it except inside its **registration**, which the app's server stores against the person who owns the phone. The **owner** is the app's own string id for that person, usually the user id. A device key belongs to one install of the app, so the phone keeps it out of backups and device transfers.
 
-Sending a message seals its text once per device with that device's key and queues one **delivery** job per device. The job sends the sealed text to APNs for an iPhone and to FCM for an Android phone, together with the **placeholder**, the app's own title and body that the phone shows when it cannot open the seal. Apple, Google, job storage and logs see only the placeholder and the sealed text. The sealing does not protect against someone who holds the app's database: `push_devices` keeps each device key and `push_answers` the data attached to each answer, both in plain text. The owner id and the app's collapse id are not sealed: both sit in job storage and the collapse id reaches Apple in clear, so use opaque collapse ids.
+Sending a message seals its text once per device with that device's key and queues one **delivery** job per device. The job sends the sealed text to APNs for an iPhone and to FCM for an Android phone, together with the **placeholder**, the app's own title and body that the phone shows when it cannot open the seal. Apple, Google, job storage and logs see only the placeholder and the sealed text. The sealing does not protect against someone who holds the app's database: `push_devices` keeps each device key and `push_answers` the data attached to each answer, both in plain text. The owner id is not sealed and sits in job storage.
 
 A delivery job names the owner and the device key it was sealed for. When the phone is registered again before the job runs, for another owner or with a new key, the job is dropped instead of delivered.
 
 A provider's answer decides what happens next: a token the provider no longer knows means the app is gone from that phone, so the device is forgotten; an outage or rate limit means the job tries again later; a refusal of the notification itself fails the job for good.
 
-Delivery is at least once. When a provider accepts a notification but its answer is lost, the retry sends it again; the phone shows the second copy in place of the first, because both carry the message id as their collapse id unless the message names its own. Order is not guaranteed: a retried older message can replace a newer one with the same collapse id.
+Delivery is at least once. When a provider accepts a notification but its answer is lost, the retry sends it again; the phone shows the second copy in place of the first, because both carry the message id as their collapse id. Order is not guaranteed: a retried older message can arrive after a newer one.
 
 A message can carry an **action set**, the name of a set of buttons the phone side declares. The server then issues an **answer token** for the message and seals it in with the text. A button that runs in the background posts the token and the button's id to the app's `/push/answer` route, where the app's handler decides what happens and what the notification shows afterwards.
 
@@ -57,11 +57,11 @@ import { definePush } from "@shivaedev/push/server/definePush.ts";
 
 export const Notes = definePush({
 	placeholder: { title: "Notes", body: "You have a new reminder" },
-	answers: { schema: Schema.Struct({ noteId: Schema.String }), lifetime: "1 day" },
+	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
 });
 ```
 
-An app defines push once: the delivery queue `push.deliveries` and the `/push/answer` route are fixed, and an answer does not record which definition sent its message. `placeholder` is the app's copy that a phone shows when it cannot open a message. `answers` is needed only for messages with actions: its `schema` describes the data the app attaches to a message and receives back with an answer, and `lifetime`, a week by default, is how long an answer token stays valid.
+An app defines push once: the delivery queue `push.deliveries` and the `/push/answer` route are fixed, and an answer does not record which definition sent its message. `placeholder` is the app's copy that a phone shows when it cannot open a message. `answers` is needed only for messages with actions: its `schema` describes the data the app attaches to a message and receives back with an answer. An answer token stays valid for a week.
 
 Add `pushMigration` from `@shivaedev/push/server/pushMigration.ts` as one of the app's numbered migrations. It creates `push_devices` and `push_answers`. Both repositories mark their `owner` column with sql's `owner`, so `RepositoryModels` reports both tables as owned, which is where identity's account export and erasure find a person's rows.
 
@@ -103,11 +103,11 @@ A registration is `{ platform: "ios", token, key, apns: "development" | "product
 
 ### Every feature: send
 
-`send(owner, message)` takes a `title` and `body`, and optionally a `route` such as `/notes/fern` that a tap opens, a `collapseId` under which a later notification replaces an earlier one, a `lifetime` after which the message is not delivered, and `actions: { set, data }`.
+`send(owner, message)` takes a `title` and `body`, and optionally a `route` such as `/notes/fern` that a tap opens, a `lifetime` after which the message is not delivered, and `actions: { set, data }`.
 
-The collapse id goes to APNs as `apns-collapse-id` and into the seal as `k`, where an Android phone uses it as the notification's tag. APNs allows 64 bytes, so `send` fails with `CollapseIdTooLong` from `@shivaedev/push/server/CollapseIdTooLong.ts`, carrying `bytes` and `limit`, for a longer one. The lifetime goes to APNs as `apns-expiration` and to FCM as the Android `ttl`, counted from the moment of delivery, and a delivery that runs after the lifetime has passed is dropped. A message with actions lives as long as its answers unless it names its own lifetime; without either, the providers' defaults apply. It returns `{ id, devices }`: the message id inside the seal and how many phones it was queued for. An owner without phones gets nothing and `devices` is 0.
+The lifetime goes to APNs as `apns-expiration` and to FCM as the Android `ttl`, counted from the moment of delivery, and a delivery that runs after the lifetime has passed is dropped. A message with actions lives a week, as long as its answers, unless it names its own lifetime; without either, the providers' defaults apply. `send` returns `{ id, devices }`: the message id inside the seal and how many phones it was queued for. An owner without phones gets nothing and `devices` is 0.
 
-A message must fit both providers' 4096-byte payloads after sealing, together with the placeholder and the collapse id. `send` measures the payload before it queues anything and fails with `PushTooLarge` from `@shivaedev/push/server/PushTooLarge.ts`, carrying `bytes` and `limit`, when it comes to more than 4096 bytes. The sealed text grows by about a third over the message's JSON, so a body stays well under 3 KB.
+A message must fit both providers' 4096-byte payloads after sealing, together with the placeholder. `send` measures the payload before it queues anything and fails with `PushTooLarge` from `@shivaedev/push/server/PushTooLarge.ts`, carrying `bytes` and `limit`, when it comes to more than 4096 bytes. The sealed text grows by about a third over the message's JSON, so a body stays well under 3 KB.
 
 ### Every feature: answer from a button
 
@@ -123,7 +123,7 @@ const routes = Notes.answerRoute(({ owner, action, data }) =>
 );
 ```
 
-The route takes `POST /push/answer` with the JSON `{ answer, action }`. It needs no session, because the answer token is the capability and travels only inside the seal. An answer token that is unknown, past its lifetime or already used answers 410, and the phone removes the notification. Otherwise the handler runs with the message's owner, the button's id and the data the app attached; returning `{ title, body }` answers 200 with that text, which replaces the notification's, and returning `undefined` answers 204, which removes it.
+The route takes `POST /push/answer` with the JSON `{ answer, action }`. It needs no session, because the answer token is the capability and travels only inside the seal. An answer token that is unknown, older than a week or already used answers 410, and the phone removes the notification. Otherwise the handler runs with the message's owner, the button's id and the data the app attached; returning `{ title, body }` answers 200 with that text, which replaces the notification's, and returning `undefined` answers 204, which removes it.
 
 Each answer token works once across all the owner's phones, also when two phones answer at the same moment. The handler runs in the transaction that takes the token, so a handler that fails leaves the token unused and the next tap tries again.
 
@@ -132,7 +132,7 @@ Each answer token works once across all the owner's phones, also when two phones
 `pushPhones()` from `@shivaedev/push/server/pushPhones.ts` is a scoped Effect that gives an app's story kit phones without Apple or Google. Provide its `layer` to `workerLayer` in place of `pushTransportLayer()`:
 
 - `askForPush(name, platform?, apns?)` makes a phone with its own device key and returns the registration it would send; the story registers it through the app's own path.
-- `nextPush(name)` waits for the next notification that reaches the phone, and `received(name)` lists them. Each is what the phone shows: `{ id, title, body, route?, collapseId?, actions?, answer? }` opened with its key, or the placeholder's `title` and `body` when the seal does not open.
+- `nextPush(name)` waits for the next notification that reaches the phone, and `received(name)` lists them. Each is what the phone shows: `{ id, title, body, route?, actions?, answer? }` opened with its key, or the placeholder's `title` and `body` when the seal does not open.
 - `uninstall(name)` removes the app from the phone, so the next delivery finds its token gone and the device is forgotten.
 - `renewKey(name)` and `renewToken(name)` give the phone a new device key or a new token and return the registration it would send again.
 - `answer(origin, notification, action)` taps a background button: it posts to the app's answer route at `origin` with the native `HttpClient` from the environment and returns `{ outcome: "replaced", title, body }`, `{ outcome: "removed" }` or `{ outcome: "gone" }`.
@@ -140,7 +140,7 @@ Each answer token works once across all the owner's phones, also when two phones
 
 ### The sealed envelope
 
-The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `k` the collapse id, `c` the action set and `a` the answer token. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An Android phone uses `k`, else `i`, as the notification's tag, which is what hides a duplicate there.
+The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set and `a` the answer token. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
 
 A decoder on the phone side can check itself against this fixed example. The device key `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=` (the bytes 0 to 31) and the nonce `oKGio6Slpqeoqaqr` (the bytes 0xA0 to 0xAB) seal the plaintext
 
@@ -156,7 +156,7 @@ oKGio6SlpqeoqaqrnToeD3/pVtcHReG2dRTgsBXJPWOywCMY+XwEql3CVzvwRnfPnxJjDW+xNPg5Sq7N
 
 ### What the providers receive
 
-APNs receives `POST /3/device/<token>` with `apns-push-type: alert`, `apns-topic` set to `APNS_TOPIC`, `apns-priority: 10`, `apns-collapse-id` set to the message's collapse id or else its id, `apns-expiration` when the message has a lifetime, and the body `{ "aps": { "alert": { "title", "body" }, "mutable-content": 1, "sound": "default" }, "s": "<sealed>" }`, where the alert is the placeholder. FCM receives `POST /v1/projects/<project_id>/messages:send` with `{ "message": { "token", "data": { "s": "<sealed>", "pt": "<placeholder title>", "pb": "<placeholder body>" }, "android": { "priority": "high", "ttl"? } } }`.
+APNs receives `POST /3/device/<token>` with `apns-push-type: alert`, `apns-topic` set to `APNS_TOPIC`, `apns-priority: 10`, `apns-collapse-id` set to the message's id, `apns-expiration` when the message has a lifetime, and the body `{ "aps": { "alert": { "title", "body" }, "mutable-content": 1, "sound": "default" }, "s": "<sealed>" }`, where the alert is the placeholder. FCM receives `POST /v1/projects/<project_id>/messages:send` with `{ "message": { "token", "data": { "s": "<sealed>", "pt": "<placeholder title>", "pb": "<placeholder body>" }, "android": { "priority": "high", "ttl"? } } }`.
 
 Only APNs answering 410 and FCM answering with the error code `UNREGISTERED` or a 400 `INVALID_ARGUMENT` whose field violation names `message.token` forget the device. APNs answering 400 `BadDeviceToken` or `DeviceTokenNotForTopic` fails the delivery for good and keeps the device, because a wrong `APNS_TOPIC` or a build for the other APNs environment gives the same answer; the failure names the topic and the host to check. FCM answering a bare 404 keeps the device too.
 

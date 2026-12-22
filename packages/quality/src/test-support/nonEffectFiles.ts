@@ -35,10 +35,3 @@ export const nonEffectFiles: readonly SeedFile[] = [
 		path: `packages/game/src/${folder}/sample.spec.ts`,
 	})),
 ];
-
-export function nonEffectConfig(folders: readonly string[] = ["packages/game/src/simulation", "packages/game/src/engine"]): SeedFile {
-	return {
-		content: `export default ${JSON.stringify({ nonEffectFolders: folders, sources: ["packages/game/src"] })};`,
-		path: "quality.config.ts",
-	};
-}

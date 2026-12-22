@@ -1,20 +1,10 @@
-import { Schema } from "effect";
-import { type Decoded, decodeWith } from "#decoded.ts";
 import { halfSkipped, type RuleIndex, registrable, skipped, unusedEntryProblem, type Violation } from "#engine/violation.ts";
 
-const RegistryEntry = Schema.Struct({
-	file: Schema.NonEmptyString,
-	reason: Schema.String.check(Schema.isPattern(/\S/u, { expected: "a reason that says why the exception is permanent" })),
-	rule: Schema.NonEmptyString,
-	subject: Schema.optionalKey(Schema.NonEmptyString),
-});
-
-export type RegistryEntry = typeof RegistryEntry.Type;
-
-const RegistryFile = Schema.fromJsonString(Schema.Array(RegistryEntry));
-
-export function decodeRegistry(raw: string | undefined): Decoded<readonly RegistryEntry[]> {
-	return raw === undefined ? { _tag: "Valid", value: [] } : decodeWith(RegistryFile, raw);
+export interface RegistryEntry {
+	readonly file: string;
+	readonly reason: string;
+	readonly rule: string;
+	readonly subject?: string;
 }
 
 export interface StaleRegistryEntry {

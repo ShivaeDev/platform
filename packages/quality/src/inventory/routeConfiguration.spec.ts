@@ -1,36 +1,42 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { qualityInstalled, repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
+import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
-for (const [name, path, content, problem] of [
-	["malformed JSON", "tsr.config.json", "{", "cannot read routes from"],
-	["an invalid directory", "tsr.config.json", '{"routesDirectory":1}', "routesDirectory"],
-	["an invalid ignore pattern", "tsr.config.json", '{"routeFileIgnorePattern":"["}', "cannot resolve TanStack Router folders"],
-	[
-		"computed plugin options",
-		"vite.config.ts",
-		'import { tanstackRouter } from "@tanstack/router-plugin/vite"; tanstackRouter(options);',
-		"Use literal TanStack Router options",
-	],
-	[
-		"spread plugin options",
-		"vite.config.ts",
-		'import { tanstackRouter } from "@tanstack/router-plugin/vite"; tanstackRouter({ ...options });',
-		"Move spread TanStack Router options",
-	],
-] as const) {
-	ruleStory.it(
-		`the gate explains why it cannot read routes from ${name}`,
-		[qualityInstalled(), repositoryHas({ content, path }, { content: "export const value = 1;", path: "src/value.ts" })],
-		function* ({ gate, gateOutcome, gateReport }) {
-			yield* gate();
+const PLUGIN = 'import { tanstackRouter } from "@tanstack/router-plugin/vite"; ';
 
-			yield* withMatchers((expect) =>
-				outcomes([
-					["outcome", () => gateOutcome(), "invalid"],
-					["explanation", () => gateReport(), expect.stringContaining(problem)],
-				]),
-			);
-		},
-	);
-}
+const UNREADABLE = [
+	["malformed", "tsr.config.json", "{", "cannot read routes from"],
+	["directory", "tsr.config.json", '{"routesDirectory":1}', "routesDirectory"],
+	["pattern", "tsr.config.json", '{"routeFileIgnorePattern":"["}', "cannot resolve TanStack Router folders"],
+	["computed", "vite.config.ts", `${PLUGIN}tanstackRouter(options);`, "Use literal TanStack Router options"],
+	["spread", "vite.config.ts", `${PLUGIN}tanstackRouter({ ...options });`, "Move spread TanStack Router options"],
+] as const;
+
+repositoryStory.it(
+	"lint stops when it cannot tell which files are routes, and says what to change in the router's configuration",
+	[
+		qualityInstalled(),
+		repositoryHas(
+			...UNREADABLE.flatMap(([folder, file, content]) => [
+				{ content, path: `${folder}/${file}` },
+				{ content: "export default {};\n", path: `${folder}/quality.config.ts` },
+			]),
+		),
+	],
+	function* ({ runs }) {
+		yield* withMatchers((expect) =>
+			outcomes(
+				UNREADABLE.map(
+					([folder, , , problem]) =>
+						[
+							folder,
+							() => runs("lint", "--config", `${folder}/quality.config.ts`),
+							expect.objectContaining({ outcome: "invalid" as const, stderr: expect.stringContaining(problem) }),
+						] as const,
+				),
+			),
+		);
+	},
+	CLI_TIMEOUT,
+);

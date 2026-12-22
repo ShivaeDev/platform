@@ -14,20 +14,20 @@ When a story needs several packages' harnesses, put them together in one local f
 
 ## Which helper does the job
 
-- **Several checks after one action:** [`outcomes`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#3-in-every-test-a-spec), with `atMost` and its siblings for bounds.
+- **Several checks after one action:** [`outcomes`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#write-a-story), with `atMost` and its siblings for bounds.
 - **A full app on its own database:** [`withIsolatedDatabase`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#real-commits-an-isolated-database). One wrapping transaction cannot hold the writes of the HTTP and worker pools, and `NOTIFY` fires only on a real commit.
 - **A repository on one connection:** [`withTestTransaction`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#ordinary-tests-rollback).
-- **A person who is already signed in:** [a minted session and `seedCookies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#seeding-a-signed-in-precondition).
-- **An outside HTTP service:** [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#faking-an-outbound-http-api).
-- **Time that passes:** [the controlled clock](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#waiting-for-a-timer). It stands still until a verb advances it, so [records written in a row share a timestamp](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#pinning-time).
-- **A signal from the engine:** [`until`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#waiting-for-a-signal), or `untilLogged` from `logRecorder` for a log line.
+- **A person who is already signed in:** [a minted session and `seedCookies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#start-signed-in).
+- **An outside HTTP service:** [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
+- **Time that passes:** [the controlled clock](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#let-a-timer-fire). It stands still until a verb advances it, so [records written in a row share a timestamp](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#start-at-a-certain-time).
+- **A signal from the engine:** [`until`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#wait-for-a-signal), or `untilLogged` from `logRecorder` for a log line.
 - **PostgreSQL's catalog views, which send no signal:** [`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#wait-for-postgresql-state-that-sends-no-notification), and use it for nothing else.
-- **A screen:** [`screenDriver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#driving-a-screen). Name a form control by its label and everything else by role and name, so that the story fails when the name breaks.
+- **A screen:** [`screenDriver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md). Name a form control by its label and everything else by role and name, so that the story fails when the name breaks.
 - **A screen that finishes its own work:** `settle()`, with [`activityScreenSignal`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#client-activity) for contract clients. A fake host has to install the command guard and serve the sync command; [`layerLiveMemoryProtocol`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#contract-subscriptions) does both.
 - **A screen that shows somebody else's write:** `sync()`, with `screenSync` from that same section.
 - **Both in an app that connects inside `SessionApp`:** [`connectionActivity`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#contract-subscriptions).
 - **A redirect outside React:** the screen driver's `navigatedAway`.
-- **The spans that a host exports:** [`otlpReceiver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#reading-otlp-exports) and its `flushHost`.
+- **The spans that a host exports:** [`otlpReceiver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md#telemetry-that-an-app-exports) and its `flushHost`.
 
 A story waits for a signal, never for real time. A deadline only makes a broken story fail; reaching it proves nothing, and in particular not that nothing happened. An engine with a clock of its own, such as a simulation, is driven by the kit as well, because advancing Effect's clock does not move it.
 
