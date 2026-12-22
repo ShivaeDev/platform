@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { AppConnection } from "#client/app.ts";
 import type { SessionRuntime } from "#client/authSession.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
@@ -12,12 +11,11 @@ import { Shell } from "#test/notes/Shell.tsx";
 
 interface RoutingProps {
 	readonly auth: Pick<BrowserAuth, "signOut">;
-	readonly connection: () => AppConnection;
 	readonly parts: AppParts;
 	readonly runtime: SessionRuntime;
 }
 
-export function routing({ auth: { signOut }, connection, parts, runtime }: RoutingProps) {
+export function routing({ auth: { signOut }, parts, runtime }: RoutingProps) {
 	return {
 		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
 		notFound: NotFound,
@@ -28,7 +26,7 @@ export function routing({ auth: { signOut }, connection, parts, runtime }: Routi
 		),
 		shell: ({ children }: { readonly children: ReactNode }) => (
 			<ShellNotices parts={parts} runtime={runtime}>
-				<Opening connection={connection} parts={parts}>
+				<Opening parts={parts}>
 					<Shell parts={parts} signOut={signOut}>
 						{children}
 					</Shell>
