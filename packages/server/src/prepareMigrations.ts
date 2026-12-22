@@ -14,7 +14,7 @@ export function prepareMigrations<R, E>(migrations: MigrationOptions<R, E>) {
 		case "wait":
 			return waitForMigrations(migrations);
 		case "migrate":
-			return migratePostgres({ ...migrations, lockTimeout: migrations.lockTimeout ?? "5 seconds" }).pipe(Effect.asVoid);
+			return migratePostgres(migrations).pipe(Effect.asVoid);
 	}
 }
 

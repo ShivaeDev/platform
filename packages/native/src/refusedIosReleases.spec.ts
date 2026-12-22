@@ -27,16 +27,16 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringMatching(/Set the variable APPLE_API_KEY_ID to the ID of a team key/u),
 			expect.stringMatching(/Set the variable APPLE_API_ISSUER_ID to the Issuer ID/u),
 			expect.stringMatching(/Create an Apple Distribution certificate[^\n]*none for team QWERTY6789/u),
-			expect.stringMatching(/Install Xcode 26 or newer/u),
+			expect.stringMatching(/Install Xcode 27 or newer/u),
 		],
 	],
 	[
-		"a key that is not where Apple's tools look for it, no team and an Xcode that is too old for the store",
-		[withoutAppleKeyFile, withoutAssociation, toolVersion("xcode", "16.4")],
+		"a key that is not where Apple's tools look for it, no team and an Xcode that is too old for Capacitor",
+		[withoutAppleKeyFile, withoutAssociation, toolVersion("xcode", "26.6")],
 		[
 			expect.stringMatching(/There is no App Store Connect API key at \S+AuthKey_KEY1234567\.p8/u),
 			expect.stringMatching(/Set the variable APPLE_TEAM_ID to your ten-character team id/u),
-			expect.stringMatching(/Update Xcode to 26 or newer; App Store Connect takes no app built with 16\.4/u),
+			expect.stringMatching(/Update Xcode to 27 or newer; 26\.6 cannot compile Capacitor/u),
 		],
 	],
 	[
