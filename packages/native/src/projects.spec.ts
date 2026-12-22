@@ -17,8 +17,7 @@ phoneProjects.it(
 				"Android",
 				() => android(),
 				{
-					// All that a phone before Android 12 asks before it copies the login into a backup.
-					backsUp: ["false"],
+					backsUpBeforeAndroid12: ["false"],
 					// What a file input of the page needs to open the camera.
 					fileProvider: {
 						authorities: [expect.stringMatching(/^\$\{applicationId\}\.fileprovider$/u)],

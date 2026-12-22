@@ -61,7 +61,7 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 	);
 	const classes = components.flatMap((each) => attributes(each, /android:name="(?<value>[^"]+)"/gu));
 	return {
-		backsUp: attributes(manifest, /android:allowBackup="(?<value>\w+)"/gu),
+		backsUpBeforeAndroid12: attributes(manifest, /android:allowBackup="(?<value>\w+)"/gu),
 		classes: [...new Set(classes)].filter((name) => !removed.has(name)).map((name) => (name.startsWith(".") ? `${id}${name}` : name)),
 		fileProvider: {
 			authorities: attributes(manifest, /android:authorities="(?<value>[^"]+)"/gu),
