@@ -1,75 +1,87 @@
-import ts from "typescript";
+import {
+	type Expression,
+	isArrowFunction,
+	isCallExpression,
+	isElementAccessExpression,
+	isExpression,
+	isFunctionExpression,
+	isIdentifier,
+	isObjectLiteralExpression,
+	isParameterDeclaration,
+	isPropertyAccessExpression,
+	isVariableDeclaration,
+	type Node,
+	type ParameterDeclaration,
+	type SourceFile,
+} from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { parameterOrigins } from "#parameterOrigins.ts";
-import { serviceAssemblyImports } from "#serviceAssemblyImports.ts";
-import { directServiceDefinitions, serviceProperty } from "#serviceAssemblySyntax.ts";
-import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
+import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
+import { directServiceDefinitions, serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
+import { effectApi, resolvedValue } from "#ts7/serviceModelSyntax.ts";
 
-function wrappedCallArguments(
-	checker: ts.TypeChecker,
-	parameter: ts.ParameterDeclaration,
-	sources: readonly ts.SourceFile[],
-): readonly ts.Expression[] | undefined {
+function wrappedCallArguments(checker: Checker, parameter: ParameterDeclaration, sources: readonly SourceFile[]): readonly Expression[] | undefined {
 	const callback = parameter.parent;
 	if (
 		!(
-			(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))
-			&& ts.isCallExpression(callback.parent)
+			(isArrowFunction(callback) || isFunctionExpression(callback))
+			&& isCallExpression(callback.parent)
 			&& callback.parent.arguments.includes(callback)
 		)
 	) {
 		return undefined;
 	}
 	const wrapper = callback.parent;
-	if (!(ts.isCallExpression(wrapper.expression) && effectApi(checker, wrapper.expression.expression, "fn"))) {
+	if (!(isCallExpression(wrapper.expression) && effectApi(checker, wrapper.expression.expression, "fn"))) {
 		return undefined;
 	}
 	const declaration = wrapper.parent;
-	if (!(ts.isVariableDeclaration(declaration) && declaration.initializer === wrapper && ts.isIdentifier(declaration.name))) {
+	if (!(isVariableDeclaration(declaration) && declaration.initializer === wrapper && isIdentifier(declaration.name))) {
 		return undefined;
 	}
-	const symbol = checker.getSymbolAtLocation(declaration.name);
+	const symbol = symbolAt(checker, declaration.name);
 	if (symbol === undefined) {
 		return undefined;
 	}
-	function resolvedSymbol(value: ts.Symbol | undefined): ts.Symbol | undefined {
-		return value !== undefined && value.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(value) : value;
+	function resolvedSymbol(value: TypeScriptSymbol | undefined): TypeScriptSymbol | undefined {
+		return value === undefined ? undefined : targetOf(checker, value);
 	}
-	const arguments_: ts.Expression[] = [];
+	const position = callback.parameters.indexOf(parameter);
+	const arguments_: Expression[] = [];
 	for (const source of sources) {
-		function visit(node: ts.Node): void {
-			if (
-				ts.isCallExpression(node)
-				&& ts.isIdentifier(node.expression)
-				&& resolvedSymbol(checker.getSymbolAtLocation(node.expression)) === resolvedSymbol(symbol)
-			) {
-				const argument = node.arguments[callback.parameters.indexOf(parameter)];
+		function visit(node: Node): void {
+			if (isCallExpression(node) && isIdentifier(node.expression) && resolvedSymbol(symbolAt(checker, node.expression)) === resolvedSymbol(symbol)) {
+				const argument = node.arguments[position];
 				if (argument !== undefined) {
 					arguments_.push(argument);
 				}
 			}
-			ts.forEachChild(node, visit);
+			node.forEachChild(visit);
 		}
 		visit(source);
 	}
 	return arguments_;
 }
 
-export function ownedServiceParameters(checker: ts.TypeChecker, sources: readonly ts.SourceFile[]) {
-	const states = new Set<ts.Node>();
+export function ownedServiceParameters(compiled: PackageProgram, sources: readonly SourceFile[]) {
+	const { checker } = compiled;
+	const states = new Set<Node>();
 	for (const source of sources) {
 		for (const definition of directServiceDefinitions(source, serviceAssemblyImports(source).definitions)) {
 			const config = definition.arguments[0];
-			const methods = config !== undefined && ts.isObjectLiteralExpression(config) ? serviceProperty(config, "methods") : undefined;
-			const state = methods !== undefined && ts.isArrowFunction(methods) ? methods.parameters[0] : undefined;
+			const methods = config !== undefined && isObjectLiteralExpression(config) ? serviceProperty(config, "methods") : undefined;
+			const state = methods !== undefined && isArrowFunction(methods) ? methods.parameters[0] : undefined;
 			if (state !== undefined) {
 				states.add(state);
 			}
 		}
 	}
-	const originates = parameterOrigins(checker, sources);
-	const results = new Map<ts.ParameterDeclaration, boolean>();
-	const wrappedArguments = new Map<ts.ParameterDeclaration, readonly ts.Expression[] | undefined>();
-	function owned(parameter: ts.ParameterDeclaration, active: ReadonlySet<ts.ParameterDeclaration> = new Set()): boolean {
+	const originates = parameterOrigins(compiled, sources);
+	const results = new Map<ParameterDeclaration, boolean>();
+	const wrappedArguments = new Map<ParameterDeclaration, readonly Expression[] | undefined>();
+	function owned(parameter: ParameterDeclaration, active: ReadonlySet<ParameterDeclaration> = new Set()): boolean {
 		if (active.has(parameter)) {
 			return false;
 		}
@@ -89,20 +101,20 @@ export function ownedServiceParameters(checker: ts.TypeChecker, sources: readonl
 		results.set(parameter, result);
 		return result;
 	}
-	function rootParameter(value: ts.Node): ts.ParameterDeclaration | undefined {
+	function rootParameter(value: Node): ParameterDeclaration | undefined {
 		let origin = value;
-		while (ts.isPropertyAccessExpression(origin) || ts.isElementAccessExpression(origin)) {
+		while (isPropertyAccessExpression(origin) || isElementAccessExpression(origin)) {
 			origin = origin.expression;
 		}
-		const root = ts.isIdentifier(origin) ? checker.getSymbolAtLocation(origin)?.valueDeclaration : undefined;
-		return root !== undefined && ts.isParameter(root) ? root : undefined;
+		const root = isIdentifier(origin) ? symbolAt(checker, origin)?.valueDeclaration?.resolve() : undefined;
+		return root !== undefined && isParameterDeclaration(root) ? root : undefined;
 	}
-	function isOwnedState(value: ts.Node): boolean {
-		const declaration = ts.isIdentifier(value) ? checker.getSymbolAtLocation(value)?.valueDeclaration : value;
+	function isOwnedState(value: Node): boolean {
+		const declaration = isIdentifier(value) ? symbolAt(checker, value)?.valueDeclaration?.resolve() : value;
 		const root = rootParameter(value);
 		return (declaration !== undefined && states.has(declaration)) || (root !== undefined && states.has(root));
 	}
-	function ownedValue(value: ts.Node, active: ReadonlySet<ts.ParameterDeclaration>): boolean {
+	function ownedValue(value: Node, active: ReadonlySet<ParameterDeclaration>): boolean {
 		if (isOwnedState(value)) {
 			return true;
 		}
@@ -110,11 +122,11 @@ export function ownedServiceParameters(checker: ts.TypeChecker, sources: readonl
 		if (root !== undefined && owned(root, active)) {
 			return true;
 		}
-		if (!ts.isExpression(value)) {
+		if (!isExpression(value)) {
 			return false;
 		}
 		const resolved = resolvedValue(checker, value);
-		return resolved !== value && ts.isExpression(resolved) && ownedValue(resolved, active);
+		return resolved !== value && isExpression(resolved) && ownedValue(resolved, active);
 	}
-	return (parameter: ts.ParameterDeclaration): boolean => states.size > 0 && owned(parameter);
+	return (parameter: ParameterDeclaration): boolean => states.size > 0 && owned(parameter);
 }

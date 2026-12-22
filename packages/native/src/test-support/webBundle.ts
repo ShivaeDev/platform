@@ -1,7 +1,6 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Path } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
-import { DeclarationFiles } from "@shivaedev/quality/declaration-files/service.ts";
+import { services } from "@shivaedev/quality/adapters/runMain.ts";
 import { unusedCode } from "@shivaedev/quality/rules/unusedCode.ts";
 import { type RuleEngine, ruleChecks } from "@shivaedev/quality/testing/ruleChecks.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -42,7 +41,7 @@ export const webBundle = storyKit({
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
-	layer: Layer.merge(NodeServices.layer, DeclarationFiles.layer),
+	layer: services,
 	name: "bundle of the notes app",
 	stages: ["application", "started"],
 	verbs: ({ root }, story) => ({

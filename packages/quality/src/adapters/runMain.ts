@@ -6,6 +6,7 @@ import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Cause, Console, Effect, Exit, Layer, Runtime } from "effect";
+import { Compiler } from "#compiler/service.ts";
 import { DeclarationFiles } from "#declaration-files/service.ts";
 import { SetupFailure } from "#failure.ts";
 
@@ -48,6 +49,7 @@ export function quietOnClosedPipe(stream: EventEmitter): void {
 }
 
 export const services = NodeChildProcessSpawner.layer.pipe(
+	Layer.merge(Compiler.layer),
 	Layer.provideMerge(Layer.mergeAll(NodeCrypto.layerSecureRandom, NodeFileSystem.layer, NodePath.layer)),
 	Layer.merge(DeclarationFiles.layer),
 );

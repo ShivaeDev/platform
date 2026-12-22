@@ -1,6 +1,7 @@
+import { Effect } from "effect";
 import { defineRule, type Finding, type Rule } from "#rule.ts";
 import { isDirective, textOf } from "#rules/comments/kinds.ts";
-import { commentsOf, type SourceComment } from "#rules/comments/scan.ts";
+import { authoredCommentsIn, type SourceComment } from "#rules/comments/scan.ts";
 
 interface PatternRule<TId extends string> {
 	readonly description: string;
@@ -17,11 +18,13 @@ function firstMatch(comment: SourceComment, patterns: readonly RegExp[]): string
 export function definePatternRule<const TId extends string>({ description, id, message, patterns }: PatternRule<TId>): Rule<TId, undefined> {
 	return defineRule({
 		check: ({ sources }) =>
-			sources.flatMap((file) =>
-				commentsOf(file).flatMap((comment): readonly Finding[] => {
-					const match = isDirective(comment) ? undefined : firstMatch(comment, patterns);
-					return match === undefined ? [] : [{ file: file.path, line: comment.line, message: message(match) }];
-				}),
+			Effect.map(authoredCommentsIn(sources), (found) =>
+				found.flatMap(([file, comments]) =>
+					comments.flatMap((comment): readonly Finding[] => {
+						const match = isDirective(comment) ? undefined : firstMatch(comment, patterns);
+						return match === undefined ? [] : [{ file: file.path, line: comment.line, message: message(match) }];
+					}),
+				),
 			),
 		description,
 		id,

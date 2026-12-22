@@ -3,17 +3,11 @@ import { changeKeyCheck } from "#changeKeyCheck.ts";
 import { DeclarationFiles } from "#declaration-files/service.ts";
 import { projectsFor } from "#imports/projects.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
-import type { Finding, RuleInputs, SourceFile, TypeScriptProgram } from "#rule.ts";
+import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
 import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
+import { boundFindings, type NativeCheck, nativeFindings, type PackageCheck } from "#rules/programFindings.ts";
 import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
-import { sourcesProgram } from "#typeScriptProgram.ts";
-
-export interface PackageCheck {
-	readonly checks: (file: SourceFile) => boolean;
-	readonly eachFile?: true;
-	readonly findings: (files: readonly SourceFile[], typeScript: TypeScriptProgram) => readonly Finding[];
-}
 
 const CHECKS = [
 	{ id: "boundaries/imported-change-keys", prepare: changeKeyCheck },
@@ -28,17 +22,16 @@ export const PACKAGE_CHECKS: ReadonlySet<string> = new Set(CHECKS.map(({ id }) =
 type Prepared = ReturnType<(typeof CHECKS)[number]["prepare"]>;
 type Checked = ReadonlyMap<CheckId, Result.Result<readonly Finding[], Effect.Error<Prepared>>>;
 
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
-}
-
 // One program per package serves every check and is dropped before the next package, so memory stays bounded by the largest package.
 // The walk parses installed declarations into its own registry, not the run's memoized one, so they are released with it; later rules parse again the few they read.
 const walk = Effect.fn("PackageChecks.walk")(function* (inputs: RuleInputs, ids: ReadonlySet<string>) {
 	const prepared = yield* Effect.forEach(
 		CHECKS.filter(({ id }) => ids.has(id)),
 		({ id, prepare }) =>
-			Effect.map(Effect.result<PackageCheck, Effect.Error<Prepared>, Effect.Services<Prepared>>(prepare(inputs)), (result) => [id, result] as const),
+			Effect.map(
+				Effect.result<NativeCheck | PackageCheck, Effect.Error<Prepared>, Effect.Services<Prepared>>(prepare(inputs)),
+				(result) => [id, result] as const,
+			),
 	);
 	const ready = prepared.flatMap(([id, result]) => (Result.isSuccess(result) ? [[id, result.success] as const] : []));
 	const packages = yield* workspacePackages(inputs);
@@ -53,22 +46,14 @@ const walk = Effect.fn("PackageChecks.walk")(function* (inputs: RuleInputs, ids:
 	const found = new Map<CheckId, Finding[]>(ready.map(([id]) => [id, []]));
 	for (const [directory, files] of groups) {
 		const selected = ready.map(([id, check]) => ({ check, files: files.filter(check.checks), id })).filter((entry) => entry.files.length > 0);
-		if (selected.length === 0) {
-			continue;
-		}
-		const typeScript = yield* sourcesProgram(
-			inputs.root,
-			files.filter((file) => selected.some((entry) => entry.files.includes(file))),
-			projectOf,
-		);
-		for (const { check, files: chosen, id } of selected) {
-			const batches = check.eachFile === true ? chosen.map((file) => ({ files: [file], place: file.path })) : [{ files: chosen, place: directory }];
-			const findings = yield* Effect.forEach(batches, ({ files: batch, place }) =>
-				Effect.sync(() => check.findings(batch, typeScript)).pipe(
-					Effect.catchDefect((cause) => Effect.die(new Error(`${id} failed in ${place}: ${messageOf(cause)}`, { cause }))),
-				),
-			);
-			found.get(id)?.push(...findings.flat());
+		const bound = selected.flatMap(({ check, ...entry }) => ("findings" in check ? [{ ...entry, check }] : []));
+		const native = selected.flatMap(({ check, ...entry }) => ("nativeFindings" in check ? [{ ...entry, check }] : []));
+		const findings = [
+			...(yield* boundFindings(inputs.root, { directory, files }, bound, projectOf)),
+			...(yield* Effect.forEach(native, (entry) => nativeFindings(inputs.root, directory, entry))),
+		];
+		for (const [id, reported] of findings) {
+			found.get(id)?.push(...reported);
 		}
 	}
 	const checked: Checked = new Map(

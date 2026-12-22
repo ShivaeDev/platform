@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { plural } from "#report/plural.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { isDirective, isPragma, Pragmas } from "#rules/comments/kinds.ts";
-import { commentsOf, type SourceComment } from "#rules/comments/scan.ts";
+import { authoredCommentsIn, type SourceComment } from "#rules/comments/scan.ts";
 
 const MaxPerFileOptions = Schema.Struct({
 	allow: Pragmas,
@@ -24,8 +24,8 @@ function commentBlocks(comments: readonly SourceComment[]): readonly SourceComme
 	return comments.filter((comment, index) => !continues(comments[index - 1], comment));
 }
 
-function overCap(file: SourceFile, max: number, allow: readonly string[]): readonly Finding[] {
-	const counted = commentsOf(file).filter((comment) => !(isDirective(comment) || isPragma(comment, allow)));
+function overCap(file: SourceFile, comments: readonly SourceComment[], max: number, allow: readonly string[]): readonly Finding[] {
+	const counted = comments.filter((comment) => !(isDirective(comment) || isPragma(comment, allow)));
 	const blocks = commentBlocks(counted);
 	const first = blocks[max];
 	return first === undefined
@@ -42,7 +42,8 @@ function overCap(file: SourceFile, max: number, allow: readonly string[]): reado
 }
 
 export const maxPerFile = defineRule({
-	check: ({ options, sources }) => sources.flatMap((file) => overCap(file, options.max, options.allow)),
+	check: ({ options, sources }) =>
+		Effect.map(authoredCommentsIn(sources), (found) => found.flatMap(([file, comments]) => overCap(file, comments, options.max, options.allow))),
 	description:
 		"A file that needs more than a few comments does too much, or its comments narrate the code. Delete the comments that restate the code, then split the file.",
 	id: "comments/max-per-file",
