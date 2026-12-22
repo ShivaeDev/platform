@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.102.0 - 2026-12-22
+
+### Added
+
+- The Biome preset turns on Biome 2.6.10's and 2.6.11's new nursery rules that fit an Effect codebase: `noAmd`, `noBreakInNestedLoop`, `noCollectionBracketAccess`, `noDuplicateExports`, `noDuplicateIfBranches`, `noMutableExports`, `noNegatedComparison`, `noTailwindLegacyImportant`, `noUnknownAtRuleDescriptor`, `noUnsafeMemberAccess`, `useConsistentBooleanProps`, `useConsistentDefaultExportStyle`, `useConsistentExistenceIndexCheck`, `useConsistentGenericConstructors`, `useElseIf`, `useNegativeIndex`, `usePackageJsonValidOs`, `usePromiseParamNames`, `useRegexIgnoreCase`, `useSetHas` and `useSetMethods`. Run `pnpm format` to apply the fixes Biome offers, then fix the rest by hand. `noUnsafeMemberAccess` reports most often: give the result of `JSON.parse` a type before reading from it, or decode it with a Schema. `useConsistentBooleanProps` asks for the shorthand, `<Field disabled />`.
+
+### Changed
+
+- A lint remembers the nearest `tsconfig.json` of each folder instead of looking for it again at every import, and a full lint computes the syntax half of `effect/boundary` once instead of twice, with the same findings.
+- Quality runs Biome 2.6.11. Its formatter puts a union type on one line when it fits, and `useRegexpExec` now also reports `text.match(new RegExp(...))`. Run `pnpm format`.
+- A fast `quality lint` now also checks the order and conflicts of Tailwind classes. Biome no longer needs its slow project scan for these rules.
+
 ## 0.101.0 - 2026-12-22
 
 ### Added
