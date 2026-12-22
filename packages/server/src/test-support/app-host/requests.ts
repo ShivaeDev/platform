@@ -9,7 +9,6 @@ import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { SESSION_LOOKUP_TIMEOUT } from "#prerenderedPages.ts";
 import { call, post } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
-import { createInvite } from "#test/app-host/invites.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { rawTarget } from "#test/app-host/rawTarget.ts";
@@ -42,10 +41,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		callRpcs: (calls: readonly { readonly id: string | number; readonly payload: unknown; readonly tag: string }[]) => {
 			tell(`a client sends ${calls.map(({ id, tag }) => `${tag} as request ${id}`).join(", ")} in one NDJSON batch`);
 			return recordedNdjson(calls.map((value) => `${JSON.stringify({ _tag: "Request", headers: [], ...value })}\n`).join(""), false);
-		},
-		createInvite: () => {
-			tell("the native RPC client requests an invite code");
-			return createInvite(state.url);
 		},
 		directPing: () => {
 			tell("an independent native RPC server serves the shared group without host middleware");

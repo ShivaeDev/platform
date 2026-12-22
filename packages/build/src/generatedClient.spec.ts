@@ -159,7 +159,7 @@ project.it(
 					create: ["TitleTaken from #modules/notes/model.ts"],
 					get: ["NoteMissing from #modules/notes/model.ts"],
 					list: ["Unauthorized from @shivaedev/errors/taxonomy.ts"],
-					pin: [],
+					pin: ["SchemaError from #modules/notes/model.ts"],
 					recent: [],
 					remove: ["NoteMissing from #modules/notes/archive.ts"],
 					rename: ["Conflict from @shivaedev/errors/taxonomy.ts"],

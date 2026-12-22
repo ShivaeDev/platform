@@ -1,4 +1,4 @@
-import type { OpenPage } from "#test/openPeoplePage.tsx";
+import type { OpenPage } from "#test/openAdminPage.tsx";
 
 export function rowOf({ container }: OpenPage, name: string) {
 	const row = [...container.querySelectorAll<HTMLElement>("tbody tr, li")].find(
