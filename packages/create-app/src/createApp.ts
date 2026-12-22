@@ -17,7 +17,7 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 	const fs = yield* FileSystem.FileSystem;
 	const target = resolve(folder);
 	const name = basename(target);
-	if (!/^[a-z0-9][a-z0-9._-]*$/u.test(name) || name.length > 214 || ["node_modules", "favicon.ico"].includes(name)) {
+	if (!/^[a-z0-9][a-z0-9._-]*$/u.test(name)) {
 		return yield* new CreateAppError({ message: "The final folder name must be a lowercase npm package name." });
 	}
 	if ((yield* fs.exists(target)) && ((yield* fs.stat(target)).type !== "Directory" || (yield* fs.readDirectory(target)).length > 0)) {
