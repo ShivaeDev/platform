@@ -27,7 +27,6 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 		readonly installations?: readonly number[];
 		readonly prefix?: string;
 		readonly routes?: (access: GitHubAppAccess) => Readonly<Record<string, FakeHttpRoute>>;
-		readonly suspended?: readonly number[];
 		readonly tokenLifetime?: Duration.Input;
 	} = {},
 ) {
@@ -35,7 +34,6 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 	const { access, revoke, setTokenLifetime, state, suspend, token, unsuspend } = yield* appProvider(credentials, {
 		installations: options.installations,
 		prefix: options.prefix ?? "",
-		suspended: options.suspended,
 		tokenLifetime: options.tokenLifetime,
 	});
 	const server = yield* fakeHttpService({

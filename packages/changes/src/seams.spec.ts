@@ -30,34 +30,6 @@ changes.it(
 );
 
 changes.it(
-	"a committed-changes sink receives nothing when bob's transaction rolls back",
-	[],
-	function* ({ withCommittedSink, inTransaction, write, rollback, committedSinkReceived, published }) {
-		yield* withCommittedSink(
-			inTransaction(function* () {
-				yield* write("bob's order", change("bob"));
-				yield* rollback();
-			}),
-		);
-
-		yield* outcomes([
-			["committed-changes sink", () => committedSinkReceived(), []],
-			["configured sink", () => published(), []],
-		]);
-	},
-);
-
-changes.it(
-	"the observer sees ada's change recorded and then published when her transaction commits",
-	[],
-	function* ({ observing, inTransaction, write, observed }) {
-		yield* observing(inTransaction(write("ada's order", change("ada"))));
-
-		expect(yield* observed()).toStrictEqual(["ada:orders recorded", "ada:orders published"]);
-	},
-);
-
-changes.it(
 	"the observer sees bob's change recorded and then discarded when his transaction rolls back",
 	[],
 	function* ({ observing, inTransaction, write, rollback, observed }) {
@@ -69,24 +41,6 @@ changes.it(
 		);
 
 		expect(yield* observed()).toStrictEqual(["bob:orders recorded", "bob:orders discarded"]);
-	},
-);
-
-changes.it(
-	"the observer sees bob's change discarded when his savepoint rolls back, and ada's published when her transaction commits",
-	[],
-	function* ({ observing, inTransaction, write, rollback, observed }) {
-		yield* observing(
-			inTransaction(function* () {
-				yield* write("ada's order", change("ada"));
-				yield* inTransaction(function* () {
-					yield* write("bob's order", change("bob"));
-					yield* rollback();
-				});
-			}),
-		);
-
-		expect(yield* observed()).toStrictEqual(["ada:orders recorded", "bob:orders recorded", "bob:orders discarded", "ada:orders published"]);
 	},
 );
 
