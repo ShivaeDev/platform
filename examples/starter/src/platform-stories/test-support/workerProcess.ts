@@ -7,7 +7,6 @@ import { TestClock } from "effect/testing";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import { workerTeardown } from "#server/workerTeardown.ts";
-import { testPoolSizes } from "#test-support/host.ts";
 
 const PassTime = Schema.fromJsonString(Schema.Struct({ poll: Schema.Boolean, seconds: Schema.Number }));
 
@@ -23,7 +22,7 @@ NodeRuntime.runMain(
 			Effect.forkScoped,
 		);
 		yield* Layer.launch(
-			applicationWorker({ poolSizes: testPoolSizes }).pipe(
+			applicationWorker({ poolSizes: { jobs: 1, sql: 3 } }).pipe(
 				Layer.provide(time.layer),
 				Layer.tap(() => Effect.sync(() => writeSync(3, "started\n"))),
 			),

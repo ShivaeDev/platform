@@ -8,5 +8,5 @@ export const theme = storyKit({
 	create: () => Effect.promise(async () => ({ css: await readFile(fileURLToPath(import.meta.resolve("#client/main.css")), "utf8") })),
 	name: "theme",
 	stages: [],
-	verbs: ({ css }) => ({ unreadableColors: () => unreadableColors(css, ["code-added"]) }),
+	verbs: ({ css }) => ({ unreadableColors: () => unreadableColors(css) }),
 });

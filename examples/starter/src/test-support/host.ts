@@ -9,13 +9,13 @@ import { applicationHost } from "#server/applicationHost.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import type { PoolSizes } from "#server/PoolSizes.ts";
 
-export const testPoolSizes = { jobs: 1, sql: 3 } satisfies PoolSizes;
+const poolSizes = { jobs: 1, sql: 3 } satisfies PoolSizes;
 
 export const startHost = Effect.fn("AppStory.startHost")(function* (options: { readonly replacements?: Layer.Layer<never> } = {}) {
 	const database = yield* PostgresTestDatabase;
 	const host = applicationHost({
 		databaseUrl: database.url,
-		poolSizes: testPoolSizes,
+		poolSizes,
 		port: 0,
 		replacements: Layer.merge(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory), options.replacements ?? Layer.empty),
 	}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))));
@@ -35,7 +35,7 @@ export const startWorker = Effect.fn("AppStory.startWorker")(function* (env: Rea
 	yield* Layer.build(
 		applicationWorker({
 			databaseUrl: database.url,
-			poolSizes: testPoolSizes,
+			poolSizes,
 			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
 		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
 	);

@@ -15,4 +15,5 @@
 
 ### Breaking
 
+- `@shivaedev/create-app`: The starter loses `LabelledSwitch`, `CodePreview` and the `code-added` color, which none of its screens used. An app that uses one keeps it when it updates: `git checkout HEAD -- src/client/LabelledSwitch.tsx` brings the file back.
 - `@shivaedev/create-app`: `create-app update` deletes a removed starter story or kit that the app still has unchanged. One that the app changed stays with its contents as a Git modify/delete conflict: keep it with `git add -- <path>` or delete it with `git rm -- <path>`. A story that you wrote or kept and that imports a deleted kit no longer typechecks, and the update names it: `git checkout HEAD -- <path>` brings the kit back.

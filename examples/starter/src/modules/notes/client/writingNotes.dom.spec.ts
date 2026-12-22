@@ -34,21 +34,17 @@ notesScreen.it(
 	},
 );
 
-notesScreen.it(
-	"alice deletes a note and is back at her list without it",
-	[],
-	function* ({ addsNote, click, opensNote, route, savedNotes, settle }) {
-		yield* settle();
-		yield* addsNote("Buy milk");
-		yield* addsNote("Call the dentist");
-		yield* opensNote("Buy milk");
+notesScreen.it("alice deletes a note and is back at her list without it", [], function* ({ addsNote, click, opensNote, route, savedNotes, settle }) {
+	yield* settle();
+	yield* addsNote("Buy milk");
+	yield* addsNote("Call the dentist");
+	yield* opensNote("Buy milk");
 
-		yield* click({ name: "Delete note", role: "button" });
-		yield* settle();
+	yield* click({ name: "Delete note", role: "button" });
+	yield* settle();
 
-		yield* outcomes([
-			["address", route, "/"],
-			["saved notes", savedNotes, ["Call the dentist: Counting words…"]],
-		]);
-	},
-);
+	yield* outcomes([
+		["address", route, "/"],
+		["saved notes", savedNotes, ["Call the dentist: Counting words…"]],
+	]);
+});
