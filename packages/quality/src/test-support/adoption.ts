@@ -33,16 +33,13 @@ export const adoption = storyKit({
 	verbs: (engine, story) => {
 		const cli = cliVerbs(engine, story.tell);
 		return {
-			fix: (rule: string) => cli.runs("fix", "--rule", rule),
 			gate: () => Effect.map(cli.runs("lint"), (answer) => answer.outcome),
-			outcome: cli.outcome,
 			recordedDebt: () => Effect.sync(() => readFileSync(join(engine.root, "quality-baseline.jsonl"), "utf8")),
 			recordsThroughBaselineScript: Effect.fn("Adoption.recordsThroughBaselineScript")(function* (rule: string) {
 				story.tell(`the app runs pnpm baseline write --rule ${rule}`);
 				engine.answer = answerOf(yield* runCommand("pnpm", ["baseline", "write", "--rule", rule], { cwd: engine.root }));
 				return engine.answer;
 			}),
-			stderr: cli.stderr,
 		};
 	},
 });

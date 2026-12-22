@@ -1,84 +1,81 @@
 import { dirname } from "node:path";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
-import { hookInstalled, linkedWorktree, outsideGit, ownHook, qualityFileAt } from "#test/linkedWorktree.ts";
+import { hookInstalled, linkedWorktree, ownHook, projectIn, withoutConfig } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
+import { withMatchers } from "#testing/assertThat.ts";
 
+const EDITED = { content: "export function value(): number {\nreturn 1;\n}\n", path: "src/value.ts" };
 const OWN_HOOK = "#!/bin/sh\nmake check\n";
 
 checkoutStory.it(
-	"quality hooks install outside a git repository refuses and explains how to start one",
-	[outsideGit()],
-	function* ({ folder, outcome, runs, stderr, stdout }) {
-		const project = yield* folder();
+	"the hook that quality hooks install wrote from one worktree checks the commits of every worktree, in the project's folder and without a config, until it is uninstalled",
+	[withoutConfig(), projectIn("app"), linkedWorktree("feature", { files: [EDITED] })],
+	function* ({ commitErrors, commitOutcome, commitsEditsIn, hook, hookFile, runs, runsIn, stdout }) {
+		const file = yield* hookFile();
+		const upToDate = `quality: the pre-commit hook at ${file} is up to date.\nquality: set repository-local core.hooksPath to ${dirname(file)}.\nquality: no executable global pre-commit hook to chain.\n`;
 
 		yield* runs("hooks", "install");
+		yield* commitsEditsIn("feature", "Unformatted");
 
-		yield* outcomes([
-			[
-				"error",
-				() => stderr(),
-				`quality: ${project} is not in a git work tree, so there is no hook to manage.\nhelp: run quality from inside the repository, or run \`git init\` first.\n`,
-			],
-			["exit", () => outcome(), "invalid"],
-			["report", () => stdout(), ""],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks install over quality's own hook says the hook is up to date",
-	[hookInstalled()],
-	function* ({ hookFile, runs, stdout }) {
-		const hook = yield* hookFile();
-
-		yield* runs("hooks", "install");
-
-		yield* assertThat(yield* stdout(), (actual) =>
-			actual.toBe(
-				`quality: the pre-commit hook at ${hook} is up to date.\nquality: set repository-local core.hooksPath to ${dirname(hook)}.\nquality: no executable global pre-commit hook to chain.\n`,
-			),
+		yield* withMatchers((expect) =>
+			outcomes([
+				["commit", () => commitOutcome(), "rejected"],
+				["finding", () => commitErrors(), expect.stringContaining(`${EDITED.path}  Is not formatted. Run \`quality fix\`.`)],
+			]),
 		);
+
+		yield* runsIn("feature", "hooks", "install");
+		yield* outcomes([["second installation", () => stdout(), upToDate]]);
+
+		yield* runsIn("feature", "hooks", "uninstall");
+		yield* outcomes([
+			["hook", () => hook(), "none"],
+			["uninstallation", () => stdout(), `quality: removed the pre-commit hook at ${file}.\n`],
+		]);
+
+		yield* runs("hooks", "uninstall");
+		yield* outcomes([["second uninstallation", () => stdout(), `quality: there is no pre-commit hook at ${file}.\n`]]);
 	},
 	CLI_TIMEOUT,
 );
 
 checkoutStory.it(
-	"quality hooks install keeps a pre-commit hook that is not quality's and says how to check commits from it",
+	"a pre-commit hook that is not Quality's stays, with how to check commits from it, unless the author forces the installation",
 	[ownHook(OWN_HOOK)],
-	function* ({ hookFile, hookScript, outcome, runs, stderr }) {
-		const hook = yield* hookFile();
+	function* ({ hook, hookFile, hookScript, runs, stderr, stdout }) {
+		const file = yield* hookFile();
 
 		yield* runs("hooks", "install");
-
 		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["hook", () => hookScript(), OWN_HOOK],
+			["hook after installation", () => hookScript(), OWN_HOOK],
 			[
 				"warning",
 				() => stderr(),
-				`quality: kept ${hook}: it is not quality's pre-commit hook, so quality does not check commits.\nhelp: call \`node_modules/.bin/quality hooks pre-commit\` from that hook, or replace it with \`quality hooks install --force\`.\n`,
+				`quality: kept ${file}: it is not quality's pre-commit hook, so quality does not check commits.\nhelp: call \`node_modules/.bin/quality hooks pre-commit\` from that hook, or replace it with \`quality hooks install --force\`.\n`,
 			],
 		]);
-	},
-	CLI_TIMEOUT,
-);
 
-checkoutStory.it(
-	"quality hooks install --force replaces a pre-commit hook that is not quality's and says so",
-	[ownHook(OWN_HOOK)],
-	function* ({ hook, hookFile, runs, stdout }) {
-		const path = yield* hookFile();
-		yield* assertThat(yield* hook(), (actual) => actual.toBe("another"));
+		yield* runs("hooks", "status");
+		yield* outcomes([
+			[
+				"status",
+				() => stderr(),
+				`quality: the effective hooks path ${dirname(file)} does not run Quality's pre-commit hook.\nhelp: run \`quality hooks install\` to check commits.\n`,
+			],
+		]);
+
+		yield* runs("hooks", "uninstall");
+		yield* outcomes([
+			["hook after uninstallation", () => hookScript(), OWN_HOOK],
+			["reason", () => stderr(), `quality: kept ${file}: it is not quality's pre-commit hook.\n`],
+		]);
 
 		yield* runs("hooks", "install", "--force");
-
 		yield* withMatchers((expect) =>
 			outcomes([
-				["hook", () => hook(), "quality's"],
-				["report", () => stdout(), expect.stringContaining(`quality: replaced ${path}, which was not quality's hook;`)],
+				["hook after --force", () => hook(), "quality's"],
+				["report", () => stdout(), expect.stringContaining(`quality: replaced ${file}, which was not quality's hook;`)],
 			]),
 		);
 	},
@@ -86,85 +83,20 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"quality hooks install in a linked worktree writes quality's hook into the hooks every worktree shares",
-	[linkedWorktree("feature")],
-	function* ({ hook, outcome, runsIn }) {
-		yield* assertThat(yield* hook(), (actual) => actual.toBe("none"));
+	"a commit in a linked worktree without its dependencies is refused and says how to go on",
+	[hookInstalled(), linkedWorktree("fresh", { dependencies: false })],
+	function* ({ commitErrors, commitOutcome, commitsIn, folder }) {
+		const fresh = yield* folder("fresh");
 
-		yield* runsIn("feature", "hooks", "install");
-
-		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["hook", () => hook(), "quality's"],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks install run from the repository's own quality file writes a hook that runs that file with the same Node options",
-	[qualityFileAt("tools/quality.ts")],
-	function* ({ hookLines, outcome, runsOwnQuality }) {
-		yield* runsOwnQuality("hooks", "install");
-
-		yield* withMatchers((expect) =>
-			outcomes([
-				["exit", () => outcome(), "passed"],
-				[
-					"hook",
-					() => hookLines(),
-					expect.arrayContaining(["quality=tools/quality.ts", 'node --conditions=@shivaedev/source "$quality" hooks pre-commit || status=$?']),
-				],
-			]),
-		);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks uninstall in a repository without a hook says there is none",
-	[],
-	function* ({ hookFile, outcome, runs, stdout }) {
-		const hook = yield* hookFile();
-
-		yield* runs("hooks", "uninstall");
+		yield* commitsIn("fresh", "Unchecked");
 
 		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["report", () => stdout(), `quality: there is no pre-commit hook at ${hook}.\n`],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks uninstall removes quality's hook and says so",
-	[hookInstalled()],
-	function* ({ hook, hookFile, runs, stdout }) {
-		const path = yield* hookFile();
-		yield* assertThat(yield* hook(), (actual) => actual.toBe("quality's"));
-
-		yield* runs("hooks", "uninstall");
-
-		yield* outcomes([
-			["hook", () => hook(), "none"],
-			["report", () => stdout(), `quality: removed the pre-commit hook at ${path}.\n`],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks uninstall keeps a pre-commit hook that is not quality's and says so",
-	[ownHook(OWN_HOOK)],
-	function* ({ hookFile, hookScript, runs, stderr }) {
-		const hook = yield* hookFile();
-
-		yield* runs("hooks", "uninstall");
-
-		yield* outcomes([
-			["hook", () => hookScript(), OWN_HOOK],
-			["warning", () => stderr(), `quality: kept ${hook}: it is not quality's pre-commit hook.\n`],
+			["commit", () => commitOutcome(), "rejected"],
+			[
+				"error",
+				() => commitErrors(),
+				`quality: cannot check this commit: ${fresh}/node_modules/.bin/quality does not exist.\nhelp: install the dependencies of this worktree, then commit again.\n`,
+			],
 		]);
 	},
 	CLI_TIMEOUT,

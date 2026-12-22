@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { malformedBiomeVcs, qualityLifecycle } from "#test/qualityLifecycle.ts";
+import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
@@ -7,9 +7,15 @@ for (const [setting, value] of [
 	["VCS section that is not an object", false],
 	["VCS root that is not a path", { root: 7 }],
 ] as const) {
-	qualityLifecycle.it(
+	repositoryStory.it(
 		`a Biome config with a ${setting} makes quality lint invalid and names the biome rule as failed`,
-		[malformedBiomeVcs(value)],
+		[
+			qualityInstalled(),
+			repositoryHas(
+				{ content: "export const app = 1;\n", path: "src/app.ts" },
+				{ content: JSON.stringify({ extends: ["@shivaedev/quality/biome/preset.json"], vcs: value }), path: "biome.json" },
+			),
+		],
 		function* ({ outcome, runs, stderr }) {
 			yield* runs("lint");
 
