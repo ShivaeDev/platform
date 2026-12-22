@@ -55,7 +55,7 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 		return client`insert into ${client(tableName)} (id, list) values (${id}, ${id * 10})`;
 	}
 	function declared(id: number) {
-		return changes({ [tableName]: [keys.item(id), keys.bucket.list(id * 10)] });
+		return changes({ [tableName]: [keys.item(id)], lists: [keys.bucket.list(id * 10)] });
 	}
 	return {
 		announce: (announced: InvalidationKeys) =>

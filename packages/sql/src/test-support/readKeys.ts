@@ -8,9 +8,10 @@ import { type BucketKey, collection, compositeId, type ItemKey, type Key } from 
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type MultiColumnKeyParameter, readSql } from "#readSql.ts";
+import { makeRepository } from "#repository.ts";
 import type { FindManyFilter } from "#repositoryFilter.ts";
 import { type BucketRow, bucketRows } from "#test/bucketRows.ts";
-import { compositeLedger } from "#test/compositeLedger.ts";
+import { compositeLedger, LedgerEntry } from "#test/compositeLedger.ts";
 import { type DiaryEntry, diaryEntries } from "#test/diaryEntries.ts";
 import { onPostgres } from "#test/engines.ts";
 import { setupOwnedRows } from "#test/setupOwnedRows.ts";
@@ -35,10 +36,12 @@ function keyWords(key: Key) {
 const ID_BEYOND_NUMBER = 9_007_199_254_740_993n;
 
 const engine = Effect.gen(function* () {
+	const ledger = yield* compositeLedger;
 	return {
 		buckets: yield* bucketRows,
 		diary: yield* diaryEntries,
-		ledger: yield* compositeLedger,
+		ledger,
+		numberedEntries: yield* makeRepository(LedgerEntry, { idColumn: "sequence", tableName: ledger.tableName }),
 		owned: yield* setupOwnedRows,
 		sql: yield* SqlClient.SqlClient,
 	};
@@ -69,6 +72,7 @@ export type Read =
 	| { readonly call: "findDiaryDays"; readonly owners: readonly string[]; readonly days: number }
 	| { readonly call: "findDiaryOwners"; readonly owners: number }
 	| { readonly call: "findCashEntry" }
+	| { readonly call: "findEntryBySequence" }
 	| { readonly call: "findOwnedRow"; readonly id: number; readonly ownerId: number }
 	| { readonly call: "findOwnedRows"; readonly where: FindManyFilter<typeof OwnedRow> }
 	| { readonly call: "readSql"; readonly id: number; readonly owner: string }
@@ -116,7 +120,7 @@ function observed(read: Reading) {
 	});
 }
 
-function perform({ buckets: { keys, rows, tableName }, diary, ledger, owned, sql }: Engine, read: Read): Reading {
+function perform({ buckets: { keys, rows, tableName }, diary, ledger, numberedEntries, owned, sql }: Engine, read: Read): Reading {
 	switch (read.call) {
 		case "aggregate":
 			return Effect.asVoid(rows.aggregate({ aggregates: { rows: { count: "*" } }, groupBy: ["owner"], where: read.where }));
@@ -132,6 +136,8 @@ function perform({ buckets: { keys, rows, tableName }, diary, ledger, owned, sql
 			return Effect.asVoid(diary.entries.findMany({ where: { ownerId: { in: numbered(read.owners).map((owner) => `owner ${owner}`) } } }));
 		case "findCashEntry":
 			return Effect.asVoid(ledger.entries.findById({ account: "cash", sequence: ID_BEYOND_NUMBER }));
+		case "findEntryBySequence":
+			return Effect.asVoid(numberedEntries.findById(ID_BEYOND_NUMBER));
 		case "findMany":
 			return Effect.asVoid(rows.findMany(read.where === undefined ? {} : { where: read.where }));
 		case "findOne":
@@ -190,6 +196,8 @@ function described(read: Read) {
 			return `the diary entries of ${read.owners} owners`;
 		case "findCashEntry":
 			return `the cash entry at sequence ${ID_BEYOND_NUMBER}`;
+		case "findEntryBySequence":
+			return `the entry with sequence ${ID_BEYOND_NUMBER} as its whole id`;
 		case "findOwnedRow":
 			return `owned row ${read.id} of owner ${read.ownerId}, a composite id stored as text`;
 		case "readSqlBySlug":

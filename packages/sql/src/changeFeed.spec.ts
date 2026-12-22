@@ -106,7 +106,7 @@ changeFeed.it(
 		yield* outcomes([
 			[
 				"a key wider than one payload",
-				() => saveAnnouncing(["orders", "é".repeat(4000)]),
+				() => saveAnnouncing(["orders", "é".repeat(3998)]),
 				"failed with storage unavailable after A PostgreSQL invalidation key exceeds the NOTIFY payload limit",
 			],
 			[

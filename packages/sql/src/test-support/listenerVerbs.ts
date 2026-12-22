@@ -81,6 +81,7 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 			Effect.gen(function* () {
 				tell(`PostgreSQL accepts LISTEN again, and the listener reconnects after a wait of ${Duration.format(Duration.fromInputUnsafe(wait))}`);
 				controls.refusing = false;
+				controls.silent = false;
 				yield* untilTimer(wait);
 				yield* TestClock.adjust(wait);
 				yield* Queue.take(events.listeners);
@@ -96,6 +97,16 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				},
 				{ discard: true },
 			),
+		silenceListener: () =>
+			Effect.gen(function* () {
+				const { heartbeatInterval, heartbeatTimeout } = engine.timing.current;
+				tell("the listener's connection dies without a word, and PostgreSQL refuses every LISTEN after it");
+				controls.silent = true;
+				controls.refusing = true;
+				yield* TestClock.adjust(heartbeatInterval);
+				yield* untilTimer(heartbeatTimeout);
+				yield* TestClock.adjust(heartbeatTimeout);
+			}),
 		startFeedListeningOn: (channel: string) =>
 			Effect.suspend(() => {
 				tell(`the change feed starts listening on ${JSON.stringify(channel)}`);

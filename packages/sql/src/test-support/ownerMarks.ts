@@ -88,7 +88,7 @@ export type Built =
 	| "unowned note tags";
 
 const repositories: Record<Built, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
-	"checklist steps owned by their user": () => makeRepository(Step, { tableName: "checklist_steps" }),
+	"checklist steps owned by their user": () => makeRepository(Step, { tableName: "checklistSteps" }),
 	"co-authored notes with two owner fields": () => makeRepository(CoAuthored, { tableName: "co_authored_notes" }),
 	"note headings over the archived notes table": () => makeRepository(NoteHeading, { tableName: "archived_notes" }),
 	"note headings over the notes table": () => makeRepository(NoteHeading, { tableName: "notes" }),

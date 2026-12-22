@@ -22,6 +22,7 @@ readKeys.it("a read listens on the rows or lists its filter pins, and on the tab
 		["count", () => read({ call: "count", where: { owner: "alice" } }), 'owner "alice"'],
 		["aggregate", () => read({ call: "aggregate", where: { listId: 1 } }), "listId 1"],
 		["latestPerGroup", () => read({ call: "latestPerGroup", where: { owner: "alice" } }), 'owner "alice"'],
+		["a bigint id", () => read({ call: "findEntryBySequence" }), "record 9007199254740993"],
 		["select", () => read({ call: "select", where: { id: 1 } }), "record 1"],
 	]);
 });

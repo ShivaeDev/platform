@@ -4,6 +4,8 @@ import { changeFeed, feedListens, listenerCleanupStalls } from "#test/changeFeed
 
 const TIMED_OUT =
 	"failed with PostgreSQL change listener heartbeat timed out without receiving its own notification. Set client to a direct or session-mode connection to the application database.";
+const LOST = "Warn: PostgreSQL change listener lost; resynchronizing live streams";
+const RECOVERED = "Info: PostgreSQL change listener recovered; resynchronized live streams (downtimeMs 35000, streamCount 0)";
 
 changeFeed.it(
 	"an application whose listener cannot work does not start",
@@ -25,26 +27,23 @@ changeFeed.it(
 changeFeed.it(
 	"a listener that lost PostgreSQL tries again ever more slowly, and on its return every reader reads again",
 	[feedListens()],
-	function* ({ heard, listenerLog, listenTimes, loseListener, reconnectsAfter, reconnectWaitsPass }) {
+	function* ({ heard, listenerLog, listenTimes, loseListener, reconnectsAfter, reconnectWaitsPass, silenceListener }) {
 		yield* loseListener();
 		yield* reconnectWaitsPass("1 second", "2 seconds", "4 seconds", "8 seconds", "10 seconds");
 		yield* reconnectsAfter("10 seconds");
 
 		yield* outcomes([
 			["one call to read again per failure, and one for the return", () => heard(), Array.from({ length: 7 }, () => "everything")],
-			[
-				"log",
-				() => listenerLog(),
-				[
-					"Warn: PostgreSQL change listener lost; resynchronizing live streams",
-					"Info: PostgreSQL change listener recovered; resynchronized live streams (downtimeMs 35000, streamCount 0)",
-				],
-			],
+			["log", () => listenerLog(), [LOST, RECOVERED]],
 		]);
 
-		yield* loseListener();
+		yield* silenceListener();
 		yield* reconnectWaitsPass("1 second", "2 seconds");
-		expect(yield* listenTimes()).toStrictEqual(["0 s", "1 s", "3 s", "7 s", "15 s", "25 s", "35 s", "36 s", "38 s"]);
+
+		yield* outcomes([
+			["the silent loss is logged like the first", () => listenerLog(), [LOST, RECOVERED, LOST]],
+			["LISTEN sent", () => listenTimes(), ["0 s", "1 s", "3 s", "7 s", "15 s", "25 s", "35 s", "51 s", "53 s"]],
+		]);
 	},
 );
 

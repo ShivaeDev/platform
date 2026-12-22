@@ -36,7 +36,15 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 	const keys = collection(tableName, Schema.Number, { list: Schema.Number });
 	const heard: string[] = [];
 	const logs: readonly RecordedLog[] = (yield* StoryLogs).logs;
-	const controls: ListenerControls = { cleanupStalls: false, history: [], listenTimes: [], live: undefined, payloads: [], refusing: false };
+	const controls: ListenerControls = {
+		cleanupStalls: false,
+		history: [],
+		listenTimes: [],
+		live: undefined,
+		payloads: [],
+		refusing: false,
+		silent: false,
+	};
 	const timing: FeedTiming = { heartbeatInterval: "5 seconds", heartbeatTimeout: "10 seconds" };
 	const binding: { current: Context.Context<never> } = { current: Context.empty() };
 	return {
