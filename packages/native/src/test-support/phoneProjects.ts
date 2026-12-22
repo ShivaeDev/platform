@@ -8,12 +8,15 @@ import type { Platform } from "#projects/platform.ts";
 import { androidWatchesTabs } from "#test/androidWatchesTabs.ts";
 import { androidRelease, configs, releaseRefusals, updaterSettings } from "#test/buildClaims.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
+import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { androidPageColor } from "#test/pageColorClaims.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
+import { pushClaims } from "#test/push/claims.ts";
+import { type Decoder, openedBy } from "#test/push/decoders.ts";
 import { runSync } from "#test/runSync.ts";
 import { unencryptedHosts } from "#test/unencryptedHosts.ts";
 import { viewportsOf } from "#test/viewportsOf.ts";
@@ -22,6 +25,7 @@ interface PhoneProjects {
 	app: NativeApp;
 	remembered: ReadonlyMap<string, string>;
 	readonly root: string;
+	services: string;
 }
 
 // Every file of the application apart from its packages, with its content and when it was last written.
@@ -73,10 +77,13 @@ const choose = Effect.fn("NativeStory.choose")(function* (engine: PhoneProjects,
 export const phoneProjects = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
+		const path = yield* Path.Path;
 		const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-" }));
 		yield* writeNotesApp(root, notes.app);
 		yield* runCommand("git", ["init", "--quiet"], { cwd: root, extendEnv: true });
-		const engine: PhoneProjects = { app: notes.app, remembered: new Map(), root };
+		const services = path.join(yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-keys-" })), "google-services.json");
+		yield* fs.writeFileString(services, googleServicesFor(notes.app.id));
+		const engine: PhoneProjects = { app: notes.app, remembered: new Map(), root, services };
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
@@ -140,6 +147,8 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.chmod(path.join(engine.root, file), 0o644);
 		}),
+		opens: (decoder: Decoder, key: string, sealed: string) => openedBy(engine.root, decoder, key, sealed),
+		push: () => pushClaims(engine.root, engine.app.id),
 		releaseRefusals: () => releaseRefusals(engine.root),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = contentsOf(yield* filesOf(engine.root));
@@ -157,11 +166,11 @@ export const phoneProjects = storyKit({
 		runs: (file: string) => Effect.map(runCommand("test", ["-x", file], { cwd: engine.root, extendEnv: true }), ({ exitCode }) => exitCode === 0),
 		syncs: (...platforms: readonly Platform[]) => {
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
-			return runSync(engine.root, platforms);
+			return runSync(engine, platforms);
 		},
 		syncsFor: (host: string) => {
 			story.tell(`the app's author runs shivaedev-native sync --host ${host}`);
-			return runSync(engine.root, ["--host", host]);
+			return runSync(engine, ["--host", host]);
 		},
 		syncsWithoutGit: Effect.fn("NativeStory.syncsWithoutGit")(function* () {
 			story.tell("the app's author runs shivaedev-native sync on a machine without git");
@@ -171,7 +180,7 @@ export const phoneProjects = storyKit({
 				const { stdout } = yield* runCommand("which", [tool], { extendEnv: true });
 				yield* putLink(tools, tool, stdout.trim());
 			}
-			return yield* runSync(engine.root, [], tools);
+			return yield* runSync(engine, [], tools);
 		}),
 		unencryptedHosts: () => unencryptedHosts(engine.root),
 		updaterSettings: () => updaterSettings(engine.root),
@@ -185,6 +194,12 @@ export function declared(what: string, change: Partial<NativeApp>) {
 		engine.app = { ...engine.app, ...change };
 		return writeFiles(engine.root, { "src/nativeApp.ts": declarationOf(engine.app) });
 	});
+}
+
+export function partWithPlugin(...names: readonly PartName[]) {
+	return phoneProjects.trait("application", `the application declares ${names.join(" and ")} and lists the plugin`, (engine) =>
+		choose(engine, withParts(engine.app, names)),
+	);
 }
 
 // The plugin is in the application's package.json and the declaration does not name its part.
@@ -271,7 +286,7 @@ export function capacitorWithTemplate(what: string, change: TemplateChange) {
 
 export function synced() {
 	return phoneProjects.trait("synced", "shivaedev-native sync has written the projects", function* (engine) {
-		const printed = yield* runSync(engine.root, []);
+		const printed = yield* runSync(engine, []);
 		if (typeof printed === "string") {
 			return yield* Effect.die(new Error(printed));
 		}

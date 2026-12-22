@@ -31,6 +31,15 @@ export const notes = {
 	// How the app declares each part.
 	parts: {
 		haptics: true,
+		push: {
+			actions: {
+				usual: [
+					{ id: "log", title: "Log it" },
+					{ id: "other", opens: true, title: "Something else" },
+				],
+			},
+			channel: "Reminders",
+		},
 		storeUpdates: true,
 		tabBar: {
 			dark: { background: "#161b22", badge: "#f2cc60", badgeText: "#0d1117", inactive: "#8b949e", tint: "#4ade80" },

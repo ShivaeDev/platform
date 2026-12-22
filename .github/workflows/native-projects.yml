@@ -7,10 +7,15 @@ on:
       - .github/workflows/native-projects.yml
       - packages/command/src/**
       - packages/native/**
+      - packages/push/src/wire.ts
       - pnpm-workspace.yaml
 
 permissions:
   contents: read
+
+env:
+  # The applications that the jobs write put settings of no real Firebase project there.
+  GOOGLE_SERVICES_FILE: /tmp/google-services.json
 
 concurrency:
   group: native-projects-${{ github.event.pull_request.number }}
@@ -45,6 +50,11 @@ jobs:
           cd android
           ./gradlew --no-daemon assembleDebug
 
+      - name: Open the server's sealed message with the generated Java
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          pnpm --filter @shivaedev/native test src/pushDecoders.heavy.spec.ts
+
   ios:
     name: iOS simulator build
     runs-on: macos-latest
@@ -68,3 +78,5 @@ jobs:
         run: |
           node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync ios --host http://localhost:3000
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Open the server's sealed message with the generated Swift
+        run: pnpm --filter @shivaedev/native test src/pushDecoders.heavy.spec.ts

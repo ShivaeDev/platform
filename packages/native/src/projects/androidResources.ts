@@ -58,5 +58,6 @@ export function androidResources(app: NativeApp, parts: readonly ProjectPart[]):
 		"values/strings.xml": strings(app, parts),
 		"values/styles.xml": styles(app),
 		"xml/data_extraction_rules.xml": dataExtractionRules(),
+		...Object.assign({}, ...parts.map(({ android }) => android?.resources)),
 	};
 }

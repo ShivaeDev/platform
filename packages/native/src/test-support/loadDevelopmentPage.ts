@@ -14,7 +14,7 @@ export const loadDevelopmentPage = Effect.fn("NativeStory.loadDevelopmentPage")(
 	const path = yield* Path.Path;
 	const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-page-" }));
 	yield* writeNotesApp(root, notes.app);
-	const printed = yield* runSync(root, ["ios", "--host", host]);
+	const printed = yield* runSync({ root, services: "" }, ["ios", "--host", host]);
 	if (typeof printed === "string") {
 		return yield* Effect.die(new Error(printed));
 	}

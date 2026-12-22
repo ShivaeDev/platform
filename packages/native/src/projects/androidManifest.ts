@@ -39,8 +39,10 @@ const CAMERA_APPS = `
 export function androidManifest(parts: readonly ProjectPart[]): string {
 	const links = parts.flatMap(({ android }) => android?.links ?? []);
 	const names = parts.flatMap(({ android }) => Object.keys(android?.metaData ?? {}));
+	const components = parts.map(({ android }) => android?.components ?? "");
+	const permissions = ["android.permission.INTERNET", ...parts.flatMap(({ android }) => android?.permissions ?? [])];
 	return `<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -72,10 +74,10 @@ ${links.map(linkFilter).join("")}
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
-${names.map(metaData).join("")}
+${names.map(metaData).join("")}${components.join("")}
     </application>
 
-    <uses-permission android:name="android.permission.INTERNET" />
+${permissions.map((name) => `    <uses-permission android:name="${name}" />`).join("\n")}
 ${CAMERA_APPS}
 </manifest>
 `;

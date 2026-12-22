@@ -1,0 +1,120 @@
+import type { PermissionStatus, PushNotificationsPlugin } from "@capacitor/push-notifications";
+import { Effect, Layer } from "effect";
+import { type KeptPush, PushPlugins } from "@shivaedev/native/client/parts/PushPlugins.ts";
+import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
+
+type Permission = "denied" | "granted" | "unasked";
+
+export interface FakePushOptions {
+	// Android 12 and older let every app send and ask the person nothing.
+	readonly asksPerson?: boolean;
+	readonly permission?: Permission;
+}
+
+const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
+
+interface Waiting {
+	readonly answer: (status: PermissionStatus) => void;
+}
+
+function statusOf(permission: Permission): PermissionStatus {
+	return { receive: permission === "unasked" ? "prompt" : permission };
+}
+
+// The phone's notifications as far as the page sees them: what the person allows, the phone's address and the key. Give it to fakePhone as
+// one of its parts. A permission that is granted or denied from the start is one that the person gave the app at an earlier start.
+export function fakePush({ asksPerson = true, permission = "unasked" }: FakePushOptions = {}) {
+	const listeners = new Map<string, Set<(event: never) => void>>();
+	const phone = { allowed: permission, key: permission === "granted", refusal: "", token: "phone-token-1" };
+	const addresses: string[] = [];
+	const questions: ("allows" | "refuses" | "waits")[] = [];
+	let waiting: Waiting | undefined;
+	function tell(name: string, event: object) {
+		for (const listener of listeners.get(name) ?? []) {
+			Reflect.apply(listener, undefined, [event]);
+		}
+	}
+	const addListener: PushNotificationsPlugin["addListener"] = (name: string, listener: (event: never) => void) => {
+		const heard = listeners.get(name) ?? new Set();
+		heard.add(listener);
+		listeners.set(name, heard);
+		return Promise.resolve({
+			remove: () => {
+				heard.delete(listener);
+				return Promise.resolve();
+			},
+		});
+	};
+	function permissionNow() {
+		return statusOf(asksPerson ? phone.allowed : "granted");
+	}
+	const notifications = {
+		addListener,
+		checkPermissions: () => Promise.resolve(permissionNow()),
+		register: () => {
+			if (phone.refusal === "") {
+				addresses.push(phone.token);
+				tell("registration", { value: phone.token });
+			} else {
+				tell("registrationError", { error: phone.refusal });
+			}
+			return Promise.resolve();
+		},
+		requestPermissions: () => {
+			if (!asksPerson || phone.allowed !== "unasked") {
+				return Promise.resolve(permissionNow());
+			}
+			questions.push("waits");
+			return new Promise<PermissionStatus>((answer) => {
+				waiting = { answer };
+			});
+		},
+	};
+	function kept(system: PhoneSystem): KeptPush {
+		return {
+			allowed: system === "iOS" || phone.allowed !== "denied",
+			...(phone.key ? { key: KEY } : {}),
+			...(system === "iOS" ? { apns: "production" } : {}),
+		};
+	}
+	return {
+		addresses: (): readonly string[] => [...addresses],
+		changesToken: (token: string) =>
+			Effect.sync(() => {
+				phone.token = token;
+				tell("registration", { value: token });
+			}),
+		givesNoToken: (reason: string) =>
+			Effect.sync(() => {
+				phone.refusal = reason;
+			}),
+		layer: (system: PhoneSystem) =>
+			Layer.succeed(PushPlugins, {
+				kept: {
+					make: () => {
+						phone.key = true;
+						return Promise.resolve(kept(system));
+					},
+					read: () => Promise.resolve(kept(system)),
+				},
+				notifications,
+			}),
+		personAnswers: (answer: "allows" | "refuses") =>
+			Effect.suspend(() => {
+				if (waiting === undefined) {
+					return Effect.die(new Error("The phone asks the person nothing.\nhelp: Let the app ask for notifications first."));
+				}
+				phone.allowed = answer === "allows" ? "granted" : "denied";
+				questions[questions.length - 1] = answer;
+				waiting.answer(statusOf(phone.allowed));
+				waiting = undefined;
+				return Effect.void;
+			}),
+		personSets: (allowed: "denied" | "granted") =>
+			Effect.sync(() => {
+				phone.allowed = allowed;
+			}),
+		questions: (): readonly string[] => [...questions],
+		reopens: () => listeners.clear(),
+	};
+}

@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { Deferred, Effect, FileSystem, Path } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import type { NativeApp } from "#NativeApp.ts";
+import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
 import { writeFiles, writeNotesApp } from "#test/notesApp.ts";
 import { CERTIFICATES } from "#test/release/certificates.ts";
@@ -57,6 +58,7 @@ function environmentOf(folder: string): Readonly<Record<string, string>> {
 		"ANDROID_SIGNING_STORE_FILE": `${folder}/keys/upload.jks`,
 		"APPLE_API_ISSUER_ID": APPLE_KEY.issuer,
 		"APPLE_API_KEY_ID": APPLE_KEY.id,
+		"GOOGLE_SERVICES_FILE": `${folder}/keys/google-services.json`,
 		"HOME": `${folder}/home`,
 		"JAVA_HOME": `${folder}/java`,
 		// Vite would fill the folder for temporary files with Node's.
@@ -81,6 +83,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 	const root = path.join(folder, "notes");
 	yield* writeFiles(folder, {
 		[`home/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY.id}.p8`]: APPLE_KEY.pair.privateKey,
+		"keys/google-services.json": googleServicesFor(NOTES.id),
 		"keys/play.json": JSON.stringify({ "client_email": PLAY_KEY.email, "private_key": PLAY_KEY.pair.privateKey, "type": "service_account" }),
 		"keys/upload.jks": "a keystore",
 		"sdk/platforms/android-36/android.jar": "",

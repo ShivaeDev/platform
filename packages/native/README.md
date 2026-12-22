@@ -62,7 +62,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
 - `ios` is optional and names what the app's [own native plugins](#bring-native-plugins-of-your-own) need on iOS: `purposes` the sentence of each question iOS asks the person, by Apple's name such as `NSCameraUsageDescription`, and `entitlements` each entitlement by its name, such as `com.apple.developer.healthkit`, with `true`, `false`, a text or a list of texts as its value.
-- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `storeUpdates: true`, `tabBar` with its colors and `updates` with its key.
+- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `push` with its channel and buttons, `storeUpdates: true`, `tabBar` with its colors and `updates` with its key.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
 
@@ -140,14 +140,15 @@ An application tests all of this in its own stories with `fakePhone` from [`@shi
 
 ### Choose optional parts
 
-What `startNative` does by itself is what every phone app needs. Four more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
+What `startNative` does by itself is what every phone app needs. Five more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
 
-| Part           | What it does                                                                 | Plugin                               | Permission it brings                                                                                        |
-| -------------- | ---------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `haptics`      | A light tap on an action                                                     | `@capacitor/haptics`                 | Android's `VIBRATE`                                                                                         |
-| `storeUpdates` | Offers the newer version that the app's store holds                          | `@capawesome/capacitor-app-update`   | None                                                                                                        |
-| `tabBar`       | The phone's own tab bar in place of the page's tabs                          | `@capgo/capacitor-native-navigation` | None                                                                                                        |
-| `updates`      | [Takes a newer page from the host](#update-the-page-without-a-store-release) | `@capgo/capacitor-updater`           | On Android, the four of [WorkManager](#update-the-page-without-a-store-release), which its downloads run in |
+| Part           | What it does                                                                          | Plugin                               | Permission it brings                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `haptics`      | A light tap on an action                                                              | `@capacitor/haptics`                 | Android's `VIBRATE`                                                                                         |
+| `push`         | [Shows notifications](#send-notifications) that only the phone can read, with buttons | `@capacitor/push-notifications`      | Notifications, when the app asks for them. On Android also the three that Firebase's library needs          |
+| `storeUpdates` | Offers the newer version that the app's store holds                                   | `@capawesome/capacitor-app-update`   | None                                                                                                        |
+| `tabBar`       | The phone's own tab bar in place of the page's tabs                                   | `@capgo/capacitor-native-navigation` | None                                                                                                        |
+| `updates`      | [Takes a newer page from the host](#update-the-page-without-a-store-release)          | `@capgo/capacitor-updater`           | On Android, the four of [WorkManager](#update-the-page-without-a-store-release), which its downloads run in |
 
 Adding a part takes three steps. Name it in the declaration:
 
@@ -173,7 +174,7 @@ To remove a part, take it out of both files, run `pnpm remove` with its plugin, 
 
 A part never holds up or fails the start. When its plugin refuses a call or stays silent, the app runs as if it did not have the part.
 
-Screens never import a part. They use the three modules below and [`pageUpdate.ts`](#show-what-the-host-offers), which hold no plugin. On the web and in an app without the part the first two do nothing and the third shows the page's own tabs, so the same screen works everywhere without a condition.
+Screens never import a part. They use the modules below and [`pageUpdate.ts`](#show-what-the-host-offers), which hold no plugin. On the web and in an app without the part they do nothing, and `TabBar` shows the page's own tabs, so the same screen works everywhere without a condition.
 
 #### Give a light tap
 
@@ -300,13 +301,98 @@ The bar looks like the phone's, not like the page's. The columns for Android and
 
 Say what a badge stands for on the screen as well, so a person who hears the app learns it too.
 
+#### Send notifications
+
+The `push` part is the phone's side of [`@shivaedev/push`](https://github.com/ShivaeDev/platform/tree/main/packages/push#readme), which sends from your host. Google and Apple carry only sealed text: the phone opens it with a key that it made itself and that leaves the phone only in the registration your host gets. Follow the setup below before the first `sync`.
+
+```ts
+export const nativeApp = defineNativeApp({
+	// the keys above
+	parts: {
+		push: {
+			actions: {
+				usual: [
+					{ id: "log", title: "Log it" },
+					{ id: "other", opens: true, title: "Something else" },
+				],
+			},
+			channel: "Reminders",
+		},
+	},
+});
+```
+
+`channel` is the name under which Android lists the app's notifications in its settings. `actions` is optional and names sets of one to three buttons, because Android draws no more. A message picks a set by its name. A button answers your host in the background, and one with `opens: true` opens the message's route in the app instead. The phones know the buttons from the declaration, so a new or changed one needs a release to the stores.
+
+Hand `push` from `@shivaedev/native/client/parts/push.ts` to `startNative` like every other part. The app never asks the person by itself. Your screen does, at the moment when a notification makes sense to them:
+
+```tsx
+import { useAtomValue } from "@effect/atom-react";
+import { Option } from "effect";
+import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
+import { useAction } from "@shivaedev/react/client/resultState.ts";
+
+export function Reminders() {
+	const permission = useAtomValue(pushPermission);
+	const ask = useAction(askForPush);
+	if (permission.status === "denied") {
+		return <p>Turn on notifications for Notes in your phone's settings.</p>;
+	}
+	if (permission.status !== "off") {
+		return null;
+	}
+	return (
+		<>
+			<button onClick={() => ask.dispatch()} type="button">
+				Remind me
+			</button>
+			<p role="status">{Option.isSome(ask.cause) ? "That did not work. Try again later." : ""}</p>
+		</>
+	);
+}
+```
+
+`pushPermission` is `unavailable` on the web, in an app without the part and until the phone has answered, `off` before the app has asked, `denied` after the person said no or turned notifications off (Android 13 and later report `off` when they turn them off in the settings), and `on` with the `registration` of this phone. Send that registration to your host as the signed-in person after each sign-in, and whenever it is another one. Later starts bring it again without a question, and so does the phone when it changes its address or the person comes back to the app. When somebody signs out, have the host forget the phone's `token`. `askForPush` gives the registration, `"denied"` or `"unavailable"`, and fails with `PushFailed` when the phone gets no address, for example without a connection.
+
+A tap opens the message's `route` the way a link opens the app, also when the app was closed. The phone shows notifications while the app is open too. A button in the background answers `/push/answer` on the declared `origin` without loading the page:
+
+| Your host answers | What the notification does                                     |
+| ----------------- | -------------------------------------------------------------- |
+| 200 with a text   | Shows that text instead, without a sound and without buttons   |
+| 204 or 410        | Goes away                                                      |
+| Anything else     | Stays as it was, with its buttons, so the person can try again |
+
+A message with the `collapseId` of an earlier one takes its place. A phone that cannot open a message shows the placeholder of your host.
+
+##### Set push up once
+
+`@shivaedev/push` lists what the host needs for [both providers](https://github.com/ShivaeDev/platform/tree/main/packages/push#once-per-app-configure-the-providers). These steps make all of it and put each value in its place.
+
+For Android:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com). Analytics can stay off.
+2. Under **Project settings > Your apps**, add two Android apps: one with the package name of your `id`, such as `com.example.notes`, and one with `.debug` behind it, `com.example.notes.debug`, which is the id of every debug build. Skip the steps that change Gradle files.
+3. Download `google-services.json`, which then names both apps. Keep it outside the repository beside your other keys, and set the variable `GOOGLE_SERVICES_FILE` to its path wherever you run `sync` or `release` for Android. `sync` refuses without it and copies it into the generated project, which git ignores.
+4. Under **Project settings > Service accounts**, choose **Generate new private key**. The content of that JSON file is the host's variable `FCM_SERVICE_ACCOUNT`. It is a secret, and another file than `google-services.json`.
+
+For the iPhone, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
+
+1. Under **Identifiers**, tick **Push Notifications** on the App ID of your `id`.
+2. Register a second App ID with `.push` behind your `id`, such as `com.example.notes.push`. It belongs to the extension that opens the messages and needs no capability.
+3. Under **Keys**, make a key with **Apple Push Notifications service (APNs)** for both the sandbox and the production environment. Download the `.p8` file, which Apple offers once. This is another key than the one for App Store Connect that `release` uses.
+4. Set the host's variables: `APNS_KEY` to the content of that file, `APNS_KEY_ID` to its Key ID, `APNS_TEAM_ID` to your team id and `APNS_TOPIC` to your `id`.
+
+A build from Xcode in the Debug configuration registers with Apple's sandbox and every release with production, and the registration tells your host which of the two it is.
+
+The part writes the entitlements `aps-environment` and `keychain-access-groups` itself, so the declaration refuses them under `ios.entitlements`. `release` looks into the signed file and uploads nothing when the extension, its version, an entitlement, the app's messaging service or its Firebase app is not what the declaration asks for.
+
 ### Generate the projects
 
 Run `shivaedev-native sync` in the application's folder after a change to the declaration, the page or the installed plugins, or `shivaedev-native sync android` or `ios` for one of them. It builds the page with `vite build --mode native` into `dist-native/`, writes `capacitor.config.json`, `android/` and `ios/`, and has Capacitor link the page and the native plugins into both. Then Android Studio, Gradle or Xcode build them as they build any other Capacitor project. The app runs on iOS 16.4 and later, because the WebView of an older iPhone cannot parse what Vite writes for its default target or the regular expressions in `effect`, and on Android 8 and later with the WebView that Play keeps up to date. The page's `index.html` has to say `viewport-fit=cover`, because without it the phone reports no safe areas to the page. The phone's page never zooms: `sync` and `updates build` give its viewport a scale that is always 1 in place of what `index.html` says, because an iPhone would zoom into each field whose text is smaller than 16 pixels and stay there. The website keeps the viewport of `index.html` and the browser's zoom.
 
 The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. Android is told to leave the app's data out of cloud backups and out of the transfer to another Android phone. A file input with `capture` opens the camera on Android, which needs no permission there. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
 
-Change the declaration, not the projects: a run puts back every generated file that was edited. Never run `cap` yourself: `sync` keeps the two projects apart, while `cap` would copy the page of one, such as a development build's, into the other. Native code of your own goes into a [plugin of your own](#bring-native-plugins-of-your-own). The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
+Change the declaration, not the projects: a run puts back every generated file that was edited. Never run `cap` yourself: `sync` keeps the two projects apart, while `cap` would copy the page of one, such as a development build's, into the other. Native code of your own goes into a [plugin of your own](#bring-native-plugins-of-your-own). Firebase is in the Android project only when the declaration has the [`push` part](#send-notifications), and only for messages.
 
 `sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
 
@@ -466,6 +552,7 @@ Everything secret stays outside the repository, and the command refuses a key fi
 | `ANDROID_SIGNING_STORE_FILE` | Android | The path of the keystore with your upload key                                                                                            |
 | `ANDROID_SIGNING_KEY_ALIAS`  | Android | The name of the key inside the keystore                                                                                                  |
 | `PLAY_SERVICE_ACCOUNT_FILE`  | Android | The path of the JSON key of a Google Cloud service account. A dry run goes without it and skips the questions to Google Play             |
+| `GOOGLE_SERVICES_FILE`       | Android | The path of `google-services.json`. Only needed with the [`push` part](#set-push-up-once)                                                |
 | `JAVA_HOME`                  | Android | The folder of a JDK from 21 to 24, because the project's Gradle runs on none above. Without it the `java` on your `PATH` counts          |
 | `ANDROID_HOME`               | Android | The folder of the Android SDK. Android Studio's `android/local.properties` counts first                                                  |
 | `APPLE_API_KEY_ID`           | iOS     | The ID of an App Store Connect team key                                                                                                  |
@@ -529,7 +616,7 @@ Do these steps once.
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/). Apple charges a yearly fee.
 2. Install Xcode 26 or newer from the App Store and open it once. With the `tabBar` part it cannot be 27.0.
-3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). If the declaration has an `association`, tick **Associated Domains**.
+3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). If the declaration has an `association`, tick **Associated Domains**. With the `push` part, do the [steps for the iPhone](#set-push-up-once) too.
 4. In [App Store Connect](https://appstoreconnect.apple.com), choose **Apps > + > New App** and pick that bundle id.
 5. Make a key for the command under **Users and Access > Integrations > App Store Connect API > Team Keys**. Give it **Admin** access. Signing makes a provisioning profile, and developers report that Apple refuses that to a key with a lower role. Download the `.p8` file into `~/.appstoreconnect/private_keys/` and note the key's ID and the Issuer ID.
 6. In **Xcode > Settings > Accounts**, sign in, select your team, choose **Manage Certificates** and add an **Apple Distribution** certificate. Export it with a password and back it up too.
@@ -542,7 +629,7 @@ Do these steps once.
 8. If the declaration has an `association`, deploy your site before your first tester installs the app. An iPhone reads the site's file when it installs the app, from the copy that Apple keeps of it.
 9. Apple processes the build, usually within half an hour. Then open **TestFlight** in App Store Connect and add your testers, who install the app with Apple's TestFlight app. Internal testers are people with a user in your App Store Connect account, and get the build without a review. Everybody else is an external tester, and Apple reviews the first build for them.
 
-The app says in its properties that it uses no encryption of its own beyond HTTPS, so App Store Connect does not ask about it for each build.
+The app says in its properties that it uses no encryption beyond HTTPS and what iOS itself provides, which opens the messages of the `push` part, so App Store Connect does not ask about it for each build.
 
 #### When a release fails
 

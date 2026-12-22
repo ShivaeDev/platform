@@ -25,6 +25,8 @@ function elementsOf(nodes: readonly Field[]): readonly Element[] {
 
 export interface BundleManifest {
 	readonly build: string;
+	// The services and receivers, by the names of their classes.
+	readonly classes: readonly string[];
 	readonly debuggable: boolean;
 	readonly id: string;
 	readonly links: readonly (readonly LinkData[])[];
@@ -47,6 +49,7 @@ export function bundleManifest(content: Uint8Array): Option.Option<BundleManifes
 	const statements = all.find((each) => each.name === "meta-data" && each.attributes.get("name") === "asset_statements");
 	return Option.some({
 		build: attributes.get("versionCode") ?? "",
+		classes: all.filter(({ name }) => name === "service" || name === "receiver").map((each) => each.attributes.get("name") ?? ""),
 		debuggable: children.some((child) => child.name === "application" && child.attributes.get("debuggable") === "true"),
 		id: attributes.get("package") ?? "",
 		links: all

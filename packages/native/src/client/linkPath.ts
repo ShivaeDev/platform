@@ -1,6 +1,7 @@
 import { Result } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeScheme } from "#nativeScheme.ts";
+import { pushScheme } from "#pushLink.ts";
 
 // URL.parse and URL.canParse are newer than the oldest iPhone the projects support.
 function parsed(link: string, base?: string): URL | undefined {
@@ -25,6 +26,9 @@ export function linkPath(app: NativeApp, link: string): string | undefined {
 	if (url.origin === app.origin) {
 		const declared = app.association?.links?.some((each) => matches(each, url.pathname)) === true;
 		return declared ? pathOn(url, url.pathname, app.origin) : undefined;
+	}
+	if (app.parts?.push !== undefined && url.protocol === `${pushScheme(app)}:`) {
+		return pathOn(url, url.pathname, app.origin);
 	}
 	const scheme = nativeScheme(app);
 	if (app.appScheme === undefined || ![`${scheme}:`, `${scheme}.debug:`].includes(url.protocol)) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { linkPath } from "#client/linkPath.ts";
 import type { NativeApp } from "#NativeApp.ts";
+import { pushLink } from "#pushLink.ts";
 import { notes } from "#test/notes.ts";
 
 const linked: NativeApp = { ...notes.app, appScheme: true, association: { ...notes.association, links: ["/join/*", "/reset-password"] } };
@@ -53,4 +54,18 @@ describe("a link with the app's scheme", () => {
 it("a site whose every path is declared still opens no other host", () => {
 	const every: NativeApp = { ...linked, association: { ...notes.association, links: ["/*"] } };
 	expect(linkPath(every, "https://notes.example.com//elsewhere.example/join")).toBe("/elsewhere.example/join");
+});
+
+describe("the link that a tap on a notification opens", () => {
+	const pushed: NativeApp = { ...notes.app, id: "com.example.Notes", parts: { push: notes.parts.push } };
+
+	it.each(["/", "/notes/fern?tab=water#top", "/caf%C3%A9"])("carries the route %s to the page", (route) => {
+		expect(linkPath(pushed, pushLink(pushed, route))).toBe(route);
+	});
+	it("stays in the app when the route names another host", () => {
+		expect(linkPath(pushed, pushLink(pushed, "//elsewhere.example/notes"))).toBe("/elsewhere.example/notes");
+	});
+	it("opens nothing in an app without the push part", () => {
+		expect(linkPath(linked, pushLink(linked, "/notes/fern"))).toBeUndefined();
+	});
 });

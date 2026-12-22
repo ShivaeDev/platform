@@ -1,18 +1,10 @@
 import { Console, Effect, FileSystem, Path, Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 import { Jwk } from "effect/jose";
-import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { PublishFailed } from "#feed/PublishFailed.ts";
 import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { signatures } from "#feed/verifyRelease.ts";
-
-// The folder of the repository that the place is in, if it is in one.
-const repositoryOf = Effect.fn("Native.repositoryOf")(function* (folder: string) {
-	const { exitCode, stdout } = yield* runCommand("git", ["rev-parse", "--show-toplevel"], { cwd: folder, extendEnv: true }).pipe(
-		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed({ exitCode: 1, stdout: "" })),
-	);
-	return exitCode === 0 ? stdout.trim() : undefined;
-});
+import { repositoryOf } from "#repositoryOf.ts";
 
 // Writes the private half where the person says and names the place, never the key.
 export const makeKeys = Effect.fn("Native.makeKeys")(function* (file: string) {

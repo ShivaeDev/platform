@@ -23,6 +23,7 @@ catalog:
   "@capacitor/core": 8.5.3
   "@capacitor/haptics": 8.0.1
   "@capacitor/ios": 8.5.3
+  "@capacitor/push-notifications": 8.1.3
   "@capawesome/capacitor-app-update": 8.1.1
   "@capgo/capacitor-native-navigation": 8.16.7
   "@capgo/capacitor-updater": 8.54.0

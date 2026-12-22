@@ -94,5 +94,5 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
-`;
+${parts.map(({ android }) => android?.gradle ?? "").join("")}`;
 }

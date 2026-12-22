@@ -123,6 +123,25 @@ const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [haptics
 | `page()`                                                    | The address of the store page the app opened                                                         |
 | `runningVersion()`                                          | `"old"` until the app restarts into the update, then `"new"`                                         |
 
+`fakePush` from `@shivaedev/test-kits/native/adapters/fakePush.ts` is what the page sees of the phone's notifications with the [`push` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#send-notifications):
+
+```ts
+const push = fakePush();
+const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [push] });
+```
+
+`permission: "granted"` or `"denied"` is what the person answered at an earlier start, and `asksPerson: false` an Android 12 or older, which lets every app send without a question.
+
+| Verb or readout                        | What happens                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `personAnswers("allows" \| "refuses")` | The person answers the phone's question, and without an open question it dies                               |
+| `personSets("granted" \| "denied")`    | The person changes the permission in the phone's settings; the app learns of it when they return            |
+| `changesToken(token)`                  | The phone gets another address                                                                              |
+| `givesNoToken(reason)`                 | Later registrations fail with that reason                                                                   |
+| `questions()`, `addresses()`           | How the person answered each question of the phone, `"waits"` for an open one, and each address the app got |
+
+A tap on a notification reaches the page as a link: `phone.opensLink(pushLink(nativeApp, "/notes/fern"))` with `pushLink` from `@shivaedev/native/pushLink.ts`, or the same link given to `closesAndReopens` when the app was closed.
+
 `fakeUpdates` from `@shivaedev/test-kits/native/adapters/fakeUpdates.ts` is the updater's plugin of the [`updates` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#update-the-page-without-a-store-release) together with the host's pages. It signs with a key of its own, so start its `app`, which is the given declaration with that key:
 
 ```ts

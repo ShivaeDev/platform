@@ -1,11 +1,13 @@
 import { NATIVE_PAGE } from "#nativePage.ts";
+import type { ProjectPart } from "#projects/Part.ts";
 
 // The area around the page, which an older WebView leaves free for the system's bars, belongs to Android's window. The page says its color
 // through the NativePage plugin, and the launch screen stays until it did, so nobody sees the page inside the launch screen's color.
 // Capacitor paints the window in the theme's color again whenever the phone's configuration changes, so the page's color follows it. The
 // plugin of the tab bar builds its buttons anew on every tap and tells the page only of one that selects another tab, so the page has the
 // buttons watched for a tap on the selected one. The delegate hears of every click, a screen reader's too, and takes none from the plugin.
-export function mainActivity(id: string): string {
+export function mainActivity(id: string, parts: readonly ProjectPart[]): string {
+	const plugins = ["NativePage", ...parts.flatMap(({ android }) => android?.pagePlugins ?? [])];
 	return `package ${id};
 
 import android.content.res.Configuration;
@@ -37,7 +39,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         long latest = SystemClock.uptimeMillis() + LAUNCH_LIMIT_MILLIS;
         SplashScreen.installSplashScreen(this).setKeepOnScreenCondition(() -> background == null && SystemClock.uptimeMillis() < latest);
-        registerPlugin(NativePage.class);
+${plugins.map((name) => `        registerPlugin(${name}.class);`).join("\n")}
         super.onCreate(savedInstanceState);
     }
 

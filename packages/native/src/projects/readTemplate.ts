@@ -81,5 +81,5 @@ export const readTemplate = Effect.fn("Native.readTemplate")(function* (platform
 			message: `The ${platform} project template of Capacitor ${capacitor.version} has changed: ${changes.join(", ")}, so this version of @shivaedev/native cannot generate projects from it`,
 		});
 	}
-	return { edited, files: new Map<string, Uint8Array>(contents.filter(([file]) => file === edited || kept.includes(file))) };
+	return new Map<string, Uint8Array>(contents.filter(([file]) => file === edited || kept.includes(file)));
 }, Effect.scoped);
