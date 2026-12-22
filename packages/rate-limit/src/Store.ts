@@ -18,6 +18,7 @@ export class Store extends Context.Service<
 	Store,
 	{
 		readonly consume: (request: WindowRequest) => Effect.Effect<void, TooManyRequests | StoreError>;
+		readonly forget: (key: string) => Effect.Effect<void, StoreError>;
 	}
 >()("@shivaedev/rate-limit/Store") {}
 

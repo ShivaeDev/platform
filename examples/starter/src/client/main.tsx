@@ -12,6 +12,6 @@ Effect.runSync(
 			return yield* Effect.die(new Error("Missing application root"));
 		}
 		Atom.runtime.addGlobalLayer(browserTracing());
-		startApp(container, makeAuth({ baseUrl: window.location.origin }));
+		startApp(container, makeAuth());
 	}),
 );

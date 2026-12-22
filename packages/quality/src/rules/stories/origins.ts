@@ -1,139 +1,82 @@
 import {
 	type BindingElement,
 	type CallExpression,
-	type Expression,
-	type Identifier,
 	isArrayBindingPattern,
 	isArrayLiteralExpression,
 	isAsExpression,
 	isBindingElement,
 	isCallExpression,
-	isElementAccessExpression,
 	isIdentifier,
 	isImportSpecifier,
-	isNamespaceImport,
 	isObjectLiteralExpression,
-	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isPropertyAssignment,
-	isSatisfiesExpression,
-	isShorthandPropertyAssignment,
 	isSpreadAssignment,
-	isStringLiteral,
-	isTaggedTemplateExpression,
 	isVariableDeclaration,
 	type Node,
-	type ObjectLiteralExpression,
 } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
 import { isFunctionLike, signatureDeclaration } from "#compiler/nodes.ts";
-import { signatureAt, symbolAt, targetAt, valueAt } from "#compiler/symbols.ts";
+import { signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { type Trace, trace } from "#compiler/trace.ts";
 import { iterationOrigin, type Origin } from "#rules/stories/collectionOrigins.ts";
-import { importFrom, importOrigin } from "#rules/stories/importOrigin.ts";
+import { importFrom } from "#rules/stories/importFrom.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";
-import { rootName } from "#rules/stories/rootName.ts";
-import { memberName } from "#rules/stories/syntax.ts";
 
 type From = Trace<Exclude<Origin, undefined>>;
 
-function binding(node: BindingElement, from: From): Origin {
-	if (!isVariableDeclaration(node.parent.parent)) {
-		return undefined;
+const IMPORTED: ReadonlyMap<string, Origin> = new Map([
+	["@effect/vitest#describe", "suite"],
+	["@shivaedev/test-story/server/storyKit.ts#storyKit", "factory"],
+	["vitest#describe", "suite"],
+]);
+
+function member(receiver: Origin, name: string): Origin {
+	if (receiver === "kit") {
+		return name === "it" ? "story" : undefined;
 	}
+	return receiver === "story" || receiver === "suite" ? receiver : undefined;
+}
+
+// `{ ...kit, places }` and `{ it: kit.it }`
+function carriesKit(property: Node, from: From): boolean {
+	return isSpreadAssignment(property)
+		? from.node(property.expression) === "kit"
+		: isPropertyAssignment(property) && from.node(property.initializer) === "story";
+}
+
+function literal(node: Node, from: From): Origin {
+	if (isObjectLiteralExpression(node)) {
+		return node.properties.some((property) => carriesKit(property, from)) ? "kit" : undefined;
+	}
+	return isArrayLiteralExpression(node) ? node.elements.map((element) => from.node(element)) : undefined;
+}
+
+function binding(node: BindingElement, from: From): Origin {
 	const value = from.node(node.parent.parent);
 	if (isArrayBindingPattern(node.parent)) {
 		return typeof value === "object" ? value[node.parent.elements.indexOf(node)] : undefined;
 	}
-	const name = node.propertyName ?? node.name;
-	return name !== undefined && (isIdentifier(name) || isStringLiteral(name)) ? member(value, name.text) : undefined;
+	return member(value, (node.propertyName ?? node.name)?.getText() ?? "");
 }
 
-function declaration(node: Node, from: From, checker: Checker): Origin {
-	if (isImportSpecifier(node)) {
-		return importOrigin(importFrom(node), (node.propertyName ?? node.name).text);
-	}
-	if (isNamespaceImport(node)) {
-		return importOrigin(importFrom(node));
-	}
-	if (isVariableDeclaration(node) || isPropertyAssignment(node)) {
-		return node.initializer === undefined ? iterationOrigin(node, from.node) : from.node(node.initializer);
-	}
-	if (isShorthandPropertyAssignment(node)) {
-		return from.symbol(valueAt(checker, node.name));
-	}
-	return isBindingElement(node) ? binding(node, from) : undefined;
-}
-
-function object(node: ObjectLiteralExpression, from: From): Origin {
-	for (const property of [...node.properties].reverse()) {
-		if ("name" in property && property.name?.getText() === "it") {
-			return from.node(property) === "story" ? "kit" : undefined;
-		}
-		if (isSpreadAssignment(property) && from.node(property.expression) === "kit") {
-			return "kit";
-		}
-	}
-	return undefined;
-}
-
-function member(receiver: Origin, name: string): Origin {
-	if ((receiver === "effectKit" && name === "effectApp") || (receiver === "kit" && name === "it")) {
-		return receiver === "kit" ? "story" : "plain";
-	}
-	if (receiver === "story" || receiver === "plain" || receiver === "suite") {
-		return receiver;
-	}
-	const from = receiver === "vitest" ? "vitest" : undefined;
-	return importOrigin(receiver === "stories" ? "@shivaedev/test-story/server/storyKit.ts" : from, name);
-}
-
-function identifier(node: Identifier, from: From, checker: Checker): Origin {
-	const value = symbolAt(checker, node);
-	const known = from.symbol(value);
-	if (known !== undefined || node.text === "describe" || node.text === "suite") {
-		return known ?? "suite";
-	}
-	return value === undefined && (node.text === "it" || node.text === "test") ? "plain" : undefined;
-}
-
-function call(node: CallExpression, from: From, checker: Checker): Origin {
+function called(node: CallExpression, from: From, checker: Checker): Origin {
 	const callee = from.node(node.expression);
 	if (callee === "function") {
 		const values = returnValues(signatureDeclaration(signatureAt(checker, node)));
-		return values.length > 0 && values.every((value) => value !== undefined && from.node(value) === "kit") ? "kit" : callee;
+		return values.some((value) => value !== undefined && from.node(value) === "kit") ? "kit" : undefined;
 	}
-	if (callee === "factory" || callee === "effectFactory") {
-		return callee === "factory" ? "kit" : "effectKit";
-	}
-	return callee;
+	return callee === "factory" ? "kit" : callee;
 }
 
-// A member of a name that the sources do not declare, such as one from an outside library, leads nowhere.
-export function declaresRoot(checker: Checker, chain: Expression): boolean {
-	const root = rootName(chain);
-	return root !== undefined && (targetAt(checker, root)?.declarations.length ?? 0) > 0;
-}
-
-function expression(node: Node, from: From, checker: Checker): Origin {
-	if (isParenthesizedExpression(node) || isAsExpression(node) || isSatisfiesExpression(node)) {
-		return from.node(node.expression);
+function declared(node: Node, from: From): Origin {
+	if (isImportSpecifier(node)) {
+		return IMPORTED.get(`${importFrom(node)}#${node.name.text}`);
 	}
-	if (isCallExpression(node)) {
-		return call(node, from, checker);
+	if (isVariableDeclaration(node)) {
+		return node.initializer === undefined ? iterationOrigin(node, from.node) : from.node(node.initializer);
 	}
-	if (isTaggedTemplateExpression(node)) {
-		return from.node(node.tag);
-	}
-	if (isPropertyAccessExpression(node)) {
-		return (
-			member(from.node(node.expression), node.name.text) ?? (declaresRoot(checker, node) ? from.symbol(symbolAt(checker, node.name)) : undefined)
-		);
-	}
-	if (isElementAccessExpression(node)) {
-		return member(from.node(node.expression), memberName(node) ?? "");
-	}
-	return isIdentifier(node) ? identifier(node, from, checker) : declaration(node, from, checker);
+	return isBindingElement(node) ? binding(node, from) : undefined;
 }
 
 export function storyOrigins(checker: Checker): (node: Node) => Origin {
@@ -141,9 +84,18 @@ export function storyOrigins(checker: Checker): (node: Node) => Origin {
 		if (isFunctionLike(node)) {
 			return "function";
 		}
-		if (isObjectLiteralExpression(node)) {
-			return object(node, from);
+		if (isIdentifier(node)) {
+			return from.symbol(symbolAt(checker, node));
 		}
-		return isArrayLiteralExpression(node) ? node.elements.map(from.node) : expression(node, from, checker);
+		if (isPropertyAccessExpression(node)) {
+			return member(from.node(node.expression), node.name.text);
+		}
+		if (isCallExpression(node)) {
+			return called(node, from, checker);
+		}
+		if (isAsExpression(node)) {
+			return from.node(node.expression);
+		}
+		return literal(node, from) ?? declared(node, from);
 	}).node;
 }

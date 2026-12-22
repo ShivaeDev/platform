@@ -357,7 +357,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. The auth client takes it as its `baseURL`. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 

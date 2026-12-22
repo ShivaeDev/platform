@@ -124,7 +124,7 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			Effect.gen(function* () {
 				tell("the worker sweeps expired sessions");
 				const announced: unknown[] = [];
-				const removed = yield* Effect.provideService(sweepExpiredSessions, ChangeObserver, recordPublished(announced));
+				const removed = yield* Effect.provideService(sweepExpiredSessions(host.declaration), ChangeObserver, recordPublished(announced));
 				return { announced, removed };
 			}),
 		timePasses: (duration: Duration.Input) => {

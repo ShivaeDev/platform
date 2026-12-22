@@ -1,6 +1,5 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Effect } from "effect";
-import { migrateDatabase } from "#server/migrateDatabase.ts";
+import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { app } from "#server/app.ts";
 
-NodeRuntime.runMain(migrateDatabase().pipe(Effect.scoped, Effect.provide(NodeCrypto.layer)));
+NodeRuntime.runMain(migrateApp(app));

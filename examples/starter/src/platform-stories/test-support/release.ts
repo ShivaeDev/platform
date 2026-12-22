@@ -1,6 +1,6 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { ConfigProvider, DateTime, Effect, Option, Stream } from "effect";
+import { DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { SqlClient } from "effect/sql";
+import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -9,15 +9,15 @@ import type { Note } from "#modules/notes/model.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { liveNotes } from "#platform-stories/test-support/liveNotes.ts";
 import { startWorkerProcess } from "#platform-stories/test-support/startWorkerProcess.ts";
-import { migrateDatabase } from "#server/migrateDatabase.ts";
+import { app } from "#server/app.ts";
+import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
 	const { url } = yield* PostgresTestDatabase;
-	const environment = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "RAILWAY_GIT_COMMIT_SHA": version } }));
-	yield* migrateDatabase(url).pipe(Effect.scoped, Effect.provide([NodeCrypto.layer, environment]));
+	yield* migrateApp(app).pipe(Effect.provide(environment({ "DATABASE_URL": Redacted.value(url), "RAILWAY_GIT_COMMIT_SHA": version })));
 });
 
 // A row lock keeps the worker in the middle of counting one note.

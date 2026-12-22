@@ -155,7 +155,7 @@ export function hostInCheckMode(schema: string) {
 		"host",
 		`the host only checks its migrations at startup, its receipts belong to schema ${schema}, and the database has the jobs schema and another application's receipts`,
 		function* (state) {
-			state.mode = "check";
+			state.migrated = true;
 			state.receiptsSchema = schema;
 			state.startsAtOnce = false;
 			yield* pgBossSchema().apply;
