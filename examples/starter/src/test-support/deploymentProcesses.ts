@@ -44,11 +44,11 @@ export function deploymentControls(engine: DeploymentEngine) {
 			}
 			return found;
 		},
-		start: Effect.fn("DeploymentStory.start")(function* (name: string, kind: "worker" | "web" | "migrate", env: Record<string, string>, port = 0) {
+		start: Effect.fn("DeploymentStory.start")(function* (name: string, kind: "worker" | "web" | "migrate", env: Record<string, string> = {}) {
 			const database = yield* PostgresTestDatabase;
 			// Release story-held locks before stopping processes that must drain their blocked work.
 			engine.processScope ??= yield* Scope.fork(yield* Effect.scope);
-			const child = yield* deployChild(kind, database.url, port, { "STORY_CLOCK_START": String(engine.clockStart), ...env }).pipe(
+			const child = yield* deployChild(kind, database.url, { "STORY_CLOCK_START": String(engine.clockStart), ...env }).pipe(
 				Effect.provide(NodeServices.layer),
 				Scope.provide(engine.processScope),
 			);
@@ -105,9 +105,9 @@ export function deploymentVerbs(engine: DeploymentEngine, tell: (line: string) =
 			tell(`release ${release} starts migrating the database`);
 			yield* start(`${release} migration`, "migrate", releaseEnv(release));
 		}),
-		webStartAnswer: Effect.fn("DeploymentStory.webStartAnswer")(function* (port = 0) {
-			tell(port === 0 ? "the web process starts" : `the web process starts on port ${port}`);
-			const web = yield* start("web", "web", {}, port);
+		webStartAnswer: Effect.fn("DeploymentStory.webStartAnswer")(function* () {
+			tell("the web process starts");
+			const web = yield* start("web", "web");
 			return yield* web.ready.pipe(
 				Effect.match({
 					onFailure: (error) => startupFailure(error.message),

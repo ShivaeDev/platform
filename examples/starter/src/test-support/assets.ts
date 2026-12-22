@@ -23,7 +23,7 @@ export const assets = storyKit({
 		yield* fs.writeFileString(path.join(root, "dist", "assets", "app.12345678.js"), 'console.log("App shell");');
 		yield* fs.writeFileString(path.join(root, "dist", "robots.txt"), "User-agent: *");
 		const database = yield* PostgresTestDatabase;
-		const host = yield* deployChild("web", database.url, 0, {}, root);
+		const host = yield* deployChild("web", database.url, {}, root);
 		const url = yield* host.ready;
 		return { cookies: new Map<string, string>(), url };
 	},

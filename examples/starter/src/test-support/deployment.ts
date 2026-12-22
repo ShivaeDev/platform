@@ -1,12 +1,10 @@
 import { Clock, DateTime, Duration, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { storyDatabase } from "@shivaedev/test-sql/server/storyDatabase.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type DeploymentEngine, deploymentControls, deploymentEngine, deploymentVerbs } from "#test-support/deploymentProcesses.ts";
 import { holdSchemaCreation } from "#test-support/holdSchemaCreation.ts";
-import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 interface DeploymentStoryEngine extends DeploymentEngine {
@@ -32,13 +30,6 @@ export const deployment = storyKit({
 	stages: ["database"],
 	verbs: (engine, story) => ({
 		...deploymentVerbs(engine, story.tell),
-		anotherAppListens: Effect.fn("DeploymentStory.anotherAppListens")(function* () {
-			story.tell("another app with its own database listens on a port");
-			const database = yield* PostgresTestDatabase;
-			const services = yield* database.isolated;
-			const host = yield* startHost().pipe(Effect.provideContext(services));
-			return Number(new URL(host.baseUrl).port);
-		}),
 		migrationBlocksOnTheSchemaLock: Effect.fn("DeploymentStory.migrationBlocksOnTheSchemaLock")(function* (release: string) {
 			story.tell("the migration waits on the schema lock");
 			if (engine.schemaLock === undefined) {
