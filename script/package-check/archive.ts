@@ -1,7 +1,7 @@
 import { join, posix, sep } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
 import { exportTargets } from "#package-check/exports.ts";
-import { checkGeneratedOutput } from "#package-check/generatedOutput.ts";
+import { generatedProblems } from "#package-check/generatedProblems.ts";
 import { CODE, missingImportTargets } from "#package-check/imports.ts";
 import { command, requireThat } from "#package-check/io.ts";
 import { bins, decodeManifest, dependencyKeys, type Manifest, type Package, targets } from "#package-check/model.ts";
@@ -9,30 +9,72 @@ import { bins, decodeManifest, dependencyKeys, type Manifest, type Package, targ
 const exact = /^(?:npm:.+@)?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 const SourceMap = Schema.fromJsonString(Schema.Struct({ sourceRoot: Schema.optional(Schema.String), sources: Schema.Array(Schema.String) }));
 const decodeMap = Schema.decodeUnknownSync(SourceMap);
-function packedPath(path: string): string {
-	return posix.join("package", path);
-}
 const READ_CONCURRENCY = 32;
 const TEST_FILE = /(?:^|\/)(?:tests?|test-support)\/|\.(?:test|spec)\.[^/]*$/u;
 
-function filesEntryHolds(pattern: string, contents: ReadonlySet<string>): boolean {
-	return pattern.startsWith("!")
-		? ![...contents].some(
-				(path) => posix.matchesGlob(path, packedPath(pattern.slice(1))) || posix.matchesGlob(path, packedPath(`${pattern.slice(1)}/**`)),
-			)
-		: [...contents].some((path) => path === packedPath(pattern) || path.startsWith(`${packedPath(pattern)}/`));
+type Packed = ReadonlySet<string>;
+
+function dependencyProblems(manifest: Manifest): string[] {
+	const inexact = dependencyKeys.flatMap((key) =>
+		Object.entries(manifest[key] ?? {}).flatMap(([name, version]) => (exact.test(version) ? [] : [`${key}.${name} is not exact: ${version}`])),
+	);
+	const nodeVersion = manifest.peerDependencies?.["@effect/platform-node"] ?? manifest.dependencies?.["@effect/platform-node"];
+	const lacksSharedPeer =
+		Object.keys(bins(manifest)).length > 0
+		&& nodeVersion !== undefined
+		&& manifest.peerDependencies?.["@effect/platform-node-shared"] !== nodeVersion;
+	return lacksSharedPeer ? [...inexact, `executable needs @effect/platform-node-shared as an exact peer at ${nodeVersion}`] : inexact;
 }
 
-function checkFiles(manifest: Manifest, contents: ReadonlySet<string>) {
-	const patterns = (manifest.files ?? []).filter((pattern) => manifest.version !== "0.0.0" || pattern !== "CHANGELOG.md");
-	const name = manifest.name;
-	return Effect.forEach(patterns, (pattern) =>
-		requireThat(
-			filesEntryHolds(pattern, contents),
-			pattern.startsWith("!") ? `${name}: packs files that ${pattern} excludes` : `${name}: empty files entry ${pattern}`,
-		),
-	);
+function filesProblem(pattern: string, packed: Packed): string[] {
+	if (pattern.startsWith("!")) {
+		const excluded = [pattern.slice(1), `${pattern.slice(1)}/**`];
+		return [...packed].some((path) => excluded.some((glob) => posix.matchesGlob(path, glob))) ? [`packs files that ${pattern} excludes`] : [];
+	}
+	return [...packed].some((path) => path === pattern || path.startsWith(`${pattern}/`)) ? [] : [`empty files entry ${pattern}`];
 }
+
+function contentProblems(manifest: Manifest, packed: Packed): string[] {
+	const required = [...exportTargets(manifest, packed), ...targets(manifest.types), ...Object.values(bins(manifest))];
+	return [
+		...required.filter((target) => !packed.has(posix.normalize(target))).map((target) => `missing manifest target ${target}`),
+		...(manifest.files ?? [])
+			.filter((pattern) => manifest.version !== "0.0.0" || pattern !== "CHANGELOG.md")
+			.flatMap((pattern) => filesProblem(pattern, packed)),
+		...[...packed].filter((path) => TEST_FILE.test(path)).map((path) => `packed test file ${path}`),
+	];
+}
+
+const readAll = Effect.fn("Packed.readAll")(function* (folder: string, paths: readonly string[]) {
+	const fs = yield* FileSystem.FileSystem;
+	return yield* Effect.forEach(paths, (path) => Effect.map(fs.readFileString(join(folder, path)), (text) => [path, text] as const), {
+		concurrency: READ_CONCURRENCY,
+	});
+});
+
+const mapProblems = Effect.fn("Packed.mapProblems")(function* (folder: string, packed: Packed) {
+	const maps = yield* readAll(
+		folder,
+		[...packed].filter((path) => path.endsWith(".map")),
+	);
+	return maps.flatMap(([path, text]) => {
+		const { sourceRoot = "", sources } = decodeMap(text);
+		return sources
+			.map((source) => posix.join(posix.dirname(path), sourceRoot, source))
+			.filter((source) => !packed.has(source))
+			.map((source) => `${path} references missing ${source}`);
+	});
+});
+
+const packedFiles = Effect.fn("Packed.packedFiles")(function* (folder: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const entries = (yield* fs.readDirectory(folder, { recursive: true })).map((entry) => entry.split(sep).join(posix.sep)).sort();
+	return new Set(
+		yield* Effect.filter(entries, (entry) => Effect.map(fs.stat(join(folder, entry)), ({ type }) => type === "File"), {
+			concurrency: READ_CONCURRENCY,
+		}),
+	);
+});
 
 export const packArchive = Effect.fn("Packed.packArchive")(function* (pkg: Package) {
 	yield* command(pkg.directory, "pnpm", ["pack", "--out", pkg.tarball]);
@@ -42,69 +84,20 @@ export const checkPackedArchive = Effect.fn("Packed.checkPackedArchive")(functio
 	const fs = yield* FileSystem.FileSystem;
 	const unpacked = yield* fs.makeTempDirectoryScoped({ prefix: "platform-packed-" });
 	yield* command(unpacked, "tar", ["-xzf", pkg.tarball]);
-	const contents = yield* packedFiles(unpacked);
-	const manifest = decodeManifest(yield* fs.readFileString(join(unpacked, "package/package.json")));
-	for (const key of dependencyKeys) {
-		for (const [name, version] of Object.entries(manifest[key] ?? {})) {
-			yield* requireThat(exact.test(version), `${manifest.name}: ${key}.${name} is not exact: ${version}`);
-		}
-	}
-	const nodeVersion = manifest.peerDependencies?.["@effect/platform-node"] ?? manifest.dependencies?.["@effect/platform-node"];
-	if (Object.keys(bins(manifest)).length > 0 && nodeVersion !== undefined) {
-		yield* requireThat(
-			manifest.peerDependencies?.["@effect/platform-node-shared"] === nodeVersion,
-			`${manifest.name}: executable needs @effect/platform-node-shared as an exact peer at ${nodeVersion}`,
-		);
-	}
-	const packed = new Set([...contents].map((path) => posix.relative("package", path)));
-	yield* checkGeneratedOutput(pkg, unpacked, packed);
-	yield* checkImports(unpacked, manifest, contents);
-	const required = [...exportTargets(manifest, packed), ...targets(manifest.types), ...Object.values(bins(manifest))];
-	for (const target of required) {
-		yield* requireThat(contents.has(packedPath(target)), `${manifest.name}: missing manifest target ${target}`);
-	}
-	yield* checkFiles(manifest, contents);
-	yield* checkMaps(unpacked, contents);
+	const folder = join(unpacked, "package");
+	const packed = yield* packedFiles(folder);
+	const manifest = decodeManifest(yield* fs.readFileString(join(folder, "package.json")));
+	const code = yield* readAll(
+		folder,
+		[...packed].filter((path) => CODE.test(path)),
+	);
+	const problems = [
+		...dependencyProblems(manifest),
+		...missingImportTargets(manifest.imports ?? {}, packed, new Map(code)),
+		...contentProblems(manifest, packed),
+		...(yield* mapProblems(folder, packed)),
+		...(yield* generatedProblems(pkg, folder, new Map(code))),
+	];
+	yield* requireThat(problems.length === 0, problems.map((problem) => `${manifest.name}: ${problem}`).join("\n"));
 	return manifest;
 }, Effect.scoped);
-
-const packedFiles = Effect.fn("Packed.packedFiles")(function* (unpacked: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const entries = (yield* fs.readDirectory(unpacked, { recursive: true })).map((entry) => entry.split(sep).join(posix.sep)).sort();
-	const files = yield* Effect.filter(entries, (entry) => Effect.map(fs.stat(join(unpacked, entry)), ({ type }) => type === "File"), {
-		concurrency: READ_CONCURRENCY,
-	});
-	return new Set(files);
-});
-
-const checkImports = Effect.fn("Packed.checkImports")(function* (unpacked: string, manifest: Manifest, contents: ReadonlySet<string>) {
-	const fs = yield* FileSystem.FileSystem;
-	const packed = new Set([...contents].map((path) => posix.relative("package", path)));
-	const code = [...packed].filter((file) => CODE.test(file));
-	const sources = new Map(
-		yield* Effect.forEach(code, (path) => Effect.map(fs.readFileString(join(unpacked, "package", path)), (source) => [path, source] as const), {
-			concurrency: READ_CONCURRENCY,
-		}),
-	);
-	const problems = missingImportTargets(manifest.imports ?? {}, packed, sources);
-	yield* requireThat(problems.length === 0, `${manifest.name}: ${problems.join("; ")}`);
-});
-
-const checkMaps = Effect.fn("Packed.checkMaps")(function* (unpacked: string, contents: ReadonlySet<string>) {
-	const fs = yield* FileSystem.FileSystem;
-	for (const path of contents) {
-		yield* requireThat(!TEST_FILE.test(path), `packed test file ${path}`);
-	}
-	yield* Effect.forEach(
-		[...contents].filter((path) => path.endsWith(".map")),
-		(path) =>
-			Effect.gen(function* () {
-				const map = decodeMap(yield* fs.readFileString(join(unpacked, path)));
-				for (const source of map.sources) {
-					const target = posix.join(posix.dirname(path), map.sourceRoot ?? "", source);
-					yield* requireThat(contents.has(target), `${path} references missing ${target}`);
-				}
-			}),
-		{ concurrency: READ_CONCURRENCY, discard: true },
-	);
-});

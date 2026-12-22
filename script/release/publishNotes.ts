@@ -52,11 +52,7 @@ function migrationChecklist(packages: readonly PackageNotes[], rules: readonly E
 		: ["## Migration checklist", ...groups, ...(rules.length === 0 ? [] : [renderEntries(rules).trimEnd()])].join("\n\n");
 }
 
-const releaseBody = Effect.fn("Release.releaseBody")(function* (
-	migrations: string,
-	packages: readonly PackageNotes[],
-	changelogUrl: (pkg: PackageNotes) => string,
-) {
+function releaseBody(migrations: string, packages: readonly PackageNotes[], changelogUrl: (pkg: PackageNotes) => string) {
 	const sections = packages.map((pkg) => ({ pkg, text: `## ${pkg.name} ${pkg.version}\n\n${pkg.notes}` }));
 	function body() {
 		return `${[migrations, ...sections.map(({ text }) => text)].join("\n\n")}\n`;
@@ -68,13 +64,8 @@ const releaseBody = Effect.fn("Release.releaseBody")(function* (
 		const { name, version } = section.pkg;
 		section.text = `## ${name} ${version}\n\nThese notes are too long for one GitHub release; read them in [CHANGELOG.md](${changelogUrl(section.pkg)}).`;
 	}
-	if (body().length > RELEASE_BODY_LIMIT) {
-		return yield* new ReleaseError({
-			message: `The migration checklist takes ${migrations.length} characters; with every package's notes linked, the release body is still over GitHub's ${RELEASE_BODY_LIMIT}-character limit.`,
-		});
-	}
 	return body();
-});
+}
 
 export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 	root: string,
@@ -87,7 +78,7 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 	}
 	const tag = `release-${commit}`;
 	const { packages, rules } = yield* publishedNotes(root, published);
-	const body = yield* releaseBody(
+	const body = releaseBody(
 		migrationChecklist(packages, rules),
 		packages,
 		({ directory }) => `https://github.com/${repository}/blob/${tag}/${directory}/CHANGELOG.md`,

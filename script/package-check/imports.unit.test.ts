@@ -1,40 +1,45 @@
 import { expect, it } from "vitest";
 import { missingImportTargets } from "#package-check/imports.ts";
 
-const imports = { "#test-support/*.ts": "./src/test-support/*.ts" };
-const NOT_PACKED = "imports #test-support/host.ts, whose target ./src/test-support/host.ts is not packed";
+const imports = { "#kit/*.ts": "./src/kit/*.ts" };
+// A quote inside a regular expression and an import inside a template literal must not hide or invent an import.
+const MODULE = [
+	"const quote = /[\"']/u;",
+	'const text = `import "#kit/text.ts";`;',
+	'import "effect";',
+	'import "#other/alias.ts";',
+	'import "#kit/bare.ts";',
+	'import { named } from "#kit/named.ts";',
+	'export { again } from "#kit/again.ts";',
+	'export * from "#kit/star.ts";',
+	'await import("#kit/dynamic.ts");',
+	"await import(`#kit/template.ts`);",
+	'const computed = "#kit/computed.ts";',
+	"await import(computed);",
+].join("\n");
+const DECLARATIONS = [
+	'import type { Kit } from "#kit/type.ts";',
+	'export type Host = import("#kit/importType.ts").Host;',
+	'import host = require("#kit/equals.ts");',
+	'declare module "#kit/augmented.ts" {}',
+].join("\n");
 
-function problems(path: string, source: string): string[] {
-	return missingImportTargets(imports, new Set(), new Map([[path, source]]));
-}
-
-it("ignores import-like text in a template literal after a regex holding a quote", () => {
-	const source = ["const pattern = /[\"']/u, kit = `", 'import { startHost } from "#test-support/host.ts";', "`;"].join("\n");
-	expect(problems("dist/cli.js", source)).toStrictEqual([]);
-});
-
-for (const [form, path, source] of [
-	["a static import", "dist/cli.js", 'import { startHost } from "#test-support/host.ts";'],
-	["a bare import", "dist/cli.js", 'import "#test-support/host.ts";'],
-	["a type import", "dist/cli.d.ts", 'import type { Host } from "#test-support/host.ts";'],
-	["a re-export", "dist/cli.js", 'export { startHost } from "#test-support/host.ts";'],
-	["a star re-export", "dist/cli.js", 'export * from "#test-support/host.ts";'],
-	["a dynamic import", "dist/cli.js", 'const host = await import("#test-support/host.ts");'],
-	["a dynamic import of a plain template", "dist/cli.js", "const host = await import(`#test-support/host.ts`);"],
-	["an import type", "dist/cli.d.ts", 'export type Host = import("#test-support/host.ts").Host;'],
-	["an import-equals", "dist/cli.d.ts", 'import host = require("#test-support/host.ts");'],
-	["a module augmentation", "dist/cli.d.ts", 'export {};\ndeclare module "#test-support/host.ts" {}'],
-] as const) {
-	it(`reports ${form} of an unpacked target`, () => {
-		expect(problems(path, source)).toStrictEqual([`${path} ${NOT_PACKED}`]);
-	});
-}
-
-it("reports a real import after a regex holding a quote", () => {
-	const source = 'const pattern = /["\']/u;\nimport { startHost } from "#test-support/host.ts";';
-	expect(problems("dist/cli.js", source)).toStrictEqual([`dist/cli.js ${NOT_PACKED}`]);
-});
-
-it("leaves a package import and a computed dynamic import alone", () => {
-	expect(problems("dist/cli.js", 'import "effect";\nconst name = "#test-support/host.ts";\nawait import(name);')).toStrictEqual([]);
+it("names every way a packed module imports a file that the archive lacks, and nothing that only looks like an import", () => {
+	const problems = missingImportTargets(
+		imports,
+		new Set(["src/kit/named.ts"]),
+		new Map([
+			["cli.js", MODULE],
+			["cli.d.ts", DECLARATIONS],
+		]),
+	);
+	expect(problems).toStrictEqual([
+		"cli.js imports #other/alias.ts, which no imports entry declares",
+		...["bare", "again", "star", "dynamic", "template"].map(
+			(name) => `cli.js imports #kit/${name}.ts, whose target ./src/kit/${name}.ts is not packed`,
+		),
+		...["type", "importType", "equals", "augmented"].map(
+			(name) => `cli.d.ts imports #kit/${name}.ts, whose target ./src/kit/${name}.ts is not packed`,
+		),
+	]);
 });

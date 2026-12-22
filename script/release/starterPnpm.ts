@@ -14,14 +14,12 @@ const readPin = Effect.fn("Release.readPin")(function* (root: string, path: stri
 	return { text, version };
 });
 
-export const checkStarterPnpm = Effect.fn("Release.checkStarterPnpm")(function* (root: string) {
+export const starterPnpmProblems = Effect.fn("Release.starterPnpmProblems")(function* (root: string) {
 	const expected = yield* readPin(root, "package.json");
 	const pinned = yield* readPin(root, STARTER_PATH);
-	if (pinned.version !== expected.version) {
-		return yield* new ReleaseError({
-			message: `${STARTER_PATH}: pnpm pin ${pinned.version} differs from root package.json pnpm version ${expected.version}. Run pnpm releases apply for a release, or set packageManager to pnpm@${expected.version} in ${STARTER_PATH}.`,
-		});
-	}
+	return pinned.version === expected.version
+		? []
+		: [`${STARTER_PATH}: packageManager pins pnpm ${pinned.version}, but the root package.json pins ${expected.version}.`];
 });
 
 export const alignStarterPnpm = Effect.fn("Release.alignStarterPnpm")(function* (root: string) {

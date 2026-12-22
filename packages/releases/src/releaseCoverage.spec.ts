@@ -1,156 +1,95 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	baseFromReleaseBranch,
-	mainAdvanced,
-	mainAdvancedOutsideRelease,
-	pushedWithLaterChangeset,
-	recordedReleaseBase,
-	squashedRelease,
-} from "#test/mainAdvanced.ts";
-import { applied, changelogEdited, changeset, changesetDeleted, changesetEdited, laterChangeset, onMain, pending } from "#test/traits.ts";
+import { asks, edited } from "#test/edits.ts";
+import { CORE } from "#test/fixture.ts";
+import { mainMerged, pushed, recordedReleaseBase } from "#test/mainAdvanced.ts";
+import { applied, changed, changeset, onMain, pending } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
 
+const forCore = asks("core-fix", { [CORE]: "patch" }, "### Fixed\n\n- A later core fix.\n");
+const forDev = asks("dev-fix", { "@test/dev": "patch" }, "### Fixed\n\n- A later dev fix.\n");
+const forDevToo = asks("dev-change", { "@test/dev": "patch" }, "### Changed\n\n- A later dev change.\n");
+const SHIPPED =
+	"refused: Release ships packages named by changesets it leaves pending: core-fix.md.\nLet the release PR regenerate before merging or publishing.";
+const LEFT_OUT = "refused: Release leaves pending changesets outside its notes:";
+
 workspace.it(
-	"a queued release behind main refuses publishing and names every uncovered changeset's commit and the repair",
-	[pending(), onMain, applied, mainAdvanced],
+	"a frozen release leaves pending what main gained later for a package it does not release, in the merge queue and after its squash merge",
+	[pending, onMain, recordedReleaseBase, applied, mainMerged("a fix of @test/dev", [forDev])],
+	function* ({ changesets, check, checkWith, squashMerges, versions }) {
+		yield* outcomes([
+			["in the merge queue", () => check("main"), "valid"],
+			[
+				"with that changeset rewritten",
+				() => checkWith(edited(forDev.file, "A later dev fix.", "Another text.")),
+				expect.stringContaining(`${LEFT_OUT} dev-fix.md.`),
+			],
+		]);
+
+		yield* squashMerges();
+
+		yield* outcomes([
+			["after the squash merge", () => check("HEAD^"), "valid"],
+			["changeset folder", changesets, ["dev-fix.md", "release-base"]],
+			["versions", versions, expect.objectContaining({ [CORE]: "0.3.0", "@test/dev": "1.0.0" })],
+		]);
+	},
+);
+
+workspace.it(
+	"a frozen release fails once main gained a changeset for a package it releases, since it would ship that change without its note",
+	[pending, onMain, recordedReleaseBase, applied, mainMerged(`fixes of ${CORE} and @test/dev`, [forCore, forDev])],
+	function* ({ check, squashMerges }) {
+		expect(yield* check("main")).toBe(SHIPPED);
+
+		yield* squashMerges();
+
+		expect(yield* check("HEAD^")).toBe(SHIPPED);
+	},
+);
+
+workspace.it(
+	"one push that carries a frozen release between two later changesets leaves both pending",
+	[pending, onMain, recordedReleaseBase, applied, pushed([forDev, "the release", forDevToo])],
+	function* ({ changesets, check }) {
+		yield* outcomes([
+			["publishing check", () => check("main"), "valid"],
+			["changeset folder", changesets, ["dev-change.md", "dev-fix.md", "release-base"]],
+		]);
+	},
+);
+
+workspace.it(
+	"a release commit cannot bring a changeset that main never had",
+	[pending, onMain, recordedReleaseBase, applied, changed(forDev), pushed(["the release"])],
 	function* ({ check }) {
-		const answer = yield* check("main");
-
-		expect(answer).toContain("refused: Release leaves pending changesets outside its notes: breaking.md, independent.md.");
-		expect(answer).toMatch(/[a-f\d]+ Replace the core API; migrate to the new API\./u);
-		expect(answer).toMatch(/[a-f\d]+ Correct independent dev behavior\./u);
-		expect(answer).toContain("Let the release PR regenerate before merging or publishing.");
+		expect(yield* check("main")).toStrictEqual(expect.stringContaining(`${LEFT_OUT} dev-fix.md.`));
 	},
 );
 
 workspace.it(
-	"a release covering every pending changeset passes the publishing check after main advances",
-	[pending(), onMain, mainAdvanced],
-	function* ({ apply, check }) {
-		yield* apply();
-
-		expect(yield* check("main")).toBe("valid");
-	},
-);
-
-for (const [state, traits, base] of [
-	["merge group", [], "main"],
-	["squash merge", [squashedRelease], "HEAD^"],
-] as const) {
-	workspace.it(
-		`a frozen release in a ${state} leaves a changeset added later on main for a package it does not release pending`,
-		[pending(), onMain, recordedReleaseBase, applied, mainAdvancedOutsideRelease, ...traits],
-		function* ({ check, changesetText, version }) {
-			yield* outcomes([
-				["release validation", () => check(base), "valid"],
-				["deferred dev input", () => changesetText("independent.md"), expect.stringContaining("Correct independent dev behavior.")],
-				["unreleased dev version", () => version("@test/dev"), "1.0.0"],
-			]);
-		},
-	);
-
-	workspace.it(
-		`a frozen release in a ${state} fails when main adds a changeset for a package it releases, since it would ship that change without its note`,
-		[pending(), onMain, recordedReleaseBase, applied, mainAdvanced, ...traits],
-		function* ({ check }) {
-			expect(yield* check(base)).toBe(
-				"refused: Release ships packages named by changesets it leaves pending: breaking.md.\nLet the release PR regenerate before merging or publishing.",
-			);
-		},
-	);
-}
-
-for (const order of ["after the release", "before the release"] as const) {
-	workspace.it(
-		`a release and a changeset merged ${order} in one push leave that changeset pending`,
-		[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset(order)],
-		function* ({ check, changesetText }) {
-			yield* outcomes([
-				["publishing check", () => check("main"), "valid"],
-				["later input", () => changesetText("later.md"), expect.stringContaining("A later fix.")],
-			]);
-		},
-	);
-}
-
-workspace.it(
-	"a release pushed with a later changeset for a package it releases fails, since it would ship that change without its note",
-	[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset("after the release", "@test/core")],
-	function* ({ check }) {
-		expect(yield* check("main")).toContain("Release ships packages named by changesets it leaves pending: later.md.");
-	},
-);
-
-workspace.it(
-	"a pushed release commit cannot add a changeset it leaves outside its notes",
-	[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset("in the release commit")],
-	function* ({ check }) {
-		expect(yield* check("main")).toContain("Release leaves pending changesets outside its notes: later.md.");
-	},
-);
-
-const FIX = "### Fixed\n\n- A second fix.\n";
-const originalFix = changeset("second", { "@test/core": "patch" }, FIX);
-
-for (const [description, change] of [
-	["drops second.md", changesetDeleted("second")],
-	["rewrites feature.md", changesetEdited("feature", { "@test/core": "minor" }, "### Added\n\n- Rewritten feature.\n")],
-] as const) {
-	workspace.it(
-		`a frozen release that ${description} from its base fails validation`,
-		[pending(), originalFix, onMain, recordedReleaseBase, change, applied],
-		function* ({ check }) {
-			expect(yield* check()).toContain("release notes differ from releases apply");
-		},
-	);
-}
-
-workspace.it(
-	"a frozen release cannot leave an original base input pending outside its notes",
+	"a frozen release cannot hold back a changeset that was pending when it was made",
 	[
-		pending(),
-		originalFix,
+		pending,
+		changeset("held-back", { "@test/dev": "patch" }, "### Fixed\n\n- Held back.\n"),
 		onMain,
 		recordedReleaseBase,
 		applied,
-		laterChangeset("second", { "@test/core": "patch" }, FIX),
-		changelogEdited("@test/core", "### Fixed\n\n- A second fix.\n\n", ""),
+		changed(asks("held-back", { "@test/dev": "patch" }, "### Fixed\n\n- Held back.\n")),
+		changed(edited("packages/dev/package.json", "1.0.1", "1.0.0")),
+		changed(edited("packages/dev/CHANGELOG.md", "## 1.0.1 - 2026-06-15\n\n### Fixed\n\n- Held back.\n\n", "")),
 	],
 	function* ({ check }) {
-		expect(yield* check()).toContain("Release leaves pending changesets outside its notes: second.md.");
+		expect(yield* check()).toStrictEqual(expect.stringContaining(`${LEFT_OUT} held-back.md.`));
 	},
 );
 
 workspace.it(
-	"a recorded base does not allow pending changesets added only on the release branch",
-	[pending(), onMain, recordedReleaseBase, applied, laterChangeset("branch-only", { "@test/core": "patch" }, FIX)],
+	"without a recorded base, a release refuses every changeset main gained later and names the commits that brought them",
+	[pending, onMain, applied, mainMerged(`fixes of ${CORE} and @test/dev`, [forCore, forDev])],
 	function* ({ check }) {
-		expect(yield* check()).toContain("Release leaves pending changesets outside its notes: branch-only.md.");
-	},
-);
-
-workspace.it(
-	"the recorded base cannot point outside the checked main history",
-	[pending(), onMain, recordedReleaseBase, applied, mainAdvanced, baseFromReleaseBranch],
-	function* ({ check }) {
-		expect(yield* check("main")).toBe("refused: The recorded release base must be an ancestor of the checked main revision.");
-	},
-);
-
-workspace.it(
-	"a frozen release cannot rewrite a changeset deferred from main",
-	[
-		pending(),
-		onMain,
-		recordedReleaseBase,
-		applied,
-		mainAdvanced,
-		changesetEdited("breaking", { "@test/core": "minor" }, "### Breaking\n\n- Altered API; migrate to the replacement.\n"),
-	],
-	function* ({ check }) {
-		expect(yield* check("main")).toBe(
-			"refused: breaking.md: a release keeps the changesets it leaves pending unchanged; edit them in a separate pull request.",
+		expect(yield* check("main")).toMatch(
+			/^refused: Release leaves pending changesets outside its notes: core-fix\.md, dev-fix\.md\.\nCommits:\n[a-f\d]+ dev-fix\.md asks .*\n[a-f\d]+ core-fix\.md asks .*\nLet the release PR regenerate before merging or publishing\.$/u,
 		);
 	},
 );

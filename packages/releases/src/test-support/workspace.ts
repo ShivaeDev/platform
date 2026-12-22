@@ -1,105 +1,103 @@
 import { join } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
-import { Clock, DateTime, Effect, FileSystem, Schema } from "effect";
-import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
+import { Clock, DateTime, Effect, FileSystem, type PlatformError } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { ReleasePlan } from "#model.ts";
-import { planRelease } from "#planner.ts";
-import { effectApi } from "#test/effectApi.ts";
-import { makeFixture, runCli } from "#test/fixture.ts";
-import { manifestOf, rangeOn } from "#test/manifests.ts";
+import { applyRelease } from "#applyRelease.ts";
+import { checkRepository } from "#check.ts";
+import { collectMigrationNotes } from "#collectMigrationNotes.ts";
+import type { GitError, ReleaseError } from "#error.ts";
+import { planRelease, summarizePlan } from "#planner.ts";
+import type { Edit } from "#test/edits.ts";
+import { commit, git, makeFixture, write } from "#test/fixture.ts";
+import { manifestOf, manifests, rangesOf } from "#test/manifests.ts";
+import { loadConfig } from "#workspace.ts";
 
-const WORKSPACE_FOLDERS = [".changeset", "modules", "packages"];
-const decodePlan = Schema.decodeUnknownSync(Schema.fromJsonString(ReleasePlan));
+const cli = fileURLToPath(new URL("../cli.ts", import.meta.url));
 
-function answerOf<A>(result: Effect.Success<ReturnType<typeof runCli>>, success: (stdout: string) => A): A | string {
-	if (result.exitCode === 0) {
-		return success(result.stdout);
-	}
-	const message = result.stderr.trim().replace("releases: ", "");
-	return result.exitCode === 1 && message !== "" ? `refused: ${message}` : `crashed with exit ${result.exitCode}: ${message}`;
+function refusalOf(error: GitError | ReleaseError) {
+	return Effect.succeed(`refused: ${error.message}`);
 }
 
-function printedLines(stdout: string): readonly string[] {
-	return stdout.trim().split("\n");
+function answered<A, R>(command: Effect.Effect<A, GitError | PlatformError.PlatformError | ReleaseError, R>) {
+	return command.pipe(Effect.catchTags({ GitError: refusalOf, ReleaseError: refusalOf }));
 }
 
 export const workspace = storyKit({
 	clock: DateTime.makeUnsafe("2026-06-15T23:59:59.999Z"),
 	create: makeFixture,
-	inspect: ({ answers }) => ({ answers }),
 	layer: NodeServices.layer,
 	name: "workspace release",
 	stages: ["workspace", "pending", "main", "changed"],
-	verbs: (engine, story) => {
-		const { root } = engine;
-		function releases<A>(args: readonly string[], success: (stdout: string) => A) {
-			return Effect.gen(function* () {
-				story.tell(`releases ${args.join(" ")}`);
-				const answer = answerOf(yield* runCli(root, args), success);
-				engine.answers.push(answer);
-				return answer;
-			});
+	verbs: ({ root }, story) => {
+		function plan() {
+			return Effect.map(planRelease(root), (result) => summarizePlan(result).split("\n")).pipe(answered);
 		}
-		const readFile = Effect.fn("ReleasesStory.readFile")(function* (file: string) {
-			return yield* (yield* FileSystem.FileSystem).readFileString(join(root, file));
+		function apply() {
+			return Effect.gen(function* () {
+				story.tell("releases apply");
+				const result = yield* applyRelease(root, yield* loadConfig(root));
+				return [...(yield* collectMigrationNotes(result)).split("\n"), ...summarizePlan(result).split("\n")];
+			}).pipe(answered);
+		}
+		function check(base?: string) {
+			story.tell(`releases check${base === undefined ? "" : ` ${base}`}`);
+			return checkRepository(root, base).pipe(Effect.as("valid"), answered);
+		}
+		const attempt = Effect.fn("ReleasesStory.attempt")(function* <A, E, R>(edit: Edit, command: Effect.Effect<A, E, R>) {
+			const fs = yield* FileSystem.FileSystem;
+			const file = join(root, edit.file);
+			const before = (yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined;
+			story.tell(`for one attempt, ${edit.description}`);
+			yield* write(root, edit.file, edit.change(before));
+			const answer = yield* command;
+			yield* before === undefined ? fs.remove(file) : fs.writeFileString(file, before);
+			return answer;
 		});
 		return {
-			...effectApi(root, (line) => story.tell(line)),
-			apply: () => releases(["apply"], printedLines),
+			apply,
+			applyWith: (edit: Edit) => attempt(edit, apply()),
 			changelog: Effect.fn("ReleasesStory.changelog")(function* (name: string) {
-				const fs = yield* FileSystem.FileSystem;
-				const file = join(root, (yield* manifestOf(root, name)).directory, "CHANGELOG.md");
-				return (yield* fs.exists(file)) ? yield* fs.readFileString(file) : "no changelog";
+				const { directory } = yield* manifestOf(root, name);
+				return yield* (yield* FileSystem.FileSystem).readFileString(join(root, directory, "CHANGELOG.md"));
 			}),
-			changesetFiles: Effect.fn("ReleasesStory.changesetFiles")(function* () {
+			changesets: Effect.fn("ReleasesStory.changesets")(function* () {
 				return (yield* (yield* FileSystem.FileSystem).readDirectory(join(root, ".changeset"))).sort();
 			}),
-			changesetText: (file: string) => readFile(`.changeset/${file}`),
-			check: (base?: string) => releases(base === undefined ? ["check"] : ["check", base], () => "valid"),
-			dependencyRange: Effect.fn("ReleasesStory.dependencyRange")(function* (dependent: string, dependency: string) {
-				const { field, range } = rangeOn(yield* manifestOf(root, dependent), dependency);
-				return `${range} in ${field}`;
+			check,
+			checkWith: (edit: Edit) => attempt(edit, check()),
+			drops: Effect.fn("ReleasesStory.drops")(function* (file: string) {
+				story.tell(`${file} is deleted`);
+				yield* (yield* FileSystem.FileSystem).remove(join(root, file));
 			}),
-			hookRecord: Effect.fn("ReleasesStory.hookRecord")(function* () {
-				return printedLines(yield* readFile("hook-record.txt"));
+			edits: (edit: Edit) => {
+				story.tell(edit.description);
+				return Effect.gen(function* () {
+					const fs = yield* FileSystem.FileSystem;
+					const file = join(root, edit.file);
+					yield* write(root, edit.file, edit.change((yield* fs.exists(file)) ? yield* fs.readFileString(file) : undefined));
+				});
+			},
+			plan,
+			ranges: (name: string) => Effect.map(manifestOf(root, name), rangesOf),
+			read: (file: string) => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(join(root, file))),
+			squashMerges: Effect.fn("ReleasesStory.squashMerges")(function* () {
+				story.tell("main squash-merges the release");
+				yield* commit(root, "Prepare release branch");
+				yield* git(root, ["switch", "main"]);
+				yield* git(root, ["merge", "--squash", "feature"]);
+				yield* git(root, ["commit", "-m", "Release approved versions"]);
 			}),
-			invoke: (args: readonly string[]) =>
-				Effect.gen(function* () {
-					story.tell(`releases ${args.join(" ")}`);
-					return yield* runCli(root, args);
-				}),
-			lastAnswer: () => Effect.sync(() => engine.answers.at(-1)),
-			manifestFile: Effect.fn("ReleasesStory.manifestFile")(function* (name: string) {
-				return (yield* manifestOf(root, name)).text;
-			}),
-			plan: () => releases(["plan"], printedLines),
-			planJson: () => releases(["plan", "--json"], decodePlan),
-			planSpanNames: () =>
-				Effect.scoped(
-					Effect.gen(function* () {
-						const recorder = yield* spanRecorder;
-						yield* planRelease(root).pipe(Effect.withTracer(recorder.tracer));
-						return [...new Set(yield* recorder.names())].toSorted((left, right) => left.localeCompare(right));
-					}),
-				),
-			todayInUtc: () => Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis).toISOString().slice(0, 10)),
-			version: Effect.fn("ReleasesStory.version")(function* (name: string) {
-				return (yield* manifestOf(root, name)).manifest.version;
-			}),
+			today: () => Effect.map(Clock.currentTimeMillis, (now) => new Date(now).toISOString().slice(0, 10)),
+			types: (args: readonly string[]) => {
+				story.tell(`releases ${args.join(" ")}`);
+				return runCommand(process.execPath, ["--conditions=@shivaedev/source", cli, ...args], { cwd: root });
+			},
+			versions: () => Effect.map(manifests(root), (found) => Object.fromEntries(found.map(({ manifest }) => [manifest.name, manifest.version]))),
 			workspaceFiles: Effect.fn("ReleasesStory.workspaceFiles")(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const files: Record<string, string> = {};
-				for (const folder of WORKSPACE_FOLDERS) {
-					const entries = (yield* fs.exists(join(root, folder))) ? yield* fs.readDirectory(join(root, folder), { recursive: true }) : [];
-					for (const entry of entries.sort()) {
-						const file = join(folder, entry);
-						if ((yield* fs.stat(join(root, file))).type === "File") {
-							files[file] = yield* readFile(file);
-						}
-					}
-				}
-				return files;
+				return { diff: yield* git(root, ["diff", "HEAD"]), status: yield* git(root, ["status", "--porcelain", "--untracked-files=all"]) };
 			}),
 		};
 	},

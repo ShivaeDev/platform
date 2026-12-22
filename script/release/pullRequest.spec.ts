@@ -1,170 +1,225 @@
-import { Effect } from "effect";
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { releasePullRequest } from "#release/test-support/pullRequest.ts";
+import { changeset, releasePullRequest } from "#release/test-support/pullRequest.ts";
+import { driftedStarter, onNpm, RELEASED_SKILL, requirements } from "#release/test-support/traits.ts";
 
-const PENDING = '---\n"@shivaedev/platform": patch\n---\n\n### Fixed\n\n- Keep a saved draft.\n';
-const OPENCODE = '{"name":"@shivaedev/agent-opencode","version":"0.1.0"}\n';
-const LATER = '---\n"@shivaedev/agent-opencode": minor\n---\n\n### Added\n\n- Run the OpenCode provider.\n';
+const DRAFT = changeset("platform", "patch", "### Fixed\n\n- Keep a saved draft.");
+const STARTER = "examples/starter";
+const PLATFORM_NOTES = "packages/platform/CHANGELOG.md";
 
 releasePullRequest.it(
-	"a main push publishes an applied release branch and a PR ready for CI approval",
+	"a push to main opens one pull request with the applied release, and a rerun after midnight leaves both alone",
 	[],
-	function* ({ pushMain, run, git, readGitHub, check }) {
-		yield* pushMain(".changeset/draft.md", PENDING);
-		const main = yield* git("rev-parse", "origin/main");
+	function* ({ check, closes, dayPasses, gitHub, main, onRelease, pushMain, release, releaseFiles, run }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
+
+		expect(yield* run()).toBe("updated");
+
+		const standing = yield* release();
+		const base = yield* main();
+		const body = expect.stringContaining("| @shivaedev/create-app | 0.9.0 | 0.9.1 | patch |\n| @shivaedev/platform | 0.15.0 | 0.15.1 | patch |");
 		yield* outcomes([
-			["run", () => run(), "updated"],
-			["release parent and main", () => git("rev-parse", "origin/release/next^", "origin/main"), `${main}\n${main}`],
-			["platform manifest", () => git("show", "origin/release/next:packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],
-			[
-				"create-app manifest",
-				() => git("show", "origin/release/next:packages/create-app/package.json"),
-				expect.stringContaining('"version": "0.9.1"'),
-			],
-			[
-				"starter pins",
-				() => git("show", "origin/release/next:examples/starter/published-versions.json"),
-				expect.stringContaining('"@shivaedev/platform": "0.15.1"'),
-			],
-			["changesets on the release", () => git("ls-tree", "--name-only", "origin/release/next:.changeset"), expect.not.stringContaining("draft.md")],
+			["release commit", standing, expect.stringMatching(` on ${base}$`)],
+			["platform notes", () => onRelease(PLATFORM_NOTES), expect.stringContaining("## 0.15.1 - 2026-10-17\n\n### Fixed\n\n- Keep a saved draft.")],
+			["starter pins", () => onRelease("examples/starter/published-versions.json"), expect.stringContaining('"@shivaedev/platform": "0.15.1"')],
+			["files of the release", releaseFiles, expect.not.stringContaining("draft.md")],
+			["check", () => check(), "valid"],
+			["pull request", gitHub, { body, created: 1, open: true, title: "Release @shivaedev/create-app 0.9.1 and 1 more packages" }],
+			// The squash commit message is built from the body, and GitHub caps it.
+			["pull request without notes", gitHub, { body: expect.not.stringContaining("Keep a saved draft.") }],
 		]);
-		yield* check();
-		const received = yield* readGitHub();
-		expect(received.open).toBe(true);
-		expect(received.title).toContain("0.9.1");
-		expect(received.body).toContain("| @shivaedev/platform | 0.15.0 | 0.15.1 | patch |");
-		expect(received.body).not.toContain("- Keep a saved draft.");
-		expect(received.body).toContain("Allow GitHub Actions to create pull requests");
-		expect(received.body).toContain("press **Approve and run**, then merge when full CI is green");
-		expect(received.requests.filter((request) => request.endpoint === "graphql")).toMatchObject([
-			{ body: { query: expect.stringContaining("pullRequests") }, method: "POST" },
+
+		yield* dayPasses();
+		yield* outcomes([
+			["rerun", run, "unchanged"],
+			["pull request", gitHub, { writes: 1 }],
+			["release commit", release, standing],
+		]);
+
+		yield* closes();
+		yield* outcomes([
+			["rerun without a pull request", run, "unchanged"],
+			["pull request", gitHub, { body, created: 2, open: true }],
+			["release commit", release, standing],
 		]);
 	},
 );
 
 releasePullRequest.it(
-	"later main pushes regenerate a PR waiting for approval with the latest plan",
+	"every push regenerates a release that waits for approval, on the same pull request, until nothing is pending",
 	[],
-	function* ({ pushMain, run, git, readGitHub, check, setCiRun }) {
-		yield* pushMain(".changeset/draft.md", PENDING);
+	function* ({ check, gitHub, onRelease, pushMain, run, setCiRun }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
 		yield* run();
 		yield* setCiRun("completed", "action_required");
-		const previous = yield* git("rev-parse", "origin/release/next");
-		yield* pushMain(".changeset/another.md", '---\n"@shivaedev/create-app": minor\n---\n\n### Added\n\n- Choose an app name.\n');
-		yield* run();
-		const main = yield* git("rev-parse", "origin/main");
+
+		yield* pushMain("packages/platform/index.js", "export const ready = true;\n");
 		yield* outcomes([
-			["release head", () => git("rev-parse", "origin/release/next"), expect.not.stringContaining(previous)],
-			["release parent", () => git("rev-parse", "origin/release/next^"), main],
-			["platform manifest", () => git("show", "origin/release/next:packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],
+			["a fix without a changeset", run, "updated"],
+			["released source", () => onRelease("packages/platform/index.js"), "export const ready = true;"],
 		]);
-		yield* check();
-		const received = yield* readGitHub();
-		expect(received.requests.filter((request) => request.method === "POST" && request.endpoint.endsWith("/pulls"))).toMatchObject([
-			{ body: { base: "main", head: "release/next" } },
+
+		yield* pushMain(".changeset/naming.md", changeset("create-app", "minor", "### Added\n\n- Choose an app name."));
+		yield* outcomes([
+			["another changeset", run, "updated"],
+			["pull request", gitHub, { body: expect.stringContaining("| @shivaedev/create-app | 0.9.0 | 0.10.0 | minor |"), created: 1 }],
+			["check", () => check(), "valid"],
 		]);
-		expect(received.title).toContain("0.10.0");
-		expect(received.body).toContain("| @shivaedev/platform | 0.15.0 | 0.15.1 | patch |");
-		expect(received.body).toContain("| @shivaedev/create-app | 0.9.0 | 0.10.0 | minor |");
+
+		yield* pushMain(".changeset/draft.md", DRAFT.replace("Keep a saved draft.", "Restore the latest draft."));
+		yield* outcomes([
+			["an edited changeset", run, "updated"],
+			["platform notes", () => onRelease(PLATFORM_NOTES), expect.stringContaining("- Restore the latest draft.")],
+		]);
+
+		yield* pushMain(".changeset/naming.md", undefined);
+		yield* outcomes([
+			["a withdrawn changeset", run, "updated"],
+			["create-app notes", () => onRelease("packages/create-app/CHANGELOG.md"), expect.not.stringContaining("Choose an app name.")],
+		]);
+
+		yield* pushMain(".changeset/draft.md", undefined);
+		yield* outcomes([
+			["the last changeset withdrawn", run, "empty"],
+			["pull request", gitHub, { created: 1, open: false }],
+		]);
 	},
 );
 
 releasePullRequest.it(
-	"queued release PRs retain their branch and metadata even with new pending changes for packages they do not release",
+	"a release whose CI runs survives unrelated pushes, and regenerates for a newer changeset of a package it releases or for a conflict",
 	[],
-	function* ({ pushMain, run, git, queue, readGitHub }) {
-		yield* pushMain("packages/agent-opencode/package.json", OPENCODE);
-		yield* pushMain(".changeset/draft.md", PENDING);
+	function* ({ gitHub, onRelease, pushMain, release, run, setCiRun }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
 		yield* run();
+		yield* setCiRun("in_progress");
+		const approved = yield* release();
+
+		yield* pushMain("README.md", "Unrelated main push.\n");
+		yield* outcomes([
+			["an unrelated push", run, "held: approved CI in_progress"],
+			["release commit", release, approved],
+			["pull request", gitHub, { writes: 1 }],
+		]);
+
+		yield* pushMain(".changeset/later.md", changeset("platform", "minor", "### Added\n\n- Use the later feature."));
+		yield* outcomes([
+			["a newer changeset", run, "updated"],
+			[
+				"platform notes",
+				() => onRelease(PLATFORM_NOTES),
+				expect.stringContaining("### Added\n\n- Use the later feature.\n\n### Fixed\n\n- Keep a saved"),
+			],
+			["the same pull request, for a new approval", run, "unchanged"],
+		]);
+
+		yield* setCiRun("completed", "success");
+		yield* pushMain(".changeset/draft.md", DRAFT.replace("Keep a saved draft.", "Restore the latest draft."));
+		yield* outcomes([
+			["a conflict", run, "updated"],
+			["platform notes", () => onRelease(PLATFORM_NOTES), expect.stringContaining("- Restore the latest draft.")],
+			["pull request", gitHub, { created: 1, open: true }],
+		]);
+	},
+);
+
+releasePullRequest.it(
+	"a release that left the merge queue takes main's changes with the next push, and holds again once its new CI succeeded",
+	[],
+	function* ({ onRelease, pushMain, queue, removeFromQueue, run, setCiRun }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* run();
+		yield* setCiRun("completed", "success");
 		yield* queue();
-		const before = yield* readGitHub();
-		const head = yield* git("rev-parse", "origin/release/next");
-		yield* pushMain(".changeset/next.md", LATER);
+		yield* pushMain("README.md", "A change that the queued release misses.\n");
+		expect(yield* run()).toBe("held: merge queue");
+
+		yield* removeFromQueue();
 		yield* outcomes([
-			["run", () => run(), "held: merge queue"],
-			["release head", () => git("rev-parse", "origin/release/next"), head],
+			["removed from the queue", run, "updated"],
+			["released main change", () => onRelease("README.md"), "A change that the queued release misses."],
 		]);
-		const after = yield* readGitHub();
-		expect(after.body).toBe(before.body);
-		expect(after.requests.slice(before.requests.length).map((request) => request.endpoint)).toStrictEqual(["graphql"]);
+
+		yield* setCiRun("completed", "success");
+		expect(yield* run()).toBe("held: CI succeeded");
 	},
 );
 
-releasePullRequest.it("merging a release leaves no pending plan and closes a stale open PR", [], function* ({ pushMain, run, git, readGitHub }) {
+releasePullRequest.it("an unreadable GitHub fails the run before it touches the release", [], function* ({ gitHub, gitHubFails, pushMain, run }) {
+	yield* pushMain(".changeset/draft.md", DRAFT);
+	yield* gitHubFails();
+
 	yield* outcomes([
-		["run", () => run(), "empty"],
-		["created pull requests", () => Effect.map(readGitHub(), (github) => github.created), 0],
+		["run", run, expect.stringMatching(/^failed: .*503/u)],
+		["pull request", gitHub, { created: 0, writes: 0 }],
 	]);
-	yield* pushMain(".changeset/draft.md", PENDING);
-	yield* run();
-	const head = yield* git("rev-parse", "origin/release/next");
-	yield* git("switch", "main");
-	yield* git("merge", "--ff-only", "release/next");
-	yield* git("push", "origin", "main");
-	yield* outcomes([
-		["run", () => run(), "empty"],
-		["release head", () => git("rev-parse", "origin/release/next"), head],
-	]);
-	const received = yield* readGitHub();
-	expect(received.open).toBe(false);
-});
-
-for (const [body, status, tag] of [
-	[{ message: "unavailable" }, HttpStatus.fromLiteral("ServiceUnavailable"), "RemoteHttpError"],
-	[{ data: { repository: null } }, HttpStatus.fromLiteral("OK"), "SchemaError"],
-] as const) {
-	releasePullRequest.it(
-		`keeps ${tag} visible instead of treating an unreadable snapshot as an empty release`,
-		[],
-		function* ({ replyToSnapshot, failedRun, readGitHub }) {
-			yield* replyToSnapshot(body, status);
-			const failure = yield* failedRun();
-			yield* outcomes([
-				["pull request writes", () => readGitHub().pipe(Effect.map(({ requests }) => requests)), []],
-				["release failure", failure, tag],
-			]);
-		},
-	);
-}
-
-releasePullRequest.it("a failed branch switch reaches the caller as a typed GitError", [], function* ({ git, failedRun }) {
-	yield* git("update-ref", "-d", "refs/remotes/origin/main");
-
-	const failure = yield* failedRun();
-
-	expect(failure).toBe("GitError");
-});
-
-releasePullRequest.it("a failed standing release lookup reaches the caller as a typed GitError", [], function* ({ failedComparison }) {
-	const failure = yield* failedComparison("missing-release");
-
-	expect(failure).toBe("GitError");
-});
-
-releasePullRequest.it("an undated standing changelog reaches the caller as a typed ReleaseError", [], function* ({ pushMain, failedComparison }) {
-	yield* pushMain("packages/platform/CHANGELOG.md", "# Changelog\n\n## Undated release\n");
-
-	const failure = yield* failedComparison("HEAD");
-
-	expect(failure).toBe("ReleaseError");
 });
 
 releasePullRequest.it(
-	"a release waiting in Git can be interrupted before it publishes",
-	[],
-	function* ({ pushMain, blockCommit, startRun, waitForCommit, readGitHub }) {
-		yield* pushMain(".changeset/draft.md", PENDING);
-		yield* blockCommit();
-		const running = yield* startRun();
-		yield* waitForCommit();
+	"a catalog bump releases exactly the packages on npm that publish the old requirement",
+	[onNpm],
+	function* ({ check, gitHub, onRelease, pushMain, run }) {
+		expect(yield* run()).toBe("empty");
 
-		yield* running.interrupt();
+		yield* pushMain("pnpm-workspace.yaml", requirements("4.1.1"));
 
 		yield* outcomes([
-			["release result", () => running.result(), "interrupted"],
-			["pull requests created", () => readGitHub(), { created: 0 }],
+			["run", run, "updated"],
+			[
+				"pull request",
+				gitHub,
+				{
+					body: expect.stringContaining(
+						"| --- | --- | --- | --- |\n| @shivaedev/form | 0.1.0 | 0.1.1 | patch |\n| @shivaedev/server | 0.1.0 | 0.1.1 | patch |\n| @shivaedev/testing | 0.1.0 | 0.1.1 | patch |\n\n",
+					),
+				},
+			],
+			["form notes", () => onRelease("packages/form/CHANGELOG.md"), expect.stringContaining("- Align published dependency requirements")],
+			["check", () => check(), "valid"],
+			["rerun", run, "unchanged"],
 		]);
+	},
+);
+
+releasePullRequest.it(
+	"the check names every way the starter differs from main, and the release aligns them all",
+	[driftedStarter],
+	function* ({ check, onRelease, pushMain, run }) {
+		expect(yield* check()).toBe(
+			[
+				"failed: The starter differs from the workspace. Align each line by hand, or run pnpm releases apply to prepare a release:",
+				`${STARTER}/published-versions.json: @shivaedev/platform is pinned to 0.14.0, but the workspace publishes 0.15.0.`,
+				`${STARTER}/package.json: packageManager pins pnpm 12.8.1, but the root package.json pins 12.13.0.`,
+				`${STARTER}/pnpm-workspace.copy.yaml: catalog entry lucide-react pins 1.55.0, but the root pnpm-workspace.yaml pins 1.57.0.`,
+				`${STARTER}/pnpm-workspace.copy.yaml: catalog entry @types/node pins 24.19.1, but the root pnpm-workspace.yaml pins 24.19.2.`,
+				`${STARTER}: The shared skills are out of sync:`,
+				"- The skills were synced from @shivaedev/skills 0.9.0, but 0.9.1 is installed.",
+				"Run `shivaedev-skills sync` and commit the result.",
+			].join("\n"),
+		);
+
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* pushMain(".changeset/skills.md", changeset("skills", "patch", "### Changed\n\n- Change story-testing."));
+		yield* outcomes([
+			["run", run, "updated"],
+			["check", () => check(), "valid"],
+			["starter skill", () => onRelease(`${STARTER}/.agents/skills/story-testing/SKILL.md`), RELEASED_SKILL],
+			["starter catalog", () => onRelease(`${STARTER}/pnpm-workspace.copy.yaml`), expect.stringContaining('"@types/node": 24.19.2 # Node types')],
+		]);
+	},
+);
+
+releasePullRequest.it(
+	"the check refuses a pinned package whose dependency has no pin, and a note in the folder that releases no longer read",
+	[],
+	function* ({ check, pushMain }) {
+		yield* pushMain(
+			"packages/platform/package.json",
+			'{"name":"@shivaedev/platform","version":"0.15.0","peerDependencies":{"@shivaedev/create-app":"workspace:*"}}\n',
+		);
+		expect(yield* check()).toContain("published-versions.json: @shivaedev/platform depends on @shivaedev/create-app, which has no pin.");
+
+		yield* pushMain("packages/platform/changes/open-pr.md", "### Fixed\n\n- A pending fix.\n");
+		expect(yield* check()).toContain("Move packages/platform/changes/open-pr.md to .changeset/<short-name>.md");
 	},
 );
