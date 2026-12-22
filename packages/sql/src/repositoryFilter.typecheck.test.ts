@@ -2,7 +2,7 @@ import { Context, DateTime, Effect, Option, Redacted, Schema, SchemaGetter } fro
 import { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { allRows } from "#allRows.ts";
 import type { DeleteFilter } from "#deleteFilter.ts";
 import { makeRepository } from "#repository.ts";
@@ -185,10 +185,6 @@ const serverOnlyFilters = Effect.gen(function* () {
 	credentials.delete({ digest: { in: ["digest-a"] } });
 });
 
-it("a server-only field is filtered by equality or an in list of Redacted values and takes no range or pattern", () => {
-	expectTypeOf(serverOnlyFilters).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient>>();
-});
+expectTypeOf(serverOnlyFilters).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient>>();
 
-it("conflict predicates retain field encoding services and check columns and values", () => {
-	expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient>>();
-});
+expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient>>();

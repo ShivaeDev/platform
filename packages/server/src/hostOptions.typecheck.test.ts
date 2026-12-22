@@ -3,7 +3,7 @@ import { Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost as databaseHost } from "#appDatabase.ts";
 import { type AppHttpHostOptions, appHost } from "#appHost.ts";
@@ -68,39 +68,31 @@ const withRequirements = Layer.unwrap(
 	}),
 );
 
-it("infers launchable hosts with inline generic service factories", () => {
-	expectTypeOf<Layer.Services<typeof topLevel>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof constBound>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof inlineUnderUnwrap>>().toEqualTypeOf<never>();
-	expectTypeOf(launchTopLevel).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
-	expectTypeOf(launchConstBound).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
-	expectTypeOf(launchInlineUnderUnwrap).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
-	expectTypeOf(() => NodeRuntime.runMain(Layer.launch(inlineUnderUnwrap))).toBeFunction();
-});
+expectTypeOf<Layer.Services<typeof topLevel>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof constBound>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof inlineUnderUnwrap>>().toEqualTypeOf<never>();
+expectTypeOf(launchTopLevel).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
+expectTypeOf(launchConstBound).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
+expectTypeOf(launchInlineUnderUnwrap).toEqualTypeOf<Effect.Effect<never, unknown, never>>();
+expectTypeOf(() => NodeRuntime.runMain(Layer.launch(inlineUnderUnwrap))).toBeFunction();
 
-it("infers launchable hosts returned after generator yields", () => {
-	expectTypeOf<Layer.Services<typeof inlineGenerator>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof constBoundGenerator>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof withoutServices>>().toEqualTypeOf<never>();
-	expectTypeOf(() => NodeRuntime.runMain(Layer.launch(inlineGenerator))).toBeFunction();
-	expectTypeOf(() => NodeRuntime.runMain(Layer.launch(constBoundGenerator))).toBeFunction();
-	expectTypeOf(() => NodeRuntime.runMain(Layer.launch(withoutServices))).toBeFunction();
-});
+expectTypeOf<Layer.Services<typeof inlineGenerator>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof constBoundGenerator>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof withoutServices>>().toEqualTypeOf<never>();
+expectTypeOf(() => NodeRuntime.runMain(Layer.launch(inlineGenerator))).toBeFunction();
+expectTypeOf(() => NodeRuntime.runMain(Layer.launch(constBoundGenerator))).toBeFunction();
+expectTypeOf(() => NodeRuntime.runMain(Layer.launch(withoutServices))).toBeFunction();
 
-it("infers service factories through migrated and session host options", () => {
-	expectTypeOf<Layer.Services<typeof migratedGenerator>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof migratedLoopback>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof httpWithSessions>>().toEqualTypeOf<never>();
-	expectTypeOf(() => NodeRuntime.runMain(Layer.launch(migratedGenerator))).toBeFunction();
-});
+expectTypeOf<Layer.Services<typeof migratedGenerator>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof migratedLoopback>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof httpWithSessions>>().toEqualTypeOf<never>();
+expectTypeOf(() => NodeRuntime.runMain(Layer.launch(migratedGenerator))).toBeFunction();
 
-it("preserves service outputs, failures and callback requirements", () => {
-	expectTypeOf<Extract<Layer.Success<typeof inlineGenerator>, Queue>>().toEqualTypeOf<Queue>();
-	expectTypeOf<Extract<Layer.Error<typeof inlineGenerator>, QueueError>>().toEqualTypeOf<QueueError>();
-	expectTypeOf<Layer.Services<typeof withRequirements>>().toEqualTypeOf<QueueEvents>();
-	// @ts-expect-error The service factory's callback requirement must be provided.
-	NodeRuntime.runMain(Layer.launch(withRequirements));
-});
+expectTypeOf<Extract<Layer.Success<typeof inlineGenerator>, Queue>>().toEqualTypeOf<Queue>();
+expectTypeOf<Extract<Layer.Error<typeof inlineGenerator>, QueueError>>().toEqualTypeOf<QueueError>();
+expectTypeOf<Layer.Services<typeof withRequirements>>().toEqualTypeOf<QueueEvents>();
+// @ts-expect-error The service factory's callback requirement must be provided.
+NodeRuntime.runMain(Layer.launch(withRequirements));
 
 const httpOnlyRoutes = HttpRouter.add("GET", "/existing", Queue.pipe(Effect.map(({ size }) => HttpServerResponse.text(String(size)))));
 const httpOnlyIncomplete = appHost({ routes: httpOnlyRoutes });
@@ -111,23 +103,19 @@ const databaseRoute = HttpRouter.add("GET", "/database", SqlClient.SqlClient.use
 const httpOnlyMigrated = databaseHost({ migrations, postgresSettings: {}, routes: databaseRoute });
 const httpOnlyDeferred = databaseHost({ application: Effect.succeed({ routes: databaseRoute }), migrations, postgresSettings: {} });
 
-it("HTTP-only hosts retain dependencies, build failures and migrated SQL", () => {
-	expectTypeOf<Layer.Services<typeof httpOnlyIncomplete>>().toEqualTypeOf<Queue>();
-	expectTypeOf<Layer.Services<typeof httpOnlyComplete>>().toEqualTypeOf<never>();
-	expectTypeOf<Extract<Layer.Error<typeof httpOnlyComplete>, QueueError>>().toEqualTypeOf<QueueError>();
-	expectTypeOf<Layer.Services<typeof httpOnlyTypedHost>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof httpOnlyMigrated>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof httpOnlyDeferred>>().toEqualTypeOf<never>();
-});
+expectTypeOf<Layer.Services<typeof httpOnlyIncomplete>>().toEqualTypeOf<Queue>();
+expectTypeOf<Layer.Services<typeof httpOnlyComplete>>().toEqualTypeOf<never>();
+expectTypeOf<Extract<Layer.Error<typeof httpOnlyComplete>, QueueError>>().toEqualTypeOf<QueueError>();
+expectTypeOf<Layer.Services<typeof httpOnlyTypedHost>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof httpOnlyMigrated>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof httpOnlyDeferred>>().toEqualTypeOf<never>();
 
-it("native RPC still requires its group, handlers and session policy together", () => {
-	// @ts-expect-error Native RPC requires handlers.
-	appHost({ group, policy: "loopback" });
-	// @ts-expect-error Native handlers require a group.
-	appHost({ handlers, policy: "loopback" });
-	// @ts-expect-error Native RPC requires sessions or the explicit loopback policy.
-	appHost({ group, handlers });
-});
+// @ts-expect-error Native RPC requires handlers.
+appHost({ group, policy: "loopback" });
+// @ts-expect-error Native handlers require a group.
+appHost({ handlers, policy: "loopback" });
+// @ts-expect-error Native RPC requires sessions or the explicit loopback policy.
+appHost({ group, handlers });
 
 // @ts-expect-error The folder of the built client is named as the root of the static file options.
 appHost({ assets: "dist/client", routes: Layer.empty, services: Layer.empty });
@@ -139,19 +127,17 @@ databaseHost({ application: Effect.succeed({}), config: { sensitiveKeys: ["conta
 // @ts-expect-error An application lists its sensitive names in appHost's own config, which masks them while its application Effect runs.
 databaseHost({ application: Effect.succeed({ config: { sensitiveKeys: ["contact"] } }), migrations, postgresSettings: {} });
 
-it("host options beside a deferred application are refused, since only the options its Effect returns are served", () => {
-	const application = Effect.succeed({ routes: databaseRoute });
-	// @ts-expect-error Alias hosts belong in the options the application Effect returns.
-	databaseHost({ aliasHosts: ["www.example.test"], application, migrations, postgresSettings: {} });
-	// @ts-expect-error Assets belong in the options the application Effect returns.
-	databaseHost({ application, assets: { root: "dist/client" }, migrations, postgresSettings: {} });
-	// @ts-expect-error Browser traces belong in the options the application Effect returns.
-	databaseHost({ application, browserTraces: true, migrations, postgresSettings: {} });
-	// @ts-expect-error Routes belong in the options the application Effect returns.
-	databaseHost({ application, migrations, postgresSettings: {}, routes: databaseRoute });
-	// @ts-expect-error The session policy belongs in the options the application Effect returns.
-	databaseHost({ application, migrations, policy: "loopback", postgresSettings: {} });
-	// @ts-expect-error HTTP config belongs in the options the application Effect returns.
-	databaseHost({ application, config: { port: 3000 }, migrations, postgresSettings: {} });
-	databaseHost({ application: Effect.succeed({ aliasHosts: ["www.example.test"], routes: databaseRoute }), migrations, postgresSettings: {} });
-});
+const application = Effect.succeed({ routes: databaseRoute });
+// @ts-expect-error Alias hosts belong in the options the application Effect returns.
+databaseHost({ aliasHosts: ["www.example.test"], application, migrations, postgresSettings: {} });
+// @ts-expect-error Assets belong in the options the application Effect returns.
+databaseHost({ application, assets: { root: "dist/client" }, migrations, postgresSettings: {} });
+// @ts-expect-error Browser traces belong in the options the application Effect returns.
+databaseHost({ application, browserTraces: true, migrations, postgresSettings: {} });
+// @ts-expect-error Routes belong in the options the application Effect returns.
+databaseHost({ application, migrations, postgresSettings: {}, routes: databaseRoute });
+// @ts-expect-error The session policy belongs in the options the application Effect returns.
+databaseHost({ application, migrations, policy: "loopback", postgresSettings: {} });
+// @ts-expect-error HTTP config belongs in the options the application Effect returns.
+databaseHost({ application, config: { port: 3000 }, migrations, postgresSettings: {} });
+databaseHost({ application: Effect.succeed({ aliasHosts: ["www.example.test"], routes: databaseRoute }), migrations, postgresSettings: {} });

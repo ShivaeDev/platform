@@ -1,7 +1,7 @@
 import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { makeRepository } from "#repository.ts";
 import type { UpsertRow } from "#upsertResult.ts";
 
@@ -99,6 +99,4 @@ const program = Effect.gen(function* () {
 	plain.upsertMany([input], { updateColumns: ["amount"] });
 });
 
-it("idempotent composite repository type contracts compile", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();
