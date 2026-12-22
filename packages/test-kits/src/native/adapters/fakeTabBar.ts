@@ -31,7 +31,7 @@ class TabBarEvents extends WebPlugin {
 	}
 }
 
-// The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to fakePhone as one of its parts. `reportsTurn` says
+// The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to installedPhone as one of its parts. `reportsTurn` says
 // when the plugin tells the bar's height on the other side: before the page turns, with the turn, or after the page has answered to it.
 // iOS 26 draws the bar's glass in the phone's own theme until the page gives the bar that exists its own. Android's plugin keeps a tap on
 // the selected tab to itself, so it reaches the page only once the page has had the bar that exists watched.
