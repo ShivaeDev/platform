@@ -48,7 +48,7 @@ A story that writes or reads `encrypted(...)` columns needs `columnKeyTestLayer`
 
 ## Theme colors
 
-`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` is an Effect that reads the theme tokens of an app's stylesheet and lists each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that the stock shadcn components draw on each surface; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
+`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` is an Effect that reads the theme tokens of an app's stylesheet and lists each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that today's shadcn buttons, badges and notices draw on each surface, a danger button's red text on its red tint among them; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
 
 ```ts
 expect(yield* unreadableColors(css, ["highlight"])).toStrictEqual([]);
