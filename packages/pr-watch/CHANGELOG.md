@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 - 2026-12-22
+
+### Changed
+
+- A failure of `pr-watch` begins with `pr-watch: `.
+
+### Breaking
+
+- `program.ts` exports `watchArguments` and `runWatch` in place of `watchCommand`, and `waitCommand.ts` exports `waitArguments` and `runWait` in place of `waitCommand`. Build the command with `Command.make(name, watchArguments, (input) => runWatch(input, emit, diagnostic))`.
+
 ## 0.13.26 - 2026-12-21
 
 ### Changed

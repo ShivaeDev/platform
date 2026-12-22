@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0 - 2026-12-22
+
+### Changed
+
+- A failure of `shivaedev-build` begins with `shivaedev-build: ` and ends with the message of each cause.
+
+### Breaking
+
+- `command.ts` is now `generateCommand.ts` and no longer exports `buildCommand`. Import `generateCommand`, its only subcommand.
+
 ## 0.20.3 - 2026-12-21
 
 ### Changed

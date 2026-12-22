@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.0 - 2026-12-22
+
+### Added
+
+- there is `fakePush` for `fakePhone`, which stands in for the phone's notifications in an app's stories.
+
 ## 0.42.2 - 2026-12-21
 
 ### Changed

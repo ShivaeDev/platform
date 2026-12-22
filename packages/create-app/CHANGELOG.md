@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.43 - 2026-12-22
+
+### Changed
+
+- A failure of `create-app` with a cause prints the message of each cause in place of a stack trace.
+
 ## 0.54.42 - 2026-12-21
 
 ### Changed

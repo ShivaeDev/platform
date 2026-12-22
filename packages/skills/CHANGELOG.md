@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.5 - 2026-12-22
+
+### Changed
+
+- A failure of `shivaedev-skills` ends with the message of each cause. A file that it cannot read is reported on stderr with a plain message, not logged on stdout.
+
 ## 0.10.4 - 2026-12-15
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.5 - 2026-12-22
+
+### Changed
+
+- A failure of `browser-check` ends with the message of each cause.
+
 ## 0.8.4 - 2026-12-08
 
 ### Changed
