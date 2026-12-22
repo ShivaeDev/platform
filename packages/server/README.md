@@ -427,7 +427,7 @@ For a native RPC server composed without `appHost`, `requestTracingLayer({ sensi
 
 ### Fetch API routes
 
-`fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#reading-request-bodies-on-a-native-route) shows.
+`fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body) shows.
 
 ```ts
 import { Effect } from "effect";
@@ -445,11 +445,11 @@ const webhooks = HttpRouter.add(
 
 ### Calling outside APIs
 
-Use Effect's HTTP client with the status, pagination and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).
+Use Effect's HTTP client with the client and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).
 
 ### A native RPC host of your own
 
-A native RPC host serves what `appHost` serves through two pieces. `yield* servedGroup(group, websocket)` from `@shivaedev/server/servedGroup.ts` returns the `group` to serve, with the read policy guard and the command guard in place, and the `guards` Layer to provide: a host with `websocket: false` refuses `$changes` calls with `WebSocketRequired`, as `appHost`'s HTTP route does. `servedHandlers(group, handlers, buildVersion?)` from `@shivaedev/server/servedHandlers.ts` adds the group's change stream, the host version and live sync to the application's handlers; the change stream depends on the ordinary handlers because a subscription runs the authorized query to produce its first result. `appHost` composes both itself.
+A native RPC host serves what `appHost` serves through two pieces. `yield* servedGroup(group, websocket)` from `@shivaedev/server/servedGroup.ts` returns the `group` to serve, with the read policy guard and the command guard in place, and the `guards` Layer to provide: a host with `websocket: false` refuses `$changes` calls with `WebSocketRequired`, as `appHost`'s HTTP route does. `servedHandlers(group, handlers, buildVersion?)` from `@shivaedev/server/servedHandlers.ts` adds the group's change stream, the host version and live sync to the application's handlers; the change stream depends on the ordinary handlers because a subscription runs the authorized query to produce its first result. A command announces what it changed only where the host provides both `Reactivity` and `LiveServer`. `appHost` composes all of it itself.
 
 ### Stories against a child host
 
@@ -462,6 +462,7 @@ For a restart story, pass the current host's `stop()` Effect as the replacement'
 Wrap the kit in the application's story vocabulary:
 
 ```ts
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
@@ -470,6 +471,7 @@ const host = storyKit({
 	name: "application host",
 	clock: "test",
 	stages: [],
+	layer: NodeServices.layer,
 	create: () => hostProcess({ module: new URL("./host.ts", import.meta.url) }),
 	verbs: (process) => ({
 		health: process.health,

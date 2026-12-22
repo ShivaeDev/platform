@@ -1,7 +1,6 @@
 import { Effect } from "effect";
-import { type ScreenTarget, screenDriver } from "#server/screenDriver.ts";
+import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { background } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { drivenScreen } from "#test/drivenScreen.ts";
 
@@ -38,15 +37,7 @@ export const roleScreen = storyKit({
 	stages: ["screen"],
 	verbs: ({ clock, root, save }, story) => {
 		const driver = drivenScreen(clock, screenDriver({ root, tell: story.tell }));
-		const searches = background();
-		return {
-			...driver,
-			found: () => searches.finished("search"),
-			saveButton: () => save,
-			search: () => searches.progress("search", "still searching"),
-			startsLookingFor: (target: ScreenTarget) =>
-				searches.starts("search", driver.find(target), (element) => (element === save ? "found the Save button" : `found ${element.outerHTML}`)),
-		};
+		return { ...driver, saveButton: () => save };
 	},
 });
 
@@ -54,33 +45,18 @@ export const duplicateSave = roleScreen.trait("screen", "another visible Save bu
 	root.insertAdjacentHTML("beforeend", "<button>Save</button>");
 });
 
-export const deferredSave = roleScreen.trait("screen", "the Save button appears after clicking its twin", ({ root, save }) => {
-	const twin = root.querySelector("#twin");
-	if (!twin) {
-		throw new Error("The role screen has no twin button");
+export const hiddenSaves = roleScreen.trait("screen", "a hidden Save button for every way to hide one", ({ root }) => {
+	for (const hidden of [
+		'style="display: none"',
+		'style="visibility: hidden"',
+		'style="visibility: collapse"',
+		'style="content-visibility: hidden"',
+		"hidden",
+		'aria-hidden="true"',
+	]) {
+		root.insertAdjacentHTML("beforeend", `<button ${hidden}>Save</button><div ${hidden}><button>Save</button></div>`);
 	}
-	save.remove();
-	twin.addEventListener("click", () => root.append(save), { once: true });
 });
-
-export function hiddenSave(style: string, ancestor: boolean) {
-	return roleScreen.trait("screen", `a Save button ${ancestor ? "inside" : "with"} ${style}`, ({ root }) => {
-		const container = document.createElement("div");
-		container.innerHTML = "<button>Save</button>";
-		const hidden = ancestor ? container : container.firstElementChild;
-		if (!(hidden instanceof HTMLElement)) {
-			throw new Error("The hidden Save button could not mount");
-		}
-		if (style === "aria-hidden") {
-			hidden.setAttribute("aria-hidden", "true");
-		} else if (style === "hidden") {
-			hidden.hidden = true;
-		} else {
-			hidden.style.cssText = style;
-		}
-		root.append(container);
-	});
-}
 
 export function refusedTarget(matches: string, ...extraCandidates: readonly string[]) {
 	return [

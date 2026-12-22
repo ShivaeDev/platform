@@ -112,7 +112,7 @@ export function serviceStateFindings(compiled: PackageProgram, definitions: read
 	if (stateful.length === 0) {
 		return [];
 	}
-	const services = serviceCatalog(compiled, [], true);
+	const services = serviceCatalog(compiled);
 	return stateful.flatMap(({ file, initialize }) =>
 		retainsDependency(compiled.checker, initialize, services)
 			? [

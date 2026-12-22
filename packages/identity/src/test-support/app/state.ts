@@ -1,3 +1,4 @@
+import type { AppOptions } from "#test/app/database.ts";
 import type { GitHub } from "#test/app/gitHub.ts";
 import { type HoldPoints, holdPoints } from "#test/app/held.ts";
 import type { Host } from "#test/app/host.ts";
@@ -21,6 +22,6 @@ export function started(state: State) {
 	return state.host;
 }
 
-export function newState(): State {
-	return { accounts: new Map(), holds: holdPoints(), resets: { steps: [], tokens: new Map() }, settings: appSettings() };
+export function newState(base: AppOptions): State {
+	return { accounts: new Map(), holds: holdPoints(), resets: { steps: [], tokens: new Map() }, settings: appSettings(base) };
 }

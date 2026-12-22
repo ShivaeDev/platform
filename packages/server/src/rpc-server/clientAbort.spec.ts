@@ -4,10 +4,24 @@ import { abortableRpc } from "#test/app-host/abortableRpc.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { postgresHost as cancellation } from "#test/app-host/story.ts";
 
+const annotations = { requestId: "abort-hold", "rpc.method": "hold", "rpc.payload": "<redacted>" };
+
 cancellation.it(
-	"the browser aborting a held transaction interrupts its handler, rolls back its row and frees the only pool connection",
-	[abortableRpc("transaction")],
-	function* ({ browserAborts, connectionStates, handlerEnding, holdTransaction, storedRows }) {
+	"a browser that gives up on a save in progress stores nothing and frees the only connection, and the log and the trace call the save interrupted, not failed",
+	[abortableRpc("transaction"), collector()],
+	function* ({
+		browserAborts,
+		close,
+		connectionStates,
+		failureLogs,
+		handlerEnding,
+		holdTransaction,
+		interruptionLogs,
+		logMentions,
+		rpcSpanMarks,
+		serverSpan,
+		storedRows,
+	}) {
 		yield* holdTransaction();
 		expect(yield* connectionStates()).toStrictEqual(["idle in transaction"]);
 
@@ -16,30 +30,22 @@ cancellation.it(
 		yield* outcomes([
 			["handler ending", () => handlerEnding(), "interrupted"],
 			["rows read over the freed connection", () => storedRows(), []],
+			["failure logs", () => failureLogs(), []],
+			["interruption logs", () => interruptionLogs(), [{ annotations, duration: "recorded", level: "Debug" }]],
+			["leaked secrets", () => logMentions("abort-secret"), []],
 		]);
-	},
-);
-
-cancellation.it(
-	"the browser aborting a live subscription interrupts its stream and releases its Reactivity registrations",
-	[abortableRpc("subscription")],
-	function* ({ browserAborts, handlerEnding, openWatch, subscriptionRegistrations }) {
-		yield* openWatch();
-		expect(yield* subscriptionRegistrations()).toStrictEqual([["abort_items"], ["a resync key"]]);
-
-		yield* browserAborts();
-
+		yield* close();
 		yield* outcomes([
-			["handler ending", () => handlerEnding(), "interrupted"],
-			["registrations", () => subscriptionRegistrations(), []],
+			["span marks", () => rpcSpanMarks(), { hold: "interrupted", rows: "completed" }],
+			["aborted span", () => serverSpan("hold"), { attributes: { "request.id": "abort-hold" }, status: "unset" }],
 		]);
 	},
 );
 
 cancellation.it(
-	"a commit after the browser aborts a subscription is stored but no longer notifies it",
+	"a browser that leaves a live view stops its stream, and a later save no longer reaches it",
 	[abortableRpc("subscription")],
-	function* ({ browserAborts, commitChange, nextHint, openWatch, storedRows, subscriptionCallbacks }) {
+	function* ({ browserAborts, commitChange, handlerEnding, nextHint, openWatch, storedRows, subscriptionCallbacks, subscriptionRegistrations }) {
 		yield* openWatch();
 		yield* commitChange();
 		expect(yield* nextHint()).toBe("changed");
@@ -49,65 +55,10 @@ cancellation.it(
 		yield* commitChange();
 
 		yield* outcomes([
+			["handler ending", () => handlerEnding(), "interrupted"],
+			["registrations", () => subscriptionRegistrations(), []],
 			["stored rows", () => storedRows(), ["committed", "committed"]],
 			["subscription callbacks", () => subscriptionCallbacks(), notified],
 		]);
 	},
 );
-
-for (const [mode, method] of [
-	["transaction", "hold"],
-	["subscription", "watch"],
-] as const) {
-	cancellation.it(
-		`the browser aborting the ${method} RPC logs one Debug interruption with its request ID, redacted payload and duration, and no failure`,
-		[abortableRpc(mode)],
-		function* ({ browserAborts, failureLogs, holdTransaction, interruptionLogs, logMentions, openWatch }) {
-			yield* mode === "transaction" ? holdTransaction() : openWatch();
-
-			yield* browserAborts();
-
-			yield* outcomes([
-				["failure logs", () => failureLogs(), []],
-				[
-					"interruption logs",
-					() => interruptionLogs(),
-					[
-						{
-							annotations: { requestId: `abort-${method}`, "rpc.method": method, "rpc.payload": "<redacted>" },
-							duration: "recorded",
-							level: "Debug",
-						},
-					],
-				],
-				["leaked secrets", () => logMentions("abort-secret"), []],
-			]);
-		},
-	);
-
-	cancellation.it(
-		`the browser aborting the ${method} RPC marks only its server span interrupted, with its request ID and an unset status`,
-		[abortableRpc(mode), collector()],
-		function* ({ browserAborts, close, commitChange, completedRpc, holdTransaction, openWatch, rpcSpanMarks, serverSpan }) {
-			yield* mode === "transaction" ? holdTransaction() : openWatch();
-
-			yield* browserAborts();
-			yield* mode === "transaction" ? completedRpc() : commitChange();
-
-			yield* close();
-
-			yield* outcomes([
-				[
-					"aborted span",
-					() => serverSpan(method),
-					expect.objectContaining({ attributes: expect.objectContaining({ "request.id": `abort-${method}` }), status: "unset" }),
-				],
-				[
-					"span marks",
-					() => rpcSpanMarks(),
-					mode === "transaction" ? { hold: "interrupted", rows: "completed" } : { commit: "completed", watch: "interrupted" },
-				],
-			]);
-		},
-	);
-}

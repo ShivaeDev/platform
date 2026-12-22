@@ -24,14 +24,10 @@ export const schemaReporting = storyKit({
 	stages: [],
 	verbs: (state, story) => ({
 		recordedReports: () => Effect.sync(() => [...state.reports]),
-		submitAges: (ages: readonly unknown[], kind: "failure" | "defect") => {
-			story.tell(`alice submits ages that fail decoding as a ${kind}`);
+		submitAges: (ages: readonly unknown[]) => {
+			story.tell("alice submits ages that fail decoding");
 			const decode = Schema.decodeUnknownEffect(Profile, { errors: "all", reportInput: true })({ profile: { ages } });
-			return (kind === "defect" ? Effect.orDie(decode) : decode).pipe(
-				Effect.catchCause(ErrorReporter.report),
-				Effect.provide(state.layer),
-				Effect.asVoid,
-			);
+			return decode.pipe(Effect.catchCause(ErrorReporter.report), Effect.provide(state.layer), Effect.asVoid);
 		},
 	}),
 });

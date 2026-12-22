@@ -16,6 +16,7 @@ export interface ListOutcome {
 }
 
 export interface GenerateReport {
+	readonly awaitsFile: boolean;
 	readonly inputs: readonly string[];
 	readonly lists: readonly ListOutcome[];
 	readonly modules: readonly ModuleOutcome[];

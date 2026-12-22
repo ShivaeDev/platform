@@ -1,8 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
-import { ConnectionError, SqlError } from "effect/sql/SqlError";
-import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 
 export class MaskedRejection extends Schema.TaggedError<MaskedRejection>()("MaskedRejection", {
@@ -18,11 +17,9 @@ export class MaskedRejection extends Schema.TaggedError<MaskedRejection>()("Mask
 }) {}
 export const maskedFailureApi = RpcGroup.make(
 	Rpc.make("nativeDefect", { success: Schema.Void }),
-	Rpc.make("lostConnection", { error: Schema.Union([InternalServerError, ServiceUnavailable]), success: Schema.Void }),
 	Rpc.make("maskedFailure", { error: Schema.Union([MaskedRejection, InternalServerError]), success: Schema.Void }),
 );
 export const maskedFailureHandlers = rpcHandlers(maskedFailureApi, {
-	lostConnection: () => Effect.fail(new SqlError({ reason: new ConnectionError({ cause: new Error("socket reset"), message: "Connection lost" }) })),
 	maskedFailure: () =>
 		Effect.fail(
 			new MaskedRejection({
