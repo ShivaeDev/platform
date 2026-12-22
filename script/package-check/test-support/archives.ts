@@ -3,6 +3,7 @@ import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { ConfigProvider, Effect, FileSystem } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
 import { checkServer } from "#package-check/adapters/server.ts";
 import { checkPackedArchive } from "#package-check/archive.ts";
 import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
@@ -84,6 +85,10 @@ export function workspaceHas(name: string, manifest: Manifest, files: Files = {}
 		yield* writeAll(join(root, "packages", name), { ...files, "package.json": JSON.stringify({ ...manifest, type: "module" }) });
 	});
 }
+
+export const claudePlugin = archives.trait("workspace", "packages/plugin is a Claude Code plugin", ({ root }) => {
+	claudePluginFolder(join(root, "packages/plugin"));
+});
 
 // The archive is made by tar, because pnpm would not pack some of the faults.
 export function archiveHolds(manifest: Manifest, files: Files) {

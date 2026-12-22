@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, appHas } from "#starter-published/test-support/app.ts";
 
 const WARNING = "[vitest-pool]: Timeout terminating forks worker for test files src/first.spec.ts.";
@@ -12,8 +13,10 @@ app.it(
 		}),
 	],
 	function* ({ database, directory, reads, runsReady }) {
-		expect(yield* runsReady()).toContain("Generated app: pnpm run ready failed (exit 1)");
-		expect(yield* reads("ready.txt")).toBe(`${directory}\n${database}\n42`);
+		yield* outcomes([
+			["check", () => runsReady(), expect.stringContaining("Generated app: pnpm run ready failed (exit 1)")],
+			["how ready started", () => reads("ready.txt"), `${directory}\n${database}\n42`],
+		]);
 	},
 );
 

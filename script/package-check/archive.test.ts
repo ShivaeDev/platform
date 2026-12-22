@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { archiveHolds, archives, workspaceHas } from "#package-check/test-support/archives.ts";
-import { faultyBoard, faultyFiles, soundBoard, soundFiles, ungeneratedFiles } from "#package-check/test-support/boardPackage.ts";
+import { faultyBoard, faultyFiles, soundBoard, soundFiles, ungeneratedFiles } from "#package-check/test-support/board.ts";
 
 archives.it(
 	"the release job names everything that is missing from a packed archive or does not belong in it",

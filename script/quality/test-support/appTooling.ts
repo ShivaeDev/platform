@@ -46,7 +46,8 @@ export const appTooling = storyKit({
 			story.tell("serve the application and its backend");
 			yield* loopbackServer(
 				createServer((request, response) => {
-					response.end(`${request.url}|${request.headers.host}`);
+					const { host } = request.headers;
+					response.end(`${request.url} for ${host === new URL(engine.url).host ? "the dev server" : host}`);
 				}),
 				{ port: 3000 },
 			);

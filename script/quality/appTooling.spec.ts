@@ -25,8 +25,8 @@ appTooling.it(
 		yield* outcomes([
 			["application shell", () => request("/"), expect.stringContaining("Application plugin")],
 			["admin shell", () => request("/admin/jobs"), expect.stringContaining("Application plugin")],
-			["session route", () => request("/api/auth/session"), expect.stringMatching(/^\/api\/auth\/session\|127\.0\.0\.1:\d+$/u)],
-			["RPC route", () => request("/rpc"), expect.stringMatching(/^\/rpc\|127\.0\.0\.1:\d+$/u)],
+			["session route", () => request("/api/auth/session"), "/api/auth/session for the dev server"],
+			["RPC route", () => request("/rpc"), "/rpc for the dev server"],
 		]);
 	},
 );

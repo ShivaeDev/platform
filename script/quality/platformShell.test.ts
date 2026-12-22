@@ -2,9 +2,17 @@ import { expect } from "vitest";
 import { platformShell } from "#quality/platformShell.ts";
 import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
 
-function manifest(folder: string, fields: Readonly<Record<string, unknown>> = {}) {
-	return { content: JSON.stringify({ name: `@shivaedev/${folder}`, ...fields }), path: `packages/${folder}/package.json` };
-}
+const PACKAGES = {
+	build: {},
+	draft: { private: true },
+	events: {},
+	plan: { private: true },
+	platform: {
+		dependencies: { "@shivaedev/draft": "workspace:*", "@shivaedev/quality": "workspace:*", "@shivaedev/sql": "workspace:*" },
+	},
+	quality: {},
+	sql: {},
+};
 
 ruleKit.it(
 	"platform carries every published runtime package, and no tooling or private one",
@@ -12,15 +20,10 @@ ruleKit.it(
 		repositoryHas(
 			{ content: JSON.stringify({ name: "workspace" }), path: "package.json" },
 			{ content: JSON.stringify({ name: "@shivaedev/starter" }), path: "examples/starter/package.json" },
-			manifest("platform", {
-				dependencies: { "@shivaedev/draft": "workspace:*", "@shivaedev/quality": "workspace:*", "@shivaedev/sql": "workspace:*" },
-			}),
-			manifest("build"),
-			manifest("draft", { private: true }),
-			manifest("events"),
-			manifest("plan", { private: true }),
-			manifest("quality"),
-			manifest("sql"),
+			...Object.entries(PACKAGES).map(([folder, fields]) => ({
+				content: JSON.stringify({ name: `@shivaedev/${folder}`, ...fields }),
+				path: `packages/${folder}/package.json`,
+			})),
 		),
 	],
 	function* ({ check }) {

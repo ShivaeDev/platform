@@ -1,10 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
-import { archives, workspaceHas } from "#package-check/test-support/archives.ts";
-
-const claudePlugin = archives.trait("workspace", "packages/plugin is a Claude Code plugin", ({ root }) => {
-	claudePluginFolder(`${root}/packages/plugin`);
-});
+import { archives, claudePlugin, workspaceHas } from "#package-check/test-support/archives.ts";
 
 archives.it(
 	"the consumer jobs take the archives of every package, private ones too but no Claude Code plugin, and name each that does not fit their commit",

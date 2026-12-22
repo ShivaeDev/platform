@@ -7,7 +7,7 @@ import { command, writeJson } from "#package-check/io.ts";
 import { packFixture } from "#package-check/test-support/fixtureRegistry.ts";
 import { checkDocumentation, readDocumentation } from "#starter-published/documentation.ts";
 import { runStarter } from "#starter-published/run.ts";
-import { contractFiles, contractManifest } from "#starter-published/test-support/contractPackage.ts";
+import { contractFiles, contractManifest } from "#starter-published/test-support/contractManifest.ts";
 import { checkUpgraded, crossesRegistryConsolidation } from "#starter-published/upgrade.ts";
 
 const versions = { "@shivaedev/contract": "0.1.0" };

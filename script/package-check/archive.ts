@@ -1,7 +1,7 @@
 import { join, posix, sep } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
 import { exportTargets } from "#package-check/exports.ts";
-import { generatedProblems } from "#package-check/generatedOutput.ts";
+import { generatedProblems } from "#package-check/generatedProblems.ts";
 import { CODE, missingImportTargets } from "#package-check/imports.ts";
 import { command, requireThat } from "#package-check/io.ts";
 import { bins, decodeManifest, dependencyKeys, type Manifest, type Package, targets } from "#package-check/model.ts";
