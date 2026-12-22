@@ -2,7 +2,6 @@ import { Effect, Schema } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { post } from "#test/app-host/fixture.ts";
 import { Ping } from "#test/app-host/ping.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -54,17 +53,6 @@ export const clientIp = storyKit({
 		});
 
 		return {
-			rpcStatus: (origin: string) => {
-				story.tell(`RPC arrives with Origin ${origin} through Railway's HTTPS proxy`);
-				return Effect.promise(() =>
-					post(baseUrl, {
-						host: "internal.test",
-						origin,
-						"x-forwarded-host": "app.example",
-						"x-forwarded-proto": "https",
-					}),
-				);
-			},
 			sessionIpAddress: (cookies: readonly string[]) => {
 				story.tell("read Alice's session IP address over HTTP");
 				return Effect.promise(async () => {

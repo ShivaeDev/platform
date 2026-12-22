@@ -21,7 +21,7 @@ A host in the same process keeps Node's own `fetch`, while the page has a window
 
 A page kit starts the host in `create`, renders the page and gives the driver to the spec. The starter does this in [`appScreen.tsx`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/appScreen.tsx) and [`uiScreenVerbs.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/uiScreenVerbs.ts). In short:
 
-```ts
+```tsx
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";

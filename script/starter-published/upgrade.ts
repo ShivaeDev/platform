@@ -50,13 +50,12 @@ export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
 	current: string,
 	tarballs: Readonly<Record<string, string>>,
 	database: string,
-	minimal: boolean,
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const paths = yield* Path.Path;
-	const directory = paths.join(temporary, minimal ? "upgrade-minimal" : "upgrade-full");
+	const directory = paths.join(temporary, "upgrade");
 	const generation = yield* fs.readFileString(paths.join(app, ".create-app.json"));
-	yield* phase(`${minimal ? "minimal" : "full"} upgrade prepare`, restoreStarter(app, directory, minimal));
+	yield* phase("upgrade prepare", restoreStarter(app, directory));
 	yield* crossesRegistryConsolidation(app);
 	const home = paths.join(app, "src/client/Home.tsx");
 	const path = yield* packedInstaller(root, directory, tarballs);

@@ -1,9 +1,8 @@
-import { Clock, Context, Effect, Latch } from "effect";
+import { Context, Effect, Latch } from "effect";
 import { RpcClientError } from "effect/rpc/RpcClientError";
 import { SocketOpenError } from "effect/socket/Socket";
 
 export const connectionReadiness = Effect.gen(function* () {
-	const clock = yield* Clock.Clock;
 	const ready = yield* Latch.make(true);
 	return {
 		close: Effect.asVoid(ready.close),
@@ -15,7 +14,6 @@ export const connectionReadiness = Effect.gen(function* () {
 					duration: "10 seconds",
 					orElse: () => Effect.fail(new RpcClientError({ reason: new SocketOpenError({ cause: "Waiting for a live connection", kind: "Timeout" }) })),
 				}),
-				Effect.provideService(Clock.Clock, clock),
 			),
 		),
 	};

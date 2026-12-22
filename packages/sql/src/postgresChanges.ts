@@ -25,7 +25,6 @@ export interface PostgresChangesOptions {
 	readonly connectionSetting?: string;
 	readonly heartbeatInterval?: Duration.Input;
 	readonly heartbeatTimeout?: Duration.Input;
-	readonly listenerClient?: Pick<PostgresChangeClient, "listen">;
 	readonly resync: Effect.Effect<number>;
 	readonly synced: (token: SyncToken) => Effect.Effect<void>;
 }
@@ -38,7 +37,7 @@ export function postgresChanges(options: PostgresChangesOptions) {
 		Effect.gen(function* () {
 			yield* listenForChanges(options).pipe(
 				Effect.provideService(SqlClient.SqlClient, options.client),
-				Effect.provideService(PostgresChangeListener, options.listenerClient ?? options.client),
+				Effect.provideService(PostgresChangeListener, options.client),
 				Effect.provideService(PostgresChangeResync, { resync: options.resync }),
 				Effect.provideService(PostgresChangeSync, { synced: options.synced }),
 			);

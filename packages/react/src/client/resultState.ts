@@ -29,13 +29,13 @@ function state<A, E>(result: AsyncResult.AsyncResult<A, E>, data = AsyncResult.v
 		result,
 	};
 }
-function useRecheckOnUnauthorized<A, E>(result: AsyncResult.AsyncResult<A, E>, enabled = true): void {
+function useRecheckOnUnauthorized<A, E>(result: AsyncResult.AsyncResult<A, E>): void {
 	const recheck = useSessionRecheck();
 	useEffect(() => {
-		if (enabled && AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), firstUnauthorized)) {
+		if (AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), firstUnauthorized)) {
 			recheck();
 		}
-	}, [enabled, recheck, result]);
+	}, [recheck, result]);
 }
 export interface QueryState<A, E> extends ResultState<A, E> {
 	readonly denied: boolean;
@@ -108,6 +108,6 @@ export function useActionState<TInput, A, E, R, TRuntimeError>(
 	const atom = useActionSource(source, options);
 	const result = useActionResult(atom);
 	useFinishedWork(atom);
-	useRecheckOnUnauthorized(result, !("runtime" in source));
+	useRecheckOnUnauthorized(result);
 	return { ...state(result), dispatch: useAtomSet(atom) };
 }

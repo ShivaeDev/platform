@@ -1,0 +1,203 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { signedIn } from "#readPolicy.ts";
+import { isAdmin, mayRead, notesApp, signedOut, wrote } from "#test/notes/story.ts";
+
+const DENIED = "failed with query read denied: Read not allowed for query";
+
+notesApp.it(
+	"alice, her guest bob and the admin olivia read what the roster lets them, and everybody else is denied before any note is read",
+	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), mayRead("bob", "alice"), isAdmin("olivia")],
+	function* ({ alice, bob, erin, olivia, theServer, theVisitor }) {
+		yield* outcomes([
+			["erin asks for alice's notes", () => erin.asks("alice's notes"), `${DENIED} of`],
+			["erin watches them", () => erin.listens(["alice's notes"]), `${DENIED} of`],
+			["a visitor asks for them", () => theVisitor.asks("alice's notes"), `${DENIED} of`],
+			["a visitor asks for the notice board, a contract written by hand", () => theVisitor.asksForBoard(), `${DENIED} read`],
+			["a visitor watches them", () => theVisitor.listens(["alice's notes"]), `${DENIED} of`],
+			["alice asks for every note", () => alice.asks("every note"), `${DENIED} all`],
+			["alice watches every note", () => alice.listens(["every note"]), `${DENIED} all`],
+			["a visitor asks for a query that names no policy", () => theVisitor.asks("my notes"), `${DENIED} mine`],
+			["a visitor watches it", () => theVisitor.listens(["my notes"]), `${DENIED} mine`],
+			["alice watches her own and bob's in one subscription", () => alice.listens(["alice's notes", "bob's notes"]), `${DENIED} of`],
+			["bob watches alice's and every note in one subscription", () => bob.listens(["every note", "alice's notes"]), `${DENIED} all`],
+			["read so far", () => theServer.wasRead(), []],
+			["alice asks for her notes", () => alice.asks("alice's notes"), "Buy milk"],
+			["bob asks for them", () => bob.asks("alice's notes"), "Buy milk"],
+			["bob asks for the notice board", () => bob.asksForBoard(), "alice: Buy milk, bob: Call mum"],
+			["bob watches them", () => bob.listens(["alice's notes"]), "listening"],
+			["bob hears", () => bob.heard(1), ["Buy milk"]],
+			["olivia asks for every note", () => olivia.asks("every note"), "alice: Buy milk, bob: Call mum"],
+			["olivia watches every note", () => olivia.listens(["every note"]), "listening"],
+			["alice asks for the query that names no policy", () => alice.asks("my notes"), "Buy milk"],
+		]);
+	},
+);
+
+const WITHDRAWN = "query read denied: Read no longer allowed for subscribed queries";
+const ended = `failed with ${WITHDRAWN}`;
+
+notesApp.it(
+	"when bob may no longer read alice's open notes, his view ends without naming a note, and nothing she writes from then on is read for him",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ alice, bob, theServer }) {
+		yield* bob.opens("alice's notes");
+		yield* theServer.takesAccessFrom("bob", "alice");
+
+		yield* alice.writes("Plan bob's surprise");
+		yield* outcomes([
+			["bob's page", () => bob.shown("alice's notes"), ["Buy milk", ended]],
+			["its live updates", () => bob.liveUpdates(), "failed"],
+		]);
+		yield* alice.writes("Order the cake");
+
+		yield* outcomes([
+			["bob's page after her next note", () => bob.shown("alice's notes"), ["Buy milk", ended]],
+			["read for him", () => theServer.wasRead(), ["alice's notes"]],
+		]);
+	},
+);
+
+notesApp.it(
+	"a subscription to several queries ends whole when bob loses one of them, and a change to notes a person does not watch never reaches them",
+	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), mayRead("bob", "alice")],
+	function* ({ alice, bob, erin, theServer }) {
+		yield* bob.listens(["bob's notes", "alice's notes"]);
+		yield* bob.heard(2);
+		yield* erin.listens(["my notes"]);
+		yield* erin.heard(1);
+		yield* theServer.takesAccessFrom("bob", "alice");
+
+		yield* alice.writes("Plan bob's surprise");
+		const afterAlice = yield* bob.heard(3);
+		yield* bob.writes("Pay the rent");
+		yield* erin.writes("Water the plants");
+
+		yield* outcomes([
+			["bob after alice's note", afterAlice, ["Call mum", "Buy milk", WITHDRAWN]],
+			["bob after his own note", () => bob.heard(4), ["Call mum", "Buy milk", WITHDRAWN, WITHDRAWN]],
+			["erin", () => erin.heard(2), ["", "Water the plants"]],
+			["read for them", () => theServer.wasRead(), ["bob's notes", "alice's notes", "erin's notes", "erin's notes"]],
+		]);
+	},
+);
+
+notesApp.it(
+	"bob's ended view shows alice's notes again with her next change once he may read them again",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ alice, bob, theServer }) {
+		yield* bob.opens("alice's notes");
+		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* alice.writes("Order the cake");
+		yield* bob.untilShows("alice's notes", ended);
+
+		yield* theServer.letsRead("bob", "alice");
+		yield* alice.writes("Clean up");
+
+		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), ["Buy milk", ended, "Buy milk, Order the cake, Clean up"]]]);
+	},
+);
+
+notesApp.it(
+	"a refused page asks only when bob opens or refreshes it, so it stays refused through his own command and a minute until he refreshes it",
+	[wrote("alice", "Buy milk")],
+	function* ({ bob, theServer }) {
+		yield* bob.opens("alice's notes");
+		yield* bob.refreshes("alice's notes");
+		yield* theServer.letsRead("bob", "alice");
+
+		yield* bob.writes("Ask alice");
+		yield* bob.waitsMinute();
+		yield* outcomes([
+			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`]],
+			["questions to the roster", () => theServer.rosterAsked(), ["may bob read alice's notes?", "may bob read alice's notes?"]],
+		]);
+		yield* bob.refreshes("alice's notes");
+
+		yield* outcomes([["bob's page after a refresh", () => bob.shown("alice's notes"), [`${DENIED} of`, "Buy milk"]]]);
+	},
+);
+
+notesApp.it(
+	"a page refused to a visitor opens once when they sign in",
+	[signedOut("bob"), wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ bob, theServer }) {
+		yield* bob.opens("alice's notes");
+
+		yield* bob.signsIn();
+		yield* bob.untilShows("alice's notes", "Buy milk");
+		yield* bob.waitsMinute();
+
+		yield* outcomes([
+			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`, "Buy milk"]],
+			["read for him", () => theServer.wasRead(), ["alice's notes"]],
+		]);
+	},
+);
+
+const RESTING = "failed with service unavailable: The notes app is resting. Try again in a minute.";
+
+notesApp.it(
+	"while the roster is down, asking, watching and an open subscription answer that the app is unavailable, never that bob is denied or allowed",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ alice, bob, erin, theServer }) {
+		yield* bob.listens(["alice's notes"]);
+		yield* theServer.rosterGoesDown();
+		yield* alice.writes("Order the cake");
+
+		yield* outcomes([
+			["bob's open subscription", () => bob.listeningEnds(), RESTING],
+			["bob asks", () => bob.asks("alice's notes"), RESTING],
+			["bob watches", () => bob.listens(["alice's notes"]), RESTING],
+			["erin asks", () => erin.asks("alice's notes"), RESTING],
+			["read for him", () => theServer.wasRead(), ["alice's notes"]],
+		]);
+	},
+);
+
+notesApp.it(
+	"a page opened while the roster is down says the app is unavailable, also after a refresh, and shows the notes by itself once the roster is back",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ bob, theServer }) {
+		yield* theServer.rosterGoesDown();
+		yield* bob.opens("alice's notes");
+		yield* bob.refreshes("alice's notes");
+		yield* bob.untilShows("alice's notes", RESTING);
+
+		yield* theServer.rosterIsBack();
+		yield* bob.waitsMinute();
+		yield* bob.untilShows("alice's notes", "Buy milk");
+
+		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), [RESTING, "Buy milk"]]]);
+	},
+);
+
+notesApp.it("a host whose queries forgot their read policy does not start and names each of them", [], function* ({ theServer }) {
+	expect(yield* theServer.startsWithoutPolicies()).toBe(
+		"failed with missing read policies: Declare a readPolicy on queries: archive.list, letters.get, letters.list",
+	);
+});
+
+notesApp.it(
+	"the notice board closes to everybody when the running app replaces its permission policy with an ordinary one or loses it",
+	[wrote("alice", "Buy milk")],
+	function* ({ alice, theServer }) {
+		yield* theServer.changesPolicyOfBoard(signedIn);
+		const ordinary = yield* alice.asksForBoard();
+		yield* theServer.changesPolicyOfBoard(undefined);
+
+		yield* outcomes([
+			["alice asks under an ordinary policy", ordinary, "failed with query read denied: Collection reads require a permission policy on query read"],
+			[
+				"alice asks without one",
+				() => alice.asksForBoard(),
+				"failed with missing read policy: Declare a readPolicy on query read before reading it or subscribing",
+			],
+			["read so far", () => theServer.wasRead(), []],
+		]);
+	},
+);
+
+notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote("alice", "Buy milk")], function* ({ alice }) {
+	expect(yield* alice.listens(["alice's notes"], "post")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
+});

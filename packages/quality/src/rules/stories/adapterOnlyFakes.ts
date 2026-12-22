@@ -1,10 +1,11 @@
-import { isCallExpression, isStringLiteralLikeNode, type Node, SyntaxKind } from "@typescript/native/ast";
+import { isCallExpression, isStringLiteralLikeNode, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
-import { fakeApi, fakeReferences } from "#imports/fakeReferences.ts";
+import { fakeReferences } from "#imports/fakeReferences.ts";
 import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding } from "#rule.ts";
+import { calledName } from "#rules/stories/calledName.ts";
 import { fakeReplacements } from "#rules/stories/fakeReplacements.ts";
 import { storyProgram } from "#storyProgram.ts";
 
@@ -32,12 +33,9 @@ export const adapterOnlyFakes = defineRule({
 				return syntax.getLineAndCharacterOfPosition(node.getStart(syntax)).line + 1;
 			}
 			function visit(node: Node): void {
-				if (isCallExpression(node) && ["vi.mock", "vi.doMock"].includes(fakeApi(references.reference(node.expression)) ?? "")) {
+				if (isCallExpression(node) && calledName(node) === "vi.mock") {
 					const argument = node.arguments[0];
-					const name =
-						argument !== undefined && isCallExpression(argument) && argument.expression.kind === SyntaxKind.ImportKeyword
-							? argument.arguments[0]
-							: argument;
+					const name = argument !== undefined && isCallExpression(argument) ? argument.arguments[0] : argument;
 					if (name !== undefined && isStringLiteralLikeNode(name)) {
 						mocks.push({ from: file.path, line: line(node), specifier: name.text });
 					}

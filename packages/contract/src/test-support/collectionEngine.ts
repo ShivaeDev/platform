@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Option, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { rerunQuery } from "@shivaedev/server/rerunQuery.ts";
@@ -45,7 +44,6 @@ export const collectionEngine = Effect.gen(function* () {
 	}).pipe(Effect.provideContext(services));
 	const permissions = new Map([
 		["admin", { email: "admin@example.test", emailVerified: true, id: "admin", name: "Admin", permissions: [ManageWorkspaces] }],
-		["member", { email: "member@example.test", emailVerified: true, id: "member", name: "Member", permissions: [] }],
 	]);
 	const live = Context.get(services, LiveServer);
 	const application = Workspaces.application.toLayer({
@@ -70,23 +68,18 @@ export const collectionEngine = Effect.gen(function* () {
 					),
 		),
 	).pipe(Layer.provide(application), Layer.provide(Layer.succeed(Permissions, permissions)));
-	function protocol(viewer: string) {
-		return Layer.merge(
-			handlers,
-			Layer.succeed(Guard, (effect) =>
-				Effect.provideService(effect, CurrentViewer, Option.some({ id: viewer })).pipe(Effect.provideService(Permissions, permissions)),
-			),
-		);
-	}
+	const protocol = Layer.merge(
+		handlers,
+		Layer.succeed(Guard, (effect) =>
+			Effect.provideService(effect, CurrentViewer, Option.some({ id: "admin" })).pipe(Effect.provideService(Permissions, permissions)),
+		),
+	);
 	const runtime = yield* storyRuntime;
 	const registry = yield* Effect.acquireRelease(
 		Effect.sync(() => AtomRegistry.make()),
 		(value) => Effect.sync(() => value.dispose()),
 	);
-	const api = makeClient(
-		{ workspaces: Workspaces },
-		{ protocol: layerMemoryProtocol(Workspaces).pipe(Layer.provide(protocol("admin"))), registry, runtime },
-	).api.workspaces;
-	const member = yield* RpcTest.makeClient(Workspaces, { flatten: true }).pipe(Effect.provide(protocol("member")));
-	return { api, definition: Workspaces.declaration.queries[0], member, permissions, query: api.all.query(), registry, repository, services };
+	const api = makeClient({ workspaces: Workspaces }, { protocol: layerMemoryProtocol(Workspaces).pipe(Layer.provide(protocol)), registry, runtime })
+		.api.workspaces;
+	return { api, query: api.all.query(), registry, repository, services };
 });
