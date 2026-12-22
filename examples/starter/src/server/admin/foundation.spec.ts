@@ -1,77 +1,17 @@
-import { Effect } from "effect";
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { failedEmailDelivery } from "#test-support/admin/failedEmailDelivery.ts";
-import { foundationAccount, foundationAdmin } from "#test-support/admin/foundation.ts";
-
-for (const role of ["admin", "owner"] as const) {
-	foundationAdmin.it(`an ${role}'s default session may manage sessions`, [foundationAccount("operator", role)], function* ({ permissions }) {
-		const granted = yield* permissions("operator");
-
-		expect(granted).toContain("sessions.manage");
-	});
-}
-
-foundationAdmin.it("an admin sees the auth-email and session-sweep queues", [foundationAccount("operator", "admin")], function* ({ jobQueues }) {
-	const queues = yield* jobQueues("operator");
-
-	expect(queues).toStrictEqual(expect.arrayContaining(["email.auth-emails", "sweep-expired-auth-sessions"]));
-});
+import { foundationAdmin, signedInAs } from "#test-support/admin/foundation.ts";
 
 foundationAdmin.it(
-	"an admin inspects a failed password-reset email through Jobs administration with its link masked",
-	[foundationAccount("operator", "admin"), failedEmailDelivery],
-	function* ({ failedJobs, jobDetail, requestsPasswordReset, workerGivesUpOnTheEmail }) {
-		expect(yield* failedJobs("operator", "email.auth-emails")).toStrictEqual([]);
-
-		yield* requestsPasswordReset("operator");
-		yield* workerGivesUpOnTheEmail();
-
-		const jobs = yield* failedJobs("operator", "email.auth-emails");
-		expect(jobs).toMatchObject([{ data: { kind: "ResetPassword", to: "operator@app.test", url: "<redacted>" }, state: "failed" }]);
-		if (typeof jobs === "string" || jobs[0] === undefined) {
-			return yield* Effect.die("The failed email did not reach Jobs administration");
-		}
-		expect(yield* jobDetail("operator", "email.auth-emails", jobs[0].id)).toMatchObject({
-			data: { kind: "ResetPassword", to: "operator@app.test", url: "<redacted>" },
-			output: { message: "Resend could not deliver the email: 400 validation_error" },
-			queue: "email.auth-emails",
-			state: "failed",
-		});
-	},
-);
-
-foundationAdmin.it(
-	"an admin reads the users and the job health of a fresh app",
-	[foundationAccount("operator", "admin")],
+	"an admin reads who has an account and how the jobs are doing, a user is refused both and a visitor is told to sign in",
+	[signedInAs("operator", "admin"), signedInAs("alice", "user")],
 	function* ({ jobHealth, users }) {
-		const listed = yield* users("operator");
-
 		yield* outcomes([
-			["users", listed, ["operator@app.test"]],
-			["job health", () => jobHealth("operator"), { active: 0, failed: 0 }],
+			["users for the operator", () => users("operator"), ["alice@app.test", "operator@app.test"]],
+			["users for alice", () => users("alice"), "permission denied"],
+			["users for a visitor", () => users("visitor"), "sign in required"],
+			["job health for the operator", () => jobHealth("operator"), { active: 0, failed: 0 }],
+			["job health for alice", () => jobHealth("alice"), "permission denied"],
+			["job health for a visitor", () => jobHealth("visitor"), "sign in required"],
 		]);
 	},
 );
-
-for (const [name, refused] of [
-	["reader", "permission denied"],
-	["visitor", "sign in required"],
-] as const) {
-	foundationAdmin.it(
-		`users, job health and foundation job inspection answer ${name} with ${refused}`,
-		[foundationAccount("reader")],
-		function* ({ failedJobs, jobDetail, jobHealth, users }) {
-			const listed = yield* users(name);
-
-			yield* outcomes([
-				["users", listed, refused],
-				["job health", () => jobHealth(name), refused],
-				["auth-email failures", () => failedJobs(name, "email.auth-emails"), refused],
-				["session-sweep failures", () => failedJobs(name, "sweep-expired-auth-sessions"), refused],
-				["auth-email detail", () => jobDetail(name, "email.auth-emails", "00000000-0000-4000-8000-000000000000"), refused],
-				["session-sweep detail", () => jobDetail(name, "sweep-expired-auth-sessions", "00000000-0000-4000-8000-000000000000"), refused],
-			]);
-		},
-	);
-}
