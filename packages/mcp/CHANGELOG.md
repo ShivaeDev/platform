@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-22
+
+### Breaking
+
+- `betterAuthMcp` takes only `mounted` and `resource`. It reads the roles from the mount, so an app that forgot `roles` no longer hides its permission-gated tools from everybody. It also reads the signing keys from the mount instead of fetching the app's own public address over HTTP. Remove `roles` and `jwks` from the call.
+
 ## 0.17.0 - 2026-12-22
 
 ### Fixed

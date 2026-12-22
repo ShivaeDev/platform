@@ -2,7 +2,6 @@ import { Effect, Scope } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { ensureQueue } from "#server/adapters/ensureQueue.ts";
 import { registerWorker } from "#server/adapters/registerWorker.ts";
-import type { StopOptions } from "#server/clientOptions.ts";
 import type { JobPayloadSchema, JobRegistration, QueueDefinition, QueueWorker, ScheduleDefinition, ScheduledWorker } from "#server/definition.ts";
 import { PgBossQueueOptionsError, toPgBossError } from "#server/error.ts";
 import { runQueueWorker } from "#server/runQueueWorker.ts";
@@ -34,24 +33,18 @@ const registerQueue = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	registration: QueueWorker<JobPayloadSchema & { readonly DecodingServices: R }, R> | QueueDefinition,
 	schema: string,
-	stop: StopOptions | undefined,
 ) {
 	const queue = registration._tag === "QueueWorker" ? registration.queue : registration;
 	const name = queue.name;
 	if (registration._tag === "QueueDefinition") {
 		return;
 	}
-	yield* registerWorker(client, name, queue.workerOptions, (job, deadline) => runQueueWorker(registration, job, deadline), schema, stop);
+	yield* registerWorker(client, name, queue.workerOptions, (job, deadline) => runQueueWorker(registration, job, deadline), schema);
 });
 
-const registerSchedule = Effect.fnUntraced(function* <R>(
-	client: PgBossClient,
-	worker: ScheduledWorker<R>,
-	schema: string,
-	stop: StopOptions | undefined,
-) {
+const registerSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, worker: ScheduledWorker<R>, schema: string) {
 	const { schedule } = worker;
-	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema, stop);
+	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema);
 	yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, schedule.name),
 		try: () => client.schedule(schedule.name, schedule.cron, null, schedule.scheduleOptions),
@@ -71,7 +64,6 @@ export const registerJobs = Effect.fnUntraced(function* <R>(
 	registrations: readonly JobRegistration<R>[],
 	schema: string,
 	startWorkers = true,
-	stop?: StopOptions,
 ) {
 	const scope = yield* Scope.fork(yield* Effect.scope, "parallel");
 	yield* Effect.try({ catch: (error) => toPgBossError("register", error), try: () => registrationNames(registrations) });
@@ -81,9 +73,9 @@ export const registerJobs = Effect.fnUntraced(function* <R>(
 	}
 	for (const registration of registrations) {
 		if (registration._tag === "QueueWorker" || registration._tag === "QueueDefinition") {
-			yield* registerQueue(client, registration, schema, stop).pipe(Effect.provideService(Scope.Scope, scope));
+			yield* registerQueue(client, registration, schema).pipe(Effect.provideService(Scope.Scope, scope));
 		} else {
-			yield* registerSchedule(client, registration, schema, stop).pipe(Effect.provideService(Scope.Scope, scope));
+			yield* registerSchedule(client, registration, schema).pipe(Effect.provideService(Scope.Scope, scope));
 		}
 	}
 });

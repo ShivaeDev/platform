@@ -76,16 +76,14 @@ export function SessionApp({
 	loadFailure,
 	notFound,
 	notices,
-	parseSearch,
 	persist,
 	queryFailure,
 	queryLoading,
 	recheck,
 	session: answered,
 	shell,
-	stringifySearch,
 }: SessionAppProps): ReactNode {
-	const routing = { auth, home, loadFailure, notFound, notices, parseSearch, queryFailure, queryLoading, shell, stringifySearch };
+	const routing = { auth, home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
 	const redirectTo = returnTarget(history);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
@@ -101,29 +99,12 @@ export function SessionApp({
 				loadFailure,
 				notFound,
 				notices,
-				parseSearch,
 				pending: signedOutPending,
 				queryFailure,
 				queryLoading,
 				shell,
-				stringifySearch,
 			}),
-		[
-			app,
-			auth,
-			checking,
-			history,
-			home,
-			loadFailure,
-			notFound,
-			notices,
-			parseSearch,
-			queryFailure,
-			queryLoading,
-			signedOutPending,
-			shell,
-			stringifySearch,
-		],
+		[app, auth, checking, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
 	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });

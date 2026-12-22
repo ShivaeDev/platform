@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 - 2026-12-22
+
+### Changed
+
+- the Jobs page shows the schedule of `webhookReceiptRetention` as "Webhook receipt cleanup".
+- A repeated webhook delivery is answered with `already received` instead of `already queued`, which was untrue for a delivery that had been ignored.
+
+### Breaking
+
+- `Receipt` is gone with `@shivaedev/webhooks/server/Receipt.ts`. Describe the columns of `webhook_receipts` that you read in a schema of your own.
+
 ## 0.15.13 - 2026-12-22
 
 ### Changed

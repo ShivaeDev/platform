@@ -84,14 +84,13 @@ app.it(
 );
 
 app.it(
-	"when the app refuses bob after he has set a new password, the password is changed all the same and his old sessions stay ended",
+	"bob sets a new password: his old one and everyone signed in with it are out, and alice stays signed in",
 	[passwordResets, people],
-	function* ({ passwordSignIn, requestReset, resetPassword, resetSteps, storedSessions }) {
+	function* ({ passwordSignIn, requestReset, resetPassword, storedSessions }) {
 		yield* requestReset("bob");
 
 		yield* outcomes([
-			["the reset", () => resetPassword("bob", ["alice"]), "MEMBERS_ONLY"],
-			["what the app ran", () => resetSteps(), ["native bob", "effect bob"]],
+			["the reset", () => resetPassword("bob"), "changed"],
 			["bob's sessions", () => storedSessions("bob"), []],
 			["bob's old password", () => passwordSignIn("bob"), "INVALID_EMAIL_OR_PASSWORD"],
 			["bob's new password", () => passwordSignIn("bob", { password: NEW_PASSWORD }), "signed in"],
@@ -102,16 +101,13 @@ app.it(
 
 app.it(
 	"whoever leaves while the app still decides cancels that decision, wherever it waits",
-	[allowedList(githubEntries("alice", "bob", "carol")), onlyMembersSignIn(["alice", "bob"]), passwordResets, gitHubAnswers, people],
-	function* ({ callerLeaves, gitHubSignIn, identity, passwordSignIn, requestReset, resetPassword }) {
-		yield* requestReset("bob");
-
+	[allowedList(githubEntries("alice", "bob", "carol")), onlyMembersSignIn(["alice", "bob"]), gitHubAnswers, people],
+	function* ({ callerLeaves, gitHubSignIn, identity, passwordSignIn }) {
 		yield* outcomes([
 			["the app's Effect at sign-in", () => callerLeaves("the app's sign-in hook", passwordSignIn("alice")), "interrupted"],
 			["the list at sign-in", () => callerLeaves("the allowed list", passwordSignIn("alice")), "interrupted"],
 			["the list at a first sign-in", () => callerLeaves("the allowed list", gitHubSignIn("carol")), "interrupted"],
 			["the list at a request", () => callerLeaves("the allowed list", identity({ cookie: "alice" })), "interrupted"],
-			["the app's Effect at a reset", () => callerLeaves("the app's reset hook", resetPassword("bob", ["bob"])), "interrupted"],
 		]);
 	},
 );

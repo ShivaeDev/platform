@@ -4,4 +4,4 @@ This package names the failures every Effect application expects and keeps secre
 
 The ideal is a small, dependency-free vocabulary that runs anywhere: the browser, a worker and a server import the same modules, and nothing here reaches a transport, a database or Node. When goals conflict, browser safety comes first, then one shared class per expected failure over per-feature copies, then conservative redaction over complete diagnostics. A new failure class belongs here only when several packages or applications need to agree on it; a feature-specific rejection stays in that feature's contract.
 
-Read the [README](README.md) for the usage guide and the repository [AGENTS.md](../../AGENTS.md) for how the packages fit together.
+Read the [README](README.md) for the usage guide, [docs/mask-your-own-output.md](docs/mask-your-own-output.md) for masking outside a host, and the repository [AGENTS.md](../../AGENTS.md) for how the packages fit together.
