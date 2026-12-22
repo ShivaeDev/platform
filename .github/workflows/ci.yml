@@ -48,8 +48,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The packed starters build the generated app, so the example app needs no build here.
-      - run: pnpm --filter "./packages/*" --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
+      - run: pnpm build
       - name: Prepare and validate all package archives
         run: pnpm test:package --prepare .ci/packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -73,20 +72,14 @@ jobs:
       - name: Load every package's focused-test config before builds
         run: pnpm test:focused-config
       - run: pnpm typecheck
-      # These specs need neither archives nor PostgreSQL, and this job ends long before the last one.
-      - name: Install Chromium for the browser-check specs
-        if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
-        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
-      - name: Test browser-check in Chromium
-        if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
-        run: pnpm --filter @shivaedev/browser-check test --project slow
 
   tests:
     permissions:
       contents: read
       actions: read
     name: tests (${{ matrix.shard }})
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    # Keep PostgreSQL test runners stable during the ubuntu-latest image migration.
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -219,7 +212,10 @@ jobs:
       # Only platform CI loads the generated app in a browser; browser-check keeps browser tests out of an app's own CI.
       - name: Install Chromium for the prerendered-page hydration check
         if: matrix.variant == 'full'
-        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
+        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
+      - name: Test the browser check in the installed Chromium
+        if: matrix.variant == 'full'
+        run: pnpm --filter @shivaedev/browser-check test --project slow
       - name: Generate an app from the packed command and test packed workspace dependencies
         run: pnpm --filter @shivaedev/starter check:published --archives .ci/packages --variant ${{ matrix.variant }}
 

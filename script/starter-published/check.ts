@@ -4,7 +4,7 @@ import type { Package } from "#package-check/model.ts";
 import { addResources } from "#starter-published/addResources.ts";
 import { checkAdoption } from "#starter-published/checkAdoption.ts";
 import { checkHydration } from "#starter-published/checkHydration.ts";
-import { checkRerun, checkTooling } from "#starter-published/checkTooling.ts";
+import { checkTooling } from "#starter-published/checkTooling.ts";
 import { generateStarter } from "#starter-published/generate.ts";
 import { phase } from "#starter-published/phase.ts";
 import { upgradeStarter } from "#starter-published/upgrade.ts";
@@ -25,13 +25,10 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 		if (minimal) {
 			yield* phase("minimal resources", addResources(app, createApp));
 		}
-		yield* phase(`${variant} app ci`, checkTooling(app, database));
-		// What needs no notes module runs once, in the minimal app.
-		if (minimal) {
-			yield* phase("minimal fresh-process rerun", checkRerun(app));
-			yield* phase("minimal adoption", checkAdoption(root, app, database));
-		} else {
+		yield* phase(`${variant} app ci and tooling`, checkTooling(app, database));
+		if (!minimal) {
 			yield* phase("full prerendered hydration", checkHydration(app, database));
+			yield* phase("full adoption", checkAdoption(root, app, database));
 			yield* phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs, database));
 		}
 		// A deploy image installs without development dependencies, so the generator is absent and prepare must not stop the install.

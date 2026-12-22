@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Path } from "effect";
 import { command, requireThat } from "#package-check/io.ts";
+import { phase } from "#starter-published/phase.ts";
 
 // The browser check runs only here, in platform CI: generated apps keep browser tests out of their own CI, as browser-check asks.
 export const checkHydration = Effect.fn("Published.checkHydration")(function* (cwd: string, database: string) {
@@ -7,6 +8,7 @@ export const checkHydration = Effect.fn("Published.checkHydration")(function* (c
 	const path = yield* Path.Path;
 	const fixtures = yield* path.fromFileUrl(new URL("./fixtures/", import.meta.url));
 	const spec = path.join(cwd, "src/hydration.spec.ts");
+	yield* phase("build", command(cwd, "pnpm", ["run", "build"]));
 	const assets = path.join(cwd, "dist/assets");
 	const stylesheets = (yield* fs.readDirectory(assets)).filter((name) => name.endsWith(".css"));
 	const styles = (yield* Effect.forEach(stylesheets, (name) => fs.readFileString(path.join(assets, name)))).join("\n");

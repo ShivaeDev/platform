@@ -11,6 +11,7 @@ export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (a
 	const archive = (yield* command(directory, "npm", ["pack", `@shivaedev/create-app@${version}`, "--ignore-scripts", "--loglevel=error"])).trim();
 	yield* command(directory, "tar", ["-xzf", path.join(directory, archive), "-C", directory]);
 	yield* command(app, "git", ["reset", "--hard", "HEAD"]);
+	yield* fs.remove(path.join(app, "src/adoption"), { recursive: true });
 	yield* command(app, "git", ["rm", "--quiet", "-r", "--", ".", ":!.agents", ":!CLAUDE.md"]);
 	yield* renderTemplate(app, yield* appTemplate(yield* readTemplate(path.join(directory, "package/template.json"))), path.basename(app));
 	yield* writeGeneration(app, { name: path.basename(app), version });

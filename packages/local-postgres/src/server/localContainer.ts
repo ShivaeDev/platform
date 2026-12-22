@@ -51,8 +51,6 @@ export const startContainer = Effect.fn("LocalPostgres.startContainer")(function
 			"POSTGRES_USER=postgres",
 			"--env",
 			"POSTGRES_PASSWORD=postgres",
-			"--env",
-			"POSTGRES_INITDB_ARGS=--set max_connections=500",
 			"--mount",
 			"type=volume,src=development-postgres,dst=/var/lib/postgresql",
 			POSTGRES_IMAGE,
