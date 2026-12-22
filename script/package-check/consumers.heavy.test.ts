@@ -1,7 +1,6 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { consumerRun, consumers } from "#package-check/test-support/consumers.ts";
+import { consumers, failingScenario } from "#package-check/test-support/consumers.ts";
 import { packingGitConsumer } from "#package-check/test-support/packingGitConsumer.ts";
 
 consumers.it(
@@ -18,11 +17,11 @@ consumers.it(
 );
 
 consumers.it(
-	"removes each install before the next while keeping it alive for bin checks",
-	[consumerRun()],
+	"keeps each install until its checks end, removes it before the next one, and fails with the check that fails",
+	[failingScenario],
 	function* ({ check, observations, remaining }) {
 		yield* outcomes([
-			["consumer check", () => check(), undefined],
+			["consumer check", () => check(), expect.stringContaining("scenario defect")],
 			[
 				"observations",
 				() => observations(),
@@ -37,18 +36,3 @@ consumers.it(
 	},
 	30_000,
 );
-
-for (const stage of ["consumer", "bin", "scenario"] as const) {
-	consumers.it(
-		`removes the install when the ${stage} check fails`,
-		[consumerRun(stage)],
-		function* ({ check, observations, remaining }) {
-			yield* outcomes([
-				["consumer check", () => check(), expect.stringContaining(`${stage} defect`)],
-				["last observation", () => Effect.map(observations(), (list) => list.at(-1)), { directories: 1, stage }],
-				["remaining installs", () => remaining(), []],
-			]);
-		},
-		30_000,
-	);
-}

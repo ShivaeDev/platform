@@ -13,7 +13,7 @@ export function packageName(specifier: string): string {
 
 export function importLabel(entry: DocumentedImport, versions: Readonly<Record<string, string>>): string {
 	const name = packageName(entry.specifier);
-	return `${name}@${versions[name]}: import ${entry.name ?? "*"} from ${entry.specifier} (${entry.source})`;
+	return `${name}@${versions[name] ?? "(no pinned version)"}: import ${entry.name ?? "*"} from ${entry.specifier} (${entry.source})`;
 }
 
 export function documentedImports(markdown: string, source: string, owner?: string): DocumentedImport[] {

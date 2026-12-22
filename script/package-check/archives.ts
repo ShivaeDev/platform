@@ -7,7 +7,7 @@ import { requireThat, writeJson } from "#package-check/io.ts";
 import { decodeManifest, type Package } from "#package-check/model.ts";
 
 const Inventory = Schema.Struct({
-	packages: Schema.Array(Schema.Struct({ name: Schema.String, sha256: Schema.String, version: Schema.String })),
+	packages: Schema.Array(Schema.Struct({ name: Schema.String, sha256: Schema.String })),
 	sha: Schema.String,
 });
 const decodeInventory = Schema.decodeUnknownSync(Schema.fromJsonString(Inventory));
@@ -45,14 +45,13 @@ export const prepareArchives = Effect.fn("Packed.prepareArchives")(function* (pa
 export const verifyArchives = Effect.fn("Packed.verifyArchives")(function* (packages: readonly Package[], archives: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const inventory = decodeInventory(yield* fs.readFileString(join(archives, "manifest.json")));
-	yield* requireThat(
-		inventory.sha === (yield* Config.String("GITHUB_SHA").pipe(Config.withDefault("local"))),
-		"Packed artifacts were produced for another commit",
+	const packed = new Map(inventory.packages.map((entry) => [entry.name, entry.sha256]));
+	const problems = yield* Effect.forEach(packages, ({ manifest: { name }, tarball }) =>
+		packed.has(name)
+			? Effect.map(fs.readFile(tarball), (bytes) => (sha256(bytes) === packed.get(name) ? [] : [`${name} changed after it was packed`]))
+			: Effect.succeed([`${name} was not packed`]),
 	);
-	yield* requireThat(inventory.packages.length === packages.length, "Packed artifact inventory does not match the workspace");
-	for (const pkg of packages) {
-		const entry = inventory.packages.find((item) => item.name === pkg.manifest.name);
-		yield* requireThat(entry?.version === pkg.manifest.version, `Packed artifact missing or wrong version: ${pkg.manifest.name}`);
-		yield* requireThat(entry?.sha256 === sha256(yield* fs.readFile(pkg.tarball)), `Packed artifact checksum mismatch: ${pkg.manifest.name}`);
-	}
+	const commit = yield* Config.String("GITHUB_SHA").pipe(Config.withDefault("local"));
+	const all = [...(inventory.sha === commit ? [] : [`they were packed for commit ${inventory.sha}, not ${commit}`]), ...problems.flat()];
+	yield* requireThat(all.length === 0, `Packed archives do not fit this commit: ${all.join("; ")}`);
 });

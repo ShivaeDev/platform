@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { globalHookVerbs } from "#test/globalHookVerbs.ts";
 import { heldCheck } from "#test/heldCheck.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git, isolatedEnvironment } from "#testing/adapters/git.ts";
@@ -87,6 +88,7 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 	});
 	return {
 		...cliVerbs(engine, tell),
+		...globalHookVerbs(engine, tell),
 		commitCheckKilledWhileBiomeRuns: () =>
 			Effect.gen(function* () {
 				tell("the commit check is killed while Biome checks the staged content");

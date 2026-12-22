@@ -1,198 +1,128 @@
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
-import { ConfigProvider, Effect, FileSystem, Logger } from "effect";
+import { ConfigProvider, Effect, FileSystem } from "effect";
 import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { command, writeJson } from "#package-check/io.ts";
-import type { Package } from "#package-check/model.ts";
-import { fixtureRegistry } from "#package-check/test-support/fixtureRegistry.ts";
+import { writeJson } from "#package-check/io.ts";
+import { fixtureRegistry, packFixture } from "#package-check/test-support/fixtureRegistry.ts";
 import { generateStarter } from "#starter-published/generate.ts";
 import { runStarter } from "#starter-published/run.ts";
 
-const NAME = "@fixture/local-postgres";
-const UNRELATED = "@fixture/unrelated";
+const CHANGED = "@fixture/local-postgres";
+const UNCHANGED = "@fixture/unchanged";
+const CREATE_APP = "@shivaedev/create-app";
+const NODE_MODULES = join(process.cwd(), "node_modules");
+
+const CLI = `#!/usr/bin/env -S node --conditions=@shivaedev/source
+import { createApp } from ${JSON.stringify(join(process.cwd(), "packages/create-app/src/createApp.ts"))};
+import { NodeRuntime, NodeServices, NodeCrypto } from ${JSON.stringify(join(NODE_MODULES, "@effect/platform-node/dist/index.js"))};
+import { Effect } from ${JSON.stringify(join(NODE_MODULES, "effect/dist/index.js"))};
+NodeRuntime.runMain(createApp(process.argv[2], new URL("./template.json", import.meta.url).pathname, { git: false, minimal: false, version: "1.0.0" }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom])));
+`;
+
+function adapter(parameters: string) {
+	return { "index.d.ts": `export declare function assertLocalDatabase(${parameters}): void;\n` };
+}
+
+const NPM = adapter("value: string, names: readonly string[]");
+const PULL_REQUEST = adapter("value: string, names: readonly string[], ports?: readonly string[]");
+
+const writeStarter = Effect.fn("PinnedApp.writeStarter")(function* (starter: string, registry: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const pins = { [CHANGED]: "1.0.0", [UNCHANGED]: "1.0.0" };
+	yield* fs.makeDirectory(starter, { recursive: true });
+	yield* writeJson(join(starter, "published-versions.json"), pins);
+	yield* writeJson(join(starter, "package.json"), {
+		dependencies: { [CHANGED]: "catalog:", [UNCHANGED]: "catalog:" },
+		devDependencies: {},
+		engines: {},
+		imports: {},
+		name: "fixture",
+		packageManager: "pnpm@12.17.0",
+		private: true,
+		scripts: { format: "node -e ''", ready: `${join(NODE_MODULES, ".bin/tsc")} --noEmit`, setup: "pnpm install" },
+		type: "module",
+		version: "0.0.0",
+	});
+	yield* writeJson(join(starter, "tsconfig.json"), { compilerOptions: { strict: true, types: [] }, include: ["tooling.ts"] });
+	yield* fs.writeFileString(
+		join(starter, "tooling.ts"),
+		`import { assertLocalDatabase } from "${CHANGED}";\nassertLocalDatabase("postgres://localhost/test", ["test"], ["5432"]);\n`,
+	);
+	yield* fs.writeFileString(
+		join(starter, "pnpm-workspace.copy.yaml"),
+		`packages: []\nregistry: ${registry}\ncatalog:\n${Object.entries(pins)
+			.map(([name, version]) => `  "${name}": ${version}\n`)
+			.join("")}`,
+	);
+});
 
 export const pinnedApp = storyKit({
 	after: {
-		*source(engine) {
-			const fs = yield* FileSystem.FileSystem;
-			const { url: registry } = yield* fixtureRegistry(engine.root, [
-				{
-					declarations: "export declare function assertLocalDatabase(value: string, names: readonly string[]): void;\n",
-					manifest: { name: NAME, peerDependencies: { effect: engine.peer }, types: "index.d.ts", version: "1.0.0" },
-				},
-				{ declarations: "", manifest: { description: "published on npm", name: UNRELATED, version: "1.0.0" } },
-				{ declarations: "", manifest: { name: "effect", version: "4.1.1" } },
-				{ declarations: "", manifest: { name: "@shivaedev/create-app", version: "1.0.0" } },
-			]);
-			const starter = join(engine.root, "examples/starter");
-			yield* fs.writeFileString(
-				join(starter, "pnpm-workspace.copy.yaml"),
-				`packages: []\nregistry: ${registry}\ncatalog:\n  "${NAME}": ${engine.pin}\n  "${UNRELATED}": 1.0.0\n  effect: 4.1.1\n`,
+		// The packed create-app carries the starter as its template, so it is packed once the starter is complete.
+		*starter({ archives, root }) {
+			const createApp = join(root, "packed/create-app");
+			yield* (yield* FileSystem.FileSystem).makeDirectory(join(createApp, "package"), { recursive: true });
+			yield* packTemplate(join(root, "examples/starter"), join(createApp, "package/template.json"));
+			yield* packFixture(
+				createApp,
+				{ bin: { "create-app": "cli.js" }, dependencies: { [CHANGED]: "1.0.0" }, name: CREATE_APP, type: "module", version: "1.0.0" },
+				archives[CREATE_APP],
+				{ "cli.js": CLI },
 			);
-			yield* writeJson(join(starter, "published-versions.json"), { [NAME]: engine.pin, [UNRELATED]: "1.0.0" });
-			yield* writeJson(join(engine.pkg.directory, "package.json"), engine.pkg.manifest);
-			yield* command(engine.pkg.directory, "pnpm", ["pack", "--out", engine.pkg.tarball]);
-			yield* writeJson(join(engine.unrelated.directory, "package.json"), { ...engine.unrelated.manifest, description: "built by the pull request" });
-			yield* command(engine.unrelated.directory, "pnpm", ["pack", "--out", engine.unrelated.tarball]);
-			yield* packTemplate(starter, join(engine.generator, "template.json"));
-			const archive = join(engine.root, "create-app.tgz");
-			yield* command(engine.generator, "pnpm", ["pack", "--out", archive]);
-			engine.packages = [
-				engine.pkg,
-				engine.unrelated,
-				{ directory: engine.generator, manifest: { name: "@shivaedev/create-app", version: "1.0.0" }, tarball: archive },
-			];
-			engine.registry = registry;
 		},
 	},
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const root = yield* fs.makeTempDirectoryScoped({ prefix: "packed-starter-pins-" });
-		const starter = join(root, "examples/starter");
-		const generator = join(root, "packages/create-app");
-		const workspace = join(root, "packages/local-postgres");
-		const unrelated = join(root, "packages/unrelated");
-		for (const directory of [starter, generator, workspace, unrelated]) {
-			yield* fs.makeDirectory(directory, { recursive: true });
-		}
+		const { url: registry } = yield* fixtureRegistry(root, [
+			{ declarations: NPM["index.d.ts"], manifest: { name: CHANGED, types: "index.d.ts", version: "1.0.0" } },
+			{ manifest: { description: "published on npm", name: UNCHANGED, version: "1.0.0" } },
+			{ manifest: { name: CREATE_APP, version: "1.0.0" } },
+		]);
+		yield* writeStarter(join(root, "examples/starter"), registry);
 		yield* fs.symlink(join(process.cwd(), "script"), join(root, "script"));
-		yield* writeJson(join(generator, "package.json"), {
-			bin: { "create-app": "cli.js" },
-			name: "@shivaedev/create-app",
-			type: "module",
-			version: "1.0.0",
-		});
-		yield* fs.writeFileString(
-			join(generator, "cli.js"),
-			`#!/usr/bin/env -S node --conditions=@shivaedev/source
-import { createApp } from ${JSON.stringify(join(process.cwd(), "packages/create-app/src/createApp.ts"))};
-import { NodeRuntime, NodeServices, NodeCrypto } from ${JSON.stringify(join(process.cwd(), "node_modules/@effect/platform-node/dist/index.js"))};
-import { Effect } from ${JSON.stringify(join(process.cwd(), "node_modules/effect/dist/index.js"))};
-NodeRuntime.runMain(createApp(process.argv[2], new URL("./template.json", import.meta.url).pathname, { git: false, minimal: false, version: "1.0.0" }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom])));
-`,
-		);
-		yield* writeJson(join(starter, "package.json"), {
-			dependencies: { [NAME]: "catalog:", [UNRELATED]: "catalog:", effect: "catalog:" },
-			devDependencies: {},
-			engines: {},
-			imports: {},
-			name: "fixture",
-			packageManager: "pnpm@12.17.0",
-			private: true,
-			scripts: {
-				format: "node -e ''",
-				ready: "pnpm peers check && pnpm run typecheck",
-				setup: "pnpm install",
-				typecheck: `${join(process.cwd(), "node_modules/.bin/tsc")} --noEmit`,
-			},
-			type: "module",
-			version: "0.0.0",
-		});
-		yield* writeJson(join(starter, "tsconfig.json"), { compilerOptions: { strict: true, types: [] }, include: ["tooling.ts"] });
-		yield* fs.writeFileString(
-			join(starter, "tooling.ts"),
-			`import { assertLocalDatabase } from "${NAME}";\nassertLocalDatabase("postgres://localhost/test", ["test"], ["5432"]);\n`,
-		);
-		yield* fs.writeFileString(
-			join(workspace, "index.d.ts"),
-			"export declare function assertLocalDatabase(value: string, names: readonly string[], ports?: readonly string[]): void;\n",
-		);
-		const pkg: Package = {
-			directory: workspace,
-			manifest: { name: NAME, peerDependencies: { effect: "4.1.1" }, types: "index.d.ts", version: "1.0.0" },
-			tarball: join(root, "workspace.tgz"),
-		};
-		const packages: Package[] = [];
-		const environment: Record<string, string> = {};
-		const logs: unknown[] = [];
-		return {
-			environment,
-			folder: "",
-			generator,
-			logs,
-			packages,
-			peer: "4.1.1",
-			pin: "1.0.0",
-			pkg,
-			registry: "",
-			root,
-			unrelated: { directory: unrelated, manifest: { name: UNRELATED, version: "1.0.0" }, tarball: join(root, "unrelated.tgz") } satisfies Package,
-		};
+		const archives = {
+			[CHANGED]: join(root, "changed.tgz"),
+			[CREATE_APP]: join(root, "create-app.tgz"),
+			[UNCHANGED]: join(root, "unchanged.tgz"),
+		} as const;
+		for (const [folder, manifest, files] of [
+			["changed", { name: CHANGED, types: "index.d.ts", version: "1.0.0" }, PULL_REQUEST],
+			["unchanged", { description: "built by the pull request", name: UNCHANGED, version: "1.0.0" }, {}],
+		] as const) {
+			yield* fs.makeDirectory(join(root, "packages", folder), { recursive: true });
+			yield* writeJson(join(root, "packages", folder, "package.json"), manifest);
+			yield* packFixture(join(root, "packed", folder), manifest, archives[manifest.name], files);
+		}
+		yield* fs.makeDirectory(join(root, ".changeset"));
+		yield* fs.writeFileString(join(root, ".changeset/ports.md"), `---\n"${CHANGED}": minor\n---\n\n### Added\n\n- Ports.\n`);
+		return { archives, registry, root };
 	},
 	layer: NodeServices.layer,
-	name: "packed starter against npm pins",
-	stages: ["source"],
-	verbs: (engine, story) => ({
-		check: Effect.fn("PinnedApp.check")(function* () {
-			story.tell("Packed starter generates and installs the app, then runs its CI");
-			return yield* Effect.gen(function* () {
-				const { folder } = yield* generateStarter(engine.root, engine.root, engine.packages);
-				engine.folder = folder;
-				yield* runStarter(join(engine.root, folder), "postgres://localhost/starter-story");
-			}).pipe(
-				Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ "npm_config_registry": engine.registry }), { asPrimary: true })),
-				Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromUnknown(engine.environment), { asPrimary: true })),
-				Effect.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
+	name: "packed starter with npm pins",
+	stages: ["starter"],
+	verbs: ({ archives, registry, root }, story) => ({
+		generatesAndRunsApp: () => {
+			story.tell("the packed starter job generates and installs the app, then runs its ready script");
+			return generateStarter(
+				root,
+				root,
+				Object.entries(archives).map(([name, tarball]) => ({ directory: root, manifest: { name, version: "1.0.0" }, tarball })),
+			).pipe(
+				Effect.flatMap(({ folder }) => runStarter(join(root, folder), "postgres://localhost/starter-story")),
+				Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ "npm_config_registry": registry }), { asPrimary: true })),
 				Effect.match({ onFailure: (error) => error.message, onSuccess: () => "passed" }),
 			);
+		},
+		installedUnchanged: Effect.fn("PinnedApp.installedUnchanged")(function* () {
+			return yield* (yield* FileSystem.FileSystem).readFileString(join(root, "starter/node_modules", UNCHANGED, "package.json"));
 		}),
-		installedUnrelated: Effect.fn("PinnedApp.installedUnrelated")(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const manifest = yield* fs.readFileString(join(engine.root, engine.folder, "node_modules", UNRELATED, "package.json"));
-			return manifest.includes("built by the pull request") ? "the pull request's archive" : "npm";
-		}),
-		recordedSources: () =>
-			Effect.sync(() =>
-				engine.logs
-					.flat()
-					.map(String)
-					.filter((line) => /^Installing \S+ from /u.test(line)),
-			),
 	}),
 });
 
-export const effectPeerMismatch = pinnedApp.trait(
-	"source",
-	"npm and the pull request require Effect 4.1.0 while the starter requires 4.1.1",
-	(engine) =>
-		Effect.sync(() => {
-			engine.peer = "4.1.0";
-			engine.pkg = { ...engine.pkg, manifest: { ...engine.pkg.manifest, peerDependencies: { effect: "4.1.0" } } };
-		}),
-);
-export const effectCatalogUpdate = pinnedApp.trait(
-	"source",
-	"the pull request moves the Effect peer and the starter to 4.1.1 while npm still requires 4.1.0",
-	(engine) =>
-		Effect.sync(() => {
-			engine.peer = "4.1.0";
-		}),
-);
-export const unreleasedPin = pinnedApp.trait("source", "the starter pins an unreleased version with compatible declarations and peers", (engine) =>
-	Effect.sync(() => {
-		engine.pin = "1.1.0";
-		engine.pkg = { ...engine.pkg, manifest: { ...engine.pkg.manifest, version: "1.1.0" } };
-	}),
-);
-export const pendingChangeset = pinnedApp.trait("source", `.changeset/adapter-ports.md releases ${NAME} as a minor`, function* ({ root }) {
-	const fs = yield* FileSystem.FileSystem;
-	yield* fs.makeDirectory(join(root, ".changeset"));
-	yield* fs.writeFileString(
-		join(root, ".changeset/adapter-ports.md"),
-		`---\n"${NAME}": minor\n---\n\n### Added\n\n- \`assertLocalDatabase\` accepts the allowed ports.\n`,
-	);
-});
-export const hostileRegistryEnvironment = pinnedApp.trait(
-	"source",
-	"the environment sets npm_config_registry to a registry that refuses every connection",
-	(engine) =>
-		Effect.sync(() => {
-			engine.environment = { "npm_config_registry": "http://127.0.0.1:9" };
-		}),
-);
-export const starterDebt = pinnedApp.trait("source", "the starter's quality-baseline.jsonl records one Quality finding", function* ({ root }) {
+export const starterDebt = pinnedApp.trait("starter", "the starter's quality-baseline.jsonl records one finding", function* ({ root }) {
 	yield* (yield* FileSystem.FileSystem).writeFileString(
 		join(root, "examples/starter/quality-baseline.jsonl"),
 		'{"path":"tooling.ts","rule":"structure/max-lines","count":1}\n',

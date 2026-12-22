@@ -1,33 +1,35 @@
-import { expect } from "vitest";
 import { CLI_EXIT } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { appCi, failingTest, passingTest } from "#quality/test-support/appCi.ts";
+import { withMatchers } from "@shivaedev/quality/testing/assertThat.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { appCi, failingTest } from "#quality/test-support/appCi.ts";
 
-appCi.it("checks peers then runs the application's lint, types, build and tests", [], function* ({ run, completed }) {
-	const result = yield* run();
-	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
-	expect(result.stdout).toContain("pnpm peers check");
-	expect(completed()).toBe("lint\ntypecheck\nbuild\ntest\n");
-});
+const CHECKS = ["lint", "typecheck", "build", "test"];
 
-for (const [trait, status, failures] of [
-	[passingTest, CLI_EXIT.passed, 0],
-	[failingTest, CLI_EXIT.rejected, 1],
-] as const) {
-	appCi.it(`reports coverage and JUnit from one test run with ${failures} failures`, [trait], function* ({ run, completed, read }) {
-		const result = yield* run("--coverage");
-		expect(result.exitCode, result.stdout + result.stderr).toBe(status);
-		expect(completed()).toBe("lint\ntypecheck\nbuild\ntest\n");
-		expect(read("tests.log")).toBe("measured\n");
-		expect(read("coverage/lcov.info")).toContain("SF:src/double.ts");
-		expect(read("coverage/lcov.info")).not.toContain("unvisited.ts");
-		expect(read("coverage/junit.xml")).toContain('name="measures doubling"');
-		expect(read("coverage/junit.xml")).toContain(`failures="${failures}"`);
-	});
-}
+appCi.it(
+	"an application's gate checks its peers, then runs its lint, types, build and tests, and writes no coverage report",
+	[],
+	function* ({ checks, coverage, runsCi }) {
+		yield* withMatchers((expect) =>
+			outcomes([
+				["gate", () => runsCi(), { exitCode: CLI_EXIT.passed, output: expect.stringContaining("pnpm peers check") }],
+				["checks", () => checks(), CHECKS],
+				["coverage", () => coverage("lcov.info"), "no report"],
+			]),
+		);
+	},
+);
 
-appCi.it("keeps the ordinary gate free of coverage reports", [passingTest], function* ({ run, hasCoverage, read }) {
-	const result = yield* run();
-	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
-	expect(read("tests.log")).toBe("measured\n");
-	expect(hasCoverage()).toBe(false);
-});
+appCi.it(
+	"an application's gate with --coverage reports the coverage and the failure of its one test run, and fails",
+	[failingTest],
+	function* ({ checks, coverage, runsCi }) {
+		yield* withMatchers((expect) =>
+			outcomes([
+				["gate", () => runsCi("--coverage"), { exitCode: CLI_EXIT.rejected }],
+				["checks", () => checks(), CHECKS],
+				["covered file", () => coverage("lcov.info"), expect.stringMatching(/^(?:TN:\n)?SF:src\/double\.ts\n(?![\s\S]*SF:)/u)],
+				["test report", () => coverage("junit.xml"), expect.stringMatching(/failures="1"[\s\S]*name="measures doubling"/u)],
+			]),
+		);
+	},
+);

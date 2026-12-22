@@ -6,25 +6,19 @@ function workspacePackage(name: string, manifest: Partial<Package["manifest"]> =
 	return { directory: `packages/${name}`, manifest: { name: `@shivaedev/${name}`, version: "0.0.0", ...manifest }, tarball: `${name}.tgz` };
 }
 
-const errors = workspacePackage("errors");
-const entries = { "errors": ["./taxonomy.ts"] };
-
-it("follows a declared browser entry of a workspace dependency", () => {
-	const platform = workspacePackage("platform", { dependencies: { "@shivaedev/errors": "workspace:*" } });
-	expect(dependencyEntry(platform, [errors, platform], entries, "@shivaedev/errors/taxonomy.ts")).toBe(errors);
-});
-
-it("rejects a workspace module that is not a declared browser entry", () => {
-	const platform = workspacePackage("platform", { dependencies: { "@shivaedev/errors": "workspace:*" } });
-	expect(dependencyEntry(platform, [errors, platform], entries, "@shivaedev/errors/redact.ts")).toBe(undefined);
-});
-
-it("rejects a browser entry of a package the importer only develops against", () => {
-	const platform = workspacePackage("platform", { devDependencies: { "@shivaedev/errors": "workspace:*" } });
-	expect(dependencyEntry(platform, [errors, platform], entries, "@shivaedev/errors/taxonomy.ts")).toBe(undefined);
-});
-
-it("rejects a package outside the workspace", () => {
-	const platform = workspacePackage("platform", { dependencies: { "better-auth": "1.0.0" } });
-	expect(dependencyEntry(platform, [errors, platform], entries, "better-auth/client")).toBe(undefined);
+it("a browser entry may import only what a package it installs with declares for browsers", () => {
+	const errors = workspacePackage("errors");
+	const quality = workspacePackage("quality");
+	const owner = workspacePackage("platform", {
+		dependencies: { "@shivaedev/errors": "workspace:*", "better-auth": "1.0.0" },
+		devDependencies: { "@shivaedev/quality": "workspace:*" },
+	});
+	const declared = { "errors": ["./taxonomy.ts"], "quality": ["./rule.ts"] };
+	const specifiers = ["@shivaedev/errors/taxonomy.ts", "@shivaedev/errors/redact.ts", "@shivaedev/quality/rule.ts", "better-auth/client"];
+	expect(specifiers.map((specifier) => dependencyEntry(owner, [errors, quality, owner], declared, specifier))).toStrictEqual([
+		errors,
+		undefined,
+		undefined,
+		undefined,
+	]);
 });

@@ -2,54 +2,27 @@ import { expect } from "vitest";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
 
+const SERVER_KITS = {
+	barrel: 'export { fixture } from "../../../identity/src/test-support/fixture.ts";',
+	direct: 'import { fixture } from "../../../identity/src/test-support/fixture.ts";',
+	host: 'import { session } from "../../../identity/src/server/session.ts";\nimport { proxy } from "../../../test-sql/src/server/proxy.ts";',
+	indirect: 'import { fixture } from "./barrel.ts";',
+	types: 'import type { Fixture } from "../../../identity/src/test-support/fixture.ts";',
+};
+
 ruleKit.it(
-	"server kits report private identity imports through values, types, re-exports and intermediate helpers",
+	"a server kit that reaches identity's private kit, by value, type, re-export or a helper, is reported; public APIs and shared kits are not",
 	[
 		repositoryHas(
 			{ content: "export const fixture = 1; export interface Fixture {}", path: "packages/identity/src/test-support/fixture.ts" },
-			{
-				content: 'import { fixture } from "../../../identity/src/test-support/fixture.ts";',
-				path: "packages/server/src/test-support/direct.ts",
-			},
-			{
-				content: 'import type { Fixture } from "../../../identity/src/test-support/fixture.ts";',
-				path: "packages/server/src/test-support/types.ts",
-			},
-			{
-				content: 'export { fixture } from "../../../identity/src/test-support/fixture.ts";',
-				path: "packages/server/src/test-support/barrel.ts",
-			},
-			{ content: 'import { fixture } from "./barrel.ts";', path: "packages/server/src/test-support/indirect.ts" },
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(serverKitImports);
-
-		expect(findings.map(({ file }) => file).sort()).toStrictEqual([
-			"packages/server/src/test-support/barrel.ts",
-			"packages/server/src/test-support/direct.ts",
-			"packages/server/src/test-support/indirect.ts",
-			"packages/server/src/test-support/types.ts",
-		]);
-	},
-);
-
-ruleKit.it(
-	"server kits can use public identity APIs and shared test-sql plumbing",
-	[
-		repositoryHas(
 			{ content: "export const session = 1;", path: "packages/identity/src/server/session.ts" },
-			{ content: "export const disconnectProxy = 1;", path: "packages/test-sql/src/server/disconnectProxy.ts" },
-			{
-				content: [
-					'import { session } from "../../../identity/src/server/session.ts";',
-					'import { disconnectProxy } from "../../../test-sql/src/server/disconnectProxy.ts";',
-				].join("\n"),
-				path: "packages/server/src/test-support/host.ts",
-			},
+			{ content: "export const proxy = 1;", path: "packages/test-sql/src/server/proxy.ts" },
+			...Object.entries(SERVER_KITS).map(([name, content]) => ({ content, path: `packages/server/src/test-support/${name}.ts` })),
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serverKitImports)).toStrictEqual([]);
+		expect((yield* check(serverKitImports)).map(({ file }) => file).sort()).toStrictEqual(
+			["barrel", "direct", "indirect", "types"].map((name) => `packages/server/src/test-support/${name}.ts`),
+		);
 	},
 );

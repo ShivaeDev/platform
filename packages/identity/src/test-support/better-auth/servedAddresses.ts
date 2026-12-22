@@ -2,6 +2,7 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { admin } from "better-auth/plugins";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
@@ -17,6 +18,7 @@ interface Offer extends Pick<BetterAuthOptions, "emailAndPassword" | "socialProv
 }
 
 interface Address {
+	readonly contentType: string;
 	readonly method: string;
 	readonly path: string;
 }
@@ -24,7 +26,9 @@ interface Address {
 // Better Auth hands out its own endpoints and those of the declared plugins, so an address that an update adds is asked too.
 function addressesOf(api: object): readonly Address[] {
 	return Object.values(api).flatMap(({ options, path }) =>
-		path === undefined || options.metadata?.SERVER_ONLY === true ? [] : [{ method: [options.method].flat()[0], path }],
+		path === undefined || options.metadata?.SERVER_ONLY === true
+			? []
+			: [{ contentType: options.metadata?.allowedMediaTypes?.[0] ?? "application/json", method: [options.method].flat()[0], path }],
 	);
 }
 
@@ -68,21 +72,27 @@ export const servedAddresses = storyKit({
 		if (app === undefined) {
 			throw new Error("The app has not started");
 		}
+		const status = Effect.fn("ServedAddresses.status")(({ contentType, method, path }: Address) =>
+			Effect.promise(async () => {
+				const response = await app.handler(
+					new Request(`${ORIGIN}/api/auth${path}`, {
+						...(method === "GET" ? {} : { body: contentType === "application/json" ? "{}" : "" }),
+						headers: { "content-type": contentType, origin: ORIGIN },
+						method,
+					}),
+				);
+				await response.text();
+				return response.status;
+			}),
+		);
 		return {
-			addresses: () => app.addresses,
-			visit: ({ method, path }: Address) =>
-				Effect.promise(async () => {
-					story.tell(`a visitor sends ${method} ${path}`);
-					const response = await app.handler(
-						new Request(`${ORIGIN}/api/auth${path}`, {
-							...(method === "GET" ? {} : { body: "{}" }),
-							headers: { "content-type": "application/json", origin: ORIGIN },
-							method,
-						}),
-					);
-					await response.text();
-					return response.status;
-				}),
+			served: Effect.fn("ServedAddresses.served")(function* () {
+				story.tell("a visitor tries every address that Better Auth and the plugins know");
+				const open = yield* Effect.filter(app.addresses, (address) =>
+					Effect.map(status(address), (answer) => answer !== HttpStatus.fromLiteral("NotFound")),
+				);
+				return new Set(open.map(({ path }) => path));
+			}),
 		};
 	},
 });

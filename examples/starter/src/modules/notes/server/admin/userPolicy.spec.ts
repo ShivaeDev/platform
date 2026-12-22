@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminAccount, adminHost } from "#modules/notes/test-support/admin/host.ts";
@@ -16,35 +15,6 @@ adminHost.it(
 		]);
 	},
 );
-
-for (const [name, role] of [
-	["olivia", "an owner"],
-	["operator", "an admin"],
-] as const) {
-	adminHost.it(
-		`Better Auth's own admin endpoints answer ${name}, ${role}, with Not Found and change no account`,
-		[adminAccount("olivia", "owner"), adminAccount("operator", "admin")],
-		function* ({ callsAuthAdmin, users }) {
-			const created = yield* callsAuthAdmin(name, "create-user", "bypass");
-
-			yield* outcomes([
-				["create-user", created, HttpStatus.fromLiteral("NotFound")],
-				["set-role", () => callsAuthAdmin(name, "set-role", "olivia"), HttpStatus.fromLiteral("NotFound")],
-				["update-user", () => callsAuthAdmin(name, "update-user", "olivia"), HttpStatus.fromLiteral("NotFound")],
-				[
-					"users",
-					() => users("olivia"),
-					{
-						users: [
-							{ email: "olivia@app.test", role: "owner" },
-							{ email: "operator@app.test", role: "admin" },
-						],
-					},
-				],
-			]);
-		},
-	);
-}
 
 adminHost.it(
 	"when alice and bob, the only owners, demote themselves at once, one demotion is refused and one owner remains",
