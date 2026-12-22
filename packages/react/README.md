@@ -103,6 +103,7 @@ function DeleteNote({
 - `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. Give a control a `key` when it can come to stand for another record, or it keeps the answer of the first one until she presses again.
 
 A notice can offer an action, such as Undo:
 
@@ -405,7 +406,7 @@ function DarkButton() {
 
 ## Time on screen
 
-Each of these is in a file of its name in `@shivaedev/react/client/`:
+Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
 - `useNow(60_000)` returns the time in milliseconds and renders again every minute, for "5 minutes ago".
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
