@@ -4,15 +4,16 @@ import type { JobReadOptions, PgBossClientFactory } from "@shivaedev/jobs/server
 import { runScheduleNow } from "@shivaedev/jobs/server/adapters/runScheduleNow.ts";
 import type { JobPayloadSchema, QueueDefinition, ScheduleDefinition } from "@shivaedev/jobs/server/definition.ts";
 import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
-import { PgBossInspection, type PgBossInspectionService } from "@shivaedev/jobs/server/PgBossInspection.ts";
+import { decodeStoredData } from "@shivaedev/jobs/server/storedRows.ts";
 import { testingClient } from "#jobs/adapters/testingClient.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
 import { runUntilIdle, untilIdle, type WorkerSignals } from "#jobs/testingIdle.ts";
 
 interface RunningClient extends WorkerSignals {
-	readonly client: EngineClient;
-	readonly inspection: PgBossInspectionService;
+	readonly boss: Context.Service.Shape<typeof PgBoss>;
+	readonly inspection: Context.Service.Shape<typeof PgBossInspection>;
 	readonly time: PgBossTestClock | undefined;
 }
 
@@ -26,11 +27,14 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		started === undefined ? Effect.die(new Error("Provide the testing clientFactory to a jobs Layer first")) : Effect.succeed(started),
 	);
 	const observe = Effect.fnUntraced(function* (client: EngineClient, schema: string, time: PgBossTestClock | undefined) {
-		const source = Layer.succeed(PgBoss, { client, schema, stop: undefined });
-		const inspection = Context.get(yield* Layer.buildWithScope(Layer.provide(PgBossInspection.layer, source), scope), PgBossInspection);
+		const boss = { client, schema, stop: undefined };
+		const inspection = Context.get(
+			yield* Layer.buildWithScope(Layer.provide(PgBossInspection.layer, Layer.succeed(PgBoss, boss)), scope),
+			PgBossInspection,
+		);
 		started = {
+			boss,
 			changes: yield* Scope.provide(inspection.changes(), scope),
-			client,
 			inspection,
 			time,
 			wakeWorkers: () => {
@@ -63,7 +67,12 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		jobs: <TName extends string, TPayload extends JobPayloadSchema | typeof Schema.Null>(
 			queue: { readonly name: TName; readonly schema: TPayload },
 			options?: JobReadOptions,
-		) => Effect.flatMap(running, ({ inspection }) => inspection.jobs(queue, options)),
+		) =>
+			Effect.gen(function* () {
+				const { inspection } = yield* running;
+				const stored = yield* inspection.storedJobs(queue, options);
+				return yield* Effect.forEach(stored, (job) => Effect.map(decodeStoredData(queue, job.data), (data) => ({ ...job, data })));
+			}),
 		runUntilIdle: (named?: readonly Pick<QueueDefinition, "name">[]) =>
 			Effect.flatMap(running, (runtime) =>
 				Effect.provideService(runUntilIdle(runtime, named?.map(({ name }) => name) ?? [...queues]), PgBossInspection, runtime.inspection),
@@ -87,6 +96,6 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			yield* idle;
 		}),
 		trigger: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) =>
-			Effect.flatMap(running, ({ client }) => runScheduleNow(client, schedule)),
+			Effect.flatMap(running, ({ boss }) => Effect.provideService(runScheduleNow(schedule), PgBoss, boss)),
 	};
 }

@@ -8,9 +8,8 @@ import { clientVerbs } from "#test/http-client/verbs.ts";
 
 export const httpClient = storyKit({
 	create: createClientEngine,
-	inspect: ({ otherOrigin, remote, lifecycle }) => ({
+	inspect: ({ remote, lifecycle }) => ({
 		clients: lifecycle.clients,
-		otherOriginRequests: otherOrigin.requests.map(({ path }) => path),
 		requests: remote.requests.map(({ path }) => path),
 	}),
 	layer: Layer.succeed(FetchHttpClient.RequestInit)({ redirect: "error" }),

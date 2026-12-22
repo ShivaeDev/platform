@@ -8,13 +8,12 @@ import { pushCrypto } from "#server/pushCrypto.ts";
 import { unseal } from "#server/seal.ts";
 import { ANSWER_PATH, AnswerReply, type PushRegistration, type SealedMessage } from "#wire.ts";
 
-function shownFrom({ a, b, c, i, k, r, t }: SealedMessage): ReceivedPush {
+function shownFrom({ a, b, c, i, r, t }: SealedMessage): ReceivedPush {
 	return {
 		body: b,
 		id: i,
 		title: t,
 		...(r === undefined ? {} : { route: r }),
-		...(k === undefined ? {} : { collapseId: k }),
 		...(c === undefined ? {} : { actions: c }),
 		...(a === undefined ? {} : { answer: a }),
 	};
@@ -24,7 +23,6 @@ export interface ReceivedPush {
 	readonly actions?: string;
 	readonly answer?: string;
 	readonly body: string;
-	readonly collapseId?: string;
 	readonly id?: string;
 	readonly route?: string;
 	readonly title: string;

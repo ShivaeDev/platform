@@ -39,6 +39,17 @@ export const appRefusedWithItsJwt = github.trait(
 	},
 );
 
+// The fake answers at 127.0.0.1, so localhost is another origin whose requests it still records.
+export const listLeadsElsewhere = github.trait(
+	"github",
+	"GitHub's next list of pull requests links to a page on another origin, and the one after it redirects there",
+	function* ({ server }) {
+		const elsewhere = server.url.replace("127.0.0.1", "localhost");
+		yield* server.scriptFault("pulls", { kind: "status", reply: { body: [], headers: { Link: `<${elsewhere}/stolen>; rel="next"` } } });
+		yield* server.scriptFault("pulls", { kind: "status", reply: { headers: { Location: `${elsewhere}/stolen` }, status: 302 } });
+	},
+);
+
 export function breaksNext(route: string, how: "drop" | "reset") {
 	return github.trait("github", `GitHub ${how}s the next ${route} call`, function* ({ server }) {
 		yield* server.scriptFault(route, { kind: how });

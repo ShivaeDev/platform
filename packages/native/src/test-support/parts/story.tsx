@@ -1,5 +1,5 @@
 import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Exit, Layer, Scope } from "effect";
+import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { createRoot } from "react-dom/client";
 import { type FakePhone, fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
@@ -18,7 +18,6 @@ import { notes } from "#test/notes.ts";
 import { NoteScreen } from "#test/parts/NoteScreen.tsx";
 import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 
-const plainApp = defineNativeApp(notes.app);
 const fullApp = defineNativeApp({ ...notes.app, parts: { haptics: true, storeUpdates: true } });
 
 interface PartsStory {
@@ -26,7 +25,6 @@ interface PartsStory {
 	phone?: FakePhone;
 	running?: ScreenRun | undefined;
 	store: ReturnType<typeof fakeStore>;
-	withParts: boolean;
 }
 
 function phoneOf({ phone }: PartsStory) {
@@ -58,7 +56,7 @@ const open = Effect.fnUntraced(function* (story: PartsStory) {
 		function render() {
 			return showScreen(container);
 		}
-		return story.withParts ? startNative(fullApp, render, { haptics, storeUpdates }) : startNative(plainApp, render);
+		return startNative(fullApp, render, { haptics, storeUpdates });
 	}, phoneOf(story).layer);
 });
 
@@ -75,7 +73,7 @@ function driver(story: PartsStory, tell: (line: string) => void) {
 }
 
 export const phoneParts = storyKit({
-	create: (): PartsStory => ({ haptics: fakeHaptics(), store: fakeStore({ app: notes.app }), withParts: true }),
+	create: (): PartsStory => ({ haptics: fakeHaptics(), store: fakeStore({ app: notes.app }) }),
 	inspect: ({ running, store }) => ({ html: running?.container.innerHTML, page: store.page() }),
 	name: "optional parts of the notes app",
 	stages: ["screen"],
@@ -88,7 +86,6 @@ export const phoneParts = storyKit({
 			};
 		}
 		return {
-			appStops: happens("the app stops while its screen is still open", () => Scope.close(runningOf(engine).scope, Exit.void)),
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
 			closesAndReopens: Effect.fnUntraced(function* () {
 				story.tell("the phone ends the app, and the person opens it again");
@@ -123,11 +120,7 @@ export const phoneParts = storyKit({
 
 type StoreGiven = Omit<FakeStoreOptions, "app">;
 
-export function installed(
-	system: PhoneSystem,
-	{ broken, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {},
-	parts: "none" | "both" = "both",
-) {
+export function installed(system: PhoneSystem, { broken, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {}) {
 	const version = newerVersion ? "which has a newer version" : "which has no newer version";
 	const origin = installedFrom === "store" ? `from its store, ${version}` : `without its store, ${version}`;
 	const limits = inApp === false ? " that Play does not download inside the app" : "";
@@ -135,9 +128,8 @@ export function installed(
 	const fault = broken === undefined ? "" : plugin[broken];
 	return phoneParts.trait(
 		"screen",
-		`${system} runs the notes app with ${parts} of its optional parts, installed ${origin}${limits}${fault}`,
+		`${system} runs the notes app with both of its optional parts, installed ${origin}${limits}${fault}`,
 		function* (engine) {
-			engine.withParts = parts === "both";
 			engine.store = fakeStore({ app: notes.app, broken, installedFrom, newerVersion, ...(inApp === undefined ? {} : { inApp }) });
 			engine.phone = yield* fakePhone({ app: notes.app, host: notes.app.origin, parts: [engine.haptics, engine.store], system });
 			yield* Effect.addFinalizer(() => close(engine));

@@ -1,3 +1,4 @@
+import { Tracer } from "effect";
 import type { Account } from "#test/app/people.ts";
 
 export const NATIVE_ORIGIN = "capacitor://localhost";
@@ -13,6 +14,19 @@ export interface Caller {
 	readonly from?: string;
 	readonly message?: Readonly<Record<string, string>>;
 	readonly requestId?: string;
+}
+
+export function traceOf(requestId: string) {
+	return Buffer.from(requestId).toString("hex").padEnd(32, "0").slice(0, 32);
+}
+
+export function spanOf(requestId: string) {
+	return Tracer.externalSpan({ sampled: true, spanId: "1234567890abcdef", traceId: traceOf(requestId) });
+}
+
+export function requestHeaders(requestId: string) {
+	const { spanId, traceId } = spanOf(requestId);
+	return { traceparent: `00-${traceId}-${spanId}-01`, "x-request-id": requestId };
 }
 
 export function callers(baseUrl: () => string, accounts: Map<string, Account>) {
@@ -42,7 +56,7 @@ export function callers(baseUrl: () => string, accounts: Map<string, Account>) {
 			...(caller.bearer === undefined ? {} : { authorization: `Bearer ${account(caller.bearer).credential}` }),
 			...(caller.forged === undefined ? {} : { authorization: `Bearer ${forged(caller.forged)}` }),
 			...(caller.cookie === undefined ? {} : { cookie: account(caller.cookie).cookie }),
-			...(caller.requestId === undefined ? {} : { "x-request-id": caller.requestId }),
+			...(caller.requestId === undefined ? {} : requestHeaders(caller.requestId)),
 		}),
 		// Every readout names people, so a story never compares generated ids.
 		named: (text: string) => [...accounts].reduce((named, [name, { user }]) => named.replaceAll(user.id, name), text),

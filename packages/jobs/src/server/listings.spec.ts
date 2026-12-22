@@ -1,6 +1,7 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { decodeJobs } from "#server/decodeJobs.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
 import { deletedOutside, enqueued, failedByAnOlderWriter, holds, running, storedTogether, waiting } from "#test/postgres/traits.ts";
@@ -99,7 +100,9 @@ database.it(
 			["listed failures", () => listedOutputs("app", "failed", Stored), [timedOut, rejected]],
 		]);
 
-		yield* ask("app", "list failed jobs under a schema they do not fit", (jobs) => jobs.failedJobs(Renamed, { limit: 10 }));
+		yield* ask("app", "list failed jobs under a schema they do not fit", (_jobs, inspection) =>
+			Effect.flatMap(inspection.failedJobs(Renamed, { limit: 10 }), decodeJobs(Renamed)),
+		);
 		expect(yield* answered()).toBe('decode stored payload failed with Missing key\n  at ["title"]');
 
 		yield* enqueue("app", Stored, {}, { as: "garbled job" });
@@ -118,7 +121,7 @@ database.it(
 		const counts = { activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 };
 		const described = { data: { id: 42 }, retryLimit: 1 };
 		yield* enqueue("app", Followed, { id: 42 }, { as: "job 42", startAfter: 60 });
-		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while waiting", () => answered(), { ...counts, queuedCount: 1 }],
 			["job while waiting", () => job("job 42"), expect.objectContaining({ ...described, error: "none", retryCount: 0, state: "created" })],
@@ -126,7 +129,7 @@ database.it(
 
 		yield* timePasses("1 minute");
 		yield* untilWaiting("run");
-		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while running", () => answered(), { ...counts, activeCount: 1 }],
 			["job while running", () => job("job 42"), expect.objectContaining({ ...described, state: "active" })],
@@ -134,7 +137,7 @@ database.it(
 
 		yield* open("run");
 		yield* untilJob("job 42", "retry");
-		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while retrying", () => answered(), { ...counts, queuedCount: 1 }],
 			["job while retrying", () => job("job 42"), expect.objectContaining({ ...described, error: "Error: Busy", state: "retry" })],
@@ -142,13 +145,13 @@ database.it(
 
 		yield* timePasses("1 minute");
 		yield* untilJob("job 42", "completed");
-		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts when done", () => answered(), counts],
 			["job when done", () => job("job 42"), expect.objectContaining({ ...described, retryCount: 1, state: "completed" })],
 		]);
 
-		yield* ask("app", "look up an unknown job", (jobs) => jobs.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
+		yield* ask("app", "look up an unknown job", (_jobs, inspection) => inspection.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
 		expect(yield* answered()).toBe("nothing");
 	},
 );
@@ -172,11 +175,11 @@ database.it(
 		const second = { activeCount: 2, deadLetteredCount: 2, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
 
 		yield* ask("app", "refresh the first queue's statistics", (jobs) => jobs.refreshQueueStats(First));
-		yield* ask("app", "report health", (jobs) => jobs.health([First, Second]));
+		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
 		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 2 }, { readyCount: 0 }] });
 
 		yield* ask("app", "refresh every queue's statistics", (jobs) => jobs.refreshQueueStats());
-		yield* ask("app", "report health", (jobs) => jobs.health([First, Second]));
+		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
 		expect(yield* answered()).toStrictEqual({
 			activeTotal: 3,
 			deadLetteredTotal: 3,
@@ -186,7 +189,7 @@ database.it(
 			readyTotal: 3,
 		});
 
-		yield* ask("app", "report its own health", (jobs) => jobs.health());
+		yield* ask("app", "report health with a deleted queue", (_jobs, inspection) => inspection.health([First, Deleted]));
 		expect(yield* answered()).toMatchObject({ jobs: [first, deleted] });
 	},
 );
