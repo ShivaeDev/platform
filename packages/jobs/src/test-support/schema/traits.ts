@@ -62,6 +62,15 @@ export function rolledBackTo(schema: string, version: number) {
 	);
 }
 
+export function upgradedTo(schema: string, version: number) {
+	return schemaKit.trait("afterwards", `a newer release upgraded the ${schema} schema to version ${version}`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			yield* sql`UPDATE ${sql(schema)}.${sql("version")} SET version = ${version}`;
+		}).pipe(Effect.provideContext(state.services)),
+	);
+}
+
 export const snapshotHeld = schemaKit.trait("afterwards", "an open snapshot holds back concurrent index builds", function* (state) {
 	const snapshotServices = yield* Layer.build(postgresLayer(state.engine.url, { maxConnections: 1 }));
 	const sql = Context.get(snapshotServices, SqlClient.SqlClient);

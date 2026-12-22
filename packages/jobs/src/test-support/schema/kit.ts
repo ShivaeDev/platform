@@ -73,6 +73,7 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 			Effect.suspend(() =>
 				state.installation === undefined ? Effect.die(new Error("No schema installation started")) : Fiber.join(state.installation),
 			),
+		installedVersion: (schema = "pgboss") => sql<{ version: number }>`SELECT version FROM ${sql(schema)}.${sql("version")}`,
 		installSchema: (schema = "pgboss") => {
 			tell(`the jobs schema is installed into ${schema}`);
 			return answer(state.engine, provided(pgBossSchema({ schema }).apply));
