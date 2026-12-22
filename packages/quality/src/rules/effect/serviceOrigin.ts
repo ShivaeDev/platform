@@ -1,39 +1,78 @@
-import ts from "typescript";
-import { returnValues } from "#rules/stories/returnValues.ts";
+import {
+	type Declaration,
+	isArrowFunction,
+	isCallExpression,
+	isClassDeclaration,
+	isFunctionExpression,
+	isIdentifier,
+	isInterfaceDeclaration,
+	isIntersectionTypeNode,
+	isParameterDeclaration,
+	isParenthesizedTypeNode,
+	isPropertyAccessExpression,
+	isQualifiedName,
+	isTypeAliasDeclaration,
+	isTypeParameterDeclaration,
+	isTypeQueryNode,
+	isTypeReferenceNode,
+	isUnionTypeNode,
+	isVariableDeclaration,
+	type Node,
+	SyntaxKind,
+	type TypeNode,
+} from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf, declaredAt, isFunctionLike } from "#compiler/nodes.ts";
+import { symbolAt, targetOf } from "#compiler/symbols.ts";
+import { returnValues } from "#ts7/rules/stories/returnValues.ts";
 
-const origins = new WeakMap<ts.TypeChecker, Map<ts.Symbol, boolean>>();
+const origins = new WeakMap<Checker, Map<TypeScriptSymbol, boolean>>();
 
-const SERVICE_NAMES = new Set(["Service", "ServiceClass", "Key", "Reference", "Tag", "TagClass", "GenericTag"]);
+const CONTEXT = /\/effect\/(?:src|dist)\/(?:Context|Effect)(?:\.d)?\.ts$/iu;
+const DEFINE_SERVICE = /\/service\/src\/defineService\.ts$/iu;
+const DECLARED = new Set([
+	SyntaxKind.ClassDeclaration,
+	SyntaxKind.FunctionDeclaration,
+	SyntaxKind.InterfaceDeclaration,
+	SyntaxKind.TypeAliasDeclaration,
+	SyntaxKind.VariableDeclaration,
+]);
 
-function annotation(declaration: ts.Declaration): ts.TypeNode | undefined {
+export const SERVICE_NAMES = new Set(["Service", "ServiceClass", "Key", "Reference", "Tag", "TagClass", "GenericTag"]);
+
+function annotation(declaration: Declaration): TypeNode | undefined {
 	if (
-		ts.isVariableDeclaration(declaration)
-		|| ts.isParameter(declaration)
-		|| ts.isTypeAliasDeclaration(declaration)
-		|| ts.isFunctionLike(declaration)
+		isVariableDeclaration(declaration)
+		|| isParameterDeclaration(declaration)
+		|| isTypeAliasDeclaration(declaration)
+		|| isFunctionLike(declaration)
 	) {
 		return declaration.type;
 	}
-	return ts.isTypeParameterDeclaration(declaration) ? declaration.constraint : undefined;
+	return isTypeParameterDeclaration(declaration) ? declaration.constraint : undefined;
 }
 
-function declarationOrigin(checker: ts.TypeChecker, declaration: ts.Declaration, seen: Set<ts.Symbol>): boolean {
+function declarationOrigin(checker: Checker, declaration: Declaration, seen: Set<TypeScriptSymbol>): boolean {
 	const type = annotation(declaration);
 	if (type !== undefined && serviceOrigin(checker, type, seen)) {
 		return true;
 	}
-	if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+	if (isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 		return serviceOrigin(checker, declaration.initializer, seen);
 	}
-	if (ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) {
-		return declaration.heritageClauses?.some((clause) => clause.types.some((base) => serviceOrigin(checker, base.expression, seen))) ?? false;
+	if (isClassDeclaration(declaration) || isInterfaceDeclaration(declaration)) {
+		return (
+			declaration.heritageClauses?.some((clause) =>
+				clause.types.some((base) => serviceOrigin(checker, isTypeReferenceNode(base) ? base : base.expression, seen)),
+			) ?? false
+		);
 	}
-	return ts.isFunctionLike(declaration) && returnValues(declaration).some((value) => value !== undefined && serviceOrigin(checker, value, seen));
+	return isFunctionLike(declaration) && returnValues(declaration).some((value) => value !== undefined && serviceOrigin(checker, value, seen));
 }
 
-function symbolOrigin(checker: ts.TypeChecker, symbol: ts.Symbol, seen: Set<ts.Symbol>): boolean {
-	const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	const known = origins.get(checker) ?? new Map<ts.Symbol, boolean>();
+function symbolOrigin(checker: Checker, symbol: TypeScriptSymbol, seen: Set<TypeScriptSymbol>): boolean {
+	const target = targetOf(checker, symbol);
+	const known = origins.get(checker) ?? new Map<TypeScriptSymbol, boolean>();
 	origins.set(checker, known);
 	const previous = known.get(target);
 	if (previous !== undefined) {
@@ -44,44 +83,30 @@ function symbolOrigin(checker: ts.TypeChecker, symbol: ts.Symbol, seen: Set<ts.S
 		return false;
 	}
 	seen.add(target);
-	const result = (target.declarations ?? []).some((declaration) => {
-		const file = declaration.getSourceFile().fileName.replaceAll("\\", "/");
-		if (
-			/\/effect\/(?:src|dist)\/(?:Context|Effect)(?:\.d)?\.ts$/u.test(file)
-			&& SERVICE_NAMES.has(target.name)
-			&& (ts.isVariableDeclaration(declaration)
-				|| ts.isFunctionDeclaration(declaration)
-				|| ts.isClassDeclaration(declaration)
-				|| ts.isInterfaceDeclaration(declaration)
-				|| ts.isTypeAliasDeclaration(declaration))
-		) {
-			return true;
-		}
-		if (file.endsWith("/service/src/defineService.ts") && target.name === "defineService") {
-			return true;
-		}
-		return declarationOrigin(checker, declaration, seen);
-	});
+	const result =
+		(target.name === "defineService" && declaredAt(target, DEFINE_SERVICE))
+		|| (SERVICE_NAMES.has(target.name) && target.declarations.some(({ kind, path }) => DECLARED.has(kind) && CONTEXT.test(path)))
+		|| declarationsOf(target).some((declaration) => declarationOrigin(checker, declaration, seen));
 	if (root) {
 		known.set(target, result);
 	}
 	return result;
 }
 
-function reference(node: ts.Node): ts.Node | undefined {
-	if (ts.isCallExpression(node)) {
+function reference(node: Node): Node | undefined {
+	if (isCallExpression(node)) {
 		return node.expression;
 	}
-	if (ts.isTypeReferenceNode(node)) {
+	if (isTypeReferenceNode(node)) {
 		return node.typeName;
 	}
-	if (ts.isTypeQueryNode(node)) {
+	if (isTypeQueryNode(node)) {
 		return node.exprName;
 	}
-	return ts.isParenthesizedTypeNode(node) ? node.type : undefined;
+	return isParenthesizedTypeNode(node) ? node.type : undefined;
 }
 
-export function serviceOrigin(checker: ts.TypeChecker, node: ts.Node | ts.Symbol, seen = new Set<ts.Symbol>()): boolean {
+export function serviceOrigin(checker: Checker, node: Node | TypeScriptSymbol, seen = new Set<TypeScriptSymbol>()): boolean {
 	if (!("kind" in node)) {
 		return symbolOrigin(checker, node, seen);
 	}
@@ -89,19 +114,19 @@ export function serviceOrigin(checker: ts.TypeChecker, node: ts.Node | ts.Symbol
 	if (referred !== undefined) {
 		return serviceOrigin(checker, referred, seen);
 	}
-	if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) {
+	if (isUnionTypeNode(node) || isIntersectionTypeNode(node)) {
 		return node.types.some((part) => serviceOrigin(checker, part, seen));
 	}
-	if (ts.isFunctionExpression(node) || ts.isArrowFunction(node)) {
+	if (isFunctionExpression(node) || isArrowFunction(node)) {
 		return returnValues(node).some((value) => value !== undefined && serviceOrigin(checker, value, seen));
 	}
-	if (ts.isPropertyAccessExpression(node) && !SERVICE_NAMES.has(node.name.text)) {
+	if (isPropertyAccessExpression(node) && !SERVICE_NAMES.has(node.name.text)) {
 		return false;
 	}
-	const location = ts.isQualifiedName(node) ? node.right : node;
-	if (!(ts.isIdentifier(location) || ts.isPropertyAccessExpression(location))) {
+	const location = isQualifiedName(node) ? node.right : node;
+	if (!(isIdentifier(location) || isPropertyAccessExpression(location))) {
 		return false;
 	}
-	const symbol = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(location) ? location.name : location);
+	const symbol = symbolAt(checker, isPropertyAccessExpression(location) ? location.name : location);
 	return symbol !== undefined && symbolOrigin(checker, symbol, seen);
 }

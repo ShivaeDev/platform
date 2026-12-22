@@ -1,6 +1,6 @@
 import { type Expression, isCallExpression, isPropertyAccessExpression, isVariableDeclaration } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
-import { declarationOf, resolvedValue } from "#ts7/serviceModelSyntax.ts";
+import { declarationOf, resolvedValue } from "#serviceModelSyntax.ts";
 
 export function contextPick(checker: Checker, callee: Expression): boolean {
 	const declaration = declarationOf(checker, isPropertyAccessExpression(callee) ? callee.name : callee);

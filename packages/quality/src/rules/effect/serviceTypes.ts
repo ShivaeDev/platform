@@ -1,35 +1,32 @@
-import ts from "typescript";
+import { isObjectLiteralExpression } from "@typescript/native/ast";
+import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
 import { callerContextData } from "#callerContextData.ts";
 import { clientHandle } from "#clientHandle.ts";
+import { declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { borrowedData } from "#rules/effect/borrowedData.ts";
+import { optionsOnly } from "#rules/effect/optionsOnly.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
 const CONTEXT = "~effect/Context";
+const HANDLES = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
+const SCOPE = "~effect/Scope";
 
-export function serviceTypes(checker: ts.TypeChecker, initializerState = false) {
-	const shapes = new Set<ts.Type>();
-	const contextData = new Set<ts.Type>();
-	const carried = new Map<ts.Type, boolean>();
-	function propertyType(type: ts.Type, name: string): ts.Type | undefined {
-		const property = type.getProperty(name);
-		return property === undefined ? undefined : checker.getTypeOfSymbol(property);
+export function serviceTypes(compiled: PackageProgram, initializerState = false) {
+	const { checker } = compiled;
+	const shapes = new Set<Type>();
+	const contextData = new Set<Type>();
+	const carried = new Map<Type, boolean>();
+	const computations = new Map<Type, boolean>();
+	function propertyType(type: Type, name: string): Type | undefined {
+		const property = propertyOf(type, name);
+		return property === undefined ? undefined : typeOf(checker, property);
 	}
-	function options(type: ts.Type): boolean {
-		if (type.getCallSignatures().length > 0) {
-			return false;
-		}
-		return type
-			.getProperties()
-			.every(
-				(property) =>
-					(property.flags & ts.SymbolFlags.Optional) !== 0
-					&& checker.getNonNullableType(checker.getTypeOfSymbol(property)).getCallSignatures().length === 0,
-			);
-	}
-	function remember(type: ts.Type, name?: string): void {
-		if (type.getProperty(SERVICE) === undefined) {
+	function remember(type: Type, name?: string): void {
+		if (propertyOf(type, SERVICE) === undefined) {
 			return;
 		}
 		const shape = propertyType(type, "Service");
@@ -43,62 +40,66 @@ export function serviceTypes(checker: ts.TypeChecker, initializerState = false) 
 			return;
 		}
 		if (
-			shape.flags & ts.TypeFlags.Object
+			shape.flags & TypeFlags.Object
 			&& (shape.getProperties().length > 0 || shape.getCallSignatures().length > 0)
 			&& checker.getIndexInfosOfType(shape).length === 0
-			&& (initializerState || !options(shape))
-			&& (shape.getCallSignatures().length === 0 || type.getProperty("~effect/Context/Reference") === undefined)
+			&& (initializerState || !optionsOnly(checker, shape))
+			&& (shape.getCallSignatures().length === 0 || propertyOf(type, "~effect/Context/Reference") === undefined)
 		) {
 			shapes.add(shape);
 		}
 	}
-	function computation(type: ts.Type): boolean {
-		const handle = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"].some(
-			(brand) => type.getProperty(brand) !== undefined,
-		);
+	function computation(type: Type): boolean {
+		const known = computations.get(type) ?? computes(type);
+		computations.set(type, known);
+		return known;
+	}
+	function computes(type: Type): boolean {
+		const handle = HANDLES.some((brand) => propertyOf(type, brand) !== undefined);
 		const symbol = type.getSymbol();
 		return (
 			handle
-			|| (initializerState && type.getProperty("~effect/Scope") !== undefined)
-			|| (symbol?.name === "AtomContext"
-				&& (symbol.declarations ?? []).some((declaration) =>
-					/\/effect\/(?:src|dist)\/reactivity\/Atom\.(?:d\.)?ts$/u.test(declaration.getSourceFile().fileName.replaceAll("\\", "/")),
-				))
+			|| (initializerState && propertyOf(type, SCOPE) !== undefined)
+			|| (symbol?.name === "AtomContext" && declaredAt(symbol, /\/effect\/(?:src|dist)\/reactivity\/Atom\.(?:d\.)?ts$/iu))
 		);
 	}
-	function implementation(type: ts.Type): boolean {
+	function implementation(type: Type): boolean {
 		if (shapes.has(type)) {
 			return true;
 		}
-		const declaration = type.getSymbol()?.valueDeclaration;
-		const contextual = declaration !== undefined && ts.isObjectLiteralExpression(declaration) ? checker.getContextualType(declaration) : undefined;
+		const declaration = type.getSymbol()?.valueDeclaration?.resolve();
+		const contextual = declaration !== undefined && isObjectLiteralExpression(declaration) ? checker.getContextualType(declaration) : undefined;
 		return contextual !== undefined && shapes.has(contextual);
 	}
-	function serviceReturn(type: ts.Type): boolean {
-		if (type.isUnionOrIntersection()) {
-			return type.types.some(serviceReturn);
+	function serviceReturn(type: Type): boolean {
+		if (isUnionOrIntersection(type)) {
+			return type.getTypes().some(serviceReturn);
 		}
 		const context = propertyType(type, CONTEXT);
 		return (
-			type.getProperty(SERVICE) !== undefined
+			propertyOf(type, SERVICE) !== undefined
 			|| (!computation(type) && (implementation(type) || (context !== undefined && nonEmptyContext(checker, context))))
 		);
 	}
-	function factoryService(type: ts.Type): boolean {
+	function factoryService(type: Type): boolean {
 		return !initializerState && type.getCallSignatures().some((signature) => serviceReturn(signature.getReturnType()));
 	}
-	function exempt(type: ts.Type, handles: boolean): boolean {
+	function exempt(type: Type, handles: boolean): boolean {
 		return contextData.has(type) || valueType(type) || (!handles && clientHandle(type));
 	}
-	function carries(type: ts.Type, handles: boolean, seen = new Set<ts.Type>()): boolean {
+	function someCarries(types: readonly Type[], handles: boolean, seen: Set<Type>): boolean {
+		askProperties(compiled, types, [SERVICE, CONTEXT, ...HANDLES, SCOPE]);
+		return types.some((type) => carries(type, handles, seen));
+	}
+	function carries(type: Type, handles: boolean, seen = new Set<Type>()): boolean {
 		if (seen.has(type) || exempt(type, handles)) {
 			return false;
 		}
 		seen.add(type);
-		if (type.isUnionOrIntersection()) {
-			return type.types.some((part) => carries(part, handles, seen));
+		if (isUnionOrIntersection(type)) {
+			return someCarries(type.getTypes(), handles, seen);
 		}
-		if (type.getProperty(SERVICE) !== undefined) {
+		if (propertyOf(type, SERVICE) !== undefined) {
 			return true;
 		}
 		const context = propertyType(type, CONTEXT);
@@ -108,21 +109,26 @@ export function serviceTypes(checker: ts.TypeChecker, initializerState = false) 
 		if (computation(type)) {
 			return false;
 		}
-		const constraint = checker.getBaseConstraintOfType(type);
+		const constraint = constraintOf(checker, type);
 		if (constraint !== undefined && carries(constraint, handles, seen)) {
 			return true;
 		}
 		return (
 			implementation(type)
 			|| factoryService(type)
-			|| checker.getIndexInfosOfType(type).some((index) => carries(index.type, handles, seen))
-			|| type
-				.getProperties()
-				.some((property) => !(property.flags & ts.SymbolFlags.Method) && carries(checker.getTypeOfSymbol(property), handles, seen))
+			|| checker.getIndexInfosOfType(type).some((index) => carries(index.valueType, handles, seen))
+			|| someCarries(
+				typesOf(
+					checker,
+					type.getProperties().filter((property) => !(property.flags & SymbolFlags.Method)),
+				),
+				handles,
+				seen,
+			)
 		);
 	}
 	return {
-		carries: (type: ts.Type) => {
+		carries: (type: Type) => {
 			const known = carried.get(type);
 			if (known !== undefined) {
 				return known;
@@ -131,7 +137,7 @@ export function serviceTypes(checker: ts.TypeChecker, initializerState = false) 
 			carried.set(type, result);
 			return result;
 		},
-		carriesBeyondClientHandles: (type: ts.Type) => carries(type, false),
+		carriesBeyondClientHandles: (type: Type) => carries(type, false),
 		computation,
 		implementation,
 		remember,

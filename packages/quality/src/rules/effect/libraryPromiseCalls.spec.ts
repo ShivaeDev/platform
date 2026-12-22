@@ -1,7 +1,7 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { effectResolves, usesAt } from "#test/effectPolicyFiles.ts";
 import { ruleCases } from "#test/ruleCases.ts";
-import { repositoryHas } from "#test/ruleStory.ts";
+import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const repository = ruleCases.repository();
@@ -155,5 +155,86 @@ ruleCases.it(
 	],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
+	},
+);
+
+ruleCases.it(
+	"effect/boundary reports a parameter typed as the host's fetch and accepts one typed as a library's node, whole, optional or with members taken out",
+	[
+		repository.has(
+			{ content: '{"name":"view","types":"index.d.ts"}', path: "node_modules/view/package.json" },
+			{
+				content: [
+					"type AwaitedNode = string | number | undefined;",
+					"export type ViewNode = string | number | undefined | Promise<AwaitedNode>;",
+					"export declare function toArray(node: ViewNode): Exclude<ViewNode, undefined>[];",
+					"declare global {",
+					"\tfunction fetch(address: string): Promise<Response>;",
+					"}",
+				].join("\n"),
+				path: "node_modules/view/index.d.ts",
+			},
+			{
+				content: [
+					'import { toArray, type ViewNode } from "view";',
+					"export const client = (fetch: typeof globalThis.fetch) => fetch;",
+					"export const shown = (node: ViewNode) => node !== undefined;",
+					"export const titled = (node: ViewNode | null) => node !== null;",
+					'export const filled = (node: ViewNode) => toArray(node).filter((item) => item !== "");',
+				].join("\n"),
+				path: "src/view.ts",
+			},
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/view.ts", 2, "Promise-typed parameter (fetch)")]));
+	},
+);
+
+ruleCases.it(
+	"effect/boundary reports a callback parameter whose Promise type comes through a library's generic function",
+	[
+		repository.has(
+			{ content: '{"name":"wrap","types":"index.d.ts"}', path: "node_modules/wrap/package.json" },
+			{
+				content: "export declare function traced<TArgs extends unknown[], TResult>(body: (...args: TArgs) => TResult): (...args: TArgs) => TResult;",
+				path: "node_modules/wrap/index.d.ts",
+			},
+			{ content: "export type Act = (action: () => Promise<void>) => PromiseLike<void>;", path: "src/adapters/act.ts" },
+			{
+				content: [
+					'import { traced } from "wrap";',
+					'import type { Act } from "./adapters/act.ts";',
+					"export const wait = traced((options: { readonly act: Act }) => options);",
+				].join("\n"),
+				path: "src/wait.ts",
+			},
+			{ content: 'import { wait } from "./wait.ts";\nexport const start = () => wait({ act: (action) => action() });', path: "src/start.ts" },
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/start.ts", 2, "Promise-typed parameter (action)")]));
+	},
+);
+
+ruleStory.it(
+	"effect/boundary reports a Promise from a module that only the types named in the package's tsconfig.json declare",
+	[
+		repositoryHas(
+			{ content: '{"name":"@demo/workspace","workspaces":["packages/*"]}', path: "package.json" },
+			{ content: '{"name":"@demo/tool"}', path: "packages/tool/package.json" },
+			{ content: '{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","types":["device"]}}', path: "packages/tool/tsconfig.json" },
+			{ content: '{"name":"@types/device","types":"index.d.ts"}', path: "packages/tool/node_modules/@types/device/package.json" },
+			{
+				content: 'declare module "device:files" {\n\texport function rm(path: string): Promise<void>;\n}',
+				path: "packages/tool/node_modules/@types/device/index.d.ts",
+			},
+			{ content: 'import { rm } from "device:files";\nexport const clean = (path: string) => rm(path);', path: "packages/tool/script/clean.ts" },
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) =>
+			actual.toEqual([usesAt("packages/tool/script/clean.ts", 2, "rm(...), a library call that returns a Promise")]),
+		);
 	},
 );

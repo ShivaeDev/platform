@@ -1,41 +1,66 @@
-import ts from "typescript";
-import type { SourceFile } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
+import {
+	type Declaration,
+	type ElementAccessExpression,
+	findAncestor,
+	type Identifier,
+	isBindingElement,
+	isElementAccessExpression,
+	isIdentifier,
+	isImportClause,
+	isImportDeclaration,
+	isImportSpecifier,
+	isNamespaceImport,
+	isObjectBindingPattern,
+	isParenthesizedExpression,
+	isPropertyAccessExpression,
+	isStringLiteral,
+	isStringLiteralLikeNode,
+	isVariableDeclaration,
+	type Node,
+	type PropertyAccessExpression,
+} from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt } from "#compiler/symbols.ts";
 
-function importedReference(declaration: ts.Declaration): string | undefined {
-	if (ts.isImportSpecifier(declaration)) {
-		const module = declaration.parent.parent.parent.moduleSpecifier;
-		return ts.isStringLiteral(module) ? `${module.text}.${(declaration.propertyName ?? declaration.name).text}` : undefined;
+function importedReference(declaration: Declaration): string | undefined {
+	if (!(isImportSpecifier(declaration) || isNamespaceImport(declaration) || isImportClause(declaration))) {
+		return undefined;
 	}
-	if (ts.isNamespaceImport(declaration) || ts.isImportClause(declaration)) {
-		const module = ts.isNamespaceImport(declaration) ? declaration.parent.parent.moduleSpecifier : declaration.parent.moduleSpecifier;
-		return ts.isStringLiteral(module) ? module.text : undefined;
+	const module = findAncestor(declaration, isImportDeclaration)?.moduleSpecifier;
+	if (module === undefined || !isStringLiteral(module)) {
+		return undefined;
 	}
-	return undefined;
+	return isImportSpecifier(declaration) ? `${module.text}.${(declaration.propertyName ?? declaration.name).text}` : module.text;
 }
 
-function memberName(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): string | undefined {
-	if (ts.isPropertyAccessExpression(node)) {
+function memberName(node: PropertyAccessExpression | ElementAccessExpression): string | undefined {
+	if (isPropertyAccessExpression(node)) {
 		return node.name.text;
 	}
-	return ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
+	return isStringLiteralLikeNode(node.argumentExpression) ? node.argumentExpression.text : undefined;
 }
 
-function bindingReference(checker: ts.TypeChecker, declaration: ts.Declaration, seen: Set<ts.Symbol>): string | undefined {
-	if (!(ts.isBindingElement(declaration) && ts.isObjectBindingPattern(declaration.parent))) {
+function bindingReference(checker: Checker, declaration: Declaration, seen: Set<TypeScriptSymbol>): string | undefined {
+	if (!(isBindingElement(declaration) && isObjectBindingPattern(declaration.parent))) {
 		return undefined;
 	}
 	const variable = declaration.parent.parent;
 	const name = declaration.propertyName ?? declaration.name;
-	if (!ts.isVariableDeclaration(variable) || variable.initializer === undefined || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) {
+	if (
+		!isVariableDeclaration(variable)
+		|| variable.initializer === undefined
+		|| name === undefined
+		|| !(isIdentifier(name) || isStringLiteral(name))
+	) {
 		return undefined;
 	}
 	const owner = boundaryReference(checker, variable.initializer, seen);
 	return owner === undefined ? undefined : `${owner}.${name.text}`;
 }
 
-function symbolReference(checker: ts.TypeChecker, node: ts.Identifier, seen: Set<ts.Symbol>): string | undefined {
-	const symbol = checker.getSymbolAtLocation(node);
+function symbolReference(checker: Checker, node: Identifier, seen: Set<TypeScriptSymbol>): string | undefined {
+	const symbol = symbolAt(checker, node);
 	if (symbol === undefined) {
 		return node.text;
 	}
@@ -43,8 +68,8 @@ function symbolReference(checker: ts.TypeChecker, node: ts.Identifier, seen: Set
 		return undefined;
 	}
 	seen.add(symbol);
-	for (const declaration of symbol.declarations ?? []) {
-		if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+	for (const declaration of declarationsOf(symbol)) {
+		if (isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 			return boundaryReference(checker, declaration.initializer, seen);
 		}
 		const imported = importedReference(declaration) ?? bindingReference(checker, declaration, seen);
@@ -52,33 +77,17 @@ function symbolReference(checker: ts.TypeChecker, node: ts.Identifier, seen: Set
 			return imported;
 		}
 	}
-	return symbol.declarations?.some((declaration) => !declaration.getSourceFile().isDeclarationFile) ? undefined : node.text;
+	return declarationsOf(symbol).some((declaration) => !declaration.getSourceFile().isDeclarationFile) ? undefined : node.text;
 }
 
-export function boundaryReference(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.Symbol>()): string | undefined {
-	if (ts.isParenthesizedExpression(node)) {
+export function boundaryReference(checker: Checker, node: Node, seen = new Set<TypeScriptSymbol>()): string | undefined {
+	if (isParenthesizedExpression(node)) {
 		return boundaryReference(checker, node.expression, seen);
 	}
-	if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+	if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
 		const member = memberName(node);
 		const owner = boundaryReference(checker, node.expression, seen);
 		return owner === undefined || member === undefined ? undefined : `${owner}.${member}`;
 	}
-	return ts.isIdentifier(node) ? symbolReference(checker, node, seen) : undefined;
-}
-
-// Imports name their modules, so each module binds on its own without resolving the program behind it: local names resolve, imports stay unresolved.
-export function moduleBinder(sources: readonly SourceFile[]) {
-	const options: ts.CompilerOptions = { allowJs: true, noLib: true, noResolve: true, types: [] };
-	const host = ts.createCompilerHost(options);
-	const parsed = new Map(
-		sources.flatMap((file) => {
-			const source = parse(file);
-			return source === undefined ? [] : [[file.path, source] as const];
-		}),
-	);
-	const named = new Map([...parsed.values()].map((source) => [source.fileName, source]));
-	host.getSourceFile = (name) => named.get(name);
-	host.resolveModuleNameLiterals = (literals) => literals.map(() => ({ resolvedModule: undefined }));
-	return { checker: ts.createProgram([...named.keys()], options, host).getTypeChecker(), parsed };
+	return isIdentifier(node) ? symbolReference(checker, node, seen) : undefined;
 }

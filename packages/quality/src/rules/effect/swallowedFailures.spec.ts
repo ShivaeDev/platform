@@ -65,6 +65,9 @@ ruleCases.it(
 				"export const four = work.pipe(E.catch((error) => { if (error.flag) return E.succeed(1); return E.succeed(2); }));",
 				'export const five = E.gen(function* () { const fs = yield* FS.FileSystem; const files = fs; return yield* E.option(files.stat("config")); });',
 				'export const six = E.gen(function* () { const fs = yield* FS.FileSystem; return yield* fs.readFileString("config").pipe(E.orElseSucceed(() => "")); });',
+				"const fallback = E.succeed([]);",
+				"export const seven = work.pipe(E.catch(() => fallback));",
+				"export const eight = work.pipe(E.catch((error) => (error.flag ? E.succeed(1) : E.void)));",
 			].join("\n"),
 			path: "src/adapters/work.ts",
 		}),
@@ -74,7 +77,7 @@ ruleCases.it(
 
 		yield* assertThat(
 			findings.map(({ line }) => line),
-			(actual) => actual.toEqual([5, 6, 7, 8, 9, 10]),
+			(actual) => actual.toEqual([5, 6, 7, 8, 9, 10, 12, 13]),
 		);
 	},
 );
