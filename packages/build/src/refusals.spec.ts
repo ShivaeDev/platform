@@ -1,5 +1,9 @@
+import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { refusedModules, serverWithoutAppModule, storedCredentialsReturned } from "#test/generatorGivens.ts";
+import { AUTHOR_FILE, DRAFTS_PROJECT, LEVEL_FILE } from "#test/draftsProject.ts";
+import { successOf } from "#test/generatedText.ts";
+import { refusedModules, serverWithoutAppModule, storedCredentialsReturned, talliesBeforeTheirLevel } from "#test/generatorGivens.ts";
 import { notesApplication, project } from "#test/project.ts";
 
 const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
@@ -197,6 +201,49 @@ project.it(
 						"node_modules/@shivaedev/server/src/AppModule.ts: declares no AppModule type alias with a property every form of registration may carry, so the generator cannot refuse a registration written without `satisfies AppModule`; install @shivaedev/server and @shivaedev/build from the same Platform release",
 					],
 				},
+			],
+		]);
+	},
+);
+
+const DRAFTS = "src/generated/modules/drafts/drafts.ts";
+const TALLIES = "src/generated/modules/tallies/tallies.ts";
+const UNWRITTEN = 'imports from "#modules/drafts/author.ts", which resolves to nothing; write that file or correct the import';
+const IN_OPERATIONS = `but src/modules/drafts/operations.ts ${UNWRITTEN}`;
+
+project.it(
+	"generate refuses an operation whose payload, answer or error comes from a file the author has not written yet, naming the file and the import, and the client is whole once the file is there",
+	[talliesBeforeTheirLevel()],
+	function* ({ generatedFile, generates, writes }) {
+		yield* outcomes([
+			["an import that reaches no client", () => generates(), { files: { [TALLIES]: "written" }, problems: [] }],
+			["its file, once written", () => Effect.andThen(writes(LEVEL_FILE), generates()), { files: { [TALLIES]: "written" }, problems: [] }],
+			["the tallies client", () => generatedFile(TALLIES), expect.stringContaining('success: Schema.Literal("high")')],
+		]);
+
+		yield* writes(DRAFTS_PROJECT);
+		yield* outcomes([
+			[
+				"generate, before author.ts",
+				() => generates(),
+				{
+					files: { [DRAFTS]: "refused", [TALLIES]: "unchanged" },
+					problems: [
+						`drafts.sign: run returns Signed at success, ${IN_OPERATIONS}`,
+						`drafts.read: run returns Author at success, ${IN_OPERATIONS}`,
+						`drafts.shelve: run returns Shelf at success, but src/modules/drafts/byline.ts ${UNWRITTEN}`,
+						`drafts.reach: run returns Record<AuthorKey, string> at success, ${IN_OPERATIONS}`,
+						`drafts.rename payload uses AuthorFields, ${IN_OPERATIONS}`,
+						`drafts.trim: run returns Omit<{ readonly drafts: number; readonly name: string; }, string | number | symbol> at success, ${IN_OPERATIONS}`,
+						`drafts.remove: run fails with any, ${IN_OPERATIONS}`,
+					],
+				},
+			],
+			["generate, after it", () => Effect.andThen(writes(AUTHOR_FILE), generates()), { files: { [DRAFTS]: "written" }, problems: [] }],
+			[
+				"the field from author.ts",
+				() => Effect.map(generatedFile(DRAFTS), (text) => successOf(text, "sign")),
+				"Schema.Struct({ title: Schema.String, pen: Schema.optionalKey(Schema.String), name: Schema.String })",
 			],
 		]);
 	},

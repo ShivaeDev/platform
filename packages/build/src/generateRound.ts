@@ -5,6 +5,7 @@ import { generatedFolder, mayDecide, projectFolder } from "#project.ts";
 import type { GenerateReport } from "#report.ts";
 
 export interface GenerateRound {
+	readonly awaits: boolean;
 	readonly changed: readonly string[];
 	readonly inputs: readonly string[];
 	readonly outputs: readonly string[];
@@ -16,6 +17,7 @@ const roundOf = Effect.fn("Build.roundOf")(function* (root: string, report: Gene
 	const path = yield* Path.Path;
 	const files = [...report.modules, ...report.lists];
 	const round: GenerateRound = {
+		awaits: report.awaits,
 		changed: files.filter(({ status }) => status === "written" || status === "removed").map(({ output }) => path.join(root, output)),
 		inputs: report.inputs,
 		outputs: files.map(({ output }) => path.join(root, output)),
@@ -33,27 +35,36 @@ export const generateRound = Effect.fn("Build.generateRound")(function* (directo
 });
 
 // A dev server's generator: one run at a time, and a changed file starts a run only when the last run read it or it is a file
-// under src that no run has seen yet and that may hold a module, a registration or a client module. Vite watches only its root, so a dev server
-// whose root lies inside the project adds src to its watcher before the first run.
+// under src that no run has seen yet and that may hold a module, a registration or a client module, or be the one a module
+// awaits. Vite watches only its root, so a dev server whose root lies inside the project adds src to its watcher before the
+// first run.
 export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* (directory: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const root = yield* projectFolder(directory);
 	const sources = `${path.join(root, "src")}${path.sep}`;
 	const generated = yield* generatedFolder(root);
-	const inputs = yield* Ref.make<ReadonlySet<string>>(new Set());
+	const last = yield* Ref.make({ awaits: false, inputs: new Set<string>() });
 	const serial = yield* Semaphore.make(1);
-	const run = serial.withPermits(1)(Effect.tap(generateRound(root), (round) => Ref.set(inputs, new Set(round.inputs))));
-	const newModule = Effect.fn("Build.newModule")(function* (file: string) {
-		if (!(file.startsWith(sources) && (file.endsWith(".ts") || file.endsWith(".tsx"))) || file.startsWith(generated)) {
+	const run = serial.withPermits(1)(
+		Effect.tap(generateRound(root), (round) => Ref.set(last, { awaits: round.awaits, inputs: new Set(round.inputs) })),
+	);
+	const mayAdd = Effect.fn("Build.mayAdd")(function* (file: string) {
+		if (!file.startsWith(sources) || file.startsWith(generated)) {
+			return false;
+		}
+		if ((yield* Ref.get(last)).awaits) {
+			return true;
+		}
+		if (!(file.endsWith(".ts") || file.endsWith(".tsx"))) {
 			return false;
 		}
 		return Option.exists(yield* readIfPresent(file), (text) => mayDecide(path.relative(root, file), text));
 	});
 	const changed = Effect.fn("Build.changed")(function* (file: string) {
 		const real = yield* fs.realPath(file).pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(file)));
-		const known = (yield* Ref.get(inputs)).has(real);
-		return known || (yield* newModule(real)) ? Option.some(yield* run) : Option.none<GenerateRound>();
+		const known = (yield* Ref.get(last)).inputs.has(real);
+		return known || (yield* mayAdd(real)) ? Option.some(yield* run) : Option.none<GenerateRound>();
 	});
 	return { changed, run, sources: path.join(root, "src") };
 });

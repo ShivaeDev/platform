@@ -79,6 +79,10 @@ export function wireForm(reading: TypeReading, type: Type, path: string, seen: R
 	if (seen.has(type)) {
 		return reading.refuse(type, path, "return a type that does not contain itself");
 	}
+	const missing = reading.missingImport(type);
+	if (missing !== undefined) {
+		return reading.refuseUnresolved(type, path, missing);
+	}
 	const within = new Set([...seen, type]);
 	const primitive = PRIMITIVES.find(([flags]) => type.flags & flags);
 	if (primitive !== undefined) {

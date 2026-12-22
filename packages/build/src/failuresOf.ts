@@ -10,6 +10,10 @@ function failureOf(reading: TypeReading, member: Type): Failure | undefined {
 		return { kind: "retryable" };
 	}
 	const text = reading.checker.typeToString(member);
+	const missing = reading.missingImport(member);
+	if (missing !== undefined) {
+		return { kind: "unresolved", missing, text };
+	}
 	const tagProperty = member.getProperty("_tag");
 	const tag = tagProperty === undefined ? undefined : reading.checker.getTypeOfSymbol(tagProperty);
 	if (tag === undefined || !tag.isStringLiteralType()) {

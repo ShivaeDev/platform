@@ -1,6 +1,7 @@
 import { Effect, FileSystem, Path } from "effect";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
+import { TALLIES_PROJECT } from "#test/draftsProject.ts";
 import { projectIn, TSCONFIG, writeFiles } from "#test/fixtureProject.ts";
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NEW_APPLICATION } from "#test/newApplication.ts";
@@ -32,7 +33,7 @@ export function everyWireShape() {
 export function sharedSettings() {
 	return project.trait(
 		"page",
-		"the notes module returns a type of an installed package and one that extends a file the author has not written yet, and the tsconfig extends a package's config and tsconfig.shared.json",
+		"the notes module returns a type of an installed package, and the tsconfig extends a package's config and tsconfig.shared.json",
 		({ root }) =>
 			writeFiles(root, {
 				"node_modules/@acme/priority/index.d.ts": 'export type Priority = "high" | "low";\n',
@@ -44,9 +45,8 @@ export function sharedSettings() {
 import type { Priority } from "@acme/priority";
 import { command } from "@shivaedev/contract/operation.ts";
 import { NotesStore } from "#modules/notes/store.ts";
-import type { Pinned } from "#modules/notes/pinned.ts";
 
-interface PinnedNote extends Pinned {
+interface PinnedNote {
 	readonly priority: Priority;
 }
 
@@ -55,7 +55,7 @@ export const Pin = command("pin", {
 	*run({ id }) {
 		yield* (yield* NotesStore).find(id);
 		const priority: Priority = "high";
-		const note: PinnedNote = { pinnedBy: "alice", priority };
+		const note: PinnedNote = { priority };
 		return note;
 	},
 });
@@ -66,6 +66,14 @@ export const Pin = command("pin", {
 				})}\n`,
 				"tsconfig.shared.json": '{ "compilerOptions": {} }\n',
 			}),
+	);
+}
+
+export function talliesBeforeTheirLevel() {
+	return project.trait(
+		"project",
+		"the author wrote the tallies module first, and its operation imports a type from #modules/tallies/level.ts, which does not exist yet",
+		({ root }) => writeFiles(root, TALLIES_PROJECT),
 	);
 }
 

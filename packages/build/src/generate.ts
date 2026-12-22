@@ -48,6 +48,7 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 		Effect.map(settled(check, content, output), (status): ListOutcome => ({ output: path.relative(root, output), status })),
 	);
 	const report: GenerateReport = {
+		awaits: run.modules.some(({ awaits }) => awaits),
 		inputs: [...run.digests.keys()].sort(byText),
 		lists,
 		modules: [...modules, ...orphans],
@@ -59,7 +60,7 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 		...run.modules.flatMap((module) => module.refusals),
 		...run.lists.flatMap((list) => list.refusals),
 	];
-	if (refusals.length === 0 && !(check || current)) {
+	if (refusals.length === 0 && !(check || current || report.awaits)) {
 		yield* remember(root, generator, run);
 	}
 	const lines = [...report.modules, ...lists].flatMap((outcome) => problemOf(outcome) ?? []);

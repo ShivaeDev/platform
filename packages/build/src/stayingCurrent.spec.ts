@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { NOTES_CLIENT } from "#test/generateVerbs.ts";
@@ -14,7 +13,7 @@ function caughtUp(text: string) {
 project.it(
 	"after a change to anything that a client is made from, generate --check names the old file and generate brings it up to date, so no browser works with an old client",
 	[notesApplication(), sharedSettings(), generatedOnce()],
-	function* ({ catchesUpAfter, writes }) {
+	function* ({ catchesUpAfter }) {
 		yield* outcomes([
 			[
 				"an operation's payload",
@@ -50,12 +49,6 @@ project.it(
 				"an upgraded package",
 				() => catchesUpAfter(["node_modules/@acme/priority/index.d.ts", '"high"', '"high" | "medium"'], ["pnpm-lock.yaml", "1.0.0", "1.1.0"]),
 				caughtUp('priority: Schema.Literals(["high", "low", "medium"])'),
-			],
-			[
-				"a file that an operation imported before the author wrote it",
-				() =>
-					Effect.andThen(writes({ "src/modules/notes/pinned.ts": "export interface Pinned {\n\treadonly pinnedBy: string;\n}\n" }), catchesUpAfter()),
-				caughtUp("pinnedBy: Schema.String"),
 			],
 			[
 				"the import names in package.json",

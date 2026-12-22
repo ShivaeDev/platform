@@ -7,6 +7,7 @@ import { listReturnsMap, notesApplication, notesPage, project, RETURNS_A_MAP, RE
 
 const NOTES = "src/generated/modules/notes/notes.ts";
 const LIST = "src/modules/notes/list.ts";
+const SHARED = "src/modules/notes/shared.ts";
 const PAGE = "src/client/main.ts";
 const REFUSAL =
 	"notes.list: run returns Map<number, ListedNote> at success, which has no exact wire form; return a plain object, an array or a string-keyed record";
@@ -99,5 +100,29 @@ project.it(
 		const started = yield* startsTheDevServer();
 
 		expect(started).toStrictEqual({ failed: expect.stringContaining(REFUSAL) });
+	},
+);
+
+project.it(
+	"an operation that extends a type from a file its author writes next shows the missing import over the page, and the file alone brings its field to the browser's client",
+	[notesApplication(), notesPage()],
+	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, startsTheDevServer, writes }) {
+		yield* startsTheDevServer();
+		yield* browserLoadsThePage();
+
+		yield* edits(LIST, "interface ListedNote {", 'import type { Shared } from "#modules/notes/shared.ts";\n\ninterface ListedNote extends Shared {');
+		expect(yield* browserReceives()).toStrictEqual({
+			overlay: `notes.list: run returns ListedNote at success[number], but ${LIST} imports from "#modules/notes/shared.ts", which resolves to nothing; write that file or correct the import`,
+		});
+
+		yield* writes({ [SHARED]: "export interface Shared {\n\treadonly sharedBy: string;\n}\n" });
+		yield* outcomes([
+			["the browser", () => browserReceives(), { reloadAfter: SHARED }],
+			[
+				"list's success",
+				() => Effect.map(generatedFile(NOTES), (text) => successOf(text, "list")),
+				expect.stringContaining("sharedBy: Schema.String"),
+			],
+		]);
 	},
 );

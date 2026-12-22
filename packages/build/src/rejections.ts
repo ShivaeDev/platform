@@ -20,6 +20,8 @@ export function isRejection(packageName: string | undefined, declared: DeclaredC
 
 function refusalOf(label: string, failure: Failure): string | undefined {
 	switch (failure.kind) {
+		case "unresolved":
+			return `${label}: run fails with ${failure.text}, ${failure.missing}`;
 		case "untagged":
 			return `${label}: run fails with ${failure.text}, which has no _tag; fail with an exported tagged error class instead`;
 		case "unexported":

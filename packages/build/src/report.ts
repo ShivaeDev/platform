@@ -16,6 +16,8 @@ export interface ListOutcome {
 }
 
 export interface GenerateReport {
+	// Whether a module imports from a file that is not there, so any new file may change what the next run writes.
+	readonly awaits: boolean;
 	readonly inputs: readonly string[];
 	readonly lists: readonly ListOutcome[];
 	readonly modules: readonly ModuleOutcome[];
