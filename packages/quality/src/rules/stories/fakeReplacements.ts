@@ -1,4 +1,13 @@
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Expression,
+	isCallExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isPropertyAccessExpression,
+	type Node,
+	type SourceFile,
+} from "@typescript/native/ast";
 import { fakeApi, type fakeReferences } from "#imports/fakeReferences.ts";
 import { fakeImplementation } from "#rules/stories/fakeImplementation.ts";
 import { memberName, unwrapped } from "#rules/stories/syntax.ts";
@@ -18,28 +27,28 @@ const REPLACEMENTS = new Set([
 
 const SERVICES = new Set(["Layer.succeed", "Layer.sync", "Layer.effect", "Layer.mock", "Effect.provideService", "Effect.provideServiceEffect"]);
 
-export function fakeReplacements(source: ts.SourceFile, references: ReturnType<typeof fakeReferences>): readonly ts.Expression[] {
-	const replaced: ts.Expression[] = [];
-	function spy(expression: ts.Expression, seen = new Set<ts.Node>()): ts.CallExpression | undefined {
+export function fakeReplacements(source: SourceFile, references: ReturnType<typeof fakeReferences>): readonly Expression[] {
+	const replaced: Expression[] = [];
+	function spy(expression: Expression, seen = new Set<Node>()): CallExpression | undefined {
 		const node = unwrapped(expression);
 		if (seen.has(node)) {
 			return undefined;
 		}
 		seen.add(node);
-		if (ts.isCallExpression(node)) {
+		if (isCallExpression(node)) {
 			if (fakeApi(references.reference(node.expression)) === "vi.spyOn") {
 				return node;
 			}
-			return ts.isPropertyAccessExpression(node.expression) ? spy(node.expression.expression, seen) : undefined;
+			return isPropertyAccessExpression(node.expression) ? spy(node.expression.expression, seen) : undefined;
 		}
-		if (ts.isIdentifier(node)) {
+		if (isIdentifier(node)) {
 			const declaration = references.initializer(node);
 			return declaration === undefined ? undefined : spy(declaration, seen);
 		}
 		return undefined;
 	}
-	function service(node: ts.CallExpression): ts.Expression | undefined {
-		const curried = ts.isCallExpression(node.expression) ? node.expression : undefined;
+	function service(node: CallExpression): Expression | undefined {
+		const curried = isCallExpression(node.expression) ? node.expression : undefined;
 		const construction = curried ?? node;
 		const api = fakeApi(references.reference(construction.expression));
 		if (api === undefined || !SERVICES.has(api)) {
@@ -52,21 +61,21 @@ export function fakeReplacements(source: ts.SourceFile, references: ReturnType<t
 			? argument
 			: undefined;
 	}
-	function replacementSpy(node: ts.CallExpression): ts.Expression | undefined {
+	function replacementSpy(node: CallExpression): Expression | undefined {
 		return REPLACEMENTS.has(memberName(node.expression) ?? "")
-			&& (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))
+			&& (isPropertyAccessExpression(node.expression) || isElementAccessExpression(node.expression))
 			? spy(node.expression.expression)?.arguments[0]
 			: undefined;
 	}
-	function visit(node: ts.Node): void {
-		if (ts.isCallExpression(node)) {
+	function visit(node: Node): void {
+		if (isCallExpression(node)) {
 			for (const target of [service(node), replacementSpy(node)]) {
 				if (target !== undefined) {
 					replaced.push(target);
 				}
 			}
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 
 	visit(source);

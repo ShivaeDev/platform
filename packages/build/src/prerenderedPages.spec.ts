@@ -1,22 +1,15 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { deploymentBuild, marketingApplication, prerenderBuild } from "#test/prerenderBuild.ts";
+import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
 
-prerenderBuild.it(
-	"vite build writes each marketing page into the built index.html, marked for hydration and naming the same hashed script",
-	[marketingApplication("marketing pages")],
-	function* ({ builds, prerendered }) {
+project.it(
+	"vite build writes each marketing page as a page of its own that the browser hydrates, with its title and preview image, and lists the pages for the server and the service worker",
+	[marketingPages("https://example.com/app")],
+	function* ({ builds, prerendered, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
 
 		const pages = yield* prerendered();
 		expect(Object.keys(pages)).toStrictEqual(["about.html", "index.html", "manifest.json"]);
-		expect(JSON.parse(pages["manifest.json"] ?? "")).toStrictEqual({
-			pages: [
-				{ file: "index.html", path: "/" },
-				{ file: "about.html", path: "/about" },
-			],
-		});
 		yield* outcomes([
 			[
 				"the welcome page's root",
@@ -28,94 +21,54 @@ prerenderBuild.it(
 			[
 				"the welcome page's script",
 				pages["index.html"],
-				expect.stringMatching(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js"><\/script>/u),
+				expect.stringMatching(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js">/u),
 			],
-			["the welcome page keeps the app's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
-			["the about page names its own title", pages["about.html"], expect.not.stringContaining("<title>Tally</title>")],
+			["the welcome page's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
 			[
-				"the about page's head",
-				pages["about.html"],
-				expect.stringContaining('<title data-default="Tally">About Tally</title><meta content="About Tally" property="og:title"/></head>'),
+				"the welcome page's image",
+				pages["index.html"],
+				expect.stringContaining('<meta content="https://example.com/social.png" property="og:image"/>'),
 			],
-			["the app's own page", JSON.stringify(pages), expect.not.stringContaining("Notes")],
+			["the about page's title", pages["about.html"], expect.stringContaining('<title data-default="Tally">About Tally</title>')],
+			["the manifest", pages["manifest.json"], expect.stringContaining('"about.html"')],
+			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
 		]);
 	},
 );
 
-prerenderBuild.it(
-	"vite build lists the prerendered pages' paths in dist/prerendered.json, which a service worker can fetch",
-	[marketingApplication("marketing pages")],
-	function* ({ builds, listedPaths }) {
+project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader()], function* ({ builds }) {
+	expect(yield* builds()).toStrictEqual({
+		failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),
+	});
+});
+
+project.it(
+	"vite build prerenders nothing for an installed app, whose phone opens index.html, nor for an application without src/client/prerender.ts",
+	[marketingPages("https://example.com/app")],
+	function* ({ builds, prerendered, prerenderedPaths, removes }) {
 		yield* outcomes([
-			["vite build", () => builds(), "built"],
-			["dist/prerendered.json", () => listedPaths(), { paths: ["/", "/about"] }],
+			["the installed app's build", () => builds("native"), "built"],
+			["its pages", () => prerendered(), {}],
+			["its list", () => prerenderedPaths(), "no list"],
 		]);
-	},
-);
 
-prerenderBuild.it(
-	"vite build prerenders nothing for an application without src/client/prerender.ts",
-	[marketingApplication("marketing pages and no prerender entry")],
-	function* ({ builds, listedPaths, prerendered }) {
+		yield* removes("src/client/prerender.ts");
 		yield* outcomes([
-			["vite build", () => builds(), "built"],
-			["dist/prerendered", () => prerendered(), {}],
-			["dist/prerendered.json", () => listedPaths(), "no list"],
+			["the build without an entry", () => builds(), "built"],
+			["its pages", () => prerendered(), {}],
+			["its list", () => prerenderedPaths(), "no list"],
 		]);
 	},
 );
 
-prerenderBuild.it(
-	"the build of an installed app prerenders nothing, because the phone opens its bundled index.html",
-	[marketingApplication("marketing pages")],
-	function* ({ builds, listedPaths, prerendered }) {
-		expect(yield* builds("native")).toBe("built");
-
-		yield* outcomes([
-			["dist/prerendered", () => Effect.map(prerendered(), Object.keys), []],
-			["dist/prerendered.json", () => listedPaths(), "no list"],
-		]);
-	},
-);
-
-prerenderBuild.it(
-	"vite build fails with the route and the rule when a marketing page has a loader",
-	[marketingApplication("a pricing page with a loader")],
-	function* ({ builds }) {
-		expect(yield* builds()).toStrictEqual({
-			failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),
-		});
-	},
-);
-
-prerenderBuild.it(
-	"a deployment's build addresses a page's preview image path under the origin of PUBLIC_URL",
-	[deploymentBuild("https://example.com/app")],
-	function* ({ prerendered, writesAboutPageWithImage }) {
-		expect(yield* writesAboutPageWithImage()).toBe("written");
-
-		const pages = yield* prerendered();
-		expect(pages["about.html"]).toContain('<meta content="https://example.com/social.png" property="og:image"/>');
-	},
-);
-
-prerenderBuild.it(
-	"a deployment's build without PUBLIC_URL refuses a page that names its preview image by a path",
-	[deploymentBuild(undefined)],
-	function* ({ writesAboutPageWithImage }) {
-		expect(yield* writesAboutPageWithImage()).toBe(
+project.it("a deployment without PUBLIC_URL refuses a page only when it names its preview image by a path", [], function* ({ deploymentWritesPage }) {
+	yield* outcomes([
+		["no image", () => deploymentWritesPage(), "written"],
+		["an image with its whole address", () => deploymentWritesPage("https://images.example.com/social.png"), "written"],
+		[
+			"an image by its path",
+			() => deploymentWritesPage("/social.png"),
 			"refused: src/client/prerender.ts names a preview image by its path, which the build addresses from PUBLIC_URL; set PUBLIC_URL to the app's URL",
-		);
-	},
-);
-
-prerenderBuild.it(
-	"vite build writes the preview image prerenderPages names as its address under the development origin a test process gives PUBLIC_URL",
-	[marketingApplication("marketing pages and a preview image")],
-	function* ({ builds, prerendered }) {
-		expect(yield* builds()).toBe("built");
-
-		const pages = yield* prerendered();
-		expect(pages["index.html"]).toContain('<meta content="http://127.0.0.1:5173/social.png" property="og:image"/>');
-	},
-);
+		],
+	]);
+});

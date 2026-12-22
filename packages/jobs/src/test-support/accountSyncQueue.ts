@@ -14,10 +14,6 @@ export function accountSyncQueue(policy: "short" | "stately" | "exclusive" | "ke
 	return defineQueue({ key: ["account"], name: `account-sync-${policy}`, queue: { policy }, schema: AccountSync, worker });
 }
 
-export function turnedOnSyncQueue() {
-	return defineQueue({ key: ["account", "turnedOnAt"], name: "turned-on-sync", queue: { policy: "stately" }, schema: AccountSync, worker });
-}
-
 export function sync(account: string, at: DateTime.Utc = DateTime.makeUnsafe(TURNED_ON_AT)): AccountSync {
 	return { account, turnedOnAt: at };
 }

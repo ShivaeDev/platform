@@ -9,7 +9,7 @@ import {
 import type { Checker, NodeHandle, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsAt } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 export type ChangeKeyApi = "name" | "keys" | "mutation";
 

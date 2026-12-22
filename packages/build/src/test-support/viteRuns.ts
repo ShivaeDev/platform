@@ -1,11 +1,10 @@
 import { Effect, type PlatformError, Queue } from "effect";
 import { build, createServer, defaultClientConditions, type InlineConfig, type Logger, type ViteDevServer } from "vite";
 import { vi } from "vitest";
-import { buildPlugin } from "#adapters/vitePlugin.ts";
-import { type AppViteOptions, appViteConfig } from "#appViteConfig.ts";
+import { buildPlugin } from "#adapters/buildPlugin.ts";
+import { appViteConfig } from "#appViteConfig.ts";
 import { compilerTimings, TIMINGS_FOLDER } from "#test/compilerTimings.ts";
 
-// What reaches the browser over Vite's HMR socket: a page reload and the file whose change caused it, or the error overlay.
 export type BrowserMessage = { readonly overlay: string } | { readonly reloadAfter: string };
 
 function ignore() {
@@ -26,9 +25,28 @@ function terminalOf(lines: string[]): Logger {
 	};
 }
 
-function configFor(root: string, terminal: string[]): InlineConfig {
+function attempt<A>(start: () => Promise<A>) {
+	return Effect.tryPromise({ catch: (cause) => ({ failed: cause instanceof Error ? cause.message : String(cause) }), try: start });
+}
+
+export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string, mode: "native" | "production") {
+	return yield* attempt(() =>
+		build({
+			...appViteConfig([], ["@shivaedev/source"]),
+			build: { minify: false },
+			configFile: false,
+			logLevel: "silent",
+			mode,
+			root,
+		}),
+	).pipe(
+		Effect.as("built" as const),
+		Effect.catch((failure) => Effect.succeed(failure)),
+	);
+});
+
+function developmentConfig(root: string, terminal: string[]): InlineConfig {
 	return {
-		build: { minify: false, write: false },
 		clearScreen: false,
 		configFile: false,
 		customLogger: terminalOf(terminal),
@@ -38,47 +56,10 @@ function configFor(root: string, terminal: string[]): InlineConfig {
 		plugins: [buildPlugin()],
 		resolve: { conditions: ["@shivaedev/source", ...defaultClientConditions] },
 		root,
+		// The fixture's packages are links into this repository, outside the folders Vite may serve.
 		server: { fs: { strict: false }, host: "127.0.0.1", port: 0 },
 	};
 }
-
-function attempt<A>(start: () => Promise<A>) {
-	return Effect.tryPromise({ catch: (cause) => ({ failed: cause instanceof Error ? cause.message : String(cause) }), try: start });
-}
-
-export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string) {
-	const terminal: string[] = [];
-	return yield* attempt(() => build(configFor(root, terminal))).pipe(
-		Effect.as("built" as const),
-		Effect.catch((failure) => Effect.succeed(failure)),
-	);
-});
-
-function appConfigFor(root: string, options: AppViteOptions) {
-	return {
-		...appViteConfig([], ["@shivaedev/source"], [], options),
-		build: { minify: false, write: false },
-		configFile: false as const,
-		logLevel: "silent" as const,
-		root,
-	};
-}
-
-export const appConfigBuild = Effect.fn("BuildStory.appConfigBuild")(function* (root: string, options: AppViteOptions) {
-	return yield* attempt(() => build(appConfigFor(root, options))).pipe(
-		Effect.as("built" as const),
-		Effect.catch((failure) => Effect.succeed(failure)),
-	);
-});
-
-export const appConfigBundle = Effect.fn("BuildStory.appConfigBundle")(function* (root: string) {
-	const built = yield* attempt(() => build(appConfigFor(root, {})));
-	if (!(Array.isArray(built) || "output" in built)) {
-		return yield* Effect.die(new Error("vite build started a watcher instead of building once"));
-	}
-	const outputs = Array.isArray(built) ? built : [built];
-	return outputs.flatMap(({ output }) => output.flatMap((file) => (file.type === "chunk" ? [file.code] : []))).join("\n");
-});
 
 function messageOf(data: unknown): BrowserMessage | undefined {
 	const payload: { type?: string; err?: { message?: string }; triggeredBy?: string } = JSON.parse(String(data));
@@ -105,7 +86,7 @@ export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (ro
 		() => Effect.sync(() => vi.unstubAllEnvs()),
 	);
 	const server = yield* Effect.acquireRelease(
-		attempt(() => createServer(configFor(root, terminal))),
+		attempt(() => createServer(developmentConfig(root, terminal))),
 		(started) => Effect.promise(() => started.close()),
 	);
 	yield* attempt(() => server.listen());

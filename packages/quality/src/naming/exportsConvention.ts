@@ -1,7 +1,7 @@
 import { isCallExpression, isIdentifier, isVariableStatement, type SourceFile } from "@typescript/native/ast";
 import { ownExports } from "#naming/ownExports.ts";
-import { importBindings, importedValue } from "#ts7/rules/stories/importBindings.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { importBindings, importedValue } from "#rules/stories/importBindings.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 // Build and the client's module list find these files by their place, so their names may repeat a folder.
 const CONVENTIONS: ReadonlyMap<string, readonly string[]> = new Map([

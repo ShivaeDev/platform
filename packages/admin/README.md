@@ -54,7 +54,7 @@ A page's path sits under `/admin/`; `/admin` itself is the admin index and belon
 
 ### Serve the pages
 
-In the module's server registration, `serveAdminPage(page, module)` from `@shivaedev/admin/server/serveAdminPage.ts` serves the page from the module through its generated handlers, which run each query's read policy inside its handler, and applies the page's permission to every RPC of the module, including its generated subscription. The module must serve exactly its page's operations: TypeScript refuses a module whose operations differ from its page's, and the handler Layer defects on one when it is built, so a module with more operations cannot widen a page. A registration that brings only admin pages is `{ admin: [...] } satisfies AppModule`:
+In the module's server registration, `serveAdminPage(page, module)` from `@shivaedev/admin/server/serveAdminPage.ts` serves the page from the module through its generated handlers, which run each query's read policy inside its handler, and applies the page's permission to every RPC of the module, including its generated subscription. The module must serve exactly its page's operations: TypeScript refuses a module whose operations differ from its page's, so a module with more operations cannot widen a page. A registration that brings only admin pages is `{ admin: [...] } satisfies AppModule`:
 
 ```ts
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
@@ -102,16 +102,6 @@ import { AdminShell } from "#client/admin/Shell.tsx";
 import { modules } from "#generated/client/modules.ts";
 
 export const adminModule = adminApp({ modules, shell: AdminShell });
-```
-
-Give `roleNames` there to show people a name instead of a role's key wherever the area shows a role, such as the Users page; a role without a name shows its key:
-
-```ts
-export const adminModule = adminApp({
-	modules,
-	roleNames: { member: "Member", owner: "Account owner" } satisfies Partial<Record<typeof AppAccess.Role.Type, string>>,
-	shell: AdminShell,
-});
 ```
 
 Keep this file in `admin/`, as the starter's `src/client/admin/module.ts` does: it is admin-only code that imports the admin shell, and `imports/admin-paths` of `@shivaedev/quality` lets the app's `modules` file compose it and reports member code that imports it. The generated module list holds the member modules, so a member screen that imported the area would close an import loop through that list.
@@ -258,9 +248,19 @@ const changeRole = client.runtime.fn(users.changeRole.run);
 <UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} deleteUser={users.delete} />;
 ```
 
+To show people a name instead of a role's key, put `RoleNamesContext` from `@shivaedev/admin/client/RoleNamesContext.ts` around the view:
+
+```tsx
+const roleNames = { member: "Member", owner: "Account owner" } satisfies Partial<Record<typeof AppAccess.Role.Type, string>>;
+
+<RoleNamesContext.Provider value={roleNames}>
+	<UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} deleteUser={users.delete} />
+</RoleNamesContext.Provider>;
+```
+
 `admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, canChangeRoles, canDeleteUsers, viewerId }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Serving installs this middleware using `SessionPolicy`.
 
-`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission; everyone else reads the role as text. The role cell and the select show the name the admin area gives each role, and the role's key for a role without one. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
+`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission; everyone else reads the role as text. The role cell and the select show the name that `RoleNamesContext` gives each role, and the role's key for a role without one. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
 
 `admin.users.delete` takes `{ userId }` and requires `DeleteUsers` (`users.delete`) from `@shivaedev/identity/roles.ts`. The view shows a Delete button on every row but the viewer's own only to callers with that permission, and asks for confirmation in the page before deleting. A caller who asks to delete themselves is refused with `Forbidden`; people delete their own account from their account settings, where it asks for their password. The deletion runs `UserDirectory.deleteUser`: the user's owned rows, sessions and sign-in accounts go in one transaction, their next session check answers signed out, and the list refreshes after commit. Deleting the final holder of `AssignRoles` returns `LastRoleAssigner`, and a missing user returns `NotFound`; the view shows each reason. A deletion emits a `User deleted` Effect log with actor id, target id and timestamp.
 

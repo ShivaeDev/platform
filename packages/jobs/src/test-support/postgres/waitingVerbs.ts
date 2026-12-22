@@ -93,17 +93,6 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 				),
 			).pipe(Effect.asVoid);
 		},
-		untilJobSpanEnds: (as: string) => {
-			tell(`wait until the job span of ${as} ends`);
-			return Effect.suspend(() => {
-				const { id } = idOf(engine, as);
-				return engine.trace.whenSpanEnds((span) => span.attributes.get("job.id") === id);
-			});
-		},
-		untilPassed: (gate: string) => {
-			tell(`wait until the work at the ${gate} gate has gone on`);
-			return patiently(`the work at the ${gate} gate has gone on`, Deferred.await(engine.work.gate(gate).passed));
-		},
 		untilSettled: (queue: Pick<QueueDefinition, "name">, count: number) => {
 			tell(`wait until ${count} ${queue.name} jobs have completed or failed`);
 			return driveWorkers(
