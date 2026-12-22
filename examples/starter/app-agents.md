@@ -12,6 +12,10 @@ A server module exports a registration with `migrations` (its directory path), `
 
 Tests start `webHost({ ...app, replacements }, web)` or `workerHost({ ...app, replacements })`, where `replacements` is a single Layer. Compose fake ports with `Layer.mergeAll` and `Layer.succeed`; the host merges them over the real services. Replace `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` through that Layer for controlled queue clients. Add ports as Effect services instead of adding one host option per port.
 
+## Is it needed?
+
+Decide whether a change is needed before you decide how to build it. For a guard, retry, limit, option or test, name the person who meets the case, the ordinary day on which they do, and what happens if you do nothing. What is rare and puts itself right, by itself or after a reload or a second try, gets no code, no test and no mention. Who may see or do what, a stranger's input and lost data always count. The [worth-it skill](.agents/skills/worth-it/SKILL.md) helps with the cases in between, in a review too.
+
 ## File names
 
 `files/named-after-export` keeps the export’s full name while the file name omits words already supplied by any folder above it. In `spaces/client/`, a component exporting `CreateSpace` lives in `Create.tsx`: `spaces/` supplies “Space” even across the intervening `client/` folder. Keep the export named `CreateSpace`; `CreateSpace.tsx` would repeat a folder name.
