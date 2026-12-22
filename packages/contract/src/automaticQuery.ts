@@ -1,4 +1,4 @@
-import { Cause, Option, Predicate } from "effect";
+import { Cause, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
@@ -7,10 +7,6 @@ import type { LiveStatus } from "#live.ts";
 import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
 import { statusResult } from "#statusResult.ts";
-
-function isDenial(cause: Cause.Cause<unknown>) {
-	return Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied"));
-}
 
 type GateOptions<A, E> = AutomaticQueryOptions<A, E> & { readonly ownerFailure: (get: Atom.AtomContext) => Error | undefined };
 export function automaticQuery<A, E>({
@@ -46,7 +42,6 @@ export function automaticQuery<A, E>({
 			get.refresh(subscription.connection);
 			const registry = get.registry;
 			const dispatcher = registry.schedulerAsync.makeDispatcher();
-			let denied = false;
 			let stopSource: (() => void) | undefined;
 			get.addFinalizer(() => stopSource?.());
 			get.set(ready, false);
@@ -67,7 +62,6 @@ export function automaticQuery<A, E>({
 					}
 				}, 0);
 				if (value.connection === "live" && get.once(subscriptionVersion) > openingVersion) {
-					denied = false;
 					registry.set(ready, true);
 				}
 			}
@@ -88,12 +82,7 @@ export function automaticQuery<A, E>({
 				if (stopSource !== undefined) {
 					return;
 				}
-				const publish = queryResult<A, E>(equivalent, (value) => {
-					if (!denied) {
-						show(value);
-					}
-				});
-				stopSource = registry.subscribe(source, publish, { immediate: true });
+				stopSource = registry.subscribe(source, queryResult<A, E>(equivalent, show), { immediate: true });
 			}
 			get.once(ready);
 			get.subscribe(ready, (value) => {
@@ -108,16 +97,9 @@ export function automaticQuery<A, E>({
 			});
 			get.subscribe(subscription.status, (status) => {
 				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
-				if (result === undefined) {
-					return;
+				if (result !== undefined) {
+					show(result);
 				}
-				if (status.connection === "failed" && AsyncResult.isFailure(result) && isDenial(result.cause)) {
-					denied = true;
-					registry.set(ready, false);
-					stopSource?.();
-					stopSource = undefined;
-				}
-				show(result);
 			});
 			get.addFinalizer(registry.subscribe(paused, (value) => registry.set(subscription.paused, value), { immediate: true }));
 			get.subscribe(paused, (value) => {
