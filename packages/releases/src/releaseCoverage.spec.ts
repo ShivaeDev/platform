@@ -13,7 +13,7 @@ const SHIPPED =
 	"refused: Release ships packages named by changesets it leaves pending: core-fix.md.\nLet the release PR regenerate before merging or publishing.";
 
 function leftOut(file: string) {
-	return expect.stringContaining(`refused: Release leaves pending changesets outside its notes: ${file}.`);
+	return `refused: Release leaves pending changesets outside its notes: ${file}.`;
 }
 
 workspace.it(
@@ -22,7 +22,11 @@ workspace.it(
 	function* ({ changesets, check, checkWith, squashMerges, versions }) {
 		yield* outcomes([
 			["in the merge queue", () => check("main"), "valid"],
-			["with that changeset rewritten", () => checkWith(edited(forDev.file, "A later dev fix.", "Another text.")), leftOut("dev-fix.md")],
+			[
+				"with that changeset rewritten",
+				() => checkWith(edited(forDev.file, "A later dev fix.", "Another text.")),
+				expect.stringContaining(leftOut("dev-fix.md")),
+			],
 		]);
 
 		yield* squashMerges();
@@ -62,7 +66,7 @@ workspace.it(
 	"a release commit cannot bring a changeset that main never had",
 	[pending, onMain, recordedReleaseBase, applied, changed(forDev), pushed(["the release"])],
 	function* ({ check }) {
-		expect(yield* check("main")).toStrictEqual(leftOut("dev-fix.md"));
+		expect(yield* check("main")).toStrictEqual(expect.stringContaining(leftOut("dev-fix.md")));
 	},
 );
 
@@ -79,7 +83,7 @@ workspace.it(
 		changed(edited("packages/dev/CHANGELOG.md", "## 1.0.1 - 2026-06-15\n\n### Fixed\n\n- Held back.\n\n", "")),
 	],
 	function* ({ check }) {
-		expect(yield* check()).toStrictEqual(leftOut("held-back.md"));
+		expect(yield* check()).toStrictEqual(expect.stringContaining(leftOut("held-back.md")));
 	},
 );
 
