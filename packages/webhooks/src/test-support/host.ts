@@ -109,8 +109,6 @@ function hostLayer(state: InboxState) {
 					const clientLayer = pgBossLayer({
 						connectionString: url,
 						migrate: false,
-						schedule: false,
-						supervise: false,
 					}).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
 					const jobs = Jobs.layer({
 						jobs: [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name)), retention],

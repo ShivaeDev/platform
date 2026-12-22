@@ -167,6 +167,19 @@ export function deferred(queue: Pick<QueueDefinition, "name">, count: number, na
 	);
 }
 
+export function deferredDaily(queue: Pick<QueueDefinition, "name">, days: number, name: string) {
+	return database.trait("jobs", `${name} deferred the ${queue.name} job to the next day, ${days} days in a row`, function* (engine) {
+		const { untilAttempts, untilDeferred } = waitingVerbs(engine, () => undefined);
+		for (let day = 1; day <= days; day += 1) {
+			yield* untilAttempts(queue, day);
+			yield* untilDeferred(name, queue, 1);
+			if (day < days) {
+				yield* passTime(engine, "1 day");
+			}
+		}
+	});
+}
+
 export function claimTimedOut(as: string) {
 	return database.trait("afterwards", `another worker claimed ${as} once it was due and never finished it`, function* (engine) {
 		const client = yield* admin(engine);

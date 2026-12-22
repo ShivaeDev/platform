@@ -44,7 +44,6 @@ export interface DatabaseEngine {
 	answered: unknown;
 	clientsCreated: number;
 	readonly clock: WatchedPgBossClock;
-	deadlocks: number;
 	readonly inspectionWatches: Map<
 		string,
 		{
@@ -92,7 +91,6 @@ export function databaseEngine(
 		answered: "nothing asked yet",
 		clientsCreated: 0,
 		clock: new WatchedPgBossClock(now, work),
-		deadlocks: 0,
 		inspectionWatches: new Map(),
 		jobs: new Map(),
 		labels,

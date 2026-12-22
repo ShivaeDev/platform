@@ -73,7 +73,7 @@ const Daily = defineSchedule({ cron: "17 3 * * *", name: "nightly", schedule: { 
 
 database.it(
 	"running a schedule now runs it once at once and leaves its timetable alone, and an unregistered one is refused by name and key",
-	[running("app", [scheduled(Daily, "succeeds")], { schedule: false })],
+	[running("app", [scheduled(Daily, "succeeds")])],
 	function* ({ answered, ask, handled, runScheduleNow, storedSchedules, untilIdle }) {
 		yield* runScheduleNow("app", Daily, "manual run");
 		yield* untilIdle("app");
@@ -92,7 +92,7 @@ const Reports = defineSchedule({ cron: "18 3 * * *", name: "nightly", schedule: 
 
 database.it(
 	"unscheduling removes only that key's registration, and an unregistered one is refused by name and key",
-	[running("app", [scheduled(Nightly, "succeeds")], { schedule: false }), scheduledOutside(Reports)],
+	[running("app", [scheduled(Nightly, "succeeds")]), scheduledOutside(Reports)],
 	function* ({ answered, ask, storedSchedules }) {
 		yield* ask("app", "unschedule the reports", (jobs) => jobs.unschedule(Reports));
 		expect(yield* storedSchedules("nightly")).toMatchObject([{ cron: Nightly.cron }]);

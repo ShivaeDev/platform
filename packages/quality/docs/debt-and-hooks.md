@@ -19,7 +19,7 @@ The baseline is sharded: `packages/<package>/quality-baseline.jsonl` holds paths
 
 - `quality baseline write` replaces the baseline with every current finding. With `--rule <id>`, only the named rules are replaced; repeat the option to select several rules.
 - `quality baseline tighten` lowers and removes the entries of files changed since `HEAD`, and with `--staged`, of the files staged for the next commit. It carries the entry of a file that git sees as moved to the new path. Every other line stays byte for byte.
-- `quality baseline prune` does the same for every entry. It carries the entries of files moved since the merge base (see `--against` under [Command line](../README.md#command-line)), and prunes without following moves outside a git work tree.
+- `quality baseline prune` does the same for every entry. It carries the entries of files moved since the [merge base with the default branch](../README.md#command-line).
 
 Neither `tighten` nor `prune` ever adds or raises an entry. They lower an entry to what its file has now, and remove it when that is 0. A split entry lowers its fast and deep shares separately; an entry without `deep` gains it when its file has no more violations than its count. A moved file's entry keeps the lower of its old count and what the file has now. A move is seen when both of its sides are tracked, as after `git mv`; git's rename detection decides what counts as a move.
 

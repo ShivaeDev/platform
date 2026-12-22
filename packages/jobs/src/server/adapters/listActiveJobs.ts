@@ -13,9 +13,6 @@ export function listActiveJobs(client: PgBossClient, schema: string, queue: stri
 	return Effect.tryPromise({
 		catch: (error) => toPgBossError("activeJobs", error, queue),
 		try: async (): Promise<readonly unknown[]> => {
-			if (client.getDb === undefined) {
-				throw new TypeError("This pg-boss client does not support getDb");
-			}
 			const quoted = quotedSchema(schema);
 			const deadline = "(started_on + expire_seconds * interval '1 second')";
 			const query = Statement.fragment([

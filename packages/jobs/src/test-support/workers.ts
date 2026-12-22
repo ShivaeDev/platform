@@ -224,7 +224,6 @@ export function scheduled<const TName extends string>(schedule: ScheduleDefiniti
 				const job: JobContext = {
 					deferralCount: 0,
 					expireInSeconds: 0,
-					heartbeatSeconds: null,
 					id: `run ${log.attemptsOf(schedule.name).length + 1} of ${schedule.name}`,
 					name: schedule.name,
 					remainingBudget: Effect.succeed(Duration.zero),

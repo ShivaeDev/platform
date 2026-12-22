@@ -1,60 +1,77 @@
-import * as HttpStatus from "effect/http/HttpStatus";
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import type { PullRequestComment } from "#stickyCommentSchemas.ts";
+import type { Resource } from "#test/budgets.ts";
+import type { Caller } from "#test/callers.ts";
+import { credentials } from "#test/fakeGitHub.ts";
 import { github } from "#test/github.ts";
+import { unfinished } from "#test/unfinished.ts";
 
 function clock(seconds: number) {
 	return new Date(seconds * 1000).toISOString().slice(11, 19);
 }
 
-function pullAnswers(description: string, reply: FakeHttpReply) {
-	return github.trait("github", `GitHub answers pull request 1 ${description}`, function* ({ server }) {
-		yield* server.scriptFault("pull", { kind: "status", reply });
+export function calledBy(name: string, caller: Caller) {
+	return github.trait("caller", `${name} makes the calls`, (engine) => {
+		engine.setup.caller = caller;
 	});
 }
 
-export function repositoryHasPullRequests(count: number) {
-	return github.trait("github", `the repository has ${count} pull requests, listed two to a page`, ({ state }) => {
-		state.pullRequests = count;
-	});
-}
-
-export function pullRequestPageAnswers(page: number, description: string, reply: FakeHttpReply) {
-	return github.trait("github", `GitHub answers pull request page ${page} with ${description}`, ({ state }) => {
-		state.pageReplies.set(page, reply);
-	});
-}
-
-export function searchBudgetSpentUntil(reset: number) {
-	return github.trait("github", `the search budget is spent until ${clock(reset)}`, ({ state }) => {
-		state.searchBudget = { limit: 30, remaining: 0, reset };
-	});
-}
-
-export const pullMissing = pullAnswers("with 404 Not Found", { body: { message: "Not Found" }, status: HttpStatus.fromLiteral("NotFound") });
-
-export const tokenRejected = pullAnswers("with 401 Bad credentials", {
-	body: { message: "Bad credentials" },
-	status: HttpStatus.fromLiteral("Unauthorized"),
+export const appClientBesideInstallations = github.trait("caller", "the same application also builds the App's own GitHub client", (engine) => {
+	engine.setup.appClientBeside = true;
 });
 
-export const pullBreaksSchema = pullAnswers('with a number written as "one"', { body: { number: "one", title: "Pull request 1" } });
+export function answers(route: string, description: string, ...replies: readonly FakeHttpReply[]) {
+	return github.trait("github", `GitHub answers the next ${route} calls with ${description}`, function* (engine) {
+		for (const reply of replies) {
+			yield* engine.server.scriptFault(route, { kind: "status", reply });
+		}
+	});
+}
 
-export const pullNotAccessible = pullAnswers(
-	'with 403 "Resource not accessible by integration" and a documentation link that mentions a rate limit',
-	{
-		body: { "documentation_url": "https://docs.github.com/rest#rate limit", message: "Resource not accessible by integration" },
-		status: HttpStatus.fromLiteral("Forbidden"),
-	},
-);
-
-export const connectionResetsMidBody = github.trait(
+export const appRefusedWithItsJwt = github.trait(
 	"github",
-	"GitHub resets the connection after the first body chunk of pull request 1",
+	"GitHub refuses the next token exchange and repeats the App's JWT, with and without its scheme",
 	function* ({ server }) {
-		yield* server.scriptFault("pull", { kind: "reset" });
+		yield* server.scriptFault("token", {
+			kind: "status",
+			reply: ({ headers }) => ({ body: { message: `${headers.authorization} ${headers.authorization?.slice("Bearer ".length)}` }, status: 401 }),
+		});
 	},
 );
 
-export const connectionDrops = github.trait("github", "GitHub drops every connection for pull request 1", function* ({ server }) {
-	yield* server.scriptFault("pull", { kind: "drop" }, { repeat: true });
-});
+export function breaksNext(route: string, how: "drop" | "reset") {
+	return github.trait("github", `GitHub ${how}s the next ${route} call`, function* ({ server }) {
+		yield* server.scriptFault(route, { kind: how });
+	});
+}
+
+export function artifactNeverEnds(bytes: number) {
+	return github.trait("github", `the artifact starts with ${bytes} bytes and never ends`, ({ state }) => {
+		state.archive = unfinished({}, new Uint8Array(bytes));
+	});
+}
+
+export function spent(resource: Resource, until: number) {
+	return github.trait("github", `the ${resource} budget is spent until ${clock(until)}`, ({ state }) => {
+		state.budgets.exhaust(resource, until);
+	});
+}
+
+export function checkRuns(description: string, runs: readonly unknown[]) {
+	return github.trait("github", `the commit has ${description}, listed two to a page`, ({ state }) => {
+		state.checkRuns = [...runs];
+	});
+}
+
+const AUTHORS = {
+	alice: { user: { login: "alice", type: "User" } },
+	"alice through the App": { "performed_via_github_app": { id: credentials.appId }, user: { login: "alice", type: "User" } },
+	"another App": { "performed_via_github_app": { id: 8 }, user: { login: "another[bot]", type: "Bot" } },
+	"the App": { "performed_via_github_app": { id: credentials.appId }, user: { login: "widgets[bot]", type: "Bot" } },
+} satisfies Record<string, Partial<typeof PullRequestComment.Encoded>>;
+
+export function commentBy(author: keyof typeof AUTHORS, body: string) {
+	return github.trait("github", `${author} commented ${JSON.stringify(body)}`, ({ state }) => {
+		state.comments.push({ body, id: state.comments.length + 1, ...AUTHORS[author] });
+	});
+}
