@@ -1,118 +1,89 @@
 import { expect } from "vitest";
-import { nativeSessions, passwordAccount, signedIn } from "@shivaedev/identity/test-support/native-sessions/story.ts";
+import { app, passwordMember } from "@shivaedev/identity/test-support/app/story.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 
-const alice = signedIn("alice");
+const alice = passwordMember("alice");
+const REFUSED = { code: 1008, reason: "Authentication required" };
 
-nativeSessions.it(
-	"alice signs in with a bearer and receives live profile values through the shared headerless socket",
-	[passwordAccount("alice")],
-	function* ({ announceProfiles, changeProfile, openNativeProfile, profileShown, signIn, socketUrls }) {
-		yield* signIn("alice");
-		yield* openNativeProfile("alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
-		yield* changeProfile("alice", "Alice on native");
+app.it(
+	"alice's phone receives live values over one headerless socket, and catches up on a change it missed once it resumes",
+	[alice],
+	function* ({ announceChange, shellConnects, shellRenames, shellResumes, shellShows, shellSignsIn, shellSocketUrls }) {
+		yield* shellSignsIn("alice");
+		yield* shellConnects("alice");
+		expect(yield* shellShows("profile", '"name":"alice"')).toBe('"name":"alice"');
 
-		yield* announceProfiles();
+		yield* shellRenames("Alice on the phone");
+		yield* announceChange();
+		expect(yield* shellShows("profile", "Alice on the phone")).toBe("Alice on the phone");
 
+		yield* shellRenames("Alice after a pause");
+		yield* shellResumes();
 		yield* outcomes([
-			["profile", () => profileShown("alice", "Alice on native"), expect.objectContaining({ name: "Alice on native" })],
-			["sockets", () => socketUrls("alice"), ["/rpc?auth=frame"]],
+			["after the pause", () => shellShows("profile", "Alice after a pause"), "Alice after a pause"],
+			["sockets", () => shellSocketUrls(), ["/rpc?auth=frame"]],
 		]);
 	},
 );
 
-nativeSessions.it(
-	"revoking alice's bearer closes her authenticated socket with policy violation",
+app.it(
+	"a first frame with a bearer that is invented, expired or malformed, or above eight kilobytes, closes the socket with a policy violation",
+	[alice, passwordMember("bob")],
+	function* ({ credentialOf, expireStoredSessions, socketAfterFrame }) {
+		const token = yield* credentialOf("alice");
+		const valid = JSON.stringify({ _tag: "Authenticate", token: yield* credentialOf("bob") });
+		yield* expireStoredSessions("alice");
+		yield* outcomes([
+			["an invented bearer", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token: "invalid.signature" })), REFUSED],
+			["an expired bearer", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token })), REFUSED],
+			["a bearer with a line break", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token: "invalid\r\ncredential" })), REFUSED],
+			["a frame that is not JSON", () => socketAfterFrame("not JSON"), REFUSED],
+			["bob's valid bearer in a frame above eight kilobytes", () => socketAfterFrame(valid.padEnd(8193)), REFUSED],
+		]);
+	},
+);
+
+app.it("a socket that sends no first frame closes after five seconds", [], function* ({ socketWithoutFrame }) {
+	expect(yield* socketWithoutFrame()).toStrictEqual(REFUSED);
+});
+
+app.it("a bearer in the first frame opens only what its user may read", [alice], function* ({ becomes, shellConnects, shellShows, shellSignsIn }) {
+	yield* becomes("alice", "guest");
+	yield* shellSignsIn("alice");
+	yield* shellConnects("alice");
+
+	yield* outcomes([
+		["her own profile", () => shellShows("profile", '"role":"guest"'), '"role":"guest"'],
+		["the members' note", () => shellShows("note", "failed with query read denied"), "failed with query read denied"],
+	]);
+});
+
+app.it(
+	"once alice signs out, the check closes her phone's socket with a policy violation",
 	[alice],
-	function* ({ openNativeProfile, profileShown, signsOut, socketClosed, socketRevalidationIntervalPasses }) {
-		yield* openNativeProfile("alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
+	function* ({ recheckPasses, shellConnects, shellShows, shellSignsIn, shellSignsOut, shellSocketClosing }) {
+		yield* shellSignsIn("alice");
+		yield* shellConnects("alice");
+		yield* shellShows("profile", "alice");
 
-		yield* signsOut({ bearer: "alice" });
-		yield* socketRevalidationIntervalPasses("alice");
+		yield* shellSignsOut();
+		yield* recheckPasses();
 
-		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1008, reason: "Authentication required" });
+		expect(yield* shellSocketClosing()).toStrictEqual(REFUSED);
 	},
 );
 
-for (const kind of ["invalid", "expired", "malformed", "oversized", "header-control"] as const) {
-	nativeSessions.it(
-		`a ${kind} native authentication frame closes the socket with policy violation`,
-		[alice],
-		function* ({ rejectNativeCredential, sessionExpires }) {
-			if (kind === "expired") {
-				yield* sessionExpires();
-			}
-
-			expect(yield* rejectNativeCredential("alice", kind)).toStrictEqual({ code: 1008, reason: "Authentication required" });
-		},
-	);
-}
-
-nativeSessions.it(
-	"a native socket without an authentication frame closes when its handshake deadline passes",
-	[],
-	function* ({ handshakeDeadlinePasses, openSilentNativeSocket, silentNativeSocketClosed }) {
-		yield* openSilentNativeSocket();
-		yield* handshakeDeadlinePasses();
-
-		expect(yield* silentNativeSocketClosed()).toStrictEqual({ code: 1008, reason: "Authentication required" });
-	},
-	15_000,
-);
-
-nativeSessions.it(
-	"alice's first-frame bearer cannot subscribe to bob's owner-only profile",
-	[signedIn("alice", "bob")],
-	function* ({ openRestrictedProfile, profileShown }) {
-		yield* openRestrictedProfile("alice", "alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
-
-		yield* openRestrictedProfile("alice", "bob");
-
-		expect(yield* profileShown("alice")).toBe("failed with query read denied");
-	},
-);
-
-nativeSessions.it(
-	"expiry closes an established native socket",
+app.it(
+	"while the session storage is down, the check closes her phone's socket with an internal error",
 	[alice],
-	function* ({ openNativeProfile, profileShown, sessionExpires, socketClosed, socketRevalidationIntervalPasses }) {
-		yield* openNativeProfile("alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
+	function* ({ recheckPasses, sessionStorageFails, shellConnects, shellShows, shellSignsIn, shellSocketClosing }) {
+		yield* shellSignsIn("alice");
+		yield* shellConnects("alice");
+		yield* shellShows("profile", "alice");
 
-		yield* sessionExpires();
-		yield* socketRevalidationIntervalPasses("alice");
+		yield* sessionStorageFails();
+		yield* recheckPasses();
 
-		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1008, reason: "Authentication required" });
-	},
-);
-
-nativeSessions.it(
-	"native resume reconciles alice's profile after an unannounced change",
-	[alice],
-	function* ({ changeProfile, openNativeProfile, profileShown, resumeNative }) {
-		yield* openNativeProfile("alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
-		yield* changeProfile("alice", "Changed while suspended");
-
-		yield* resumeNative("alice");
-
-		expect(yield* profileShown("alice", "Changed while suspended")).toMatchObject({ name: "Changed while suspended" });
-	},
-);
-
-nativeSessions.it(
-	"an unavailable session provider closes an established native socket with an internal error",
-	[alice],
-	function* ({ openNativeProfile, profileShown, sessionProviderUnavailable, socketClosed, socketRevalidationIntervalPasses }) {
-		yield* openNativeProfile("alice");
-		expect(yield* profileShown("alice")).toMatchObject({ name: "alice" });
-
-		yield* sessionProviderUnavailable();
-		yield* socketRevalidationIntervalPasses("alice");
-
-		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1011, reason: "Authentication unavailable" });
+		expect(yield* shellSocketClosing()).toStrictEqual({ code: 1011, reason: "Authentication unavailable" });
 	},
 );

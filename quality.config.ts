@@ -42,16 +42,6 @@ export default defineConfig({
 			"rules": ["boundaries/http-status"],
 		},
 		{
-			"files": ["packages/identity/src/test-support/better-auth/database.ts"],
-			"reason": "This HTTP story adapter translates Better Auth responses into storage outcomes.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
-			"files": ["packages/identity/src/test-support/native-sessions/originVerbs.ts"],
-			"reason": "This HTTP story adapter translates origin-check responses into caller outcomes.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
 			"files": ["packages/react/src/client/adapters/browserTracing.ts"],
 			"reason": "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
 			"rules": ["boundaries/http-status"],

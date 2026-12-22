@@ -24,10 +24,11 @@ sessionAdmin.it(
 sessionAdmin.it(
 	"revoking bob's laptop ends its already open live subscription as unauthorized",
 	[],
-	function* ({ followProfile, revoke, subscriptionEnding }) {
+	function* ({ followProfile, recheckPasses, revoke, subscriptionEnding }) {
 		expect(yield* followProfile("bobLaptop")).toBe("following");
 
 		yield* revoke("bobLaptop");
+		yield* recheckPasses();
 
 		expect(yield* subscriptionEnding()).toBe("failed with unauthorized");
 	},
