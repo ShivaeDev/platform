@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.73.0 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.1 to 0.37.2.
+- Update `@shivaedev/push` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/react` from 0.80.1 to 0.81.0.
+- Update `@shivaedev/server` from 0.60.1 to 0.60.2.
+
+### Breaking
+
+- `@shivaedev/react`: `QueryView` shows a query's defect in place, with the application's failure wording and Retry, instead of throwing it to the route's failure screen. The rest of the page and its unsaved input stay, and the crash is still reported to `POST /_platform/errors`. `prerenderPages` still fails for a marketing page whose query crashes. An app that caught a query's crash in an error boundary around `QueryView` can delete that boundary, or render `query.cause` itself where the crash must replace the page.
+
 ## 0.72.3 - 2026-12-21
 
 ### Changed
