@@ -23,6 +23,11 @@ export const named = { history: 1, document: given };
 export const members = [named.history, named.document, "window"];
 export type View = Window | typeof window;
 export interface Shell extends HTMLElement {}
+declare global {
+	interface Window {
+		readonly appVersion: string;
+	}
+}
 export class Model implements Partial<HTMLElement> {}
 export function show(document: string, { history, location: place }: Record<string, string>) {
 	const self = document;

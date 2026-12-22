@@ -7,10 +7,12 @@ import {
 	isHeritageClause,
 	isIdentifier,
 	isImportDeclaration,
+	isInterfaceDeclaration,
 	isParameterDeclaration,
 	isPropertyAccessExpression,
 	isShorthandPropertyAssignment,
 	isStringLiteralLikeNode,
+	isTypeAliasDeclaration,
 	isTypeNode,
 	isVariableDeclaration,
 	type Node,
@@ -56,12 +58,14 @@ function takenFromGlobalThis(node: Node): Node | undefined {
 		: undefined;
 }
 
+const UNREAD = [isExportSpecifier, isImportDeclaration, isInterfaceDeclaration, isShorthandPropertyAssignment, isTypeAliasDeclaration, isTypeNode];
+
 // Leaves out types, and the names that bind, import or export something rather than read it.
 function readable(node: Node): readonly (Node | undefined)[] {
 	if (isHeritageClause(node)) {
 		return node.types.map((base) => (isExpressionWithTypeArguments(base) ? base.expression : undefined));
 	}
-	if (isTypeNode(node) || isImportDeclaration(node) || isExportSpecifier(node) || isShorthandPropertyAssignment(node)) {
+	if (UNREAD.some((is) => is(node))) {
 		return [];
 	}
 	if (isPropertyAccessExpression(node)) {
