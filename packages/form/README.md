@@ -93,6 +93,8 @@ An untouched field shows no message until she leaves it, edits it or saves. A me
 
 The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 
+While a screen uses a form with unsaved changes, an installed app does not [restart into a new version of its page](https://github.com/ShivaeDev/platform/blob/main/packages/native/README.md#update-the-page-without-a-store-release). So do not use a form for a search or filter box, whose text nobody saves.
+
 ### Save it
 
 `onSubmit` receives the decoded values, the `submitter` that [refuses a field](#refuse-a-value), and the encoded values as they were when she saved. Input that the schema refuses fails with `Invalid` before the handler runs. `submit.result` holds the native result, and the application words every failure that no field shows.
