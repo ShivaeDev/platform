@@ -106,6 +106,11 @@ function hostLayer(state: InboxState) {
 			};
 			const testing = makePgBossTesting({ clock });
 			state.testing = testing;
+			const handled = [
+				issueQueue.handle(recordHandled(state, issueQueue.name)),
+				auditQueue.handle(recordHandled(state, auditQueue.name)),
+				retention,
+			] as const;
 			const app = {
 				database: {},
 				jobs: { client: pgBossLayer(), runIn: "web" as const },
@@ -113,13 +118,7 @@ function hostLayer(state: InboxState) {
 					{
 						migrations: { components: [pgBossSchema(), webhookReceipts()], loader: Migrator.fromRecord({}) },
 						name: "webhooks",
-						services: Layer.mergeAll(
-							Jobs.layer({
-								jobs: [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name)), retention],
-							}),
-							issueLedger,
-							ledgerListener(state.ledger),
-						),
+						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)),
 					},
 				]),
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),

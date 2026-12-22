@@ -48,7 +48,7 @@ import { githubApp } from "@shivaedev/github/githubApp.ts";
 const appClient = GitHub.layer.pipe(Layer.provideMerge(githubApp()), Layer.provide(FetchHttpClient.layer), Layer.provide(NodeCrypto.layerSignature));
 ```
 
-`appHost` provides `NodeCrypto.layerSignature` itself. A missing variable or an unusable key fails at the start and names the variable. Tokens are fetched and renewed for you.
+`webHost` provides `NodeCrypto.layerSignature` itself. A missing variable or an unusable key fails at the start and names the variable. Tokens are fetched and renewed for you.
 
 An App that many accounts install leaves `GITHUB_APP_INSTALLATION_ID` unset and asks for a client per installation:
 
@@ -183,7 +183,7 @@ const received = (rawBody: Uint8Array, signature: string | undefined, secret: Re
 	verifyWebhook(rawBody, signature, secret, WorkflowRun);
 ```
 
-`signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `appHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.
+`signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `webHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.
 
 ## When GitHub says to wait
 

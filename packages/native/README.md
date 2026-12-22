@@ -111,7 +111,7 @@ export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), opt
 ```ts
 import { nativeAssociation } from "@shivaedev/native/server/nativeAssociation.ts";
 
-const host = appHost({ group, handlers, routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions });
+return { routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions } satisfies WebOptions;
 ```
 
 The page's address on the phone is `app.` before your host without its `www.`, here `app.notes.example.com`. Serve nothing there: Android answers every request to it from the app.

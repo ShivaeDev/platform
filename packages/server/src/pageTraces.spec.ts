@@ -3,8 +3,8 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTraceExport, hiddenBytes } from "#test/app-host/browserTraceExport.ts";
-import { traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
+import { traced } from "#test/notes-app/traced.ts";
 import { trustsProxy } from "#test/notes-app/traits.ts";
 
 const PROBLEM = "application/problem+json";

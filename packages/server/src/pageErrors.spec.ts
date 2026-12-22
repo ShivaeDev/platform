@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
+import { traced } from "#test/notes-app/traced.ts";
 import { signedIn, trustsProxy } from "#test/notes-app/traits.ts";
 
 const ACCEPTED = { status: HttpStatus.fromLiteral("Accepted") };
