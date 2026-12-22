@@ -8,7 +8,7 @@ import { pushMigration } from "#server/pushMigration.ts";
 
 export const PLACEHOLDER = { body: "You have a new reminder", title: "My Notes" };
 
-// Far ahead of the database's own clock, so a deferral the worker computes from story time stays in the future for pg-boss.
+// A send enqueues inside its SQL transaction at PostgreSQL's own time, so the story starts far later for its worker to find those jobs due.
 export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");
 
 export const Notes = definePush({

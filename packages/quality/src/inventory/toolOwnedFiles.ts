@@ -23,6 +23,9 @@ export const toolOwnedFiles = Effect.fn("Inventory.toolOwnedFiles")(function* (r
 			const declarations = yield* Schema.decodeUnknownEffect(GlobDeclarations)(decoded.success.quality?.toolOwned ?? []).pipe(
 				Effect.mapError((cause) => new FilesystemFailure({ message: `Cannot read tool-owned facts in ${path}: ${cause.message}`, path })),
 			);
+			if (declarations.length === 0) {
+				return [];
+			}
 			const directory = dirname(path);
 			const files = paths.map((file) => posix(relative(directory, file))).filter((file) => !file.startsWith("../"));
 			const problems = validateGlobs({ files, options: { toolOwned: declarations } });

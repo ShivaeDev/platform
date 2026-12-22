@@ -4,8 +4,8 @@ import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { type OtlpSpan, otlpReceiver } from "#server/otlpReceiver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
+import { bytesInWords } from "#test/bytesInWords.ts";
 import { drivenClock } from "#test/drivenClock.ts";
-import { bytesInWords } from "#test/httpClient.ts";
 
 const exportWork = Effect.gen(function* () {
 	const parent = yield* Effect.currentSpan;

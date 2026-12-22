@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserOrigins, mintedSessions, sessions } from "#test/rpc/sessionStory.ts";
-import { transport } from "#test/rpc/transportStory.ts";
+import { transport } from "#test/rpc/transport.ts";
 
 sessions.it(
 	"over HTTP, neither an origin nor a cookie inside an RPC message counts as the request's own",

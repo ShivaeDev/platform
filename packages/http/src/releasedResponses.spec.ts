@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { rejections as rejectionStories } from "#test/http-client/rejections.ts";
@@ -14,7 +13,7 @@ for (const transport of ["fetch", "node"] as const) {
 		rejections.it(`a ${reply} rejection closes the connection while the server withholds the body`, [], function* ({ connectionClosed, read }) {
 			const result = yield* read(reply);
 			yield* outcomes([
-				["failure", () => Effect.succeed(result), failure],
+				["failure", result, failure],
 				["connection", connectionClosed, "closed"],
 			]);
 		});

@@ -56,8 +56,8 @@ export const pageRequests = storyKit({
 				story.tell("close the page");
 				return Scope.close(scope, Exit.void);
 			},
-			drop: (route: string) => host.fault(route, { kind: "drop" }),
 			hold: (route: string) => host.hold(route),
+			holdAndDrop: (route: string) => host.scriptFault(route, { kind: "drop" }).pipe(Effect.andThen(host.hold(route))),
 			holdProvider: () => provider.hold("job"),
 			navigate: () =>
 				Effect.sync(() => {

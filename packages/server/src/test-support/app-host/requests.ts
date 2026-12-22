@@ -11,7 +11,6 @@ import { call, post } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { createInvite } from "#test/app-host/invites.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
-import { postBody } from "#test/app-host/postBody.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { rawTarget } from "#test/app-host/rawTarget.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
@@ -102,15 +101,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 				Effect.map(({ status }) => status),
 			);
 		},
-		postBytes: (chunks: readonly Uint8Array[], options?: Parameters<typeof postBody>[3]) => {
-			tell(`a keep-alive client posts ${chunks.reduce((total, chunk) => total + chunk.byteLength, 0)} body bytes`);
-			return io(() => {
-				if (state.agent === undefined) {
-					throw new Error("Declare boundedBody before posting bytes");
-				}
-				return postBody(state.url, state.agent, chunks, options);
-			});
-		},
 		postNdjson: (body: string, options: { readonly chunked?: boolean } = {}) => {
 			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc${options.chunked ? " in chunks" : ""}`);
 			return recordedNdjson(body, options.chunked ?? false);
@@ -146,11 +136,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			return io(() => callPublicFailure(state.url, payload)).pipe(
 				Effect.map((result) => (Result.isFailure(result) ? result.failure : "succeeded instead of failing")),
 			);
-		},
-		publicFailureOnTheWire: (payload: Parameters<typeof callPublicFailure>[1]) => {
-			tell("a raw NDJSON post calls the RPC that fails with public data");
-			const message = { _tag: "Request", headers: [], id: "1", payload, tag: "publicFailure" };
-			return io(() => postNdjson(state.url, `${JSON.stringify(message)}\n`, false)).pipe(Effect.map(({ body }) => body));
 		},
 		rawTargetRequest: (target: string) => {
 			tell(`a client sends GET ${target} over a raw socket`);

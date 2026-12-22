@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { github } from "#test/github.ts";
@@ -41,7 +40,7 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 		const result = yield* collectPaged({ arrayKey }, 10, 2);
 
 		yield* outcomes([
-			["refusal", () => Effect.succeed(result), "unavailable: pacing budget spent"],
+			["refusal", result, "unavailable: pacing budget spent"],
 			["requests", () => requests(), ["GET /paged 200"]],
 		]);
 	});
@@ -49,11 +48,7 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 		const result = yield* collectPaged({ arrayKey, onDecodeError: "skip" }, 2);
 
 		yield* outcomes([
-			[
-				"decoded prefix",
-				() => Effect.succeed(result),
-				{ items: [{ title: "Decoded: First" }, { title: "Decoded: Fourth" }], skipped: 2, truncated: true },
-			],
+			["decoded prefix", result, { items: [{ title: "Decoded: First" }, { title: "Decoded: Fourth" }], skipped: 2, truncated: true }],
 			["requests", () => requests(), ["GET /paged 200", "GET /paged?page=2 200"]],
 		]);
 	});
@@ -61,7 +56,7 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 		const result = yield* collectPaged({ arrayKey });
 
 		yield* outcomes([
-			["refusal", () => Effect.succeed(result), "Schema mismatch"],
+			["refusal", result, "Schema mismatch"],
 			["requests", () => requests(), ["GET /paged 200"]],
 		]);
 	});

@@ -4,15 +4,17 @@ import { fakeHttpPause, fakeHttpRespond, fakeHttpStrike } from "#server/adapters
 import type { fakeHttpControls } from "#server/fakeHttpControls.ts";
 import type { FakeHttpReply, FakeHttpRequest, FakeHttpRoute } from "#server/fakeHttpService.ts";
 
-function pageReply(route: FakeHttpRoute, request: FakeHttpRequest): FakeHttpReply {
-	if (route.reply) {
+function outcomeOf(
+	name: string,
+	route: FakeHttpRoute,
+	request: FakeHttpRequest,
+	controls: ReturnType<typeof fakeHttpControls>,
+): FakeHttpReply | "drop" | "reset" {
+	const fault = controls.scripts.take(name, request);
+	if (!fault) {
 		return route.reply(request);
 	}
-	const page = Number(request.query.get("page") ?? "1");
-	if (!Number.isInteger(page) || page < 1) {
-		return { body: { error: "page must be a positive integer" }, status: HttpStatus.fromLiteral("BadRequest") };
-	}
-	return { body: { items: route.pages[page - 1] ?? [], next: page < route.pages.length ? page + 1 : null } };
+	return fault.kind === "status" ? controls.reply(fault.reply, request) : fault.kind;
 }
 
 export async function fakeHttpAnswer(
@@ -24,33 +26,19 @@ export async function fakeHttpAnswer(
 	tell: (line: string) => void,
 ) {
 	const { method, path } = request;
-	controls.arrive(name, request, response);
-	const before = controls.takeFault(name, request, "before");
-	let reply: FakeHttpReply = {};
-	if (!before) {
-		reply = pageReply(route, request);
-	} else if (before.kind === "status") {
-		reply = controls.reply(before.reply, request);
+	const outcome = outcomeOf(name, route, request, controls);
+	const hold = controls.holds.at(name, request);
+	if (hold) {
+		await fakeHttpPause(response, hold.enter());
 	}
-	const after = before ? undefined : controls.takeFault(name, request, "after");
-	if (after?.kind === "status") {
-		reply = controls.reply(after.reply, request);
-	}
-	if (!(await fakeHttpPause(response, controls.holdEntry(name, request)))) {
+	if (response.destroyed) {
 		return;
 	}
-	if (before && before.kind !== "status") {
-		tell(`fake HTTP ${name} fault ${before.kind} before reply`);
-		await fakeHttpStrike(response, before);
+	if (outcome === "drop" || outcome === "reset") {
+		tell(`fake HTTP ${outcome === "drop" ? "dropped" : "reset"} ${method} ${path}`);
+		await fakeHttpStrike(response, outcome);
 		return;
 	}
-	if (after) {
-		tell(`fake HTTP ${name} fault ${after.kind} after reply`);
-		if (after.kind !== "status") {
-			await fakeHttpStrike(response, after, reply);
-			return;
-		}
-	}
-	tell(`fake HTTP answered ${method} ${path} with ${reply.status ?? HttpStatus.fromLiteral("OK")}`);
-	await fakeHttpRespond(response, reply, controls.stallBody(name, request));
+	tell(`fake HTTP answered ${method} ${path} with ${outcome.status ?? HttpStatus.fromLiteral("OK")}`);
+	await fakeHttpRespond(response, outcome, controls.stalls.at(name, request));
 }

@@ -9,7 +9,6 @@ import type { AppModule } from "#AppModule.ts";
 import { Reading } from "#test/defined-modules/src/Reading.ts";
 
 const readings = collection("readings", Schema.String);
-export class PulseOutOfRange extends Schema.TaggedError<PulseOutOfRange>()("PulseOutOfRange", { pulse: Schema.Number }) {}
 const decodeReadings = Schema.decodeUnknownEffect(Schema.Array(Reading));
 
 // A raw read has no repository model, so only the class it decodes into can mark pulse sensitive.
@@ -32,10 +31,6 @@ const Record = command("record", {
 	invalidates: ({ day }) => [readings.item(day)],
 	payload: { day: Schema.String, pulse: Schema.Number },
 	*run({ day, pulse }) {
-		yield* Effect.logInfo("reading recorded", { day, pulse });
-		if (pulse > 250) {
-			return yield* new PulseOutOfRange({ pulse });
-		}
 		const stored = (yield* readAll()).find((reading) => reading.day === day);
 		if (stored !== undefined) {
 			return yield* Effect.die({ reading: stored });
@@ -46,38 +41,14 @@ const Record = command("record", {
 	},
 });
 
-const Check = query("check", {
-	payload: { day: Schema.String },
-	reads: ({ day }) => [readings.item(day)],
-	*run({ day }) {
-		const stored = (yield* readAll()).find((reading) => reading.day === day);
-		if (stored !== undefined && stored.pulse > 100) {
-			return yield* new PulseOutOfRange({ pulse: stored.pulse });
-		}
-		return day;
-	},
-});
-
-const Goal = command("goal", {
-	invalidates: () => [],
-	payload: {},
-	*run() {
-		const goal = { pulse: 60 };
-		yield* Effect.logInfo("goal read", goal);
-		return yield* Effect.succeed(goal);
-	},
-});
-
-// Stands in for the generated wire, which imports the class run returns instead of restating it, and writes goal's plain object as a struct.
+// Stands in for the generated wire, which imports the class run returns instead of restating it.
 export const Readings = defineModule({
 	middleware: MaybeAuthenticated,
 	name: "readings",
-	operations: [Latest, Check, Record, Goal],
+	operations: [Latest, Record],
 	wire: {
-		check: { rejections: { PulseOutOfRange }, success: Schema.String },
-		goal: { rejections: {}, success: Schema.Struct({ pulse: Schema.Number }) },
 		latest: { rejections: {}, success: Schema.Array(Reading) },
-		record: { rejections: { PulseOutOfRange }, success: Reading },
+		record: { rejections: {}, success: Reading },
 	},
 });
 

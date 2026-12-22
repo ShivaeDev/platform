@@ -6,20 +6,24 @@ import type { RunSet } from "#engine/session.ts";
 // A full run adds the package walk and the typed halves, which hold more at once than the fast rules.
 const LIMITS: Readonly<Record<RunSet, number>> = { fast: 2048, full: 3072 };
 
-// Only a lint can run the fast set, and the pre-commit hook runs no rule of its own; every other command that scans runs every rule.
+// Only commands that run rules need a limit of their own. The pre-commit hook runs Biome alone, so a commit does not wait for a second start.
 export const heapLimit = Effect.fn("Cli.heapLimit")(function* (args: readonly string[]) {
 	const parsed = parseCommand(args);
 	if (parsed._tag === "Usage") {
-		return LIMITS.fast;
+		return undefined;
 	}
 	const { command } = parsed;
-	if (command._tag === "Lint") {
-		return LIMITS[yield* runSet(command.set)];
+	switch (command._tag) {
+		case "Lint":
+			return LIMITS[yield* runSet(command.set)];
+		case "BaselinePrune":
+		case "BaselineTighten":
+		case "BaselineWrite":
+		case "Fix":
+			return LIMITS.full;
+		default:
+			return undefined;
 	}
-	if (command._tag === "HooksPreCommit") {
-		return LIMITS.fast;
-	}
-	return LIMITS.full;
 });
 
 export function heapLimitReached(megabytes: number): string {

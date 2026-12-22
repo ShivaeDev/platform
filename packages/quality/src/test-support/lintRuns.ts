@@ -4,7 +4,7 @@ import { Effect, FileSystem, Path } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { runQualityWith } from "#testing/adapters/cli.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 

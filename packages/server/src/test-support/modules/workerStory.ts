@@ -111,19 +111,15 @@ export const moduleWorkers = storyKit({
 				Effect.provide(RpcClient.layerProtocolHttp({ url: state.url }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]))),
 			);
 		}
-		function workerLog(message: string) {
+		function workerLogs(message: string) {
 			return state.workerLogs.logs
 				.map(({ cause, message: logged }) => ({ cause, message: Array.isArray(logged) ? logged : [logged] }))
-				.find((entry) => entry.message[0] === message);
+				.filter((entry) => entry.message[0] === message);
 		}
 		return {
 			auditMember: (id: number) => {
 				story.tell(`a visitor asks for an audit of member ${id}, whose job dies holding the member's row and logs and reports its defect`);
 				return Effect.flatMap(members(), (api) => api.audit({ id }));
-			},
-			billMember: (id: number) => {
-				story.tell(`a visitor bills member ${id}, whose job logs the member's computed customerReference`);
-				return Effect.flatMap(members(), (api) => api.bill({ id }));
 			},
 			chargeMember: (id: number) => {
 				story.tell(`a visitor charges member ${id}, whose job fails with the member's computed customerReference`);
@@ -158,13 +154,9 @@ export const moduleWorkers = storyKit({
 			published: () => Effect.flatMap(client(), (api) => api.published()),
 			queueConflict: () => Effect.sync(() => state.failure),
 			recordedWorkerDefect: (message: string) =>
-				Effect.sync(() => workerLog(message)?.cause.reasons.find(Cause.isDieReason)?.defect ?? `no worker log ${message} holds a defect`),
-			recordedWorkerFailure: (message: string) =>
-				Effect.sync(() => {
-					const cause = workerLog(message)?.cause;
-					return cause === undefined || cause.reasons.length === 0 ? `no worker log ${message} holds a failure` : Cause.squash(cause);
-				}),
-			recordedWorkerLog: (message: string) => Effect.sync(() => workerLog(message)?.message[1] ?? `no worker log ${message}`),
+				Effect.sync(() => workerLogs(message)[0]?.cause.reasons.find(Cause.isDieReason)?.defect ?? `no worker log ${message} holds a defect`),
+			recordedWorkerFailures: (message: string) => Effect.sync(() => workerLogs(message).map(({ cause }) => Cause.squash(cause))),
+			recordedWorkerLog: (message: string) => Effect.sync(() => workerLogs(message)[0]?.message[1] ?? `no worker log ${message}`),
 			reportedWorkerDefect: () =>
 				Effect.sync(() => state.reported.flatMap((cause) => cause.reasons.filter(Cause.isDieReason))[0]?.defect ?? "no defect was reported"),
 		};

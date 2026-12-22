@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { existingAccount, listedAccounts, mappedAccountRoles, pluginMappedAccountRoles } from "#test/better-auth/accountRoles.ts";
@@ -35,7 +34,7 @@ mappedAccountRoles.it(
 		const answer = yield* boot();
 
 		yield* outcomes([
-			["boot refusal", () => Effect.succeed(answer), "last role assigner"],
+			["boot refusal", answer, "last role assigner"],
 			["alice's role", () => sessionRole("alice"), "admin"],
 		]);
 	},

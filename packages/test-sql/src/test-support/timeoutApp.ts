@@ -19,11 +19,7 @@ export interface CloneObservation {
 let previousDatabase: string | undefined;
 let beforeSetup: CloneObservation | undefined;
 const Jobs = makePgBoss("@test/TimeoutAppJobs");
-const writeItem = defineQueue({
-	name: "write-item",
-	schema: Schema.Struct({ value: Schema.String }),
-	worker: { pollingIntervalSeconds: 0.5 },
-});
+const writeItem = defineQueue({ name: "write-item", schema: Schema.Struct({ value: Schema.String }) });
 
 export const timeoutApp = storyKit({
 	around: (effect) =>

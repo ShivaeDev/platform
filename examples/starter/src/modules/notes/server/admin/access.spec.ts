@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminAccount, adminHost } from "#modules/notes/test-support/admin/host.ts";
@@ -50,7 +49,7 @@ for (const [name, accounts, refused] of refusedReaders) {
 		const statistics = yield* noteStatistics(name);
 
 		yield* outcomes([
-			["notes statistics", () => Effect.succeed(statistics), refused],
+			["notes statistics", statistics, refused],
 			["job health", () => jobQueues(name), refused],
 		]);
 	});

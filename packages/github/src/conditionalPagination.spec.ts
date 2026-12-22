@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { pullRequests } from "#test/fixtures.ts";
@@ -14,7 +13,7 @@ github.it(
 		const pulls = yield* listPulls();
 
 		yield* outcomes([
-			["pull requests", () => Effect.succeed(pulls), pullRequests(1, 2, 3, 4, 5)],
+			["pull requests", pulls, pullRequests(1, 2, 3, 4, 5)],
 			[
 				"page validators",
 				() => pageRevalidations(),
@@ -41,7 +40,7 @@ github.it(
 		const pulls = yield* listPulls();
 
 		yield* outcomes([
-			["pull requests", () => Effect.succeed(pulls), pullRequests(1, 2, 5)],
+			["pull requests", pulls, pullRequests(1, 2, 5)],
 			["pages requested", () => pagesRequested(), [1, 2, 3, 1, 3]],
 		]);
 	},
@@ -58,7 +57,7 @@ github.it(
 		const pulls = yield* listPullsBounded(3);
 
 		yield* outcomes([
-			["bounded pull requests", () => Effect.succeed(pulls), { items: pullRequests(1, 2, 3, 4, 5), skipped: 0, truncated: false }],
+			["bounded pull requests", pulls, { items: pullRequests(1, 2, 3, 4, 5), skipped: 0, truncated: false }],
 			["pages requested", () => pagesRequested(), [1, 1, 1, 2, 3]],
 		]);
 	},
@@ -74,7 +73,7 @@ github.it(
 		const pulls = yield* listPulls();
 
 		yield* outcomes([
-			["pull requests", () => Effect.succeed(pulls), pullRequests(1, 2)],
+			["pull requests", pulls, pullRequests(1, 2)],
 			[
 				"page validators",
 				() => pageRevalidations(),

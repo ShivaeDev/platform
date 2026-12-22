@@ -1,5 +1,5 @@
 import { Effect, type Redacted, Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GeneratedSuccess } from "#GeneratedSuccess.ts";
 import { schemaSensitiveKeys } from "#schemaSensitiveKeys.ts";
@@ -14,6 +14,7 @@ const schemas = {
 	},
 	bothSensitive: { error: PrivateState.pipe(Schema.encodeKeys({ state: "wireState" })), success: PrivateState },
 	distinct: { error: PublicState.pipe(Schema.encodeKeys({ status: "wireStatus" })), success: PrivateState },
+	keyed: { error: Schema.Struct({ details: Schema.Record(Schema.String, Schema.String) }), success: PrivateState },
 	nestedEncoded: { error: Schema.Struct({ details: EncodedPublicState }), success: PrivateState },
 	publicEncoded: { error: EncodedPublicState, success: PrivateState },
 	publicOnly: { error: EncodedPublicState, success: PublicState },
@@ -27,6 +28,10 @@ const schemas = {
 		}),
 	},
 };
+
+class PublicStateCheck extends RpcMiddleware.Service<PublicStateCheck>()("@shivaedev/errors/test/PublicStateCheck", {
+	error: Schema.Struct({ state: Schema.String }),
+}) {}
 
 type Outline = string | readonly Outline[];
 interface Folder {
@@ -50,9 +55,15 @@ const Folder: Schema.Codec<Folder, FolderEncoded> = Schema.Struct({
 	name: Schema.String,
 	outline: Outline,
 });
+const Contained = Schema.Struct({
+	output: Schema.NullOr(Schema.Struct({ state: Schema.String })).annotate({ sensitive: true }),
+	state: Schema.String,
+});
 const holders = {
 	"a folder of folders with a Redacted key": Folder,
 	"a Redacted refresh beside null": Schema.Struct({ refresh: Schema.NullOr(Schema.RedactedFromValue(Schema.String)), scope: Schema.String }),
+	"a sensitive output whose state shares its name with a public state": Contained,
+	"an optional answer with a sensitive output whose state shares its name with a public state": Schema.OptionFromNullOr(Contained),
 };
 export type Holder = keyof typeof holders;
 
@@ -101,8 +112,11 @@ export const fieldScope = storyKit({
 				}),
 			);
 		},
-		register: (shape: keyof typeof schemas | "multipleRpcs", extra: readonly string[] = []) => {
+		register: (shape: keyof typeof schemas | "middleware" | "multipleRpcs", extra: readonly string[] = []) => {
 			story.tell(`register an RPC with ${shape} field names`);
+			if (shape === "middleware") {
+				return outcome(schemaSensitiveKeys(RpcGroup.make(Rpc.make("Read", { success: PrivateState })).middleware(PublicStateCheck), extra));
+			}
 			const declaration: { error: Schema.Top; success: Schema.Top } = schemas[shape === "multipleRpcs" ? "threeConflicts" : shape];
 			const registration =
 				shape === "multipleRpcs"

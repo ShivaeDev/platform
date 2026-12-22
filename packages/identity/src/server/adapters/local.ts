@@ -52,21 +52,9 @@ export function trustedProxyPeer(trustedProxy?: string): (address: string) => bo
 	return (address) => addresses !== undefined && proxyMatches(addresses, address);
 }
 
-function proxyOrigin(request: TransportRequest, isTrustedProxy: (address: string) => boolean, native: boolean): boolean {
-	if (!Option.exists(request.remoteAddress, isTrustedProxy)) {
-		return false;
-	}
-	const host = request.headers["x-forwarded-host"];
-	const protocol = request.headers["x-forwarded-proto"];
-	if (host === undefined || !/^(?:\[[\da-f:]+\]|[\da-z.-]+)(?::\d{1,5})?$/iu.test(host) || (protocol !== "http" && protocol !== "https")) {
-		return false;
-	}
-	try {
-		const url = new URL(`${protocol}://${host}`);
-		return native || request.headers.origin === undefined || request.headers.origin === url.origin;
-	} catch {
-		return false;
-	}
+function proxyOrigin({ headers, remoteAddress }: TransportRequest, isTrustedProxy: (address: string) => boolean, native: boolean): boolean {
+	const { origin, "x-forwarded-host": host, "x-forwarded-proto": protocol } = headers;
+	return Option.exists(remoteAddress, isTrustedProxy) && (native || origin === undefined || origin === `${protocol}://${host}`);
 }
 export function localTransport(trustedProxy?: string, nativeOrigins: readonly string[] = []) {
 	const isTrustedProxy = trustedProxyPeer(trustedProxy);

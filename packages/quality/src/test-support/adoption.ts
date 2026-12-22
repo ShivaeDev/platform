@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import ts from "typescript";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { qualityArgs, runQuality } from "#testing/adapters/cli.ts";
 import { branchOff } from "#testing/adapters/git.ts";

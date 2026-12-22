@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { credentialsIssued, type ServerOnlyRole, serverOnlyCredentials } from "#test/serverOnlyCredentials.ts";
@@ -25,7 +24,7 @@ serverOnlyCredentials.it(
 		const returned = yield* rotate("alice", "digest-b");
 
 		yield* outcomes([
-			["returned digest", () => Effect.succeed(returned), { opened: "digest-b", printed: "<redacted>" }],
+			["returned digest", returned, { opened: "digest-b", printed: "<redacted>" }],
 			["stored digest column", () => storedDigests(), [["alice", "digest-b"]]],
 			["alice's credential as read back", () => credential("alice"), { digest: { opened: "digest-b", printed: "<redacted>" } }],
 		]);
@@ -59,7 +58,7 @@ serverOnlyCredentials.it(
 		const transferred = yield* transferByDigest("bob", "digest-a");
 
 		yield* outcomes([
-			["upsert result", () => Effect.succeed(transferred), { digest: { opened: "digest-a", printed: "<redacted>" }, inserted: false, owner: "bob" }],
+			["upsert result", transferred, { digest: { opened: "digest-a", printed: "<redacted>" }, inserted: false, owner: "bob" }],
 			["stored digest column", () => storedDigests(), [["bob", "digest-a"]]],
 		]);
 	},
@@ -72,7 +71,7 @@ serverOnlyCredentials.it(
 		const reissued = yield* reissueIgnoringTaken("bob", "digest-a");
 
 		yield* outcomes([
-			["insert", () => Effect.succeed(reissued), "ignored"],
+			["insert", reissued, "ignored"],
 			["stored digest column", () => storedDigests(), [["alice", "digest-a"]]],
 		]);
 	},
@@ -96,7 +95,7 @@ serverOnlyCredentials.it(
 		const removed = yield* revokeBatched("digest-a");
 
 		yield* outcomes([
-			["removed rows", () => Effect.succeed(removed), 1],
+			["removed rows", removed, 1],
 			["stored digest column", () => storedDigests(), [["bob", "digest-b"]]],
 		]);
 	},
@@ -121,9 +120,9 @@ serverOnlyCredentials.it(
 		const { defect, logged } = yield* loggedCredential("alice");
 
 		yield* outcomes([
-			["recorded log message", () => Effect.succeed(logged), '{"digest":"<redacted>","id":1,"owner":"alice"}'],
-			["defect report mentions the digest", () => Effect.succeed(defect.includes("digest-a")), false],
-			["defect report shows the redacted digest", () => Effect.succeed(defect.includes('"digest":<redacted>')), true],
+			["recorded log message", logged, '{"digest":"<redacted>","id":1,"owner":"alice"}'],
+			["defect report mentions the digest", defect.includes("digest-a"), false],
+			["defect report shows the redacted digest", defect.includes('"digest":<redacted>'), true],
 		]);
 	},
 );

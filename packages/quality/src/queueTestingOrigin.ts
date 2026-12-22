@@ -24,7 +24,7 @@ export function queueTestingOrigin(checker: ts.TypeChecker) {
 		if (receiver === "module") {
 			return name === "makePgBossTesting" ? "factory" : undefined;
 		}
-		return receiver === "controller" && (name === "jobs" || name === "snapshot") ? "readout" : undefined;
+		return receiver === "controller" && name === "jobs" ? "readout" : undefined;
 	}
 
 	function symbol(value: ts.Symbol | undefined): Origin {

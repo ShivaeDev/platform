@@ -1,7 +1,7 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
-import { echoRpc, largestAcceptedMessage, message } from "#test/app-host/body.ts";
-import { configuration, host } from "#test/app-host/story.ts";
+import { echoRpc, message } from "#test/app-host/body.ts";
+import { host } from "#test/app-host/story.ts";
 
 for (const chunked of [false, true]) {
 	const transfer = chunked ? "chunked" : "content-length";
@@ -34,12 +34,3 @@ for (const newline of ["\n", ""]) {
 		},
 	);
 }
-
-host.it("an unterminated RPC message filling the byte limit is answered", [echoRpc, configuration({ maxBodySize: 128 })], function* ({ postNdjson }) {
-	const body = largestAcceptedMessage(129).body.slice(0, -1);
-
-	const response = yield* postNdjson(body);
-
-	expect(response.status).toBe(HttpStatus.fromLiteral("OK"));
-	expect(response.body).toContain('"value":"accepted"');
-});

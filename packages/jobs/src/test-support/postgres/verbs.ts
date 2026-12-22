@@ -119,10 +119,6 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`read the details of ${as}`);
 			return answer(engine, lookup(engine, as));
 		},
-		askTesting: <A, E>(name: string, request: string, call: (testing: PgBossTesting) => Effect.Effect<A, E>) => {
-			tell(`the testing controller of ${name} is asked to ${request}`);
-			return Effect.suspend(() => answer(engine, call(testingOf(engine, name))));
-		},
 		enqueue: <const TPayload extends StoryPayload>(
 			name: string,
 			queue: QueueDefinition<string, TPayload>,
@@ -167,10 +163,6 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 				const job = idOf(engine, as);
 				return answer(engine, provided(engine, name, runningIn(engine, name).jobs.retry(job.queue, job.id)));
 			});
-		},
-		runDeferredNow: (name: string, queue: Pick<QueueDefinition, "name">) => {
-			tell(`the testing controller of ${name} runs deferred ${queue.name} jobs now`);
-			return Effect.suspend(() => testingOf(engine, name).runDeferredNow(queue));
 		},
 		start: (name: string, jobs: readonly Registration[], options?: StartOptions) => {
 			tell(`${name} starts the jobs runtime`);

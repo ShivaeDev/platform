@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { format } from "node:util";
 import { Config, ConfigProvider, Console, Effect, Option } from "effect";
 import { type CommandResult, runCommand } from "@shivaedev/command/runCommand.ts";
-import { exitCode, explained, services } from "#adapters/runMain.ts";
+import { exitCode, explained } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
+import { services } from "#services.ts";
 import { isolatedEnvironment, qualityGitEnvironment } from "#testing/adapters/git.ts";
 
 const SOURCE = import.meta.url.endsWith(".ts");

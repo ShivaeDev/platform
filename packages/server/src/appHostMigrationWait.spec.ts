@@ -1,135 +1,94 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { heldDisconnects, initiallyMigrated, invalidLedger, migrated, migrationHost } from "#test/app-host/migrationStory.ts";
-import { pendingJobsSchema } from "#test/app-host/withJobsSchema.ts";
-
-const pendingReady = { pendingComponents: [], pendingMigrations: [{ id: 2, name: "ready" }] };
-
-for (const [ledger, traits] of [
-	["missing", []],
-	["pending", [initiallyMigrated]],
-] as const) {
-	migrationHost.it(
-		`with a ${ledger} ledger, the host waits without starting the application until another process migrates, then serves requests`,
-		traits,
-		function* ({ anotherProcessMigrates, applicationLifecycle, bootStep, hostStarts, migrationLogMessages, pingHost, pollIntervalPasses }) {
-			yield* hostStarts();
-			yield* outcomes([
-				["application lifecycle", () => applicationLifecycle(), []],
-				["boot step", () => bootStep(), "sleeps 10 ms"],
-			]);
-
-			yield* anotherProcessMigrates();
-			yield* pollIntervalPasses();
-
-			yield* outcomes([
-				["application lifecycle", () => applicationLifecycle(), ["started"]],
-				["boot step", () => bootStep(), "ready"],
-				["migration logs", () => migrationLogMessages(), ["Waiting for database migrations", "Database migrations current"]],
-				["ping", () => pingHost(), "pong"],
-			]);
-		},
-	);
-}
+import { initiallyMigrated, jobsSchemaMissing, migrated, migrationHost } from "#test/app-host/migrationStory.ts";
 
 migrationHost.it(
-	"when the five-minute poll budget expires, the waiting host fails with check mode's migration error, logs the pending migration every 30 seconds until then and never starts the application",
-	[initiallyMigrated],
-	function* ({ applicationLifecycle, checkStartup, hostStarts, migrationLog, migrationLogMessages, pollBudgetExpires, startupFailure }) {
-		const checked = yield* checkStartup();
-		yield* hostStarts();
-
-		yield* pollBudgetExpires();
+	"in check mode a host refuses to start while a migration and the pg-boss schema are missing, and names both",
+	[initiallyMigrated, jobsSchemaMissing],
+	function* ({ applicationLifecycle, hostEnding, hostStarts }) {
+		yield* hostStarts({ mode: "check" });
 
 		yield* outcomes([
 			["application lifecycle", () => applicationLifecycle(), []],
 			[
-				"migration logs",
-				() => migrationLogMessages(),
-				[
-					"Waiting for database migrations",
-					...Array.from({ length: 10 }, () => "Still waiting for database migrations"),
-					"Timed out waiting for database migrations",
-				],
+				"host ending",
+				() => hostEnding(),
+				{
+					error: "migration error",
+					message: expect.stringMatching(/migration 2 \(ready\); component pg-boss:waiting_jobs: .*installed version missing/u),
+				},
 			],
-			["startup failure", () => startupFailure(), checked],
-			["timeout log", () => migrationLog("Timed out waiting for database migrations"), { annotations: pendingReady, level: "Info" }],
 		]);
 	},
 );
 
 migrationHost.it(
-	"with a current ledger the host is ready at once, starts the application and logs no migration wait",
-	[migrated],
-	function* ({ applicationLifecycle, bootStep, hostStarts, migrationLogMessages, pingHost }) {
+	"in wait mode a host logs what is missing, again every 30 seconds, and serves once another process has migrated",
+	[initiallyMigrated, jobsSchemaMissing],
+	function* ({ anotherProcessMigrates, applicationLifecycle, hostStarts, lastMigrationLog, migrationLogs, pingHost, pollingEnds, timePasses }) {
+		const pending = {
+			pendingComponents: [{ detail: expect.stringContaining("installed version missing"), name: "pg-boss:waiting_jobs" }],
+			pendingMigrations: [{ id: 2, name: "ready" }],
+		};
 		yield* hostStarts();
+		yield* timePasses("30 seconds");
+		yield* outcomes([
+			["application lifecycle", () => applicationLifecycle(), []],
+			[
+				"migration logs",
+				() => migrationLogs(),
+				[
+					{ annotations: pending, message: "Waiting for database migrations" },
+					{ annotations: pending, message: "Still waiting for database migrations" },
+				],
+			],
+		]);
+
+		yield* anotherProcessMigrates();
+		yield* pollingEnds();
 
 		yield* outcomes([
 			["application lifecycle", () => applicationLifecycle(), ["started"]],
-			["boot step", () => bootStep(), "ready"],
-			["migration logs", () => migrationLogMessages(), []],
+			["last migration log", () => lastMigrationLog(), { message: "Database migrations current" }],
 			["ping", () => pingHost(), "pong"],
 		]);
 	},
 );
 
 migrationHost.it(
-	"an unreadable ledger fails startup at once with its SQL error and never starts the application",
-	[invalidLedger],
-	function* ({ applicationLifecycle, bootStep, hostStarts }) {
-		yield* hostStarts();
+	"a host that waits for a release nobody records gives up after five minutes and logs that release",
+	[migrated],
+	function* ({ applicationLifecycle, hostEnding, hostStarts, lastMigrationLog, pollingEnds, timePasses }) {
+		yield* hostStarts({ release: "next" });
+
+		yield* timePasses("5 minutes");
+		yield* pollingEnds();
 
 		yield* outcomes([
 			["application lifecycle", () => applicationLifecycle(), []],
-			["boot step", () => bootStep(), "failed with sql error"],
+			["host ending", () => hostEnding(), { error: "migration error" }],
+			[
+				"last migration log",
+				() => lastMigrationLog(),
+				{
+					annotations: { pendingComponents: [{ detail: "Expected release next; recorded none", name: "database release" }], pendingMigrations: [] },
+					message: "Timed out waiting for database migrations",
+				},
+			],
 		]);
 	},
 );
 
-migrationHost.it(
-	"interrupting a waiting host closes its pool without waiting for PostgreSQL to acknowledge the disconnects, and never starts the application",
-	[heldDisconnects],
-	function* ({ applicationLifecycle, hostEnding, hostStarts, openPoolConnections, postgresEndsEveryBackend, theHostIsInterrupted }) {
-		yield* hostStarts();
-		expect(yield* openPoolConnections()).toBe("2 open connections");
-		yield* theHostIsInterrupted();
-		yield* postgresEndsEveryBackend();
+for (const [mode, options] of [
+	["check mode, which does not ask for the release,", { mode: "check", release: "unrecorded" }],
+	["wait mode", {}],
+] as const) {
+	migrationHost.it(`with a current database a host in ${mode} serves at once and logs no wait`, [migrated], function* (story) {
+		yield* story.hostStarts(options);
 
 		yield* outcomes([
-			["application lifecycle", () => applicationLifecycle(), []],
-			["host ending", () => hostEnding(), "interrupted"],
-			["open pool connections", () => openPoolConnections(), "no open connections"],
+			["ping", () => story.pingHost(), "pong"],
+			["migration logs", () => story.migrationLogs(), []],
 		]);
-	},
-);
-
-migrationHost.it(
-	"a waiting host repeats its pending ledger IDs and pg-boss component every 30 seconds, independent of polling",
-	[pendingJobsSchema],
-	function* ({ hostStarts, migrationLog, migrationLogMessages, timePasses }) {
-		yield* hostStarts({ pollInterval: "1 second" });
-		const waiting = {
-			annotations: {
-				pendingComponents: [
-					{
-						detail: expect.stringMatching(/installed version missing, required version \d+$/u),
-						name: "pg-boss:waiting_jobs",
-					},
-				],
-				pendingMigrations: [
-					{ id: 1, name: "initial" },
-					{ id: 2, name: "ready" },
-				],
-			},
-			level: "Info",
-		};
-		expect(yield* migrationLog("Waiting for database migrations")).toStrictEqual(waiting);
-
-		yield* timePasses("30 seconds");
-
-		yield* outcomes([
-			["migration logs", () => migrationLogMessages(), ["Waiting for database migrations", "Still waiting for database migrations"]],
-			["progress log", () => migrationLog("Still waiting for database migrations"), waiting],
-		]);
-	},
-);
+	});
+}

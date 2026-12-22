@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { remoteAnswers } from "#test/http-client/answers.ts";
@@ -15,7 +14,7 @@ for (const status of [408, 500, 502, 503, 504]) {
 			const third = yield* read("tmdb");
 
 			yield* outcomes([
-				["third search", () => Effect.succeed(third), "tmdb: circuit-open"],
+				["third search", third, "tmdb: circuit-open"],
 				["outside searches", searches, ["private search", "private search"]],
 			]);
 		},
@@ -31,8 +30,8 @@ readApis.it(
 		const next = yield* read("tmdb");
 
 		yield* outcomes([
-			["timed-out reads", () => Effect.succeed(timedOut), ["tmdb: timeout", "tmdb: timeout"]],
-			["next search", () => Effect.succeed(next), "tmdb: circuit-open"],
+			["timed-out reads", timedOut, ["tmdb: timeout", "tmdb: timeout"]],
+			["next search", next, "tmdb: circuit-open"],
 		]);
 	},
 );
@@ -90,7 +89,7 @@ readApis.it("a search whose breaker store cannot be reached fails as circuit-sto
 	const result = yield* read("tmdb-unshared");
 
 	yield* outcomes([
-		["search", () => Effect.succeed(result), "tmdb-unshared: circuit-store"],
+		["search", result, "tmdb-unshared: circuit-store"],
 		["outside searches", searches, []],
 	]);
 });
@@ -122,7 +121,7 @@ for (const [placement, answers, requests] of [
 			const third = yield* answerThroughBreaker(placement);
 
 			yield* outcomes([
-				["answers", () => Effect.succeed([...first, third]), answers],
+				["answers", [...first, third], answers],
 				["remote requests", sent, requests],
 			]);
 		},

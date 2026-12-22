@@ -40,11 +40,12 @@ export const sharedClient = storyKit({
 				Layer.succeed(JobsClientFactory, (options) => {
 					lifecycle.created += 1;
 					const client = testing.clientFactory(options);
-					const stop: PgBossClient["stop"] = async (settings) => {
-						await client.stop(settings);
+					const stop = client.stop.bind(client);
+					const counted: PgBossClient["stop"] = async (settings) => {
+						await stop(settings);
 						lifecycle.stopped += 1;
 					};
-					return new Proxy(client, { get: (target, property) => (property === "stop" ? stop : Reflect.get(target, property)) });
+					return Object.assign(client, { stop: counted });
 				}),
 			),
 		);

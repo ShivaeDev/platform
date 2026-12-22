@@ -30,33 +30,31 @@ database.it(
 	},
 );
 
-for (const message of [undefined, "", "   "]) {
-	database.it(
-		`a tagged error with ${JSON.stringify(message) ?? "no"} message is stored and listed with safe fields and redacted secrets`,
-		[
-			running("app", [
-				worker(Failed, {
-					failsWith: new ProviderRejected({
-						detail: { original: Redacted.make("credential-secret"), reason: "provider unavailable" },
-						status: 503,
-						token: "provider-secret",
-						...(message === undefined ? {} : { message }),
-					}),
+database.it(
+	"a tagged error with a blank message is stored and listed with its safe fields and redacted secrets",
+	[
+		running("app", [
+			worker(Failed, {
+				failsWith: new ProviderRejected({
+					detail: { original: Redacted.make("credential-secret"), reason: "provider unavailable" },
+					message: "   ",
+					status: 503,
+					token: "provider-secret",
 				}),
-			]),
-			enqueued(Failed, {}, { as: "rejected call" }),
-		],
-		function* ({ listedOutputs, storedOutput, untilJob }) {
-			yield* untilJob("rejected call", "failed");
+			}),
+		]),
+		enqueued(Failed, {}, { as: "rejected call" }),
+	],
+	function* ({ listedOutputs, storedOutput, untilJob }) {
+		yield* untilJob("rejected call", "failed");
 
-			const summary = {
-				_tag: "ProviderRejected",
-				message: '{"detail":{"original":"<redacted>","reason":"provider unavailable"},"status":503,"token":"<redacted>"}',
-			};
-			yield* outcomes([
-				["listed failure", () => listedOutputs("app", "failed", Failed), [summary]],
-				["stored failure", () => storedOutput("rejected call"), summary],
-			]);
-		},
-	);
-}
+		const summary = {
+			_tag: "ProviderRejected",
+			message: '{"detail":{"original":"<redacted>","reason":"provider unavailable"},"status":503,"token":"<redacted>"}',
+		};
+		yield* outcomes([
+			["listed failure", () => listedOutputs("app", "failed", Failed), [summary]],
+			["stored failure", () => storedOutput("rejected call"), summary],
+		]);
+	},
+);

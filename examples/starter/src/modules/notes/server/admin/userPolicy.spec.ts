@@ -11,7 +11,7 @@ adminHost.it(
 		const demotion = yield* changesRole("olivia", "olivia", "admin");
 
 		yield* outcomes([
-			["olivia's demotion", () => Effect.succeed(demotion), "last owner"],
+			["olivia's demotion", demotion, "last owner"],
 			["users", () => users("olivia"), { users: [{ email: "olivia@app.test", role: "owner" }] }],
 		]);
 	},
@@ -28,7 +28,7 @@ for (const [name, role] of [
 			const created = yield* callsAuthAdmin(name, "create-user", "bypass");
 
 			yield* outcomes([
-				["create-user", () => Effect.succeed(created), HttpStatus.fromLiteral("NotFound")],
+				["create-user", created, HttpStatus.fromLiteral("NotFound")],
 				["set-role", () => callsAuthAdmin(name, "set-role", "olivia"), HttpStatus.fromLiteral("NotFound")],
 				["update-user", () => callsAuthAdmin(name, "update-user", "olivia"), HttpStatus.fromLiteral("NotFound")],
 				[
@@ -53,7 +53,7 @@ adminHost.it(
 		const demotions = yield* Effect.all([changesRole("alice", "alice", "admin"), changesRole("bob", "bob", "admin")], { concurrency: "unbounded" });
 
 		yield* outcomes([
-			["demotions", () => Effect.succeed(demotions), expect.arrayContaining(["changed", "last owner"])],
+			["demotions", demotions, expect.arrayContaining(["changed", "last owner"])],
 			["owners", () => owners("alice"), "one owner"],
 		]);
 	},

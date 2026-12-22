@@ -1,9 +1,9 @@
 import { Effect, FileSystem, Path } from "effect";
 import ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { DeclarationFiles } from "#declaration-files/service.ts";
 import { linesOf } from "#inventory/linesOf.ts";
+import { services } from "#services.ts";
 import { sourcesProgram } from "#typeScriptProgram.ts";
 
 interface DeclarationEngine {

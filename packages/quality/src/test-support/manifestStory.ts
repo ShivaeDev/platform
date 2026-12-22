@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { manifestReader } from "#manifestReader.ts";
+import { services } from "#services.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 

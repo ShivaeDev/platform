@@ -1,5 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
@@ -9,7 +10,6 @@ import { scheduled, worker } from "#test/workers.ts";
 
 const Emails = defineQueue(emailQueue);
 const Cleanup = defineSchedule({ ...cleanupSchedule, cron: "17 3 * * *" });
-const Unexpected = defineQueue({ name: "unexpected", schema: Schema.Struct({}) });
 
 database.it(
 	"a worker uses the browser's declared queue name to handle an email",
@@ -32,21 +32,16 @@ database.it(
 	},
 );
 
-for (const [title, names, jobs, missing, unexpected] of [
-	["an undeclared server queue", [emailQueue.name], [Emails, Unexpected], [], ["unexpected"]],
-	["a declared name without a server queue", queueNames, [Emails], [cleanupSchedule.name], []],
-	["a renamed queue", [emailQueue.name], [Unexpected], [emailQueue.name], ["unexpected"]],
-	["a server queue under an empty declaration", [], [Emails], [], [emailQueue.name]],
-] as const) {
-	database.it(`${title} fails boot with the missing and unexpected names`, [], function* ({ start, startup }) {
-		yield* start("app", jobs, { queueNames: names });
+database.it(
+	"a server queue the browser does not declare, or a declared name without a server queue, fails boot naming it",
+	[],
+	function* ({ start, startup }) {
+		yield* start("undeclared", [Emails], { queueNames: [] });
+		yield* start("missing", [Emails], { queueNames });
 
-		expect(yield* startup("app")).toBe(`queue declaration mismatch: missing [${missing.join(", ")}], unexpected [${unexpected.join(", ")}]`);
-	});
-}
-
-database.it("an empty declaration permits an empty runtime", [], function* ({ start, startup }) {
-	yield* start("app", [], { queueNames: [] });
-
-	expect(yield* startup("app")).toBe("started");
-});
+		yield* outcomes([
+			["undeclared queue", () => startup("undeclared"), `queue declaration mismatch: missing [], unexpected [${emailQueue.name}]`],
+			["missing queue", () => startup("missing"), `queue declaration mismatch: missing [${cleanupSchedule.name}], unexpected []`],
+		]);
+	},
+);

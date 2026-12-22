@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { mintedSocialSession, socialApp } from "#test/better-auth/socialApp.ts";
@@ -80,7 +79,7 @@ socialApp.it(
 
 		yield* outcomes([
 			["account lookups", () => accountLookupUsers(), []],
-			["identity", () => Effect.succeed(answer), yield* userIdOf("Bob")],
+			["identity", answer, yield* userIdOf("Bob")],
 		]);
 	},
 );

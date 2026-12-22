@@ -1,15 +1,11 @@
-import process from "node:process";
-import { fileURLToPath } from "node:url";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, Duration, Effect, Exit, Fiber, Option, Predicate, Redacted } from "effect";
-import { SqlClient } from "effect/sql";
+import { Cause, Duration, Effect, Exit, Option, Predicate, type Redacted } from "effect";
 import { TestClock } from "effect/testing";
-import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { answered, causeWords, countWords, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { answered, causeWords, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type BootedHost, bootMigrations } from "#test/app-host/bootMigrations.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
@@ -17,8 +13,6 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 
 export interface MigrationState {
 	booted?: BootedHost;
-	gate?: Effect.Success<ReturnType<typeof disconnectProxy>>;
-	hostUrl: Redacted.Redacted;
 	readonly lifecycle: string[];
 	readonly migrations: { readonly components: SchemaComponent[]; readonly loader: ReturnType<typeof migrationLoader>; readonly table: string };
 	step: string;
@@ -33,7 +27,6 @@ const create = Effect.fnUntraced(function* () {
 	const lifecycle: string[] = [];
 	const components: SchemaComponent[] = [];
 	const state: MigrationState = {
-		hostUrl: url,
 		lifecycle,
 		migrations: { components, loader: migrationLoader(table), table: ledger },
 		step: "not started",
@@ -50,40 +43,14 @@ function bootedOf(state: MigrationState) {
 	return state.booted;
 }
 
-const migrate = Effect.fnUntraced(function* (state: MigrationState, initialOnly: boolean) {
-	const env = {
-		"DATABASE_URL": Redacted.value(state.url),
-		"HOST_JOBS_SCHEMA": state.migrations.components.length > 0 ? `${state.table}_jobs` : "",
-		"HOST_MIGRATION_TABLE": state.table,
-	};
-	const { exitCode } = yield* runCommand(
-		process.execPath,
-		["--conditions=@shivaedev/source", fileURLToPath(new URL("./migrationProcess.ts", import.meta.url)), initialOnly ? "initial" : "all"],
-		{ env, extendEnv: true, inherit: true },
-	);
-	if (exitCode !== 0) {
-		return yield* Effect.die(new Error(`The migration process exited with ${exitCode}`));
-	}
-}, Effect.provide(NodeServices.layer));
-
-function messageOf(entry: ReturnType<BootedHost["migrationLogs"]>[number]) {
-	return entry.message.join(" ");
+function migrate(state: MigrationState, initialOnly = false) {
+	const loader = initialOnly ? migrationLoader(state.table, true) : state.migrations.loader;
+	return migratePostgres({ ...state.migrations, loader, lockTimeout: "5 seconds" });
 }
 
 function failureOf(error: unknown) {
-	return {
-		error: errorWords(error),
-		kind: Predicate.hasProperty(error, "kind") ? error.kind : undefined,
-		message: Predicate.hasProperty(error, "message") ? error.message : undefined,
-	};
+	return { error: errorWords(error), message: Predicate.hasProperty(error, "message") ? error.message : undefined };
 }
-
-const startupFailure = Effect.fnUntraced(function* (booted: BootedHost) {
-	const exit = yield* booted.exit;
-	return Exit.isFailure(exit)
-		? Option.match(Cause.findErrorOption(exit.cause), { onNone: () => causeWords(exit.cause), onSome: failureOf })
-		: "started";
-});
 
 export const migrationHost = storyKit({
 	around: withIsolatedDatabase,
@@ -95,20 +62,17 @@ export const migrationHost = storyKit({
 	stages: ["schema"],
 	verbs: (state, story) => ({
 		anotherProcessMigrates: () => {
-			story.tell("a separate process applies all migrations");
-			return migrate(state, false);
+			story.tell("another process applies all migrations");
+			return migrate(state);
 		},
 		applicationLifecycle: () => Effect.sync(() => state.lifecycle),
-		bootStep: () => Effect.sync(() => state.step),
-		checkStartup: () => {
-			story.tell("a host starts in check mode");
-			return Effect.flatMap(bootMigrations(state, { mode: "check" }), startupFailure);
-		},
 		hostEnding: () =>
-			Effect.flatMap(
-				Effect.sync(() => bootedOf(state)),
-				(booted) => Effect.map(booted.exit, (exit) => (Exit.isSuccess(exit) ? "ended" : causeWords(exit.cause))),
-			),
+			Effect.gen(function* () {
+				const exit = yield* bootedOf(state).exit;
+				return Exit.isSuccess(exit)
+					? "ended"
+					: Option.match(Cause.findErrorOption(exit.cause), { onNone: () => causeWords(exit.cause), onSome: failureOf });
+			}),
 		hostStarts: (options?: Parameters<typeof bootMigrations>[1]) => {
 			story.tell(
 				`the host starts in ${options?.mode ?? "wait"} mode${options?.release === undefined ? "" : ` expecting release ${options.release}`}`,
@@ -118,49 +82,17 @@ export const migrationHost = storyKit({
 				state.step = yield* state.booted.next;
 			});
 		},
-		migrationLog: (message: string) =>
-			Effect.sync(() => {
-				const entry = bootedOf(state)
-					.migrationLogs()
-					.find((candidate) => messageOf(candidate) === message);
-				return entry === undefined ? `no log saying ${message}` : { annotations: entry.annotations, level: entry.level };
-			}),
-		migrationLogMessages: () => Effect.sync(() => bootedOf(state).migrationLogs().map(messageOf)),
-		openPoolConnections: () =>
-			Effect.sync(() =>
-				state.gate === undefined ? "no gate between the host and PostgreSQL" : countWords(state.gate.openClients(), "open connection"),
-			),
+		lastMigrationLog: () => Effect.sync(() => bootedOf(state).migrationLogs().at(-1) ?? "no migration log"),
+		migrationLogs: () => Effect.sync(() => bootedOf(state).migrationLogs()),
 		pingHost: () => answered(Effect.suspend(() => bootedOf(state).ping)),
-		pollBudgetExpires: () => {
-			story.tell("five minutes of poll intervals pass until the wait budget expires");
+		pollingEnds: () => {
+			story.tell("the host polls until it is ready or gives up");
 			return Effect.gen(function* () {
-				yield* TestClock.adjust("5 minutes");
-				state.step = yield* bootedOf(state).next;
 				while (state.step.startsWith("sleeps ")) {
 					yield* TestClock.adjust(Number(state.step.split(" ")[1]));
 					state.step = yield* bootedOf(state).next;
 				}
 			});
-		},
-		pollIntervalPasses: () => {
-			story.tell("the poll interval passes");
-			return Effect.gen(function* () {
-				yield* TestClock.adjust(Number(state.step.split(" ")[1]));
-				state.step = yield* bootedOf(state).next;
-			});
-		},
-		postgresEndsEveryBackend: () => {
-			story.tell("PostgreSQL ends every backend of the host while the gate still holds its disconnect acknowledgements");
-			return Effect.suspend(() => state.gate?.allHeld ?? Effect.void).pipe(Effect.timeout("20 seconds"));
-		},
-		startupFailure: () =>
-			Effect.flatMap(
-				Effect.sync(() => bootedOf(state)),
-				startupFailure,
-			),
-		theHostIsInterrupted: () => {
-			story.tell("the waiting host is interrupted while PostgreSQL holds its disconnect acknowledgements");
-			return Effect.suspend(() => Fiber.interrupt(bootedOf(state).fiber));
 		},
 		timePasses: (duration: Duration.Input) => {
 			story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
@@ -169,24 +101,10 @@ export const migrationHost = storyKit({
 	}),
 });
 
-export const invalidLedger = migrationHost.trait("schema", "the ledger is missing its name column", function* (state) {
-	const sql = yield* SqlClient.SqlClient;
-	yield* sql`create table ${sql(state.migrations.table)} (migration_id integer primary key)`;
+export const migrated = migrationHost.trait("schema", "all migrations are applied", (state) => migrate(state));
+
+export const initiallyMigrated = migrationHost.trait("schema", "only the initial migration is applied", (state) => migrate(state, true));
+
+export const jobsSchemaMissing = migrationHost.trait("schema", "the host also needs a pg-boss schema, which is missing", (state) => {
+	state.migrations.components.push(pgBossSchema({ schema: `${state.table}_jobs` }));
 });
-
-export const migrated = migrationHost.trait("schema", "another process has applied all migrations", (state) => migrate(state, false));
-
-export const initiallyMigrated = migrationHost.trait("schema", "another process has applied only the initial migration", (state) =>
-	migrate(state, true),
-);
-
-export const heldDisconnects = migrationHost.trait(
-	"schema",
-	"the host reaches PostgreSQL through a gate that holds disconnect acknowledgements",
-	function* (state) {
-		const gate = yield* disconnectProxy(Redacted.value(state.url), { holdDisconnects: true });
-		yield* Effect.addFinalizer(() => Effect.sync(gate.release));
-		state.gate = gate;
-		state.hostUrl = Redacted.make(gate.url);
-	},
-);

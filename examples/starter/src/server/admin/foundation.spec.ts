@@ -48,7 +48,7 @@ foundationAdmin.it(
 		const listed = yield* users("operator");
 
 		yield* outcomes([
-			["users", () => Effect.succeed(listed), ["operator@app.test"]],
+			["users", listed, ["operator@app.test"]],
 			["job health", () => jobHealth("operator"), { active: 0, failed: 0 }],
 		]);
 	},
@@ -65,7 +65,7 @@ for (const [name, refused] of [
 			const listed = yield* users(name);
 
 			yield* outcomes([
-				["users", () => Effect.succeed(listed), refused],
+				["users", listed, refused],
 				["job health", () => jobHealth(name), refused],
 				["auth-email failures", () => failedJobs(name, "email.auth-emails"), refused],
 				["session-sweep failures", () => failedJobs(name, "sweep-expired-auth-sessions"), refused],

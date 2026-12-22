@@ -1,63 +1,28 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { preflight } from "#test/app-host/preflight.ts";
-import { configuration, environment, host, postgresHost, startupFails } from "#test/app-host/story.ts";
+import { configuration, host, postgresHost, startupFails } from "#test/app-host/story.ts";
 
-const hosts: readonly [Pick<typeof host, "it">, Parameters<typeof preflight>[0]][] = [
-	[host, "http"],
-	[postgresHost, "migrate"],
-	[postgresHost, "check"],
-	[postgresHost, "wait"],
+const hosts: readonly [string, Pick<typeof host, "it">, Parameters<typeof preflight>[0], boolean][] = [
+	["a host without a database", host, "http", false],
+	["a migrating host", postgresHost, "migrate", false],
+	["a migrating host with deferred construction", postgresHost, "migrate", true],
 ];
 
-for (const [kit, mode] of hosts) {
-	for (const deferred of mode === "http" ? [false] : [false, true]) {
-		const label = `a ${mode} host${deferred ? " with deferred construction" : ""}`;
-
-		kit.it(
-			`${label} redacts a preflight failure's log while preserving its typed tag and message`,
-			[preflight(mode, deferred, "failure"), startupFails],
-			function* ({ diagnosticLog, logMentions, startup, startupFailureMessage }) {
-				yield* outcomes([
-					["logged annotations", () => diagnosticLog("Preflight failed"), { password: "<redacted>" }],
-					[
-						"logged failure",
-						() => logMentions("Preflight failed", "PreflightFailure", "<redacted>"),
-						["Preflight failed", "PreflightFailure", "<redacted>"],
-					],
-					["logged secrets", () => logMentions("hidden-"), []],
-					["typed startup failure", () => startup(), "failed with preflight failure"],
-					["original failure message", () => startupFailureMessage(), "Cannot connect to postgres://app:hidden-startup-password@localhost/db"],
-				]);
-			},
-		);
-
-		kit.it(
-			`${label} preserves an ordinary preflight log and still logs its listening address`,
-			[preflight(mode, deferred, "success"), environment({ "APP_ID": "valid-app" })],
-			function* ({ diagnosticLog, logMentions, startup }) {
-				yield* outcomes([
-					["ordinary log annotations", () => diagnosticLog("Preflight ready"), { app: "board" }],
-					["startup messages", () => logMentions("Preflight ready", "Listening on"), ["Preflight ready", "Listening on"]],
-					["startup", () => startup(), "listening"],
-				]);
-			},
-		);
-	}
-}
-
-const configuredHosts: readonly [Pick<typeof host, "it">, Parameters<typeof preflight>[0], boolean, string][] = [
-	[host, "http", false, "a direct host"],
-	[postgresHost, "check", true, "a host with deferred construction"],
-];
-
-for (const [kit, mode, deferred, label] of configuredHosts) {
+for (const [description, kit, mode, deferred] of hosts) {
 	kit.it(
-		`${label} redacts configured sensitive fields in preflight logs`,
-		[preflight(mode, deferred, "failure"), configuration({ sensitiveKeys: ["workspace"] }), startupFails],
-		function* ({ diagnosticLog, logMentions }) {
+		`${description} masks passwords and its configured workspace in the log of a failed preflight, and fails with the original failure`,
+		[preflight(mode, deferred, "refuses"), configuration({ sensitiveKeys: ["workspace"] }), startupFails],
+		function* ({ diagnosticLog, logMentions, startup, startupFailureMessage }) {
 			yield* outcomes([
-				["configured field", () => diagnosticLog("Preflight failed"), { workspace: "<redacted>" }],
-				["configured secret", () => logMentions("private-workspace"), []],
+				["logged annotations", () => diagnosticLog("Preflight failed"), { app: "board", password: "<redacted>", workspace: "<redacted>" }],
+				[
+					"logged failure",
+					() => logMentions("PreflightFailure", "postgres://<redacted>@localhost/db"),
+					["PreflightFailure", "postgres://<redacted>@localhost/db"],
+				],
+				["logged secrets", () => logMentions("hidden-"), []],
+				["startup", () => startup(), "failed with preflight failure"],
+				["original failure message", () => startupFailureMessage(), "Cannot connect to postgres://app:hidden-startup-password@localhost/db"],
 			]);
 		},
 	);

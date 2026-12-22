@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import type ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { loadConfig } from "#config/load.ts";
 import { resolveRules } from "#config/resolve.ts";
 import { validOrFail } from "#decoded.ts";
@@ -11,6 +10,7 @@ import { scan } from "#engine/session.ts";
 import { importGraph } from "#imports/graph.ts";
 import { defineRule, type Need, type RuleInputs } from "#rule.ts";
 import { parse } from "#rules/parse.ts";
+import { services } from "#services.ts";
 import { storyProgram } from "#storyProgram.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
 

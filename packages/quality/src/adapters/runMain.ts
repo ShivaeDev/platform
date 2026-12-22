@@ -6,8 +6,6 @@ import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Cause, Console, Effect, Exit, Layer, Runtime } from "effect";
-import { Compiler } from "#compiler/service.ts";
-import { DeclarationFiles } from "#declaration-files/service.ts";
 import { SetupFailure } from "#failure.ts";
 
 const INTERRUPTED = 130;
@@ -48,10 +46,8 @@ export function quietOnClosedPipe(stream: EventEmitter): void {
 	});
 }
 
-export const services = NodeChildProcessSpawner.layer.pipe(
-	Layer.merge(Compiler.layer),
+export const machine = NodeChildProcessSpawner.layer.pipe(
 	Layer.provideMerge(Layer.mergeAll(NodeCrypto.layerSecureRandom, NodeFileSystem.layer, NodePath.layer)),
-	Layer.merge(DeclarationFiles.layer),
 );
 
 export function explained<TValue, TError, TRequirements>(
@@ -60,8 +56,8 @@ export function explained<TValue, TError, TRequirements>(
 	return Effect.tapCause(program, (cause) => (Cause.hasInterruptsOnly(cause) ? Effect.void : explain(cause)));
 }
 
-export function runMain<TValue, TError>(program: Effect.Effect<TValue, TError, Layer.Success<typeof services>>): void {
+export function runMain<TValue, TError>(program: Effect.Effect<TValue, TError, Layer.Success<typeof machine>>): void {
 	quietOnClosedPipe(process.stdout);
 	quietOnClosedPipe(process.stderr);
-	NodeRuntime.runMain(Effect.provide(explained(program), services), { disableErrorReporting: true, teardown });
+	NodeRuntime.runMain(Effect.provide(explained(program), machine), { disableErrorReporting: true, teardown });
 }

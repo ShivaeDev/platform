@@ -4,11 +4,11 @@ import { NodeServices } from "@effect/platform-node";
 import { ConfigProvider, Effect, FileSystem, Logger } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { command, writeJson } from "#package-check/io.ts";
 import type { Package } from "#package-check/model.ts";
 import { pinnedTarballs } from "#package-check/pinnedTarballs.ts";
+import { fixtureRegistry } from "#package-check/test-support/fixtureRegistry.ts";
 import { packedInstaller } from "#starter-published/packedInstaller.ts";
 
 const NAME = "@fixture/starter-pin";
@@ -52,38 +52,15 @@ export const pinnedStarter = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const root = yield* fs.makeTempDirectoryScoped({ prefix: "pinned-starter-" });
-		const published = {
-			[DEPENDENT]: { dependencies: { [NAME]: "1.0.0" }, name: DEPENDENT, types: "index.d.ts", version: "1.0.0" },
-			[HELPER]: { name: HELPER, version: "1.0.0" },
-			[NAME]: { name: NAME, types: "index.d.ts", version: "1.0.0" },
-		};
-		const declarations: Record<string, string> = {
-			[DEPENDENT]: `export { assertLocalDatabase } from "${NAME}";\n`,
-			[HELPER]: "",
-			[NAME]: TWO_ARGUMENTS,
-		};
-		const archives: Record<string, Uint8Array> = {};
-		for (const [index, manifest] of Object.values(published).entries()) {
-			const source = join(root, `published-${index}`);
-			yield* fs.makeDirectory(source);
-			yield* writeJson(join(source, "package.json"), manifest);
-			yield* fs.writeFileString(join(source, "index.d.ts"), declarations[manifest.name] ?? "");
-			const archive = join(root, `published-${index}.tgz`);
-			yield* command(source, "pnpm", ["pack", "--out", archive]);
-			archives[manifest.name] = yield* fs.readFile(archive);
-		}
-		const documents: Record<string, { readonly name: string; readonly version: string }> = {
-			...published,
-			[GENERATOR]: { name: GENERATOR, version: "1.0.0" },
-		};
-		let registryUrl = "";
-		const registry = yield* fakeHttpService({
-			routes: {
-				archive: { path: "/archives/:name", reply: ({ params }) => ({ chunks: [archives[params.name ?? ""] ?? new Uint8Array()] }) },
-				metadata: { path: "/:name", reply: ({ params }) => registryDocument(registryUrl, documents[params.name ?? ""]) },
+		const registry = yield* fixtureRegistry(root, [
+			{
+				declarations: `export { assertLocalDatabase } from "${NAME}";\n`,
+				manifest: { dependencies: { [NAME]: "1.0.0" }, name: DEPENDENT, types: "index.d.ts", version: "1.0.0" },
 			},
-		});
-		registryUrl = registry.url;
+			{ declarations: "", manifest: { name: HELPER, version: "1.0.0" } },
+			{ declarations: TWO_ARGUMENTS, manifest: { name: NAME, types: "index.d.ts", version: "1.0.0" } },
+			{ declarations: "", manifest: { name: GENERATOR, version: "1.0.0" } },
+		]);
 		const app = join(root, "app");
 		yield* fs.makeDirectory(app);
 		yield* writeJson(join(app, "tsconfig.json"), { compilerOptions: { noEmit: true, strict: true, types: [] }, include: ["test.ts"] });
@@ -126,20 +103,6 @@ export const pinnedStarter = storyKit({
 	}),
 });
 
-function registryDocument(origin: string, manifest: { readonly name: string; readonly version: string } | undefined) {
-	if (manifest === undefined) {
-		return { status: HttpStatus.fromLiteral("NotFound") };
-	}
-	return {
-		body: {
-			"dist-tags": { latest: manifest.version },
-			name: manifest.name,
-			time: { [manifest.version]: "2020-01-01T00:00:00.000Z" },
-			versions: { [manifest.version]: { ...manifest, dist: { tarball: `${origin}/archives/${encodeURIComponent(manifest.name)}` } } },
-		},
-	};
-}
-
 export function releasePin(pin: string, workspaceVersion = pin) {
 	return pinnedStarter.trait("release", `the starter pins ${pin} and the workspace builds ${workspaceVersion}`, (engine) =>
 		Effect.sync(() => {
@@ -152,6 +115,20 @@ export function releasePin(pin: string, workspaceVersion = pin) {
 export const registryUnavailable = pinnedStarter.trait("release", "the registry cannot answer package lookups", function* ({ registry }) {
 	yield* registry.scriptFault("metadata", { kind: "status", reply: { status: HttpStatus.fromLiteral("ServiceUnavailable") } }, { repeat: true });
 });
+
+export const archiveListedOnly = pinnedStarter.trait(
+	"release",
+	`npm lists ${NAME} but still answers 404 for its archive, as it does for minutes after a publish`,
+	function* ({ registry }) {
+		for (const route of ["archive", "archiveLookup"]) {
+			yield* registry.scriptFault(
+				route,
+				{ kind: "status", reply: { status: HttpStatus.fromLiteral("NotFound") } },
+				{ params: { name: NAME }, repeat: true },
+			);
+		}
+	},
+);
 
 export const adapterMoved = pinnedStarter.trait(
 	"release",

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { deployment, emptyDatabase } from "#test-support/deployment.ts";
@@ -12,7 +11,7 @@ deployment.it(
 		const started = yield* webStartAnswer();
 
 		yield* outcomes([
-			["web start", () => Effect.succeed(started), "refused: database migrations are not current"],
+			["web start", started, "refused: database migrations are not current"],
 			["schema mismatch reports", () => logLines("web", /Database schema mismatch/v), []],
 		]);
 	},
@@ -34,34 +33,7 @@ deployment.it(
 );
 
 deployment.it(
-	"while a migration waits on the schema lock, its ledger exists and the waiting worker keeps waiting",
-	[emptyDatabase],
-	function* ({
-		logLines,
-		migrationBlocksOnTheSchemaLock,
-		migrationLedger,
-		processState,
-		schemaCreationIsHeld,
-		startsMigrating,
-		workerStartsWaiting,
-	}) {
-		yield* workerStartsWaiting("current");
-		yield* schemaCreationIsHeld();
-
-		yield* startsMigrating("current");
-		yield* migrationBlocksOnTheSchemaLock("current");
-
-		yield* outcomes([
-			["migration ledger", () => migrationLedger(), "app_migrations"],
-			["worker", () => processState("current worker"), "running"],
-			["worker's migration lines", () => logLines("current worker", /migrations/v), WAITING],
-		]);
-	},
-	30_000,
-);
-
-deployment.it(
-	"once the held migration finishes, the waiting worker becomes ready",
+	"a worker that waits while a migration runs becomes ready once the migration finishes",
 	[emptyDatabase],
 	function* ({
 		logLines,

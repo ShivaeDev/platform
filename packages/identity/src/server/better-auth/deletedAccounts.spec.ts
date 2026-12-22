@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -27,7 +26,7 @@ accountDeletion.it(
 		const answer = yield* deleteAccount("alice");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "deleted"],
+			["answer", answer, "deleted"],
 			["stored notes", storedNotes, ["bob's note"]],
 			["alice signs in with her password", () => signIn("alice"), "refused with 401"],
 			["alice's laptop", () => request("alice"), "failed with unauthorized"],
@@ -59,7 +58,7 @@ accountDeletion.it(
 		const answer = yield* deleteAccount("alice");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "failed with internal server error"],
+			["answer", answer, "failed with internal server error"],
 			["stored project owners", storedProjectOwners, ["alice", "bob"]],
 			["stored notes", storedNotes, ["alice's note", "bob's note"]],
 			["alice signs in with her password", () => signIn("alice"), "signed in"],
@@ -75,7 +74,7 @@ accountDeletion.it(
 		const answer = yield* deleteAccount("alice");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "failed with internal server error"],
+			["answer", answer, "failed with internal server error"],
 			["stored project owners", storedProjectOwners, ["alice", "bob"]],
 			["stored notes", storedNotes, ["alice's note", "bob's note"]],
 			["alice's session check", () => sessionCheck("alice"), "signed in"],
@@ -106,7 +105,7 @@ accountDeletion.it(
 		const answer = yield* deleteAccount("alice");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "failed with precondition failed: This account has no password to confirm its deletion with."],
+			["answer", answer, "failed with precondition failed: This account has no password to confirm its deletion with."],
 			["stored notes", storedNotes, ["alice's note", "bob's note"]],
 			["alice's session check", () => sessionCheck("alice"), "signed in"],
 		]);
@@ -182,9 +181,9 @@ accountDeletion.it(
 
 		const { logs, spanNames, spans } = yield* diagnostics();
 		yield* outcomes([
-			["traced deletion", () => Effect.succeed(spanNames), expect.arrayContaining(["Identity.deleteAccount", "Identity.confirmPassword"])],
-			["span attributes and events", () => Effect.succeed(spans), expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
-			["log lines", () => Effect.succeed(logs), expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
+			["traced deletion", spanNames, expect.arrayContaining(["Identity.deleteAccount", "Identity.confirmPassword"])],
+			["span attributes and events", spans, expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
+			["log lines", logs, expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
 		]);
 	},
 );

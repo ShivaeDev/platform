@@ -1,10 +1,15 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
-import { hookInstalled, linkedWorktree, noPackageManifest, projectIn, stages, withoutConfig } from "#test/linkedWorktree.ts";
+import { hookInstalled, linkedWorktree, noPackageManifest, projectHas, projectIn, stages, withoutConfig } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const UNFORMATTED = { content: "export function full(): number {\nreturn 1;\n}\n", path: "src/full.ts" };
+const PROJECT_RULE = { content: '{ "linter": { "rules": { "nursery": { "noFloatingPromises": "error" } } } }\n', path: "biome.json" };
+const FLOATING_PROMISE = {
+	content: "export async function load(): Promise<void> {\n\tawait Promise.resolve();\n}\n\nexport function start(): void {\n\tload();\n}\n",
+	path: "src/load.ts",
+};
 const NOT_FORMATTED = "src/full.ts  Is not formatted. Run `quality fix`.";
 const VERDICT = "quality: pre-commit failed: Biome on the staged files.";
 
@@ -21,6 +26,19 @@ checkoutStory.it(
 				["verdict", () => stderr(), expect.stringContaining(VERDICT)],
 			]),
 		);
+	},
+	CLI_TIMEOUT,
+);
+
+checkoutStory.it(
+	"the pre-commit hook leaves the Biome rules that read the whole project to a full lint, so a commit does not wait for them",
+	[projectHas(PROJECT_RULE), stages(FLOATING_PROMISE), hookInstalled()],
+	function* ({ commitOutcome, commits, runs, stdout }) {
+		yield* commits("Floating promise");
+		yield* outcomes([["commit", () => commitOutcome(), "committed"]]);
+
+		yield* runs("lint", "--full");
+		yield* withMatchers((expect) => outcomes([["full lint", () => stdout(), expect.stringContaining("noFloatingPromises")]]));
 	},
 	CLI_TIMEOUT,
 );

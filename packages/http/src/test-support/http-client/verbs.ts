@@ -66,14 +66,6 @@ export function clientVerbs({ client, rawClient, otherOrigin, remote, statusFail
 		failureMessage: () => Effect.sync(() => statusFailures.at(-1)?.message),
 		otherOriginRequests: () => Effect.sync(() => otherOrigin.requests.map(({ method, path }) => `${method} ${path}`)),
 		post,
-		postAndRemoteResetsBody: () =>
-			Effect.gen(function* () {
-				const pending = yield* Effect.forkScoped(post());
-				yield* untilTimer(bodyExcerptDeadline);
-				story.tell("the remote resets the connection while the client reads the error body");
-				yield* remote.fault("answer", { kind: "reset" });
-				return yield* Fiber.join(pending);
-			}),
 		postUntilExcerptDeadline: () =>
 			Effect.gen(function* () {
 				const pending = yield* Effect.forkScoped(post());

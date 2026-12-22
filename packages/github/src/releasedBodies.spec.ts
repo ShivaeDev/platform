@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { appGithub } from "#test/appGithub.ts";
 import { github } from "#test/github.ts";
@@ -23,7 +22,7 @@ for (const [status, headers, outcome] of [
 		function* ({ bodyReleased, readPullWithin }) {
 			const result = yield* readPullWithin(10);
 			yield* outcomes([
-				["failure", () => Effect.succeed(result), outcome],
+				["failure", result, outcome],
 				["body", bodyReleased, "released"],
 			]);
 		},
@@ -33,7 +32,7 @@ for (const [status, headers, outcome] of [
 github.it("a chunked overflow releases the unfinished GitHub body", [unfinishedChunkedPull], function* ({ bodyReleased, readPullWithin }) {
 	const result = yield* readPullWithin(10);
 	yield* outcomes([
-		["failure", () => Effect.succeed(result), "body over 10 bytes"],
+		["failure", result, "body over 10 bytes"],
 		["body", bodyReleased, "released"],
 	]);
 });
@@ -44,7 +43,7 @@ appGithub.it(
 	function* ({ bodyReleased, readPullFromOneConnectionPool, tokensIssued }) {
 		const result = yield* readPullFromOneConnectionPool();
 		yield* outcomes([
-			["pull", () => Effect.succeed(result), { number: 1, title: "App read" }],
+			["pull", result, { number: 1, title: "App read" }],
 			["tokens", tokensIssued, ["installation token 1", "installation token 2"]],
 			["rejected body", () => bodyReleased("/repos/acme/widgets/pulls/1"), "released"],
 		]);
@@ -61,7 +60,7 @@ for (const [reply, outcome] of [
 		function* ({ bodyReleased, readPull }) {
 			const result = yield* readPull();
 			yield* outcomes([
-				["failure", () => Effect.succeed(result), outcome],
+				["failure", result, outcome],
 				["body", () => bodyReleased("/app/installations/7/access_tokens"), "released"],
 			]);
 		},
@@ -74,7 +73,7 @@ appGithub.it(
 	function* ({ bodyReleased, readRepositoryPull }) {
 		const result = yield* readRepositoryPull();
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "token exchange refused with HTTP 401"],
+			["failure", result, "token exchange refused with HTTP 401"],
 			["body", () => bodyReleased("/repos/acme/widgets/installation"), "released"],
 		]);
 	},

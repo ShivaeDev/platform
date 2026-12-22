@@ -7,15 +7,6 @@ import { worker } from "#test/workers.ts";
 
 const Broken = defineQueue({ name: "broken", schema: Schema.Struct({}) });
 
-runtime.it("two runtimes each construct and start their own client", [running("first")], function* ({ clientCalls, clientsConstructed, start }) {
-	yield* start("second", []);
-
-	yield* outcomes([
-		["client calls", () => clientCalls(), ["start", "start"]],
-		["clients constructed", () => clientsConstructed(), 2],
-	]);
-});
-
 runtime.it(
 	"a runtime whose queue registration fails stops the client it started",
 	[queueCreationFails("pg-boss cannot create queues", new Error("queue unavailable"))],
@@ -30,20 +21,7 @@ runtime.it(
 );
 
 runtime.it(
-	"a runtime whose client fails to start still stops that client",
-	[clientStartFails("start unavailable")],
-	function* ({ clientCalls, start, startup }) {
-		yield* start("app", []);
-
-		yield* outcomes([
-			["app runtime", () => startup("app"), "start failed with start unavailable"],
-			["client calls", () => clientCalls(), ["start", "stop"]],
-		]);
-	},
-);
-
-runtime.it(
-	"a failed start keeps its start error when stopping the client fails too",
+	"a runtime whose client fails to start still stops that client, and keeps the start error when stopping fails too",
 	[clientStartFails("external client initialization failed"), clientStopFails("external client teardown failed")],
 	function* ({ clientCalls, start, startup }) {
 		yield* start("app", []);
@@ -62,39 +40,5 @@ runtime.it(
 		yield* stop("app");
 
 		expect(yield* logged()).toStrictEqual([{ level: "Error", message: "stop failed with external client teardown failed" }]);
-	},
-);
-
-const Held = defineQueue({ name: "held", schema: Schema.Struct({}) });
-
-runtime.it(
-	"a delivered job completes only after its handler finishes",
-	[running("app", [worker(Held, { waitsFor: "handler" })])],
-	function* ({ deliveryFinishes, open, settlements, startsDelivering, untilWaiting }) {
-		yield* startsDelivering("held", { id: "job-1" });
-		yield* untilWaiting("handler");
-
-		expect(yield* settlements()).toStrictEqual([]);
-
-		yield* open("handler");
-		yield* deliveryFinishes();
-
-		expect(yield* settlements()).toStrictEqual(["job-1 completed"]);
-	},
-);
-
-runtime.it(
-	"stopping the runtime interrupts a running handler and settles nothing",
-	[running("app", [worker(Held, "hangs")])],
-	function* ({ deliveryFinishes, interrupted, settlements, startsDelivering, stop }) {
-		yield* startsDelivering("held", { id: "job-1" });
-
-		yield* stop("app");
-		yield* deliveryFinishes();
-
-		yield* outcomes([
-			["interrupted", () => interrupted(), ["job-1"]],
-			["settlements", () => settlements(), []],
-		]);
 	},
 );

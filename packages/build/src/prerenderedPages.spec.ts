@@ -20,24 +20,24 @@ prerenderBuild.it(
 		yield* outcomes([
 			[
 				"the welcome page's root",
-				() => Effect.succeed(pages["index.html"]),
+				pages["index.html"],
 				expect.stringMatching(
 					/<div id="root" data-prerendered>(?:<!--[^>]*-->)*<main><h1>Welcome to Tally<\/h1><a href="\/about">About Tally<\/a><\/main>(?:<!--[^>]*-->)*<\/div>/u,
 				),
 			],
 			[
 				"the welcome page's script",
-				() => Effect.succeed(pages["index.html"]),
+				pages["index.html"],
 				expect.stringMatching(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js"><\/script>/u),
 			],
-			["the welcome page keeps the app's title", () => Effect.succeed(pages["index.html"]), expect.stringContaining("<title>Tally</title>")],
-			["the about page names its own title", () => Effect.succeed(pages["about.html"]), expect.not.stringContaining("<title>Tally</title>")],
+			["the welcome page keeps the app's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
+			["the about page names its own title", pages["about.html"], expect.not.stringContaining("<title>Tally</title>")],
 			[
 				"the about page's head",
-				() => Effect.succeed(pages["about.html"]),
+				pages["about.html"],
 				expect.stringContaining('<title data-default="Tally">About Tally</title><meta content="About Tally" property="og:title"/></head>'),
 			],
-			["the app's own page", () => Effect.succeed(JSON.stringify(pages)), expect.not.stringContaining("Notes")],
+			["the app's own page", JSON.stringify(pages), expect.not.stringContaining("Notes")],
 		]);
 	},
 );

@@ -1,93 +1,66 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
-import { acquisitionHttpApp, fakeHttpApp, hasCredential, publicHttpApp } from "#test/fakeHttpApp.ts";
+import { outcomes } from "#server/outcomes.ts";
+import { attempt } from "#test/attempt.ts";
+import { fakeHttpApp } from "#test/fakeHttpApp.ts";
 
-const MEMBER = hasCredential("Bearer story-key");
+fakeHttpApp.it(
+	"tells how a request was held and failed, without its headers, credentials or bodies",
+	[],
+	function* ({ answer, hold, scriptFault, sends, story }) {
+		yield* scriptFault("comment", { kind: "status", reply: { body: { error: "private reply" }, status: HttpStatus.fromLiteral("BadGateway") } });
+		const held = yield* hold("comment", { params: { number: "7" } });
+		yield* sends("alice", "/pulls/7/comments?draft=true", { body: "private comment", method: "POST" });
+		yield* held.waiting;
 
-acquisitionHttpApp.it("tells the story through the callback it was given when acquired", [], function* ({ asks, story }) {
-	yield* asks("/users/alice");
+		yield* held.release;
 
-	expect(story.lines).toStrictEqual([
-		"the client asks for GET /users/alice",
-		"fake HTTP received GET /users/alice",
-		"fake HTTP answered GET /users/alice with 200",
-	]);
-});
-
-fakeHttpApp.it("tells a scripted failure, a rejection and the answer that spends the failure", [MEMBER], function* ({ asks, scriptFault, story }) {
-	yield* scriptFault("user", { kind: "status", reply: { status: HttpStatus.fromLiteral("BadGateway") } });
-	yield* asks("/users/alice", { headers: { authorization: "Bearer wrong" } });
-
-	yield* asks("/users/alice");
-
-	expect(story.lines).toStrictEqual([
-		"the caller has an API credential",
-		"fake HTTP user will fault status before reply once",
-		"the client asks for GET /users/alice",
-		"fake HTTP received GET /users/alice",
-		"fake HTTP rejected GET /users/alice with 401",
-		"the client asks for GET /users/alice",
-		"fake HTTP received GET /users/alice",
-		"fake HTTP answered GET /users/alice with 502",
-	]);
-});
-
-fakeHttpApp.it("tells a malformed path parameter as a rejection with 400", [MEMBER], function* ({ asks, story }) {
-	yield* asks("/users/%?source=story");
-
-	expect(story.lines).toStrictEqual([
-		"the caller has an API credential",
-		"the client asks for GET /users/%?source=story",
-		"fake HTTP received GET /users/%?source=story",
-		"fake HTTP rejected GET /users/%?source=story with 400",
-	]);
-});
-
-publicHttpApp.it("keeps headers, credentials and body out of what it tells", [], function* ({ asks, story }) {
-	yield* asks("/messages?source=story", {
-		body: "private message body",
-		headers: { authorization: "Bearer story-key", "x-private-header": "private header value" },
-		method: "POST",
-	});
-
-	expect(story.lines).toStrictEqual([
-		"the client asks for POST /messages?source=story",
-		"fake HTTP received POST /messages?source=story",
-		"fake HTTP answered POST /messages?source=story with 201",
-	]);
-});
-
-for (const [method, path] of [
-	["GET", "/missing"],
-	["POST", "/users/alice"],
-] as const) {
-	fakeHttpApp.it(`tells an unmatched ${method} ${path} as answered with 404`, [MEMBER], function* ({ asks, story }) {
-		yield* asks(path, { method });
-
+		expect(yield* answer("alice")).toBe('HTTP 502 {"error":"private reply"}');
 		expect(story.lines).toStrictEqual([
-			"the caller has an API credential",
-			`the client asks for ${method} ${path}`,
-			`fake HTTP received ${method} ${path}`,
-			`fake HTTP answered ${method} ${path} with 404`,
+			"fake HTTP comment will fault status once",
+			'fake HTTP comment matching {"number":"7"} held',
+			"alice sends POST /pulls/7/comments?draft=true",
+			"fake HTTP received POST /pulls/7/comments?draft=true",
+			'fake HTTP comment matching {"number":"7"} has a waiting request',
+			'fake HTTP comment matching {"number":"7"} released',
+			"fake HTTP answered POST /pulls/7/comments?draft=true with 502",
 		]);
-	});
-}
+	},
+);
 
-fakeHttpApp.it("tells a hold, its waiting request and its release", [MEMBER], function* ({ answer, hold, sends, story }) {
-	const paused = yield* hold("user");
-	yield* sends("alice's request", "/users/alice");
-	yield* paused.waiting;
+fakeHttpApp.it(
+	"a handler that throws fails the story's cleanup with the value it threw, even when the application survives the lost connection",
+	[],
+	function* ({ asks, closesService }) {
+		expect(yield* asks("/broken")).toBe("connection lost");
 
-	yield* paused.release;
+		expect(yield* closesService()).toBe(
+			[
+				'died: fake HTTP could not answer GET /broken: the fixture is missing {"fixture":"pull 7"}',
+				"help: Fix the fake's handler. To simulate an HTTP failure, return a reply with an error status.",
+			].join("\n"),
+		);
+	},
+);
 
-	yield* answer("alice's request");
-	expect(story.lines).toStrictEqual([
-		"the caller has an API credential",
-		"fake HTTP user held",
-		"alice's request sends GET /users/alice",
-		"fake HTTP received GET /users/alice",
-		"fake HTTP user has a waiting request",
-		"fake HTTP user released",
-		"fake HTTP answered GET /users/alice with 200",
+fakeHttpApp.it("explains a mistake in the kit and how to fix it", [], function* ({ hold, opensServiceAt, scriptFault }) {
+	yield* hold("pull");
+
+	yield* outcomes([
+		[
+			"a route the service does not have",
+			() => attempt(scriptFault("pulls", { kind: "drop" })),
+			'died: Unknown fake HTTP route "pulls".\nhelp: Use a name from fakeHttpService\'s routes when scripting a reply or hold.',
+		],
+		[
+			"a second hold on a route",
+			() => attempt(hold("pull")),
+			'died: Fake HTTP route "pull" already has a hold.\nhelp: Release its current hold before scripting another.',
+		],
+		[
+			"a rest parameter in the middle of a path",
+			() => opensServiceAt("/tree/:path*/blame"),
+			'died: Fake HTTP route "tree" has rest parameter ":path*" before the last segment of "/tree/:path*/blame".\nhelp: Move the rest parameter to the end of the path, or use a plain ":name" for one segment.',
+		],
 	]);
 });

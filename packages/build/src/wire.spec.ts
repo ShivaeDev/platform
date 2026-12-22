@@ -12,8 +12,8 @@ generator.it(
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(NOTES);
 		yield* outcomes([
-			["remove's NoteMissing", () => Effect.succeed(rejectionSourceOf(text, "remove", "NoteMissing")), "#modules/notes/archive.ts"],
-			["get's NoteMissing", () => Effect.succeed(rejectionSourceOf(text, "get", "NoteMissing")), "#modules/notes/model.ts"],
+			["remove's NoteMissing", rejectionSourceOf(text, "remove", "NoteMissing"), "#modules/notes/archive.ts"],
+			["get's NoteMissing", rejectionSourceOf(text, "get", "NoteMissing"), "#modules/notes/model.ts"],
 		]);
 	},
 );
@@ -24,8 +24,8 @@ generator.it(
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(NOTES);
 		yield* outcomes([
-			["create's success", () => Effect.succeed(successOf(text, "create")), "NoteCard"],
-			["summary's success", () => Effect.succeed(successOf(text, "summary")), "Schema.Struct({ id: Schema.Number, title: Schema.String })"],
+			["create's success", successOf(text, "create"), "NoteCard"],
+			["summary's success", successOf(text, "summary"), "Schema.Struct({ id: Schema.Number, title: Schema.String })"],
 		]);
 	},
 );
@@ -36,10 +36,10 @@ generator.it(
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(NOTES);
 		yield* outcomes([
-			["create", () => Effect.succeed(rejectionTagsOf(text, "create")), ["TitleTaken"]],
-			["get", () => Effect.succeed(rejectionTagsOf(text, "get")), ["NoteMissing"]],
-			["list", () => Effect.succeed(rejectionTagsOf(text, "list")), ["Unauthorized"]],
-			["stats", () => Effect.succeed(rejectionTagsOf(text, "stats")), []],
+			["create", rejectionTagsOf(text, "create"), ["TitleTaken"]],
+			["get", rejectionTagsOf(text, "get"), ["NoteMissing"]],
+			["list", rejectionTagsOf(text, "list"), ["Unauthorized"]],
+			["stats", rejectionTagsOf(text, "stats"), []],
 		]);
 	},
 );
@@ -50,8 +50,8 @@ generator.it(
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(NOTES);
 		yield* outcomes([
-			["rename's rejections", () => Effect.succeed(rejectionTagsOf(text, "rename")), ["Conflict"]],
-			["rename's Conflict", () => Effect.succeed(rejectionSourceOf(text, "rename", "Conflict")), "@shivaedev/errors/taxonomy.ts"],
+			["rename's rejections", rejectionTagsOf(text, "rename"), ["Conflict"]],
+			["rename's Conflict", rejectionSourceOf(text, "rename", "Conflict"), "@shivaedev/errors/taxonomy.ts"],
 		]);
 	},
 );
@@ -109,7 +109,7 @@ generator.it(
 		const outcome = yield* generates();
 
 		yield* outcomes([
-			["generate", () => Effect.succeed(outcome), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
+			["generate", outcome, { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
 			[
 				"first line",
 				() => Effect.map(generatedFile(NOTES), (text) => text.split("\n")[0]),

@@ -1,21 +1,10 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import type { QueueDefinition } from "#server/definition.ts";
 import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { labelOf, runningIn } from "#test/postgres/engine.ts";
 
 export function inspectionVerbs(engine: DatabaseEngine, tell: (line: string) => void) {
 	return {
-		inspectDeferrals: (name: string, queue: Pick<QueueDefinition, "name">) =>
-			Effect.gen(function* () {
-				const inspection = yield* runningIn(engine, name).jobs.inspection();
-				const deferred = yield* inspection.deferred(queue);
-				return deferred.map(({ at, reason }) => ({
-					at: engine.work.deferrals.some((asked) => DateTime.toEpochMillis(asked.at) === DateTime.toEpochMillis(at))
-						? "the requested time"
-						: DateTime.formatIso(at),
-					reason,
-				}));
-			}),
 		inspectionChanged: (name: string) =>
 			Effect.gen(function* () {
 				const watch = engine.inspectionWatches.get(name);

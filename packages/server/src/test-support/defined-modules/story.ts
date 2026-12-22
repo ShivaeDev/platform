@@ -15,7 +15,7 @@ import { type Construction, constructionVerbs, logDuringConstruction, makeConstr
 import { Api, draftsModule, handWrittenNotesModule, notesModule, replacedNotesModule } from "#test/defined-modules/features.ts";
 import { Greetings, greetingsModule } from "#test/defined-modules/greetings.ts";
 import { maskedDiagnosticsVerbs } from "#test/defined-modules/maskedDiagnostics.ts";
-import { membersModule, privateJoinMembersModule } from "#test/defined-modules/members.ts";
+import { membersModule } from "#test/defined-modules/members.ts";
 import { OwnedData, ownedDataModule } from "#test/defined-modules/ownedData.ts";
 import { ProviderTokensModule, providerTokensModule } from "#test/defined-modules/providerTokens.ts";
 import { readingsModule } from "#test/defined-modules/readings.ts";
@@ -38,7 +38,6 @@ interface State {
 	greetings: typeof greetingsModule | (typeof greetingsModule & { readonly queues: readonly (typeof draftsQueue)[] });
 	host: "app" | "application" | "worker";
 	readonly logs: LogRecorder;
-	members: typeof membersModule | typeof privateJoinMembersModule;
 	notes: typeof notesModule | typeof handWrittenNotesModule | typeof replacedNotesModule;
 	reminders: { readonly queues: readonly { readonly name: string }[] };
 	sensitiveKeys: readonly string[];
@@ -60,7 +59,7 @@ export const definedModulesHost = storyKit({
 				[
 					state.drafts,
 					state.notes,
-					state.members,
+					membersModule,
 					state.greetings,
 					ownedDataModule,
 					providerTokensModule,
@@ -158,7 +157,6 @@ export const definedModulesHost = storyKit({
 			greetings: greetingsModule,
 			host: "app",
 			logs: yield* logRecorder,
-			members: membersModule,
 			notes: notesModule,
 			reminders: remindersModule,
 			sensitiveKeys: [],
@@ -240,14 +238,6 @@ export const replacedNotes = definedModulesHost.trait(
 	"a test fake replaces the notes module's handlers through replacedModuleHandlers",
 	(state) => {
 		state.notes = replacedNotesModule;
-	},
-);
-
-export const privateJoinPayload = definedModulesHost.trait(
-	"configured",
-	"the members module's join payload marks address sensitive while its generated success names address too",
-	(state) => {
-		state.members = privateJoinMembersModule;
 	},
 );
 

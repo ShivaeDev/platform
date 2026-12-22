@@ -1,8 +1,7 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { remoteExplains, remoteExplainsAndHoldsOpen } from "#test/http-client/answers.ts";
+import { remoteBreaksOffExplaining, remoteExplains, remoteExplainsAndHoldsOpen } from "#test/http-client/answers.ts";
 import { httpClient, usingClient } from "#test/http-client/story.ts";
 
 const BadRequest = HttpStatus.fromLiteral("BadRequest");
@@ -29,7 +28,7 @@ httpClient.it(
 		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, `${"a ".repeat(1023).trim()}…`],
 		]);
 	},
@@ -61,7 +60,7 @@ httpClient.it(
 		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},
@@ -74,20 +73,20 @@ httpClient.it(
 		const result = yield* postUntilExcerptDeadline();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},
 );
 
 httpClient.it(
-	"a 400 whose body the remote resets still fails as HTTP 400 without an excerpt",
-	[remoteExplainsAndHoldsOpen(BadRequest, '{"error":', '{"error":')],
-	function* ({ failureExcerpt, postAndRemoteResetsBody }) {
-		const result = yield* postAndRemoteResetsBody();
+	"a 400 whose body breaks off with the connection still fails as HTTP 400 without an excerpt",
+	[remoteBreaksOffExplaining(BadRequest, '{"error":')],
+	function* ({ failureExcerpt, post }) {
+		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},

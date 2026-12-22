@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, signedIn } from "#modules/notes/test-support/application.ts";
@@ -45,7 +44,7 @@ app.it(
 		const stale = yield* refusal(notesOf("alice").edit(note, "Before counting"));
 
 		yield* outcomes([
-			["the stale edit", () => Effect.succeed(stale), "conflict: This was changed or deleted since you loaded it. Refresh and try again."],
+			["the stale edit", stale, "conflict: This was changed or deleted since you loaded it. Refresh and try again."],
 			["alice's note", () => notesOf("alice").open(note), { ...note, version: 1, wordCount: 3 }],
 		]);
 	},

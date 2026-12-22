@@ -52,17 +52,17 @@ for (const { answer, failure, trait } of [
 	email.it(
 		`an email that meets ${answer} logs "${failure}" without the recipient and is delivered by its retry`,
 		[trait],
-		function* ({ enqueue, loggedFailures, logs, nextEmail, retry, startWorker, storedRetryPlan }) {
+		function* ({ enqueue, loggedFailures, logs, nextEmail, startWorker, timePasses, untilIdle }) {
 			const id = yield* enqueue("Confirm", LINK);
 			yield* startWorker();
-			yield* storedRetryPlan();
+			yield* untilIdle();
 
 			yield* outcomes([
 				["recorded log failures", () => loggedFailures(), [[failure]]],
 				["recipient in the logs", () => logs(), expect.not.stringContaining("alice@example.test")],
 			]);
 
-			yield* retry();
+			yield* timePasses("1 minute");
 
 			expect((yield* nextEmail()).idempotencyKey).toBe(id);
 		},

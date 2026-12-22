@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { outsideReply, readApis } from "#test/http-client/readApis.ts";
@@ -9,7 +8,7 @@ readApis.it("withings, built without a cache, sends every repeated search to the
 	const answers = [yield* read("withings"), yield* read("withings")];
 
 	yield* outcomes([
-		["answers", () => Effect.succeed(answers), [{ name: "paper" }, { name: "paper" }]],
+		["answers", answers, [{ name: "paper" }, { name: "paper" }]],
 		["outside searches", searches, ["private search", "private search"]],
 	]);
 });
@@ -18,7 +17,7 @@ readApis.it("a token refresh is sent as a form POST, decoded through the schema 
 	const answers = [yield* refreshesToken(), yield* refreshesToken()];
 
 	yield* outcomes([
-		["answers", () => Effect.succeed(answers), [{ name: "paper" }, { name: "paper" }]],
+		["answers", answers, [{ name: "paper" }, { name: "paper" }]],
 		["token requests", tokenRequests, [REFRESH, REFRESH]],
 	]);
 });
@@ -32,7 +31,7 @@ readApis.it(
 		const third = yield* refreshesToken();
 
 		yield* outcomes([
-			["third refresh", () => Effect.succeed(third), "withings: circuit-open"],
+			["third refresh", third, "withings: circuit-open"],
 			["token requests", tokenRequests, [REFRESH, REFRESH]],
 		]);
 	},

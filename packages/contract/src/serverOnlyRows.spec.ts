@@ -10,13 +10,9 @@ serverOnlyRows.it(
 		const answer = yield* call("storedRow");
 
 		yield* outcomes([
-			[
-				"answer names the RPC",
-				() => Effect.succeed(answer.startsWith('died: Error: Failed to encode response for RPC "credentials.storedRow"')),
-				true,
-			],
-			["answer names the digest's path", () => Effect.succeed(answer.includes('encode Redacted\n  at ["value"]["digest"]')), true],
-			["answer holds the digest", () => Effect.succeed(answer.includes("digest-of-alice")), false],
+			["answer names the RPC", answer.startsWith('died: Error: Failed to encode response for RPC "credentials.storedRow"'), true],
+			["answer names the digest's path", answer.includes('encode Redacted\n  at ["value"]["digest"]'), true],
+			["answer holds the digest", answer.includes("digest-of-alice"), false],
 			["response bodies hold the digest", () => sentBodiesHoldTheDigest(), false],
 			[
 				"server reports the encode failure at the digest's path",
