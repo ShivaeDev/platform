@@ -5,7 +5,8 @@ import { PostgresListenerError } from "@shivaedev/sql/PostgresListenerError.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -16,16 +17,20 @@ const engine = Effect.gen(function* () {
 	const start = Effect.gen(function* () {
 		const host = appHost({
 			config: {
-				changes: { channel: "listener_connection_story", heartbeatTimeout: "1 second" },
-				clock: yield* Clock.Clock,
 				host: "127.0.0.1",
 				port: 0,
 			},
 			group: Ping,
 			handlers: pingHandlers,
-			migrations: { loader: Migrator.fromRecord({}) },
 			policy: "loopback",
-			postgresSettings: {},
+			services: appDatabase({
+				config: {
+					changes: { channel: "listener_connection_story", heartbeatTimeout: "1 second" },
+					clock: yield* Clock.Clock,
+				},
+				migrations: { loader: Migrator.fromRecord({}) },
+				postgresSettings: {},
+			}),
 		});
 		return yield* Layer.build(host.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": proxy.url } }))))).pipe(
 			Effect.as("listening"),

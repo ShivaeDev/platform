@@ -1,11 +1,10 @@
 import { type Config, Context, Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { Migrator, SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import type { AppHostOptions } from "#AppHostInput.ts";
-import { appHost } from "#appDatabase.ts";
+import { type AppHttpHostOptions, appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 
 class Required extends Context.Service<Required, string>()("@shivaedev/server/host-test/Required") {}
@@ -15,17 +14,13 @@ const handlers = rpcHandlers(Api, { read: () => Required });
 const options = {
 	group: Api,
 	handlers,
-	migrations: { loader: Migrator.fromRecord({}) },
-	postgresSettings: {},
 	sessions: Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } }),
 };
 const incomplete = appHost(options);
 const complete = appHost({ ...options, services: Layer.effect(Required, Effect.fail(new BuildFailure())) });
 const sqlHandlers = rpcHandlers(Api, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) });
 const withoutDatabase = appHost({ group: Api, handlers: sqlHandlers, policy: "loopback" });
-const withDatabase = appHost({ ...options, handlers: sqlHandlers });
 const withoutServices = appHost({ group: Api, handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }), sessions: options.sessions });
-const localWithDatabase = appHost({ group: Api, handlers: sqlHandlers, migrations: options.migrations, policy: "loopback", postgresSettings: {} });
 type TypedOptions<
 	TServices = never,
 	TServiceError = never,
@@ -33,7 +28,7 @@ type TypedOptions<
 	TPreflight = never,
 	TPreflightError = never,
 	TPreflightRequirements = never,
-> = AppHostOptions<
+> = AppHttpHostOptions<
 	RpcGroup.Rpcs<typeof Api>,
 	Layer.Success<typeof handlers>,
 	never,
@@ -41,10 +36,14 @@ type TypedOptions<
 	TServices,
 	TServiceError,
 	TServiceRequirements,
-	never,
 	TPreflight,
 	TPreflightError,
-	TPreflightRequirements
+	TPreflightRequirements,
+	never,
+	never,
+	never,
+	never,
+	SessionPolicy
 >;
 const typedOptions: TypedOptions = options;
 const failingRouteHost = appHost({
@@ -61,11 +60,9 @@ expectTypeOf<Layer.Services<typeof complete>>().toEqualTypeOf<never>();
 expectTypeOf<Extract<Layer.Error<typeof complete>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 expectTypeOf<Extract<Layer.Error<typeof complete>, Config.ConfigError>>().toEqualTypeOf<Config.ConfigError>();
 expectTypeOf<Layer.Services<typeof withoutDatabase>>().toEqualTypeOf<SqlClient.SqlClient>();
-expectTypeOf<Layer.Services<typeof withDatabase>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof withoutServices>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof withoutServices>>().not.toBeUnknown();
-expectTypeOf<Layer.Services<typeof localWithDatabase>>().toEqualTypeOf<never>();
-expectTypeOf<Extract<Layer.Success<typeof localWithDatabase>, SessionPolicy>>().toEqualTypeOf<never>();
+expectTypeOf<Extract<Layer.Success<typeof withoutDatabase>, SessionPolicy>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof typedHost>>().toEqualTypeOf<Required>();
 
 // @ts-expect-error Declared service outputs must be supplied by a Layer.
@@ -77,38 +74,12 @@ const suppliedOptions: TypedOptions<Required> = { ...options, services: Layer.su
 const suppliedHost = appHost(suppliedOptions);
 expectTypeOf<Layer.Services<typeof suppliedHost>>().toEqualTypeOf<never>();
 
-const deferred = appHost({
-	application: Effect.gen(function* () {
-		yield* Required;
-		yield* SqlClient.SqlClient;
-		yield* Effect.fail(new BuildFailure());
-		return { group: Api, handlers: sqlHandlers, sessions: options.sessions };
-	}),
-	migrations: options.migrations,
-	postgresSettings: {},
-});
-expectTypeOf<Layer.Services<typeof deferred>>().toEqualTypeOf<Required>();
-expectTypeOf<Extract<Layer.Error<typeof deferred>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-
 class PreflightInput extends Context.Service<PreflightInput, string>()("@shivaedev/server/host-test/PreflightInput") {}
 const preflight = Layer.effect(Required, PreflightInput.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
 const preflightHttp = appHost({ group: Api, handlers, policy: "loopback", preflight });
-const preflightDatabase = appHost({ ...options, migrations: { loader: Required.pipe(Effect.as([])) }, preflight });
-const preflightDeferred = appHost({
-	application: Required.pipe(Effect.as({ group: Api, handlers, policy: "loopback" as const })),
-	migrations: { loader: Required.pipe(Effect.as([])) },
-	postgresSettings: {},
-	preflight,
-});
 expectTypeOf<Layer.Services<typeof preflightHttp>>().toEqualTypeOf<PreflightInput>();
-expectTypeOf<Layer.Services<typeof preflightDatabase>>().toEqualTypeOf<PreflightInput>();
-expectTypeOf<Layer.Services<typeof preflightDeferred>>().toEqualTypeOf<PreflightInput>();
 expectTypeOf<Extract<Layer.Success<typeof preflightHttp>, Required>>().toEqualTypeOf<Required>();
-expectTypeOf<Extract<Layer.Success<typeof preflightDatabase>, Required>>().toEqualTypeOf<Required>();
-expectTypeOf<Extract<Layer.Success<typeof preflightDeferred>, Required>>().toEqualTypeOf<Required>();
 expectTypeOf<Extract<Layer.Error<typeof preflightHttp>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-expectTypeOf<Extract<Layer.Error<typeof preflightDatabase>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-expectTypeOf<Extract<Layer.Error<typeof preflightDeferred>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 // @ts-expect-error Declared preflight outputs must be supplied by a Layer.
 const missingPreflight: TypedOptions<never, never, never, Required> = options;
@@ -129,11 +100,7 @@ const routeOptions = {
 };
 const routeIncomplete = appHost(routeOptions);
 const routeComplete = appHost({ ...routeOptions, services: Layer.succeed(Required, "metadata") });
-const routeMigrated = appHost({ postgresSettings: {}, ...routeOptions, migrations: options.migrations });
-const routeDeferred = appHost({ application: Effect.succeed(routeOptions), migrations: options.migrations, postgresSettings: {} });
 const routeFailing = appHost({ ...routeOptions, routes: HttpRouter.use(() => Effect.fail(new BuildFailure())) });
 expectTypeOf<Layer.Services<typeof routeIncomplete>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof routeComplete>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof routeMigrated>>().toEqualTypeOf<Required>();
-expectTypeOf<Layer.Services<typeof routeDeferred>>().toEqualTypeOf<Required>();
 expectTypeOf<Extract<Layer.Error<typeof routeFailing>, BuildFailure>>().toEqualTypeOf<BuildFailure>();

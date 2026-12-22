@@ -2,10 +2,9 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { Migrator, SqlClient } from "effect/sql";
+import { Migrator } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { appHost as databaseHost } from "#appDatabase.ts";
 import { type AppHttpHostOptions, appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 
@@ -50,16 +49,6 @@ const withoutServices = Layer.unwrap(
 		return appHost({ config: { port }, group, handlers, policy: "loopback" });
 	}),
 );
-const migratedGenerator = Layer.unwrap(
-	Effect.gen(function* () {
-		const port = yield* Effect.succeed(0);
-		yield* Effect.void;
-		return databaseHost({ config: { port }, group, handlers, migrations, postgresSettings: {}, services: queueLayer({}), sessions });
-	}),
-);
-const migratedLoopback = Layer.unwrap(
-	Effect.succeed(databaseHost({ group, handlers, migrations, policy: "loopback", postgresSettings: {}, services: queueLayer({}) })),
-);
 const httpWithSessions = Layer.unwrap(Effect.succeed(appHost({ group, handlers, services: queueLayer({}), sessions })));
 const withRequirements = Layer.unwrap(
 	Effect.gen(function* () {
@@ -83,10 +72,7 @@ expectTypeOf(() => NodeRuntime.runMain(Layer.launch(inlineGenerator))).toBeFunct
 expectTypeOf(() => NodeRuntime.runMain(Layer.launch(constBoundGenerator))).toBeFunction();
 expectTypeOf(() => NodeRuntime.runMain(Layer.launch(withoutServices))).toBeFunction();
 
-expectTypeOf<Layer.Services<typeof migratedGenerator>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof migratedLoopback>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof httpWithSessions>>().toEqualTypeOf<never>();
-expectTypeOf(() => NodeRuntime.runMain(Layer.launch(migratedGenerator))).toBeFunction();
 
 expectTypeOf<Extract<Layer.Success<typeof inlineGenerator>, Queue>>().toEqualTypeOf<Queue>();
 expectTypeOf<Extract<Layer.Error<typeof inlineGenerator>, QueueError>>().toEqualTypeOf<QueueError>();
@@ -99,16 +85,11 @@ const httpOnlyIncomplete = appHost({ routes: httpOnlyRoutes });
 const httpOnlyComplete = appHost({ routes: httpOnlyRoutes, services });
 const httpOnlyTyped: AppHttpHostOptions = {};
 const httpOnlyTypedHost = appHost(httpOnlyTyped);
-const databaseRoute = HttpRouter.add("GET", "/database", SqlClient.SqlClient.use((sql) => sql`select 1`).pipe(Effect.as(HttpServerResponse.empty())));
-const httpOnlyMigrated = databaseHost({ migrations, postgresSettings: {}, routes: databaseRoute });
-const httpOnlyDeferred = databaseHost({ application: Effect.succeed({ routes: databaseRoute }), migrations, postgresSettings: {} });
 
 expectTypeOf<Layer.Services<typeof httpOnlyIncomplete>>().toEqualTypeOf<Queue>();
 expectTypeOf<Layer.Services<typeof httpOnlyComplete>>().toEqualTypeOf<never>();
 expectTypeOf<Extract<Layer.Error<typeof httpOnlyComplete>, QueueError>>().toEqualTypeOf<QueueError>();
 expectTypeOf<Layer.Services<typeof httpOnlyTypedHost>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof httpOnlyMigrated>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof httpOnlyDeferred>>().toEqualTypeOf<never>();
 
 // @ts-expect-error Native RPC requires handlers.
 appHost({ group, policy: "loopback" });
@@ -119,25 +100,5 @@ appHost({ group, handlers });
 
 // @ts-expect-error The folder of the built client is named as the root of the static file options.
 appHost({ assets: "dist/client", routes: Layer.empty, services: Layer.empty });
-// @ts-expect-error Database host options belong to the database entry.
+// @ts-expect-error A host with a database is described to webHost.
 appHost({ migrations, postgresSettings: {} });
-// @ts-expect-error Deferred database construction belongs to the database entry.
-appHost({ application: Effect.succeed({}), migrations, postgresSettings: {} });
-databaseHost({ application: Effect.succeed({}), config: { sensitiveKeys: ["contact"] }, migrations, postgresSettings: {} });
-// @ts-expect-error An application lists its sensitive names in appHost's own config, which masks them while its application Effect runs.
-databaseHost({ application: Effect.succeed({ config: { sensitiveKeys: ["contact"] } }), migrations, postgresSettings: {} });
-
-const application = Effect.succeed({ routes: databaseRoute });
-// @ts-expect-error Alias hosts belong in the options the application Effect returns.
-databaseHost({ aliasHosts: ["www.example.test"], application, migrations, postgresSettings: {} });
-// @ts-expect-error Assets belong in the options the application Effect returns.
-databaseHost({ application, assets: { root: "dist/client" }, migrations, postgresSettings: {} });
-// @ts-expect-error Browser traces belong in the options the application Effect returns.
-databaseHost({ application, browserTraces: true, migrations, postgresSettings: {} });
-// @ts-expect-error Routes belong in the options the application Effect returns.
-databaseHost({ application, migrations, postgresSettings: {}, routes: databaseRoute });
-// @ts-expect-error The session policy belongs in the options the application Effect returns.
-databaseHost({ application, migrations, policy: "loopback", postgresSettings: {} });
-// @ts-expect-error HTTP config belongs in the options the application Effect returns.
-databaseHost({ application, config: { port: 3000 }, migrations, postgresSettings: {} });
-databaseHost({ application: Effect.succeed({ aliasHosts: ["www.example.test"], routes: databaseRoute }), migrations, postgresSettings: {} });

@@ -41,7 +41,8 @@ for (const buyer of ["ada", "bob"]) {
 }
 
 for (const item of ["tea", "milk"]) {
-	orders.it(\`\${item} is packed\`, [], function* () {});
+	const stocked = orders.trait("stocked", \`\${item} is in stock\`, function* () {});
+	orders.it(\`\${item} is packed\`, [stocked], function* () {});
 }
 
 for (const system of ["Android", "iOS"]) {

@@ -10,7 +10,7 @@ Write an operation once: a file under `<module>/server/` that exports a `query` 
 
 A server module exports a registration with `migrations` (its directory path), `module` and `services` from its `server/registration.ts`, written `satisfies AppModule`. Its folder registers it: `pnpm generate` lists every such registration in `src/generated/server/modules.ts`, and `src/server/modules.ts` composes that list with the foundation, so never list a module by hand. The foundation derives migrations from those registrations. Keep numbered migrations in the module’s server folder and use the next number across all modules.
 
-Tests pass a single `replacements` Layer to `applicationHost` or `applicationWorker`. Compose fake ports with `Layer.mergeAll` and `Layer.succeed`; the host merges them over the real services. Replace `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` through that Layer for controlled queue clients. Add ports as Effect services instead of adding one host option per port.
+Tests start `webHost({ ...app, replacements }, web)` or `workerHost({ ...app, replacements })`, where `replacements` is a single Layer. Compose fake ports with `Layer.mergeAll` and `Layer.succeed`; the host merges them over the real services. Replace `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` through that Layer for controlled queue clients. Add ports as Effect services instead of adding one host option per port.
 
 ## File names
 
