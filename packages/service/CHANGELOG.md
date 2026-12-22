@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 - 2026-12-22
+
+### Changed
+
+- `genericMethod` also accepts an overloaded function. Its type keeps every overload and what each one requires, so a definition no longer refuses it.
+
 ## 0.10.1 - 2026-12-22
 
 ### Changed

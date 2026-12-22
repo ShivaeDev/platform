@@ -71,8 +71,9 @@ export const jobsEngine = Effect.gen(function* () {
 	const host = yield* startHost(appAuth, pgBossQueues(Jobs, ...queues).pipe(Layer.provide(Layer.succeedContext(context))));
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
+	const freshBrowser = httpVisitor(proxy.url, { baseUrl: host.url });
 	const visit = Effect.fnUntraced(function* (person: Member) {
-		const browser = yield* httpVisitor(proxy.url, { baseUrl: host.url });
+		const browser = yield* freshBrowser;
 		yield* browser.seedCookies(host.team[person].cookies);
 		return browser;
 	});
@@ -87,12 +88,15 @@ export const jobsEngine = Effect.gen(function* () {
 	}
 	const open: { page?: OpenPage } = {};
 	return {
+		accounts: host.accounts,
+		browsers: new Map<string, Effect.Success<typeof freshBrowser>>(),
 		deliveries,
 		failsInOlderApp: Effect.fnUntraced(function* (data: object, output: object) {
 			const id = yield* olderAppSends(Sync.name, data);
 			yield* Effect.promise(async () => boss.client?.fail?.(Sync.name, id, output));
 			return id;
 		}),
+		freshBrowser,
 		heldMail,
 		ids: new Map<string, string>(),
 		inspection: Context.get(context, PgBossInspection),

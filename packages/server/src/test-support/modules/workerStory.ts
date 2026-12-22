@@ -38,15 +38,11 @@ export const moduleWorkers = storyKit({
 			const modules = yield* appModules([publishingModule, indexingModule, memberCardsModule], {
 				replacements: state.replaced ? Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) : Layer.empty,
 			});
-			const jobs = pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
-				Layer.provide(Layer.succeed(JobsClientFactory, state.testing.clientFactory)),
-			);
+			const jobs = pgBossLayer({ connectionString: database.url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, state.testing.clientFactory)));
 			const services = modules.services.pipe(Layer.provideMerge(jobs));
 			const hostServices = modules.services.pipe(
 				Layer.provide(
-					pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
-						Layer.provide(Layer.succeed(JobsClientFactory, state.sender.clientFactory)),
-					),
+					pgBossLayer({ connectionString: database.url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, state.sender.clientFactory))),
 				),
 			);
 			const config = { databaseUrl: database.url, port: 0 };

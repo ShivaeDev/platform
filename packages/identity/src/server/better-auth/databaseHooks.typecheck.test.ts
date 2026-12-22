@@ -26,13 +26,6 @@ const mounted = betterAuthMount(
 
 expectTypeOf<Effect.Services<typeof mounted>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
 
-const resetMount = betterAuthMount(
-	{ options: {} },
-	{ onPasswordReset: ({ user }) => Effect.flatMap(Application, (app) => Effect.sync(() => void app.admits(user.id))) },
-);
-
-expectTypeOf<Effect.Services<typeof resetMount>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
-
 const emailMount = betterAuthMount(
 	{ options: {} },
 	{

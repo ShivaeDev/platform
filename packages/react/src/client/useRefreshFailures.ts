@@ -32,8 +32,7 @@ export function useRefreshFailures(
 		readerRef.current = reader;
 		return () => {
 			readerRef.current = undefined;
-			const pageLeft = latestRef.current.told?.key === key;
-			reader.leave(pageLeft && !latest.retries ? "stays" : "goes");
+			reader.leave();
 		};
 	}, [host, key, store]);
 	useEffect(() => {

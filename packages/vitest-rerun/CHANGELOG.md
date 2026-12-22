@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1 - 2026-12-22
+
+### Fixed
+
+- A run with `--coverage` in a workspace with many Vitest projects writes its report several seconds sooner. Vitest repeats its default exclude patterns once per project, and each source file was matched against every copy. The report itself is the same.
+- `vitest-rerun --help` prints the usage and exits with `0`. Before, it passed the flag on to Vitest and ran every test.
+
 ## 0.19.0 - 2026-12-22
 
 ### Added

@@ -68,7 +68,7 @@ export const installedDevice = Effect.fnUntraced(function* (host: Host, person: 
 	yield* reportsWith(host, reports);
 	yield* nameForStory({ bearerToken: Effect.succeed(credential), origin: host.url });
 	window.location.href = INSTALLED_APP;
-	const socket = yield* connects(line.url, visitor, headers);
+	const socket = { ...(yield* connects(line.url, visitor, { origin: INSTALLED_APP })), bearerToken: Effect.succeed(credential) };
 	return { fetch, line, socket, transport: Stream.zipLatestWith(fetch.pending, reports.pending, (app, page) => app || page), visitor };
 });
 

@@ -1,6 +1,6 @@
-import { Effect, Exit, Stream } from "effect";
+import { Effect, Exit, Option, Stream } from "effect";
 import { Headers } from "effect/http";
-import { retriesLive } from "#liveRetry.ts";
+import { retriesLive, shownAsFailed } from "#liveRetry.ts";
 import { type FollowedStream, type Reflection, reflectionScope } from "#reflection.ts";
 import { streamSyncHeaders } from "#syncHeader.ts";
 
@@ -15,7 +15,7 @@ export interface ReflectionFollower {
 	readonly data: () => void;
 }
 
-// A mounted query keeps one place in its connection's waits across attempts; it leaves only when it unmounts or stops retrying.
+// A mounted query keeps one place in its connection's waits across attempts; it leaves when it unmounts, or while the page shows its failure.
 export function followReflection(client: object, anchor: StreamAnchor) {
 	return Effect.map(reflectionScope(client), ({ reflection }) => follow(reflection, anchor));
 }
@@ -42,7 +42,7 @@ function follow(reflection: Reflection, anchor: StreamAnchor) {
 				),
 				Stream.onExit((exit) =>
 					Effect.sync(() => {
-						if (anchor.mounted && (Exit.isSuccess(exit) || retriesLive(exit.cause))) {
+						if (anchor.mounted && (Exit.isSuccess(exit) || !shownAsFailed(Option.some(exit.cause), retriesLive(exit.cause)))) {
 							reflection.opening(anchor);
 						} else {
 							reflection.detach(anchor);

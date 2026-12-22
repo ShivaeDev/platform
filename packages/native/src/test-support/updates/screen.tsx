@@ -14,6 +14,7 @@ import { defineNativeApp } from "#defineNativeApp.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
 import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import type { NotesClient, Removals } from "#test/updates/removals.ts";
 import type { reportReceiver } from "#test/updates/reportReceiver.ts";
 
 const FIRST_LIMIT = "3 seconds";
@@ -40,6 +41,7 @@ export interface UpdatesStory {
 	readonly flickeringPages: Set<string>;
 	host?: Host;
 	phone?: InstalledPhone;
+	readonly removals: Removals;
 	silent: boolean;
 	takesReports: boolean;
 	updates?: Updates;
@@ -61,7 +63,7 @@ export const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
 });
 
 // A blank page draws nothing, and a flickering one takes back what it drew before a second has passed.
-const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, container: HTMLElement) {
+const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, container: HTMLElement, client: NotesClient) {
 	const root = createRoot(container);
 	yield* startNative(
 		app,
@@ -70,7 +72,7 @@ const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running 
 				? undefined
 				: root.render(
 						<RegistryProvider>
-							<DraftScreen />
+							<DraftScreen client={client} />
 						</RegistryProvider>,
 					),
 		{ updates },
@@ -89,9 +91,10 @@ const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running 
 export const install = Effect.fnUntraced(function* (story: UpdatesStory, given: Updates, host: Host, system: PhoneSystem) {
 	const phone = yield* installedPhone({
 		app: given.app,
+		client: () => Effect.succeed(story.removals.watched),
 		host: host.url,
 		login: LOGIN,
-		start: (container) => starts(story, given, container),
+		start: (container, client) => starts(story, given, container, client),
 		system,
 		updates: given,
 	});

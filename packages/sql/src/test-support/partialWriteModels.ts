@@ -17,7 +17,6 @@ export class Profile extends Model.Class<Profile>("Profile")({
 	name: Schema.String,
 	note: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	owner: bucket(Schema.String),
-	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
 export const original = {
@@ -27,9 +26,8 @@ export const original = {
 	name: "Draft",
 	note: null,
 	owner: "alice",
-	updatedAt: Model.Override(DateTime.makeUnsafe("2026-10-02T00:00:00Z")),
 };
 
 export function printed(row: Profile) {
-	return { ...row, firstSeen: DateTime.formatIso(row.firstSeen), updatedAt: DateTime.formatIso(row.updatedAt) };
+	return { ...row, firstSeen: DateTime.formatIso(row.firstSeen) };
 }

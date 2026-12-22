@@ -16,7 +16,6 @@ export interface AppParts {
 		| "notebooks in the menu"
 		| "notice host in the shell"
 		| "remembered session"
-		| "splash screen"
 		| "stored notes"
 		| "warm list"
 		| "word of a new version"
