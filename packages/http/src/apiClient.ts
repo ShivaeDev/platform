@@ -4,19 +4,18 @@ import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
+import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
 import { errorBody } from "#errorBody.ts";
 import { isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { logRequest } from "#logRequest.ts";
-import { type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
-import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
 export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiClientError", {
 	bodyExcerpt: Schema.optionalKey(Schema.String),
 	errorBody: Schema.optionalKey(Schema.Unknown),
-	reason: Schema.Literals(["timeout", "body-too-large", "status", "decode", "transport", "circuit-open", "circuit-store"]),
+	reason: Schema.Literals(["timeout", "body-too-large", "status", "decode", "transport", "circuit-open"]),
 	retryAfter: Schema.optionalKey(Schema.DateTimeUtc),
 	source: Schema.String,
 	status: Schema.optionalKey(Schema.Number),
@@ -24,15 +23,9 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
-function statusFailure(
-	error: RemoteStatusError,
-	source: string,
-	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
-	scrub?: PathScrub,
-) {
-	const raw = error.bodyExcerpt;
-	const decoded = raw === undefined ? Option.none() : decodeError(raw, scrub);
-	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.excerpt(raw);
+function statusFailure(error: RemoteStatusError, source: string, decodeError: (excerpt: string) => Option.Option<unknown>) {
+	const { bodyExcerpt } = error;
+	const decoded = bodyExcerpt === undefined ? Option.none() : decodeError(bodyExcerpt);
 	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
 	return new ApiClientError({
 		reason: "status",
@@ -44,14 +37,9 @@ function statusFailure(
 	});
 }
 
-function exchangeFailure(
-	error: unknown,
-	source: string,
-	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
-	scrub?: PathScrub,
-): ApiClientError {
+function exchangeFailure(error: unknown, source: string, decodeError: (excerpt: string) => Option.Option<unknown>): ApiClientError {
 	if (isRemoteStatusError(error)) {
-		return statusFailure(error, source, decodeError, scrub);
+		return statusFailure(error, source, decodeError);
 	}
 	let reason: ApiClientError["reason"] = "transport";
 	if (error instanceof ResponseBodyTooLarge) {
@@ -62,15 +50,10 @@ function exchangeFailure(
 	return new ApiClientError({ reason, source });
 }
 
-function rejection(error: CircuitBreaker.CircuitBreakerError, source: string): ApiClientError {
-	return new ApiClientError({ reason: error.reason._tag === "CircuitBreakerStoreError" ? "circuit-store" : "circuit-open", source });
-}
-
 export interface ApiClientOptions<TSchema extends Schema.Constraint, TError = never> {
 	readonly bodyLimit: number;
 	readonly cacheFor?: Duration.Input | undefined;
 	readonly errorSchema?: Schema.ConstraintDecoder<TError> | undefined;
-	readonly privatePath?: boolean | undefined;
 	readonly schema: TSchema;
 	readonly source: string;
 	readonly timeout?: Duration.Input | undefined;
@@ -88,13 +71,9 @@ const CACHE_CAPACITY = 256;
 export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TError = never>(
 	options: ApiClientOptions<TSchema, TError>,
 ): Effect.fn.Return<ApiClient<TSchema["Type"], TSchema["DecodingServices"], TError>, never, HttpClient.HttpClient | TSchema["DecodingServices"]> {
-	const native = yield* HttpClient.HttpClient;
-	const client = filterStatus(native);
+	const client = filterStatus(yield* HttpClient.HttpClient);
 	const breaker = yield* Effect.serviceOption(CircuitBreaker.CircuitBreaker);
 	const errorBodies = errorBody(options.errorSchema);
-	function timedOut() {
-		return new ApiClientError({ reason: "timeout", source: options.source });
-	}
 	function decoded(response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) {
 		return Effect.flatMap(response, (answered) => readBoundedJson(answered, options.bodyLimit, options.schema));
 	}
@@ -103,23 +82,22 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		answer: (response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) => Effect.Effect<TAnswer, unknown, R>,
 	) {
 		const exchanged = Effect.gen(function* () {
-			yield* logRequest(request, options.source, options.privatePath);
-			return yield* options.privatePath
-				? privateExchange(request).pipe(Effect.provideService(HttpClient.HttpClient, native))
-				: client.execute(request);
+			yield* logRequest(request, options.source);
+			return yield* client.execute(request);
 		}).pipe(
 			answer,
-			Effect.mapError((error) =>
-				exchangeFailure(error, options.source, errorBodies.decode, options.privatePath ? scrubPath(request.url) : undefined),
-			),
-			withinExchangeBudget(options.timeout ?? DEFAULT_EXCHANGE_BUDGET, timedOut),
+			Effect.mapError((error) => exchangeFailure(error, options.source, errorBodies.decode)),
+			Effect.timeoutOrElse({
+				duration: options.timeout ?? DEFAULT_EXCHANGE_BUDGET,
+				orElse: () => Effect.fail(new ApiClientError({ reason: "timeout", source: options.source })),
+			}),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
 		);
 		const guarded = Option.isNone(breaker)
 			? exchanged
 			: exchanged.pipe(
 					breaker.value.execute({ classify: exchangeOutcome, key: options.source }),
-					Effect.catchTag("CircuitBreakerError", (error) => Effect.fail(rejection(error, options.source))),
+					Effect.catchTag("CircuitBreakerError", () => Effect.fail(new ApiClientError({ reason: "circuit-open", source: options.source }))),
 				);
 		return guarded.pipe(Effect.catch((error) => (errorBodies.typed(error) ? Effect.fail(error) : Effect.die(error))));
 	}

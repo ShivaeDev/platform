@@ -30,7 +30,7 @@ export default defineConfig({
 		{
 			"files": [
 				"packages/github/src/status.ts",
-				"packages/identity/src/server/better-auth/adapters/bearerSessions.ts",
+				"packages/identity/src/server/better-auth/adapters/cookieSessionResponse.ts",
 				"packages/pr-watch/src/requestFailure.ts",
 			],
 			"reason": "This HTTP adapter translates transport statuses into domain errors.",
