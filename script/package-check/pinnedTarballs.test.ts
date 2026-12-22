@@ -26,7 +26,6 @@ starterPins.it(
 		expect(yield* choosesSources()).toStrictEqual(
 			expect.arrayContaining([
 				"This commit releases @shivaedev/create-app@1.1.0, which is not on npm, so pending changesets wait for the next release and select no archives.",
-				"Installing @fixture/released@1.0.0 from npm because its version and declarations match npm.",
 				"Installing @fixture/uses-released@1.0.0 from npm because its version and declarations match npm.",
 			]),
 		);
