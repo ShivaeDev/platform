@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.24.0 - 2026-12-22
+
+### Changed
+
+- The generator reads the parts of a registration only from an `AppModule` that `@shivaedev/server` declares as a type alias, as every release since that alias does. With an older server that declares an interface, `generate` stops and says to install both packages from the same Platform release.
+- The bundle check reports every server module the browser reaches, each with its import chain, instead of the nearest one.
+
+### Fixed
+
+- The dev server takes a refusal off the page when its repair restores the last generated files, such as an undone edit.
+
+### Breaking
+
+- `oldFormFolders` is gone from `appViteConfig`'s fourth argument and from `buildPlugin`, which takes no argument now. Move each listed feature to `defineModule`, import its generated client in the browser, and remove the option.
+- `@shivaedev/build/adapters/vitePlugin.ts` is now `@shivaedev/build/adapters/buildPlugin.ts`. A Vite config that uses `buildPlugin` without `appViteConfig` changes that import.
+
 ## 0.23.2 - 2026-12-22
 
 ### Changed

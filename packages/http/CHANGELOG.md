@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 - 2026-12-22
+
+### Breaking
+
+- `InvalidBodyLimit` is gone, and `ApiClientError` no longer has the reason `"invalid-limit"`. A body limit is a number you write in your own code, so nothing checks it when a response arrives; `NaN` and `Infinity` now mean no limit. Remove the handling of both.
+
 ## 0.19.0 - 2026-12-22
 
 ### Breaking

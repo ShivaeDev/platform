@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.63.0 - 2026-12-22
+
+### Changed
+
+- `browserErrorRoute` is no longer documented for use on its own. Set `browserErrors` on `appHost`, which serves the route with the host's sessions and proxy trust.
+
+### Fixed
+
+- A host that stops while it is still sending an answer closes that connection as soon as the answer is out. It used to wait until the visitor left or Node's keep-alive limit passed, up to about six seconds on a deploy or restart.
+
+### Breaking
+
+- `nodeHttpServer` moved out of `adapters/`. Import it from `@shivaedev/server/nodeHttpServer.ts` instead of `@shivaedev/server/adapters/nodeHttpServer.ts`.
+- An open RPC socket always checks its session again every 30 seconds. Delete `streamRevalidationInterval` from the session policy you give the host.
+- The listener connection has no setting of its own: `LISTEN_DATABASE_URL` and `config.listenDatabaseUrl` are gone. `DATABASE_URL` must be a direct or session-mode connection; the listener keeps one connection of that pool. Behind a transaction pooler the host refuses to start and names the setting.
+- `publicConfigLayer` is gone. Read the public values in that query's handler.
+
 ## 0.62.1 - 2026-12-22
 
 ### Changed
