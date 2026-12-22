@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
-import { installed, onTheWeb, phoneTabs } from "#test/tabbed/story.ts";
+import { installed, onTheWeb, phoneTabs } from "#test/tabbed/story.tsx";
 
 const { dark, light } = notes.parts.tabBar;
 const DOT = { background: "none", tabs: [undefined, "a dot"] };

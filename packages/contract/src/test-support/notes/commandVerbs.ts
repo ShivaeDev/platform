@@ -50,6 +50,7 @@ export function commandVerbs(person: string, page: Effect.Effect<Page, unknown, 
 	return {
 		clears: (day: number) => send(`deletes every note for day ${day}`, (notes) => notes.clear.run({ day })),
 		commandFinishes: () => Effect.suspend(() => (sent === undefined ? Effect.die(`${person} has sent no command`) : Fiber.join(sent))),
+		commandRuns: () => Effect.flatMap(page, ({ commandRuns }) => commandRuns),
 		commandStates: () => Effect.sync(() => [...states]),
 		discards: (list: string) => send(`deletes the notes of the list ${list} by SQL, naming that list`, (notes) => notes.discard.run({ list })),
 		edits: (id: number, text: string) => send(`changes note ${id} to "${text}"`, (notes) => notes.edit.run({ id, text })),

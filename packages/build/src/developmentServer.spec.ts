@@ -1,7 +1,14 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ANNOTATED_REGISTRATION, NOTES_CLIENT_MODULE, NOTES_REGISTRATION, PAGE_USING_TAGS, TAGS_MODULE } from "#test/authorFiles.ts";
+import {
+	ANNOTATED_REGISTRATION,
+	NOTES_CLIENT_MODULE,
+	NOTES_REGISTRATION,
+	PAGE_USING_TAGS,
+	SCREEN_USING_SERVER_CODE,
+	TAGS_MODULE,
+} from "#test/authorFiles.ts";
 import { successOf } from "#test/generatedText.ts";
 import { listReturnsMap, notesApplication, notesPage, project, RETURNS_A_MAP, RETURNS_NOTES } from "#test/project.ts";
 
@@ -124,5 +131,37 @@ project.it(
 				expect.stringContaining("sharedBy: Schema.String"),
 			],
 		]);
+	},
+);
+
+project.it(
+	"a page that imports a module, an operation or a file under server/ shows over it which file that is and how the page reaches it",
+	[notesApplication(), notesPage()],
+	function* ({ browserLoads, browserReceives, startsTheDevServer, writes }) {
+		yield* writes(SCREEN_USING_SERVER_CODE);
+		yield* startsTheDevServer();
+		yield* outcomes([
+			["the page", () => browserLoads(PAGE), "loaded"],
+			["the screen", () => browserLoads("src/screens/notes.ts"), "loaded"],
+		]);
+
+		for (const [file, reason] of [
+			["src/modules/notes/notes.ts", "a module file: it calls defineModule"],
+			[LIST, "an operation file: it defines a query or a command"],
+			["src/server/session.ts", "under a server/ folder"],
+		] as const) {
+			yield* outcomes([
+				[file, () => browserLoads(file), "failed"],
+				[
+					"the browser",
+					() => browserReceives(),
+					{
+						overlay: expect.stringContaining(
+							`${file} is ${reason}. The import chain from the client entry:\n  ${PAGE}\n  → src/screens/notes.ts\n  → ${file}\n`,
+						),
+					},
+				],
+			]);
+		}
 	},
 );

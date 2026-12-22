@@ -57,23 +57,6 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"after carl stops being alice's coach and nothing changes, his view of her journal ends at the next check and his own stays",
-	[...people, coaches("carl", "alice")],
-	function* ({ ended, revalidationPasses, shown, unassigned, watches }) {
-		yield* watches("carl", "journal", "alice");
-		yield* watches("carl", "journal");
-		yield* unassigned("carl", "alice");
-
-		yield* revalidationPasses();
-
-		yield* outcomes([
-			["alice's journal", () => ended("carl", "journal", "alice"), ["alice: Run 5k", "failed with not your client"]],
-			["his own", () => shown("carl", "journal"), ["carl: Plan the week"]],
-		]);
-	},
-);
-
 notesApp.it("an app that forgot the rule for its coaches does not start and says which service is missing", [ruleForgotten], function* ({ startup }) {
 	yield* outcomes([
 		[

@@ -6,10 +6,10 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { closedReaderRun } from "#test/closedReaderRun.ts";
+import { linkBin } from "#test/hookRepository.ts";
+import { formatTree } from "#test/qualityTree.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
-import { linkBin } from "#testing/adapters/hookRepository.ts";
-import { formatTree } from "#testing/adapters/qualityTree.ts";
 import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface RepositoryEngine extends SkillsRepository {

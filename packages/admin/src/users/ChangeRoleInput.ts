@@ -1,4 +1,4 @@
-export interface ChangeRoleInput<TRole extends string = string> {
-	readonly role: TRole;
+export interface ChangeRoleInput {
+	readonly role: string;
 	readonly userId: string;
 }

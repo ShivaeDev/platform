@@ -1,30 +1,19 @@
 import { Effect } from "effect";
 import { evidenceIn, liftedDiagnostics } from "#biome/adapterEvidence.ts";
 import { fileExclusions } from "#biome/exceptionConfig.ts";
+import { repairMessage } from "#biome/repairMessage.ts";
 import { biomeReport, type Diagnostic, FAILING } from "#biome/report.ts";
 import { PRESET, rootConfig } from "#biome/rootConfig.ts";
 import { needsScanner, withoutScanner } from "#biome/scannerRules.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { defineRule, type Finding, type Rule, type RuleInputs } from "#rule.ts";
 
-function messageOf(diagnostic: Diagnostic): string {
-	if (diagnostic.category === "lint/correctness/noProcessGlobal") {
-		return "Uses the process global. In Effect code, use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config instead of process.env, including in adapters/.";
-	}
-	if (diagnostic.category === "lint/correctness/noComponentHookFactories") {
-		return `${diagnostic.message} Every call makes a new one, so React loses its state. Move it to module level and pass what it reads as props or arguments.`;
-	}
-	return diagnostic.category === "format" && diagnostic.message.startsWith("Formatter would have printed")
-		? "Is not formatted. Run `quality fix`."
-		: diagnostic.message;
-}
-
 function findingOf(diagnostic: Diagnostic): Finding {
 	const line = diagnostic.location.start?.line ?? 0;
 	return {
 		file: diagnostic.location.path ?? ".",
 		line: line > 0 ? line : undefined,
-		message: messageOf(diagnostic),
+		message: repairMessage(diagnostic),
 		subject: diagnostic.category ?? "internal",
 	};
 }

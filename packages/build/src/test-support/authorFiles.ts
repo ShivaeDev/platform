@@ -21,6 +21,22 @@ console.log(Notes, Tags);
 `,
 };
 
+// A screen that imports the server's code: a module, an operation and a file under server/.
+export const SCREEN_USING_SERVER_CODE: Readonly<Record<string, string>> = {
+	"src/client/main.ts": `import { screen } from "#screens/notes.ts";
+
+console.log(screen);
+`,
+	"src/screens/notes.ts": `import { List } from "#modules/notes/list.ts";
+import { Notes } from "#modules/notes/notes.ts";
+import { sessionCookie } from "#server/session.ts";
+
+export const screen = [List, Notes, sessionCookie];
+`,
+	"src/server/session.ts": `export const sessionCookie = "session";
+`,
+};
+
 export const TAGS_MODULE: Readonly<Record<string, string>> = {
 	"src/modules/tags/tags.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
@@ -57,6 +73,7 @@ export const notesModule = clientModule({ notes: Notes }, () => ({}));
 };
 
 export const NOTES_TEST: Readonly<Record<string, string>> = {
+	".env.local": "NOTES_GREETING=hello\n",
 	"src/client/notes.dom.test.ts": `import { expect, test } from "vitest";
 import { contract } from "@shivaedev/contract/contract.ts";
 
@@ -74,6 +91,10 @@ import { notesWire } from "#generated/modules/notes/notes.ts";
 
 test("the generated notes wire lists the module's operations", () => {
 	expect(Object.keys(notesWire)).toContain("list");
+});
+
+test("a test reads what .env.local sets", () => {
+	expect(process.env.NOTES_GREETING).toBe("hello");
 });
 `,
 	"vitest.client.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";

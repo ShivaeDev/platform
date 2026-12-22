@@ -21,6 +21,7 @@ import { guardBranch } from "#client/guardBranch.ts";
 import { installedPage } from "#client/hostOrigin.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import { defaultQueryLook } from "#client/QueryLookContext.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { SessionShell } from "#client/SessionShell.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
@@ -32,6 +33,8 @@ export interface SessionRouting extends SessionRootOptions {
 	readonly loadFailure?: ComponentType<FailureLayout> | undefined;
 	readonly notices?: ComponentType<{ readonly children: ReactNode }> | undefined;
 	readonly parseSearch?: SearchParser | undefined;
+	readonly queryFailure?: ComponentType<FailureLayout> | undefined;
+	readonly queryLoading?: ComponentType | undefined;
 	readonly shell?: ComponentType<{ readonly children: ReactNode }> | undefined;
 	readonly stringifySearch?: SearchSerializer | undefined;
 }
@@ -55,6 +58,8 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	notFound,
 	notices,
 	parseSearch,
+	queryFailure = defaultQueryLook.failure,
+	queryLoading = defaultQueryLook.loading,
 	registry,
 	session = () => undefined,
 	shell,
@@ -76,6 +81,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	for (const route of topLevel) {
 		guardBranch(route);
 	}
+	const queryLook = { failure: queryFailure, loading: queryLoading };
 	const router = createRouter({
 		context: {
 			auth,
@@ -89,7 +95,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, session, shell }),
+		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),

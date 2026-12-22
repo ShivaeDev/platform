@@ -90,10 +90,13 @@ notesApp.it(
 		const late = yield* alice.commandFinishes();
 		yield* alice.startsWriting("Given up");
 		yield* alice.untilWaitsForConnection();
+		const runs = yield* alice.commandRuns();
 		yield* alice.givesUp();
 		yield* alice.settles();
 		yield* outcomes([
 			["the late command ends", () => late, 'failed with rpc client error: SocketOpenError: timeout waiting for "open"'],
+			["an app update waits for her note", runs, true],
+			["an app update waits after she gave up", () => alice.commandRuns(), false],
 			["her page waits for", () => alice.waitingFor(), "nothing"],
 		]);
 

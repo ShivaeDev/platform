@@ -23,7 +23,8 @@ export const mountSettings = Effect.fnUntraced(function* (
 				...options.advanced,
 				ipAddress: { ...options.advanced?.ipAddress, ipAddressHeaders: [PEER_IP_HEADER], trustedProxies: [] },
 			},
-			"baseURL": options.baseURL ?? (configured ? origin : { allowedHosts: ["127.0.0.1:*", "localhost:*"], protocol: "http" as const }),
+			"baseURL":
+				options.baseURL ?? (configured ? origin : { allowedHosts: ["127.0.0.1:*", "localhost:*"], fallback: origin, protocol: "http" as const }),
 			secret,
 			// Better Auth's CSRF and callback checks trust the same browser origins identity admits, so an app lists them once.
 			trustedOrigins: [...new Set([...hostOrigins, ...browser.allow, ...nativeOrigins])],

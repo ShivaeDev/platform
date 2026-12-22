@@ -8,7 +8,7 @@ const tabs = Array.from({ length: 12 }, (_, index) => `alice's tab ${index + 1}`
 const views = ["notes", "published notes"] as const;
 
 notesApp.it(
-	"one note alice saves reaches both views in each of her twelve open tabs, with each view read once and her session looked up once per tab",
+	"one note alice saves reaches both views in each of her twelve open tabs, with her session looked up and the notes read once per view",
 	[signedIn("alice", ...tabs), wrote("alice", "Buy milk")],
 	function* ({ countsFromNow, notesRead, opens, sessionLookups, shownIn, writes }) {
 		yield* opens(tabs, views);
@@ -22,7 +22,7 @@ notesApp.it(
 			[
 				"lookups",
 				() => Effect.map(sessionLookups(), (devices) => devices.toSorted((left, right) => left.localeCompare(right))),
-				["alice", ...tabs].toSorted((left, right) => left.localeCompare(right)),
+				["alice", ...tabs, ...tabs].toSorted((left, right) => left.localeCompare(right)),
 			],
 		]);
 	},

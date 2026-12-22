@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { defineRule } from "#rule.ts";
 import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
 import { storySources } from "#rules/stories/sources.ts";
-import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
+import { nodesWhere, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	'Uses an Exit, Cause or Result value or reads an internal outcome tag in a story. Have the kit\'s verb or readout return the outcome in the domain\'s words, such as "unauthorized" or "rolled back", and expect that; build failing inputs in a kit trait.';
@@ -45,7 +45,8 @@ function readsShape(node: Node, bindings: ImportBindings): boolean {
 		return false;
 	}
 	const { expression, name } = node;
-	return shapeModule(expression, bindings) || (name.text === "_tag" && SETTLED.test(initializerOf(expression.getText(), node)?.getText() ?? ""));
+	const value = initializerOf(expression.getText(), node) ?? unwrapped(expression);
+	return shapeModule(expression, bindings) || (name.text === "_tag" && SETTLED.test(value.getText()));
 }
 
 function shapeReads(source: SourceFile): readonly Node[] {

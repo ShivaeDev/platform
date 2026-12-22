@@ -60,11 +60,11 @@ socketBody.it(
 	},
 );
 
-for (const [setting, trait] of [
-	["MAX_BODY_SIZE=10MB", environment({ "MAX_BODY_SIZE": "10MB" })],
-	["config.maxBodySize 0", configuration({ maxBodySize: 0 })],
+for (const [setting, answer, trait] of [
+	["MAX_BODY_SIZE=10MB", "failed with wrong setting", environment({ "MAX_BODY_SIZE": "10MB" })],
+	["config.maxBodySize 0", "failed with config error", configuration({ maxBodySize: 0 })],
 ] as const) {
-	socketBody.it(`${setting} stops the start with a config error`, [startupFails, trait], function* ({ startup }) {
-		expect(yield* startup()).toBe("failed with config error");
+	socketBody.it(`${setting} stops the start`, [startupFails, trait], function* ({ startup }) {
+		expect(yield* startup()).toBe(answer);
 	});
 }

@@ -13,6 +13,7 @@ import { clientActivity, isClientIdle, isClientSettled } from "#clientActivity.t
 import { makeClient } from "#makeClient.ts";
 import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
+import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
@@ -85,6 +86,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 			),
 		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
 		closes: Effect.sync(() => registry.dispose()),
+		commandRuns: Effect.sync(() => registry.get(runningCommands)),
 		device,
 		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
 		listens: (asked: readonly Question[]) =>
