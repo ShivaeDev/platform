@@ -12,7 +12,7 @@ import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
 import type { Forgery } from "#native/Forgery.ts";
 import { phoneEvents } from "#native/phoneEvents.ts";
-import { altered, nativeSeal, releaseKey } from "#native/signedRelease.ts";
+import { nativeSeal, releaseKey } from "#native/signedRelease.ts";
 import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
 import type { WebViewHistory } from "#native/webViewHistory.ts";
@@ -120,9 +120,10 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		pageScriptInstalls: pageScript(state, updater),
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {
-			const { archive, builtAt, checksum, page, sessionKey, version } = nextPage(name);
+			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);
 			const signer = forged === "signed with another key" ? strangersKey : key;
-			const release = yield* signer.sign({
+			const before = feed;
+			feed = yield* signer.sign({
 				archive,
 				aud: forged === "for another app" ? `${app.id}.other` : app.id,
 				channel: forged === "for another channel" ? "beta" : "stable",
@@ -133,9 +134,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				page,
 				sessionKey,
 			});
-			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey, version });
-			const before = feed;
-			feed = forged === "altered" ? altered(release) : release;
+			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey });
 			return {
 				withdrawn: Effect.sync(() => {
 					feed = before;
