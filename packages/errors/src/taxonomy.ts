@@ -11,7 +11,7 @@ export class PreconditionFailed extends Schema.TaggedError<PreconditionFailed>()
 export class TooManyRequests extends Schema.TaggedError<TooManyRequests>()("TooManyRequests", {
 	...described,
 	key: Schema.optionalKey(Schema.String),
-	retryAt: Schema.optionalKey(Schema.Number),
+	retryAt: Schema.optionalKey(Schema.Number.check(Schema.isLessThan(1_000_000_000_000))),
 }) {
 	get isTransient(): true {
 		return true;
@@ -96,8 +96,5 @@ export interface TransientFailure {
 	readonly isTransient: true;
 }
 export function isTransientFailure(value: unknown): value is TransientFailure {
-	if (!Predicate.hasProperty(value, "isTransient")) {
-		return false;
-	}
-	return value.isTransient === true;
+	return Predicate.hasProperty(value, "isTransient") && value.isTransient === true;
 }
