@@ -1,90 +1,95 @@
 import { specHelpers } from "#rules/stories/specHelpers.ts";
-import { markedLines } from "#test/markedLines.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { inStory } from "#testing/storySpecFiles.ts";
 
-const MATCHER = `function correlated(spans: readonly { traceId: string; parentId?: string }[], traceId: string) {
-	return spans.filter((span) => span.traceId === traceId).map((span) => span.parentId);
-}`;
+const SHOP = {
+	"src/orders.ts": `import { mkdirSync } from "node:fs";
 
-const TRACING = {
-	content: `${MATCHER}
-const readTrace = (span: { traceId: string }) => span.traceId;
-const start = () => app.start(); // reported
-function seed() { traces.push({ traceId: "seed" }); } // reported
-const trace = (() => ({})); // reported
-const idle = function () {}; // reported
-const read = Effect.fn("read")(function* () {}); // reported
-export default function () {} // reported
-${inStory("expect(correlated(spans, readTrace(root))).toEqual(['root']);")}
+export const start = () => mkdirSync("orders");
 `,
-	path: "apps/desktop/test/dev-tracing.test.ts",
+	"src/shipping.spec.ts": `import { Effect } from "effect";
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import fs from "node:fs";
+import { appendFile } from "node:fs/promises";
+import { expect } from "vitest";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { copyFile } from "#disk.ts";
+
+const orders = storyKit({});
+const ADA = { name: "Ada" };
+
+const start = () => app.start(); // reported: Move the action into the story kit's verbs
+function place(name: string) { // reported
+	placed.push({ name });
+}
+const shelf = () => ({ tea: 3 }); // reported
+const stop = function () { // reported
+	app.stop();
+};
+const ship = Effect.fn("ship")(function* (order: Order) { // reported
+	yield* order.ship();
+});
+const cancel = Effect.fnUntraced(function* (order: Order) { // reported
+	yield* order.cancel();
+});
+const client = (order: Order) => new Client(order.url); // reported
+const pack = (order: Order) => { // reported
+	order.packed = true;
+};
+const repack = // reported
+	(order: Order) =>
+	(lid: Lid): void =>
+		order.close(lid);
+const settled = async (order: Order) => order.settled; // reported
+async function arrived(order: Order) { // reported
+	return order.arrived;
+}
+function* steps(order: Order) { // reported
+	yield order.state;
+}
+
+const names = (placed: readonly Order[]) => placed.filter((order) => order.name.startsWith("tea")).map((order) => order.name.toUpperCase());
+const slot = (shelves: ReadonlyMap<string, Shelf>, name: string) => shelves.has(name) && shelves.get(name);
+const lines = (text: string) => text.replace("order:", "").split("\\n").slice(1).join(" ").toLowerCase();
+const urgent = (placed: readonly Order[]) => placed.some((order) => order.urgent) && !placed.every((order) => order.labels.includes("slow"));
+const last = (placed: readonly Order[]) => placed.at(-1) ?? placed.find((order) => order.urgent);
+const labels = (placed: readonly Order[]) => placed.flatMap((order) => order.labels);
+const belongsTo = (customer: Customer) => expect.objectContaining({ note: expect.stringContaining(customer.name) });
+const both = (left: number, right: number) => left + right;
+
+orders.it("ships", [], function* () {
+	const folder = mkdtempSync("orders"); // reported: Name what the file stands for as a trait
+	writeFileSync("order.json", "{}"); // reported
+	symlinkSync("order.json", "latest.json"); // reported
+	fs.mkdirSync(folder); // reported
+	yield* Effect.promise(() => appendFile("order.log", "shipped")); // reported
+	yield* copyFile("order.json", "copy.json");
+	expect(readFileSync("order.json", "utf8")).toBe("{}");
+});
+`,
+	"src/stock.unit.test.ts": `import { copyFileSync } from "node:fs";
+import { it } from "vitest";
+import { stock } from "#stock.ts";
+
+const counted = () => stock.count();
+
+it("counts", () => {
+	copyFileSync("stock.json", "copy.json"); // reported
+	counted();
+});
+`,
+	"src/test-support/orders.ts": `import { mkdtempSync } from "node:fs";
+
+export const start = () => app.start(mkdtempSync("orders"));
+`,
 };
 
 ruleStory.it(
-	"tests/spec-helpers accepts a pure trace-correlation matcher beside its package specs, reports setup and actions in every form, and leaves source and test-support alone",
-	[
-		repositoryHas(
-			{ content: '{"workspaces":["apps/*"]}', path: "package.json" },
-			{ content: '{"name":"@example/desktop"}', path: "apps/desktop/package.json" },
-			{ content: "export const tracing = 'enabled';\nexport function start() {}", path: "apps/desktop/src/tracing.ts" },
-			{ content: "export const start = () => app.start();", path: "apps/desktop/src/test-support/tracing.ts" },
-			TRACING,
-		),
-	],
-	function* ({ check, locations }) {
+	"a story keeps its expectations and what reads them, while its kit owns setup, actions and fixture files",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(specHelpers);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(TRACING)));
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
-
-for (const helper of [
-	"const start = () => Effect.map(program, transform);",
-	"function seed() { return { traceId: 'fixture' }; }",
-	"const start = (result = app.start()) => result;",
-	"const start = (app) => app.start();",
-	"const read = (spans: string[]) => spans.map(app.read);",
-	"const read = (spans: string[]) => spans.map(async (span) => span);",
-	"function read(spans) { spans.sort(); return spans; }",
-	"function read(spans) { return spans.map((span) => { span.seen = true; return span; }); }",
-	"const read = async (spans) => spans;",
-	"function* read(spans) { return yield spans; }",
-	"const start = () => { const result = app.start(); return result; };",
-]) {
-	ruleStory.it(
-		`tests/spec-helpers keeps setup and actions in the kit: ${helper}`,
-		[repositoryHas({ content: [helper, inStory('expect("ready").toBe("ready");')].join("\n"), path: "src/tracing.spec.ts" })],
-		function* ({ check, locations }) {
-			yield* check(specHelpers);
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/tracing.spec.ts:1"]));
-		},
-	);
-}
-
-for (const imported of [
-	'import { expect as matching } from "vitest"; const correlate = (span) => matching.objectContaining({ traceId: span.traceId });',
-	'import * as testing from "vitest"; const correlate = (span) => testing.expect.not.objectContaining({ parentId: span.id });',
-]) {
-	ruleStory.it(
-		`tests/spec-helpers accepts a pure asymmetric trace matcher: ${imported}`,
-		[repositoryHas({ content: [imported, inStory("expect(span).toEqual(correlate(root));")].join("\n"), path: "src/tracing.spec.ts" })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(specHelpers), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-for (const helper of [
-	'import { expect as matching } from "vitest"; const checked = (span) => matching(span.traceId).toEqual("root");',
-	"const render = (span) => <div>{span.traceId}</div>;",
-]) {
-	ruleStory.it(
-		`tests/spec-helpers keeps actions and render helpers out of pure readers: ${helper}`,
-		[repositoryHas({ content: [helper, inStory('expect("ready").toBe("ready");')].join("\n"), path: "src/tracing.dom.spec.tsx" })],
-		function* ({ check, locations }) {
-			yield* check(specHelpers);
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/tracing.dom.spec.tsx:1"]));
-		},
-	);
-}

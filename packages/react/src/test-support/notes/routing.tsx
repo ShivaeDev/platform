@@ -5,6 +5,7 @@ import type { FailureLayout } from "#client/QueryView.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";
+import { ListFailure, ListLoading } from "#test/notes/listLook.tsx";
 import { NewVersion } from "#test/notes/NewVersion.tsx";
 import { NotFound } from "#test/notes/NotFound.tsx";
 import { Notices, ShellNotices } from "#test/notes/Notices.tsx";
@@ -26,6 +27,7 @@ export function routing({ auth: { signOut }, parts, runtime, update }: RoutingPr
 				{children}
 			</Notices>
 		),
+		...(parts.own.has("look for its lists") ? { queryFailure: ListFailure, queryLoading: ListLoading } : {}),
 		shell: ({ children }: { readonly children: ReactNode }) => (
 			<ShellNotices parts={parts} runtime={runtime}>
 				<Shell parts={parts} signOut={signOut}>

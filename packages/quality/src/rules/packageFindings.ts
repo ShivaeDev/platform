@@ -1,5 +1,4 @@
 import { Deferred, Effect } from "effect";
-import { changeKeyCheck } from "#changeKeyCheck.ts";
 import { programFiles } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { contextCaptureCheck } from "#contextCaptureCheck.ts";
@@ -12,7 +11,6 @@ import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
 import { serviceModelCheck } from "#serviceModelCheck.ts";
 
 const CHECKS = [
-	{ id: "boundaries/imported-change-keys", prepare: changeKeyCheck },
 	{ id: "effect/boundary", prepare: boundaryCheck },
 	{ id: "effect/context-capture", prepare: contextCaptureCheck },
 	{ id: "effect/service-model", prepare: serviceModelCheck },

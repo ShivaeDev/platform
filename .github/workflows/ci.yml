@@ -89,6 +89,8 @@ jobs:
     name: tests (${{ matrix.shard }})
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 8
+    env:
+      RELATED_TESTS: ${{ github.event_name != 'merge_group' && github.head_ref != 'release/next' && '--changed=HEAD^1' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -124,11 +126,13 @@ jobs:
       - run: pnpm db:setup
       - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
         run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
-      # With `--changed`, Vitest measures only the changed files, and Tally would show that as the project's coverage.
       - name: Test workspace shard
         run: >-
-          pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          ${{ (github.event_name == 'merge_group' || github.head_ref == 'release/next') && '--coverage' || '--changed=HEAD^1' }}
+          pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage $RELATED_TESTS
+      # With `--changed`, Vitest measures only the changed files, and without this file Tally would show that as the project's coverage.
+      - name: Tell Tally that the shard ran only related tests
+        if: ${{ !cancelled() && env.RELATED_TESTS != '' }}
+        run: mkdir -p .ci/coverage && touch .ci/coverage/partial-run.txt
       - name: Record the measured commits for Tally
         if: ${{ !cancelled() }}
         run: mkdir -p .ci/coverage && git rev-parse HEAD HEAD^1 > .ci/coverage/measured-commits.txt
@@ -144,6 +148,7 @@ jobs:
           path: |
             .ci/coverage/lcov.info
             .ci/coverage/measured-commits.txt
+            .ci/coverage/partial-run.txt
             .ci/flaky-tests.json
             .ci/job.txt
             .ci/tests.junit.xml

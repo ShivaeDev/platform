@@ -1,9 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { useState } from "react";
+import { form } from "@shivaedev/form/form.ts";
+import { useField, useSubmit } from "@shivaedev/form/react.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
-import { useUnsavedWork } from "#client/useUnsavedWork.ts";
 
 const WORDS = {
 	downloading: { button: undefined, text: "Getting the new version" },
@@ -42,19 +43,28 @@ function UpdateBar() {
 	);
 }
 
-// One screen of the notes app, the same on the web and on a phone, where a person writes a note.
-export function DraftScreen() {
-	const [draft, setDraft] = useState("");
-	useUnsavedWork(draft !== "");
+function NoteForm() {
+	const [note] = useState(() => form(Schema.Struct({ text: Schema.String }), { initialValues: { text: "" }, onSubmit: () => Effect.void }));
+	const text = useField(note, "text");
+	const { run: handleSave } = useSubmit(note);
 	return (
-		<main>
+		<>
 			<label>
 				Note
-				<input onChange={({ target }) => setDraft(target.value)} value={draft} />
+				<input onChange={({ target }) => text.onChange(target.value)} value={text.value} />
 			</label>
-			<button onClick={() => setDraft("")} type="button">
+			<button onClick={handleSave} type="button">
 				Save note
 			</button>
+		</>
+	);
+}
+
+// One screen of the notes app, the same on the web and on a phone, where a person writes a note.
+export function DraftScreen() {
+	return (
+		<main>
+			<NoteForm />
 			<UpdateBar />
 		</main>
 	);

@@ -19,6 +19,9 @@ interface AppProps {
 export function App({ app, auth, history, persist, routes }: AppProps) {
 	useBrowserErrors();
 	const session = useQuery(auth.session.atom);
+	if (Option.isSome(session.cause)) {
+		return <p role="alert">We cannot check who you are right now.</p>;
+	}
 	return (
 		<SessionApp
 			{...routes}

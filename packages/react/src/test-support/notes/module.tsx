@@ -79,7 +79,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 			});
 			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
-				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
+				component: (): ReactElement => <Everything notes={notes} query={everythingQuery.useQuery()} />,
 				getParentRoute: () => root,
 				...everythingQuery,
 				path: "/everything",

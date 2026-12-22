@@ -8,7 +8,7 @@ const readable = {
 	background: "light-dark(#ffffff, #0a0a0a)",
 	card: "light-dark(#ffffff, #171717)",
 	"card-foreground": "light-dark(#0a0a0a, #fafafa)",
-	destructive: "light-dark(#b91c1c, #ed4242)",
+	destructive: "light-dark(#991b1b, #fca5a5)",
 	foreground: "light-dark(#0a0a0a, #fafafa)",
 	input: "light-dark(#d4d4d4, #333333)",
 	muted: "light-dark(#f5f5f5, #171717)",

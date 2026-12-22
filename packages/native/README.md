@@ -224,13 +224,7 @@ Google and Apple carry only sealed text that the phone alone can open. The app a
 
 An installed app takes a newer page from your host, checks its signature and uses it at the next start. Only the page changes this way; native code and plugins still need the store.
 
-Every screen where a person types says whether something there is unsaved, so that no update restarts the page under them:
-
-```tsx
-import { useUnsavedWork } from "@shivaedev/native/client/useUnsavedWork.ts";
-
-useUnsavedWork(draft !== saved);
-```
+No update restarts the page while a [form](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md) on the screen holds text that is not saved. The form says so by itself, also in a dialog that is closed but still in the page: discard its text or take it out of the page when the person closes it. Text that you keep without a form is lost in a restart, so use a form wherever a person types something to save.
 
 **When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
 
