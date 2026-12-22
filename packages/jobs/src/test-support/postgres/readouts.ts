@@ -217,7 +217,6 @@ export function readouts(engine: DatabaseEngine) {
 				);
 				return timelineLines(engine).filter((line) => line.startsWith(`${runtime}: `) || finishedHere.has(line));
 			}),
-		wakes: (runtime: string) => Effect.sync(() => [...(engine.wakes.get(runtime) ?? [])].sort((left, right) => left.localeCompare(right))),
 		workingQueues: (runtime: string) =>
 			Effect.sync(() =>
 				[...new Set((runningIn(engine, runtime).client.getWipData?.() ?? []).map((worker) => worker.name))].sort((left, right) =>

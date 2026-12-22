@@ -3,8 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { databaseTimeAt } from "#test/postgres/runningWithClockOffset.ts";
-import { storedTogether } from "#test/postgres/traits.ts";
+import { databaseTimeAt, storedTogether } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Reports = defineQueue({ name: "claim-clock", schema: Schema.Struct({ title: Schema.String }) });

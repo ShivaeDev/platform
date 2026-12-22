@@ -68,7 +68,7 @@ catalog:
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.29
   better-auth: 1.7.29
-  pg-boss: 12.40.1
+  pg-boss: 12.42.1
   typescript: 7.0.2
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
