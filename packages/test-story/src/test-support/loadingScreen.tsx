@@ -70,7 +70,7 @@ export const loadingScreen = storyKit({
 			findSearchByRole: () => timed(refusal(driver.find({ name: "Search", role: "textbox" }))),
 			findText: () => timed(refusal(driver.findText("Save"))),
 			searchByRoleGone: () => timed(refusal(driver.gone({ name: "Search", role: "textbox" }))),
-			text: () => Effect.sync(() => driver.text()),
+			text: () => driver.text(),
 		};
 	},
 });

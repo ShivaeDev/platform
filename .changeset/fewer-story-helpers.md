@@ -13,3 +13,8 @@
 - `greaterThan` is gone. Use `atLeast` with the next number.
 - `screenDriver` no longer takes `loadingTimeoutMs`. A wait still lasts up to 10 seconds while the page is loading; pass `timeout` to the one wait that needs another limit.
 - `describeSpan` is no longer exported. Read the same words from `spansNamed(name)` of a `spanRecorder`.
+
+### Changed
+
+- The function in a row of `outcomes` may return a plain value as well as an Effect, so `() => text()` works like `() => savedNotes()`.
+- When a kit fails to start because `window` is not defined, the failure says to name the test file `*.dom.spec.ts`.
