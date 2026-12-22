@@ -86,7 +86,7 @@ export const app = storyKit({
 });
 ```
 
-`postgres` is [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database). It gives each story a copy of the migrated database, so the host and the worker commit for real. It drops the copy after both have closed. `startHost`, `notesRequests` and `appVerbs` are the app's own.
+`postgres` is [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits). It gives each story a copy of the migrated database, so the host and the worker commit for real. It drops the copy after both have closed. `startHost`, `notesRequests` and `appVerbs` are the app's own.
 
 - **The clock starts now** because Better Auth reads the wall clock and would call a session from 1970 expired.
 - **A repository on one connection** can use `withTestTransaction` instead, which rolls back and is faster. A story whose traits choose an empty or a migrated database uses [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits): return its `acquire` from the `after` hook of a database stage, before the stage that starts the app. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) explains all three.

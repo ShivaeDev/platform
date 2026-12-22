@@ -29,43 +29,11 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 | Claude or another AI client that calls the app's tools                           | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#test-it) in the MCP guide        |
 | An email, an encrypted column, the keys a write published, a theme's colors      | The sections below                                                                                      |
 
-A database for something other than a whole app comes from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme), and any other outside HTTP service from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
+A package that is no app takes its database from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme). Any other outside HTTP service comes from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 
 ## The app's database
 
-Every story of an app starts on PostgreSQL with the app's own tables. Pass the [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) that the app starts from to `appTestDatabase`, once, in `test-support/postgres.ts`:
-
-```ts
-import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
-import { app } from "#server/app.ts";
-
-export const postgres = appTestDatabase(app);
-```
-
-Then spread it into each story kit:
-
-```ts
-import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { postgres } from "#test-support/postgres.ts";
-
-export const shelf = storyKit({
-	...postgres,
-	create: () => SqlClient.SqlClient,
-	name: "shelf",
-	stages: [],
-	verbs: (sql) => ({
-		bookCount: () => Effect.map(sql`select title from books`, (books) => books.length),
-	}),
-});
-```
-
-The app's migrations run once per spec file, as `migrateApp` runs them before a deployment. Each story then works on its own copy, where writes commit for real, and `(yield* PostgresTestDatabase).url` from `@shivaedev/test-sql/server/database.ts` is the address to start the app's host with.
-
-Set `TEST_DATABASE_URL` to a PostgreSQL database on this machine whose role can create databases. Without it the stories are skipped and say so; in CI they fail.
-
-The three parts are also there one by one: `postgres.layer` for a kit that builds its own layer on top, `postgres.runIf`, and `postgres.around`, which you replace when a story [chooses its database](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits).
+`appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. Spread the result into a story kit. The [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows it, and what to do when a story starts on an empty database.
 
 ## Email delivery
 

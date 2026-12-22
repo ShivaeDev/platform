@@ -1,56 +1,36 @@
 # Setup
 
-For someone who connects an application's own database setup to its tests. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#prepare-one-fixture) shows the usual case.
+For a package that brings its own tables, and for a test server that runs out of something. An app takes its database from [its description](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits).
 
-## The application sets up its own database
+## A package with its own tables
 
-An application that starts from an `AppDescription` needs nothing from this page: [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) runs its migrations and takes its column names.
-
-Any other setup that connects by itself goes into `initialize`, a function of the prepared database's URL, in place of `migrations`:
+`makePostgresTestLayer` takes the package's migrations. `fixtures` runs once, after them, and every copy then has its rows; rows of a single story belong in a trait instead.
 
 ```ts
-const layer = makePostgresTestLayer({
+import { Effect } from "effect";
+import { Migrator, SqlClient } from "effect/sql";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
+
+export const postgres = makePostgresTestLayer({
 	url: testDatabase.url,
-	initialize: (templateUrl) => migrateDatabase(templateUrl),
+	migrations: { loader: Migrator.fromRecord({ "1_countries": countriesTable }), lockTimeout: "5 seconds" },
+	fixtures: Effect.gen(function* () {
+		const sql = yield* SqlClient.SqlClient;
+		yield* sql`insert into countries ${sql.insert([{ code: "DE" }, { code: "FR" }])}`;
+	}),
 });
 ```
 
-It runs once, before the fixtures. A story about the first deployment can still start from the empty database.
+A kit takes `layer: postgres`, `runIf: testDatabase` and `around: withIsolatedDatabase`. Tables that are not made by migrations go into `initialize`, a function of the database's address that returns an Effect, in place of `migrations`.
 
-## Fixtures that bring their own pool
+Fixtures that need a client of their own, as Better Auth does, are a function of the database's address: `fixtures: (templateUrl) => …`. Acquire the client inside it, so that it closes before the first copy is made: PostgreSQL copies only a database that nobody uses.
 
-`fixtures` is an Effect on the prepared database. When it needs a client of its own, as Better Auth does, make it a function of the database's URL and acquire the client inside:
+## A package without migrations
 
-```ts
-import * as PgClient from "@effect/sql-pg/PgClient";
-
-const layer = makePostgresTestLayer({
-	url,
-	migrations: appMigrations,
-	fixtures: (templateUrl) =>
-		Effect.gen(function* () {
-			const client = yield* PgClient.makeClient({ url: templateUrl });
-			yield* client`create table app_fixture (name text not null)`;
-			yield* client`insert into app_fixture values ('Original')`;
-		}),
-});
-```
-
-The client closes before the first copy is made, because PostgreSQL copies only a database that nobody uses.
-
-`prepare: false` leaves out migrations and fixtures, for a file whose tests all start empty. A kit whose engine creates its own schema takes `emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` as its layer, with `around: withIsolatedDatabase`, so that each story gets an empty database.
-
-## The app's column names
-
-Spread the options that the app's own client gets, so that the tests map names as the host does:
-
-```ts
-const layer = makePostgresTestLayer({
-	...clientOptions(config, { snakeCase: true }),
-	url: testDatabase.url,
-	migrations: appMigrations,
-});
-```
+When the engine creates its own tables, as a job queue does, take `emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` as the kit's layer, with the same `around: withIsolatedDatabase`.
 
 ## Too many connections
 
