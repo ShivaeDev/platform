@@ -25,7 +25,10 @@ export const checkRuntimeExports = Effect.fn("Packed.checkRuntimeExports")(funct
 					const name = JSON.stringify(specifier);
 					return `assert.match(import.meta.resolve(${name}), /\\/dist\\/.*\\.js$/, ${name});\nawait import(${name});`;
 				}),
-			...blocked.map((specifier) => `await assert.rejects(import(${JSON.stringify(specifier)}), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });`),
+			...blocked.map((specifier) => {
+				const name = JSON.stringify(specifier);
+				return `await assert.rejects(import(${name}), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" }, ${name});`;
+			}),
 		].join("\n"),
 	]);
 });

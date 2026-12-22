@@ -37,7 +37,6 @@ async function readsAsAny(checker: Checker, exported: TypeScriptSymbol): Promise
 	return types.some((type) => type !== undefined && (type.flags & TypeFlags.Any) !== 0);
 }
 
-// An import a declaration file cannot resolve types its names as any, so a broken export reads as any to the consumer.
 async function anyExports(program: Program, entries: string): Promise<string[]> {
 	const { checker } = program.getProject();
 	const specifiers = (await program.getSourceFile(entries))?.imports.filter(isStringLiteral) ?? [];
@@ -66,7 +65,6 @@ async function problemsUnder(api: API, consumer: string, config: string): Promis
 	return [...problems, ...(await anyExports(program, join(consumer, "entries.ts"))).map((problem) => `${config}: ${problem}`)];
 }
 
-// The first program stays open while the second one starts, so TypeScript parses the files they share once.
 async function problemsOf(api: API, consumer: string): Promise<string[]> {
 	const problems: string[] = [];
 	for (const config of CONFIGS) {
