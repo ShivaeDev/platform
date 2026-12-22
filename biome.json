@@ -1,5 +1,5 @@
 {
-	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"$schema": "./packages/quality/node_modules/@biomejs/biome/configuration_schema.json",
 	"extends": ["@shivaedev/quality/biome/preset.json"],
 	"plugins": [
 		{
