@@ -1,6 +1,6 @@
 import { Cause, Effect, Option, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
-import { useInsertionEffect, useMemo, useRef } from "react";
+import { useInsertionEffect, useRef, useState } from "react";
 import { fieldRejectionOf } from "@shivaedev/form/fieldRejection.ts";
 import { type Decoded, FieldFailure, type Fields, type Name, type Submitter } from "@shivaedev/form/shape.ts";
 import type { AtomServices } from "#AtomServices.ts";
@@ -33,11 +33,11 @@ export function useSubmissionCallbacks<TFields extends Fields, A, E, R, TRuntime
 	notices: NoticeFeedback<Decoded<TFields>, A, TRuntime> | undefined,
 ) {
 	const feedback = useFeedback(runtime);
-	const latestRef = useRef({ choices, notices, save });
+	const latestRef = useRef({ choices, feedback, notices, save });
 	useInsertionEffect(() => {
-		latestRef.current = { choices, notices, save };
-	}, [choices, notices, save]);
-	const callbacks = useMemo(() => {
+		latestRef.current = { choices, feedback, notices, save };
+	}, [choices, feedback, notices, save]);
+	const [callbacks] = useState(() => {
 		const automatic = fieldRejectionOf(fields);
 		function isName(field: string): field is Name<TFields> {
 			return Object.hasOwn(fields.fields, field);
@@ -45,23 +45,20 @@ export function useSubmissionCallbacks<TFields extends Fields, A, E, R, TRuntime
 		function rejected(cause: Cause.Cause<E>, values: Decoded<TFields>, submitter: Submitter<Name<TFields>>) {
 			return Effect.suspend((): Effect.Effect<never, E | FieldFailure> => {
 				// A save that already answered with a field failure has placed its own feedback.
-				if (!callbacks.active || isFieldFailure(cause)) {
+				if (isFieldFailure(cause)) {
 					return Effect.failCause(cause);
 				}
-				const decision = feedback.failed(cause, values, latestRef.current.choices, automatic);
+				const decision = latestRef.current.feedback.failed(cause, values, latestRef.current.choices, automatic);
 				return placeOnField(decision, isName, submitter) ?? Effect.failCause(cause);
 			});
 		}
 		function completed(value: A, values: Decoded<TFields>) {
 			return Effect.sync(() => {
-				if (callbacks.active) {
-					feedback.succeeded(latestRef.current.notices?.onSuccess?.(value, values));
-				}
+				latestRef.current.feedback.succeeded(latestRef.current.notices?.onSuccess?.(value, values));
 				return value;
 			});
 		}
 		return {
-			active: false,
 			save: (values: Decoded<TFields>, submitter: Submitter<Name<TFields>>): Effect.Effect<A, E | FieldFailure, AtomServices<R>> =>
 				Effect.suspend(() => latestRef.current.save(values)).pipe(
 					Effect.matchCauseEffect({
@@ -70,12 +67,6 @@ export function useSubmissionCallbacks<TFields extends Fields, A, E, R, TRuntime
 					}),
 				),
 		};
-	}, [feedback, fields]);
-	useInsertionEffect(() => {
-		callbacks.active = true;
-		return () => {
-			callbacks.active = false;
-		};
-	}, [callbacks]);
+	});
 	return callbacks;
 }

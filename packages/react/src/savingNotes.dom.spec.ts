@@ -153,6 +153,29 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"a save over a change from her phone that her screen has not shown yet is refused, keeps what she typed, and goes through once it has",
+	[milkIsOpen],
+	function* ({ alice, alicesPhone, theServer }) {
+		yield* theServer.holdsNext("read");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alicesPhone.saves(1, { text: "2 litres" });
+		yield* alice.presses("Save");
+		yield* outcomes([
+			["editor", () => alice.editor(), { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" }],
+			["notices", () => alice.notices(), ["This note changed on another device. Look at it again before you save."]],
+		]);
+
+		yield* theServer.letsGo("read");
+		yield* alice.presses("Save");
+
+		yield* outcomes([
+			["editor", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy oat milk" }],
+			["notices", () => alice.notices(), []],
+		]);
+	},
+);
+
 notesApp.it("a slow refresh from before her save does not bring the old title back", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.holdsNext("read", "after it is stored");
 	yield* alice.presses("Refresh");
