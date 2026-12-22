@@ -34,7 +34,7 @@ function parsedIn(root: string, files: readonly SourceFile[]): readonly Parsed[]
 	});
 }
 
-export type SourceGraph = Pick<ImportGraph, "configFindings" | "edges" | "modules" | "unresolved"> & {
+export type SourceGraph = Pick<ImportGraph, "edges" | "modules" | "unresolved"> & {
 	// Files the sources reach outside the inventory resolve with the sources' projects and ambient modules.
 	readonly follow: (files: readonly SourceFile[]) => readonly ImportEdge[];
 };
@@ -64,7 +64,6 @@ export function sourceGraph(inputs: RuleInputs, root: string): SourceGraph {
 	}
 	const { edges, unresolved } = walk(parsed);
 	return {
-		configFindings: projectOf.findings,
 		edges,
 		follow: (files) => walk(parsedIn(root, files)).edges,
 		modules: parsed.map(({ file }) => file.path),

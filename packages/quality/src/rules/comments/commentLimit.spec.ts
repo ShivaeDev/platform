@@ -22,7 +22,9 @@ for (const [counts, lines, count] of counted) {
 		function* ({ check, messages }) {
 			yield* check(maxPerFile, { max: 0 });
 
-			yield* assertThat(yield* messages(), (actual) => actual.toEqual([`${count} against a limit of 0.`]));
+			yield* assertThat(yield* messages(), (actual) =>
+				actual.toEqual([`${count} against a limit of 0. Delete the one that explains least; do not join them.`]),
+			);
 		},
 	);
 }
@@ -73,7 +75,15 @@ ruleStory.it(
 		const findings = yield* check(maxPerFile);
 
 		yield* assertThat(findings, (actual) =>
-			actual.toEqual([{ count: 1, file: "src/a.ts", line: 5, message: "3 comments against a limit of 2.", threshold: 2 }]),
+			actual.toEqual([
+				{
+					count: 1,
+					file: "src/a.ts",
+					line: 5,
+					message: "3 comments against a limit of 2. Delete the one that explains least; do not join them.",
+					threshold: 2,
+				},
+			]),
 		);
 	},
 );

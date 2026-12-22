@@ -1,8 +1,6 @@
 import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
-import { noLimitImports } from "#rules/stories/noLimitImports.ts";
-import { positiveRefusals } from "#rules/stories/positiveRefusals.ts";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
@@ -10,23 +8,20 @@ import { assertThat } from "#testing/assertThat.ts";
 import { inStory, kitFiles } from "#testing/storySpecFiles.ts";
 
 const STORY = [
-	'import { Effect, Exit } from "effect"; import { MAX_ORDERS } from "./limits.ts"; function place() {}',
+	'import { Effect, Exit } from "effect"; function place() {}',
 	inStory(
 		'expect(count).toBe(2); yield* Effect.sleep("50 millis");',
 		"expect(Exit.isFailure(yield* order())).toBe(true);",
 		'expect(yield* refunds()).toEqual(["order 1"]);',
-		'expect(yield* outcome()).not.toBe("accepted");',
 	),
 ].join("\n");
 
 const RULES = [
 	{ line: 3, rule: namedValues },
-	{ line: 1, rule: noLimitImports },
 	{ line: 1, rule: specHelpers },
 	{ line: 4, rule: domainOutcomes },
 	{ line: 4, rule: groupedOutcomes },
 	{ line: 3, rule: waitOnEvents },
-	{ line: 6, rule: positiveRefusals },
 ];
 
 for (const { line, rule } of RULES) {
@@ -56,7 +51,7 @@ for (const { rule } of RULES) {
 			repositoryHas({
 				content: [
 					'import { it } from "vitest";',
-					'import { Effect } from "effect"; import { MAX_ORDERS } from "./limits.ts"; function place() {}',
+					'import { Effect } from "effect"; function place() {}',
 					'it("plain", function* () { expect(count).toBe(2); yield* Effect.sleep("1 second"); expect(answer._tag).toBe("Failure"); expect(yield* order()).toBe("cancelled"); expect(yield* refunds()).toEqual([]); });',
 				].join("\n"),
 				path: "src/orders.spec.ts",

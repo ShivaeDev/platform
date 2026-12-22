@@ -12,6 +12,9 @@ function messageOf(diagnostic: Diagnostic): string {
 	if (diagnostic.category === "lint/correctness/noProcessGlobal") {
 		return "Uses the process global. In Effect code, use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config instead of process.env, including in adapters/.";
 	}
+	if (diagnostic.category === "lint/correctness/noComponentHookFactories") {
+		return `${diagnostic.message} Every call makes a new one, so React loses its state. Move it to module level and pass what it reads as props or arguments.`;
+	}
 	return diagnostic.category === "format" && diagnostic.message.startsWith("Formatter would have printed")
 		? "Is not formatted. Run `quality fix`."
 		: diagnostic.message;

@@ -11,11 +11,7 @@ const HOOK_MARK = "Installed by @shivaedev/quality";
 const Observations = Schema.decodeUnknownSync(
 	Schema.fromJsonString(Schema.Struct({ databases: Schema.Unknown, environment: Schema.Unknown, query: Schema.Unknown })),
 );
-const SetupRecord = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ head: Schema.Number, staged: Schema.String })));
 const GateRecord = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ staged: Schema.String })));
-const BaselineEntry = Schema.decodeUnknownSync(
-	Schema.fromJsonString(Schema.Struct({ count: Schema.Number, path: Schema.String, rule: Schema.String })),
-);
 
 function lines(text: string) {
 	return text.split("\n").filter((line) => line !== "");
@@ -44,21 +40,9 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 	function at(path: string) {
 		return join(target(), path);
 	}
-	function baselineEntries() {
-		return (existsSync(at("quality-baseline.jsonl")) ? lines(readFileSync(at("quality-baseline.jsonl"), "utf8")) : []).map((line) =>
-			BaselineEntry(line),
-		);
-	}
 	return {
 		authSecret: () =>
 			Effect.sync(() => /^BETTER_AUTH_SECRET=(?<secret>.*)$/mu.exec(readFileSync(at(".env.local"), "utf8"))?.groups?.secret ?? "none"),
-		baselineEntries: () => Effect.sync(baselineEntries),
-		baselineEntriesFor: (path: string) =>
-			Effect.sync(() =>
-				baselineEntries()
-					.filter((entry) => entry.path === path)
-					.map(({ count, rule }) => ({ count, rule })),
-			),
 		closingMessage: () => Effect.sync(() => engine.printed.slice(engine.printed.lastIndexOf("Created ")).trimEnd()),
 		databaseObservation: (key: "databases" | "environment" | "query") =>
 			Effect.sync(() =>
@@ -126,14 +110,6 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 					? lines(GateRecord(readFileSync(at(".git/initial-gate.json"), "utf8")).staged)
 					: "the gate never ran",
 			),
-		setupSaw: () =>
-			Effect.sync(() => {
-				if (!existsSync(at(".git/setup-order.json"))) {
-					return "setup never ran in the app's repository";
-				}
-				const record = SetupRecord(readFileSync(at(".git/setup-order.json"), "utf8"));
-				return { commit: record.head === 0 ? "a commit" : "no commit", staged: lines(record.staged) };
-			}),
 		workspaceHas: (path: string) => Effect.sync(() => existsSync(join(engine.root, path))),
 	};
 }

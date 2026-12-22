@@ -17,7 +17,7 @@ export type Person = "alice" | "bob";
 
 export interface Call {
 	readonly from?: OriginName | "nowhere";
-	readonly message?: { readonly cookieOf?: Person; readonly origin?: OriginName; readonly originHeader?: string };
+	readonly message?: { readonly cookieOf?: Person; readonly origin?: OriginName };
 	readonly requestId?: string;
 }
 
@@ -71,7 +71,7 @@ export function answerOf(engine: Engine, result: Result.Result<string, unknown>)
 export function messageHeaders(engine: Engine, call: Call) {
 	const message = call.message ?? {};
 	return {
-		...(message.origin === undefined ? {} : { [message.originHeader ?? "origin"]: origins[message.origin] }),
+		...(message.origin === undefined ? {} : { origin: origins[message.origin] }),
 		...(message.cookieOf === undefined ? {} : { cookie: account(engine, message.cookieOf).cookie }),
 	};
 }

@@ -10,6 +10,10 @@ export function off(group: string, rule: string) {
 	return { linter: { rules: { [group]: { [rule]: "off" } } } };
 }
 
+export function restricting(group: string) {
+	return { linter: { rules: { style: { noRestrictedImports: { level: "error", options: { patterns: [{ group: [group] }] } } } } } };
+}
+
 export function weak(rule: string): string {
 	return JSON.stringify(off("suspicious", rule));
 }

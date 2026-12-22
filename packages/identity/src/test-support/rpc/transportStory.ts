@@ -3,7 +3,7 @@ import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { localRpcGuard, loopbackOnly, sameOrigin } from "#server/adapters/local.ts";
+import { localRpcGuard, loopbackOnly } from "#server/adapters/local.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
 
 const forwarded = {
@@ -13,8 +13,6 @@ const forwarded = {
 	"x-forwarded-host": "app.example",
 	"x-forwarded-proto": "https",
 };
-
-const local = { "content-type": "application/ndjson", host: "localhost" };
 
 type Answer = "served" | "forbidden" | `inconsistent: ${string}`;
 
@@ -43,10 +41,6 @@ const guard = Effect.fnUntraced(function* (trust: string | undefined, address: s
 	return answerOf(calls, response.status);
 });
 
-function pageRequest(headers: Readonly<Record<string, string>>) {
-	return HttpServerRequest.fromWeb(new Request("http://localhost/", { headers: { host: "localhost", ...headers } }));
-}
-
 export const transport = storyKit({
 	create: (): { trust: string | undefined } => ({ trust: undefined }),
 	name: "RPC transport",
@@ -59,42 +53,27 @@ export const transport = storyKit({
 			);
 			return guard(state.trust, address, headers);
 		},
-		localRequestFrom: (address: string | undefined) => {
-			story.tell(`a same-origin request to localhost from ${address ?? "an unknown peer"} reaches the RPC guard`);
-			return guard(state.trust, address, local);
+		localRequestFrom: (address: string | undefined, host = "localhost") => {
+			story.tell(`a request to ${host} from ${address ?? "an unknown peer"} reaches the RPC guard`);
+			return guard(state.trust, address, { "content-type": "application/ndjson", host });
 		},
 		loopbackPageWithoutAddress: () =>
 			Effect.gen(function* () {
 				story.tell("a Fetch page request to localhost without a transport address reaches the loopback-only handler");
 				const response = yield* loopbackOnly(Effect.succeed(HttpServerResponse.empty())).pipe(
-					Effect.provideService(HttpServerRequest.HttpServerRequest, pageRequest({})),
+					Effect.provideService(
+						HttpServerRequest.HttpServerRequest,
+						HttpServerRequest.fromWeb(new Request("http://localhost/", { headers: { host: "localhost" } })),
+					),
 				);
 				return response.status === HttpStatus.fromLiteral("NoContent") ? "served" : "forbidden";
 			}),
-		pageCountsAsSameOrigin: (headers: Readonly<Record<string, string>>) =>
-			Effect.sync(() => {
-				story.tell(`a Fetch page request to localhost carries ${JSON.stringify(headers)}`);
-				return sameOrigin(pageRequest(headers));
-			}),
-		transportHeaders: (message: Readonly<Record<string, string>>, http?: Readonly<Record<string, string>>) =>
-			Effect.gen(function* () {
-				story.tell(
-					http === undefined
-						? `an RPC message with headers ${JSON.stringify(message)} arrives outside any HTTP request`
-						: `an RPC message with headers ${JSON.stringify(message)} arrives inside an HTTP request with headers ${JSON.stringify(http)}`,
-				);
-				const resolved = transportHeaders(Headers.fromInput(message));
-				const headers = yield* http === undefined
-					? resolved
-					: Effect.provideService(resolved, HttpServerRequest.HttpServerRequest, httpRequestWith(http));
-				return { ...headers };
-			}),
+		transportHeaders: (message: Readonly<Record<string, string>>) => {
+			story.tell(`an RPC message with headers ${JSON.stringify(message)} arrives outside any HTTP request`);
+			return Effect.map(transportHeaders(Headers.fromInput(message)), (headers) => ({ ...headers }));
+		},
 	}),
 });
-
-function httpRequestWith(headers: Readonly<Record<string, string>>) {
-	return HttpServerRequest.fromWeb(new Request("https://http.example/rpc", { headers }));
-}
 
 export function trustedProxy(trust: string | undefined) {
 	return transport.trait(

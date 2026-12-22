@@ -1,6 +1,5 @@
 import { Effect, Predicate } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { preflightGrants } from "@shivaedev/test-kits/native/adapters/webViewPreflight.ts";
 import { answered, countWords } from "@shivaedev/test-story/server/answers.ts";
 import type { Host } from "#test/native-sessions/host.ts";
 import { mintSession } from "#test/native-sessions/mint.ts";
@@ -8,9 +7,11 @@ import { openServerStreams, originStream } from "#test/native-sessions/originStr
 import { client } from "#test/native-sessions/requests.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 
+// What a signed-in client asks to send: its credential, its body and the two account preference headers.
+export const REQUESTED_HEADERS = "authorization, content-type, x-platform-account-locale, x-platform-account-timezone";
+
 export interface OriginRequest {
 	readonly bearer?: boolean;
-	readonly contentType?: string;
 	readonly cookie?: boolean;
 	readonly messageCredentials?: boolean;
 	readonly messageOrigin?: string;
@@ -134,21 +135,14 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`${origin} sends a CORS preflight for POST ${path}`);
 				const answer = yield* send(path, {
-					headers: { "access-control-request-headers": "authorization, content-type", "access-control-request-method": "POST", origin },
+					headers: { "access-control-request-headers": REQUESTED_HEADERS, "access-control-request-method": "POST", origin },
 					method: "OPTIONS",
 				});
 				return {
 					allowHeaders: answer.headers.get("access-control-allow-headers") ?? "none",
-					allowMethods: answer.headers.get("access-control-allow-methods") ?? "none",
 					...corsOf(answer.headers),
 					status: answer.status,
 				};
-			}),
-		preflightFor: (path: string, origin: string, requested: readonly string[]) =>
-			Effect.gen(function* () {
-				tell(`${origin} sends a CORS preflight for POST ${path} asking for ${requested.join(", ")}`);
-				const granted = yield* Effect.promise(() => preflightGrants(`${host.baseUrl}${path}`, origin, "POST", requested));
-				return granted ? "granted" : "refused";
 			}),
 		profile: (request: OriginRequest) =>
 			Effect.gen(function* () {
@@ -157,7 +151,7 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 				const headers = messageHeadersOf(request, credential, cookie);
 				const answer = yield* send("/rpc", {
 					body: `${JSON.stringify({ _tag: "Request", headers, id: "0", payload: { owner: user.id }, tag: "native.profile" })}\n`,
-					headers: { "content-type": request.contentType ?? "application/ndjson", ...headersOf(request, credential, cookie) },
+					headers: { "content-type": "application/ndjson", ...headersOf(request, credential, cookie) },
 					method: "POST",
 				});
 				return profileWords(answer, user.email);
