@@ -20,10 +20,7 @@ export const app = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const root = yield* fs.makeTempDirectoryScoped({ prefix: "published-starter-story-" });
-		for (const path of ["docs/framework/quickstart.md", "examples/starter/README.md", "packages/contract/README.md"]) {
-			yield* fs.makeDirectory(dirname(join(root, path)), { recursive: true });
-			yield* fs.writeFileString(join(root, path), "");
-		}
+		yield* writes(root, { "docs/framework/quickstart.md": "", "examples/starter/README.md": "", "packages/contract/README.md": "" });
 		yield* packFixture(join(root, "contract"), contractManifest, join(root, "contract.tgz"), contractFiles);
 		const directory = join(root, "app");
 		yield* fs.makeDirectory(directory);

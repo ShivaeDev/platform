@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { archiveHolds, archives, workspaceHas } from "#package-check/test-support/archives.ts";
-import { faultyBoard, faultyFiles, soundBoard, soundFiles } from "#package-check/test-support/boardPackage.ts";
+import { faultyBoard, faultyFiles, soundBoard, soundFiles, ungeneratedFiles } from "#package-check/test-support/boardPackage.ts";
 
 archives.it(
 	"the release job names everything that is missing from a packed archive or does not belong in it",
@@ -16,6 +16,15 @@ archives.it(
 			"@example/board: packed test file dist/board.test.js",
 			"@example/board: dist/cli.js.map references missing src/cli.ts",
 			"@example/board: packs src/generated/old.ts without dist/generated/old.js",
+		]);
+	},
+);
+
+archives.it(
+	"the release job refuses a package that defines modules but was packed before their files were generated",
+	[archiveHolds({ name: "@example/board", version: "1.0.0" }, ungeneratedFiles)],
+	function* ({ checksArchive }) {
+		expect(yield* checksArchive()).toStrictEqual([
 			"@example/board: the packed generated files differ from a fresh generate run on the packed sources:",
 			"src/generated/notes.ts is missing; run `pnpm generate`",
 		]);

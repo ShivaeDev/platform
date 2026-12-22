@@ -61,6 +61,10 @@ export const faultyFiles: Files = {
 	"dist/cli.js.map": JSON.stringify({ sources: ["../src/cli.ts"], version: 3 }),
 	"src/drafts/idea.ts": "export {};\n",
 	"src/generated/old.ts": "export {};\n",
+};
+
+// Git ignores src/generated, so a package packed before `generate` ran lacks it.
+export const ungeneratedFiles: Files = {
 	"src/notes.ts":
 		'import { defineModule } from "@shivaedev/contract/defineModule.ts";\nimport { query } from "@shivaedev/contract/operation.ts";\n\nconst List = query("list", {\n\treads: () => [],\n\t*run() {\n\t\treturn ["first note"];\n\t},\n});\n\nexport const Notes = defineModule({ name: "notes", operations: [List] });\n',
 };
