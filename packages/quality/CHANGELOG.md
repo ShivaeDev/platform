@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.104.0 - 2026-12-22
+
+### Changed
+
+- A full lint is faster, because its type-checking rules read one TypeScript 7 program per package instead of a TypeScript 6 and a TypeScript 7 one. `effect/boundary`, `effect/context-capture`, `effect/service-model`, `effect/failure-honesty`, `effect/unsafe-calls`, `effect/service-ids`, `boundaries/imported-change-keys` and the typed half of `suppressions/no-double-cast` moved. A lint without `--full` gains too.
+
+### Fixed
+
+- `boundaries/auth-sql` also reports a read of an auth table after `trim(…)`, `extract(…)`, `substring(…)` or `overlay(…)`, as in `SELECT trim(name) FROM "user"`. It took that table for a part of the function call.
+- `quality baseline tighten` and `prune` and the merge driver no longer drop or lower an entry whose findings only changed from a rule's deep half to its fast half, or the other way, as they do when a new Quality finds them without types. Only the entry's total goes down, which is what CI judges.
+- `quality baseline tighten` and `prune` also name a file whose deep half reports more than its entry allows when they have nothing to lower; they said only that the baseline is current.
+- `effect/boundary` reports a Promise from a Node module, such as `rm` from `node:fs/promises`, in every package whose `tsconfig.json` names Node in `types`. It used to miss the call in a package where no other file loaded Node's types.
+- `effect/boundary` reports a callback parameter that returns a Promise when its type comes through a function of an installed package, such as a callback passed to a function made with `Effect.fnUntraced`. Record findings you keep with `quality baseline write --rule effect/boundary`.
+
+### Breaking
+
+- `react/jsx-conditionals` reports a ternary, `&&`, `||` or `??` that has JSX as one of its results wherever it stands, no longer only in a JSX child: `const alert = failed && <Alert />`, `return ready ? <Page /> : null` and a chart formatter's `value ? <b>{value}</b> : null` are findings now, and so is JSX assigned to an existing variable. Extract a component that receives the data, decides with an `if` and an early return, and returns `null` when there is nothing to show.
+- `quality fix --rule react/jsx-conditionals` is gone; repair the findings by hand. `quality fix --rule files/ascii` stays.
+
 ## 0.103.1 - 2026-12-22
 
 ### Changed
