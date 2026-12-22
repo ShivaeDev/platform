@@ -18,6 +18,7 @@ const LINKED = {
 	"@shivaedev/react": createRequire(import.meta.url).resolve("@shivaedev/react/package.json"),
 	"@shivaedev/server": createRequire(import.meta.url).resolve("@shivaedev/server/package.json"),
 	"@shivaedev/sql": createRequire(import.meta.url).resolve("@shivaedev/sql/package.json"),
+	"@shivaedev/test-story": createRequire(import.meta.url).resolve("@shivaedev/test-story/package.json"),
 	"@tanstack/react-router": createRequire(import.meta.url).resolve("@tanstack/react-router/package.json"),
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
 	react: createRequire(import.meta.url).resolve("react/package.json"),
@@ -147,8 +148,8 @@ export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: stri
 		`--outputFile.json=${output}`,
 	]);
 	const report: VitestReport = (yield* fs.exists(output)) ? JSON.parse(yield* fs.readFileString(output)) : {};
-	const ran = Object.fromEntries(
-		(report.testResults ?? []).flatMap(({ assertionResults }) => assertionResults.map(({ status, title }) => [title, status])),
-	);
+	const ran = (report.testResults ?? [])
+		.flatMap(({ assertionResults }) => assertionResults.map(({ status, title }) => `${title}: ${status}`))
+		.toSorted();
 	return code === 0 ? { ran } : { failed: `${stdout}\n${stderr}`.trim(), ran };
 });

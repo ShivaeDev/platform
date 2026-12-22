@@ -1,18 +1,16 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { Config, Effect } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { coverageArgs } from "#adapters/coverageArgs.ts";
 import { type TestProjectsOptions, testProjects } from "#adapters/testProjects.ts";
 import { services } from "#services.ts";
 import { answers, coveredFiles, projectFiles } from "#test/vitestReports.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 interface TestRun {
-	readonly junit: string | undefined;
 	readonly output: string;
 	readonly passed: boolean;
 	readonly root: string;
@@ -37,11 +35,6 @@ function configFile(options: string): SeedFile {
 const PASSING_TEST: SeedFile = {
 	content: 'import { it } from "vitest";\nit("passes", () => console.log("diagnostic from a passing test"));\n',
 	path: "probe.test.ts",
-};
-
-const FAILING_TEST: SeedFile = {
-	content: 'import { expect, it } from "vitest";\nit("fails", () => expect(1).toBe(2));\n',
-	path: "failing.test.ts",
 };
 
 function ran(engine: TestProjectsEngine): TestRun {
@@ -73,9 +66,7 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 		// Only PATH and HOME pass through: an inherited agent variable switches Vitest to its agent reporter, which hides passing logs whatever testProjects chooses.
 		{ cwd: root, env: { "CI": engine.ci, "HOME": home, "NODE_OPTIONS": "--conditions=@shivaedev/source", "PATH": path } },
 	).pipe(Effect.timeout("30 seconds"), TestClock.withLive);
-	const junit = join(root, "coverage/junit.xml");
 	engine.run = {
-		junit: existsSync(junit) ? readFileSync(junit, "utf8") : undefined,
 		output: `${result.stdout}${result.stderr}`,
 		passed: result.exitCode === 0,
 		root,
@@ -100,15 +91,6 @@ export const vitestProjectsStory = storyKit({
 				}
 			}),
 		coveredFiles: (directory: string) => Effect.sync(() => coveredFiles(ran(engine).root, directory)),
-		failedTestFile: () =>
-			Effect.sync(() => {
-				const junit = ran(engine).junit;
-				if (junit === undefined) {
-					return "no coverage/junit.xml";
-				}
-				const failed = [...junit.matchAll(/<testcase\b(?<attributes>[^>]*)>\s*<failure\b/gu)].map((match) => match.groups?.attributes ?? "");
-				return failed.map((attributes) => /\bfile="(?<file>[^"]*)"/u.exec(attributes)?.groups?.file ?? "no file attribute").join(", ");
-			}),
 		listsTests: (...args: readonly string[]) =>
 			vitestRun(
 				engine,
@@ -128,13 +110,7 @@ export const vitestProjectsStory = storyKit({
 			]),
 		runsTestsInOneWorker: () =>
 			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects() on one worker", ["--maxWorkers=1"]),
-		runsTestsWithCiCoverage: () =>
-			vitestRun(engine, story, "quality ci --coverage runs the repository's tests with its coverage and JUnit arguments", coverageArgs),
 	}),
-});
-
-export const failingTest = vitestProjectsStory.trait("files", "the repository has a failing test in failing.test.ts", (engine) => {
-	engine.files.push(FAILING_TEST);
 });
 
 export function ciEnvironment(value: string) {

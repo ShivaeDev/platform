@@ -248,7 +248,7 @@ export function notesPage() {
 export function notesTest() {
 	return project.trait(
 		"page",
-		"a test file in src/client imports the generated notes wire, and one of two vitest configs is rooted there",
+		"src/client has a test that imports the generated notes wire, a DOM test and a slow test, and one of two vitest configs is rooted there",
 		(engine) => writeFiles(engine.root, NOTES_TEST),
 	);
 }
