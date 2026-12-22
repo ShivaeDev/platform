@@ -4,4 +4,4 @@
 
 ### Fixed
 
-- A field shows the draft that came back when the form opened, also when nothing around the field renders again.
+- After a reload, an input could show the server's value while the form said that it had unsaved changes. The input now shows the draft that came back, also when nothing around it renders again.
