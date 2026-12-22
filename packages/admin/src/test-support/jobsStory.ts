@@ -5,7 +5,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { answered } from "#test/answers.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private, queues } from "#test/jobsPages.ts";
@@ -74,8 +74,8 @@ export const jobsStory = storyKit({
 			return Effect.andThen(driver.click({ name, role }), driver.settle());
 		}
 		engine.names.set(UNKNOWN_JOB, "an unknown job");
-		const asks = Effect.fnUntraced(function* (door: "retry" | "runScheduleNow", queue: string, id: string) {
-			const rpc = yield* (yield* engine.visit("Ada")).rpc(JobsPageWithRetry.contract);
+		const asks = Effect.fnUntraced(function* (person: Member, door: "retry" | "runScheduleNow", queue: string, id: string) {
+			const rpc = yield* (yield* engine.visit(person)).rpc(JobsPage.contract);
 			const ask = door === "retry" ? rpc["admin.jobs.retry"]({ id, queue }) : rpc["admin.jobs.runScheduleNow"]({ queue });
 			return yield* answered(Effect.as(ask, "accepted"), (job) => nameOf(engine, job));
 		}, Effect.scoped);
@@ -124,14 +124,14 @@ export const jobsStory = storyKit({
 				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());
 			},
 			refreshesOffline: () => pageOf(engine).driver.within('[role="tabpanel"]').click({ name: "Refresh", role: "button" }),
-			retriesDirectly: (queue: string, name: string) => {
-				story.tell(`Ada sends the request that retries ${name} in ${queue}`);
-				return asks("retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);
+			retriesDirectly: (queue: string, name: string, person: Member = "Ada") => {
+				story.tell(`${person} sends the request that retries ${name} in ${queue}`);
+				return asks(person, "retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);
 			},
 			rows: () => Effect.sync(() => shownRows(engine)),
-			runsDirectly: (queue: string) => {
-				story.tell(`Ada sends the request that runs ${queue} now`);
-				return asks("runScheduleNow", queue, "");
+			runsDirectly: (queue: string, person: Member = "Ada") => {
+				story.tell(`${person} sends the request that runs ${queue} now`);
+				return asks(person, "runScheduleNow", queue, "");
 			},
 			scheduledRuns: () => Effect.sync(() => engine.scheduledRuns.length),
 			sendsMail: (id: number) => {
