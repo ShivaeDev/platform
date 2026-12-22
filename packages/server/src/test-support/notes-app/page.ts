@@ -12,7 +12,7 @@ import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import { Accounts, Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { Coaching } from "#test/notes-app/journal.ts";
 import { Published } from "#test/notes-app/published.ts";
@@ -23,7 +23,6 @@ import { wordsShown } from "#test/notes-app/wordsShown.ts";
 export type Door = "post" | "socket" | "phone";
 
 const contracts = {
-	accounts: Accounts,
 	coaching: Coaching,
 	notes: Notes,
 	published: Published,

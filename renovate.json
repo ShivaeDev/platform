@@ -31,6 +31,11 @@
 	"mode": "full",
 	"packageRules": [
 		{
+			"branchTopic": "{{{depNameSanitized}}}-{{{newVersion}}}",
+			"description": "The branch carries the version, so an open pull request always offers a version that can merge now. Without it Renovate keeps the branch for the next version, and a pull request whose version came in another way stays open with its old checks until that next version is seven days old.",
+			"matchDatasources": ["npm"]
+		},
+		{
 			"description": "The root and generated starter catalogs share exact dependency versions.",
 			"matchDepTypes": ["pnpm.catalog.default"],
 			"rangeStrategy": "pin"
@@ -66,16 +71,9 @@
 			"matchPackageNames": ["@capacitor/haptics"]
 		},
 		{
-			"description": "A Biome patch brings new nursery rules that Quality has to sort in, so it does not hold back the other patches.",
-			"groupName": "biome",
-			"groupSlug": "biome",
-			"matchPackageNames": ["@biomejs/biome"]
-		},
-		{
-			"description": "The Claude Agent SDK is at 0.x and its patches can break callers, so it does not hold back the other patches.",
-			"groupName": "claude agent sdk",
-			"groupSlug": "claude-agent-sdk",
-			"matchPackageNames": ["@anthropic-ai/claude-agent-sdk"]
+			"description": "Each of these moves alone. A Biome patch brings new nursery rules that Quality has to sort in, and Renovate's own group for Lucide holds packages we do not use.",
+			"groupName": null,
+			"matchPackageNames": ["@biomejs/biome", "lucide-react"]
 		},
 		{
 			"description": "Effect packages release together and must share one version, so they move in one update.",
@@ -94,15 +92,14 @@
 		{
 			"description": "TypeScript's releases are trusted after two days instead of seven. pnpm can only skip its own wait for a package, so both workspace files exclude TypeScript and this rule does the waiting. The catalog names the package twice, as `typescript` and as the alias `@typescript/native`, so both move in one update.",
 			"groupName": "typescript",
-			"groupSlug": "typescript",
+			"groupSlug": "typescript-{{{newVersion}}}",
 			"matchPackageNames": ["typescript"],
 			"minimumReleaseAge": "2 days"
 		},
 		{
 			"allowedVersions": "24.x",
 			"description": "`@types/node` follows the minimum supported Node major in engines.node, not .node-version. Raise this limit only alongside the minimum engine and both catalogs. Use the same versioning for the npm and custom regex managers so both catalogs move in one pull request.",
-			"groupName": "node types",
-			"groupSlug": "node-types",
+			"groupName": null,
 			"matchPackageNames": ["@types/node"],
 			"versioning": "npm"
 		},

@@ -118,7 +118,9 @@ The page's address on the phone is `app.` before your host without its `www.`, h
 
 ## What your screens have to do
 
-The person stays signed in, and coming back to the app refreshes what is on the screen. The rest needs a hand from your pages:
+The person stays signed in, and coming back to the app refreshes what is on the screen. Only the first start after an installation on iOS removes a login that an earlier one left in the Keychain, so that person signs in once more.
+
+The rest needs a hand from your pages:
 
 - **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
@@ -247,7 +249,7 @@ pnpm shivaedev-native release ios --build 8 --version 1.2.0
 
 ## Test it
 
-Stories run your real screens on `fakePhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones), which fakes only the phone's plugins. How the app looks, whether a password manager offers the login and what the system does with a notification show only on a real phone, so look at the app on one before you release it.
+Stories run your real screens on `fakePhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), which fakes only the phone's plugins. How the app looks, whether a password manager offers the login and what the system does with a notification show only on a real phone, so look at the app on one before you release it.
 
 ## Install
 

@@ -115,10 +115,6 @@ export const deployedBehindProxy = clientIp.trait(
 	},
 );
 
-export const untrustedPeer = clientIp.trait("configured", "the transport peer is outside Railway's trusted proxy range", (engine) => {
-	engine.proxyPeer = "203.0.113.5";
-});
-
 function emailRequest(baseUrl: string, path: string, headers: Record<string, string>) {
 	return emailResponse(baseUrl, path, headers).pipe(Effect.map((response) => response.status));
 }

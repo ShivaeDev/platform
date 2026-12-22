@@ -3,7 +3,11 @@ import { Effect, Option, Schema, SchemaIssue } from "effect";
 import { redact } from "@shivaedev/errors/redact.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 
-export type JwksSource = Parameters<typeof verifyJwsAccessToken>[1]["jwksFetch"];
+type KeySource = Extract<Parameters<typeof verifyJwsAccessToken>[1]["jwksFetch"], (...args: never) => unknown>;
+
+export interface SigningAuth {
+	readonly api: { readonly getJwks: KeySource };
+}
 
 const INVALID_TOKEN_ERRORS = new Set([
 	"ERR_JWT_EXPIRED",
@@ -55,9 +59,11 @@ const refuse = Effect.fnUntraced(function* (cause: unknown) {
 	return Option.none();
 });
 
-export function accessTokenVerifier(jwks: JwksSource, audience: string, issuer: string) {
+export function accessTokenVerifier(auth: SigningAuth, audience: string, issuer: string) {
 	return (token: string) =>
-		Effect.tryPromise(() => verifyJwsAccessToken(token, { jwksFetch: jwks, verifyOptions: { audience, issuer } })).pipe(
+		Effect.tryPromise(() =>
+			verifyJwsAccessToken(token, { jwksCacheKey: auth, jwksFetch: () => auth.api.getJwks(), verifyOptions: { audience, issuer } }),
+		).pipe(
 			Effect.mapError(({ cause }) => cause),
 			Effect.flatMap(Schema.decodeUnknownEffect(AccessTokenClaims)),
 			Effect.map(Option.some),

@@ -1,0 +1,50 @@
+# Jobs
+
+For someone whose story enqueues work, waits for a schedule or watches a job fail.
+
+`makePgBossTesting` from `@shivaedev/test-kits/jobs/testing.ts` lets a story run the app's own workers on the story's PostgreSQL database. Build one in the kit's `create` for each runtime that has a `pgBossLayer`, and give that runtime its `clientFactory`:
+
+```ts
+import { Context, Effect, Layer } from "effect";
+import { TestClock } from "effect/testing";
+import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
+
+const clock = yield* TestClock.testClockWith(Effect.succeed);
+const testing = makePgBossTesting({ clock, retryPolicy: testRetryPolicy });
+const context = yield* Layer.build(
+	Jobs.layer({ jobs: [SendEmail.handle(deliver), Cleanup.run(cleanup)] }).pipe(
+		Layer.provide(pgBossLayer({ connectionString: databaseUrl })),
+		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
+	),
+);
+const jobs = Context.get(context, Jobs);
+```
+
+`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Leave `clock` out when another runtime enqueues too, as the starter's host does for its separate worker: those jobs are dated in real time, which a worker on the story's clock has not reached.
+
+## The work ran
+
+After the story's act, `runUntilIdle()` lets the workers run until no job is left that is due, retries included, and returns the jobs that failed for good on the way. Then read what the app shows. Name queues to wait for those alone, for a story that holds a job in another queue:
+
+```ts
+yield* jobs.enqueue(SendEmail, { userId: 42 });
+const failed = yield* testing.runUntilIdle();
+// [] or [{ queue: "send-email", id: "<id>", failure: "smtp down" }]
+yield* testing.runUntilIdle([SendEmail]);
+```
+
+`trigger(Cleanup)` enqueues one run of a schedule now, so follow it with `runUntilIdle()`. `schedules()` lists the registered schedules with their cron and time zone.
+
+## Time passed
+
+`timePasses("1 day")` moves the story's clock for the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It needs `clock`, and it first waits for running work, so release a held handler before it. To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.
+
+## Sending failed
+
+`failNextSend(SendEmail)` makes the next `enqueue` on that queue fail with a `PgBossError`.
+
+## Read the queue itself
+
+A kit that must read the queue itself uses `jobs(queue, { id })`, which returns stored jobs with their payload decoded.

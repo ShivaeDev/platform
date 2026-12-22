@@ -1,8 +1,6 @@
 import { Effect } from "effect";
 import { HttpServer } from "effect/http";
-import { sendHostMessage, sendHostReady, waitForSignal } from "#host/adapters/process.ts";
-
-export const awaitHostStart = waitForSignal("SIGUSR2", { type: "host-prepared" });
+import { sendHostMessage, sendHostReady } from "#host/adapters/process.ts";
 
 export const reportHostReady = HttpServer.HttpServer.pipe(Effect.flatMap((server) => sendHostReady(HttpServer.formatAddress(server.address))));
 

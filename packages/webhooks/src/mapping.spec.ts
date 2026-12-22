@@ -104,7 +104,7 @@ inbox.it(
 			[
 				"the sender's repeat",
 				() => failureOf("a delivery whose mapping enters issue 42 in the ledger"),
-				{ answer: "200 OK: already queued", logged: [] },
+				{ answer: "200 OK: already received", logged: [] },
 			],
 			[
 				"a delivery the mapping refuses after its write",

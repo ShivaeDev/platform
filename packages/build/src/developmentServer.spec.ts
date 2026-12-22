@@ -106,7 +106,7 @@ project.it(
 project.it(
 	"an operation that extends a type from a file its author writes next shows the missing import over the page, and the file alone brings its field to the browser's client",
 	[notesApplication(), notesPage()],
-	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, startsTheDevServer, writes }) {
+	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, savesThroughDraft, startsTheDevServer }) {
 		yield* startsTheDevServer();
 		yield* browserLoadsThePage();
 
@@ -115,7 +115,7 @@ project.it(
 			overlay: `${LIST}: imports from "#modules/notes/shared.ts", which resolves to nothing; write that file or correct the import`,
 		});
 
-		yield* writes({ [SHARED]: "export interface Shared {\n\treadonly sharedBy: string;\n}\n" });
+		yield* savesThroughDraft(SHARED, "export interface Shared {\n\treadonly sharedBy: string;\n}\n");
 		yield* outcomes([
 			["the browser", () => browserReceives(), { reloadAfter: SHARED }],
 			[

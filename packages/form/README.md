@@ -22,167 +22,112 @@ The name stays `"Copy paper"`; the untouched quantity becomes `"350"`. Submittin
 
 ## Using it
 
-### How to think about it
+A form is one **editing session** over a `Schema.Struct`. Its fields hold **encoded values**, what an input edits; its handler receives **decoded values**, what the schema makes of them. The **baseline** is the encoded value that an edit is compared with: it starts as `initialValues` and moves when the server sends values or a save succeeds. A field that equals its baseline follows the server, an edited field keeps its input, and discarding goes back to the baseline.
 
-A form is one **editing session** over a `Schema.Struct`. Its fields hold the schema's **encoded values**, the values an input edits. Its handler receives **decoded values**, the domain values produced by Schema. For the `Quantity` codec above, which trims the input, requires it to be non-empty and decodes it with `Schema.FiniteFromString`, a field holds `"350"` and the handler receives `350`. Keep the non-empty step: `Schema.FiniteFromString` alone decodes a blank input to `0`.
+Make one form per record and signed-in session. In an application with `@shivaedev/react`, [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md) make the form, feed it the server's values and reset it; the rest of this page describes the form they return.
 
-The **baseline** is the encoded value against which the form recognizes edits. It starts with `initialValues`, moves when the form receives server values, and normally moves to a successful submission's encoded snapshot. A **submission** captures the encoded values before decoding and saving. Editing can continue afterwards; those later edits are separate from that submission.
+```sh
+pnpm add @shivaedev/form effect
+pnpm add @effect/atom-react react
+```
 
-Keep one form instance for one editing session. Use a new instance for a different entity or user session. Query acquisition, entity identity, normalized saved rows and create-reset orchestration can be composed with [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md) from `@shivaedev/react`.
+The second line is for the React hooks; the form itself needs only `effect`. There is no root entry: import each name from the module that defines it. The package needs Node 24 or newer.
 
-### Once per application: supply services and a registry
-
-`form` uses an empty atom runtime when the handler and schema decoding need no application services. To use application services, pass `runtime: Atom.runtime(layer)` with a Layer that provides them. Missing service dependencies fail to compile. The native `Scope`, `AtomRegistry` and `Reactivity` services are available without a supplied runtime.
-
-Use an `AtomRegistry` to mount and read atoms and write the submit atom. Own its lifetime at the application boundary. In React, provide that registry through `RegistryContext` from `@effect/atom-react`.
-
-### Once per feature: define fields and submission
+### Declare the form
 
 ```ts
 import { Effect, Schema } from "effect";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { form } from "@shivaedev/form/form.ts";
 
 const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
+const Order = Schema.Struct({ name: Schema.NonEmptyString, quantity: Quantity });
 
-const fields = Schema.Struct({
-	name: Schema.NonEmptyString,
-	quantity: Quantity,
-});
-
-const order = form(fields, {
-	initialValues: { name: "Paper", quantity: "300" },
-	onSubmit: (values, submitter) => (values.name === "reserved" ? submitter.fail("name", "Choose another name") : Effect.succeed(values)),
-});
-
-const registry = AtomRegistry.make();
-const release = registry.mount(order.dirty);
-
-try {
-	order.change("quantity", "350");
-	registry.set(order.submit, undefined);
-	const saved = await Effect.runPromise(AtomRegistry.getResult(registry, order.submit, { suspendOnWaiting: true }));
-	console.log(saved);
-} finally {
-	release();
-	registry.dispose();
-}
+const newOrder = () =>
+	form(Order, {
+		initialValues: { name: "Paper", quantity: "300" },
+		onSubmit: (values) => Effect.succeed(values),
+	});
 ```
 
-The input quantity is a string; the successful result contains quantity `350`. Invalid input fails with `Invalid` before `onSubmit` runs. The handler can fail a named field with `submitter.fail`; changing that field clears the rejection, and another submission uses the new input.
+Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`. For a number that may stay empty, wrap everything after the trim in `emptyAsNull` from `@shivaedev/form/emptyAsNull.ts`, which decodes `""` to `null`.
 
-An empty `Schema.NonEmptyString` says `Required`. To say it in your own words, give the schema a message: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`.
+The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
-The handler has three arguments: decoded values, the submitter, and the submitted encoded snapshot. Use the third argument when coordinating work against what was submitted, rather than reading live fields after an asynchronous decode. The `react` create adapter uses that snapshot to preserve input typed while decoding.
-
-### Validate without saving
-
-Write the `validate` atom to reveal validation for every field and whole-form refinement without calling `onSubmit`:
-
-```ts
-registry.set(order.validate, undefined);
-const snapshot = await Effect.runPromise(AtomRegistry.getResult(registry, order.validate, { suspendOnWaiting: true }));
-```
-
-The result is a `Snapshot<F>` with `encoded` input captured before decoding and `decoded` domain values. Validation uses the form's runtime, including asynchronous and service-based decoding. Invalid input fails with `Invalid`, carrying the same field and whole-form feedback as submit. Validation leaves the input, dirty baseline and persisted draft intact; it does not save or accept changes.
-
-### In the UI: bind the same form
+### Show it
 
 ```tsx
-import { RegistryContext } from "@effect/atom-react";
-import { Effect, Schema } from "effect";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useState } from "react";
-import { createRoot } from "react-dom/client";
-import { form } from "@shivaedev/form/form.ts";
 import { useDirty, useField, useSubmit } from "@shivaedev/form/react.ts";
-
-const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
-const fields = Schema.Struct({ name: Schema.NonEmptyString, quantity: Quantity });
 
 function FieldError({ message }: { readonly message: string | undefined }) {
 	if (message === undefined) return null;
 	return <p role="alert">{message}</p>;
 }
 
-function OrderEditor() {
-	const [order] = useState(() =>
-		form(fields, {
-			initialValues: { name: "Paper", quantity: "300" },
-			onSubmit: Effect.succeed,
-		}),
-	);
+export function OrderEditor() {
+	const [order] = useState(newOrder);
 	const name = useField(order, "name");
-	const quantity = useField(order, "quantity");
 	const submit = useSubmit(order);
 	const dirty = useDirty(order);
-	const status = submit.submitting ? "Saving…" : dirty ? "Unsaved changes" : "Saved";
 
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				if (!submit.submitting) submit.run();
-			}}
-		>
+		<>
 			<label>
 				Name <input value={name.value} onBlur={name.onBlur} onChange={(event) => name.onChange(event.target.value)} />
 			</label>
 			<FieldError message={name.error} />
-			<label>
-				Quantity <input value={quantity.value} onBlur={quantity.onBlur} onChange={(event) => quantity.onChange(event.target.value)} />
-			</label>
-			<FieldError message={quantity.error} />
-			<button disabled={submit.submitting}>Save</button>
-			<button type="button" onClick={order.revert}>
-				Revert
+			<button disabled={submit.submitting} onClick={submit.run} type="button">
+				Save
 			</button>
-			<p role="status">{status}</p>
-		</form>
+			<button disabled={!dirty} onClick={order.revert} type="button">
+				Discard
+			</button>
+		</>
 	);
-}
-
-export function mountOrderEditor(container: HTMLElement) {
-	const registry = AtomRegistry.make();
-	const root = createRoot(container);
-	root.render(
-		<RegistryContext.Provider value={registry}>
-			<OrderEditor />
-		</RegistryContext.Provider>,
-	);
-	return () => {
-		root.unmount();
-		registry.dispose();
-	};
 }
 ```
 
-`useState` creates the form once for this component's editing session. `useField` supplies the field's name, encoded value (the plain value of a [secret input](#secret-inputs)), `error` and change/blur callbacks; `useSubmit` supplies the native result, a submit callback and waiting state; `useDirty` reads whether edits remain. The mount function supplies a registry and returns its cleanup.
+An untouched field shows no message until she leaves it, edits it or saves. A message belongs to the value it was given for, so an answer about older input never appears beside newer input.
 
-Render general submission failures from `submit.result` in the application's own words. A field rejection and schema failure are available there too; showing a field message does not replace handling the whole result.
+`useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
 
-### Receive server values without losing edits
+The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 
-Call `receive` with encoded values from a refreshed or saved row. Encode domain values before receiving them; for a numeric string field, receive `String(row.quantity)`.
+### Save it
 
-| Situation                                  | What the form does                                                                                                           |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| A field still equals its baseline          | Receives the new value.                                                                                                      |
-| A field was edited locally                 | Keeps that input; received values become the new baseline.                                                                   |
-| A refresh omits an untouched optional key  | Removes the key.                                                                                                             |
-| An optional key was added locally          | Keeps it when a refresh omits it; revert restores the received values.                                                       |
-| The handler succeeds                       | Accepts the submitted encoded values without replacing later edits.                                                          |
-| A refresh arrived during a successful save | Keeps that refresh as the baseline; values still equal to the accepted submission count as saved and adopt the next refresh. |
-| The handler fails                          | Keeps input; an intervening refresh remains the baseline.                                                                    |
-| `revert()` is called                       | Restores the latest baseline, including omitted optional keys.                                                               |
+`onSubmit` receives the decoded values, the `submitter` that [refuses a field](#refuse-a-value), and the encoded values as they were when she saved. Input that the schema refuses fails with `Invalid` before the handler runs. `submit.result` holds the native result, and the application words every failure that no field shows.
 
-By default, the form does not replace submitted encoded input with its decoded representation. A trimmed name can be accepted as saved while the input still contains its spaces. Set `savedValues: (saved) => encodedValues` to display normalized values from the successful handler result. Fields changed since submission keep their input; other fields adopt the normalized values. If a refresh arrived during the save, its newer baseline stays in place and the saved mapping does not replace it; a field unchanged since submission shows that refresh's value when it equals the mapped saved value, so a refresh that carries the save's own result shows the normalized value at once. `useEditor` from `react` supplies this mapping from its `values` callback.
+| What happens                                    | What the form does                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| `order.receive(values)` brings the server's row | Untouched fields take the new value, edited ones keep theirs.                 |
+| The save succeeds                               | What was submitted becomes the baseline; what she typed since stays an edit.  |
+| The save fails                                  | Every input stays.                                                            |
+| Server values arrive while a save runs          | They are the baseline, and the save does not replace them.                    |
+| `order.revert()`                                | Goes back to the latest baseline and removes an optional field she has added. |
+
+`receive` takes encoded values, so a number arrives as `String(row.quantity)`. After a save, the input still shows what she typed, such as a name with a space behind it. To show how the server spells it, map the handler's result with `savedValues: (saved) => encodedValues`; fields edited since keep their input.
+
+The `order.validate` atom shows every message and decodes the form without saving, for a preview or the next step of a wizard. It succeeds with the `encoded` and `decoded` values.
+
+### Refuse a value
+
+A save whose answer is about one field puts it there with `submitter.fail`, which takes a field's name or a path:
+
+```ts
+const invitation = form(Invitation, {
+	initialValues: { guests: [{ email: "", id: "first" }] },
+	onSubmit: (values, submitter) =>
+		sendInvitation(values).pipe(Effect.catchTag("AlreadyInvited", ({ index }) => submitter.fail(["guests", index, "email"], "Already invited"))),
+});
+```
+
+`Invitation` and `sendInvitation` are the application's schema and save. Every other failure stays the save's own. The message goes when she changes that value. `useEditor` and `useCreate` do this for a declared field rejection without any code.
+
+### Rows
+
+A path names a row by its index in the submitted values. The rejection then follows its row by the row's `id`, a string or number that no other row of the field has: it moves with the row, also when it arrives after the move, and goes when that value changes or the row is removed. A row without an `id` keeps its rejection at its place for as long as the same value stands there, and rows that share an `id` lose it with the next change to any row of the field. This holds for the rows of a top-level array; rows inside a row go by their place.
 
 ### Persist input across reloads
-
-Opt in with `persistedDraft`. The application chooses a key for one logical editing session. Keep that key stable across server revisions so a refresh can find the same draft; choose a new key when the encoded field shape changes. Stored input includes its baseline and edited field names, so edited fields survive reload while untouched fields adopt the latest received values.
-
-Acquire draft persistence during the application's Effect setup. `draftPersistence` reads `DraftStorageProvider` and `Clock.Clock` from the environment, returning the storage provider and a callback that reads that clock for every timestamp and expiry check. The browser adapter supplies `localStorage`; storage lookup stays lazy so a browser refusal remains best-effort. Supply a different provider with `Layer.succeed(DraftStorageProvider, () => storage)`.
 
 ```ts
 import { Effect } from "effect";
@@ -190,120 +135,17 @@ import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorag
 import { draftPersistence } from "@shivaedev/form/adapters/draftPersistence.ts";
 
 const persistence = yield* draftPersistence.pipe(Effect.provide(browserDraftStorage));
-const order = form(fields, {
- initialValues: { name: "Paper", quantity: "300" },
- onSubmit: Effect.succeed,
- persistedDraft: { key: "order:123", ...persistence },
-});
 ```
 
-For a React form, pass the acquired persistence into `usePersistedDraft` before creating the form. The hook attaches the current `SessionBoundary` draft owner:
+Acquire `persistence` once in the application's setup and declare `persistedDraft: { key: "order:123", ...persistence }` on each form that keeps a draft. `useEditor` and `useCreate` take the same option; a component that calls `form` itself passes it through `usePersistedDraft` from `@shivaedev/form/react.ts` first, so that the draft belongs to the signed-in session. Only a `Schema.Redacted` field is kept out of a draft: every other field is stored as she typed it.
 
-```tsx
-import { useState } from "react";
-import { usePersistedDraft } from "@shivaedev/form/react.ts";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
+Choose a key per record that stays the same when the record changes on the server, and a new key when the form's fields change. After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft; what she types while a save runs stays in it. Every other open form with the same key, in this window or another, shows the draft too, except in a field that is edited there.
 
-function OrderEditor({ persistence }: { readonly persistence: Omit<PersistedDraftConfig, "key"> }) {
-	const persistedDraft = usePersistedDraft({ key: "order:123", ...persistence });
-	const [order] = useState(() =>
-		form(fields, {
-			initialValues: { name: "Paper", quantity: "300" },
-			onSubmit: Effect.succeed,
-			persistedDraft,
-		}),
-	);
-	return <OrderFields form={order} />;
-}
-```
+A draft is dropped when it is older than seven days, larger than 256 KiB, damaged, or of another session; `maxAgeMs` and `maxBytes` set other limits. A browser that refuses storage leaves the form working without drafts.
 
-`OrderFields` is the application's field UI. Keep this component mounted for one record; remount it when its identity changes. `useEditor` and `useCreate` from `react` accept `persistedDraft: { key, ...persistence }` directly and attach the same owner. A `SessionBoundary` session replacement or sign-out drops its tracked drafts, including screens already unmounted, and disables writes from its old forms. Ordinary unmounts and React effect replay preserve stored drafts. A stored draft with a different session generation is discarded when read.
+Signing out removes the drafts of the forms opened since the page loaded and stops their writing. A draft from an earlier page load stays in the browser's storage until a form with its key reads or replaces it; the next person never sees it. Without React, pass `session: draftSession(id)` from `@shivaedev/form/draftSession.ts` and call its `drop()` at sign-out.
 
-Each stored record defaults to at most 256 KiB of UTF-8 JSON and seven days since its last write. Set `maxBytes` and `maxAgeMs` to finite positive limits to change those bounds. Oversized, expired, malformed or incompatible records are dropped when encountered. Persistence requires JSON-compatible encoded input; invalid input such as an empty required string or an unfinished numeric string still persists. Storage access, serialization and quota failures leave the form usable.
-
-Edits and received values update the stored draft. Revert conditionally removes the form's owned revision. A successful submit clears only the revision associated with its submitted input, including refreshes of its untouched fields; newer edits made locally or in another editor remain persisted. A failed submit keeps the draft.
-
-A custom `DraftStorage` implements `getItem(key)`, `setItem(key, value, expected?)` and `removeItem(key, expected)`. Each operation returns its synchronous result or a native `Effect` with no remaining services; acquire application services when constructing the provider. `expected` is the exact serialized value previously read or written, containing an opaque revision. The storage owner must compare and mutate atomically: remove the key, or replace it when `setItem` supplies `expected`, only if its current value equals `expected`. A `setItem` without `expected` stores a new local edit; a conditional write rebases accepted or refreshed fields without replacing another editor's newer draft. For an Electron bridge, perform these comparisons in the process that owns the shared store. Writes and clears from one form run in order even when storage is asynchronous. Storage failures remain best-effort and do not fail the form's save.
-
-Optional `subscribe(key, listener)` reports the current serialized value, or `null` when cleared, and returns an unsubscribe function. Report changes in storage order. Observation starts while the form's atoms are mounted and ends with their lifetime. Form's React hooks mount that lifetime automatically; direct atom consumers mount `form.dirty` or its validation/submission atoms. An untouched editor follows observed changes. Locally edited fields keep their current input while untouched fields adopt the observed draft. Receiving a storage event does not echo a write. The browser adapter observes other windows through storage events and serializes mutations with Web Locks where available; without Web Locks its compare and remove run synchronously.
-
-Outside React, pass a `session` from `draftSession(id)` in `@shivaedev/form/draftSession.ts` and call its `drop()` when the application replaces that session. Core forms without a session owner use only the application's key. `DraftSessionContext` supplies the owner to React integrations.
-
-### Field feedback
-
-An untouched invalid field initially has no visible message. Invalid submission reveals schema messages, and editing a field updates its feedback. A server rejection clears on an edit; a rejection that arrives after the field has changed does not attach to the new value.
-
-A check that needs the server while someone types belongs in the schema, as a codec whose decoding is an Effect. Its message shows only for the value it was decoded from.
-
-For a nested value held in one top-level field, `errorAt(["answers", index, "text"])` reads Schema feedback and handler rejections for that answer box. A blur or change of the top-level `answers` field, or a submission, reveals its nested messages. The path selects the first message at or beneath that path; a sibling message does not appear there. `error("answers")` retains the top-level summary. Use typed nested paths to edit individual members.
-
-`fieldAt(["energy", "low"])` returns an encoded-value ref for a nested member. `changeAt(["energy", "low"], "12")` edits that member immutably, preserves its siblings and touches the top-level group for feedback. The schema still decodes the complete struct on submission. Receive, save and revert keep their existing top-level baseline semantics; nested fields do not create separate sessions.
-
-Paths stop at optional or nullable parents. Read the group ref to observe `undefined` or `null`, and create or replace the complete group with `change` or `changeAt`, supplying every required sibling.
-
-`change("note", undefined)` assigns a present key; Schema decides whether that value is valid. `revert()` removes an optional key that was added since the last received values.
-
-React inputs use `useFieldAt` with the same typed path:
-
-```ts
-import { useFieldAt } from "@shivaedev/form/useFieldAt.ts";
-
-const low = useFieldAt(foodForm, ["energy", "low"]);
-```
-
-Like `useField`, this returns `value`, `onChange`, `onBlur` and `error`. Its `name` joins the path with dots, such as `energy.low`, and its feedback comes from `errorAt`. The encoded field type determines what `onChange` accepts.
-
-Whole-form Schema refinements are available through `errorAt([])` after submission. This root path selects only a whole-form message; field errors stay on their field paths. In React, render it with `useAtomValue(form.errorAt([]))`. A failed submission also keeps that message in `Invalid.formMessage`. Matching the refinement clears the feedback. Schema feedback is hidden while a new asynchronous decode is pending.
-
-### Map save rejections to fields
-
-A save that answers with a rejection of its own puts it on a field with `submitter.fail`, which takes a field's name or the path of a nested value:
-
-```ts
-const profile = form(Profile, {
-	initialValues: { profile: { email: "alice@example.com", name: "Taken" } },
-	onSubmit: (values, submitter) =>
-		saveProfile(values).pipe(
-			Effect.catchIf(
-				(error) => error.field === "name",
-				(error) => submitter.fail(["profile", "name"], error.message),
-			),
-		),
-});
-```
-
-`Profile` is the application's struct with a nested `profile` value, and `saveProfile` is its Effect save function. The message appears at `errorAt(["profile", "name"])`; every other failure stays the save's own. `useCreate` and `useEditor` in `@shivaedev/react` do this for a declared field rejection without any code.
-
-### Errors on rows
-
-Pass a path tuple to `submitter.fail` to reject one row or a value inside it. The path uses the row's index in the submitted encoded snapshot:
-
-```ts
-const answers = form(
-	Schema.Struct({
-		answers: Schema.Array(Schema.Struct({ id: Schema.String, text: Schema.NonEmptyString })),
-	}),
-	{
-		initialValues: { answers: [{ id: "question", text: "Yes" }] },
-		onSubmit: (_values, submitter) => submitter.fail(["answers", 0, "text"], "This answer is closed"),
-	},
-);
-```
-
-Read the message at the row's current index: in React, `useFieldAt(answers, ["answers", index, "text"])` returns it as `error`. A rejection follows its row by the row's `id`, a string or number that no other row of the field has: it moves with the row, also when it arrives after the move, and goes when that value changes or the row is removed. A row without an `id` keeps its rejection at its place for as long as the same value stands there, and rows that share an `id` lose it with the next change to any row of the field. This holds for the rows of a top-level array; rows inside a row go by their place.
-
-### Nullable inputs
-
-```ts
-import { Schema } from "effect";
-import { emptyAsNull } from "@shivaedev/form/emptyAsNull.ts";
-
-const fields = Schema.Struct({
-	quantity: Schema.Trim.pipe(Schema.decodeTo(emptyAsNull(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))))),
-});
-```
-
-`emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`. Trim before `emptyAsNull` so a whitespace-only input also decodes to `null`, and keep `Schema.NonEmptyString` before `Schema.FiniteFromString` inside it, because `Schema.FiniteFromString` alone decodes a blank to `0` and `Schema.NumberFromString` decodes text such as `"abc"` to `NaN`.
+To keep drafts elsewhere, provide `DraftStorageProvider` from `@shivaedev/form/persistence.ts` with a `DraftStorage`. `removeItem` and `setItem` receive the `expected` stored text and must compare and write in one step, changing nothing when the stored text is another; `setItem` without it always writes. In Electron, do this in the process that owns the store. `storage` is called once per form. `subscribe` tells it each change by another form, in this window or elsewhere, in the order it was stored, and leaves out the form's own changes.
 
 ### Secret inputs
 
@@ -321,73 +163,4 @@ function Password() {
 }
 ```
 
-A field whose schema is `Schema.Redacted` keeps a `Redacted` value in the form's state and submission, so `values`, `field(name)` and the submit handler never hold the plain secret. `useField` binds it as the plain value instead: `value` is the unwrapped input and `onChange` wraps what it receives with `Redacted.make`, keeping the schema's `label`. Only a field that is itself `Schema.Redacted`, or an optional one such as `Schema.optional(Schema.Redacted(Schema.String))`, binds this way; an unset optional field shows `undefined`. `useFieldAt` binds a nested Redacted field, such as `["vault", "pin"]`, the same way. Schema reports an invalid Redacted field as `Expected a valid value` rather than the inner schema's message, because a Redacted failure does not describe its hidden value.
-
-A persisted draft leaves every Redacted field out, including an optional one and one nested in a struct such as `vault.pin`, also under `Schema.NullOr`, so a stored draft never holds a secret or its `"<redacted>"` placeholder. Restoring that draft restores the other fields and puts each Redacted field back at its value in `initialValues`, leaving an optional one unset when `initialValues` has none.
-
-### API
-
-Import the module that defines a name; there is no root entry.
-
-| Module                              | Application-facing exports                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `@shivaedev/form/form.ts`           | `form(schema, config)`                                                          |
-| `@shivaedev/form/shape.ts`          | `Form`, `Submitter`, `FieldFailure`, `Invalid` and the field types they use     |
-| `@shivaedev/form/fieldRejection.ts` | `fieldRejectionOf`, `FieldRejection`                                            |
-| `@shivaedev/form/react.ts`          | `useField`, `useSubmit`, `useDirty`, `usePersistedDraft`, `DraftSessionContext` |
-| `@shivaedev/form/draftSession.ts`   | `draftSession(id)`                                                              |
-| `@shivaedev/form/emptyAsNull.ts`    | `emptyAsNull`                                                                   |
-
-`form` takes a `Schema.Struct` and this configuration:
-
-| Option           | Type or role                                                                                                                           |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `initialValues`  | `Encoded<F>`                                                                                                                           |
-| `runtime`        | Optional when no application services are needed; otherwise an atom runtime for handler and schema decoding services                   |
-| `onSubmit`       | `(values, submitter, submitted) => Effect<A, E, R>`; the three arguments are decoded values, field failure helper and encoded snapshot |
-| `savedValues`    | Optional `(saved: A) => Encoded<F>`; normalizes successful submissions while preserving later edits and newer received baselines       |
-| `persistedDraft` | Optional `{ key, now, storage, maxBytes?, maxAgeMs?, session? }`; React's `usePersistedDraft` supplies session ownership               |
-
-The returned form exposes:
-
-| Member                     | Type or use                                                                                   |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| `values`                   | `AtomRef<Encoded<F>>` for the whole input                                                     |
-| `field(name)`              | `AtomRef<Encoded<F>[K]>` for a field                                                          |
-| `change(name, value)`      | Write encoded input through the form's editing operation                                      |
-| `blur(name)`               | Field blur operation, supplied as `useField(...).onBlur`                                      |
-| `error(name)`              | Atom of `string \| undefined`                                                                 |
-| `errorAt([name, ...path])` | Atom of nested Schema feedback and handler rejections; visibility follows the top-level field |
-| `errorAt([])`              | Atom of whole-form Schema feedback, visible after validation or submission                    |
-| `dirty`                    | Atom of `boolean`                                                                             |
-| `receive(values)`          | Merge received encoded values                                                                 |
-| `schema`                   | The `Schema.Struct` the form was made with                                                    |
-| `revert()`                 | Restore the baseline                                                                          |
-| `validate`                 | `AtomResultFn<void, Snapshot<F>, ER \| Invalid>`; reveal feedback and decode without saving   |
-| `submit`                   | `AtomResultFn<void, A, E \| ER \| FieldFailure \| Invalid>`                                   |
-| `submitting`               | Atom of `boolean` for submission waiting state                                                |
-
-`F` is the schema's fields, `A` and `E` are the handler's success and failure types, and `ER` is the atom runtime's failure type. `FieldFailure` contains the top-level string `path`, `message` and optional submitted path `segments`; `Invalid` contains `messages`, a `FieldMessages` record, and optional `formMessage` for a whole-form refinement.
-
-The lower-level `draft.ts` (`draft`), `refs.ts` (`fromRef`, `propertyRef`) and `statusOf.ts` (`statusOf`) modules hold the machinery the form composes; the examples use the form API instead.
-
-For a custom lower-level `Persistence`, `observe(receive)` calls `receive` with decoded stored input (or `undefined` after removal) and returns a cleanup function. The receiver returns `true` only when it adopted the complete incoming input; `false` preserves the local revision when local fields remain. `revision()` captures a revision reader for a submission; `write(..., sameInput)` can keep that captured reader current when only untouched server fields refresh.
-
-### Install and limits
-
-```sh
-pnpm add @shivaedev/form effect
-```
-
-For React bindings:
-
-```sh
-pnpm add @effect/atom-react react
-```
-
-The React mounting example also uses the application's `react-dom`. React and `@effect/atom-react` are optional peers of `@shivaedev/form`; the core modules do not import them. `@shivaedev/react` depends on `@shivaedev/form` directly for its editor, create and session integrations. The package needs Node 24 or newer.
-
-- String field names are top-level schema keys. `fieldAt`, `changeAt` and `useFieldAt` accept nested path tuples.
-- Replace encoded values rather than mutating objects in place; use `change` for ordinary UI edits.
-- Keep the form and registry for their intended session, and clean up the registry when that session ends.
-- Decide in the application when to receive normalized rows and how to render general failures. Attach a draft owner when persisted input must end with the session.
+The form and the handler hold a `Redacted` value; only `useField` and `useFieldAt` give the input its plain text. This works for a field that is itself `Schema.Redacted`, also an optional or nested one. A refused password says `Expected a valid value` in place of the schema's own message, which could repeat it. After a reload the field starts again from `initialValues`.

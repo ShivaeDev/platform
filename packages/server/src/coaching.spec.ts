@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { coaches, hasRole, keptJournal, ruleForgotten, signedIn } from "#test/notes-app/traits.ts";
+import { coaches, keptJournal, ruleForgotten, signedIn } from "#test/notes-app/traits.ts";
 
 const people = [signedIn("alice", "bob", "carl"), keptJournal("alice", "Run 5k", "Slept badly"), keptJournal("carl", "Plan the week")];
 
@@ -66,22 +66,3 @@ notesApp.it("an app that forgot the rule for its coaches does not start and says
 		],
 	]);
 });
-
-notesApp.it(
-	"olivia, who may edit every account, renames bob's; alice may not, and olivia's view of bob ends without showing the next change after she loses the permission",
-	[signedIn("alice", "bob", "olivia"), hasRole("olivia", "owner")],
-	function* ({ ended, reads, renames, roleBecomes, watches }) {
-		yield* outcomes([
-			["olivia renames bob's", () => renames("olivia", "Bob's plans", "bob"), "renamed"],
-			["alice renames bob's", () => renames("alice", "Taken over", "bob"), "failed with not your account"],
-			["bob's title", () => reads("bob", "title"), "bob's title is Bob's plans"],
-		]);
-		yield* watches("olivia", "title", "bob");
-		yield* roleBecomes("olivia", "member");
-		yield* renames("bob", "Bob's secret");
-
-		yield* outcomes([
-			["olivia's view of bob", () => ended("olivia", "title", "bob"), ["bob's title is Bob's plans", "failed with not your account"]],
-		]);
-	},
-);

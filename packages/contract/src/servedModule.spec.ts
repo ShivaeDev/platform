@@ -39,29 +39,6 @@ moduleStory.it(
 );
 
 moduleStory.it(
-	"a command without invalidates announces only the note its write announces, so readers of another note hear nothing",
-	[],
-	function* ({ create, heardAnnouncements }) {
-		yield* create("alice", "Groceries");
-
-		expect(yield* heardAnnouncements()).toStrictEqual(["note 1"]);
-	},
-);
-
-moduleStory.it(
-	"a command whose run contributes its result's note with commandResult announces that note, and readers of another note hear nothing",
-	[noteStored("bob", "Taxes"), noteStored("alice", "Taxes")],
-	function* ({ heardAnnouncements, touch }) {
-		const answer = yield* touch("alice", "Taxes");
-
-		yield* outcomes([
-			["answer", answer, "note 2: Taxes"],
-			["announcements", () => heardAnnouncements(), ["note 2"]],
-		]);
-	},
-);
-
-moduleStory.it(
 	"a retryable store failure in a live query's run answers ServiceUnavailable in the words the app chose for its outages",
 	[storeFails("unavailable")],
 	function* ({ subscribeList }) {

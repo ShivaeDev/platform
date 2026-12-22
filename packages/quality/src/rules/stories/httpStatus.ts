@@ -3,66 +3,46 @@ import {
 	isArrayLiteralExpression,
 	isBinaryExpression,
 	isCallExpression,
-	isCaseBlock,
 	isCaseClause,
-	isIdentifier,
 	isPropertyAccessExpression,
-	isStringLiteralLikeNode,
 	isSwitchStatement,
 	type Node,
-	SyntaxKind,
 } from "@typescript/native/ast";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { defineRule } from "#rule.ts";
-import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
+import { memberName, nodesWhere, numericValue, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	"Branches on an HTTP error status. Handle the typed domain error here. An HTTP adapter that translates transport statuses into domain errors is the one place for this branch, and it takes an exception that says so.";
 
-const COMPARISONS = new Set([
-	SyntaxKind.EqualsEqualsToken,
-	SyntaxKind.EqualsEqualsEqualsToken,
-	SyntaxKind.ExclamationEqualsToken,
-	SyntaxKind.ExclamationEqualsEqualsToken,
-	SyntaxKind.LessThanToken,
-	SyntaxKind.LessThanEqualsToken,
-	SyntaxKind.GreaterThanToken,
-	SyntaxKind.GreaterThanEqualsToken,
-]);
+const COMPARISON = /^(?:[=!]==?|[<>]=?)$/u;
+const NAMED = /^HttpStatus\.fromLiteral\("(?<name>\w+)"\)$/u;
 
 function isErrorStatus(node: Expression): boolean {
-	const value = unwrapped(node);
-	const literal =
-		isCallExpression(value)
-		&& isPropertyAccessExpression(value.expression)
-		&& isIdentifier(value.expression.expression)
-		&& value.expression.expression.text === "HttpStatus"
-		&& value.expression.name.text === "fromLiteral"
-			? value.arguments[0]
-			: undefined;
-	const number: unknown =
-		literal !== undefined && isStringLiteralLikeNode(literal)
-			? Reflect.apply(HttpStatus.fromLiteral, undefined, [literal.text])
-			: numericValue(value);
-	return typeof number === "number" && number >= 400 && number <= 599;
+	const name = NAMED.exec(node.getText())?.groups?.name;
+	const number = name === undefined ? numericValue(node) : Reflect.apply(HttpStatus.fromLiteral, undefined, [name]);
+	return typeof number === "number" && number >= 400 && number < 600;
+}
+
+function isStatus(node: Expression | undefined): boolean {
+	return node !== undefined && memberName(node) === "status";
 }
 
 function statusBranch(node: Node): boolean {
-	if (isBinaryExpression(node) && COMPARISONS.has(node.operatorToken.kind)) {
-		return (memberName(node.left) === "status" && isErrorStatus(node.right)) || (memberName(node.right) === "status" && isErrorStatus(node.left));
+	if (isBinaryExpression(node)) {
+		return COMPARISON.test(node.operatorToken.getText()) && isStatus(node.left) && isErrorStatus(node.right);
 	}
-	if (isCaseClause(node) && isErrorStatus(node.expression) && isCaseBlock(node.parent) && isSwitchStatement(node.parent.parent)) {
-		return memberName(node.parent.parent.expression) === "status";
+	if (isCaseClause(node)) {
+		const statement = node.parent.parent;
+		return isSwitchStatement(statement) && isStatus(statement.expression) && isErrorStatus(node.expression);
 	}
-	if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.name.text === "includes") {
-		const receiver = unwrapped(node.expression.expression);
-		return (
-			isArrayLiteralExpression(receiver)
-			&& receiver.elements.some(isErrorStatus)
-			&& node.arguments.some((argument) => memberName(argument) === "status")
-		);
-	}
-	return false;
+	return (
+		isCallExpression(node)
+		&& isPropertyAccessExpression(node.expression)
+		&& isArrayLiteralExpression(node.expression.expression)
+		&& isStatus(node.arguments[0])
+		&& node.expression.expression.elements.some(isErrorStatus)
+	);
 }
 
 export const httpStatus = defineRule({

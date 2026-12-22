@@ -1,6 +1,5 @@
 import {
 	type Declaration,
-	isClassDeclaration,
 	isParameterDeclaration,
 	isTypeQueryNode,
 	isVariableDeclaration,
@@ -11,8 +10,8 @@ import {
 import type { Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsOf, declaredAt } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
-import { askSymbols, propertyOf, targetAt } from "#compiler/symbols.ts";
-import { serviceOrigin } from "#rules/effect/serviceOrigin.ts";
+import { askSymbols, targetAt } from "#compiler/symbols.ts";
+import { serviceKey } from "#rules/effect/serviceKey.ts";
 import { serviceShape } from "#rules/effect/serviceShape.ts";
 import { declaredNames, type WrittenName, writtenNames } from "#rules/effect/writtenNames.ts";
 
@@ -34,19 +33,11 @@ function reference(declaration: Declaration): boolean {
 export function writtenServices(compiled: PackageProgram, sources: readonly SourceFile[]) {
 	const { checker } = compiled;
 	const known = new Map<TypeScriptSymbol, readonly WrittenName[] | "service">();
-	// An interface that extends a service's shape, such as a test clock, is a value and no key.
-	function key(target: TypeScriptSymbol): boolean {
-		return (
-			serviceOrigin(checker, target)
-			&& (declarationsOf(target).some((declaration) => isVariableDeclaration(declaration) || isClassDeclaration(declaration))
-				|| propertyOf(checker.getDeclaredTypeOfSymbol(target), "~effect/Context/Service") !== undefined)
-		);
-	}
 	function service(target: TypeScriptSymbol): boolean {
 		if (target.name === "Context" && declaredAt(target, /\/effect\/(?:src|dist)\/Context\./u)) {
 			return true;
 		}
-		return !target.declarations.every(({ path }) => LIBRARY.test(path)) && (key(target) || declarationsOf(target).some(serviceShape));
+		return !target.declarations.every(({ path }) => LIBRARY.test(path)) && (serviceKey(checker, target) || declarationsOf(target).some(serviceShape));
 	}
 	function follow(names: readonly WrittenName[]): void {
 		if (names.length === 0) {

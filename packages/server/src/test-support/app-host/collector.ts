@@ -23,7 +23,7 @@ function droppingCollector() {
 	});
 }
 
-interface CollectorOptions {
+export interface CollectorOptions {
 	answer?: string;
 	drops?: boolean;
 	endpoint?: "base" | "traces";
@@ -43,19 +43,21 @@ async function collectorUrl(state: HostState, options: CollectorOptions, path: s
 	return receiver.url;
 }
 
+export function receivesTraces(state: HostState, options: CollectorOptions) {
+	return io(async () => {
+		const path = options.endpoint === undefined ? "/v1/traces" : { base: "/base/v1/traces", traces: "/custom" }[options.endpoint];
+		const url = await collectorUrl(state, options, path);
+		Object.assign(state.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": url }, options.env);
+		if (options.endpoint === "base") {
+			state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/base/`;
+		} else if (options.endpoint === "traces") {
+			state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/ignored`;
+			state.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = `${url}/custom`;
+		}
+	});
+}
+
 export function collector(options: CollectorOptions = {}) {
 	const description = options.drops ? "a loopback OTLP collector drops each connection unanswered" : "a loopback OTLP collector receives host traces";
-	return host.trait("configured", description, (state) =>
-		io(async () => {
-			const path = options.endpoint === undefined ? "/v1/traces" : { base: "/base/v1/traces", traces: "/custom" }[options.endpoint];
-			const url = await collectorUrl(state, options, path);
-			Object.assign(state.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": url }, options.env);
-			if (options.endpoint === "base") {
-				state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/base/`;
-			} else if (options.endpoint === "traces") {
-				state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/ignored`;
-				state.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = `${url}/custom`;
-			}
-		}),
-	);
+	return host.trait("configured", description, (state) => receivesTraces(state, options));
 }

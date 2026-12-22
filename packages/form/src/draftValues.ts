@@ -12,11 +12,6 @@ function sameField(left: Entries, right: Entries, name: string): boolean {
 	return Object.hasOwn(left, name) === Object.hasOwn(right, name) && Equal.equals(left[name], right[name]);
 }
 
-export function settledBaseline<TValues>(held: Draft<TValues>): TValues;
-export function settledBaseline({ baseline, settled }: Draft<Entries>): Entries {
-	return { ...baseline, ...settled };
-}
-
 export function untouched({ baseline, current, settled }: Draft<Entries>, name: string): boolean {
 	return sameField(current, baseline, name) || (Object.hasOwn(settled, name) && sameField(current, settled, name));
 }

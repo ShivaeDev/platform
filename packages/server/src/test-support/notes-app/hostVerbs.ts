@@ -8,9 +8,20 @@ import type { NotesApp } from "#test/notes-app/story.ts";
 
 export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		databaseComesBack: () => {
+			tell("the database can be reached and answers again");
+			return Effect.sync(() => {
+				app.first.proxy?.setResponsive(true);
+				app.first.proxy?.setReachable(true);
+			});
+		},
 		databaseGoesAway: () => {
 			tell("the database can no longer be reached");
 			return Effect.sync(() => app.first.proxy?.setReachable(false));
+		},
+		databaseGoesSilent: () => {
+			tell("the database keeps its connections open and answers nothing");
+			return Effect.sync(() => app.first.proxy?.setResponsive(false));
 		},
 		publicationErrors: () =>
 			Effect.sync(() =>
@@ -31,7 +42,9 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 		restarts: () => {
 			tell("the host stops and a new one starts at the same address");
 			return Effect.suspend(() => {
-				app.first.config.port = Number(new URL(app.first.url).port);
+				const { port: _any, ...config } = app.first.config;
+				app.first.config = config;
+				app.first.env.PORT = new URL(app.first.url).port;
 				return Effect.andThen(close(app.first), start(app.first));
 			});
 		},

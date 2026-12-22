@@ -1,0 +1,41 @@
+# The wire format
+
+For whoever writes the phone's side without `@shivaedev/native`.
+
+## The sealed text
+
+The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set and `a` the answer token. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
+
+A decoder on the phone side can check itself against this fixed example. The device key `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=` (the bytes 0 to 31) and the nonce `oKGio6Slpqeoqaqr` (the bytes 0xA0 to 0xAB) seal the plaintext
+
+```text
+{"b":"The fern needs water","i":"00000000-0000-4000-8000-000000000000","r":"/notes/fern","t":"Water the plants"}
+```
+
+into
+
+```text
+oKGio6SlpqeoqaqrnToeD3/pVtcHReG2dRTgsBXJPWOywCMY+XwEql3CVzvwRnfPnxJjDW+xNPg5Sq7Ndyt2ZVrgKk5sbjtulEC1gISMtV8Ah8jChsDFOqCgo86oeITCoLP3WMJXSriLuBr1++FZi3fG6rvut2c+8fvPVV80fEUN+cWka+v59nXBLvc=
+```
+
+## What reaches the phone
+
+| Through | The sealed text is in | The placeholder is in                           |
+| ------- | --------------------- | ----------------------------------------------- |
+| APNs    | `s`, beside `aps`     | `aps.alert`, with `mutable-content` set to 1    |
+| FCM     | `data.s`              | `data.pt` for the title, `data.pb` for the body |
+
+FCM gets a data message only, so an Android app has to show the notification itself.
+
+## Register and answer
+
+The phone makes 32 random bytes as its key and keeps them out of backups and transfers to another phone. Its registration is `{ platform: "ios", token, key, apns }` or `{ platform: "android", token, key }`, with the key in standard base64. `apns` is `development` for a build from Xcode and `production` otherwise.
+
+A button posts `{ "answer": <a>, "action": <the button's id> }` as JSON to `/push/answer`:
+
+| Status | The phone                                                    |
+| ------ | ------------------------------------------------------------ |
+| 200    | shows the `title` and `body` of the answer in its place      |
+| 204    | removes the notification                                     |
+| 410    | removes it: the answer is used, unknown or older than a week |
+| other  | keeps it, so that the person can try again                   |
