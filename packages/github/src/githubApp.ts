@@ -12,9 +12,7 @@ export interface InstallationScope {
 }
 
 export type AppInstallation =
-	| { readonly installationId: number; readonly scope?: InstallationScope }
-	| { readonly owner: string; readonly repository: string; readonly scope?: InstallationScope }
-	| { readonly installationId?: never; readonly owner?: never; readonly repository?: never; readonly scope?: never };
+	{ readonly installationId: number; readonly scope?: InstallationScope } | { readonly installationId?: never; readonly scope?: never };
 
 export type GitHubAppOptions = AppCredentials & AppInstallation;
 

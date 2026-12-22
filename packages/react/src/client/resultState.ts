@@ -9,6 +9,7 @@ import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useActionResult } from "#client/useActionResult.ts";
+import { useFinishedWork } from "#client/useFinishedWork.ts";
 import { usePermissionFailure } from "#client/usePermissionFailure.ts";
 import { firstUnauthorized } from "#sessionRecheck.ts";
 
@@ -106,6 +107,7 @@ export function useActionState<TInput, A, E, R, TRuntimeError>(
 ): ActionState<TInput, A, E | TRuntimeError> {
 	const atom = useActionSource(source, options);
 	const result = useActionResult(atom);
+	useFinishedWork(atom);
 	useRecheckOnUnauthorized(result, !("runtime" in source));
 	return { ...state(result), dispatch: useAtomSet(atom) };
 }
