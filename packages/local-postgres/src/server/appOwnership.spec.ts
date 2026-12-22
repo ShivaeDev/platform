@@ -3,69 +3,35 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { appInstance as app } from "#test/appInstance.ts";
 
 app.it(
-	"an app owns a private socket-only database, backs up migrations and keeps its data across scope restarts",
+	"an app's own database is private to it, is backed up before each migration, keeps the newest dumps and has its data again after a restart",
 	[],
-	function* ({
-		start,
-		startFromPath,
-		migrate,
-		aSecondPasses,
-		storedValue,
-		backupContents,
-		socketPermissions,
-		tcpPortOpen,
-		clusterRunning,
-		stop,
-		socketDirectoryExists,
-	}) {
+	function* ({ aSecondPasses, backupContents, clusterRunning, migrate, socketPermissions, start, startFromPath, stop, storedValue, tcpPortOpen }) {
 		yield* startFromPath();
-		yield* migrate("original");
-		expect(yield* storedValue()).toBe("original");
-
+		yield* migrate("first");
 		yield* aSecondPasses();
-		yield* migrate("saved");
+		yield* migrate("second");
+		yield* aSecondPasses();
+		yield* migrate("third");
 
 		yield* outcomes([
-			["stored value", () => storedValue(), "saved"],
-			["backup of previous data", () => backupContents(), [expect.any(String), expect.stringContaining("\noriginal\n")]],
+			["dumps", () => backupContents(), [expect.stringContaining("\nfirst\n"), expect.stringContaining("\nsecond\n")]],
 			["socket directory permissions", () => socketPermissions(), "700"],
 			["TCP listener", () => tcpPortOpen(), false],
-			["running cluster", () => clusterRunning(), true],
+			["stored value", () => storedValue(), "third"],
 		]);
 
 		yield* stop();
-
-		yield* outcomes([
-			["stopped cluster", () => clusterRunning(), false],
-			["removed socket directory", () => socketDirectoryExists(), false],
-		]);
+		expect(yield* clusterRunning()).toBe(false);
 
 		yield* start();
 
-		expect(yield* storedValue()).toBe("saved");
+		expect(yield* storedValue()).toBe("third");
 	},
 	60_000,
 );
 
 app.it(
-	"migrations back up the previous data and retain only the newest configured dumps",
-	[],
-	function* ({ start, migrate, backupContents, aSecondPasses }) {
-		yield* start();
-		yield* migrate("one");
-		yield* aSecondPasses();
-		yield* migrate("two");
-
-		yield* aSecondPasses();
-		yield* migrate("three");
-
-		expect(yield* backupContents()).toStrictEqual([expect.stringContaining("\none\n"), expect.stringContaining("\ntwo\n")]);
-	},
-	60_000,
-);
-
-app.it(
-	"a different data major version is refused with a typed reason",
+	"an app refuses to start on data that another major version of PostgreSQL wrote",
 	[],
 	function* ({ start, stop, markDifferentMajor, tryStart, outcome }) {
 		yield* start();
@@ -80,7 +46,7 @@ app.it(
 );
 
 app.it(
-	"a backup write failure prevents the migration from changing stored data",
+	"a migration whose backup fails does not run and leaves the stored data as it was",
 	[],
 	function* ({ start, migrate, denyBackupWrites, tryMigrate, outcome, storedValue }) {
 		yield* start();

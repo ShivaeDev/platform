@@ -34,7 +34,6 @@ export const openHost = Effect.gen(function* () {
 					return Option.some({ user });
 				}),
 		},
-		streamRevalidationInterval: "1 hour",
 	});
 	const services = yield* Layer.build(
 		appHost({

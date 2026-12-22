@@ -141,11 +141,11 @@ auth.it(
 auth.it(
 	"removing the admin role ends an open admin stream as forbidden",
 	[signedInWithRole("admin")],
-	function* ({ adminFeedEnding, followAdminFeed, revalidationIntervalPasses, setRole }) {
+	function* ({ adminFeedEnding, followAdminFeed, recheckPasses, setRole }) {
 		expect(yield* followAdminFeed()).toBe("Admin feed for member@example.test");
 
 		yield* setRole("user");
-		yield* revalidationIntervalPasses();
+		yield* recheckPasses();
 
 		expect(yield* adminFeedEnding()).toBe("failed with forbidden");
 	},

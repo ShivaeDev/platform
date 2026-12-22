@@ -9,7 +9,7 @@ import {
 	NodeFlags,
 	type SourceFile,
 } from "@typescript/native/ast";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
 
 function constantOrigins(source: SourceFile, origins: Map<string, string>): void {
 	for (const statement of source.statements) {

@@ -3,13 +3,13 @@ import { Effect, Latch, Layer } from "effect";
 import { StrictMode } from "react";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
-import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { clientApp } from "#client/app.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
+import type { AppParts } from "#test/notes/appParts.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
+import type { Device } from "#test/notes/devices.ts";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -17,30 +17,31 @@ import { screenWork } from "#test/notes/screenWork.ts";
 import { tabPersistence } from "#test/notes/tabPersistence.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-export type Visitor = Effect.Success<ReturnType<typeof httpVisitor>>;
-
-interface Tabs {
+interface Setting {
 	readonly host: Host;
-	readonly storage: Latch.Latch;
+	readonly parts: AppParts;
 	readonly tell: (line: string) => void;
-	readonly visitor: Visitor;
 }
 
-const openTab = Effect.fnUntraced(function* ({ host, storage, tell, visitor }: Tabs, path: string) {
+const openTab = Effect.fnUntraced(function* (
+	{ fetch, transport, visitor }: Device,
+	{ host, parts, tell }: Setting,
+	storage: Latch.Latch,
+	path: string,
+) {
 	const factory = yield* storyRuntime;
 	const runtime = factory(Layer.empty);
-	const send = Effect.runPromiseWith(yield* Effect.context());
-	const fetch = domFetch(host.url, { fetch: (input, init) => send(visitor.request(input.toString(), init)), location: window.location });
 	const auth = browserAuth(fetch, runtime);
 	const work = yield* screenWork(
-		clientApp([accountModule(auth), notesModule(yield* tabPersistence(storage))], { protocol: visitor.protocol, runtime: factory }),
+		clientApp([accountModule(auth), notesModule(yield* tabPersistence(storage), parts)], { protocol: visitor.protocol, runtime: factory }),
 		host.faults,
 	);
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const view = yield* render(
 		<StrictMode>
-			<App app={work.app} auth={auth} history={history} runtime={runtime} />
+			<App app={work.app} auth={auth} history={history} parts={parts} runtime={runtime} />
 		</StrictMode>,
+		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
 	const driver = screenDriver({
 		act: reactAct,
@@ -53,7 +54,7 @@ const openTab = Effect.fnUntraced(function* ({ host, storage, tell, visitor }: T
 		root: view.container,
 		sync: work.sync,
 		tell,
-		transport: fetch.pending,
+		transport,
 	});
 	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
 	yield* driver.settle({ timeoutMs: 10_000 });
@@ -63,8 +64,7 @@ const openTab = Effect.fnUntraced(function* ({ host, storage, tell, visitor }: T
 type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 // One browser: its tabs share the cookies and the local storage.
-export const openBrowser = Effect.fnUntraced(function* (host: Host, tell: (line: string) => void) {
-	const visitor = yield* httpVisitor(host.url);
+export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
 	const tabs: Tab[] = [];
 	function tab(): Tab {
@@ -80,7 +80,7 @@ export const openBrowser = Effect.fnUntraced(function* (host: Host, tell: (line:
 		return view.unmount;
 	});
 	const open = Effect.fnUntraced(function* (path: string) {
-		tabs.push(yield* openTab({ host, storage, tell, visitor }, path));
+		tabs.push(yield* openTab(device, setting, storage, path));
 	});
 	return {
 		close,
@@ -90,7 +90,7 @@ export const openBrowser = Effect.fnUntraced(function* (host: Host, tell: (line:
 			return Effect.andThen(close, open(href));
 		}),
 		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
-		signIn: (person: Person) => visitor.seedCookies([host.people.signsIn(person)]),
+		signIn: (person: Person) => device.visitor.seedCookies([setting.host.people.signsIn(person)]),
 		storage,
 		tab,
 		tabs,

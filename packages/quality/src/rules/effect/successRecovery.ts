@@ -13,7 +13,7 @@ import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/syn
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { effectName } from "#rules/effect/failureOperations.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 
 function success(checker: Checker, node: Node, seen: Set<TypeScriptSymbol>): boolean {
 	if (isParenthesizedExpression(node)) {

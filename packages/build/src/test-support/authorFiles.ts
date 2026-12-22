@@ -1,0 +1,75 @@
+import { pageLoading } from "#test/browserPages.ts";
+
+const REGISTRATION = `import type { AppModule } from "@shivaedev/server/AppModule.ts";
+import { Notes } from "#modules/notes/notes.ts";
+`;
+
+// The page in src/client, and the files its author adds while the dev server runs.
+export const NOTES_PAGE: Readonly<Record<string, string>> = {
+	"src/client/index.html": pageLoading("/main.ts"),
+	"src/client/main.ts": `import { Notes } from "#generated/modules/notes/notes.ts";
+
+console.log(Notes);
+`,
+};
+
+export const PAGE_USING_TAGS: Readonly<Record<string, string>> = {
+	"src/client/main.ts": `import { Notes } from "#generated/modules/notes/notes.ts";
+import { Tags } from "#generated/modules/tags/tags.ts";
+
+console.log(Notes, Tags);
+`,
+};
+
+export const TAGS_MODULE: Readonly<Record<string, string>> = {
+	"src/modules/tags/tags.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
+import { query } from "@shivaedev/contract/operation.ts";
+import { tagsWire } from "#generated/modules/tags/tags.ts";
+
+const Names = query("names", {
+	*run() {
+		return ["inbox", "later"];
+	},
+});
+
+export const Tags = defineModule({ name: "tags", operations: [Names], wire: tagsWire });
+`,
+};
+
+export const NOTES_REGISTRATION: Readonly<Record<string, string>> = {
+	"src/modules/notes/server/registration.ts": `${REGISTRATION}
+export const notesRegistration = { module: Notes, services: Notes.layer } satisfies AppModule;
+`,
+};
+
+export const ANNOTATED_REGISTRATION: Readonly<Record<string, string>> = {
+	"src/modules/notes/server/registration.ts": `${REGISTRATION}
+export const notesRegistration: AppModule = { module: Notes, services: Notes.layer };
+`,
+};
+
+export const NOTES_CLIENT_MODULE: Readonly<Record<string, string>> = {
+	"src/modules/notes/client/module.tsx": `import { clientModule } from "@shivaedev/react/client/module.ts";
+import { Notes } from "#generated/modules/notes/notes.ts";
+
+export const notesModule = clientModule({ notes: Notes }, () => ({}));
+`,
+};
+
+export const NOTES_TEST: Readonly<Record<string, string>> = {
+	"src/client/notes.test.ts": `import { expect, test } from "vitest";
+import { notesWire } from "#generated/modules/notes/notes.ts";
+
+test("the generated notes wire lists the module's operations", () => {
+	expect(Object.keys(notesWire)).toContain("list");
+});
+`,
+	"vitest.client.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
+
+export default { ...appTestConfig(["@shivaedev/source"]), root: "src/client" };
+`,
+	"vitest.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
+
+export default appTestConfig(["@shivaedev/source"]);
+`,
+};

@@ -13,8 +13,8 @@ import type { Checker } from "@typescript/native/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { bindsModule } from "#rules/stories/bindsModule.ts";
-import type { ImportBinding } from "#ts7/rules/stories/importBindings.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import type { ImportBinding } from "#rules/stories/importBindings.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 const SHAPES = ["Exit", "Cause", "Result"];
 

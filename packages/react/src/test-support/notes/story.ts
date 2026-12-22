@@ -1,5 +1,8 @@
 import { Effect, type Scope } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { type AppParts, appParts } from "#test/notes/appParts.ts";
+import { appVerbs } from "#test/notes/appVerbs.ts";
+import { browserDevice, installedDevice } from "#test/notes/devices.ts";
 import { type Browser, openBrowser } from "#test/notes/openBrowser.tsx";
 import { type Host, openHost } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -11,6 +14,8 @@ export interface World {
 	readonly browserOf: (person: Person) => Effect.Effect<Browser, Error, Scope.Scope>;
 	readonly browsers: Map<Person, Browser>;
 	readonly host: Host;
+	readonly installs: (person: Person) => Effect.Effect<Browser, Error, Scope.Scope>;
+	readonly parts: AppParts;
 	tell: (line: string) => void;
 }
 
@@ -18,15 +23,25 @@ export const notesApp = storyKit({
 	clock: "test",
 	*create() {
 		const host = yield* openHost;
+		const parts = appParts();
 		const browsers = new Map<Person, Browser>();
+		function settingOf(person: Person) {
+			return { host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
+		}
 		const world: World = {
 			browserOf: Effect.fnUntraced(function* (person) {
-				const browser = browsers.get(person) ?? (yield* openBrowser(host, (line) => world.tell(`${person}: ${line}`)));
+				const browser = browsers.get(person) ?? (yield* openBrowser(settingOf(person), yield* browserDevice(host)));
 				browsers.set(person, browser);
 				return browser;
 			}),
 			browsers,
 			host,
+			installs: Effect.fnUntraced(function* (person) {
+				const app = yield* openBrowser(settingOf(person), yield* installedDevice(host, person));
+				browsers.set(person, app);
+				return app;
+			}),
+			parts,
 			tell: () => undefined,
 		};
 		return world;
@@ -41,6 +56,7 @@ export const notesApp = storyKit({
 			alice: personVerbs(world, "alice"),
 			alicesPhone: phoneVerbs(world, "alice"),
 			bob: personVerbs(world, "bob"),
+			theApp: appVerbs(world),
 			theServer: serverVerbs(world),
 		};
 	},

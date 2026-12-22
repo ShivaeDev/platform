@@ -1,11 +1,8 @@
 import { Effect, Schema } from "effect";
-import type ts from "typescript";
 import { defineConfig, type QualityConfig } from "#config.ts";
-import { DeclarationFiles } from "#declaration-files/service.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
-import { defineRule, type Findings, type RegisteredRule, type Rule, type RuleContext, type RuleInputs, type TypeScriptProgram } from "#rule.ts";
+import { defineRule, type Findings, type RegisteredRule, type Rule, type RuleContext, type RuleInputs } from "#rule.ts";
 import { customServiceRule, type LineAllowance } from "#test/customServiceRule.ts";
-import { typeScriptProgram } from "#typeScriptProgram.ts";
 
 const numeric = defineRule({
 	check: ({ options }) => [{ file: "limit", message: options.max.toFixed(0) }],
@@ -131,46 +128,6 @@ export const promiseReader: RuleInputs = {
 	readText: () => Promise.resolve(undefined),
 	root: ".",
 	sources: [],
-	typeScript: Effect.runSync(typeScriptProgram(".", []).pipe(Effect.provide(DeclarationFiles.layer))),
-};
-
-export const typed = defineRule({
-	check: ({ sources, typeScript }) =>
-		Effect.map(typeScript, ({ checker, sourceFile }) =>
-			sources.flatMap((file) => {
-				const source = sourceFile(file.path);
-				const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
-				return (module === undefined ? [] : checker.getExportsOfModule(module)).map((exported) => ({
-					file: file.path,
-					message: checker.typeToString(checker.getTypeOfSymbol(exported)),
-				}));
-			}),
-		),
-	description: "Reads exported types through the shared program.",
-	id: "local/typed",
-});
-
-export function typeScriptType(inputs: RuleInputs) {
-	const shared: Effect.Effect<TypeScriptProgram> = inputs.typeScript;
-	const compiled = Effect.map(inputs.typeScript, (typeScript): ts.Program => typeScript.program);
-	const source = Effect.map(inputs.typeScript, ({ sourceFile }): ts.SourceFile | undefined => sourceFile("src/a.ts"));
-	const module = Effect.map(inputs.typeScript, (typeScript): typeof ts => typeScript.ts);
-	const anyFlag = Effect.map(inputs.typeScript, (typeScript): ts.TypeFlags => typeScript.ts.TypeFlags.Any);
-	// @ts-expect-error The program is an Effect, so a rule yields it before reading the checker.
-	const checker: ts.TypeChecker = inputs.typeScript.checker;
-	return [shared, compiled, source, module, anyFlag, checker];
-}
-
-// @ts-expect-error Every rule receives the program, so rule inputs require it.
-export const withoutProgram: RuleInputs = { files: [], readText: () => Effect.succeed(undefined), root: ".", sources: [] };
-
-export const promiseProgram: RuleInputs = {
-	files: [],
-	readText: () => Effect.succeed(undefined),
-	root: ".",
-	sources: [],
-	// @ts-expect-error A supplied program is an Effect, not a Promise.
-	typeScript: Promise.resolve(undefined),
 };
 
 export const invalidEffect = defineRule({

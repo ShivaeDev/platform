@@ -31,9 +31,9 @@ import { signatureAt, symbolAt, targetAt, valueAt } from "#compiler/symbols.ts";
 import { type Trace, trace } from "#compiler/trace.ts";
 import { iterationOrigin, type Origin } from "#rules/stories/collectionOrigins.ts";
 import { importFrom, importOrigin } from "#rules/stories/importOrigin.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 import { rootName } from "#rules/stories/rootName.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
-import { memberName } from "#ts7/rules/stories/syntax.ts";
+import { memberName } from "#rules/stories/syntax.ts";
 
 type From = Trace<Exclude<Origin, undefined>>;
 

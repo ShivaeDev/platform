@@ -1,4 +1,4 @@
-import { type Duration, Effect, Option, Redacted } from "effect";
+import { Effect, Option, Redacted } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Hex from "effect/encoding/Hex";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
@@ -12,7 +12,6 @@ export const localOwner = Effect.fn("Identity.localOwner")(function* (options: {
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly owner: Pick<SessionUserValue, "id" | "name" | "email"> & { readonly role: string };
 	readonly roles: RoleSet;
-	readonly streamRevalidationInterval?: Duration.Input;
 }) {
 	const { owner, roles } = options;
 	const nativeOrigins = yield* declaredNativeOrigins(options.nativeOrigins);
@@ -35,7 +34,6 @@ export const localOwner = Effect.fn("Identity.localOwner")(function* (options: {
 					: machines.resolve(Redacted.make(bearer));
 			},
 		},
-		streamRevalidationInterval: options.streamRevalidationInterval,
 	};
 	return { machines, sessions, token };
 });

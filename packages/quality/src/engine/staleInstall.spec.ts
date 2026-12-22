@@ -1,66 +1,42 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { checkoutStory } from "#test/checkoutStory.ts";
-import { installedLockfile, lockfileNeverInstalled, lockfileUpgradedAfterInstall } from "#test/installedLockfile.ts";
+import { committed, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 
-const STALE = "quality: dependencies are out of date: run pnpm install.";
-const AFTER = "so the installed tools may not be the ones the lockfile pins; run `pnpm install`, then try again.";
-const DIFFERS = `${STALE}\nhelp: node_modules/.pnpm/lock.yaml differs from pnpm-lock.yaml, ${AFTER}\n`;
+const PROJECT = "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    devDependencies:\n      knip:\n        specifier: 6.1.0\n        version: 6.1.0\n";
+const PNPM =
+	"---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    packageManagerDependencies:\n      pnpm:\n        specifier: 12.25.1\n        version: 12.25.1\n";
+// pnpm writes its own lockfile document ahead of the project's and copies only the project's into node_modules.
+const LOCKFILE = { content: `${PNPM}\n---\n${PROJECT}`, path: "pnpm-lock.yaml" };
+const INSTALLED = { content: PROJECT, path: "node_modules/.pnpm/lock.yaml" };
+const OLDER_INSTALLED = { ...INSTALLED, content: PROJECT.replaceAll("6.1.0", "6.0.0") };
+const REFUSAL =
+	"quality: dependencies are out of date: run pnpm install.\nhelp: node_modules/.pnpm/lock.yaml differs from pnpm-lock.yaml, so the installed tools may not be the ones the lockfile pins; run `pnpm install`, then try again.\n";
 
-checkoutStory.it(
-	"quality hooks pre-commit stops with how to reinstall before it runs Biome when node_modules was installed from an older pnpm-lock.yaml",
-	[lockfileUpgradedAfterInstall()],
-	function* ({ outcome, reported, runs, stderr }) {
+repositoryStory.it(
+	"the commit check and lint stop with how to reinstall while node_modules is missing or older than pnpm-lock.yaml, and run after the installation",
+	[repositoryHas({ content: "node_modules/\n", path: ".gitignore" }, LOCKFILE), committed()],
+	function* ({ outcome, runs, writes }) {
+		yield* outcomes([
+			[
+				"commit check without node_modules",
+				() => runs("hooks", "pre-commit"),
+				{
+					outcome: "invalid",
+					stderr: REFUSAL.replace("node_modules/.pnpm/lock.yaml differs from pnpm-lock.yaml", "pnpm-lock.yaml exists but node_modules does not"),
+					stdout: "",
+				},
+			],
+		]);
+
+		yield* writes(OLDER_INSTALLED);
+		yield* outcomes([
+			["commit check", () => runs("hooks", "pre-commit"), { outcome: "invalid", stderr: REFUSAL, stdout: "" }],
+			["lint", () => runs("lint"), { outcome: "invalid", stderr: REFUSAL, stdout: "" }],
+		]);
+
+		yield* writes(INSTALLED);
 		yield* runs("hooks", "pre-commit");
-
-		yield* outcomes([
-			["exit", () => outcome(), "invalid"],
-			["error", () => stderr(), DIFFERS],
-			["report", () => reported(), []],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks pre-commit checks the staged files with Biome when node_modules was installed from the current pnpm-lock.yaml",
-	[installedLockfile()],
-	function* ({ outcome, reported, runs }) {
-		yield* runs("hooks", "pre-commit");
-
-		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["report", () => reported(), ["quality: checking the 0 staged files with Biome.", "quality: passed. 0 source files checked."]],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality lint stops with how to reinstall before it lints when node_modules was installed from an older pnpm-lock.yaml",
-	[lockfileUpgradedAfterInstall()],
-	function* ({ outcome, reported, runs, stderr }) {
-		yield* runs("lint");
-
-		yield* outcomes([
-			["exit", () => outcome(), "invalid"],
-			["error", () => stderr(), DIFFERS],
-			["report", () => reported(), []],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality hooks pre-commit stops with how to install when the project has a pnpm-lock.yaml but no node_modules",
-	[lockfileNeverInstalled()],
-	function* ({ outcome, runs, stderr }) {
-		yield* runs("hooks", "pre-commit");
-
-		yield* outcomes([
-			["exit", () => outcome(), "invalid"],
-			["error", () => stderr(), `${STALE}\nhelp: pnpm-lock.yaml exists but node_modules does not, ${AFTER}\n`],
-		]);
+		yield* outcomes([["commit check after the installation", () => outcome(), "passed"]]);
 	},
 	CLI_TIMEOUT,
 );

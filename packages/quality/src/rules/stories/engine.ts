@@ -9,9 +9,9 @@ import { packageOf } from "#imports/workspace.ts";
 import { testName } from "#naming/testName.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { storyPrerequisites } from "#rules/stories/prerequisites.ts";
+import { nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 import { storyUsesInputs } from "#rules/stories/usesInputs.ts";
 import { storyProgram } from "#storyProgram.ts";
-import { nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 function ignoresEngine(call: CallExpression, checker: Checker): boolean {
 	const traits = call.arguments[1];

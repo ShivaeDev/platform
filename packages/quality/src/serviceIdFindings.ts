@@ -15,7 +15,7 @@ import { readModules } from "#compiler/readModules.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 function definitionId(node: Expression | undefined): Expression | undefined {
 	if (node === undefined || !isObjectLiteralExpression(node)) {

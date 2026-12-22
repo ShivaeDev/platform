@@ -1,9 +1,7 @@
 import type { Context, Effect, FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import type ts from "typescript";
 import { configureWith, noOptions, type RuleCheckResult, ruleConfiguration } from "#adapters/rule.ts";
 import type { Compiler } from "#compiler/service.ts";
-import type { DeclarationFiles } from "#declaration-files/service.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import type { StandardSchemaV1 } from "#standardSchema.ts";
@@ -30,13 +28,6 @@ export interface SourceFile {
 	readonly text: string;
 }
 
-export interface TypeScriptProgram {
-	readonly checker: ts.TypeChecker;
-	readonly program: ts.Program;
-	readonly sourceFile: (path: string) => ts.SourceFile | undefined;
-	readonly ts: typeof ts;
-}
-
 export interface RuleInputs {
 	readonly collectsEvidence?: boolean;
 	readonly configFile?: string;
@@ -49,19 +40,15 @@ export interface RuleInputs {
 	readonly root: string;
 	readonly skippedHalves?: ReadonlySet<string>;
 	readonly sources: readonly SourceFile[];
-	readonly typeScript: Effect.Effect<TypeScriptProgram>;
 }
 
 export interface RuleContext<TOptions> extends RuleInputs {
 	readonly options: TOptions;
 }
 
-export type RuleServices =
-	ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof Compiler | typeof DeclarationFiles> | FileSystem.FileSystem | Path.Path;
+export type RuleServices = ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof Compiler> | FileSystem.FileSystem | Path.Path;
 
-export type RuleCheck<TServices = RuleServices> = (
-	inputs: Omit<RuleInputs, "typeScript"> & Partial<Pick<RuleInputs, "typeScript">>,
-) => Effect.Effect<Findings, unknown, TServices>;
+export type RuleCheck<TServices = RuleServices> = (inputs: RuleInputs) => Effect.Effect<Findings, unknown, TServices>;
 
 export interface Halves<TServices = RuleServices> {
 	readonly deep: RuleCheck<TServices>;

@@ -14,7 +14,7 @@ import {
 	type ObjectLiteralExpression,
 	type PropertyName,
 } from "@typescript/native/ast";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 function literal(node: Expression): readonly Node[] {
 	const value = unwrapped(node);

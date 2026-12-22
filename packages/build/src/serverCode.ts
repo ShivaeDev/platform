@@ -1,13 +1,11 @@
 import { Effect, Option, Path } from "effect";
 import { type Owner, ownerOf } from "#ownerOf.ts";
-import { serverCodeFailure } from "#serverCodeFailure.ts";
-import { unusedOldFormFolders } from "#unusedOldFormFolders.ts";
+import { type ReachedServerCode, serverCodeFailure } from "#serverCodeFailure.ts";
 
 export interface BundleModule {
 	readonly builtin: boolean;
 	readonly fromOperation: readonly string[];
 	readonly imports: readonly string[];
-	readonly oldFormFolders: readonly string[];
 }
 
 export interface BundleGraph {
@@ -18,11 +16,6 @@ export interface BundleGraph {
 export interface ServerMarkers {
 	readonly defineModule: ReadonlySet<string>;
 	readonly sql: ReadonlySet<string>;
-}
-
-export interface ServerCodeOptions {
-	readonly oldFormFolders: readonly string[];
-	readonly root: string;
 }
 
 function definesOperations(module: BundleModule): boolean {
@@ -42,7 +35,7 @@ const reasonOf = Effect.fn("Build.reasonOf")(function* (
 	if (module.imports.some((imported) => markers.defineModule.has(imported))) {
 		return Option.some("a module file: it calls defineModule");
 	}
-	if (definesOperations(module) && module.oldFormFolders.length === 0) {
+	if (definesOperations(module)) {
 		return Option.some("an operation file: it defines a query or a command");
 	}
 	const owner = yield* ownerOf(id, owners);
@@ -79,51 +72,42 @@ function chainTo(id: string, parents: ReadonlyMap<string, string | undefined>): 
 }
 
 interface Walk {
-	readonly excusing: Set<string>;
+	readonly found: ReachedServerCode[];
 	readonly owners: Map<string, Option.Option<Owner>>;
 	readonly parents: Map<string, string | undefined>;
 	readonly pending: string[];
 }
 
-const visit = Effect.fn("Build.visit")(function* (id: string, module: BundleModule, walk: Walk, markers: ServerMarkers, options: ServerCodeOptions) {
+const visit = Effect.fn("Build.visit")(function* (id: string, module: BundleModule, walk: Walk, markers: ServerMarkers) {
 	const reason = yield* reasonOf(id, module, markers, walk.owners);
 	if (Option.isSome(reason)) {
-		return Option.some(yield* serverCodeFailure(chainTo(id, walk.parents), reason.value, options.root, walk.owners));
-	}
-	if (definesOperations(module)) {
-		for (const folder of module.oldFormFolders) {
-			walk.excusing.add(folder);
-		}
+		walk.found.push({ chain: chainTo(id, walk.parents), reason: reason.value });
+		return;
 	}
 	for (const imported of module.imports) {
 		if (yield* importsSqlFromOutside(id, imported, markers, walk.owners)) {
-			return Option.some(
-				yield* serverCodeFailure([...chainTo(id, walk.parents), imported], "Effect's SQL client, effect/sql", options.root, walk.owners),
-			);
+			walk.found.push({ chain: [...chainTo(id, walk.parents), imported], reason: "Effect's SQL client, effect/sql" });
+		} else if (!walk.parents.has(imported)) {
+			walk.parents.set(imported, id);
+			walk.pending.push(imported);
 		}
-		if (walk.parents.has(imported)) {
-			continue;
-		}
-		walk.parents.set(imported, id);
-		walk.pending.push(imported);
 	}
-	return Option.none<string>();
 });
 
-// Breadth first from the entries, so the chain printed is a shortest one to the nearest server module.
-export const serverCodeIn = Effect.fn("Build.serverCodeIn")(function* (graph: BundleGraph, markers: ServerMarkers, options: ServerCodeOptions) {
+// Breadth first from the entries, so each chain printed is a shortest one. The walk ends at a server module: what that module
+// imports is server code by right, and leaves the bundle with it.
+export const serverCodeIn = Effect.fn("Build.serverCodeIn")(function* (graph: BundleGraph, markers: ServerMarkers, root: string) {
 	const walk: Walk = {
-		excusing: new Set(),
+		found: [],
 		owners: new Map(),
 		parents: new Map(graph.entries.map((entry) => [entry, undefined])),
 		pending: [...graph.entries],
 	};
 	for (let id = walk.pending.shift(); id !== undefined; id = walk.pending.shift()) {
 		const module = graph.modules.get(id);
-		const found = module === undefined ? Option.none<string>() : yield* visit(id, module, walk, markers, options);
-		if (Option.isSome(found)) {
-			return found;
+		if (module !== undefined) {
+			yield* visit(id, module, walk, markers);
 		}
 	}
-	return unusedOldFormFolders(options.oldFormFolders, walk.excusing);
+	return walk.found.length === 0 ? Option.none<string>() : Option.some(yield* serverCodeFailure(walk.found, root, walk.owners));
 });

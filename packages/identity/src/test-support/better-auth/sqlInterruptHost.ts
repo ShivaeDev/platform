@@ -1,11 +1,11 @@
-import { getMigrations } from "better-auth/db/migration";
-import { testUtils } from "better-auth/plugins";
 import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
-import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { Roles } from "#test/app/api.ts";
+import { appOptions, DEFAULT_ROLE } from "#test/app/database.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { heldDatabase } from "#test/better-auth/heldDatabase.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
@@ -23,23 +23,13 @@ function answerCode(reason: unknown): string {
 
 export const sqlInterruptHost = Effect.gen(function* () {
 	const held = heldDatabase(yield* betterAuthDatabase());
-	const options = {
-		"baseURL": ORIGIN,
-		database: held.pool,
-		plugins: [testUtils()],
-	};
-	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ options })
-		.pipe(Effect.provide(memoryStore))
-		.pipe(
-			Effect.provide(
-				ConfigProvider.layer(
-					ConfigProvider.fromEnv({
-						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-sql-interruption-story-secret-at-least-32-characters" },
-					}),
-				),
-			),
-		);
+	// These stories read what Better Auth writes to the console, which the app itself keeps quiet.
+	const options = { ...appOptions, "baseURL": ORIGIN, database: held.pool, logger: {} };
+	const env = { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": AUTH_TEST_SECRET };
+	const mounted = yield* betterAuthMount({ defaultRole: DEFAULT_ROLE, options, roles: Roles }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
+	);
 	const calls = new Map<string, Promise<unknown>[]>();
 	function track<A>(headers: Headers, call: Promise<A>): Promise<A> {
 		const caller = headers.get(CALLER) ?? "";

@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { poolLifetime, separateListener, shortIdle, shortLifetime, staysIdle, staysOpenUntilLifetime } from "#test/poolLifetime.ts";
+import { poolLifetime, shortIdle, shortLifetime, staysIdle, staysOpenUntilLifetime } from "#test/poolLifetime.ts";
 
 for (const [name, lifetime] of [
 	["default ten-minute", []],
@@ -40,25 +40,20 @@ for (const [name, idle] of [
 	);
 }
 
-for (const [name, listener] of [
-	["shared", []],
-	["separate", [separateListener]],
-] as const) {
-	poolLifetime.it(
-		`a ${name} LISTEN backend stays connected past the TTL and delivers committed hints without Resync`,
-		listener,
-		function* ({ lifetimePasses, listenerBackend, nextHint, noteIsWritten, subscribe }) {
-			yield* subscribe();
-			const before = yield* listenerBackend();
-			expect(before).toStrictEqual(expect.any(Number));
-			yield* noteIsWritten(1);
-			expect(yield* nextHint()).toBe("changed 1");
+poolLifetime.it(
+	"the LISTEN backend stays connected past the TTL and delivers committed hints without Resync",
+	[],
+	function* ({ lifetimePasses, listenerBackend, nextHint, noteIsWritten, subscribe }) {
+		yield* subscribe();
+		const before = yield* listenerBackend();
+		expect(before).toStrictEqual(expect.any(Number));
+		yield* noteIsWritten(1);
+		expect(yield* nextHint()).toBe("changed 1");
 
-			yield* lifetimePasses(2);
+		yield* lifetimePasses(2);
 
-			expect(yield* listenerBackend()).toBe(before);
-			yield* noteIsWritten(2);
-			expect(yield* nextHint()).toBe("changed 2");
-		},
-	);
-}
+		expect(yield* listenerBackend()).toBe(before);
+		yield* noteIsWritten(2);
+		expect(yield* nextHint()).toBe("changed 2");
+	},
+);

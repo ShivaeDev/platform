@@ -78,19 +78,3 @@ repositoryStory.it(
 	},
 	CLI_TIMEOUT,
 );
-
-repositoryStory.it(
-	"quality rejects an explicitly selected config that does not exist and asks to check the --config path",
-	[qualityInstalled(), repositoryHas(CLEAN)],
-	function* ({ outcome, spawns, stderr }) {
-		yield* spawns("lint", "--config", "missing.ts");
-
-		yield* withMatchers((expect) =>
-			outcomes([
-				["error", () => stderr(), expect.stringContaining("Check the --config path")],
-				["exit", () => outcome(), "invalid"],
-			]),
-		);
-	},
-	CLI_TIMEOUT,
-);

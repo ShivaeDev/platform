@@ -43,19 +43,27 @@ function deletionFailure(cause: Cause.Cause<unknown>): string {
 	return "Could not delete the user. Try again.";
 }
 
-function failure(role: Option.Option<Cause.Cause<unknown>>, deletion: Option.Option<Cause.Cause<unknown>>) {
-	const message = Option.orElse(Option.map(deletion, deletionFailure), () => Option.map(role, roleFailure));
+function failure(message: Option.Option<string>) {
 	return Option.match(message, { onNone: () => null, onSome: (text) => createElement("p", { role: "alert" }, text) });
 }
 
 export function UsersView<TRole extends string, R, E>({ list, changeRole, deleteUser, roles }: UsersViewProps<TRole, R, E>) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selected, select] = useState<typeof DirectoryUser.Type>();
+	const [latest, setLatest] = useState<"deletion" | "role">("role");
 	const cursor = cursors.at(-1);
 	const state = useQuery(list({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }));
 	const action = useAction(changeRole);
 	const deletion = useAction(deleteUser, { onSuccess: () => select(undefined) });
 	const pending = action.pending || deletion.pending;
+	function changesRole(input: ChangeRoleInput<TRole>) {
+		setLatest("role");
+		action.dispatch(input);
+	}
+	function deletes(input: { readonly userId: string }) {
+		setLatest("deletion");
+		deletion.dispatch(input);
+	}
 	function go(next: readonly string[]) {
 		select(undefined);
 		setCursors(next);
@@ -69,12 +77,12 @@ export function UsersView<TRole extends string, R, E>({ list, changeRole, delete
 			{ className: "rounded-md border px-3 py-2 disabled:opacity-50", disabled: state.pending, onClick: state.refresh, type: "button" },
 			"Refresh users",
 		),
-		failure(action.cause, deletion.cause),
+		failure(latest === "role" ? Option.map(action.cause, roleFailure) : Option.map(deletion.cause, deletionFailure)),
 		createElement(QueryView<UsersList, unknown>, {
 			content: (users) =>
 				createElement(UsersTable<TRole>, {
 					data: users,
-					dispatch: action.dispatch,
+					dispatch: changesRole,
 					pending,
 					roles,
 					select,
@@ -82,7 +90,7 @@ export function UsersView<TRole extends string, R, E>({ list, changeRole, delete
 			loading: () => createElement("p", { role: "status" }, "Loading users…"),
 			query: state,
 		}),
-		createElement(UserDeletion, { onCancel: () => select(undefined), onConfirm: deletion.dispatch, pending: deletion.pending, selected }),
+		createElement(UserDeletion, { onCancel: () => select(undefined), onConfirm: deletes, pending: deletion.pending, selected }),
 		data === undefined
 			? null
 			: createElement(

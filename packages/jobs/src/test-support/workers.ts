@@ -1,11 +1,9 @@
-import { Clock, Context, Data, DateTime, Deferred, Duration, Effect } from "effect";
+import { Clock, type Context, Data, DateTime, Deferred, Duration, Effect } from "effect";
 import type { JobContext, JobPayloadSchema, JobRegistration, QueueDefinition, ScheduleDefinition } from "#server/definition.ts";
 import { RetryAt } from "#server/definition.ts";
 import { makePgBoss, type PgBossService } from "#server/service.ts";
 
 export const Jobs = makePgBoss("@test/Jobs");
-
-export class ApplicationLog extends Context.Service<ApplicationLog, (line: string) => void>()("@shivaedev/jobs/test/ApplicationLog") {}
 
 export class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly message: string }> {}
 
@@ -14,7 +12,6 @@ export type DeferralTime = "now" | "tomorrow" | { readonly afterMillis: number }
 export type Attempt =
 	| "succeeds"
 	| "hangs"
-	| "interrupts itself"
 	| { readonly waitsFor: string; readonly afterwards?: Attempt }
 	| { readonly fails: string }
 	| { readonly failsTyped: string }
@@ -24,8 +21,7 @@ export type Attempt =
 	| { readonly defers: string; readonly until?: DeferralTime }
 	| { readonly enqueues: (jobs: PgBossService) => Effect.Effect<unknown, unknown> }
 	| { readonly step: string; readonly next: Attempt }
-	| { readonly logs: unknown; readonly afterwards?: Attempt }
-	| "notes its job in the application log";
+	| { readonly logs: unknown; readonly afterwards?: Attempt };
 
 export interface StartedAttempt {
 	readonly at: number;
@@ -41,7 +37,6 @@ export interface StartedAttempt {
 interface Gate {
 	readonly entered: Deferred.Deferred<void>;
 	readonly opened: Deferred.Deferred<void>;
-	readonly passed: Deferred.Deferred<void>;
 }
 
 interface Moment {
@@ -57,8 +52,6 @@ export function workLog() {
 	const gates = new Map<string, Gate>();
 	const changed = new Set<() => void>();
 	const active = new Map<string, number>();
-	const running = new Map<string, number>();
-	const peaks = new Map<string, number>();
 	const overlaps: string[] = [];
 	let changes = 0;
 	changed.add(() => {
@@ -69,7 +62,7 @@ export function workLog() {
 		if (existing !== undefined) {
 			return existing;
 		}
-		const created = { entered: Deferred.makeUnsafe<void>(), opened: Deferred.makeUnsafe<void>(), passed: Deferred.makeUnsafe<void>() };
+		const created = { entered: Deferred.makeUnsafe<void>(), opened: Deferred.makeUnsafe<void>() };
 		gates.set(name, created);
 		return created;
 	}
@@ -84,9 +77,7 @@ export function workLog() {
 		handled: (queue: string) => started.filter((attempt) => attempt.queue === queue).map((attempt) => attempt.payload),
 		interrupted,
 		overlaps,
-		peaks,
 		revision: () => changes,
-		running,
 		started,
 	};
 }
@@ -122,36 +113,20 @@ function deferralTime(until: DeferralTime | undefined) {
 	return Effect.map(Clock.currentTimeMillis, (now) => DateTime.makeUnsafe(now + after));
 }
 
-type Services = ApplicationLog | Context.Service.Identifier<typeof Jobs>;
+type Services = Context.Service.Identifier<typeof Jobs>;
 
 function logged(attempt: Extract<Attempt, { readonly logs: unknown }>, log: WorkLog, job: JobContext) {
 	const line = Effect.logInfo(attempt.logs);
 	return attempt.afterwards === undefined ? line : Effect.andThen(line, run(attempt.afterwards, log, job));
 }
 
-function plainly(attempt: Extract<Attempt, string>, job: JobContext): Effect.Effect<unknown, unknown, Services> {
-	switch (attempt) {
-		case "succeeds":
-			return Effect.void;
-		case "hangs":
-			return Effect.never;
-		case "interrupts itself":
-			return Effect.interrupt;
-		case "notes its job in the application log":
-			return Effect.flatMap(ApplicationLog, (note) => Effect.sync(() => note(`${job.name} ran ${job.id}`)));
-	}
-}
-
 function run(attempt: Attempt, log: WorkLog, job: JobContext): Effect.Effect<unknown, unknown, Services> {
 	if (typeof attempt === "string") {
-		return plainly(attempt, job);
+		return attempt === "succeeds" ? Effect.void : Effect.never;
 	}
 	if ("waitsFor" in attempt) {
 		const gate = log.gate(attempt.waitsFor);
-		const waited = Deferred.succeed(gate.entered, undefined).pipe(
-			Effect.andThen(Deferred.await(gate.opened)),
-			Effect.andThen(Deferred.succeed(gate.passed, undefined)),
-		);
+		const waited = Deferred.succeed(gate.entered, undefined).pipe(Effect.andThen(Deferred.await(gate.opened)));
 		return attempt.afterwards === undefined ? waited : Effect.andThen(waited, run(attempt.afterwards, log, job));
 	}
 	if ("fails" in attempt) {
@@ -212,7 +187,6 @@ const performed = Effect.fnUntraced(function* (
 	if (count(log.active, job.id, 1) > 1) {
 		log.overlaps.push(job.id);
 	}
-	log.peaks.set(queue, Math.max(log.peaks.get(queue) ?? 0, count(log.running, queue, 1)));
 	log.started.push({ at, budget, deadline: at + budget, deferralCount: job.deferralCount, id: job.id, payload, queue, retryCount: job.retryCount });
 	yield* Effect.sync(() => notifyWork(log)).pipe(
 		Effect.andThen(Effect.suspend(() => run(choose(index), log, job))),
@@ -221,7 +195,6 @@ const performed = Effect.fnUntraced(function* (
 		Effect.ensuring(
 			Effect.sync(() => {
 				count(log.active, job.id, -1);
-				count(log.running, queue, -1);
 				notifyWork(log);
 			}),
 		),

@@ -16,7 +16,7 @@ import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt, targetAt } from "#compiler/symbols.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { importFrom } from "#rules/stories/importOrigin.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 export interface FakeReference {
 	readonly module: string;
