@@ -1,6 +1,6 @@
 import { Cache, Clock, Context, Effect, Exit, Layer, Option, type Redacted, Schema } from "effect";
 import { Signature } from "effect/crypto";
-import { type HttpClient, HttpClientRequest } from "effect/http";
+import { HttpClientRequest } from "effect/http";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { type AppSigner, appJwt } from "#appJwt.ts";
@@ -27,7 +27,6 @@ export function appTokens(signer: AppSigner, options: AppInstallation) {
 			if (!("installationId" in options || "owner" in options)) {
 				return Context.make(GitHubToken, Effect.map(signed, Option.some)).pipe(Context.add(TokenRefresh, undefined));
 			}
-			const context = yield* Effect.context<HttpClient.HttpClient>();
 			const { apiUrl } = yield* GitHubConfig;
 			let installationId = "installationId" in options ? options.installationId : undefined;
 			const request = appRequests(apiUrl);
@@ -45,7 +44,7 @@ export function appTokens(signer: AppSigner, options: AppInstallation) {
 				const now = yield* Clock.currentTimeMillis;
 				return { ...access, timeToLive: Math.max(0, access.expiresAt.getTime() - now - 300_000) };
 			});
-			const cache = yield* Cache.makeWith((_: undefined) => Effect.provide(installationToken(), context), {
+			const cache = yield* Cache.makeWith((_: undefined) => installationToken(), {
 				capacity: 1,
 				timeToLive: (exit) => (Exit.isSuccess(exit) ? exit.value.timeToLive : 0),
 			});

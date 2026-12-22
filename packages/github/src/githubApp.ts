@@ -1,7 +1,7 @@
 import { Config, Effect, Layer, Option, Schema } from "effect";
-import { appTokens } from "#adapters/appTokens.ts";
 import { GitHubApp } from "#app/service.ts";
 import { type AppCredentials, appSigner } from "#appJwt.ts";
+import { appTokens } from "#appTokens.ts";
 import { GitHubAppCredentials } from "#GitHubAppCredentials.ts";
 import { githubClientsLayer } from "#githubClientsLayer.ts";
 

@@ -1,6 +1,6 @@
 import { Cache, Context, Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
-import { appTokens } from "#adapters/appTokens.ts";
+import { appTokens } from "#appTokens.ts";
 import { GitHubAppCredentials } from "#GitHubAppCredentials.ts";
 import { GitHubClients } from "#GitHubClients.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
