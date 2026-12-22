@@ -11,7 +11,7 @@ import { typeScriptProgram } from "#typeScriptProgram.ts";
 const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 export const scanned = Effect.fn("QualityTesting.scanned")(function* (root: string) {
-	const inventory = yield* collectInventory(root, { exclude: [], extensions: EXTENSIONS, sources: ["."] }).pipe(Effect.orDie);
+	const inventory = yield* collectInventory(root, { extensions: EXTENSIONS, sources: ["."] }).pipe(Effect.orDie);
 	const fs = yield* FileSystem.FileSystem;
 	const readText: RuleInputs["readText"] = (path) => readOptionalText(join(root, path)).pipe(Effect.provideService(FileSystem.FileSystem, fs));
 	setManifestFiles(readText, inventory.manifestFiles);

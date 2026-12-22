@@ -1,0 +1,56 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
+import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { withMatchers } from "#testing/assertThat.ts";
+
+const REASON = "The external format requires it.";
+const ANY = "biome/lint/suspicious/noExplicitAny";
+const SHADOW = "biome/lint/suspicious/noShadowRestrictedNames";
+
+const PARSER = {
+	content: "/** External format. */\nexport function parse(text: string): any {\n\treturn JSON.parse(text);\n}\n",
+	path: "src/parse.ts",
+};
+
+const exceptions = [
+	{ files: ["src/missing.ts"], reason: REASON, rules: ["comments/no-jsdoc", ANY] },
+	{ files: ["src/items.ts"], reason: REASON, rules: [SHADOW] },
+	{ files: ["src/legacy.ts"], reason: REASON, rules: [ANY] },
+];
+
+const LEGACY_OFF = { includes: ["src/legacy.ts"], linter: { rules: { suspicious: { noExplicitAny: "off" } } } };
+
+repositoryStory.it(
+	"lint prints the exception that would allow a finding, and refuses exceptions that cover nothing or stand in biome.json",
+	[
+		qualityInstalled(),
+		repositoryHas(
+			{ content: `export default ${JSON.stringify({ exceptions, sources: ["src"] })};\n`, path: "custom.config.ts" },
+			{ content: JSON.stringify({ extends: ["@shivaedev/quality/biome/preset.json"], overrides: [LEGACY_OFF] }), path: "biome.json" },
+			PARSER,
+			{ content: PARSER.content, path: "src/legacy.ts" },
+			// Quality accepts this shadowed name itself, because it is an Effect module.
+			{ content: 'import { Array } from "effect";\n\nexport const items = Array;\n', path: "src/items.ts" },
+		),
+	],
+	function* ({ outcome, runs, stdout }) {
+		yield* runs("lint", "--config", "custom.config.ts");
+
+		yield* withMatchers((expect) => {
+			function suggests(rule: string) {
+				const entry = { files: [PARSER.path], reason: "Explain why this exception is permanent.", rules: [rule] };
+				return expect.stringContaining(`add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`);
+			}
+			return outcomes([
+				["lint", () => outcome(), "rejected"],
+				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc")],
+				["exception for a Biome finding", () => stdout(), suggests(ANY)],
+				["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
+				["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
+				["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],
+				["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
+			]);
+		});
+	},
+	CLI_TIMEOUT,
+);
