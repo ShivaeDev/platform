@@ -8,7 +8,6 @@ import { githubClientsLayer } from "#githubClientsLayer.ts";
 export interface InstallationScope {
 	readonly permissions?: Readonly<Record<string, "read" | "write" | "admin">>;
 	readonly repositories?: readonly string[];
-	readonly repositoryIds?: readonly number[];
 }
 
 export type AppInstallation =
