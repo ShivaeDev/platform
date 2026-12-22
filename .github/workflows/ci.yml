@@ -32,7 +32,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
 
+  # The packed checks run in the merge queue and on the release pull request. The jobs that need this one are skipped with it.
   build:
+    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
     # Failed-job reruns must reuse this upload even when build ran in an earlier attempt.
     outputs:
       packages-artifact-id: ${{ steps.packages.outputs.artifact-id }}
@@ -224,7 +226,11 @@ jobs:
       - name: Require every CI job to succeed
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-        run: jq --exit-status 'map_values(.result), all(.[]; .result == "success")' <<< "$JOB_RESULTS"
+          MAY_SKIP: ${{ (github.event_name == 'merge_group' || github.head_ref == 'release/next') && '[]' || '["build", "consumers", "published-starter"]' }}
+        run: >-
+          jq --exit-status --argjson maySkip "$MAY_SKIP"
+          'map_values(.result), all(to_entries[]; .value.result == "success" or (.value.result == "skipped" and (.key | IN($maySkip[]))))'
+          <<< "$JOB_RESULTS"
 
   # The next runs split their tests by these reports. verify leaves this job out so that a merge does not wait for it.
   timings:
