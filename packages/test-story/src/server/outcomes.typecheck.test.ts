@@ -35,8 +35,9 @@ it("takes a value the story already holds", () => {
 		["bob's answer", answer, 401],
 	]);
 	outcomes([
-		// @ts-expect-error A readout returns an Effect.
 		["requests", () => 3, 3],
+		// @ts-expect-error A count is a number, also when its readout returns it at once.
+		["requests", () => 3, "three"],
 	]);
 });
 

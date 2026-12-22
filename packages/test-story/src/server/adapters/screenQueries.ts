@@ -66,7 +66,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			const found = matches[0];
 			if (matches.length !== 1 || found === undefined) {
 				throw new Error(
-					`The screen has ${matches.length} dialogs for ${targetName(target)}.\nhelp: Identify exactly one visible dialog owned by this screen; link body portals from the member's trigger with aria-controls.`,
+					`The screen has ${matches.length} dialogs for ${targetName(target)}.\nhelp: Identify exactly one visible dialog by its role and name.`,
 				);
 			}
 			return found;
