@@ -68,4 +68,4 @@ There the layer turns off `fsync`, `full_page_writes` and `synchronous_commit` f
 
 ## The test server's address
 
-`postgresTestUrl("TEST_DATABASE_URL")` reads the variable. Without it you still get a `url`, which no skipped test connects to, so the kit needs no case of its own. Platform's own `PLATFORM_<NAME>_TEST_DATABASE_URL` variables fall back to the local server of `@shivaedev/local-postgres`.
+`postgresTestUrl("TEST_DATABASE_URL")` reads the variable. Tests create and drop databases, so it accepts only a database on this machine: `localhost` or `127.0.0.1`, port 55432 or 5432, without a connection parameter that leads elsewhere. Any other address stops the test file while it loads, before anything connects, with a message that names the variable and not the address. Without the variable you still get a `url`, which no skipped test connects to, so the kit needs no case of its own. Platform's own `PLATFORM_<NAME>_TEST_DATABASE_URL` variables fall back to the local server of `@shivaedev/local-postgres`.
