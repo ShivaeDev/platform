@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.0 - 2026-12-22
+
+### Added
+
+- `unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` lists the text colors and focus rings of an app's light and dark theme that miss WCAG AA contrast.
+
 ## 0.46.1 - 2026-12-22
 
 ### Changed
