@@ -22,7 +22,7 @@ inbox.it(
 	function* ({ deliver, exportedTelemetry, handledJobs, secretsSeenIn, stored }) {
 		yield* outcomes([
 			["the delivery", () => deliver("the signed issue 42 delivery"), "202 Accepted: queued"],
-			["the sender's repeat", () => deliver("the signed issue 42 delivery"), "200 OK: already queued"],
+			["the sender's repeat", () => deliver("the signed issue 42 delivery"), "200 OK: already received"],
 			["the workers handled", () => handledJobs(), JOBS],
 			["the exported telemetry", () => exportedTelemetry(), expect.stringContaining("Webhooks.receive")],
 			["secrets seen in", () => secretsSeenIn(), []],
@@ -73,7 +73,7 @@ inbox.it(
 
 		yield* outcomes([
 			["an event nobody listed", () => deliver("an unlisted event whose private body is not JSON"), "200 OK: ignored"],
-			["its repeat", () => deliver("an unlisted event whose private body is not JSON"), "200 OK: already queued"],
+			["its repeat", () => deliver("an unlisted event whose private body is not JSON"), "200 OK: already received"],
 			["an event that maps to no jobs", () => deliver("a ping"), "200 OK: ignored"],
 			[
 				"an event the mapping ignores for a reason",
@@ -104,7 +104,7 @@ inbox.it(
 		yield* deliverTwoCopiesTogether();
 
 		yield* outcomes([
-			["answers", () => answers(), ["200 OK: already queued", "202 Accepted: queued"]],
+			["answers", () => answers(), ["200 OK: already received", "202 Accepted: queued"]],
 			["the workers handled", () => handledJobs(), JOBS],
 			["what is stored", () => stored(), { receipts: [RECEIPT] }],
 		]);

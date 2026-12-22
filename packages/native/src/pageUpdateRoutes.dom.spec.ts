@@ -34,14 +34,17 @@ for (const system of ["Android", "iOS"] as const) {
 }
 
 pageUpdates.it(
-	"a page that loads again and starts the waiting update stays on its screen, not the one left earlier or the launch link's",
+	"a page that loads again and starts the waiting update stays on its screen, not the one of a refused restart, the one left earlier or the launch link's",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, leaves, pageReloads, publishes, resumes, route, running }) {
+	function* ({ click, closesAndReopens, goesTo, leaves, pageReloads, publishes, refusesRestarts, resumes, route, running }) {
 		yield* closesAndReopens("com.example.notes://join/k7");
 		yield* publishes("the second page");
 		yield* goesTo(NOTICED_ON);
 		yield* leaves();
 		yield* resumes();
+		yield* refusesRestarts(true);
+		yield* click("Restart");
+		yield* refusesRestarts(false);
 		yield* goesTo(DEEP);
 
 		yield* pageReloads();
@@ -56,11 +59,10 @@ pageUpdates.it(
 pageUpdates.it(
 	"an update that starts with the app reopens the screen the person left it on, and only that once",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, leaves, publishes, resumes, route, running }) {
+	function* ({ closesAndReopens, goesTo, publishes, resumes, route, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesTo(DEEP);
-		yield* leaves();
 
 		yield* closesAndReopens();
 		yield* outcomes([
@@ -68,7 +70,6 @@ pageUpdates.it(
 			["route", () => route(), DEEP],
 		]);
 
-		yield* leaves();
 		yield* closesAndReopens();
 		expect(yield* route()).toBe("/");
 	},
@@ -77,11 +78,10 @@ pageUpdates.it(
 pageUpdates.it(
 	"a link that opens the app goes to its screen, also when an update starts with the app",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, leaves, publishes, resumes, route, running }) {
+	function* ({ closesAndReopens, goesTo, publishes, resumes, route, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesTo(DEEP);
-		yield* leaves();
 
 		yield* closesAndReopens("com.example.notes://join/k7");
 
@@ -112,7 +112,7 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"on iOS, the page's own back button goes one screen back after a restart",
+	"on iOS, the page's own back button goes one screen back after a restart, and stops at the first screen",
 	[installed({ system: "iOS" })],
 	function* ({ click, goesTo, pressesPageBack, publishes, resumes, route }) {
 		yield* goesTo(NOTICED_ON);
@@ -125,6 +125,7 @@ pageUpdates.it(
 		yield* outcomes([
 			["first back", () => pressesPageBack(), NOTICED_ON],
 			["second back", () => pressesPageBack(), "/"],
+			["third back", () => pressesPageBack(), "/"],
 		]);
 	},
 );

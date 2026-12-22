@@ -1,25 +1,27 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { encodeStory } from "#test/encodeStory.ts";
 
-for (const [operation, boundary] of [
-	["save", "construction"],
-	["saveEncoded", "encoding"],
-] as const) {
-	encodeStory.it(
-		`a payload failing its struct check during ${boundary} returns a typed BadRequest without reaching the handler`,
-		[],
-		function* ({ received, save }) {
-			const answer = yield* save(operation, 5, 2);
+encodeStory.it(
+	"a payload that fails its struct check is refused before it reaches the handler, and a valid one arrives with its fields transformed",
+	[],
+	function* ({ received, save }) {
+		const refused = expect.objectContaining({ message: expect.stringContaining("Start must precede end"), refusal: "BadRequest" });
 
-			expect(answer).toMatchObject({ message: expect.stringContaining("Start must precede end"), refusal: "BadRequest" });
-			expect(received()).toStrictEqual([]);
-		},
-	);
-
-	encodeStory.it(`a valid command with ${boundary} checks preserves transformed fields`, [], function* ({ received, save }) {
-		const answer = yield* save(operation, 2, 5);
-
-		expect(answer).toBe("2 to 5");
-		expect(received()).toStrictEqual([{ end: 5, start: 2 }]);
-	});
-}
+		yield* outcomes([
+			["checked as it is built", () => save("save", 5, 2), refused],
+			["checked as it is encoded", () => save("saveEncoded", 5, 2), refused],
+			["reached the handler", () => received(), []],
+			["a valid one, checked as it is built", () => save("save", 2, 5), "2 to 5"],
+			["a valid one, checked as it is encoded", () => save("saveEncoded", 1, 4), "1 to 4"],
+			[
+				"reached the handler after those",
+				() => received(),
+				[
+					{ end: 5, start: 2 },
+					{ end: 4, start: 1 },
+				],
+			],
+		]);
+	},
+);

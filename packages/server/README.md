@@ -23,7 +23,7 @@ NodeRuntime.runMain(
 			postgresSettings: {},
 			migrations: { loader: migrations },
 			sessions,
-			assets: "./public",
+			assets: { root: "./public" },
 		}),
 	),
 );
@@ -154,7 +154,7 @@ A `defineService` declares its dependencies in `requires` and its operations yie
 
 Pass `{ replacements: Layer.succeed(MyPort, implementation) }` as the second argument to `appModules`. Replacements take precedence over the combined default `ports` before module `services` acquire dependencies. Leave these ports unprovided in the module's service Layer; an adapter already captured by `Layer.provide` inside that Layer cannot be replaced from outside it. Missing ports and replacement Layer requirements remain in the host's requirement type. `workerHost` takes the same composition, provides its services to all module workers after database preparation, and scopes their lifetime to the returned Layer. Supply the shared `PgBoss` client through the service Layer in each process; the host and worker use the same module ports and replacements.
 
-`workerHost` builds its database, services and workers inside the same redaction policy as `appHost`, and exports through the same OTLP pipeline, so do not provide `otlpTracing` around it. Its jobs Layer logs `Worker ready to take jobs` inside that pipeline once its workers fetch, as [jobs describes](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#once-per-runtime-provide-the-workers), so the application writes no readiness log of its own. Anything an application composes around the Layer that `workerHost` or `appHost` returns, such as `Layer.tap(() => Effect.logInfo(...))`, runs outside the host's redaction and exporter; put startup work in `services` or `workers` instead. Its logs, the causes its installed error reporters receive and its exported spans mask three sources: the built-in credential-shaped name rules from `@shivaedev/errors`, the names in `config.sensitiveKeys`, and the names of fields that the models of the repositories it builds mark sensitive with `sensitive: true` or a Redacted schema. A worker serves no RPC group, so no RPC schema adds names and no failure frame is masked. A job handler logs a stored row with that field as `<redacted>`, while what the job writes keeps the value. The jobs package logs each job attempt that fails or reaches its deadline at error level, with the failure as the line's cause, and the worker masks that line like its other logs. It reports nothing to the installed error reporters; a handler that wants a failure reported does so in its own Effect, as `Effect.withErrorReporting` does, and the worker masks the reported cause too.
+`workerHost` builds its database, services and workers inside the same redaction policy as `appHost`, and exports through the same OTLP pipeline, so do not provide `otlpTracing` around it. Its jobs Layer logs `Worker ready to take jobs` inside that pipeline once its workers fetch, as [jobs describes](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#once-per-runtime-provide-the-workers), so the application writes no readiness log of its own. Anything an application composes around the Layer that `workerHost` or `appHost` returns, such as `Layer.tap(() => Effect.logInfo(...))`, runs outside the host's redaction and exporter; put startup work in `services` or `workers` instead. Its logs, the causes its installed error reporters receive and its exported spans mask three sources: the built-in credential-shaped name rules from `@shivaedev/errors`, the names in `config.sensitiveKeys`, and the names of fields that the models of the repositories it builds mark sensitive with `sensitive: true` or a Redacted schema. A worker serves no RPC group, so no RPC schema adds names and no failure frame is masked. A job handler logs a stored row with that field as `<redacted>`, while what the job writes keeps the value. The jobs package logs each job attempt that fails or reaches its deadline, with the failure as the line's cause, and the worker masks that line like its other logs. It reports nothing to the installed error reporters; a handler that wants a failure reported does so in its own Effect, as `Effect.withErrorReporting` does, and the worker masks the reported cause too.
 
 ```ts
 workerHost({
@@ -198,7 +198,7 @@ const Server = appHost({
 	postgresSettings: {},
 	migrations: { loader: migrations },
 	sessions,
-	assets: "./public",
+	assets: { root: "./public" },
 });
 
 NodeRuntime.runMain(Layer.launch(Server));
@@ -237,7 +237,7 @@ A listed origin's preflight is answered without running the handler, allowing `G
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 
-`assets` accepts a directory string or an `AssetOptions` object, extending native static-server options. For direct navigation to browser routes, use `{ root: "dist", spa: true }`. HTML files, including SPA fallbacks, default to `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. Fingerprinted assets default to `public, max-age=31536000, immutable`; other files use `no-cache`. A fingerprint is a dot- or hyphen-separated filename suffix before the extension with at least eight hexadecimal characters, or at least eight letters, digits, underscores or hyphens containing a digit or uppercase letter. HTML policy takes precedence over fingerprint detection, including custom HTML MIME types. HEAD, partial and conditional responses retain the selected file's policy.
+`assets` takes the options of Effect's static file server, with the built client's folder as `root`; the host decides the cache policy. For direct navigation to browser routes, use `{ root: "dist", spa: true }`. HTML files, including SPA fallbacks, default to `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. Fingerprinted assets default to `public, max-age=31536000, immutable`; other files use `no-cache`. A fingerprint is a dot- or hyphen-separated filename suffix before the extension with at least eight hexadecimal characters, or at least eight letters, digits, underscores or hyphens containing a digit or uppercase letter. HTML policy takes precedence over fingerprint detection, including custom HTML MIME types. HEAD, partial and conditional responses retain the selected file's policy.
 
 When the root holds a `prerendered/manifest.json`, which `@shivaedev/build` writes for an application's [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages), `assets` serves each listed page at its path instead of the app shell. A page other than `/` goes to every visitor with `Cache-Control: public, no-cache` and the document's frame headers. The path `/` depends on the visitor:
 
@@ -248,7 +248,7 @@ Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `priva
 
 Static layers mounted manually through `routes` keep Effect's native behavior. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `routes` for static assets and Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
 
-The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `maxBodySize`, `databaseUrl` (an Effect `Redacted<string>`), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). Native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
+The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `maxBodySize`, `databaseUrl` (an Effect `Redacted<string>`), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). A missing or malformed setting stops the start with `WrongSetting`, which `NodeRuntime.runMain` logs as one line, such as `DATABASE_URL is not set` or `MAX_BODY_SIZE needs a finite number`. The line never holds the value. Other native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
 
 Set `config.socketPath` to serve the application over a Unix socket instead of the default TCP listener. Also set `config.port` to serve the same routes on both listeners; `HttpServer.address` then reports the TCP address. With only `socketPath`, `PORT` does not enable TCP and `HttpServer.address` reports the public socket path. The parent directory must exist. The host publishes the socket with mode `0600`, replaces an unanswered stale socket at startup, refuses an already running listener, and removes its socket on shutdown. Startup uses a private staging directory and a sibling `.<socket-name>.starting` lock. If a process is forcibly killed during startup, remove that lock before restarting, after confirming no startup is still running.
 
@@ -307,7 +307,7 @@ const host = appHost({
 
 Construct Better Auth inside `application`, since its constructor starts schema validation. Keep validation enabled so a current migration ledger with missing auth columns still reports drift. The starter uses this form after its pre-deploy migrations.
 
-Railway tracing is the default error and trace destination. The starter enables tracing for both services in `.railway/railway.ts`; Railway injects the endpoint, authentication headers and service identity. `appHost` and `workerHost` export through the redacting Effect OTLP/HTTP pipeline. Leave exporter endpoints unset on Railway so its injected configuration takes effect. Outside development mode, without an endpoint, no exporter or export loop is built, even when service metadata is set. The `http/protobuf` default follows the [OpenTelemetry recommendation](https://opentelemetry.io/docs/specs/otel/protocol/exporter/#specify-protocol); unsupported protocols, including `grpc`, fail startup with a `ConfigError` naming the value. Header and resource-attribute values are `key=value` pairs with URL-encoded values. Configuration is read through Effect Config.
+Railway tracing is the default error and trace destination. The starter enables tracing for both services in `.railway/railway.ts`; Railway injects the endpoint, authentication headers and service identity. `appHost` and `workerHost` export through the redacting Effect OTLP/HTTP pipeline. Leave exporter endpoints unset on Railway so its injected configuration takes effect. Outside development mode, without an endpoint, no exporter or export loop is built, even when service metadata is set. The `http/protobuf` default follows the [OpenTelemetry recommendation](https://opentelemetry.io/docs/specs/otel/protocol/exporter/#specify-protocol); unsupported protocols, including `grpc`, fail startup with a `WrongSetting` naming the supported ones. Header and resource-attribute values are `key=value` pairs with URL-encoded values. Configuration is read through Effect Config.
 
 The supported tracing variables and defaults are:
 
@@ -450,48 +450,6 @@ Use Effect's HTTP client with the client and bounded body helpers of [`@shivaede
 ### A native RPC host of your own
 
 A native RPC host serves what `appHost` serves through two pieces. `yield* servedGroup(group, websocket)` from `@shivaedev/server/servedGroup.ts` returns the `group` to serve, with the read policy guard and the command guard in place, and the `guards` Layer to provide: a host with `websocket: false` refuses `$changes` calls with `WebSocketRequired`, as `appHost`'s HTTP route does. `servedHandlers(group, handlers, buildVersion?)` from `@shivaedev/server/servedHandlers.ts` adds the group's change stream, the host version and live sync to the application's handlers; the change stream depends on the ordinary handlers because a subscription runs the authorized query to produce its first result. A command announces what it changed only where the host provides both `Reactivity` and `LiveServer`. `appHost` composes all of it itself.
-
-### Stories against a child host
-
-`hostProcess(options)` from `@shivaedev/test-kits/host/process.ts` is a scoped kit for an application's real Node host process. It starts `options.module` on the parent's Node through `@shivaedev/command`, with `args`, `cwd`, an explicit child environment in `env` and Node flags in `execArgv`, so it needs `ChildProcessSpawner` from `effect/process`, for example `NodeServices.layer` from `@effect/platform-node/NodeServices`. Parent and child talk over `@shivaedev/command`'s channel on file descriptor 3, and the kit waits for the child's readiness message there; stdout is discarded and stderr is written to the parent's stderr. Closing the owning Effect scope kills the child and waits for its exit. `stop()` does the same when a story needs to restart the host sooner.
-
-In the child entry point, build the app host Layer, then run `reportHostReady` from `@shivaedev/test-kits/host/processChild.ts` with that Layer's context. It reads `HttpServer`, reports the listening URL and process ID over the channel, and fails if the parent opened no channel. The child must install its signal handlers before reporting readiness. After a handler finishes its work, run `acknowledgeHostSignal(signal)` from the same module. `signal(signal)` in the parent sends the OS signal and waits for that signal's acknowledgement on the channel. Deliver signals sequentially, using signals the child handles; signals that kill or suspend a process cannot be acknowledged.
-
-For a restart story, pass the current host's `stop()` Effect as the replacement's `beforeStart` option. In the replacement child, run `awaitHostStart` from `@shivaedev/test-kits/host/processChild.ts` before building the app host Layer. This handshake lets the replacement finish loading its modules while the current host still serves requests. The parent runs `beforeStart` after the child reports preparation, then releases the child with `SIGUSR2` and waits for normal readiness. Reserve that signal until `awaitHostStart` completes.
-
-Wrap the kit in the application's story vocabulary:
-
-```ts
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect } from "vitest";
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
-
-const host = storyKit({
-	name: "application host",
-	clock: "test",
-	stages: [],
-	layer: NodeServices.layer,
-	create: () => hostProcess({ module: new URL("./host.ts", import.meta.url) }),
-	verbs: (process) => ({
-		health: process.health,
-		headers: process.headers,
-		reload: () => process.signal("SIGUSR2"),
-	}),
-});
-
-host.it("the running application answers health checks", [], function* ({ health }) {
-	expect(yield* health()).toMatchObject({ status: 200, body: "" });
-});
-```
-
-`health()` requests `/health` and returns `{ status, body, headers }`. `headers(path)` returns the named path's response headers as a lowercase-keyed record. Both use real HTTP and leave redirects visible. The host's normal health semantics apply: reachable PostgreSQL produces 200; a host without a database produces 503. `url` and `pid` identify the ready child. Launch, signal and HTTP failures use the typed `HostProcessError` from `@shivaedev/test-kits/host/ProcessError.ts`, with `operation` and the original `cause`. A child exit before readiness or signal acknowledgement fails the waiting action. A live child that never reports the expected message stays pending until its owning story is interrupted or times out.
-
-For lifecycle observations, acquire `hostProcessReadouts` from `@shivaedev/test-kits/host/processReadouts.ts` in the child before reporting readiness. Keep its scope open until shutdown reporting finishes. Wrap a running Effect with `readouts.work(name, effect)` and a finalizer's Effect with `readouts.finalizer(name, effect)`. These wrappers observe the Effects the application runs; they do not discover uninstrumented work or finalizers. The parent's `activeWork()` returns names in start order, removing each item when it ends, including interrupted work and overlapping items with the same name. `finalizers()` returns names in completion order.
-
-Wrap disposal of the host scope or runtime with `readouts.shutdown(dispose)`, then acknowledge the application's shutdown signal. `shutdownDuration()` returns `null` before shutdown completes and elapsed milliseconds afterwards, including finalizer time. The parent retains the completed shutdown's readouts after the child process and its owning scope close; `activeWork()` then returns the work that was active when shutdown began. Forced termination without a completed shutdown report cannot provide these observations.
-
-To run the child against PostgreSQL, pass a redacted `databaseUrl` to `hostProcess`. The kit gives the child that URL through `DATABASE_URL`; the child must use that setting. This mode uses the explicit `env` record plus `DATABASE_URL` as the child's environment.
 
 ### PostgreSQL server settings
 

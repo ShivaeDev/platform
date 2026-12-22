@@ -1,29 +1,26 @@
 import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { createRoot } from "react-dom/client";
-import { type FakePhone, fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
 import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { haptics } from "#client/parts/haptics.ts";
 import { storeUpdates } from "#client/parts/storeUpdates.ts";
 import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
+import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
 import { NoteScreen } from "#test/parts/NoteScreen.tsx";
-import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 
 const fullApp = defineNativeApp({ ...notes.app, parts: { haptics: true, storeUpdates: true } });
 
 interface PartsStory {
 	readonly haptics: ReturnType<typeof fakeHaptics>;
-	phone?: FakePhone;
-	running?: ScreenRun | undefined;
+	phone?: InstalledPhone;
 	store: ReturnType<typeof fakeStore>;
 }
 
@@ -32,13 +29,6 @@ function phoneOf({ phone }: PartsStory) {
 		throw new Error("No phone holds the app; give the story an installed trait");
 	}
 	return phone;
-}
-
-function runningOf({ running }: PartsStory) {
-	if (running === undefined) {
-		throw new Error("The screen is not open; give the story an installed or web trait");
-	}
-	return running;
 }
 
 function showScreen(container: HTMLElement) {
@@ -51,30 +41,13 @@ function showScreen(container: HTMLElement) {
 	return root;
 }
 
-const open = Effect.fnUntraced(function* (story: PartsStory) {
-	story.running = yield* openRun((container) => {
-		function render() {
-			return showScreen(container);
-		}
-		return startNative(fullApp, render, { haptics, storeUpdates });
-	}, phoneOf(story).layer);
-});
-
-const close = Effect.fnUntraced(function* (story: PartsStory) {
-	const { running } = story;
-	story.running = undefined;
-	if (running !== undefined) {
-		yield* closeRun(running);
-	}
-});
-
-function driver(story: PartsStory, tell: (line: string) => void) {
-	return screenDriver({ act: reactAct, pending: () => false, root: runningOf(story).container, tell });
+function driver({ phone }: PartsStory, tell: (line: string) => void) {
+	return phone?.driver(tell) ?? browserScreen(tell);
 }
 
 export const phoneParts = storyKit({
 	create: (): PartsStory => ({ haptics: fakeHaptics(), store: fakeStore({ app: notes.app }) }),
-	inspect: ({ running, store }) => ({ html: running?.container.innerHTML, page: store.page() }),
+	inspect: ({ store }) => ({ html: document.body.innerHTML, page: store.page() }),
 	name: "optional parts of the notes app",
 	stages: ["screen"],
 	verbs: (engine, story) => {
@@ -82,31 +55,28 @@ export const phoneParts = storyKit({
 		function happens(line: string, action: () => Effect.Effect<void>) {
 			return () => {
 				story.tell(line);
-				return act(Effect.suspend(action)).pipe(Effect.andThen(settles));
+				return phoneOf(engine).happens(action());
 			};
 		}
 		return {
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closesAndReopens: Effect.fnUntraced(function* () {
+			closesAndReopens: () => {
 				story.tell("the phone ends the app, and the person opens it again");
-				yield* close(engine);
-				yield* phoneOf(engine).closesAndReopens();
-				yield* open(engine);
-				yield* settles;
-			}),
+				return phoneOf(engine).closesAndReopens();
+			},
 			comesOnline: happens("the phone has its connection again", () => engine.store.goesOffline(false)),
 			downloadFails: happens("the store's download fails", () => engine.store.failsDownload()),
 			downloadFinishes: happens("the store's download finishes", () => engine.store.finishesDownload()),
 			downloads: (share: number) => happens(`${share * 100}% of the download has arrived`, () => engine.store.downloads(share))(),
 			goesOffline: happens("the phone loses its connection", () => engine.store.goesOffline(true)),
 			hapticsBreak: happens("the phone's haptics stop answering", () => engine.haptics.breaks()),
-			offer: () => Effect.sync(() => runningOf(engine).container.querySelector("aside")?.querySelector("p")?.textContent),
+			offer: () => Effect.sync(() => document.querySelector("aside")?.querySelector("p")?.textContent),
 			personAccepts: happens("the person accepts the update in Play's dialog", () => engine.store.personAccepts()),
 			personDeclines: happens("the person declines the update in Play's dialog", () => engine.store.personDeclines()),
-			problem: () => Effect.sync(() => runningOf(engine).container.querySelector('[role="status"]')?.textContent),
+			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			runningVersion: () => Effect.sync(() => engine.store.runningVersion()),
-			saved: () => Effect.sync(() => runningOf(engine).container.querySelector("output")?.textContent),
+			saved: () => Effect.sync(() => document.querySelector("output")?.textContent),
 			storageFills: happens("the phone's storage fills up", () => engine.store.fillsStorage()),
 			storeAnswersLate: happens("the store's late answer arrives", () => engine.store.answersLate()),
 			storeHoldsNextAnswer: happens("the store takes its time over its next answer", () => engine.store.holdsNextAnswer()),
@@ -131,17 +101,18 @@ export function installed(system: PhoneSystem, { broken, inApp, installedFrom = 
 		`${system} runs the notes app with both of its optional parts, installed ${origin}${limits}${fault}`,
 		function* (engine) {
 			engine.store = fakeStore({ app: notes.app, broken, installedFrom, newerVersion, ...(inApp === undefined ? {} : { inApp }) });
-			engine.phone = yield* fakePhone({ app: notes.app, host: notes.app.origin, parts: [engine.haptics, engine.store], system });
-			yield* Effect.addFinalizer(() => close(engine));
-			yield* open(engine);
-			yield* driver(engine, () => undefined).settle();
+			engine.phone = yield* installedPhone({
+				app: notes.app,
+				host: notes.app.origin,
+				parts: [engine.haptics, engine.store],
+				start: (container) => startNative(fullApp, () => showScreen(container), { haptics, storeUpdates }),
+				system,
+			});
+			yield* engine.phone.opens();
 		},
 	);
 }
 
 export function onTheWeb() {
-	return phoneParts.trait("screen", "a browser shows the same screen of the notes app", function* (engine) {
-		engine.running = yield* openRun((container) => Effect.sync(() => showScreen(container)), Layer.empty);
-		yield* Effect.addFinalizer(() => close(engine));
-	});
+	return phoneParts.trait("screen", "a browser shows the same screen of the notes app", () => Effect.asVoid(render(<NoteScreen />)));
 }

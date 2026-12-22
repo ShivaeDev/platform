@@ -1,4 +1,4 @@
-import { Context, type Effect, Layer, type Option, type Redacted, type Schema } from "effect";
+import { type Config, Context, type Effect, Layer, type Option, type Redacted, type Schema } from "effect";
 import { acquireClient } from "#server/acquireClient.ts";
 import { clientEngine } from "#server/adapters/clientEngine.ts";
 import { pgBossDefinitionLayer } from "#server/adapters/pgBossDefinitionLayer.ts";
@@ -25,7 +25,7 @@ export interface PgBossService {
 }
 
 export interface PgBossOptions extends Pick<ClientOptions, "max" | "migrate" | "schema"> {
-	readonly connectionString: Redacted.Redacted<string>;
+	readonly connectionString?: Redacted.Redacted<string> | undefined;
 	readonly stop?: StopOptions;
 }
 
@@ -44,7 +44,7 @@ export interface PgBossDefinition<TIdentifier extends string = string> extends C
 	>;
 }
 
-export function pgBossLayer(options: PgBossOptions): Layer.Layer<PgBoss, PgBossError> {
+export function pgBossLayer(options: PgBossOptions): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
 	return Layer.effect(PgBoss, acquireClient(options)).pipe(Layer.provide(Layer.succeed(ClientEngine, clientEngine)));
 }
 

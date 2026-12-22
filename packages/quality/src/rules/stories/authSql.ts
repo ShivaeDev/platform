@@ -5,9 +5,9 @@ import { authTables } from "#rules/stories/authTables.ts";
 import { sqlTables } from "#rules/stories/sqlTables.ts";
 import { type SqlText, sqlTexts } from "#rules/stories/sqlText.ts";
 
-// Identity wraps every auth migration it generates in this DO block, lengthening the tag when the DDL contains it.
+// Identity wraps every auth migration it generates in this DO block.
 // The block counts only in a migration file, so application code cannot borrow it to reach auth storage.
-const IDENTITY_MIGRATION = /^\s*do\s+\$auth_+migration\$/iu;
+const IDENTITY_MIGRATION = /^\s*do\s+\$auth_migration\$/iu;
 
 function identityMigration(query: SqlText): boolean {
 	return isMigrationFile(query.file) && IDENTITY_MIGRATION.test(query.text);
@@ -19,7 +19,7 @@ export const authSql = defineRule({
 			const queries = yield* sqlTexts(inputs);
 			const tables = authTables(queries, identityMigration);
 			return queries
-				.filter((query) => !identityMigration(query) && sqlTables(query.text).some((table) => tables.has(table.name) && !table.userReference))
+				.filter((query) => !identityMigration(query) && sqlTables(query.text).some((table) => tables.has(table)))
 				.map((query) => ({
 					file: query.file,
 					line: query.line,

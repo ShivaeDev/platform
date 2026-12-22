@@ -1,35 +1,25 @@
 import {
-	type Expression,
 	isArrowFunction,
-	isCallExpression,
 	isFunctionDeclaration,
 	isFunctionExpression,
 	isVariableStatement,
 	type Node,
 	type SourceFile as Tree,
 } from "@typescript/native/ast";
-import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
-function functionValue(value: Expression): boolean {
-	const node = unwrapped(value);
-	if (isArrowFunction(node) || isFunctionExpression(node)) {
-		return true;
-	}
-	return (
-		isCallExpression(node)
-		&& (["fn", "fnUntraced"].includes(memberName(node.expression) ?? "") || (isCallExpression(node.expression) && functionValue(node.expression)))
-	);
-}
+const EFFECT_FUNCTION = /^Effect\.fn(?:Untraced)?\(/u;
 
+// The functions that a file declares for itself, as the node that holds their body.
 export function topLevelHelpers(tree: Tree): readonly Node[] {
 	return tree.statements.flatMap((statement): readonly Node[] => {
 		if (isFunctionDeclaration(statement)) {
-			return statement.body === undefined ? [] : [statement.name ?? statement];
+			return [statement];
 		}
-		return isVariableStatement(statement)
-			? statement.declarationList.declarations.flatMap(({ initializer, name }) =>
-					initializer !== undefined && functionValue(initializer) ? [name] : [],
-				)
-			: [];
+		const declarations = isVariableStatement(statement) ? statement.declarationList.declarations : [];
+		return declarations.flatMap(({ initializer }) =>
+			initializer !== undefined && (isArrowFunction(initializer) || isFunctionExpression(initializer) || EFFECT_FUNCTION.test(initializer.getText()))
+				? [initializer]
+				: [],
+		);
 	});
 }

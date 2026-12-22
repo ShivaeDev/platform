@@ -110,5 +110,3 @@ export function runQuality(root: string, ...args: readonly string[]): Effect.Eff
 export const quality = Effect.fn("QualityTesting.quality")(function* (root: string, ...args: readonly string[]) {
 	return yield* runCommand("node", qualityArgs(args), { cwd: root, env: isolatedEnvironment(root) });
 });
-
-export const CLI_EXIT = { invalid: 2, passed: 0, rejected: 1 } as const;

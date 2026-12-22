@@ -17,7 +17,6 @@ import {
 const SETUP_TIMEOUT = 120_000;
 const NOT_EMPTY = "the destination must be an empty folder.";
 const BAD_NAME = "create-app: The final folder name must be a lowercase npm package name.";
-const NOTES_REFERENCE = /noteQueue|#modules\/notes/u;
 
 application.it(
 	"create-app makes the app in the folder it is given, commits it as Create App when Git knows no author, ignores secrets and local output, and prints next steps that work in a folder with an apostrophe and a space",
@@ -94,21 +93,17 @@ application.it(
 );
 
 application.it(
-	"a minimal app is the full app without the notes module, its registrations and its dependency, records that it is minimal, has its own secret, and has no repository after --no-git",
+	"a minimal app is the full app without the notes module and its dependency, records that it is minimal, has its own secret, and has no repository after --no-git",
 	[fullAppToCompare],
-	function* ({ createApp, dependsOn, exists, file, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
-		yield* outcomes([
-			["notes registration", () => file("src/admin/foundation.ts"), expect.stringMatching(NOTES_REFERENCE)],
-			["notes dependency", () => dependsOn("@tanstack/react-table"), true],
-		]);
+	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
+		yield* outcomes([["notes dependency", () => dependsOn("@tanstack/react-table"), true]]);
 
 		yield* createApp("my-app", "--minimal", "--no-git");
 
 		yield* outcomes([
 			["only in the full app", () => filesOnlyIn("full/my-app"), ["src/modules/notes/"]],
 			["only in the minimal app", () => filesMissingFrom("full/my-app"), []],
-			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "package.json", "src/admin/foundation.ts"]],
-			["notes registration", () => file("src/admin/foundation.ts"), expect.not.stringMatching(NOTES_REFERENCE)],
+			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "package.json"]],
 			["notes dependency", () => dependsOn("@tanstack/react-table"), false],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app" }],
 			[".git", () => exists(".git"), false],

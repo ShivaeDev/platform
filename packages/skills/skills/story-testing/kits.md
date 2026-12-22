@@ -26,6 +26,8 @@ When a story needs several packages' harnesses, put them together in one local f
 - **A screen that finishes its own work:** `settle()`, with [`activityScreenSignal`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#client-activity) for contract clients. A fake host has to install the command guard and serve the sync command; [`layerLiveMemoryProtocol`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#serve-a-contract-without-a-socket) does both.
 - **A screen that shows somebody else's write:** `sync()`, with `screenSync` from that same section.
 - **Both in an app that connects inside `SessionApp`:** [`connectionActivity`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#settle-a-screen-of-the-whole-app).
+- **The app on a phone:** [`installedPhone`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md#open-the-app), whose driver waits for all of these.
+- **A slow reply, while everything else arrives:** [`heldReplies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#hold-the-reply-to-a-named-call).
 - **A redirect outside React:** the screen driver's `navigatedAway`.
 - **The spans that a host exports:** [`otlpReceiver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md#telemetry-that-an-app-exports) and its `flushHost`.
 
