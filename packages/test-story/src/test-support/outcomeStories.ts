@@ -47,3 +47,9 @@ outcomeTable.it("wrong row beside a matching containing matcher", [], function* 
 		["first reading", () => next(), 10],
 	]);
 });
+
+outcomeTable.it("an empty object where something was seen", [], function* ({ details, next }) {
+	yield* next();
+
+	yield* outcomes([["counter details", () => details(), { counter: {}, status: "ready" }]]);
+});
