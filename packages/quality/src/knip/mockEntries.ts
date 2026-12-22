@@ -1,31 +1,18 @@
-import ts from "typescript";
-import { type FakeModule, fakeTargets } from "#adapters/imports/fakeTargets.ts";
+import { Effect } from "effect";
+import { Compiler } from "#compiler/service.ts";
+import { mockSites } from "#imports/mockSites.ts";
+import { importTargets } from "#imports/targets.ts";
 import type { RuleInputs } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
 
-export function mockEntries(inputs: RuleInputs): readonly string[] {
-	const modules: FakeModule[] = [];
-	for (const file of inputs.sources) {
-		const source = /\bvi\s*\.\s*(?:mock|doMock)\b/u.test(file.text) ? parse(file) : undefined;
-		if (source === undefined) {
-			continue;
-		}
-		const syntax = source;
-		function visit(node: ts.Node): void {
-			if (
-				ts.isCallExpression(node)
-				&& ts.isPropertyAccessExpression(node.expression)
-				&& node.expression.expression.getText(syntax) === "vi"
-				&& ["mock", "doMock"].includes(node.expression.name.text)
-			) {
-				const argument = node.arguments[0];
-				if (argument !== undefined && ts.isStringLiteralLike(argument)) {
-					modules.push({ file: file.path, line: syntax.getLineAndCharacterOfPosition(node.getStart(syntax)).line + 1, specifier: argument.text });
-				}
-			}
-			ts.forEachChild(node, visit);
-		}
-		visit(source);
-	}
-	return fakeTargets(inputs, modules).map(({ target }) => target);
-}
+const REPLACES = /\bvi\s*\.\s*(?:mock|doMock)\b/u;
+
+// A module that only a test replaces is in use, though nothing imports it.
+export const mockEntries = Effect.fn("Knip.mockEntries")(function* (inputs: RuleInputs) {
+	const compiler = yield* Compiler;
+	const trees = yield* compiler.sourceTrees(inputs.sources.filter(({ text }) => REPLACES.test(text)));
+	const mocks = [...trees].flatMap(([{ path }, tree]) =>
+		mockSites(tree).flatMap(({ method, specifier }) => (REPLACES.test(`vi.${method}`) ? [{ from: path, specifier }] : [])),
+	);
+	const targets = yield* importTargets(inputs.root, mocks);
+	return targets.flatMap((target) => (target?.kind === "file" ? [target.path] : []));
+});

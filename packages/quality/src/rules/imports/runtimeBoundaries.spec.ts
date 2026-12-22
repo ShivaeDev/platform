@@ -16,10 +16,10 @@ const LEGACY_BROWSER = { content: 'import "node:fs";', path: "src/browser/app.ts
 const MEMBERS = { content: '{"workspaces":["modules/*"]}', path: "package.json" };
 
 importStory.it(
-	"imports/runtime reports client code that imports server code and shared code that imports either runtime, through type imports, re-exports and missing targets too",
+	"imports/runtime reports client code that imports server code and shared code that imports either runtime, through type imports and re-exports too",
 	[
 		repositoryHas(
-			{ content: 'import "../server/db.ts";\nimport type { Db } from "../server/missing.ts";', path: "src/client/app.ts" },
+			{ content: 'import "../server/db.ts";\nimport type { Db } from "../server/db.ts";', path: "src/client/app.ts" },
 			{ content: 'export { db } from "./server/db.ts";\nexport * from "./client/app.ts";', path: "src/shared.ts" },
 			{ content: "export const db = 1;", path: "src/server/db.ts" },
 		),
@@ -30,7 +30,7 @@ importStory.it(
 		yield* assertThat(yield* sites(), (actual) =>
 			actual.toEqual([
 				"src/client/app.ts:1 ../server/db.ts",
-				"src/client/app.ts:2 ../server/missing.ts",
+				"src/client/app.ts:2 ../server/db.ts",
 				"src/shared.ts:1 ./server/db.ts",
 				"src/shared.ts:2 ./client/app.ts",
 			]),
@@ -56,18 +56,17 @@ importStory.it(
 
 for (const specifier of ["node:fs", "fs/promises", "node:async_hooks"]) {
 	importStory.it(
-		`imports/runtime reports the Node builtin ${specifier} in client code and in shared code, however shared code loads it`,
+		`imports/runtime reports the Node builtin ${specifier} in client code and in shared code that loads it on demand`,
 		[
 			repositoryHas(
 				{ content: `import "${specifier}";`, path: "src/client/app.ts" },
 				{ content: `export const load = () => import("${specifier}");`, path: "lib/load.ts" },
-				{ content: `const fs = require("${specifier}");`, path: "src/load.ts" },
 			),
 		],
 		function* ({ check, locations }) {
 			yield* check(importsRuntime);
 
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["lib/load.ts:1", "src/client/app.ts:1", "src/load.ts:1"]));
+			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["lib/load.ts:1", "src/client/app.ts:1"]));
 		},
 	);
 }

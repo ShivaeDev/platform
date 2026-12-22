@@ -44,7 +44,7 @@ export function storyProgram(inputs: RuleInputs, graph: ImportGraph): ts.Program
 					return undefined;
 				}
 				const project = projectOf(from);
-				return ts.resolveModuleName(name, from, project.typesOptions, host, project.typesCache).resolvedModule;
+				return ts.resolveModuleName(name, from, project.options, host, project.cache).resolvedModule;
 			}),
 	};
 	const program = ts.createProgram([...sources.keys()], options, host);

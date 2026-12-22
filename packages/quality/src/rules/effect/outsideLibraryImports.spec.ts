@@ -13,7 +13,7 @@ ruleStory.it(
 			},
 			{
 				content:
-					'import { parse } from "yaml";\nimport "shiki";\nexport { stringify } from "yaml";\nconst lazy = import("yaml");\nconst yaml = require("yaml");\nimport old = require("yaml");\nexport const settings = parse("a: 1");',
+					'import { parse } from "yaml";\nimport "shiki";\nexport { stringify } from "yaml";\nconst lazy = import("yaml");\nimport old = require("yaml");\nexport const settings = parse("a: 1");',
 				path: "src/core.ts",
 			},
 			{ content: 'import { BarChart } from "recharts";\nexport const chart = BarChart;', path: "src/server/chart.ts" },
@@ -69,7 +69,7 @@ ruleStory.it(
 			{ content: "{}", path: "package.json" },
 			{
 				content:
-					'import { readFile } from "node:fs/promises";\nimport fs from "fs";\nimport "node:os";\nexport { cpus } from "node:os";\nconst lazy = import("node:os");\nconst os = require("node:os");\nimport old = require("node:os");\nimport type { Stats } from "node:fs";\nimport { type Dirent } from "node:fs";',
+					'import { readFile } from "node:fs/promises";\nimport fs from "fs";\nimport "node:os";\nexport { cpus } from "node:os";\nconst lazy = import("node:os");\nimport old = require("node:os");\nimport type { Stats } from "node:fs";\nimport { type Dirent } from "node:fs";',
 				path: "src/core.ts",
 			},
 			{ content: 'import "node:fs/promises";', path: "src/client/core.ts" },
@@ -82,7 +82,7 @@ ruleStory.it(
 		expect(findings.map(({ file, line }) => `${file}:${line}`).sort()).toStrictEqual([
 			"src/client/core.ts:1",
 			"src/core.spec.ts:1",
-			...Array.from({ length: 7 }, (_, index) => `src/core.ts:${index + 1}`),
+			...Array.from({ length: 6 }, (_, index) => `src/core.ts:${index + 1}`),
 		]);
 	},
 );

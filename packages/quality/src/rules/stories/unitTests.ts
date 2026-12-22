@@ -1,6 +1,5 @@
 import { labelOf, outgoing, type Reached, type Trail, walkFrom } from "#imports/fences/reach.ts";
 import type { ImportEdge, ImportGraph } from "#imports/graph.ts";
-import { packageNameOf } from "#imports/packageName.ts";
 import { isTestSupport } from "#naming/testName.ts";
 import type { Finding, SourceFile } from "#rule.ts";
 import { parse } from "#rules/parse.ts";
@@ -9,17 +8,10 @@ import { pureNetImport } from "#rules/stories/pureNetImport.ts";
 import { type Stand, standIns } from "#rules/stories/unitSyntax.ts";
 import { usesDom } from "#rules/test-names/usesDom.ts";
 
-const RELATIVE = /^[./#]/u;
-
 const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
 
 function runtimeEdges(graph: ImportGraph, sources: ReadonlyMap<string, SourceFile>): ReadonlyMap<string, readonly ImportEdge[]> {
-	const packages = graph.unresolved
-		.filter((request) => request.missing === undefined && !RELATIVE.test(request.specifier))
-		.map((request) => ({ ...request, to: { kind: "external" as const, package: packageNameOf(request.specifier), specifier: request.specifier } }));
-	return outgoing(
-		[...graph.edges, ...packages].filter((edge) => edge.kind === "import" && !edge.type && !pureNetImport(edge, sources.get(edge.from))),
-	);
+	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureNetImport(edge, sources.get(edge.from))));
 }
 
 function repair(path: readonly string[]): string {

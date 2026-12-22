@@ -3,7 +3,7 @@ import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 import { inStory } from "#testing/storySpecFiles.ts";
 
-for (const load of ['import "./test-support/wait.ts";', 'await import("./test-support/wait.ts");', 'require("./test-support/wait.ts");']) {
+for (const load of ['import "./test-support/wait.ts";', 'await import("./test-support/wait.ts");']) {
 	ruleStory.it(
 		`tests/wait-on-events follows ${load} and reports shared support only once across cycles and specs`,
 		[

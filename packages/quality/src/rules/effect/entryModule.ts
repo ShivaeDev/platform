@@ -88,17 +88,16 @@ export function boundaryEntryPoint({ path, tree }: ProgramFile, checker: Checker
 const STARTS = /runMain|defineScript|import\.meta\.(?:main|url)/u;
 
 // A file name alone does not start a program, so a dead main.ts still counts as unused.
-export function programs(root: string, sources: readonly SourceFile[]) {
+export function programs(sources: readonly SourceFile[]) {
 	return readModules(
-		root,
 		sources.filter((file) => !RUNNER_HOST.test(file.path) && STARTS.test(file.text)),
 		(files, { checker }) => files.flatMap(({ path, tree }) => (startsProgram(tree, checker) ? [path] : [])),
 	);
 }
 
-export function entryModules(root: string, sources: readonly SourceFile[]) {
+export function entryModules(sources: readonly SourceFile[]) {
 	return Effect.map(
-		programs(root, sources),
+		programs(sources),
 		(started): ReadonlySet<string> =>
 			new Set([...sources.flatMap(({ path }) => (ENTRY_NAME.test(path) && !RUNNER_HOST.test(path) ? [path] : [])), ...started]),
 	);

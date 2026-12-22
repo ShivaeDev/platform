@@ -118,12 +118,10 @@ export const importsManifest = defineRule({
 		);
 		const runtime = new Set([...policies.values()].flatMap((policy) => [...policy.runtime]));
 		const named = new Map(graph.packages.map((owner) => [owner.name, owner]));
-		const requests = [...graph.edges, ...graph.unresolved.filter((request) => request.missing === undefined)];
-		return requests.flatMap((request) => {
+		return graph.edges.flatMap((request) => {
 			const owner = packageOf(graph.packages, request.from) ?? root;
 			const target =
-				("to" in request && request.to.kind === "file" ? packageOf(graph.packages, request.to.path) : undefined)
-				?? named.get(packageName(request.specifier));
+				(request.to.kind === "file" ? packageOf(graph.packages, request.to.path) : undefined) ?? named.get(packageName(request.specifier));
 			if (owner === undefined || target === undefined || owner === target) {
 				return [];
 			}

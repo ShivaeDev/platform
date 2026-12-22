@@ -5,15 +5,37 @@ import type { SourceFile } from "#rule.ts";
 
 const PARSED = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 
-// One request parses every file it is given, because each request waits for the compiler's process. A tree is a copy on this side, so the compiler may drop its own at once.
-export function sourceTrees(state: Effect.Success<typeof initializeCompiler>) {
+const TOGETHER = 200;
+
+export function virtualPath(file: SourceFile): string {
+	return `/${file.path}`;
+}
+
+// Copying a tree out of the compiler's process costs more than reading it, so every rule shares one copy of each file for as long as its text stays the same. The compiler keeps its side too: a module program binds that very tree, and its answers fit the shared copy.
+// Files are read in groups, because each request waits for the compiler and holds its whole answer in memory.
+export function sourceTrees({ api, trees }: Effect.Success<typeof initializeCompiler>) {
 	return Effect.fn("Compiler.sourceTrees")((files: readonly SourceFile[]) =>
 		Effect.sync((): ReadonlyMap<SourceFile, Tree> => {
 			const parsed = files.filter((file) => PARSED.test(file.path));
-			const leases = state.api.batch(...parsed.map((file) => state.api.createSourceFile.gen(`/${file.path}`, file.text)));
-			const trees = new Map(parsed.flatMap((file, index) => (leases[index] === undefined ? [] : [[file, leases[index].sourceFile] as const])));
-			state.api.batch(...leases.map((lease) => lease.dispose.gen()));
-			return trees;
+			const unread = parsed.filter((file) => trees.get(file.path)?.text !== file.text);
+			for (let start = 0; start < unread.length; start += TOGETHER) {
+				const group = unread.slice(start, start + TOGETHER);
+				const leases = api.batch(...group.map((file) => api.createSourceFile.gen(virtualPath(file), file.text)));
+				for (const [index, { path, text }] of group.entries()) {
+					const lease = leases[index];
+					if (lease === undefined) {
+						continue;
+					}
+					trees.get(path)?.lease.dispose();
+					trees.set(path, { lease, text });
+				}
+			}
+			return new Map(
+				parsed.flatMap((file) => {
+					const tree = trees.get(file.path)?.lease.sourceFile;
+					return tree === undefined ? [] : [[file, tree] as const];
+				}),
+			);
 		}),
 	);
 }

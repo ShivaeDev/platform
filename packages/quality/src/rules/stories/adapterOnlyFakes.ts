@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import ts from "typescript";
-import { type FakeModule, fakeTargets } from "#adapters/imports/fakeTargets.ts";
 import { fakeApi, fakeReferences } from "#imports/fakeReferences.ts";
 import { importGraph } from "#imports/graph.ts";
+import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding } from "#rule.ts";
@@ -22,7 +22,7 @@ export const adapterOnlyFakes = defineRule({
 		const graph = yield* importGraph(inputs);
 		const program = storyProgram(inputs, graph);
 		const references = fakeReferences(program, inputs.root);
-		const modules: FakeModule[] = [];
+		const mocks: { readonly from: string; readonly line: number; readonly specifier: string }[] = [];
 		const findings: Finding[] = [];
 		for (const file of inputs.sources.filter((candidate) => isTestCode(candidate.path))) {
 			const source = references.source(file.path);
@@ -41,7 +41,7 @@ export const adapterOnlyFakes = defineRule({
 							? argument.arguments[0]
 							: argument;
 					if (name !== undefined && ts.isStringLiteralLike(name)) {
-						modules.push({ file: file.path, line: line(node), specifier: name.text });
+						mocks.push({ from: file.path, line: line(node), specifier: name.text });
 					}
 				}
 				ts.forEachChild(node, visit);
@@ -54,11 +54,13 @@ export const adapterOnlyFakes = defineRule({
 				}
 			}
 		}
+		const targets = yield* importTargets(inputs.root, mocks);
 		return [
 			...findings,
-			...fakeTargets(inputs, modules)
-				.filter(({ target }) => internal(target))
-				.map(({ file, line, target }) => ({ file, line, message: message(target) })),
+			...mocks.flatMap(({ from, line }, index): readonly Finding[] => {
+				const target = targets[index];
+				return target?.kind === "file" && internal(target.path) ? [{ file: from, line, message: message(target.path) }] : [];
+			}),
 		];
 	}),
 	description: "Tests fake only adapters, outside libraries and platform globals; owned modules and services run for real.",

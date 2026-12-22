@@ -1,10 +1,9 @@
 import { relative } from "node:path";
-import { Effect, type Path } from "effect";
-import type { ChildProcessSpawner } from "effect/process";
-import { ImportCompiler } from "#adapters/import-compiler/service.ts";
-import type { ImportAnalysisFailure } from "#ImportAnalysisFailure.ts";
+import { Effect } from "effect";
+import { Compiler } from "#compiler/service.ts";
 import type { Endpoint } from "#imports/Endpoint.ts";
-import type { ImportKind } from "#imports/extract.ts";
+import { type ImportKind, importSites } from "#imports/sites.ts";
+import { importTargets } from "#imports/targets.ts";
 import { type WorkspacePackage, workspacePackages } from "#imports/workspace.ts";
 import { ignoredAmong } from "#inventory/ignoredAmong.ts";
 import { posix } from "#inventory/ignoreScope.ts";
@@ -20,8 +19,6 @@ export interface ImportEdge {
 	readonly type: boolean;
 }
 
-export type UnresolvedImport = Omit<ImportEdge, "to"> & { readonly missing: string | undefined };
-
 export interface ImportGraph {
 	readonly edges: readonly ImportEdge[];
 	// Imports of the modules git ignores that the sources reach, such as generated output: rules follow them but never report them.
@@ -29,7 +26,6 @@ export interface ImportGraph {
 	readonly ignoredModules: readonly string[];
 	readonly modules: readonly string[];
 	readonly packages: readonly WorkspacePackage[];
-	readonly unresolved: readonly UnresolvedImport[];
 }
 
 const MODULE = /\.[cm]?[jt]sx?$/u;
@@ -41,11 +37,23 @@ function unlisted(listed: ReadonlySet<string>, edges: readonly ImportEdge[]): re
 	return [...new Set(paths)].filter((path) => !listed.has(path) && MODULE.test(path) && !NODE_MODULES.test(path) && !path.startsWith("../"));
 }
 
-const ignoredReach = Effect.fn("Imports.ignoredReach")(function* (
-	inputs: RuleInputs,
-	edges: readonly ImportEdge[],
-	follow: (files: readonly SourceFile[]) => Effect.Effect<readonly ImportEdge[], ImportAnalysisFailure>,
-) {
+const edgesFrom = Effect.fn("Imports.edgesFrom")(function* (inputs: RuleInputs, files: readonly SourceFile[]) {
+	const compiler = yield* Compiler;
+	const trees = yield* compiler.sourceTrees(files);
+	const sites = [...trees].flatMap(([{ path }, tree]) =>
+		importSites(tree).map(({ kind, line, specifier, type }) => ({ from: path, kind, line, specifier, type })),
+	);
+	const targets = yield* importTargets(inputs.root, sites);
+	return {
+		edges: sites.flatMap((site, index): readonly ImportEdge[] => {
+			const to = targets[index];
+			return to === undefined ? [] : [{ ...site, to }];
+		}),
+		modules: [...trees.keys()].map((file) => file.path),
+	};
+});
+
+const ignoredReach = Effect.fn("Imports.ignoredReach")(function* (inputs: RuleInputs, edges: readonly ImportEdge[]) {
 	const listed = new Set(inputs.files);
 	const modules: string[] = [];
 	const followed: ImportEdge[] = [];
@@ -58,14 +66,13 @@ const ignoredReach = Effect.fn("Imports.ignoredReach")(function* (
 			Effect.map(inputs.readText(path), (text) => (text === undefined ? [] : [{ lines: linesOf(text), path, text }])),
 		);
 		modules.push(...ignored);
-		followed.push(...(yield* follow(files.flat())));
+		followed.push(...(yield* edgesFrom(inputs, files.flat())).edges);
 	}
 	return { ignoredEdges: followed, ignoredModules: modules };
 });
 
 const build = Effect.fn("Imports.build")(function* (inputs: RuleInputs) {
-	const compiler = yield* ImportCompiler;
-	const { follow, ...walked } = yield* compiler.graph(inputs);
+	const walked = yield* edgesFrom(inputs, inputs.sources);
 	if (walked.modules.length === 0) {
 		return yield* Effect.die(
 			new Error(
@@ -73,14 +80,11 @@ const build = Effect.fn("Imports.build")(function* (inputs: RuleInputs) {
 			),
 		);
 	}
-	return { ...walked, ...(yield* ignoredReach(inputs, walked.edges, follow)), packages: yield* workspacePackages(inputs) };
+	return { ...walked, ...(yield* ignoredReach(inputs, walked.edges)), packages: yield* workspacePackages(inputs) };
 });
 
 type Graph = ReturnType<typeof build>;
-const graphs = new WeakMap<
-	readonly SourceFile[],
-	Effect.Effect<ImportGraph, Effect.Error<Graph>, ChildProcessSpawner.ChildProcessSpawner | Path.Path>
->();
+const graphs = new WeakMap<readonly SourceFile[], Effect.Effect<ImportGraph, Effect.Error<Graph>, Effect.Services<Graph>>>();
 
 // Import rules run on one scan, so they share the graph built from its sources.
 export const importGraph = Effect.fn("Imports.importGraph")(function* (inputs: RuleInputs) {
@@ -88,7 +92,7 @@ export const importGraph = Effect.fn("Imports.importGraph")(function* (inputs: R
 	if (known !== undefined) {
 		return yield* known;
 	}
-	const graph = yield* Effect.cached(build(inputs).pipe(Effect.provide(ImportCompiler.layer)));
+	const graph = yield* Effect.cached(build(inputs));
 	graphs.set(inputs.sources, graph);
 	return yield* graph;
 });

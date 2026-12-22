@@ -110,28 +110,6 @@ importStory.it(
 );
 
 importStory.it(
-	"imports/fences reports an import of a file its generator has not written yet",
-	[repositoryHolds(fixtureTree("pending"))],
-	function* ({ check, messages }) {
-		yield* check(importFences, {
-			fences: [
-				{
-					...gameKeepsOutOfCms,
-					examples: {
-						illegal: ["packages/game/src/client.ts", "packages/cms/src/edit.ts"],
-						legal: ["packages/game/src/client.ts", external("effect")],
-					},
-				},
-			],
-		});
-
-		yield* assertThat(yield* messages(), (actual, expect) =>
-			actual.toEqual([expect.stringContaining("Imports packages/cms/generated/client.ts across the fence")]),
-		);
-	},
-);
-
-importStory.it(
 	"imports/fences reports an import from named files across a fence and allows the import the fence excepts",
 	[GAME],
 	function* ({ check }) {

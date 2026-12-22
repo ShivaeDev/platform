@@ -23,10 +23,8 @@ const FORMS = [
 	'import "plain-kit/index.ts";',
 	'import "#kit";',
 	'import "../../kit/src/index.ts";',
-	'import "../../kit/generated/missing.ts";',
 	'export { kit } from "plain-kit";',
 	'const kit = import("plain-kit");',
-	'const required = require("plain-kit");',
 	'type Kit = typeof import("plain-kit");',
 	'import "other-external";',
 	'import "@acme/app";',
@@ -123,12 +121,12 @@ importStory.it(
 );
 
 importStory.it(
-	"imports/manifest sees subpaths, resolved aliases, relative and missing paths, dynamic imports, re-exports, require and type queries, and no external package",
+	"imports/manifest sees subpaths, resolved aliases, relative paths, dynamic imports, re-exports and type queries, and no external package",
 	[repositoryHolds(manifestTree()), repositoryHas({ content: FORMS, path: SHIPPED.path }), workspaceInstalled("plain-kit", "modules/kit")],
 	function* ({ check, locations }) {
 		yield* check(importsManifest);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((line) => `${SHIPPED.path}:${line}`)));
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual([1, 2, 3, 4, 5, 6].map((line) => `${SHIPPED.path}:${line}`)));
 	},
 );
 

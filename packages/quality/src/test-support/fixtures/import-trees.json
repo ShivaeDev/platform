@@ -213,32 +213,6 @@
 			"path": "packages/cms/test/fixtures/draft.ts"
 		}
 	],
-	"pending": [
-		{
-			"content": "packages: [packages/*]\n",
-			"path": "pnpm-workspace.yaml"
-		},
-		{
-			"content": "generated/\n",
-			"path": "packages/cms/.gitignore"
-		},
-		{
-			"content": "{\"name\": \"@demo/cms\"}\n",
-			"path": "packages/cms/package.json"
-		},
-		{
-			"content": "export const edit = 1;\n",
-			"path": "packages/cms/src/edit.ts"
-		},
-		{
-			"content": "{\"name\": \"@demo/game\"}\n",
-			"path": "packages/game/package.json"
-		},
-		{
-			"content": "import { client } from \"../../cms/generated/client.ts\";\n\nexport const used = client;\n",
-			"path": "packages/game/src/client.ts"
-		}
-	],
 	"resolution": [
 		{
 			"content": "{\"compilerOptions\": {\"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"customConditions\": [\"@shivaedev/source\"], \"resolveJsonModule\": true, \"paths\": {\"~/*\": [\"./src/*\"]}}}\n",
@@ -249,7 +223,7 @@
 			"path": "package.json"
 		},
 		{
-			"content": "import { aliased } from \"~/aliased.ts\";\nimport { imported } from \"#lib/imported.ts\";\nimport { shared } from \"@demo/shared\";\nimport config from \"./config.json\" with { type: \"json\" };\nconst required = require(\"./required.cjs\");\n\nexport const main = [aliased, imported, shared, config, required];\n",
+			"content": "import { aliased } from \"~/aliased.ts\";\nimport { imported } from \"#lib/imported.ts\";\nimport { shared } from \"@demo/shared\";\nimport config from \"./config.json\" with { type: \"json\" };\nimport \"./main.css\";\nimport logo from \"./logo.svg?react\";\nimport { host } from \"not-installed/host\";\nimport { gone } from \"#lib/gone.ts\";\n\nexport const main = [aliased, imported, shared, config, logo, host, gone, import(\"./lazy.ts\")];\n",
 			"path": "src/main.ts"
 		},
 		{
@@ -265,16 +239,24 @@
 			"path": "src/config.json"
 		},
 		{
-			"content": "module.exports = 1;\n",
-			"path": "src/required.cjs"
-		},
-		{
 			"content": "{\"name\": \"@demo/shared\", \"exports\": {\".\": {\"types\": \"./dist/index.d.ts\", \"@shivaedev/source\": \"./src/index.ts\", \"default\": \"./dist/index.js\"}}}\n",
 			"path": "packages/shared/package.json"
 		},
 		{
 			"content": "export const shared = 1;\n",
 			"path": "packages/shared/src/index.ts"
+		},
+		{
+			"content": "main {}\n",
+			"path": "src/main.css"
+		},
+		{
+			"content": "<svg />\n",
+			"path": "src/logo.svg"
+		},
+		{
+			"content": "export const lazy = 1;\n",
+			"path": "src/lazy.ts"
 		}
 	],
 	"typeCycle": [
