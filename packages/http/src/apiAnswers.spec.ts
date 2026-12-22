@@ -74,7 +74,8 @@ outsideApi.it(
 
 outsideApi.it(
 	"an app that keeps answers never gives one question the answer to another",
-	[keepsAnswers],
+	// The addresses of the foods 8t and fj have the same hash.
+	[answers("/foods/8t", 200, { name: "8t" }), answers("/foods/fj", 200, { name: "fj" }), keepsAnswers],
 	function* ({ looksUp, looksUpPage, requests, searches, searchesSeen }) {
 		yield* searches({ query: "oat" });
 		yield* searches({ query: "rye" });
@@ -83,6 +84,8 @@ outsideApi.it(
 		yield* outcomes([
 			["oats", () => looksUp("oats"), OATS],
 			["apples", () => looksUp("apples"), APPLES],
+			["food 8t", () => looksUp("8t"), { name: "8t" }],
+			["food fj", () => looksUp("fj"), { name: "fj" }],
 			["oats of page 1", () => looksUpPage("oats", "1"), OATS],
 			["oats of page 2", () => looksUpPage("oats", "2"), OATS],
 			["searches", searchesSeen, ['en {"query":"oat"}', 'en {"query":"rye"}', 'de {"query":"oat"}']],
@@ -93,6 +96,8 @@ outsideApi.it(
 					...Array.from({ length: 3 }, () => "POST /foods/search"),
 					"GET /foods/oats",
 					"GET /foods/apples",
+					"GET /foods/8t",
+					"GET /foods/fj",
 					"GET /foods/oats?page=1",
 					"GET /foods/oats?page=2",
 				],
