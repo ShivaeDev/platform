@@ -70,11 +70,12 @@ inventoryStory.it(
 );
 
 inventoryStory.it(
-	"the inventory leaves out node_modules without a .gitignore",
+	"the inventory leaves out node_modules and worktree copies without a .gitignore",
 	[
 		repositoryHas(
 			{ content: "export const k = 1;\n", path: "packages/x/src/mod.ts" },
 			{ content: "export const v = 1;\n", path: "packages/x/node_modules/v/index.ts" },
+			{ content: "export const k = 1;\n", path: ".worktrees/copy/packages/x/src/mod.ts" },
 		),
 	],
 	function* ({ collects, sourcePaths }) {
@@ -103,3 +104,22 @@ for (const source of [".", "src/generated", "src/generated/Nested"]) {
 		},
 	);
 }
+
+inventoryStory.it(
+	"the inventory leaves out untracked files that only the author's own Git exclude file ignores",
+	[
+		repositoryHas(
+			{ content: "notes.ts\ncache/\n", path: ".git/info/exclude" },
+			{ content: "export const authored = 1;", path: "src/cache/authored.ts" },
+			{ content: "export const output = 1;", path: "src/cache/output.ts" },
+			{ content: "export const notes = 1;", path: "src/notes.ts" },
+			{ content: "export const orders = 1;", path: "src/orders.ts" },
+		),
+		gitTracks("src/cache/authored.ts"),
+	],
+	function* ({ collects, sourcePaths }) {
+		yield* collects();
+
+		yield* assertThat(yield* sourcePaths(), (actual) => actual.toEqual(["src/cache/authored.ts", "src/orders.ts"]));
+	},
+);

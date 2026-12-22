@@ -58,6 +58,7 @@ const named = [
 	["the kebab-case tool-cli.ts that the package bin runs", "packages/app/src/tool-cli.ts", "export function run() {}\n"],
 	["a test file", "packages/app/src/other.test.ts", "export function helper() {}\n"],
 	["a config file", "packages/app/vitest.config.ts", "export default {};\n"],
+	["a declaration file", "packages/app/src/env.d.ts", "export interface Bindings {}\n"],
 ] as const;
 
 for (const [file, path, content] of named) {

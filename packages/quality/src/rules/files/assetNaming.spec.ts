@@ -7,6 +7,7 @@ const CONTENT = { content: [{ glob: "content/", reason: "Content identifiers fol
 const misnamed = [
 	["a PascalCase document", "docs/ReleaseNotes.md", undefined, '"ReleaseNotes.md" is named in kebab-case, such as release-notes.md.'],
 	["a snake_case image", "assets/Logo_Dark.png", undefined, '"Logo_Dark.png" is named in kebab-case, such as release-notes.md.'],
+	["a PascalCase JSON file", "assets/ToolData.json", undefined, '"ToolData.json" is named in kebab-case, such as release-notes.md.'],
 	[
 		"a camelCase GritQL file",
 		"biome/plugins/effectFnSpans.grit",
@@ -52,6 +53,7 @@ const named = [
 	["a snake_case content file", "content/forest_path.json", CONTENT],
 	["a content id joined by two underscores", "content/forest_path__clearing.json", CONTENT],
 	["the tool-owned dotfile .prettierrc.json", ".prettierrc.json", undefined],
+	["the tool-owned tsconfig.Build.json", "tsconfig.Build.json", undefined],
 ] as const;
 
 for (const [file, path, options] of named) {

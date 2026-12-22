@@ -1,4 +1,5 @@
 import { storySpecs } from "#rules/stories/specs.ts";
+import { testsFollow } from "#rules/test-names/follow.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { ordersPackage, pureOrders, unitSpec } from "#test/unitFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
@@ -105,6 +106,33 @@ ruleStory.it(
 		const findings = yield* check(storySpecs);
 
 		yield* assertThat(findings, (actual) => actual.toEqual([{ file: UNIT, line: 1, message: `Is a unit test but uses the DOM. ${WITHOUT_DOM}` }]));
+	},
+);
+
+const LOCAL_DOCUMENTS = `const receipt = { body: "order" };
+export function first(document: { body: string }) { return document.body; }
+export function second({ document }: { document: { body: string } }) { return document.body; }
+export function third() { const document = receipt; return document.body; }
+export function fourth() { const { document } = { document: receipt }; return document.body; }
+`;
+
+ruleStory.it(
+	"a unit test may name its own value document, itself or in its fixture, and a global DOM access beside one still counts as the DOM",
+	[
+		repositoryHas(
+			ordersPackage,
+			{ content: LOCAL_DOCUMENTS, path: "src/test-support/documents.ts" },
+			{ content: `import { first } from "./test-support/documents.ts";\n${LOCAL_DOCUMENTS}`, path: "src/receipt.unit.spec.ts" },
+			{ content: `${LOCAL_DOCUMENTS}export const page = document.body;`, path: "src/page.unit.spec.ts" },
+			{ content: `${LOCAL_DOCUMENTS}export const page = window.location;`, path: "src/window.unit.spec.ts" },
+		),
+	],
+	function* ({ check, locations }) {
+		yield* check(storySpecs);
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/page.unit.spec.ts:1", "src/window.unit.spec.ts:1"]));
+
+		yield* check(testsFollow);
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/page.unit.spec.ts", "src/window.unit.spec.ts"]));
 	},
 );
 

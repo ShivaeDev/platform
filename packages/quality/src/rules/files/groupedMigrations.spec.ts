@@ -32,3 +32,35 @@ for (const directory of ["", "packages/app/"]) {
 		},
 	);
 }
+
+ruleStory.it(
+	"files/named-after-export accepts a four-digit snake_case migration in any src/server/migrations folder and reports one that is numbered, spelled or placed differently",
+	[
+		repositoryHas(
+			...[
+				"apps/web/src/server/migrations/0020_add_labels.ts",
+				"src/server/migrations/0001_create_notes.ts",
+				"src/server/migrations/0002-create-labels.ts",
+				"src/server/migrations/00003_create_labels.ts",
+				"src/server/migrations/0004_Create_labels.ts",
+				"src/server/migrations/helpers/0005_add_labels.ts",
+				"src/migrations/0006_add_labels.ts",
+				"src/server/migrationsExtra/0007_add_labels.ts",
+			].map((path) => ({ content: "export default 1;", path })),
+		),
+	],
+	function* ({ check, locations }) {
+		yield* check(namedAfterExport);
+
+		yield* assertThat(yield* locations(), (actual) =>
+			actual.toEqual([
+				"src/migrations/0006_add_labels.ts",
+				"src/server/migrations/00003_create_labels.ts",
+				"src/server/migrations/0002-create-labels.ts",
+				"src/server/migrations/0004_Create_labels.ts",
+				"src/server/migrations/helpers/0005_add_labels.ts",
+				"src/server/migrationsExtra/0007_add_labels.ts",
+			]),
+		);
+	},
+);

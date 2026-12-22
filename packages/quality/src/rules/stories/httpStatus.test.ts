@@ -1,43 +1,36 @@
 import { httpStatus } from "#rules/stories/httpStatus.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-for (const [shape, branch] of [
-	["comparison", 'if (error.status === HttpStatus.fromLiteral("NotFound")) recover();'],
-	["reversed comparison", 'if (HttpStatus.fromLiteral("Forbidden") === error["status"]) deny();'],
-	["switch case", 'switch (error.status) { case HttpStatus.fromLiteral("Conflict"): break; }'],
-	["status list", 'if ([HttpStatus.fromLiteral("Unauthorized"), HttpStatus.fromLiteral("Forbidden")].includes(error.status)) deny();'],
-] as const) {
-	ruleStory.it(
-		`an HttpStatus.fromLiteral ${shape} is reported in every file`,
-		[
-			repositoryHas(
-				{ content: `import * as HttpStatus from "effect/http/HttpStatus";\n${branch}`, path: "src/orders.ts" },
-				{ content: `import * as HttpStatus from "effect/http/HttpStatus";\n${branch}`, path: "src/http/orders.ts" },
-			),
-		],
-		function* ({ check, locations }) {
-			yield* check(httpStatus);
-
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/http/orders.ts:2", "src/orders.ts:2"]));
-		},
-	);
+const BRANCHES = `import * as HttpStatus from "effect/http/HttpStatus";
+if (error.status === 404) recover(); // reported
+if (error.status === HttpStatus.fromLiteral("NotFound")) recover(); // reported
+const missing = 404 === error["status"]; // reported
+if (HttpStatus.fromLiteral("Forbidden") === error["status"]) deny(); // reported
+if (error.status >= 500) retry(); // reported
+if ([401, 403].includes(error.status)) deny(); // reported
+if ([HttpStatus.fromLiteral("Unauthorized")].includes(error.status)) deny(); // reported
+switch (error.status) {
+	case 409: // reported
+	case HttpStatus.fromLiteral("Gone"): // reported
+		merge();
 }
 
+if (error._tag === "OrderMissing") recover();
+if (response.status === 204) finish();
+if (response.status === HttpStatus.fromLiteral("NotModified")) reuse();
+if (processResult.status !== 0) fail();
+`;
+
+const FILES = ["src/http/orders.ts", "src/orders.ts"].map((path) => ({ content: BRANCHES, path }));
+
 ruleStory.it(
-	"successful HTTP statuses and process exit statuses remain outside the HTTP error rule",
-	[
-		repositoryHas({
-			content: [
-				'import * as HttpStatus from "effect/http/HttpStatus";',
-				'if (response.status === HttpStatus.fromLiteral("OK")) accept();',
-				'if (response.status === HttpStatus.fromLiteral("NotModified")) reuse();',
-				"if (processResult.status !== 0) fail();",
-			].join("\n"),
-			path: "src/orders.ts",
-		}),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(httpStatus), (actual) => actual.toEqual([]));
+	"boundaries/http-status reports every branch on an HTTP error status, by number or by name and in every folder, and accepts error tags, success statuses and process exit statuses",
+	[repositoryHas(...FILES)],
+	function* ({ check, locations }) {
+		yield* check(httpStatus);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...FILES)));
 	},
 );
