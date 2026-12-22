@@ -1,30 +1,15 @@
-import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { rerunStory } from "#test/kit.ts";
-import { NODE_ENV_SEEN, recordEnvironment } from "#test/specFiles.ts";
+import { recordEnvironment } from "#test/specFiles.ts";
 import { writeFile } from "#test/suite.ts";
 
-const vitest = JSON.stringify(fileURLToPath(import.meta.resolve("vitest")));
-
-export function recordsNodeEnv() {
-	return rerunStory.trait("tests", 'in mode.spec.ts, "records its mode" writes the NODE_ENV it sees', (suite) =>
-		writeFile(
-			suite,
-			"mode.spec.ts",
-			`import { writeFileSync } from 'node:fs';
-import { it } from ${vitest};
-
-it('records its mode', () => {
-	writeFileSync(${JSON.stringify(NODE_ENV_SEEN)}, process.env.NODE_ENV ?? 'unset');
-});
-`,
-		),
-	);
-}
+export const DEFAULTS = { "NODE_COMPILE_CACHE": join(tmpdir(), "node-compile-cache"), "NODE_ENV": "test", "TEST": "true", "VITEST": "true" };
 
 export function configAndGlobalSetupRecordEnvironment() {
 	return rerunStory.trait(
 		"configuration",
-		"the Vitest config, as it loads, and its global setup, as it runs, each write the NODE_ENV, TEST and VITEST they see",
+		"the Vitest config, as it loads, and its global setup, as it runs, each write the NODE_COMPILE_CACHE, NODE_ENV, TEST and VITEST they see",
 		(suite) => {
 			suite.config.recordsEnvironment = true;
 			suite.config.globalSetup = "./global-setup.ts";

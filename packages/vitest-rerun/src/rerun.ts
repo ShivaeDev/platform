@@ -6,6 +6,7 @@ import type { RerunOptions } from "#options.ts";
 import { ATTEMPT_REPORT, attemptPaths, reportPaths } from "#reportPaths.ts";
 import { failedFiles, readSnapshot } from "#snapshot.ts";
 
+// The Vitest CLI sets these before it loads the config; createVitest does not, and Vite would choose development for NODE_ENV.
 const CLI_ENVIRONMENT = { "NODE_ENV": "test", "TEST": "true", "VITEST": "true" };
 
 const removeReports = Effect.fn("VitestRerun.removeReports")(function* (outputDir: string) {
@@ -19,9 +20,9 @@ const removeReports = Effect.fn("VitestRerun.removeReports")(function* (outputDi
 const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: RerunOptions, attempt: number) {
 	const path = yield* Path.Path;
 	const attemptModule = yield* path.fromFileUrl(new URL(import.meta.resolve("#attempt.ts"))).pipe(Effect.orDie);
-	const { execArgv, execPath } = yield* nodeInvocation;
-	// The Vitest CLI sets these before it loads the config; createVitest does not, and Vite would choose development for NODE_ENV.
-	const env = yield* Effect.orDie(Config.all(Record.map(CLI_ENVIRONMENT, (value, name) => Config.String(name).pipe(Config.withDefault(value)))));
+	const { compileCache, execArgv, execPath } = yield* nodeInvocation;
+	const defaults = { ...CLI_ENVIRONMENT, "NODE_COMPILE_CACHE": compileCache };
+	const env = yield* Effect.orDie(Config.all(Record.map(defaults, (value, name) => Config.String(name).pipe(Config.withDefault(value)))));
 	return yield* runCommand(execPath, [...execArgv, attemptModule, String(attempt), options.outputDir, ...options.vitestArgs], {
 		cwd: options.cwd,
 		env,
