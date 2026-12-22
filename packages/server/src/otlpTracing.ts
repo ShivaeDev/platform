@@ -23,10 +23,7 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 				const path = yield* Config.String("PLATFORM_TRACE_STORE").pipe(Config.withDefault(undefined));
 				const indexed = yield* Config.Array(Schema.Trim, "PLATFORM_TRACE_INDEXED_ATTRIBUTES").pipe(Config.withDefault([]));
 				return yield* Layer.build(
-					localTracing({
-						indexedAttributes: indexed.filter((key) => key !== ""),
-						...(path === undefined ? {} : { path }),
-					}).pipe(
+					localTracing({ indexedAttributes: indexed, ...(path === undefined ? {} : { path }) }).pipe(
 						// The tracer is built around the host, outside the crypto services the host provides.
 						Layer.provide(SecureRandom.layerWebCrypto),
 					),
