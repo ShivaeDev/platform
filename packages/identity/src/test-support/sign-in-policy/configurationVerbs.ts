@@ -4,7 +4,6 @@ import type { PolicyHost, policyHost } from "#test/sign-in-policy/host.ts";
 interface ConfigurationEngine {
 	readonly env: Record<string, string>;
 	readonly host: { current?: PolicyHost };
-	startup?: string;
 }
 
 export function configurationVerbs(engine: ConfigurationEngine, start: () => ReturnType<typeof policyHost>, tell: (message: string) => void) {
@@ -20,21 +19,12 @@ export function configurationVerbs(engine: ConfigurationEngine, start: () => Ret
 				const restarted = yield* Effect.exit(start());
 				if (Exit.isSuccess(restarted)) {
 					engine.host.current = restarted.value;
-					engine.startup = "started";
-					return;
+					return "started";
 				}
 				const error = Cause.findErrorOption(restarted.cause);
-				engine.startup =
-					error._tag === "Some" && error.value instanceof Config.ConfigError
-						? `refused to start: ${error.value.message.replaceAll(/\s+/gu, " ")}`
-						: `crashed: ${Cause.pretty(restarted.cause)}`;
-			}),
-		startup: () =>
-			Effect.sync(() => {
-				if (engine.startup === undefined) {
-					throw new Error("The application has not restarted");
-				}
-				return engine.startup;
+				return error._tag === "Some" && error.value instanceof Config.ConfigError
+					? `refused to start: ${error.value.message.replaceAll(/\s+/gu, " ")}`
+					: `crashed: ${Cause.pretty(restarted.cause)}`;
 			}),
 	};
 }

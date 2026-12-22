@@ -2,7 +2,6 @@ import { type Cause, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { ProviderAccountValue } from "#identity.ts";
 import type { SignInPolicy } from "#server/better-auth/adapters/signInGate.ts";
-import type { Revocation, SignInAnswer } from "#test/sign-in-policy/answers.ts";
 import { type fakeGitHub, type GitHubAccount, ORGANIZATION } from "#test/sign-in-policy/fakeGitHub.ts";
 import type { PolicyHost } from "#test/sign-in-policy/host.ts";
 import type { policyProbe } from "#test/sign-in-policy/requestWork.ts";
@@ -12,8 +11,6 @@ export type Person = keyof typeof people;
 
 export const RECHECK_INTERVAL = "1 second";
 export const UNLISTED_USERS = 120;
-export const malformedLists = { "a provider without an account id": "github", "an empty list": "" } as const;
-export type MalformedList = keyof typeof malformedLists;
 
 export interface Engine {
 	readonly accounts: Map<string, GitHubAccount>;
@@ -23,10 +20,6 @@ export interface Engine {
 	readonly github: Effect.Success<ReturnType<typeof fakeGitHub>>;
 	readonly host: { current?: PolicyHost };
 	policy: SignInPolicy<Cause.UnknownError> | undefined;
-	revocation?: Revocation;
-	readonly signIns: Map<Person, SignInAnswer>;
-	readonly signUps: Map<string, string>;
-	startup?: string;
 }
 
 export function membershipRule(account: ProviderAccountValue) {
