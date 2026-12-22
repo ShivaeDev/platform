@@ -4,25 +4,6 @@ import type { PgBossClient } from "#server/adapters/client.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { notifyWork } from "#test/workers.ts";
 
-export function observeWakes(engine: DatabaseEngine, runtime: string, client: PgBossClient): PgBossClient {
-	const notify = client.notifyWorker?.bind(client);
-	if (notify === undefined) {
-		return client;
-	}
-	const wakes: string[] = [];
-	engine.wakes.set(runtime, wakes);
-	engine.pollers.set(runtime, notify);
-	Object.defineProperty(client, "notifyWorker", {
-		configurable: true,
-		value: (id: string) => {
-			const busy = (client.getWipData?.().find((worker) => worker.id === id)?.count ?? 0) > 0;
-			wakes.push(busy ? "busy worker" : "idle worker");
-			return notify(id);
-		},
-	});
-	return client;
-}
-
 // The testing client is a proxy whose stop calls the stop of the PgBoss under it, so the recorders wrap that PgBoss's own methods.
 export function observeStops(engine: DatabaseEngine, client: PgBossClient): PgBossClient {
 	const stop: PgBoss["stop"] = Object.getOwnPropertyDescriptor(client, "stop")?.value ?? PgBoss.prototype.stop;

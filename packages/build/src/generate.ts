@@ -1,5 +1,4 @@
 import { Effect, Option, Path } from "effect";
-import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { deriveModules } from "#adapters/typeScript.ts";
 import { byText } from "#byText.ts";
 import { cachedOutput, recordOutput } from "#cache.ts";
@@ -40,12 +39,9 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 	const facts =
 		pending.length === 0
 			? []
-			: yield* withHeavyLock(
-					deriveModules(
-						project.config,
-						pending.map(({ module }) => module),
-					),
-					{ command: "shivaedev-build generate" },
+			: yield* deriveModules(
+					project.config,
+					pending.map(({ module }) => module),
 				);
 	const outcomes: ModuleOutcome[] = [];
 	for (const file of keyed) {

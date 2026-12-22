@@ -207,23 +207,23 @@ catalogs:
       specifier: 2.6.9
       version: 2.6.9
     '@capacitor/android':
-      specifier: 8.5.3
-      version: 8.5.3
+      specifier: 8.7.1
+      version: 8.7.1
     '@capacitor/app':
       specifier: 8.1.2
       version: 8.1.2
     '@capacitor/cli':
-      specifier: 8.5.3
-      version: 8.5.3
+      specifier: 8.7.1
+      version: 8.7.1
     '@capacitor/core':
-      specifier: 8.5.3
-      version: 8.5.3
+      specifier: 8.7.1
+      version: 8.7.1
     '@capacitor/haptics':
       specifier: 8.0.1
       version: 8.0.1
     '@capacitor/ios':
-      specifier: 8.5.3
-      version: 8.5.3
+      specifier: 8.7.1
+      version: 8.7.1
     '@capacitor/push-notifications':
       specifier: 8.1.3
       version: 8.1.3
@@ -324,8 +324,8 @@ catalogs:
       specifier: 1.87.0
       version: 1.87.0
     pg-boss:
-      specifier: 12.40.1
-      version: 12.40.1
+      specifier: 12.42.1
+      version: 12.42.1
     playwright:
       specifier: 1.65.2
       version: 1.65.2
@@ -861,9 +861,6 @@ importers:
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
-      '@shivaedev/heavy-lock':
-        specifier: workspace:*
-        version: link:../heavy-lock
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1569,7 +1566,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1692,34 +1689,34 @@ importers:
         version: 8.0.1
       '@capacitor/android':
         specifier: 'catalog:'
-        version: 8.5.3(@capacitor/core@8.5.3)
+        version: 8.7.1(@capacitor/core@8.7.1)
       '@capacitor/app':
         specifier: 'catalog:'
-        version: 8.1.2(@capacitor/core@8.5.3)
+        version: 8.1.2(@capacitor/core@8.7.1)
       '@capacitor/cli':
         specifier: 'catalog:'
-        version: 8.5.3
+        version: 8.7.1
       '@capacitor/core':
         specifier: 'catalog:'
-        version: 8.5.3
+        version: 8.7.1
       '@capacitor/haptics':
         specifier: 'catalog:'
-        version: 8.0.1(@capacitor/core@8.5.3)
+        version: 8.0.1(@capacitor/core@8.7.1)
       '@capacitor/ios':
         specifier: 'catalog:'
-        version: 8.5.3(@capacitor/core@8.5.3)
+        version: 8.7.1(@capacitor/core@8.7.1)
       '@capacitor/push-notifications':
         specifier: 'catalog:'
-        version: 8.1.3(@capacitor/core@8.5.3)
+        version: 8.1.3(@capacitor/core@8.7.1)
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
-        version: 8.1.1(@capacitor/core@8.5.3)
+        version: 8.1.1(@capacitor/core@8.7.1)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 8.16.7(@capacitor/core@8.5.3)
+        version: 8.16.7(@capacitor/core@8.7.1)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
-        version: 8.54.0(@capacitor/core@8.5.3)
+        version: 8.54.0(@capacitor/core@8.7.1)
       '@effect/atom-react':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(react@19.3.1)(scheduler@0.28.0)
@@ -1929,7 +1926,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2402,7 +2399,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2630,32 +2627,32 @@ importers:
         version: link:../webhooks
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
     devDependencies:
       '@aparajita/capacitor-secure-storage':
         specifier: 'catalog:'
         version: 8.0.1
       '@capacitor/app':
         specifier: 'catalog:'
-        version: 8.1.2(@capacitor/core@8.5.3)
+        version: 8.1.2(@capacitor/core@8.7.1)
       '@capacitor/core':
         specifier: 'catalog:'
-        version: 8.5.3
+        version: 8.7.1
       '@capacitor/haptics':
         specifier: 'catalog:'
-        version: 8.0.1(@capacitor/core@8.5.3)
+        version: 8.0.1(@capacitor/core@8.7.1)
       '@capacitor/push-notifications':
         specifier: 'catalog:'
-        version: 8.1.3(@capacitor/core@8.5.3)
+        version: 8.1.3(@capacitor/core@8.7.1)
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
-        version: 8.1.1(@capacitor/core@8.5.3)
+        version: 8.1.1(@capacitor/core@8.7.1)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 8.16.7(@capacitor/core@8.5.3)
+        version: 8.16.7(@capacitor/core@8.7.1)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
-        version: 8.54.0(@capacitor/core@8.5.3)
+        version: 8.54.0(@capacitor/core@8.7.1)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.9.1))
@@ -2734,7 +2731,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2899,7 +2896,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3263,33 +3260,33 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@capacitor/android@8.5.3':
-    resolution: {integrity: sha512-ilH4gSSz3DrketMkzDVAvY9JsWJ//rCQnECLTdcFRO7xXDogwAbUvQAnIAbiqefwV/D1xfjEL4Gw1MJXEcaA9g==}
+  '@capacitor/android@8.7.1':
+    resolution: {integrity: sha512-SAEjhi2IbjTKpGKi/D2NPJViJnqtPsdo23kTotOHH4kLbxlrt5tyDyaItmsvodhLbbWScrx6dvIRHsIl7rpvwA==}
     peerDependencies:
-      '@capacitor/core': ^8.5.0
+      '@capacitor/core': ^8.7.0
 
   '@capacitor/app@8.1.2':
     resolution: {integrity: sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/cli@8.5.3':
-    resolution: {integrity: sha512-/G6xwna+p4GS3lthSdWN3OThCH2F85O0Ukdy8rv3oAXvgEMeyFgPEIA3PMAS++IkHwUuBYBAKOQJnZfcrh1n0w==}
+  '@capacitor/cli@8.7.1':
+    resolution: {integrity: sha512-IhwtNxlLSV4b0fvIxjyslDzTBVuhJ6ocZ65x1ROURNW7l7emQeZlEkcrr/6d+xG4iwej4ddget7m9PJOdFIISA==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@capacitor/core@8.5.3':
-    resolution: {integrity: sha512-oBE1oGuYE4ZzYYrulC75OuHdSsD6zLUy7d5o1tFwDLG4govGoubY15cxpiI5l0+q87Lm5p0bhbehMdzJg4aFag==}
+  '@capacitor/core@8.7.1':
+    resolution: {integrity: sha512-ysrJo4CG4ympkKotvSWLR1y/mDdJArUcIApVQcULGHWAc06fWwXK66kSFght9q/6Nmcdfr8yTzVn/tu2U9iMZQ==}
 
   '@capacitor/haptics@8.0.1':
     resolution: {integrity: sha512-8v8rowLBMeb3CryqoQvXndwyUsoi4pPXf0qFw7IGA4D32Uk7+K6juN2SjRowqunoovkvvbFmU9TD7JIAz2zmFw==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/ios@8.5.3':
-    resolution: {integrity: sha512-HnnV92Jl8+3x0JUloXUMjFcUsQI8wHFVsKwkLn72DfRZXYGZW11tQbmNOWOnRTljaU18FdI1b9ipT09SzzPDNw==}
+  '@capacitor/ios@8.7.1':
+    resolution: {integrity: sha512-FQD0pshjQnU9KsysiGEdn9hkllna41SPTMCiX3Dj/9fN7mqOzPz+eJiQuukej/7mfJQAGVgMa9QDTfWlnhZ85w==}
     peerDependencies:
-      '@capacitor/core': ^8.5.0
+      '@capacitor/core': ^8.7.0
 
   '@capacitor/keyboard@8.0.6':
     resolution: {integrity: sha512-Bbe+9V0qaT6dzEFJEK7BUWR01l2+vZE8FM5ITF/WgKtx+G6eGZ6d5+YiSMRJBAK0VGjdO59v8yiQ10Doa5KyvQ==}
@@ -3618,10 +3615,6 @@ packages:
   '@ionic/utils-terminal@2.3.5':
     resolution: {integrity: sha512-3cKScz9Jx2/Pr9ijj1OzGlBDfcmx7OMVBt4+P1uRR0SSW4cm1/y3Mo4OY3lfkuaYifMNBW8Wz6lQHbs1bihr7A==}
     engines: {node: '>=16.0.0'}
-
-  '@isaacs/fs-minipass@4.0.1':
-    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
-    engines: {node: '>=18.0.0'}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -4645,10 +4638,6 @@ packages:
     resolution: {integrity: sha512-2uNTXIuTTxk7ciZgAU1BQcgnchcG0xXnrs6jzkQfj9SsRa9M2s5zE8WT96hS6KmG4MzWHSrvH43DF1m4XRkrFg==}
     engines: {node: '>=22'}
 
-  chownr@3.0.0:
-    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
-    engines: {node: '>=18'}
-
   class-variance-authority@0.7.1:
     resolution: {integrity: sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg==}
 
@@ -5258,10 +5247,6 @@ packages:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
 
-  minizlib@3.1.0:
-    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
-    engines: {node: '>= 18'}
-
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
@@ -5403,8 +5388,8 @@ packages:
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
-  pg-boss@12.40.1:
-    resolution: {integrity: sha512-jw3BS4gHmgy/ZQ7W52iBlU4YeXW3D2DllYN1xB/ew0RKMOBkR5GZhEdYXOxe8kpJYXQ4OUgsCneSbOjSxw+7AQ==}
+  pg-boss@12.42.1:
+    resolution: {integrity: sha512-5W2PDxCy/zlrUC/uX8Zpa4uLxymnA3M4dgjVmVL6QyuQJM6fMjBIFiZNaqDEeERRsQK9s5Zmk9MoSEZdeF4oTw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -5597,8 +5582,8 @@ packages:
     resolution: {integrity: sha512-nLTrUKm2UyiL7rlhapu/Zl45FwNgkZGaCpZbIHajDYgwlJCOzLSk+cIPAnsEqV955GjILJnKbdQC1nVPz+gAYQ==}
     engines: {node: '>= 18'}
 
-  rrule-temporal@2.3.0:
-    resolution: {integrity: sha512-5V5n6ZtD/0eRbMdOeiOqJ3GlIEy/qSWVq0d0zxjgZoD1HcujPT1TMeklwxsPokBnHdxTSlfgWYf7lefrwNKlaA==}
+  rrule-temporal@2.3.2:
+    resolution: {integrity: sha512-NDvcBI/Xclxoih+UiPDfV/1cHeoJqyOa7B0Z0O4SqjVgixuwTR8K0mUCoQekEIEPUiTxac/OfaURzrevRpQK9Q==}
 
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
@@ -5746,9 +5731,9 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  tar@7.5.24:
-    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
-    engines: {node: '>=18'}
+  tar@8.1.8:
+    resolution: {integrity: sha512-VXHSeNtzzt82VTI7WeGKcCtH1KiYYYcGk6aghfJpVlIlqxzM6TV9oI7cgJede3gEOkUMDHXBQZ8vnvr7ztvSLw==}
+    engines: {node: '>=22'}
 
   temporal-spec@1.0.1:
     resolution: {integrity: sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==}
@@ -5847,11 +5832,6 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
-
-  uuid@7.0.3:
-    resolution: {integrity: sha512-DPSke0pXhTZgoF/d+WSt2QaKMCFSfx7QegxEWT+JOuHF5aWrKEn0G+ztjuJg/gG8/ItK+rbPCD/yNv8yyih6Cg==}
-    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
-    hasBin: true
 
   vary@1.1.2:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
@@ -5982,9 +5962,9 @@ packages:
       utf-8-validate:
         optional: true
 
-  xcode@3.0.1:
-    resolution: {integrity: sha512-kCz5k7J7XbJtjABOvkc5lJmkiDh8VhjVCGNiqdKCscmVpdVUpEAyXv1xmCLkQJ5dsHqx3IPO4XW+NTDhU/fatA==}
-    engines: {node: '>=10.0.0'}
+  xcode@4.0.0:
+    resolution: {integrity: sha512-dDaoWzc9EP2fp9FS9PVZUkyvFxY4y1TOV9pcKaKLk++Ei/qb97XDFEVP7GnW7Osii/TzVABJ0jq2F+9/lq0TVA==}
+    engines: {node: '>=14.17.0'}
 
   xml2js@0.6.2:
     resolution: {integrity: sha512-T4rieHaC1EXcES0Kxxj4JWgaUQHDk+qwHcYOCFHfiwKz7tOVPLq7Hjq9dM1WCMhylqMEfP7hMcOIChvotiZegA==}
@@ -6001,10 +5981,6 @@ packages:
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
-
-  yallist@5.0.0:
-    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
-    engines: {node: '>=18'}
 
   yaml@2.9.0:
     resolution: {integrity: sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==}
@@ -6077,11 +6053,11 @@ snapshots:
 
   '@aparajita/capacitor-secure-storage@8.0.1':
     dependencies:
-      '@capacitor/android': 8.5.3(@capacitor/core@8.5.3)
-      '@capacitor/app': 8.1.2(@capacitor/core@8.5.3)
-      '@capacitor/core': 8.5.3
-      '@capacitor/ios': 8.5.3(@capacitor/core@8.5.3)
-      '@capacitor/keyboard': 8.0.6(@capacitor/core@8.5.3)
+      '@capacitor/android': 8.7.1(@capacitor/core@8.7.1)
+      '@capacitor/app': 8.1.2(@capacitor/core@8.7.1)
+      '@capacitor/core': 8.7.1
+      '@capacitor/ios': 8.7.1(@capacitor/core@8.7.1)
+      '@capacitor/keyboard': 8.0.6(@capacitor/core@8.7.1)
 
   '@aws-sdk/client-bedrock-runtime@3.1127.0':
     dependencies:
@@ -6412,15 +6388,15 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.9':
     optional: true
 
-  '@capacitor/android@8.5.3(@capacitor/core@8.5.3)':
+  '@capacitor/android@8.7.1(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capacitor/app@8.1.2(@capacitor/core@8.5.3)':
+  '@capacitor/app@8.1.2(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capacitor/cli@8.5.3':
+  '@capacitor/cli@8.7.1':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
       '@ionic/utils-subprocess': 3.0.1
@@ -6436,44 +6412,44 @@ snapshots:
       prompts: 2.4.2
       rimraf: 6.1.4
       semver: 7.8.5
-      tar: 7.5.24
+      tar: 8.1.8
       tslib: 2.8.1
-      xcode: 3.0.1
+      xcode: 4.0.0
       xml2js: 0.6.2
     transitivePeerDependencies:
       - supports-color
 
-  '@capacitor/core@8.5.3':
+  '@capacitor/core@8.7.1':
     dependencies:
       tslib: 2.8.1
 
-  '@capacitor/haptics@8.0.1(@capacitor/core@8.5.3)':
+  '@capacitor/haptics@8.0.1(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capacitor/ios@8.5.3(@capacitor/core@8.5.3)':
+  '@capacitor/ios@8.7.1(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capacitor/keyboard@8.0.6(@capacitor/core@8.5.3)':
+  '@capacitor/keyboard@8.0.6(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capacitor/push-notifications@8.1.3(@capacitor/core@8.5.3)':
+  '@capacitor/push-notifications@8.1.3(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capawesome/capacitor-app-update@8.1.1(@capacitor/core@8.5.3)':
+  '@capawesome/capacitor-app-update@8.1.1(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capgo/capacitor-native-navigation@8.16.7(@capacitor/core@8.5.3)':
+  '@capgo/capacitor-native-navigation@8.16.7(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
-  '@capgo/capacitor-updater@8.54.0(@capacitor/core@8.5.3)':
+  '@capgo/capacitor-updater@8.54.0(@capacitor/core@8.7.1)':
     dependencies:
-      '@capacitor/core': 8.5.3
+      '@capacitor/core': 8.7.1
 
   '@earendil-works/pi-agent-core@1.8.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.5))(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)(zod@4.6.5)':
     dependencies:
@@ -6819,10 +6795,6 @@ snapshots:
       wrap-ansi: 7.0.0
     transitivePeerDependencies:
       - supports-color
-
-  '@isaacs/fs-minipass@4.0.1':
-    dependencies:
-      minipass: 7.1.3
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
@@ -7542,8 +7514,6 @@ snapshots:
 
   chalk@6.0.0: {}
 
-  chownr@3.0.0: {}
-
   class-variance-authority@0.7.1:
     dependencies:
       clsx: 2.1.1
@@ -8135,10 +8105,6 @@ snapshots:
 
   minipass@7.1.3: {}
 
-  minizlib@3.1.0:
-    dependencies:
-      minipass: 7.1.3
-
   ms@2.1.3: {}
 
   nanoid@3.3.20: {}
@@ -8283,12 +8249,12 @@ snapshots:
 
   pend@1.2.0: {}
 
-  pg-boss@12.40.1(@opentelemetry/api@1.9.1):
+  pg-boss@12.42.1(@opentelemetry/api@1.9.1):
     dependencies:
       '@opentelemetry/api': 1.9.1
       cron-parser: 5.10.7
       pg: 8.23.1
-      rrule-temporal: 2.3.0
+      rrule-temporal: 2.3.2
       serialize-error: 13.1.0
     transitivePeerDependencies:
       - pg-native
@@ -8495,7 +8461,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  rrule-temporal@2.3.0:
+  rrule-temporal@2.3.2:
     dependencies:
       temporal-spec: 1.0.1
 
@@ -8652,13 +8618,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  tar@7.5.24:
-    dependencies:
-      '@isaacs/fs-minipass': 4.0.1
-      chownr: 3.0.0
-      minipass: 7.1.3
-      minizlib: 3.1.0
-      yallist: 5.0.0
+  tar@8.1.8: {}
 
   temporal-spec@1.0.1: {}
 
@@ -8748,8 +8708,6 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  uuid@7.0.3: {}
-
   vary@1.1.2: {}
 
   vite@8.4.1(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1):
@@ -8813,10 +8771,9 @@ snapshots:
 
   ws@8.23.1: {}
 
-  xcode@3.0.1:
+  xcode@4.0.0:
     dependencies:
       simple-plist: 1.3.1
-      uuid: 7.0.3
 
   xml2js@0.6.2:
     dependencies:
@@ -8828,8 +8785,6 @@ snapshots:
   xmlbuilder@15.1.1: {}
 
   xtend@4.0.2: {}
-
-  yallist@5.0.0: {}
 
   yaml@2.9.0: {}
 

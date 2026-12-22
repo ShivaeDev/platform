@@ -1,8 +1,9 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 const BRIDGES = [
 	'import { Effect } from "effect";',
@@ -15,9 +16,9 @@ const BRIDGES = [
 	"export const rows = Effect.tryPromise(() => sql`select 1`);",
 ].join("\n");
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary reports Effect.tryPromise and Effect.promise bridges to an imported outside library in core code",
-	[repositoryHas({ content: BRIDGES, path: "src/work.ts" })],
+	[repository.has({ content: BRIDGES, path: "src/work.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) =>
 			actual.toEqual([
@@ -28,22 +29,20 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts the same library bridges under adapters/",
-	[repositoryHas({ content: BRIDGES, path: "src/adapters/work.ts" })],
+	[repository.has({ content: BRIDGES, path: "src/adapters/work.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts plain-value library calls and bridges to a Promise typed by the repository's own interface, to workspace code or to dynamic imports in core code",
 	[
-		repositoryHas(
+		repository.has(
 			{ content: "export const later = (id: string) => Promise.resolve(id);", path: "src/later.ts" },
 			{
 				content: [
@@ -64,13 +63,12 @@ ruleStory.it(
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts a bridge in core code over a binding imported from an installed @shivaedev package",
 	[
-		repositoryHas(
+		repository.has(
 			{ content: '{"dependencies":{"@shivaedev/test-story":"*"}}', path: "package.json" },
 			{ content: '{"name":"@shivaedev/test-story","types":"visit.d.ts"}', path: "node_modules/@shivaedev/test-story/package.json" },
 			{ content: "export declare function visit(url: string): Promise<string>;", path: "node_modules/@shivaedev/test-story/visit.d.ts" },
@@ -84,5 +82,4 @@ ruleStory.it(
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );

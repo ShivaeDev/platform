@@ -12,7 +12,7 @@ const ids = Array.from({ length: 30 }, (_, id) => id);
 
 const settings: readonly { readonly concurrency: number; readonly name: string; readonly options: WorkOptions }[] = [
 	{ concurrency: 1, name: "default worker settings", options: {} },
-	{ concurrency: 5, name: "batches of two and a local concurrency of five", options: { batchSize: 2, localConcurrency: 5 } },
+	{ concurrency: 5, name: "a batch size of one and a local concurrency of five", options: { batchSize: 1, localConcurrency: 5 } },
 ];
 
 for (const { concurrency, name, options } of settings) {
