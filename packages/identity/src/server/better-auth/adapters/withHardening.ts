@@ -1,5 +1,6 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } from "better-auth/api";
+import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
 const emailChangePassword = {
 	hooks: {
@@ -27,6 +28,6 @@ export function withHardening<TOptions extends BetterAuthOptions>(options: TOpti
 			...options.emailAndPassword,
 			revokeSessionsOnPasswordReset: options.emailAndPassword.revokeSessionsOnPasswordReset ?? true,
 		},
-		plugins: [...(options.plugins ?? []), emailChangePassword],
+		plugins: [servedAddresses, ...(options.plugins ?? []), emailChangePassword],
 	};
 }

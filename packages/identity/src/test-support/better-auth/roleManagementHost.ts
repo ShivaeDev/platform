@@ -30,14 +30,12 @@ const ORIGIN = "http://localhost";
 const Session = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
 export type ManagedRole = typeof Access.Role.Type;
 export type Person = "alice" | "bob";
-export type RoleActor = Person | "visitor";
 
 export const roleManagementHost = Effect.fnUntraced(function* () {
 	const pool = yield* betterAuthDatabase();
 	const options = {
 		"baseURL": ORIGIN,
 		database: pool,
-		disabledPaths: ["/update-user"],
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
 	};
@@ -85,24 +83,6 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 	return {
 		changeOnUsersPage: (person: Person, role: ManagedRole) =>
 			Effect.flatMap(client(), (rpc) => rpc["admin.users.changeRole"]({ role, userId: accounts[person].user.id })),
-		request: (actor: RoleActor, path: string, body: object) =>
-			Effect.promise(() =>
-				app.handler(
-					new Request(`${ORIGIN}/api/auth${path}`, {
-						body: JSON.stringify(body),
-						headers: {
-							"content-type": "application/json",
-							cookie: actor === "visitor" ? "" : (accounts[actor].headers.get("cookie") ?? ""),
-							origin: ORIGIN,
-						},
-						method: "POST",
-					}),
-				),
-			),
-		rolesOnUsersPage: () =>
-			Effect.flatMap(client(), (rpc) => rpc["admin.users.list"]({ limit: 100 })).pipe(
-				Effect.map(({ users }) => Object.fromEntries(users.map(({ name, role }) => [name, role]))),
-			),
 		seedRole: (person: Person, role: ManagedRole) =>
 			assignRole({ roles: Access }, accounts[person].user.id, role).pipe(
 				Effect.map((changed) => (changed ? "assigned" : "unchanged")),
@@ -113,6 +93,5 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 				const response = await app.handler(new Request(`${ORIGIN}/api/auth/get-session`, { headers: accounts[person].headers }));
 				return Schema.decodeUnknownSync(Session)(await response.json()).user.role;
 			}),
-		userId: (person: Person) => accounts[person].user.id,
 	};
 });
