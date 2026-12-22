@@ -9,7 +9,7 @@ import type { PnpmWorkspaceFailure } from "#imports/pnpmWorkspacePatterns.ts";
 import { packageOf } from "#imports/workspace.ts";
 import type { ManifestReadFailure } from "#manifestInventory.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
-import { entryModules } from "#rules/effect/boundaryReference.ts";
+import { entryModules } from "#rules/effect/entryModule.ts";
 import { skipsUnsafeFolder } from "#rules/unsafeFindings.ts";
 
 // Path functions compute strings and touch no file system or process state, so they need no adapter.

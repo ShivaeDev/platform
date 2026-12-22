@@ -1,7 +1,8 @@
 import ts from "typescript";
 import { inAdaptersOrTestSupport } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
-import { boundaryReference, entryModule, moduleBinder } from "#rules/effect/boundaryReference.ts";
+import { boundaryReference, moduleBinder } from "#rules/effect/boundaryReference.ts";
+import { entryModule } from "#rules/effect/entryModule.ts";
 import { parses } from "#rules/parse.ts";
 
 const UNCHECKED_FILE = /\.(?:config|test|spec)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/u;
