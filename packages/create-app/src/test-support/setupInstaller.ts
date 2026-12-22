@@ -1,9 +1,9 @@
 import { dirname } from "node:path";
 
-// The Quality bin records what the commit gate saw; a stubbed gate then exits without running Quality.
-function sourceBin(cli: string, gate?: { readonly stubbedExit: number | undefined }) {
+// With a stubbed exit, the pre-commit gate records what it saw and exits without running Quality.
+function sourceBin(cli: string, stubbedExit?: number) {
 	const preCommit =
-		gate === undefined
+		stubbedExit === undefined
 			? ""
 			: `if (process.argv[2] === "hooks" && process.argv[3] === "pre-commit") {
   const fs = process.getBuiltinModule("node:fs");
@@ -11,7 +11,8 @@ function sourceBin(cli: string, gate?: { readonly stubbedExit: number | undefine
   fs.writeFileSync(".git/initial-gate.json", JSON.stringify({
     staged: spawnSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout
   }));
-${gate.stubbedExit === undefined ? "" : `  process.exit(${gate.stubbedExit});\n`}}
+  process.exit(${stubbedExit});
+}
 `;
 	return `#!/usr/bin/env node
 const { spawnSync } = process.getBuiltinModule("node:child_process");
@@ -30,7 +31,7 @@ export function setupInstaller(
 	{ scriptsOnly = false, stubbedQualityExit }: { readonly scriptsOnly?: boolean; readonly stubbedQualityExit?: number | undefined } = {},
 ) {
 	// pnpm rebuilds the seeded install before a package script, so it must keep the workspace Quality engine.
-	const qualityBin = sourceBin(quality, { stubbedExit: stubbedQualityExit });
+	const qualityBin = sourceBin(quality, stubbedQualityExit);
 	const skillsBin = sourceBin(skills);
 	return `#!/usr/bin/env node
 const { spawnSync } = require("node:child_process");
@@ -39,7 +40,7 @@ const { join, relative } = require("node:path");
 const args = process.argv.slice(2);
 const command = args.join(" ");
 if (${stubbedQualityExit !== undefined} && (command === "run format" || command === "baseline prune")) {
-  fs.appendFileSync(".git/quality-calls.log", "pnpm " + command + "\\n");
+  if (fs.existsSync(".git")) fs.appendFileSync(".git/quality-calls.log", "pnpm " + command + "\\n");
   process.exit(0);
 }
 if (${scriptsOnly} && args[0] === "run") {
@@ -89,12 +90,6 @@ if (args[0] === "install") {
   }
   fs.writeFileSync("node_modules/.bin/quality", ${JSON.stringify(qualityBin)}, { mode: 0o755 });
   fs.writeFileSync("node_modules/.bin/shivaedev-skills", ${JSON.stringify(skillsBin)}, { mode: 0o755 });
-  if (fs.existsSync(".git")) {
-    fs.writeFileSync(".git/setup-order.json", JSON.stringify({
-      head: spawnSync("git", ["rev-parse", "--verify", "HEAD"]).status,
-      staged: spawnSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout
-    }));
-  }
   if (${scriptsOnly}) {
     const result = spawnSync(process.execPath, ["--conditions=@shivaedev/source", ${JSON.stringify(skills)}, "sync"], { stdio: "inherit" });
     if (result.error) throw result.error;
