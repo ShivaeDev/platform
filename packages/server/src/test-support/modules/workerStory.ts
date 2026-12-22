@@ -53,13 +53,13 @@ export const moduleWorkers = storyKit({
 			if (modules === undefined) {
 				return;
 			}
-			const jobs = pgBossLayer({ connectionString: database.url, migrate: false, supervise: false }).pipe(
+			const jobs = pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
 				Layer.provide(Layer.succeed(JobsClientFactory, state.testing.clientFactory)),
 			);
 			const services = modules.services.pipe(Layer.provideMerge(jobs));
 			const hostServices = modules.services.pipe(
 				Layer.provide(
-					pgBossLayer({ connectionString: database.url, migrate: false, supervise: false }).pipe(
+					pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
 						Layer.provide(Layer.succeed(JobsClientFactory, state.sender.clientFactory)),
 					),
 				),

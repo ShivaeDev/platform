@@ -1,31 +1,55 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
+import { afterTracingApp } from "#test/afterTracingApp.ts";
+import { storyRunner } from "#test/storyRunner.ts";
 import { ready, tracingApp } from "#test/tracingApp.ts";
 
-tracingApp.it("starts each request in a root span of its own", [], function* ({ sendsRequest, serverSpans }) {
-	yield* sendsRequest();
-	yield* sendsRequest();
+tracingApp.it(
+	"each request starts its own trace or continues the caller's, and the kit's work stays under the story's span",
+	[ready],
+	function* ({ sendsRequest, serverSpans, spansNamed, takesOneStep }) {
+		yield* sendsRequest();
+		yield* sendsRequest({ traceparent: "00-1234567890abcdef1234567890abcdef-1234567890abcdef-01" });
+		yield* takesOneStep();
 
-	expect(yield* serverSpans()).toStrictEqual(["a root span, ended", "a root span, ended"]);
-});
+		yield* outcomes([
+			[
+				"requests",
+				() => serverSpans(),
+				["a root span, ended", "under external span 1234567890abcdef in trace 1234567890abcdef1234567890abcdef, ended"],
+			],
+			["the work of a request", () => spansNamed("request work"), ['under "GET", ended', 'under "GET", ended']],
+			["an engine step", () => spansNamed("story step"), ['under "story", ended']],
+			["a trait", () => spansNamed("story trait"), ['under "story", ended']],
+		]);
+	},
+);
 
-tracingApp.it("runs a request's work under its server span", [], function* ({ sendsRequest, spansNamed }) {
-	yield* sendsRequest();
+afterTracingApp.it(
+	"a host that starts in a create or after hook does not work under the story's span, and a verb does",
+	[],
+	function* ({ sendsRequest, serverSpans, spansNamed }) {
+		yield* sendsRequest();
+		yield* sendsRequest();
 
-	expect(yield* spansNamed("request work")).toStrictEqual(['under "GET", ended']);
-});
+		yield* outcomes([
+			["requests", () => serverSpans(), ["a root span, ended", "a root span, ended"]],
+			["the create hook", () => spansNamed("engine startup"), ["a root span, ended"]],
+			["the after hook that starts the host", () => spansNamed("host startup"), ["a root span, ended"]],
+			["an after hook that returns an Effect", () => spansNamed("host ready"), ["a root span, ended"]],
+			["the end of that hook", () => spansNamed("ready ensuring"), ["a root span, ended"]],
+			["the verb", () => spansNamed("request verb"), ['under "story", ended', 'under "story", ended']],
+		]);
+	},
+);
 
-tracingApp.it("runs traits and engine steps under the story's span", [ready], function* ({ spansNamed, takesOneStep }) {
-	yield* takesOneStep();
+storyRunner.it("the finalizers of a story's hooks run outside its span", [], function* ({ lifetime, run }) {
+	yield* run("tracingStories");
 
-	yield* outcomes([
-		["story step", () => spansNamed("story step"), ['under "story", ended']],
-		["story trait", () => spansNamed("story trait"), ['under "story", ended']],
+	expect(yield* lifetime()).toStrictEqual([
+		"engine finalizer: a root span, ended",
+		"deployment finalizer: a root span, ended",
+		"ready finalizer: a root span, ended",
+		"host teardown: a root span, ended",
 	]);
-});
-
-tracingApp.it("continues the trace context a request's headers carry", [], function* ({ sendsRequest, serverSpans }) {
-	yield* sendsRequest({ traceparent: "00-1234567890abcdef1234567890abcdef-1234567890abcdef-01" });
-
-	expect(yield* serverSpans()).toStrictEqual(["under external span 1234567890abcdef in trace 1234567890abcdef1234567890abcdef, ended"]);
 });

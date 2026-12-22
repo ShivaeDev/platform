@@ -10,11 +10,7 @@ const Busy = Schema.Struct({ busy: Schema.Boolean });
 export function inspectionReads(client: PgBossClient, schema: string) {
 	const quoted = quotedSchema(schema);
 	function query(text: string, values?: unknown[]) {
-		const db = client.getDb?.();
-		if (db === undefined) {
-			throw new TypeError("This pg-boss client does not support getDb");
-		}
-		return db.executeSql(text, values);
+		return client.getDb().executeSql(text, values);
 	}
 	return {
 		...inspectionDeferrals(client),
@@ -30,13 +26,7 @@ export function inspectionReads(client: PgBossClient, schema: string) {
 				);
 				return Schema.decodeUnknownSync(Busy)(rows[0]).busy;
 			}),
-		schedules: (name?: string, key?: string) =>
-			inspectionOperation(() => {
-				if (client.getSchedules === undefined) {
-					throw new TypeError("This pg-boss client does not support getSchedules");
-				}
-				return client.getSchedules(name, key);
-			}),
+		schedules: (name?: string, key?: string) => inspectionOperation(() => client.getSchedules(name, key)),
 		storedJobs: inspectionJobs(client).storedJobs,
 	};
 }

@@ -1,0 +1,158 @@
+import { createHash } from "node:crypto";
+import { Effect, Schema } from "effect";
+import type { McpHost } from "#test/McpHost.ts";
+import type { Member } from "#test/team.ts";
+
+const VERIFIER = "mcp-story-pkce-verifier-long-enough-for-sha256";
+const MAY_BE_STORED = "may be stored";
+const CALLBACK = "http://localhost:8123/callback";
+
+const ResourceDocument = Schema.Struct({
+	authorizationServers: Schema.NonEmptyArray(Schema.String),
+	resource: Schema.String,
+	scopesSupported: Schema.Array(Schema.String),
+}).pipe(Schema.encodeKeys({ authorizationServers: "authorization_servers", scopesSupported: "scopes_supported" }));
+const ServerDocument = Schema.Struct({
+	authorizationEndpoint: Schema.String,
+	registrationEndpoint: Schema.String,
+	tokenEndpoint: Schema.String,
+}).pipe(
+	Schema.encodeKeys({
+		authorizationEndpoint: "authorization_endpoint",
+		registrationEndpoint: "registration_endpoint",
+		tokenEndpoint: "token_endpoint",
+	}),
+);
+const Registered = Schema.Struct({ clientId: Schema.String, clientSecret: Schema.optionalKey(Schema.String) }).pipe(
+	Schema.encodeKeys({ clientId: "client_id", clientSecret: "client_secret" }),
+);
+const Tokens = Schema.Struct({ accessToken: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
+	Schema.encodeKeys({ accessToken: "access_token", refreshToken: "refresh_token" }),
+);
+
+export interface ClientKind {
+	readonly offline?: boolean;
+	readonly origin?: string;
+	readonly secret?: boolean;
+}
+
+export interface SignedInClient {
+	readonly clientId: string;
+	readonly documents: Readonly<Record<string, string>>;
+	readonly refreshToken: string | undefined;
+	readonly token: string;
+	readonly tokenEndpoint: string;
+}
+
+// An app whose public address nothing serves is still reached at the address it listens on.
+function reach({ baseUrl, publicUrl }: McpHost, url: string) {
+	return url.replace(publicUrl, baseUrl);
+}
+
+const ask = Effect.fnUntraced(function* <A>(schema: Schema.Decoder<A>, url: string, init?: RequestInit) {
+	const response = yield* Effect.promise(() => fetch(url, { redirect: "manual", ...init }));
+	const body = yield* Effect.promise(() => response.text());
+	if (!response.ok) {
+		return yield* Effect.die(`${url} answered ${response.status}: ${body}`);
+	}
+	return {
+		answer: yield* Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(body).pipe(Effect.orDie),
+		caching: response.headers.get("cache-control") ?? MAY_BE_STORED,
+	};
+});
+
+const discover = Effect.fnUntraced(function* (host: McpHost) {
+	const refusal = yield* Effect.promise(() => fetch(`${host.baseUrl}/mcp`, { method: "POST" }));
+	const pointer = refusal.headers.get("www-authenticate")?.match(/^Bearer resource_metadata="(?<url>[^"]+)"$/u)?.groups?.url;
+	if (pointer === undefined) {
+		return yield* Effect.die(`The endpoint answered ${refusal.status} without saying where to sign in`);
+	}
+	const resource = yield* ask(ResourceDocument, reach(host, pointer));
+	const [issuer] = resource.answer.authorizationServers;
+	const { origin, pathname } = new URL(issuer);
+	const server = yield* ask(ServerDocument, reach(host, `${origin}/.well-known/oauth-authorization-server${pathname}`));
+	return {
+		documents: {
+			"authorization server": server.caching,
+			"protected resource": resource.caching,
+			refusal: refusal.headers.get("cache-control") ?? MAY_BE_STORED,
+		},
+		resource: resource.answer,
+		server: server.answer,
+	};
+});
+
+const register = Effect.fnUntraced(function* (endpoint: string, { offline = false, origin, secret = false }: ClientKind) {
+	const { answer } = yield* ask(Registered, endpoint, {
+		body: JSON.stringify({
+			"application_type": "native",
+			"client_name": "Story client",
+			"grant_types": offline ? ["authorization_code", "refresh_token"] : ["authorization_code"],
+			"redirect_uris": [CALLBACK],
+			"response_types": ["code"],
+			scope: offline ? "mcp offline_access" : "mcp",
+			"token_endpoint_auth_method": secret ? "client_secret_basic" : "none",
+		}),
+		headers: { "content-type": "application/json", ...(origin === undefined ? {} : { origin }) },
+		method: "POST",
+	});
+	return answer;
+});
+
+const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
+	const { cookie } = host.team[person];
+	const Next = Schema.Struct({ url: Schema.String });
+	const asked = yield* ask(Next, authorization.href, { headers: { accept: "application/json", cookie } });
+	const page = new URL(asked.answer.url, host.baseUrl);
+	if (page.pathname !== "/consent") {
+		return yield* Effect.die(`${person} was led to ${page.pathname} instead of the consent page`);
+	}
+	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
+		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
+		headers: { "content-type": "application/json", cookie, origin: host.baseUrl },
+		method: "POST",
+	});
+	return new URL(allowed.answer.url).searchParams.get("code") ?? "";
+});
+
+// The whole way a client takes from nothing but the endpoint's address to an access token. A client that is already registered passes its id.
+export const signInClient = Effect.fnUntraced(function* (
+	host: McpHost,
+	person: Member,
+	kind: ClientKind = {},
+	registered?: string,
+): Effect.fn.Return<SignedInClient> {
+	const { documents, resource, server } = yield* discover(host);
+	const client =
+		registered === undefined ? yield* register(reach(host, server.registrationEndpoint), kind) : { clientId: registered, clientSecret: undefined };
+	const authorization = new URL(reach(host, server.authorizationEndpoint));
+	authorization.search = new URLSearchParams({
+		"client_id": client.clientId,
+		"code_challenge": createHash("sha256").update(VERIFIER).digest("base64url"),
+		"code_challenge_method": "S256",
+		"redirect_uri": CALLBACK,
+		resource: resource.resource,
+		"response_type": "code",
+		scope: [...resource.scopesSupported, ...(kind.offline === true ? ["offline_access"] : [])].join(" "),
+		state: "story-state",
+	}).toString();
+	const tokenEndpoint = reach(host, server.tokenEndpoint);
+	const { answer } = yield* ask(Tokens, tokenEndpoint, {
+		body: new URLSearchParams({
+			"client_id": client.clientId,
+			code: yield* consent(host, person, authorization),
+			"code_verifier": VERIFIER,
+			"grant_type": "authorization_code",
+			"redirect_uri": CALLBACK,
+			resource: resource.resource,
+		}),
+		headers: {
+			...(kind.origin === undefined ? {} : { origin: kind.origin }),
+			...(client.clientSecret === undefined
+				? {}
+				: { authorization: `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString("base64")}` }),
+		},
+		method: "POST",
+	});
+	return { clientId: client.clientId, documents, refreshToken: answer.refreshToken, token: answer.accessToken, tokenEndpoint };
+});

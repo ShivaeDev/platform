@@ -47,6 +47,16 @@ export function opens(person: Person, path: string) {
 	});
 }
 
+export function visits(person: Person, path: string) {
+	return notesApp.trait("screen", `${person} is signed out and opens ${path}`, function* ({ browserOf }) {
+		yield* (yield* browserOf(person)).open(path);
+	});
+}
+
+export function isAdmin(person: Person) {
+	return notesApp.trait("server", `${person} is an admin`, ({ host }) => Effect.sync(() => host.people.makesAdmin(person, true)));
+}
+
 export function opensTheInstalledApp(person: Person) {
 	return notesApp.trait("screen", `${person} opens the app installed on their phone`, function* ({ installs }) {
 		yield* (yield* installs(person)).open("/");

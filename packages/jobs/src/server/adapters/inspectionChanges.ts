@@ -7,10 +7,10 @@ import { queueSignal } from "#server/queueSignal.ts";
 
 export const inspectionChanges = Effect.fnUntraced(function* (client: PgBossClient, schema: string) {
 	const signal = yield* queueSignal;
-	const db = client.getDb?.();
-	const listen = db?.listen?.bind(db);
-	if (db === undefined || listen === undefined) {
-		return yield* toPgBossError("inspect", new TypeError("This pg-boss client does not support listen"));
+	const db = client.getDb();
+	const listen = db.listen?.bind(db);
+	if (listen === undefined) {
+		return yield* toPgBossError("inspect", new TypeError("This pg-boss database does not support listen"));
 	}
 	const local = localInspectionChanges.get(db) ?? (yield* PubSub.unbounded<{ readonly schema: string }>());
 	localInspectionChanges.set(db, local);

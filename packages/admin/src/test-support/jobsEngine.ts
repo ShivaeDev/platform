@@ -69,7 +69,7 @@ export const jobsEngine = Effect.gen(function* () {
 				],
 			}),
 		).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url, supervise: false })),
+			Layer.provide(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(
 				Layer.succeed(JobsClientFactory, (options) => {
 					const client = testing.clientFactory(options);

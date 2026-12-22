@@ -35,7 +35,8 @@ const sdkOfProject = Effect.fn("Native.sdkOfProject")(function* (root: string) {
 const checkSdk = Effect.fn("Native.checkSdk")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const folder = Option.firstSomeOf([yield* sdkOfProject(root), yield* setting("ANDROID_HOME"), yield* setting("ANDROID_SDK_ROOT")]);
+	const home = yield* setting("ANDROID_HOME");
+	const folder = Option.orElse(yield* sdkOfProject(root), () => home);
 	if (Option.isNone(folder)) {
 		return yield* refuse("Install the Android SDK, for example with Android Studio, and set ANDROID_HOME to its folder");
 	}

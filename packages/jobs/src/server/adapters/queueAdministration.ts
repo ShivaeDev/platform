@@ -9,9 +9,6 @@ export function queueAdministration(client: PgBossClient): Pick<PgBossService, "
 			Effect.tryPromise({
 				catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("deleteQueue", error, queue.name)),
 				try: async () => {
-					if (client.deleteQueue === undefined) {
-						throw new TypeError("This pg-boss client does not support deleteQueue");
-					}
 					if ((await client.getQueue(queue.name)) === null) {
 						throw new PgBossNotFoundError({ operation: "deleteQueue", queue: queue.name });
 					}
@@ -23,9 +20,6 @@ export function queueAdministration(client: PgBossClient): Pick<PgBossService, "
 			Effect.tryPromise({
 				catch: (error) => toPgBossError("refreshQueueStats", error, queue?.name),
 				try: async () => {
-					if (client.supervise === undefined) {
-						throw new TypeError("This pg-boss client does not support supervise");
-					}
 					await client.supervise(queue?.name);
 				},
 			}),
@@ -33,9 +27,6 @@ export function queueAdministration(client: PgBossClient): Pick<PgBossService, "
 			Effect.tryPromise({
 				catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("unschedule", error, schedule.name)),
 				try: async () => {
-					if (client.getSchedule === undefined || client.unschedule === undefined) {
-						throw new TypeError("This pg-boss client does not support getSchedule and unschedule");
-					}
 					const key = schedule.scheduleOptions.key ?? "";
 					if ((await client.getSchedule(schedule.name, key)) === null) {
 						throw new PgBossNotFoundError({ key, operation: "unschedule", queue: schedule.name });

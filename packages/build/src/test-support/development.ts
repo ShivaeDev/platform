@@ -13,6 +13,10 @@ import { emptyProject, writeFiles } from "#test/fixtureProject.ts";
 export const OUTSIDE_MODULE = "virtual:outside.ts";
 const OUTSIDE_SOURCE = 'export const secret = "outside the application";\n';
 
+// The same plugin resolves this id to a path in the application.
+export const INSIDE_MODULE = "virtual:inside.ts";
+const INSIDE_SOURCE = 'export const page = "inside the application";\n';
+
 const HostRecord = Schema.fromJsonString(Schema.Struct({ host: Schema.String, path: Schema.String }));
 
 const requested = Effect.fn("DevelopmentStory.requested")((origin: string, path: string) =>
@@ -32,16 +36,26 @@ export const development = storyKit({
 		const root = yield* emptyProject();
 		yield* writeFiles(root, { "src/client.ts": "export {};\n" });
 		const fs = yield* FileSystem.FileSystem;
-		const outside = (yield* Path.Path).join(yield* fs.makeTempDirectoryScoped({ prefix: "build-story-outside-" }), "secret.ts");
-		const outsideModule: Plugin = {
-			load: (id) => (id === outside ? OUTSIDE_SOURCE : undefined),
-			name: "outside-module",
-			resolveId: (id) => (id === OUTSIDE_MODULE ? outside : undefined),
+		const path = yield* Path.Path;
+		const inside = path.join(root, "src/inside.ts");
+		const outside = path.join(yield* fs.makeTempDirectoryScoped({ prefix: "build-story-outside-" }), "secret.ts");
+		const sources = new Map([
+			[inside, INSIDE_SOURCE],
+			[outside, OUTSIDE_SOURCE],
+		]);
+		const resolved = new Map([
+			[INSIDE_MODULE, inside],
+			[OUTSIDE_MODULE, outside],
+		]);
+		const modulePlugin: Plugin = {
+			load: (id) => sources.get(id),
+			name: "fixture-modules",
+			resolveId: (id) => resolved.get(id),
 		};
 		vi.stubEnv("PORT", new URL(hostUrl).port);
 		const config = (() => {
 			try {
-				return appViteConfig([outsideModule], [], ["/health"], { webPort: 0 });
+				return appViteConfig([modulePlugin], [], ["/health"], { webPort: 0 });
 			} finally {
 				vi.unstubAllEnvs();
 			}

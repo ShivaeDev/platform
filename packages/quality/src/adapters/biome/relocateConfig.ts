@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
 import { type Context, Effect, FileSystem, type PlatformError, Schema } from "effect";
 import { cacheConfig } from "#biome/cacheConfig.ts";
-import { liftedPlugin } from "#biome/liftedPlugin.ts";
+import { LIFTED_PLUGINS, liftedPlugin } from "#biome/liftedPlugin.ts";
 import { nonEffectPlugins } from "#biome/nonEffectPlugins.ts";
 import { Compiler } from "#compiler/service.ts";
 
@@ -18,7 +18,7 @@ export const parseConfig = Effect.fn("Biome.parseConfig")(function* (path: strin
 
 function pluginPath(root: string, plugin: string, liftAdapters: boolean) {
 	const path = resolve(root, plugin);
-	return liftAdapters && basename(path) === "ambient-runtime.grit" ? liftedPlugin(root, path) : Effect.succeed(path);
+	return liftAdapters && LIFTED_PLUGINS.has(basename(path)) ? liftedPlugin(root, path) : Effect.succeed(path);
 }
 
 const writeConfig = Effect.fn("Biome.writeConfig")(function* (

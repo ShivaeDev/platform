@@ -4,7 +4,6 @@ import { ensureQueue } from "#server/adapters/ensureQueue.ts";
 import { registerWorker } from "#server/adapters/registerWorker.ts";
 import type { StopOptions } from "#server/clientOptions.ts";
 import type { JobPayloadSchema, JobRegistration, QueueDefinition, QueueWorker, ScheduleDefinition, ScheduledWorker } from "#server/definition.ts";
-import { validateMaxDeferrals } from "#server/definitionOptions.ts";
 import { PgBossQueueOptionsError, toPgBossError } from "#server/error.ts";
 import { runQueueWorker } from "#server/runQueueWorker.ts";
 
@@ -42,15 +41,7 @@ const registerQueue = Effect.fnUntraced(function* <R>(
 	if (registration._tag === "QueueDefinition") {
 		return;
 	}
-	yield* registerWorker(
-		client,
-		name,
-		queue.workerOptions,
-		(job, deadline) => runQueueWorker(registration, job, deadline),
-		schema,
-		queue.maxDeferrals,
-		stop,
-	);
+	yield* registerWorker(client, name, queue.workerOptions, (job, deadline) => runQueueWorker(registration, job, deadline), schema, stop);
 });
 
 const registerSchedule = Effect.fnUntraced(function* <R>(
@@ -60,7 +51,7 @@ const registerSchedule = Effect.fnUntraced(function* <R>(
 	stop: StopOptions | undefined,
 ) {
 	const { schedule } = worker;
-	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema, schedule.maxDeferrals, stop);
+	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema, stop);
 	yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, schedule.name),
 		try: () => client.schedule(schedule.name, schedule.cron, null, schedule.scheduleOptions),
@@ -83,9 +74,6 @@ export const registerJobs = Effect.fnUntraced(function* <R>(
 	stop?: StopOptions,
 ) {
 	const scope = yield* Scope.fork(yield* Effect.scope, "parallel");
-	for (const registration of registrations) {
-		yield* validateMaxDeferrals(registrationDefinition(registration).maxDeferrals);
-	}
 	yield* Effect.try({ catch: (error) => toPgBossError("register", error), try: () => registrationNames(registrations) });
 	yield* prepareQueues(client, registrations);
 	if (!startWorkers) {
