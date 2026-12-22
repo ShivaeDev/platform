@@ -691,6 +691,9 @@ importers:
       '@effect/platform-node-shared':
         specifier: 4.2.1
         version: 4.2.1(effect@4.2.1)
+      '@shivaedev/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
@@ -715,6 +718,9 @@ importers:
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tanstack/react-router':
         specifier: 'catalog:'
         version: 1.171.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -730,6 +736,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
       vite:
         specifier: 'catalog:'
         version: 8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
