@@ -1,6 +1,7 @@
 import {
 	type Declaration,
 	isCallExpression,
+	isClassDeclaration,
 	isFunctionLike,
 	isIdentifier,
 	isInterfaceDeclaration,
@@ -21,7 +22,7 @@ const SHAPED = new Set(["Service", "ServiceClass"]);
 // Effect names a service's shape after its key, so a shape under another name, such as TimeZone, is data.
 const EFFECT = /\/effect\/(?:src|dist)\//u;
 
-const known = new WeakMap<SourceFile, ReadonlySet<string>>();
+const known = new WeakMap<SourceFile, ReadonlyMap<string, string>>();
 
 function shapeArgument(node: Node): TypeNode | undefined {
 	if (isCallExpression(node)) {
@@ -33,12 +34,17 @@ function shapeArgument(node: Node): TypeNode | undefined {
 		: undefined;
 }
 
-function shapesIn(source: SourceFile): ReadonlySet<string> {
-	const names = new Set<string>();
+function ownerOf(node: Node): string {
+	const declaration = isClassDeclaration(node) || isVariableDeclaration(node) ? node : undefined;
+	return declaration?.name?.getText() ?? (node.parent === undefined ? "" : ownerOf(node.parent));
+}
+
+function shapesIn(source: SourceFile): ReadonlyMap<string, string> {
+	const names = new Map<string, string>();
 	function visit(node: Node): void {
 		const shape = shapeArgument(node);
 		if (shape !== undefined && isTypeReferenceNode(shape) && isIdentifier(shape.typeName)) {
-			names.add(shape.typeName.text);
+			names.set(shape.typeName.text, ownerOf(node));
 		}
 		if (!isFunctionLike(node)) {
 			node.forEachChild(visit);
@@ -50,16 +56,20 @@ function shapesIn(source: SourceFile): ReadonlySet<string> {
 	return names;
 }
 
-// The names a file's own services use as their shape. An alias of a value's type, such as a schema's, is data.
-export function serviceShape(declaration: Declaration): boolean {
+// The service that uses the declared type as its shape, looked for in the file of the type. An alias of a value's type, such as a schema's, is data.
+export function shapeOwner(declaration: Declaration): string | undefined {
 	if (isTypeLiteralNode(declaration)) {
-		return shapeArgument(declaration.parent) === declaration;
+		return shapeArgument(declaration.parent) === declaration ? ownerOf(declaration) : undefined;
 	}
 	if (!(isInterfaceDeclaration(declaration) || (isTypeAliasDeclaration(declaration) && !isTypeQueryNode(declaration.type)))) {
-		return false;
+		return undefined;
 	}
 	const source = declaration.getSourceFile();
 	const names = known.get(source) ?? shapesIn(source);
 	known.set(source, names);
-	return names.has(declaration.name.text);
+	return names.get(declaration.name.text);
+}
+
+export function serviceShape(declaration: Declaration): boolean {
+	return shapeOwner(declaration) !== undefined;
 }
