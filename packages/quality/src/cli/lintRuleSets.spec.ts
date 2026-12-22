@@ -40,7 +40,7 @@ lintRunStory.it(
 		yield* lints();
 
 		yield* outcomes([
-			["package walks", () => spanCount("PackageChecks.walk"), 1],
+			["package walks", () => spanCount("PackageChecks.walkPackages"), 1],
 			["service-parameters preparations", () => spanCount("Services.serviceParameterCheck"), 0],
 			["typed cast preparations", () => spanCount("Suppressions.typedCastCheck"), 0],
 		]);
