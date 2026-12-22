@@ -9,3 +9,4 @@
 ### Fixed
 
 - `@shivaedev/react`: the address stays as it was written while no value in it changes, so a signed link still works after the app has opened it.
+- `@shivaedev/react`: a notice that the data of a page is gone goes when the page is left, as the notices with Retry do. Deleting the row that is open no longer leaves that notice behind on the next page.
