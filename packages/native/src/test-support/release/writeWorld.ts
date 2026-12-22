@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { Deferred, Effect, FileSystem, Path } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -6,7 +5,6 @@ import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
 import { writeFiles, writeNotesApp } from "#test/notesApp.ts";
 import { CERTIFICATES } from "#test/release/certificates.ts";
-import { serveWorld } from "#test/release/serveWorld.ts";
 import { APPLE_KEY, KEYSTORE_PASSWORD, PLAY_KEY, TEAM, type World } from "#test/release/World.ts";
 
 const NOTES: NativeApp = {
@@ -16,34 +14,6 @@ const NOTES: NativeApp = {
 	origin: "https://notes.acme.app",
 	parts: { haptics: true },
 };
-
-const FAKE = ["codesign", "plutil", "security", "xcodebuild", "xcrun"];
-const FAKE_JAVA = ["jarsigner", "java", "keytool"];
-// The only real programs the command finds, so no story reaches the Keychain, the certificates or the Xcode of the computer it runs on.
-const REAL = ["basename", "cat", "dirname", "env", "expr", "git", "gzip", "ls", "node", "sed", "sh", "tar", "tr", "uname", "unzip", "xargs"];
-
-const writeTools = Effect.fn("ReleaseStory.writeTools")(function* (folder: string, url: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const found = (yield* commandOutput("which", REAL, { extendEnv: true })).trim().split("\n");
-	const node = found[REAL.indexOf("node")];
-	const script = fileURLToPath(new URL("fakeTool.ts", import.meta.url));
-	for (const [place, names] of [
-		["bin", FAKE],
-		["java/bin", FAKE_JAVA],
-	] as const) {
-		for (const name of names) {
-			const file = path.join(folder, place, name);
-			yield* writeFiles(folder, {
-				[path.join(place, name)]: `#!/bin/sh\nexec "${node}" "${script}" ${url} "$ANDROID_UPLOAD_PASSWORD" "$TMPDIR" ${name} "$@"\n`,
-			});
-			yield* fs.chmod(file, 0o755);
-		}
-	}
-	for (const file of found) {
-		yield* fs.symlink(file, path.join(folder, "bin", path.basename(file)));
-	}
-});
 
 export const commitAll = Effect.fn("ReleaseStory.commitAll")(function* (root: string) {
 	const author = ["-c", "user.name=Notes", "-c", "user.email=notes@notes.test", "-c", "commit.gpgsign=false"];
@@ -61,11 +31,7 @@ function environmentOf(folder: string): Readonly<Record<string, string>> {
 		"GOOGLE_SERVICES_FILE": `${folder}/keys/google-services.json`,
 		"HOME": `${folder}/home`,
 		"JAVA_HOME": `${folder}/java`,
-		// Vite would fill the folder for temporary files with Node's.
-		"NODE_DISABLE_COMPILE_CACHE": "1",
-		"PATH": `${folder}/bin`,
 		"PLAY_SERVICE_ACCOUNT_FILE": `${folder}/keys/play.json`,
-		"TMPDIR": `${folder}/temporary`,
 	};
 }
 
@@ -102,8 +68,9 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		keychain: { identities: [`Apple Distribution: Notes (${TEAM})`], password: KEYSTORE_PASSWORD },
 		keystore: { certificate: CERTIFICATES.upload, password: KEYSTORE_PASSWORD },
 		made: {},
+		notInstalled: new Set(),
 		play: {
-			apps: new Map([[NOTES.id, { apks: [3], builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
+			apps: new Map([[NOTES.id, { builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
 			edits: new Map(),
 			invited: true,
 			opened: 1,
@@ -113,10 +80,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		requests: [],
 		root,
 		silent: undefined,
-		url: "",
 		versions: { java: "21.0.5", xcode: "27.1" },
 	};
-	world.url = yield* serveWorld(world);
-	yield* writeTools(folder, world.url);
 	return world;
 });

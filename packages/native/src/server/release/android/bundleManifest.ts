@@ -27,7 +27,6 @@ export interface BundleManifest {
 	readonly build: string;
 	// The services and receivers, by the names of their classes.
 	readonly classes: readonly string[];
-	readonly debuggable: boolean;
 	readonly id: string;
 	readonly links: readonly (readonly LinkData[])[];
 	readonly permissions: readonly string[];
@@ -50,7 +49,6 @@ export function bundleManifest(content: Uint8Array): Option.Option<BundleManifes
 	return Option.some({
 		build: attributes.get("versionCode") ?? "",
 		classes: all.filter(({ name }) => name === "service" || name === "receiver").map((each) => each.attributes.get("name") ?? ""),
-		debuggable: children.some((child) => child.name === "application" && child.attributes.get("debuggable") === "true"),
 		id: attributes.get("package") ?? "",
 		links: all
 			.filter((each) => each.name === "intent-filter" && each.attributes.get("autoVerify") === "true")

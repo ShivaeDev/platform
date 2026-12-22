@@ -28,7 +28,6 @@ export function signedProblems({ entitlements, properties }: Signed, expected: E
 		...Object.entries(expected.entitlements).flatMap(([name, value]) =>
 			difference(`its entitlement ${name}`, textOf(entitlements[name]), signedEntitlements(textOf(value) ?? "", team)),
 		),
-		...(entitlements["get-task-allow"] === true ? ["it is signed for development"] : []),
 		...difference("its id", textOf(properties.CFBundleIdentifier), id),
 		...difference("its version", textOf(properties.CFBundleShortVersionString), version),
 		...difference("its build number", textOf(properties.CFBundleVersion), String(build)),

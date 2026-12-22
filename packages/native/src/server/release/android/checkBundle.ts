@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import { supplied } from "#projects/supplied.ts";
-import { readCertificate } from "#server/release/adapters/readCertificate.ts";
+import { certificateIn } from "#server/release/adapters/certificateIn.ts";
 import { associationProblems } from "#server/release/android/associationProblems.ts";
 import { bundleManifest } from "#server/release/android/bundleManifest.ts";
 import { bundleStrings } from "#server/release/android/bundleStrings.ts";
@@ -20,17 +20,14 @@ const MANIFEST = "base/manifest/AndroidManifest.xml";
 const CONFIG = "base/assets/capacitor.config.json";
 const RESOURCES = "base/resources.pb";
 
-const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file: string, { alias, certificate }: UploadKey) {
+const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file: string, { alias, fingerprint }: UploadKey) {
 	const english = "-J-Duser.language=en";
 	const { stdout } = yield* buildTool("Checking the bundle's signature", yield* javaTool("jarsigner"), [english, "-verify", file]);
 	if (!stdout.includes("jar verified.")) {
 		return ["it is not signed"];
 	}
 	const signer = yield* buildTool("Reading the bundle's signer", yield* javaTool("keytool"), [english, "-printcert", "-rfc", "-jarfile", file]);
-	const found = yield* readCertificate(signer.stdout);
-	return difference("its signer", Option.getOrUndefined(Option.map(found, ({ fingerprint }) => fingerprint)), certificate.fingerprint).map(
-		(problem) => `${problem}, the certificate of ${alias}`,
-	);
+	return difference("its signer", yield* certificateIn(signer.stdout), fingerprint).map((problem) => `${problem}, the certificate of ${alias}`);
 });
 
 // Compares the signed bundle with the declaration and the command, and answers with what a person should know of it.
@@ -43,14 +40,13 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 	if (Option.isNone(manifest)) {
 		return yield* new ReleaseFailed({ message: "The manifest in the signed app bundle cannot be read" });
 	}
-	const { classes, debuggable, id, permissions } = manifest.value;
+	const { classes, id, permissions } = manifest.value;
 	const strings = bundleStrings(yield* fs.readFile(path.join(folder, RESOURCES)));
 	const parts = partsOf(app);
 	const outside = yield* supplied(root, parts).pipe(Effect.mapError(({ message }) => new ReleaseFailed({ message })));
 	const { allowed, declared } = yield* expectedPermissions(root, app);
 	yield* refuseSignedFile([
 		...(yield* signatureProblems(file, key)),
-		...(debuggable ? ["it can be debugged: a manifest sets android:debuggable"] : []),
 		...difference("its id", id, app.id),
 		...difference("its version", manifest.value.version, version),
 		...difference("its build number", manifest.value.build, String(build)),

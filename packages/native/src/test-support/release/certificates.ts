@@ -1,4 +1,4 @@
-// Self-signed certificates of throwaway keys that are gone. They are valid until 2057, except shortLived, which was for 90 days.
+// Self-signed certificates of throwaway keys that are gone. They are valid until 2057.
 export const CERTIFICATES = {
 	other: `-----BEGIN CERTIFICATE-----
 MIICsjCCAZoCCQC7fS64wCnICDANBgkqhkiG9w0BAQsFADAaMRgwFgYDVQQDDA9O
@@ -16,24 +16,6 @@ y/fG1foJkbdLJhMN10DgVfDTBu/6itHCdOhz8VCRrP64gPM4S7l8/jae37YdO+xX
 d2GLgUq8mDHgmQaGu1JZHVPb960kcKANUw66bu+sbVeHgfvQasH7oetX+Duk3Pw4
 xHJic25l1xS08SKvHfLbl/K+JGOJJY/JRNhEbuG2LtHrR76UcjFzQgHkCLTwz/2j
 d197/UUhv85DOCC8L8LfsVIZixeAjw==
------END CERTIFICATE-----
-`,
-	shortLived: `-----BEGIN CERTIFICATE-----
-MIICsDCCAZgCCQCMSBry40Q20jANBgkqhkiG9w0BAQsFADAaMRgwFgYDVQQDDA9O
-b3RlcyBzaG9ydCBrZXkwHhcNMjYxMjE0MTYzMjA1WhcNMjcwMzE0MTYzMjA1WjAa
-MRgwFgYDVQQDDA9Ob3RlcyBzaG9ydCBrZXkwggEiMA0GCSqGSIb3DQEBAQUAA4IB
-DwAwggEKAoIBAQDdzfG3yALHeG3gEPY5ar1/Jjy5Z+gn4iox4pS/hKWBFVKlp2Fa
-kK0J7qqnaM/MZdtn8qFnc3LDEmHsBl9UY3wuNAVUYRNhvqtFGJnucJCw8jmpnk1A
-QcNKpdVCS56t9odXHhZiYGwe0XwUm4Q9aY5+fHd/aP2J4cGF04YS1TQfJ3v7M3G9
-T5/MchJFw26qL+n79Z2OikM2adNw7y44dd03MFq0BtUCik9KYfaJJob7b3JgGoFY
-AxeMsSPeHcdimZDEJr6ZGK63uXjY8sTfbvHugUpvxOWZ8oDlovA0SfeZvDY6pwpa
-vbqmM7OHomUQQb2gIc3RJEs2tH1XukJKfGB9AgMBAAEwDQYJKoZIhvcNAQELBQAD
-ggEBADWiHnDE1on7bX6bJVR48qUKTOFrCOthBCfw2epFJp/GJACEjDgUVxzE4BAF
-DnPfAr5yGi3EXtp/ETvLJQDPE0cWrbP8VDdXo7evUNmPU9b2fJ7DybZ6Dqa8RkWh
-u3oaA2cM3H4m+Pn/guQvqCwBOKkATJ2ssX//zX+GbRWHwEZasWycSeWqy5PLA+C4
-zkW/wAW1Je1JBALFP5Nb3xMF+h9+Zbuyxkv4rzVCOD59+AnzgaFAASeJtotlQcDV
-0OG2v5ejw6tJ+5Dg+Mq3G+f1PUxfUd5yZS4CMpEobKCP52dMq36Tb6GL4xpM8IIs
-GNBz18/kXsy+QPSpLw0tQq3Uj9k=
 -----END CERTIFICATE-----
 `,
 	upload: `-----BEGIN CERTIFICATE-----

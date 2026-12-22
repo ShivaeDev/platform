@@ -66,10 +66,8 @@ function uploaded({ produced }: World, edit: OpenEdit, body: Uint8Array): StoreA
 	return { body: { versionCode: produced.build }, status: 200 };
 }
 
-// Play lists a build under the kind of file it came in.
-function listed({ apks, builds }: PlayApp, action: string): StoreAnswer {
-	const found = builds.filter((build) => apks.includes(build) === (action === "/apks"));
-	return { body: found.length === 0 ? {} : { [action.slice(1)]: found.map((versionCode) => ({ versionCode })) }, status: 200 };
+function listed({ builds }: PlayApp): StoreAnswer {
+	return { body: builds.length === 0 ? {} : { bundles: builds.map((versionCode) => ({ versionCode })) }, status: 200 };
 }
 
 function validated({ app, tracks, uploaded: added }: OpenEdit): StoreAnswer {
@@ -85,8 +83,8 @@ function editAnswer(world: World, edit: OpenEdit, action: string, { body, method
 	if (action === "/bundles" && method === "POST") {
 		return uploaded(world, edit, body);
 	}
-	if (action === "/bundles" || action === "/apks") {
-		return listed(app, action);
+	if (action === "/bundles") {
+		return listed(app);
 	}
 	if (action === "/tracks" && method === "GET") {
 		return { body: { tracks: [...new Set(["qa", ...app.tracks.keys()])].map((track) => ({ track })) }, status: 200 };
