@@ -10,7 +10,7 @@ import { SqlClient } from "effect/sql";
 import { migrationSteps } from "@shivaedev/test-sql/server/migrationSteps.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appMigrations } from "#server/migrations.ts";
+import { serverModules } from "#server/modules.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const deployments = storyKit({
@@ -20,7 +20,8 @@ const deployments = storyKit({
 	runIf: testDatabase,
 	stages: ["old schema"],
 	*create() {
-		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps(appMigrations) };
+		const { migrations } = yield* serverModules;
+		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps({ ...migrations, lockTimeout: "5 seconds" }) };
 	},
 	verbs: ({ sql, steps }, story) => ({
 		addresses: () => sql`select contact_id, address from emails`,

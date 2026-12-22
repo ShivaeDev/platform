@@ -1,6 +1,6 @@
 # Setup
 
-For someone whose test database needs more than the application's setup function. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits) shows the usual case.
+For someone whose test database needs more than the application's migrations. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits) shows the usual case.
 
 ## Rows that every story needs
 
@@ -9,7 +9,7 @@ For someone whose test database needs more than the application's setup function
 ```ts
 export const postgres = makePostgresTestLayer({
 	...clientOptions({ url: testDatabase.url }),
-	initialize: (templateUrl) => migrateDatabase(templateUrl),
+	initialize, // the function in the README
 	fixtures: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		yield* sql`insert into countries ${sql.insert([{ code: "DE" }, { code: "FR" }])}`;
