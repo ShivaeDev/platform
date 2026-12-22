@@ -63,13 +63,13 @@ catalog:
   knip: 6.56.0
   sort-package-json: 4.1.0
   "@types/node": 24.19.5
-  "@typescript/native": npm:typescript@7.0.2
+  "@typescript/native": npm:typescript@7.1.2
   effect: 4.2.0
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.29
   better-auth: 1.7.29
   pg-boss: 12.40.1
-  typescript: 7.0.2
+  typescript: 7.1.2
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
 
@@ -83,6 +83,9 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   # Framework releases must be usable together as soon as they publish.
   - "@shivaedev/*"
+  # Renovate holds TypeScript for two days; pnpm can only skip the wait for a package, not shorten it.
+  - typescript
+  - "@typescript/typescript-*"
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 trustPolicy: no-downgrade
