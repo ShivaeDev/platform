@@ -111,7 +111,7 @@ Every screen story uses [`appScreen`](src/test-support/appScreen.tsx): `yield* a
 
 A screen settles once its commands are answered, each mounted query has its first result and every request it sent has finished. An open live query that has delivered keeps no wait open, and kits list no query-name exceptions.
 
-`pnpm test` loads `.env.local` and runs every story. Set `TEST_DATABASE_URL` to a dedicated PostgreSQL database on localhost or 127.0.0.1, port 55432 for development or 5432 for CI, whose role can create databases; the tests create disposable clones. Configured remote hosts and redirecting connection parameters fail before tests run. Without it, each PostgreSQL story kit skips and prints one line such as `app skipped: set TEST_DATABASE_URL to run it against PostgreSQL`; when `CI` is set, a missing URL fails the run instead.
+`pnpm test` runs every story. `vitest.config.ts` loads `.env.local`, so `pnpm vitest` and an editor read the same settings. Set `TEST_DATABASE_URL` to a dedicated PostgreSQL database on localhost or 127.0.0.1, port 55432 for development or 5432 for CI, whose role can create databases; the tests create disposable clones. A story file that is given a remote host or a redirecting connection parameter fails before it connects. Without it, each PostgreSQL story kit skips and prints one line such as `app skipped: set TEST_DATABASE_URL to run it against PostgreSQL`; when `CI` is set, a missing URL fails the run instead.
 
 [`src/platform-stories`](src/platform-stories) holds the stories about Platform that only a whole application can tell: a deploy that hands jobs from the old release's worker process to the new one, and the Vite development server. `@shivaedev/create-app` leaves the folder out of new apps.
 
