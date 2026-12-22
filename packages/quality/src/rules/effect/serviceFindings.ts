@@ -22,7 +22,7 @@ import type { Finding } from "#rule.ts";
 import { layerConstructor } from "#rules/effect/layerConstructor.ts";
 import { publicFunctions } from "#rules/effect/publicFunctions.ts";
 import { publicProperties } from "#rules/effect/publicProperties.ts";
-import type { serviceTypes } from "#ts7/rules/effect/serviceTypes.ts";
+import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
 
 function implementationParameter(checker: Checker, parameter: ParameterDeclaration, services: ReturnType<typeof serviceTypes>): boolean {
 	const fn = parameter.parent;

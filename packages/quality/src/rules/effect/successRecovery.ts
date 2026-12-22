@@ -1,70 +1,83 @@
-import ts from "typescript";
+import {
+	isArrowFunction,
+	isCallExpression,
+	isConditionalExpression,
+	isFunctionDeclaration,
+	isFunctionExpression,
+	isIdentifier,
+	isParenthesizedExpression,
+	isVariableDeclaration,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt } from "#compiler/symbols.ts";
 import { effectName } from "#rules/effect/failureOperations.ts";
-import { returnValues } from "#rules/stories/returnValues.ts";
+import { returnValues } from "#ts7/rules/stories/returnValues.ts";
 
-function success(checker: ts.TypeChecker, node: ts.Node, seen: Set<ts.Symbol>): boolean {
-	if (ts.isParenthesizedExpression(node)) {
+function success(checker: Checker, node: Node, seen: Set<TypeScriptSymbol>): boolean {
+	if (isParenthesizedExpression(node)) {
 		return success(checker, node.expression, seen);
 	}
-	if (ts.isConditionalExpression(node)) {
+	if (isConditionalExpression(node)) {
 		return success(checker, node.whenTrue, new Set(seen)) && success(checker, node.whenFalse, new Set(seen));
 	}
-	if (ts.isIdentifier(node)) {
-		const symbol = checker.getSymbolAtLocation(node);
+	if (isIdentifier(node)) {
+		const symbol = symbolAt(checker, node);
 		if (symbol !== undefined && !seen.has(symbol)) {
 			seen.add(symbol);
-			const declaration = symbol.valueDeclaration;
-			if (declaration !== undefined && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+			const declaration = symbol.valueDeclaration?.resolve();
+			if (declaration !== undefined && isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 				return success(checker, declaration.initializer, seen);
 			}
 		}
 	}
-	return effectName(checker, ts.isCallExpression(node) ? node.expression : node) === (ts.isCallExpression(node) ? "succeed" : "void");
+	return effectName(checker, isCallExpression(node) ? node.expression : node) === (isCallExpression(node) ? "succeed" : "void");
 }
 
-export function successRecovery(checker: ts.TypeChecker, handler: ts.Node, seen = new Set<ts.Symbol>()): boolean {
-	if (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler) || ts.isFunctionDeclaration(handler)) {
+export function successRecovery(checker: Checker, handler: Node, seen = new Set<TypeScriptSymbol>()): boolean {
+	if (isArrowFunction(handler) || isFunctionExpression(handler) || isFunctionDeclaration(handler)) {
 		const values = returnValues(handler);
 		return values.length > 0 && values.every((value) => value !== undefined && success(checker, value, new Set()));
 	}
 	if (effectName(checker, handler) === "succeed") {
 		return true;
 	}
-	const symbol = checker.getSymbolAtLocation(handler);
+	const symbol = symbolAt(checker, handler);
 	if (symbol === undefined || seen.has(symbol)) {
 		return false;
 	}
 	seen.add(symbol);
-	return (symbol.declarations ?? []).some((declaration) => {
-		if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+	return declarationsOf(symbol).some((declaration) => {
+		if (isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 			return successRecovery(checker, declaration.initializer, seen);
 		}
-		return ts.isFunctionDeclaration(declaration) && successRecovery(checker, declaration, seen);
+		return isFunctionDeclaration(declaration) && successRecovery(checker, declaration, seen);
 	});
 }
 
-function mentions(checker: ts.TypeChecker, node: ts.Node, symbol: ts.Symbol): boolean {
-	if (ts.isIdentifier(node) && checker.getSymbolAtLocation(node) === symbol) {
+function mentions(checker: Checker, node: Node, symbol: TypeScriptSymbol): boolean {
+	if (isIdentifier(node) && symbolAt(checker, node) === symbol) {
 		return true;
 	}
-	return ts.forEachChild(node, (child) => mentions(checker, child, symbol) || undefined) ?? false;
+	return node.forEachChild((child) => mentions(checker, child, symbol) || undefined) ?? false;
 }
 
-function derivesFrom(checker: ts.TypeChecker, value: ts.Node, error: ts.Symbol): boolean {
-	if (ts.isParenthesizedExpression(value)) {
+function derivesFrom(checker: Checker, value: Node, error: TypeScriptSymbol): boolean {
+	if (isParenthesizedExpression(value)) {
 		return derivesFrom(checker, value.expression, error);
 	}
-	if (ts.isConditionalExpression(value)) {
+	if (isConditionalExpression(value)) {
 		return derivesFrom(checker, value.whenTrue, error) && derivesFrom(checker, value.whenFalse, error);
 	}
-	return ts.isCallExpression(value) && value.arguments.some((argument) => mentions(checker, argument, error));
+	return isCallExpression(value) && value.arguments.some((argument) => mentions(checker, argument, error));
 }
 
-export function translatesFailure(checker: ts.TypeChecker, handler: ts.Node): boolean {
-	if (!(ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) {
+export function translatesFailure(checker: Checker, handler: Node): boolean {
+	if (!(isArrowFunction(handler) || isFunctionExpression(handler))) {
 		return false;
 	}
 	const name = handler.parameters[0]?.name;
-	const error = name !== undefined && ts.isIdentifier(name) ? checker.getSymbolAtLocation(name) : undefined;
+	const error = name !== undefined && isIdentifier(name) ? symbolAt(checker, name) : undefined;
 	return error !== undefined && returnValues(handler).every((value) => value !== undefined && derivesFrom(checker, value, error));
 }

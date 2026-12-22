@@ -13,9 +13,9 @@ import {
 	type SourceFile,
 } from "@typescript/native/ast";
 import { type Checker, type Signature, type Type, TypeFlags } from "@typescript/native/sync";
+import { browserLibraryType } from "#browserLibraryType.ts";
 import { declarationsOf, isFunctionLike, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
 import { typesOf } from "#compiler/symbols.ts";
-import { browserLibraryType } from "#ts7/browserLibraryType.ts";
 
 function reactResult(type: Type): boolean {
 	const named = [type.getSymbol(), type.getAliasSymbol()].some(

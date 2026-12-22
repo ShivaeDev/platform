@@ -1,4 +1,24 @@
-import ts from "typescript";
+import {
+	type CallExpression,
+	type ConciseBody,
+	type Expression,
+	isArrowFunction,
+	isCallExpression,
+	isElementAccessExpression,
+	isFunctionDeclaration,
+	isFunctionExpression,
+	isIdentifier,
+	isMethodDeclaration,
+	isPropertyAccessExpression,
+	isShorthandPropertyAssignment,
+	isThrowStatement,
+	isVariableDeclaration,
+	type Node,
+	SyntaxKind,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { declarationsAt, isFunctionLike } from "#compiler/nodes.ts";
+import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { runMainReference } from "#rules/effect/entryModule.ts";
@@ -18,12 +38,12 @@ function knownThrowing(reference: string): boolean {
 const RUNNER =
 	/^effect[./](?:Effect\.run|ManagedRuntime\.make$|Runtime\.makeRunMain$|(?:FiberSet|FiberMap|FiberHandle)\.(?:makeRuntime|makeRuntimePromise|runtime|runtimePromise)$)/u;
 
-function immediateBody(node: ts.Node): ts.ConciseBody | undefined {
-	if (!(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node))) {
+function immediateBody(node: Node): ConciseBody | undefined {
+	if (!(isFunctionDeclaration(node) || isMethodDeclaration(node) || isArrowFunction(node) || isFunctionExpression(node))) {
 		return undefined;
 	}
 	if (
-		node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+		node.modifiers?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword)
 		|| ("asteriskToken" in node && node.asteriskToken !== undefined)
 	) {
 		return undefined;
@@ -31,18 +51,18 @@ function immediateBody(node: ts.Node): ts.ConciseBody | undefined {
 	return node.body;
 }
 
-function functionBody(checker: ts.TypeChecker, expression: ts.Expression): ts.ConciseBody | undefined {
-	if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) {
+const OUTSIDE = /\/node_modules\/|\.d\.[cm]?ts$/u;
+
+function functionBody(checker: Checker, expression: Expression, follows: boolean): ConciseBody | undefined {
+	if (isArrowFunction(expression) || isFunctionExpression(expression)) {
 		return immediateBody(expression);
 	}
-	const symbol = checker.getSymbolAtLocation(expression);
-	const target = symbol !== undefined && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	for (const declaration of target?.declarations ?? []) {
-		if (declaration.getSourceFile().isDeclarationFile || /(?:^|\/)node_modules\//u.test(declaration.getSourceFile().fileName)) {
-			continue;
-		}
-		if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
-			return functionBody(checker, declaration.initializer);
+	const symbol = symbolAt(checker, isPropertyAccessExpression(expression) ? expression.name : expression);
+	const target = symbol !== undefined && follows ? targetOf(checker, symbol) : symbol;
+	const own = expression.getSourceFile().path;
+	for (const declaration of declarationsAt(target, (path) => (follows ? !OUTSIDE.test(path) : path === own))) {
+		if (isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+			return functionBody(checker, declaration.initializer, follows);
 		}
 		const body = immediateBody(declaration);
 		if (body !== undefined) {
@@ -52,59 +72,59 @@ function functionBody(checker: ts.TypeChecker, expression: ts.Expression): ts.Co
 	return undefined;
 }
 
-function runnerReference(node: ts.Node): ts.Node | undefined {
-	if (ts.isCallExpression(node)) {
-		return ts.isIdentifier(node.expression) ? node.expression : undefined;
+function runnerReference(node: Node): Node | undefined {
+	if (isCallExpression(node)) {
+		return isIdentifier(node.expression) ? node.expression : undefined;
 	}
-	if (!ts.isIdentifier(node)) {
-		return ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node) ? node : undefined;
+	if (!isIdentifier(node)) {
+		return isPropertyAccessExpression(node) || isElementAccessExpression(node) ? node : undefined;
 	}
 	const parent = node.parent;
-	if (ts.isCallExpression(parent) && parent.expression === node) {
+	if (isCallExpression(parent) && parent.expression === node) {
 		return undefined;
 	}
-	return "name" in parent && parent.name === node && !ts.isShorthandPropertyAssignment(parent) ? undefined : node;
+	return "name" in parent && parent.name === node && !isShorthandPropertyAssignment(parent) ? undefined : node;
 }
 
-export function boundaryCalls(checker: ts.TypeChecker) {
-	const throwing = new Map<ts.Node, boolean>();
-	function throws(body: ts.Node): boolean {
-		const previous = throwing.get(body);
+export function boundaryCalls(checker: Checker) {
+	const known = new Map<Node, boolean>();
+	function throws(body: Node): boolean {
+		const previous = known.get(body);
 		if (previous !== undefined) {
 			return previous;
 		}
-		function visit(node: ts.Node): boolean {
-			return ts.isThrowStatement(node) || (!ts.isFunctionLike(node) && (ts.forEachChild(node, visit) ?? false));
+		function visit(node: Node): boolean {
+			return isThrowStatement(node) || (!isFunctionLike(node) && (node.forEachChild(visit) ?? false));
 		}
 		const result = visit(body);
-		throwing.set(body, result);
+		known.set(body, result);
 		return result;
 	}
-	function guard(call: ts.CallExpression): boolean {
-		const body = functionBody(checker, call.expression);
+	function guard(call: CallExpression, follows: boolean): boolean {
+		const body = functionBody(checker, call.expression, follows);
 		return body !== undefined && !inAdapters(body.getSourceFile().fileName) && throws(body);
 	}
-	function unsafeSync(call: ts.CallExpression): boolean {
+	function unsafeSync(call: CallExpression, follows: boolean): boolean {
 		const callback = call.arguments[0];
-		const body = callback === undefined ? undefined : functionBody(checker, callback);
+		const body = callback === undefined ? undefined : functionBody(checker, callback, follows);
 		if (body === undefined) {
 			return callback !== undefined && knownThrowing(boundaryReference(checker, callback) ?? "");
 		}
-		function visit(node: ts.Node): boolean {
-			if (ts.isFunctionLike(node)) {
+		function visit(node: Node): boolean {
+			if (isFunctionLike(node)) {
 				return false;
 			}
-			if (ts.isThrowStatement(node)) {
+			if (isThrowStatement(node)) {
 				return true;
 			}
-			if (ts.isCallExpression(node) && (knownThrowing(boundaryReference(checker, node.expression) ?? "") || guard(node))) {
+			if (isCallExpression(node) && (knownThrowing(boundaryReference(checker, node.expression) ?? "") || guard(node, follows))) {
 				return true;
 			}
-			return ts.forEachChild(node, visit) ?? false;
+			return node.forEachChild(visit) ?? false;
 		}
 		return visit(body);
 	}
-	function runner(node: ts.Node, entryPoint: boolean): string | undefined {
+	function runner(node: Node, entryPoint: boolean): string | undefined {
 		if (entryPoint) {
 			return undefined;
 		}
@@ -115,21 +135,21 @@ export function boundaryCalls(checker: ts.TypeChecker) {
 		const reference = boundaryReference(checker, expression);
 		return RUNNER.test(reference ?? "") || runMainReference(reference) ? `${reference} outside an entry point` : undefined;
 	}
-	return (node: ts.Node, entryPoint: boolean): string | undefined => {
-		const runtime = runner(node, entryPoint);
-		if (runtime !== undefined) {
-			return runtime;
-		}
-		if (!ts.isCallExpression(node)) {
+	function throwing(node: Node, follows: boolean): string | undefined {
+		if (!isCallExpression(node)) {
 			return undefined;
 		}
-		const reference = boundaryReference(checker, node.expression) ?? "";
-		if (synchronousIo(reference)) {
-			return `synchronous IO (${reference})`;
-		}
-		if (/^effect(?:\.Effect|\/Effect)\.sync$/u.test(reference) && unsafeSync(node)) {
+		if (/^effect(?:\.Effect|\/Effect)\.sync$/u.test(boundaryReference(checker, node.expression) ?? "") && unsafeSync(node, follows)) {
 			return "Effect.sync with a throwing body";
 		}
-		return guard(node) ? `throwing helper call (${node.expression.getText()})` : undefined;
+		return guard(node, follows) ? `throwing helper call (${node.expression.getText()})` : undefined;
+	}
+	function io(node: Node): string | undefined {
+		const reference = isCallExpression(node) ? (boundaryReference(checker, node.expression) ?? "") : "";
+		return synchronousIo(reference) ? `synchronous IO (${reference})` : undefined;
+	}
+	return {
+		imported: (node: Node) => throwing(node, true),
+		local: (node: Node, entryPoint: boolean) => runner(node, entryPoint) ?? io(node) ?? throwing(node, false),
 	};
 }

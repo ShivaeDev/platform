@@ -1,37 +1,29 @@
-import ts from "typescript";
-import type { Finding, SourceFile, TypeScriptProgram } from "#rule.ts";
-import { serviceCatalog } from "#rules/effect/serviceCatalog.ts";
-import { parse } from "#rules/parse.ts";
-import { serviceAssemblyImports } from "#serviceAssemblyImports.ts";
-import { directServiceDefinitions } from "#serviceAssemblySyntax.ts";
+import { isObjectLiteralExpression } from "@typescript/native/ast";
+import { Effect } from "effect";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
+import type { Finding, SourceFile } from "#rule.ts";
 import { serviceOperationProblems } from "#serviceOperationProblems.ts";
-import { serviceStateProblems } from "#serviceStateProblems.ts";
+import { type ServiceDefinition, serviceStateFindings } from "#serviceStateFindings.ts";
+import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
+import { directServiceDefinitions } from "#ts7/serviceAssemblySyntax.ts";
 
-function definesServices(file: SourceFile): boolean {
-	const source = file.text.includes("defineService") ? parse(file) : undefined;
-	return source !== undefined && directServiceDefinitions(source, serviceAssemblyImports(source).definitions).length > 0;
+function definitionsIn(file: ProgramFile): readonly ServiceDefinition[] {
+	return directServiceDefinitions(file.tree, serviceAssemblyImports(file.tree).definitions).flatMap(({ arguments: [config] }) =>
+		config !== undefined && isObjectLiteralExpression(config) ? [{ config, file }] : [],
+	);
 }
 
-function checkServices(sources: readonly SourceFile[], { checker, program, sourceFile }: TypeScriptProgram): readonly Finding[] {
-	const services = serviceCatalog(program, checker, [], true);
-	const found: Finding[] = [];
-	for (const file of sources) {
-		const source = sourceFile(file.path);
-		if (source === undefined) {
-			continue;
-		}
-		for (const definition of directServiceDefinitions(source, serviceAssemblyImports(source).definitions)) {
-			const config = definition.arguments[0];
-			if (config === undefined || !ts.isObjectLiteralExpression(config)) {
-				continue;
-			}
-			const problems = [...serviceStateProblems(checker, config, services), ...serviceOperationProblems(checker, config, source.fileName)];
-			for (const { node, message } of problems) {
-				found.push({ file: file.path, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, message });
-			}
-		}
-	}
-	return found;
+function findingsIn(files: readonly ProgramFile[], compiled: PackageProgram): readonly Finding[] {
+	const definitions = files.flatMap(definitionsIn);
+	return [
+		...serviceStateFindings(compiled, definitions),
+		...definitions.flatMap(({ config, file }) =>
+			serviceOperationProblems(compiled.checker, config, file.tree.fileName).map(({ message, node }) => findingAt(file, node, message)),
+		),
+	];
 }
 
-export const serviceModelCheck = { checks: definesServices, findings: checkServices };
+export function serviceModelCheck() {
+	return Effect.succeed({ checks: ({ text }: SourceFile) => text.includes("defineService"), findings: findingsIn });
+}

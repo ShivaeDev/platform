@@ -1,5 +1,6 @@
-import { Effect, type Path } from "effect";
+import { type Context, Effect, type Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
+import type { Compiler } from "#compiler/service.ts";
 import type { SetupFailure } from "#failure.ts";
 import type { ImportAnalysisFailure } from "#ImportAnalysisFailure.ts";
 import type { GlobFailure } from "#imports/globMatcher.ts";
@@ -20,7 +21,7 @@ export const outsideImportFindings = Effect.fn("Imports.outsideImportFindings")(
 ): Effect.fn.Return<
 	readonly Finding[],
 	GlobFailure | ImportAnalysisFailure | ManifestReadFailure | PnpmWorkspaceFailure | SetupFailure,
-	ChildProcessSpawner.ChildProcessSpawner | Path.Path
+	ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof Compiler> | Path.Path
 > {
 	const graph = yield* importGraph(inputs);
 	const builtins = graph.edges.flatMap((edge) =>
@@ -35,7 +36,10 @@ export const outsideImportFindings = Effect.fn("Imports.outsideImportFindings")(
 			: [],
 	);
 	const processImporters = new Set(builtins.flatMap((site) => (site.name === "node:process" ? [site.from] : [])));
-	const entries = entryModules(inputs.sources.filter((file) => processImporters.has(file.path)));
+	const entries = yield* entryModules(
+		inputs.root,
+		inputs.sources.filter((file) => processImporters.has(file.path)),
+	);
 	return builtins
 		.filter((site) => !(site.name === "node:process" && entries.has(site.from)))
 		.map((site) => ({

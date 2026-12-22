@@ -1,14 +1,8 @@
-import type ts from "typescript";
+import type { Type } from "@typescript/native/sync";
+import { declaredAt } from "#compiler/nodes.ts";
 
-export function browserLibraryType(type: ts.Type): boolean {
-	return [type.getSymbol(), type.aliasSymbol].some((symbol) =>
-		(symbol?.declarations ?? []).some((declaration) => {
-			const source = declaration.getSourceFile();
-			const path = source.fileName.replaceAll("\\", "/");
-			return (
-				(source.hasNoDefaultLib && /(?:^|\/)lib\.(?:dom|webworker)(?:\.[\w-]+)?\.d\.ts$/u.test(path))
-				|| /\/node_modules\/(?:@types\/)?react(?:-dom)?\//u.test(path)
-			);
-		}),
-	);
+const BROWSER = /(?:^|\/)lib\.(?:dom|webworker)(?:\.[\w-]+)?\.d\.ts$|\/node_modules\/(?:@types\/)?react(?:-dom)?\//iu;
+
+export function browserLibraryType(type: Type): boolean {
+	return declaredAt(type.getSymbol(), BROWSER) || declaredAt(type.getAliasSymbol(), BROWSER);
 }

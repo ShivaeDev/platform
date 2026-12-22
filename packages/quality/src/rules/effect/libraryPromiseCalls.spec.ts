@@ -157,3 +157,36 @@ ruleCases.it(
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
 );
+
+ruleCases.it(
+	"effect/boundary reports a parameter typed as the host's fetch and accepts one typed as a library's node, whole, optional or with members taken out",
+	[
+		repository.has(
+			{ content: '{"name":"view","types":"index.d.ts"}', path: "node_modules/view/package.json" },
+			{
+				content: [
+					"type AwaitedNode = string | number | undefined;",
+					"export type ViewNode = string | number | undefined | Promise<AwaitedNode>;",
+					"export declare function toArray(node: ViewNode): Exclude<ViewNode, undefined>[];",
+					"declare global {",
+					"\tfunction fetch(address: string): Promise<Response>;",
+					"}",
+				].join("\n"),
+				path: "node_modules/view/index.d.ts",
+			},
+			{
+				content: [
+					'import { toArray, type ViewNode } from "view";',
+					"export const client = (fetch: typeof globalThis.fetch) => fetch;",
+					"export const shown = (node: ViewNode) => node !== undefined;",
+					"export const titled = (node: ViewNode | null) => node !== null;",
+					'export const filled = (node: ViewNode) => toArray(node).filter((item) => item !== "");',
+				].join("\n"),
+				path: "src/view.ts",
+			},
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/view.ts", 2, "Promise-typed parameter (fetch)")]));
+	},
+);

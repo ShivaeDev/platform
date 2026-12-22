@@ -7,6 +7,7 @@ interface Asked {
 }
 
 interface Answers {
+	readonly located: Map<Node, Type>;
 	readonly signatures: Map<CallLikeExpression, Signature | undefined>;
 	readonly symbols: Map<Node, TypeScriptSymbol | undefined>;
 	readonly targets: Map<TypeScriptSymbol, TypeScriptSymbol>;
@@ -16,7 +17,7 @@ interface Answers {
 const answered = new WeakMap<Checker, Answers>();
 
 function answers(checker: Checker): Answers {
-	const known = answered.get(checker) ?? { signatures: new Map(), symbols: new Map(), targets: new Map(), types: new Map() };
+	const known = answered.get(checker) ?? { located: new Map(), signatures: new Map(), symbols: new Map(), targets: new Map(), types: new Map() };
 	answered.set(checker, known);
 	return known;
 }
@@ -70,6 +71,17 @@ export function signatureAt(checker: Checker, call: CallLikeExpression): Signatu
 		signatures.set(call, checker.getResolvedSignature(call));
 	}
 	return signatures.get(call);
+}
+
+export function askTypes({ checker }: Asked, nodes: readonly Node[]): void {
+	ask(answers(checker).located, nodes, (missing) => checker.getTypeAtLocation(missing));
+}
+
+export function typeAt(checker: Checker, node: Node): Type {
+	const { located } = answers(checker);
+	const type = located.get(node) ?? checker.getTypeAtLocation(node);
+	located.set(node, type);
+	return type;
 }
 
 export function typesOf(checker: Checker, symbols: readonly TypeScriptSymbol[]): readonly Type[] {
