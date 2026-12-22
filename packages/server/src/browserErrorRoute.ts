@@ -68,7 +68,7 @@ export const browserErrorRoute = HttpRouter.use((router) =>
 			Effect.gen(function* () {
 				const refusal = yield* admission;
 				return Option.isSome(refusal) ? refusal.value : yield* receiveReport(yield* reporter(policy));
-			}).pipe(Effect.catch((error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
+			}).pipe(Effect.catchTag(["AuthUnavailable", "Forbidden"], (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
 		);
 	}),
 ).pipe(Layer.provide(browserRateLimiter));
