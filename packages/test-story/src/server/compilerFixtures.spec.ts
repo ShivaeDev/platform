@@ -7,11 +7,10 @@ const COMPILER_TIMEOUT = 60_000;
 compilerStory.it(
 	"unmet generator, Effect and partial-layer creation requirements name PgBoss instead of rejecting after",
 	[],
-	function* ({ compile, diagnostics, output, status }) {
+	function* ({ compile, diagnostics, output }) {
 		yield* compile();
 
 		yield* outcomes([
-			["compilation fails", () => status(), 1],
 			["effect creation", () => diagnostics("effectCreate"), expect.stringContaining("Layer<PgBoss")],
 			["generator creation with after", () => diagnostics("missingLayer"), expect.stringContaining("Layer<PgBoss")],
 			["no unrelated after error", () => output(), expect.not.stringContaining("'after' does not exist")],

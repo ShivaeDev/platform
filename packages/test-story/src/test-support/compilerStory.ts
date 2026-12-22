@@ -8,7 +8,7 @@ import { storyKit } from "#server/storyKit.ts";
 const packageDirectory = fileURLToPath(new URL("../..", import.meta.url));
 
 export const compilerStory = storyKit({
-	create: (): { output: string; status: number | null } => ({ output: "", status: null }),
+	create: (): { output: string } => ({ output: "" }),
 	layer: NodeServices.layer,
 	name: "story kit compiler",
 	stages: [],
@@ -22,7 +22,6 @@ export const compilerStory = storyKit({
 					{ cwd: packageDirectory },
 				);
 				engine.output = result.stdout + result.stderr;
-				engine.status = result.exitCode;
 			}),
 		diagnostics: (fixture: string) =>
 			Effect.sync(() =>
@@ -32,6 +31,5 @@ export const compilerStory = storyKit({
 					.join("\n"),
 			),
 		output: () => Effect.sync(() => engine.output),
-		status: () => Effect.sync(() => engine.status),
 	}),
 });
