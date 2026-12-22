@@ -33,6 +33,7 @@ export const authTestDatabase = Effect.gen(function* () {
 				yield* sql`alter table "user" alter column role drop not null`;
 				yield* sql`update "user" set role = null where id = ${userId}`;
 			}),
+		omitRoleColumn: sql`alter table "user" drop column role`.pipe(Effect.asVoid),
 		roleColumn: decodedRows(
 			RoleColumn,
 			sql`

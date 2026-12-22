@@ -68,9 +68,9 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
-	const gated = yield* signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context);
+	const gated = signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context, runtime);
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
-	const seeded = roleSeedOptions(gated, seed);
+	const seeded = roleSeedOptions(gated, seed, runtime);
 	const base = { ...configured, databaseHooks: seeded.databaseHooks };
 	const rateLimit = options.rateLimit;
 	const customStorage = yield* rateLimitStorage;
