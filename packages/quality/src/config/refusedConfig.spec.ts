@@ -35,9 +35,7 @@ const STALE_GLOB = `const suites = [{ glob: "src/", reason: "These are suites." 
 export default { rules: { "tests/follow": { options: { suites } } }, sources: ["src"] };
 `;
 
-function owningPackage(glob: string, reason: string): string {
-	return JSON.stringify({ name: "registry-app", quality: { toolOwned: [{ glob, reason }] } });
-}
+const STOCK = { glob: "src/button.tsx", reason: "The registry owns this file." };
 
 repositoryStory.it(
 	"a config with mistakes stops the lint, which names every mistake it can find at once",
@@ -49,9 +47,12 @@ repositoryStory.it(
 			{ content: WRONG_RULES, path: "rules/quality.config.ts" },
 			{ content: STALE_GLOB, path: "stale-glob/quality.config.ts" },
 			{ content: "export const value = 1;\n", path: "stale-glob/src/value.ts" },
-			{ content: owningPackage("src/button.tsx", ""), path: "unexplained-stock/package.json" },
+			{
+				content: JSON.stringify({ name: "registry-app", quality: { toolOwned: [{ ...STOCK, reason: "" }] } }),
+				path: "unexplained-stock/package.json",
+			},
 			{ content: "export default {};\n", path: "unexplained-stock/quality.config.ts" },
-			{ content: owningPackage("src/button.tsx", "The registry owns this file."), path: "missing-stock/package.json" },
+			{ content: JSON.stringify({ name: "registry-app", quality: { toolOwned: [STOCK] } }), path: "missing-stock/package.json" },
 			{ content: "export default {};\n", path: "missing-stock/quality.config.ts" },
 		),
 	],

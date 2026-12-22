@@ -1,16 +1,9 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { listingConfig } from "#test/listingConfig.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { repositoryTracks } from "#test/repositoryTracks.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
-
-// The local rule prints the files it was given, which are the files Quality checks.
-function listing(...sources: readonly string[]): string {
-	return `import { defineRule } from "@shivaedev/quality/rule.ts";
-const check = ({ sources }) => [{ file: ".", message: \`checks \${sources.map(({ path }) => path).join(", ")}.\` }];
-export default { local: [defineRule({ check, description: "Lists files.", id: "local/checked" })], sources: ${JSON.stringify(sources)} };
-`;
-}
 
 const STOCK = { quality: { toolOwned: [{ glob: "src/ui/button.tsx", reason: "The registry owns this file." }] } };
 
@@ -52,8 +45,8 @@ repositoryStory.it(
 			{ content: "!build/\n", path: "packages/z/.gitignore" },
 			{ content: "private.ts\n", path: ".git/info/exclude" },
 			{ content: JSON.stringify({ name: "web", ...STOCK }), path: "apps/web/package.json" },
-			{ content: listing("."), path: "quality.config.ts" },
-			{ content: listing("packages/y", "src/a.ts", "packages/w", "src/a.ts"), path: "narrow.config.ts" },
+			{ content: listingConfig("."), path: "quality.config.ts" },
+			{ content: listingConfig("packages/y", "src/a.ts", "packages/w", "src/a.ts"), path: "narrow.config.ts" },
 		),
 		repositoryTracks("src/generated/authored.ts"),
 	],
