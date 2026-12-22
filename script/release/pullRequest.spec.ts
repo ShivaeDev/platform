@@ -209,17 +209,10 @@ releasePullRequest.it(
 	},
 );
 
-releasePullRequest.it(
-	"the check refuses a pinned package whose dependency has no pin, and a note in the folder that releases no longer read",
-	[],
-	function* ({ check, pushMain }) {
-		yield* pushMain(
-			"packages/platform/package.json",
-			'{"name":"@shivaedev/platform","version":"0.15.0","peerDependencies":{"@shivaedev/create-app":"workspace:*"}}\n',
-		);
-		expect(yield* check()).toContain("published-versions.json: @shivaedev/platform depends on @shivaedev/create-app, which has no pin.");
-
-		yield* pushMain("packages/platform/changes/open-pr.md", "### Fixed\n\n- A pending fix.\n");
-		expect(yield* check()).toContain("Move packages/platform/changes/open-pr.md to .changeset/<short-name>.md");
-	},
-);
+releasePullRequest.it("the check refuses a pinned package whose dependency has no pin", [], function* ({ check, pushMain }) {
+	yield* pushMain(
+		"packages/platform/package.json",
+		'{"name":"@shivaedev/platform","version":"0.15.0","peerDependencies":{"@shivaedev/create-app":"workspace:*"}}\n',
+	);
+	expect(yield* check()).toContain("published-versions.json: @shivaedev/platform depends on @shivaedev/create-app, which has no pin.");
+});

@@ -178,9 +178,17 @@ describe("split entries", () => {
 		]);
 	});
 
-	it("lowers each share on its own, so a typed finding cannot make room for a syntax finding", () => {
-		const pruned = prune([{ count: 3, deep: 1, file: "src/a.ts", rule: "local/split" }], [syntax, syntax, syntax], index);
-		expect(pruned.entries).toStrictEqual([{ count: 2, deep: 0, file: "src/a.ts", rule: "local/split" }]);
+	it("keeps the total of an entry whose findings changed halves, and leaves an entry its file outgrew as it is", () => {
+		const recorded = [{ count: 3, deep: 1, file: "src/a.ts", rule: "local/split" }];
+		expect(prune(recorded, [syntax, syntax, syntax], index).entries).toStrictEqual([{ count: 3, deep: 0, file: "src/a.ts", rule: "local/split" }]);
+		expect(prune(recorded, [syntax, typed, typed, typed], index)).toStrictEqual({
+			entries: recorded,
+			grown: [{ by: 1, file: "src/a.ts", rule: "local/split" }],
+			lowered: 0,
+			moved: 0,
+			removed: 0,
+			split: 0,
+		});
 	});
 
 	it("records the shares of an entry that has none yet when its file holds no more than its count", () => {

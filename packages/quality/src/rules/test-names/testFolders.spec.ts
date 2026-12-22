@@ -42,7 +42,11 @@ const misplaced = [
 		"src/cart/__tests__/cart.test.tsx",
 		[{ content: "", path: "src/cart/__tests__/helper.ts" }],
 	],
-	["a test in a tests folder that is not a declared suite", "tests/cart/cart.dom.test.ts", []],
+	[
+		"a test in a tests folder that is not a declared suite, even beside its test support",
+		"tests/cart.dom.test.ts",
+		[{ content: "", path: "tests/test-support/seed.ts" }],
+	],
 	["a spec in a spec folder", "src/spec/cart.spec.ts", []],
 ] as const;
 
