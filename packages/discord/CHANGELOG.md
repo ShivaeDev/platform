@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 - 2026-12-22
+
+### Changed
+
+- use Effect's own timeout in place of the helper removed from `@shivaedev/http`.
+
+### Breaking
+
+- `DiscordRest.request` takes no `options`, and the type `RequestOptions` is gone; every answer has the one 1 MiB limit. Remove the fourth argument, and ask Discord for a smaller page when an answer is larger.
+
 ## 0.9.8 - 2026-12-22
 
 ### Changed

@@ -57,6 +57,7 @@ export const authTestDatabase = Effect.gen(function* () {
 				yield* sql`insert into "session" (id, token, "userId", "expiresAt", "createdAt", "updatedAt")
 					select id, id, id, 'infinity', now(), now() from "user" where name = 'stranger'`;
 			}),
+		unlinkAccounts: (userId: string) => sql`delete from "account" where "userId" = ${userId}`.pipe(Effect.asVoid),
 		userRoles: decodedRows(UserRole, sql`select email, role from "user" order by email`),
 		users: decodedRows(UserAccount, sql`select id, email, name from "user" order by email`),
 	};

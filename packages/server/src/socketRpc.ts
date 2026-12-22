@@ -5,7 +5,6 @@ import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { makeSocketSession, SocketSession } from "@shivaedev/identity/server/socketSession.ts";
 import { bearerSocketRpc } from "#bearerSocketRpc.ts";
 import type { HostSessions } from "#hostOptions.ts";
 import { UnixSocketRequest } from "#UnixSocketRequest.ts";
@@ -38,12 +37,8 @@ const serve = Effect.fnUntraced(function* (
 	if (!((yield* UnixSocketRequest) || localTransport(trustedProxy, nativeOrigins)(request))) {
 		return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
 	}
-	if (policy.policy !== "loopback") {
-		if (new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
-			return yield* bearerSocketRpc(handler);
-		}
-		const session = yield* makeSocketSession();
-		return yield* Effect.provideService(handler, SocketSession, session);
+	if (policy.policy !== "loopback" && new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
+		return yield* bearerSocketRpc(handler);
 	}
 	return yield* handler;
 });

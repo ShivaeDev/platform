@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - 2026-12-22
+
+### Breaking
+
+- `send` no longer takes `collapseId`, and `CollapseIdTooLong` is gone with it. Remove the field and the error's handling. Each message now shows as its own notification, and a repeated delivery still replaces its first copy. Phones with an older build of the app open the new messages, and messages that were queued before the upgrade are still delivered.
+- `definePush` no longer takes `answers.lifetime`. Remove it. An answer is always valid for a week.
+
 ## 0.1.4 - 2026-12-22
 
 ### Changed
