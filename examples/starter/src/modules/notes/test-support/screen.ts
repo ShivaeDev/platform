@@ -3,10 +3,10 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
+import { startWorker } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
-import { startWorker } from "#test-support/worker.ts";
 
 export const notesScreen = storyKit({
 	around: withIsolatedDatabase,

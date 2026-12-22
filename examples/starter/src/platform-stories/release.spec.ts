@@ -7,7 +7,7 @@ release.it(
 	[released("old")],
 	function* ({
 		alicesNotes,
-		countedWords,
+		countedNote,
 		migrates,
 		secondsPass,
 		workerExit,
@@ -30,8 +30,8 @@ release.it(
 		yield* workerFinishesItsNote();
 		yield* outcomes([
 			["old worker's exit code", () => workerExit("old"), 0],
-			["words in its note", () => countedWords(current), 3],
-			["words in the next note", () => countedWords(next), 4],
+			["its note", () => countedNote(current), { ...current, version: current.version + 1, wordCount: 3 }],
+			["the next note", () => countedNote(next), { ...next, version: next.version + 1, wordCount: 4 }],
 		]);
 	},
 	60_000,
@@ -40,7 +40,7 @@ release.it(
 release.it(
 	"a killed worker holds the new worker back until its heartbeat is five seconds old, and then the new worker counts the next note",
 	[released("old")],
-	function* ({ alicesNotes, countedWords, migrates, secondsPass, workerFinishesItsNote, workerIsKilled, workerStarts, workerStartsCounting }) {
+	function* ({ alicesNotes, countedNote, migrates, secondsPass, workerFinishesItsNote, workerIsKilled, workerStarts, workerStartsCounting }) {
 		yield* workerStartsCounting("old", "Interrupted by the crash");
 		yield* migrates("new");
 		yield* workerStarts("new");
@@ -52,7 +52,7 @@ release.it(
 
 		yield* secondsPass(5, "new");
 
-		expect(yield* countedWords(next)).toBe(4);
+		expect(yield* countedNote(next)).toStrictEqual({ ...next, version: next.version + 1, wordCount: 4 });
 	},
 	60_000,
 );

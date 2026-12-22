@@ -6,11 +6,11 @@ import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { AppAccess } from "#AppAccess.ts";
-import { App } from "#client/App.tsx";
 import { makeAuth } from "#client/adapters/auth.ts";
+import { App } from "#client/App.tsx";
 import { appModules } from "#client/modules.ts";
 import { type RunningHost, startHost } from "#test-support/host.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const openApp = Effect.fn("AppStory.openApp")(function* ({
 	host: { baseUrl },

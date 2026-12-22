@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { colorContrast, type Theme } from "#theme/colorContrast.ts";
 
 const SURFACES = ["background", "card", "popover", "muted", "secondary", "accent", "input/0.3"];
@@ -32,15 +33,21 @@ const focusPairs = SURFACES.flatMap((surface): Pair[] => [
 	["ring/0.5", surface],
 ]);
 
-/** Lists the text colors below WCAG AA's 4.5:1 and the focus rings below its 3:1. `accents` names the app's own text tokens. */
-export function unreadableColors(css: string, accents: readonly string[] = []) {
-	return (["light", "dark"] as const).flatMap((theme) => {
-		function below(minimum: number, pairs: readonly Pair[]) {
-			return pairs.flatMap(([foreground, background]) => {
-				const ratio = colorContrast(css, theme, foreground, background);
-				return ratio < minimum ? [`${theme}: ${foreground} on ${background}: ${ratio.toFixed(2)}:1 (requires ${minimum}:1)`] : [];
-			});
+// WCAG AA asks 4.5:1 of text and 3:1 of a focus ring.
+export const unreadableColors = Effect.fn("Theme.unreadableColors")(function* (css: string, accents: readonly string[] = []) {
+	const unreadable: string[] = [];
+	for (const theme of ["light", "dark"] as const) {
+		for (const [minimum, pairs] of [
+			[4.5, textPairs(theme, accents)],
+			[3, focusPairs],
+		] as const) {
+			for (const [foreground, background] of pairs) {
+				const ratio = yield* colorContrast(css, theme, foreground, background);
+				if (ratio < minimum) {
+					unreadable.push(`${theme}: ${foreground} on ${background}: ${ratio.toFixed(2)}:1 (requires ${minimum}:1)`);
+				}
+			}
 		}
-		return [...below(4.5, textPairs(theme, accents)), ...below(3, focusPairs)];
-	});
-}
+	}
+	return unreadable;
+});

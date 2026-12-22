@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect, it } from "vitest";
 import { unreadableColors } from "#theme/unreadableColors.ts";
 
@@ -28,17 +29,17 @@ function stylesheet(changed: Readonly<Record<string, string>> = {}) {
 }
 
 it("a theme whose text and focus rings all stand out has no unreadable colors", () => {
-	expect(unreadableColors(stylesheet())).toStrictEqual([]);
+	expect(Effect.runSync(unreadableColors(stylesheet()))).toStrictEqual([]);
 });
 
 it("text one step too light for its surface is listed with its theme, surface and contrast", () => {
-	expect(unreadableColors(stylesheet({ "card-foreground": "light-dark(#777777, #fafafa)" }))).toStrictEqual([
+	expect(Effect.runSync(unreadableColors(stylesheet({ "card-foreground": "light-dark(#777777, #fafafa)" })))).toStrictEqual([
 		"light: card-foreground on card: 4.48:1 (requires 4.5:1)",
 	]);
 });
 
 it("an app's own text color is checked on every surface and on its own tint", () => {
-	expect(unreadableColors(stylesheet({ highlight: "light-dark(#166534, #7c7c7c)" }), ["highlight"])).toStrictEqual([
+	expect(Effect.runSync(unreadableColors(stylesheet({ highlight: "light-dark(#166534, #7c7c7c)" }), ["highlight"]))).toStrictEqual([
 		"dark: highlight on highlight/0.1 over muted/0.3: 4.22:1 (requires 4.5:1)",
 		"dark: highlight on card: 4.30:1 (requires 4.5:1)",
 		"dark: highlight on popover: 4.30:1 (requires 4.5:1)",
@@ -50,7 +51,7 @@ it("an app's own text color is checked on every surface and on its own tint", ()
 });
 
 it("a focus ring that fades into the surfaces is listed although the text stays readable", () => {
-	expect(unreadableColors(stylesheet({ ring: "light-dark(#3a3a3a, #d4d4d4)" }))).toStrictEqual([
+	expect(Effect.runSync(unreadableColors(stylesheet({ ring: "light-dark(#3a3a3a, #d4d4d4)" })))).toStrictEqual([
 		"light: ring/0.5 on background: 2.73:1 (requires 3:1)",
 		"light: ring/0.5 on card: 2.73:1 (requires 3:1)",
 		"light: ring/0.5 on popover: 2.73:1 (requires 3:1)",
@@ -59,4 +60,10 @@ it("a focus ring that fades into the surfaces is listed although the text stays 
 		"light: ring/0.5 on accent: 2.66:1 (requires 3:1)",
 		"light: ring/0.5 on input/0.3: 2.64:1 (requires 3:1)",
 	]);
+});
+
+it("a text color that the stylesheet does not declare is refused by its name", () => {
+	expect(Effect.runSync(Effect.flip(unreadableColors(stylesheet(), ["highlight"]))).message).toBe(
+		"The stylesheet declares no --highlight as light-dark(#rrggbb, #rrggbb)",
+	);
 });

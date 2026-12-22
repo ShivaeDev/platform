@@ -1,13 +1,20 @@
+import { Data, Effect } from "effect";
+
 export type Theme = "light" | "dark";
 
 type Color = readonly [number, number, number];
 
-function hex(value: string): Color {
-	if (!/^#[0-9a-f]{6}$/iu.test(value)) {
-		throw new Error(`Unsupported contrast color: ${value}`);
+export class MissingThemeColor extends Data.TaggedError("MissingThemeColor")<{
+	readonly token: string;
+}> {
+	override get message(): string {
+		return `The stylesheet declares no --${this.token} as light-dark(#rrggbb, #rrggbb)`;
 	}
+}
+
+function rgb(hex: string): Color {
 	function channel(offset: number) {
-		return Number.parseInt(value.slice(offset, offset + 2), 16) / 255;
+		return Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
 	}
 	return [channel(1), channel(3), channel(5)];
 }
@@ -24,25 +31,23 @@ function luminance(color: Color) {
 }
 
 // A color is a theme token or a hex literal, with an optional opacity, and what lies beneath it: "primary/0.9 over card".
-export function colorContrast(css: string, theme: Theme, foreground: string, background: string) {
-	function resolve(expression: string): Color {
-		const [layer = "", underneath] = expression.split(" over ");
-		const [name = "", opacity] = layer.split("/");
-		const literal = name.startsWith("#") ? hex(name) : token(name);
-		return opacity === undefined ? literal : blend(literal, underneath === undefined ? token("background") : resolve(underneath), Number(opacity));
-	}
-	function token(tokenName: string): Color {
-		const declared = new RegExp(`--${tokenName}:\\s*light-dark\\((?<light>#[a-f0-9]{6}),\\s*(?<dark>#[a-f0-9]{6})\\)`, "iu").exec(css)?.groups?.[
-			theme
-		];
-		if (declared === undefined) {
-			throw new Error(`The stylesheet declares no --${tokenName} as light-dark(#rrggbb, #rrggbb)`);
+export const colorContrast = Effect.fnUntraced(function* (css: string, theme: Theme, foreground: string, background: string) {
+	function color(name: string): Effect.Effect<Color, MissingThemeColor> {
+		if (name.startsWith("#")) {
+			return Effect.succeed(rgb(name));
 		}
-		return hex(declared);
+		const declaration = new RegExp(`--${name}:\\s*light-dark\\((?<light>#[a-f0-9]{6}),\\s*(?<dark>#[a-f0-9]{6})\\)`, "iu").exec(css);
+		const declared = declaration?.groups?.[theme];
+		return declared === undefined ? Effect.fail(new MissingThemeColor({ token: name })) : Effect.succeed(rgb(declared));
 	}
-	const surface = resolve(background);
-	const [name = "", opacity] = foreground.split("/");
-	const ink = blend(resolve(name), surface, Number(opacity ?? 1));
-	const [darker, lighter] = [luminance(ink), luminance(surface)].sort((a, b) => a - b);
-	return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
-}
+	const painted = Effect.fnUntraced(function* (expression: string): Effect.fn.Return<Color, MissingThemeColor> {
+		const [layer = "", beneath = "background"] = expression.split(" over ");
+		const [name = "", opacity] = layer.split("/");
+		const top = yield* color(name);
+		return opacity === undefined ? top : blend(top, yield* painted(beneath), Number(opacity));
+	});
+	const surface = yield* painted(background);
+	const [ink = "", opacity = "1"] = foreground.split("/");
+	const lights = [luminance(blend(yield* color(ink), surface, Number(opacity))), luminance(surface)];
+	return (Math.max(...lights) + 0.05) / (Math.min(...lights) + 0.05);
+});

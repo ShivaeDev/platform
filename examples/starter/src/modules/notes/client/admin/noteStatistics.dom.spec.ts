@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { noteOf, noteStatistics } from "#modules/notes/test-support/admin/noteStatistics.ts";
+import { noteOf, noteStatistics } from "#modules/notes/test-support/admin/statistics.ts";
 
 noteStatistics.it(
 	"an admin opens Note statistics from the admin menu and reads the counts over everyone's notes",
@@ -25,7 +25,7 @@ noteStatistics.it(
 
 		yield* outcomes([
 			["page", user.heading, "Page not found"],
-			["the server's answer", user.asksServerForStatistics, "permission denied"],
+			["the server's answer", user.asksServerForStatistics, "failed with forbidden"],
 		]);
 	},
 );

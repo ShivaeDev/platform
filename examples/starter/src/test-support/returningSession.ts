@@ -4,8 +4,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
 
 export const returningSession = storyKit({
 	around: withIsolatedDatabase,

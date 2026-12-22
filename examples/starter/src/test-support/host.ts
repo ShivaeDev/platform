@@ -6,6 +6,7 @@ import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterA
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { applicationHost } from "#server/applicationHost.ts";
+import { applicationWorker } from "#server/applicationWorker.ts";
 import type { PoolSizes } from "#server/PoolSizes.ts";
 
 export const testPoolSizes = { jobs: 1, sql: 3 } satisfies PoolSizes;
@@ -27,3 +28,16 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: { r
 });
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;
+
+export const startWorker = Effect.fn("AppStory.startWorker")(function* (env: Readonly<Record<string, string>> = {}) {
+	const database = yield* PostgresTestDatabase;
+	const jobs = makePgBossTesting();
+	yield* Layer.build(
+		applicationWorker({
+			databaseUrl: database.url,
+			poolSizes: testPoolSizes,
+			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
+		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
+	);
+	return { finishesJobs: () => jobs.runUntilIdle() };
+});

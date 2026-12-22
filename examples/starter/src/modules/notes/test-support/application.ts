@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const app = storyKit({
 	around: withIsolatedDatabase,

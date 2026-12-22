@@ -12,7 +12,7 @@ import { startWorkerProcess } from "#platform-stories/test-support/startWorkerPr
 import { migrateDatabase } from "#server/migrateDatabase.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (release: string) {
 	const { url } = yield* PostgresTestDatabase;
@@ -66,13 +66,13 @@ export const release = storyKit({
 		});
 		return {
 			alicesNotes,
-			countedWords: Effect.fn("ReleaseStory.countedWords")(function* ({ id, title }: Note) {
+			countedNote: Effect.fn("ReleaseStory.countedNote")(function* ({ id, title }: Note) {
 				story.tell(`alice watches ${JSON.stringify(title)} until its words are counted`);
 				const counted = yield* engine.live.note(id).pipe(
 					Stream.filter(({ wordCount }) => wordCount !== null),
 					Stream.runHead,
 				);
-				return Option.getOrThrow(counted).wordCount;
+				return Option.getOrThrow(counted);
 			}),
 			migrates: (release: string) => {
 				story.tell(`release ${release} migrates the database`);

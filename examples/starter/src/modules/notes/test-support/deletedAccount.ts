@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const deletedAccountNotes = storyKit({
 	around: withIsolatedDatabase,

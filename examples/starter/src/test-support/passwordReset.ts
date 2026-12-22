@@ -9,10 +9,9 @@ import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { openApp } from "#test-support/appScreen.tsx";
-import { startHost } from "#test-support/host.ts";
+import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
-import { startWorker } from "#test-support/worker.ts";
 
 const production = ConfigProvider.fromUnknown({ "NODE_ENV": "production" });
 

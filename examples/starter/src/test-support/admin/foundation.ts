@@ -1,14 +1,14 @@
 import { Array, DateTime, Effect, Order } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { AppAccess } from "#AppAccess.ts";
 import { foundation } from "#admin/foundation.ts";
-import { answer } from "#test-support/answers.ts";
+import type { AppAccess } from "#AppAccess.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const pages = { jobs: foundation.JobsPage.contract, users: foundation.UsersPage.contract };
 
@@ -37,14 +37,14 @@ export const foundationAdmin = storyKit({
 			jobHealth: Effect.fn("FoundationAdmin.jobHealth")(function* (name: string) {
 				story.tell(`${name} reads the job health page`);
 				const admin = yield* adminOf(name);
-				return yield* answer(
+				return yield* answered(
 					Effect.map(admin["admin.jobs.health"](), ({ activeTotal, failedTotal }) => ({ active: activeTotal, failed: failedTotal })),
 				);
 			}),
 			users: Effect.fn("FoundationAdmin.users")(function* (name: string) {
 				story.tell(`${name} reads the users page`);
 				const admin = yield* adminOf(name);
-				return yield* answer(
+				return yield* answered(
 					Effect.map(admin["admin.users.list"]({ limit: 20 }), ({ users }) =>
 						Array.sort(
 							users.map(({ email }) => email),

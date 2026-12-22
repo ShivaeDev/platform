@@ -1,16 +1,16 @@
 import { DateTime, Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { answer } from "#test-support/answers.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
-import { signedInVisitor } from "#test-support/visitor.ts";
 
 export const noteStatistics = storyKit({
 	around: withIsolatedDatabase,
@@ -34,10 +34,12 @@ export const noteStatistics = storyKit({
 				...screen,
 				asksServerForStatistics: Effect.fn("NoteStatistics.asksServerForStatistics")(function* () {
 					const client = yield* makeClient({ statistics: StatisticsPage.contract }, { protocol: carol.protocol }).client;
-					return yield* answer(client["admin.notes.statistics"]());
+					return yield* answered(client["admin.notes.statistics"]());
 				}),
 				statistics: () =>
-					Effect.sync(() => [...page.view.container.querySelectorAll("dt")].map((label) => `${label.textContent}: ${label.nextSibling?.textContent}`)),
+					Effect.sync(() =>
+						[...page.view.container.querySelectorAll("dt")].map((label) => `${label.textContent}: ${label.nextSibling?.textContent}`),
+					),
 			};
 		}),
 	}),
