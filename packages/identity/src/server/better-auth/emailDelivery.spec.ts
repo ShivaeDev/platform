@@ -81,23 +81,13 @@ app.it(
 app.it(
 	"each kind waits for its own window, and a kind without one for the window of all",
 	[sendsEmails({ window: "3 minutes", windows: { ConfirmAccount: "2 minutes", ResetPassword: "4 minutes" } }), ...people],
-	function* ({ asksForEmail, sentEmails, windowsPass }) {
-		const askForAll = Effect.forEach(["ConfirmAccount", "AccountAlreadyExists", "ResetPassword"] as const, (kind) => asksForEmail("alice", kind));
-		yield* askForAll;
-		yield* windowsPass("150 seconds");
-		yield* askForAll;
-		yield* windowsPass("60 seconds");
-		yield* askForAll;
-		yield* windowsPass("60 seconds");
-		yield* asksForEmail("alice", "ResetPassword");
-
-		expect(yield* sentEmails()).toStrictEqual([
-			"ConfirmAccount to alice",
-			"AccountAlreadyExists to alice",
-			"ResetPassword to alice",
-			"ConfirmAccount to alice",
-			"AccountAlreadyExists to alice",
-			"ResetPassword to alice",
+	function* ({ emailsAfter }) {
+		const kinds = ["ConfirmAccount", "AccountAlreadyExists", "ResetPassword"] as const;
+		yield* outcomes([
+			["at first", () => emailsAfter(0, "alice", kinds), kinds],
+			["after two and a half minutes", () => emailsAfter("150 seconds", "alice", kinds), ["ConfirmAccount"]],
+			["after three and a half", () => emailsAfter("60 seconds", "alice", kinds), ["AccountAlreadyExists"]],
+			["after four and a half", () => emailsAfter("60 seconds", "alice", kinds), ["ConfirmAccount", "ResetPassword"]],
 		]);
 	},
 );

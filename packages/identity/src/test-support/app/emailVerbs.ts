@@ -66,6 +66,11 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 		const answer = yield* authRequest(on === undefined ? host : (state.secondHost ?? host), path, headersOf(caller), body);
 		return answerWords(answer.status, answer.body, "accepted");
 	});
+	// The windows follow the clock of the database, which the story clock does not move.
+	function windowsPass(duration: Duration.Input) {
+		tell(`${String(duration)} pass`);
+		return Effect.flatMap(postgresTestDatabase, (storage) => storage.elapseWindows(duration));
+	}
 	const expireWindows = Effect.flatMap(postgresTestDatabase, (storage) => storage.expireWindows);
 	return {
 		asksForEmail,
@@ -88,6 +93,12 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 			const answer = yield* asksForEmail(name, "ResetPassword", { returnTo });
 			return messages.length === before ? answer : (readable(yield* latest("ResetPassword")).returnTo ?? "the app's own page");
 		}),
+		emailsAfter: Effect.fnUntraced(function* (duration: Duration.Input, name: string, kinds: readonly Kind[]) {
+			yield* windowsPass(duration);
+			const before = messages.length;
+			yield* Effect.forEach(kinds, (kind) => asksForEmail(name, kind));
+			return messages.slice(before).map(({ _tag }) => _tag);
+		}),
 		mailbox: () => Effect.sync(() => messages.map(readable)),
 		mailSecrets: () =>
 			Effect.sync(() => messages.flatMap((message) => [Redacted.value(message.url), ...("token" in message ? [Redacted.value(message.token)] : [])])),
@@ -103,10 +114,6 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 				Effect.flatMap(authTestDatabase, (storage) => storage.users),
 				(users) => users.map(({ email }) => email),
 			),
-		// The windows follow the clock of the database, which the story clock does not move.
-		windowsPass: (duration: Duration.Input) => {
-			tell(`${String(duration)} pass`);
-			return Effect.flatMap(postgresTestDatabase, (storage) => storage.elapseWindows(duration));
-		},
+		windowsPass,
 	};
 }
