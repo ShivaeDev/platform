@@ -25,7 +25,6 @@
 		"test": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local script/test.ts",
 		"test:focused-config": "pnpm --recursive --no-bail --workspace-concurrency=${CI_WORKSPACE_CONCURRENCY:-1} --if-present test __focused_config_smoke__/missing.spec.ts --passWithNoTests",
 		"test:package": "env -u NODE_OPTIONS node --conditions=@shivaedev/source packages/heavy-lock/src/cli.ts -- node --conditions=@shivaedev/source script/package-check.ts",
-		"test:release": "node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run script/release/*.slow.spec.ts --project slow --configLoader native",
 		"typecheck": "node --conditions=@shivaedev/source packages/heavy-lock/src/cli.ts -- sh -c 'pnpm typecheck:root; root=$?; pnpm --recursive --no-bail --workspace-concurrency=${CI_WORKSPACE_CONCURRENCY:-1} --if-present typecheck && exit $root'",
 		"typecheck:root": "tsc --noEmit"
 	},
