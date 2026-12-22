@@ -5,6 +5,7 @@ import { REDACTED, type SensitiveKey } from "#sensitive.ts";
 import { wireMask } from "#wireMask.ts";
 
 type Redactor = (value: unknown) => unknown;
+const hide: Redactor = () => REDACTED;
 type MaskError = Effect.Error<ReturnType<typeof wireMask>>;
 interface IndexRedactor {
 	readonly accepts: (key: unknown) => boolean;
@@ -18,15 +19,10 @@ function objectRedactor(fields: ReadonlyMap<PropertyKey, Redactor>, indexes: rea
 			return property;
 		}
 		const index = indexes.find((entry) => entry.accepts(key));
-		if (index !== undefined) {
-			return sensitive(key) ? index.mask : index.apply;
-		}
-		return (value) => (sensitive(key) ? REDACTED : redactWire(value, sensitive));
+		return (sensitive(key) ? index?.mask : index?.apply) ?? hide;
 	}
 	return (value) =>
-		Predicate.isObjectOrArray(value)
-			? Object.fromEntries(Object.entries(value).map(([key, nested]) => [key, field(key)(nested)]))
-			: redactWire(value, sensitive);
+		Predicate.isObjectOrArray(value) ? Object.fromEntries(Object.entries(value).map(([key, nested]) => [key, field(key)(nested)])) : REDACTED;
 }
 
 export const wireRedactor = Effect.fnUntraced(function* (ast: SchemaAST.AST, field: string, sensitive: SensitiveKey, keys: ReadonlySet<string>) {
@@ -73,10 +69,7 @@ export const wireRedactor = Effect.fnUntraced(function* (ast: SchemaAST.AST, fie
 	const compileArray = Effect.fnUntraced(function* (node: SchemaAST.Arrays, path: string): Effect.fn.Return<Redactor, MaskError> {
 		const elements = yield* Effect.forEach(node.elements, (element, index) => compile(element, `${path}[${index}]`));
 		const rest = yield* Effect.forEach(node.rest, (element) => compile(element, `${path}[]`));
-		return (value) =>
-			Array.isArray(value)
-				? value.map((item, index) => (elements[index] ?? rest[0] ?? ((entry) => redactWire(entry, sensitive)))(item))
-				: redactWire(value, sensitive);
+		return (value) => (Array.isArray(value) ? value.map((item, index) => (elements[index] ?? rest[0] ?? hide)(item)) : REDACTED);
 	});
 	const compileUnion = Effect.fnUntraced(function* (node: SchemaAST.Union, path: string): Effect.fn.Return<Redactor, MaskError> {
 		const members = yield* Effect.forEach(node.types, (member, index) =>
@@ -120,7 +113,7 @@ export const wireRedactor = Effect.fnUntraced(function* (ast: SchemaAST.AST, fie
 			if (cached !== undefined) {
 				return cached;
 			}
-			let apply: Redactor = () => REDACTED;
+			let apply = hide;
 			const redactor: Redactor = (value) => apply(value);
 			cache.set(node, redactor);
 			apply = yield* contents(encoded(node), path);
