@@ -7,6 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
 import { openRun } from "#test/screenRun.ts";
+import { removals } from "#test/updates/removals.ts";
 import { reportReceiver } from "#test/updates/reportReceiver.ts";
 import {
 	close,
@@ -39,7 +40,11 @@ function reportsTo({ requests }: Host): readonly string[] {
 
 export const pageUpdates = storyKit({
 	clock: "test",
-	create: (): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), silent: false, takesReports: true }),
+	create: () =>
+		Effect.map(
+			removals,
+			(made): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), removals: made, silent: false, takesReports: true }),
+		),
 	inspect: ({ host, running, updates: given }) => ({
 		holds: given?.holds(),
 		html: running?.container.innerHTML,
@@ -140,6 +145,13 @@ export const pageUpdates = storyKit({
 				story.tell(refuses ? "the phone refuses to start another page" : "the phone starts other pages again");
 				return openOf(engine).updates.refusesRestarts(refuses);
 			},
+			removesNote: Effect.fnUntraced(function* () {
+				const { arrives, delivers } = yield* engine.removals.holdsAnswer;
+				yield* driver(engine, story.tell).click({ name: "Remove note", role: "button" });
+				yield* arrives;
+				yield* settles(engine);
+				return { hostAnswers: happens("the host's answer to the removal arrives", () => delivers) };
+			}),
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
@@ -186,7 +198,7 @@ export function installed({ broken, build = 3, system = "Android" }: InstalledOp
 
 export function onTheWeb() {
 	return pageUpdates.trait("screen", "a browser shows the same screen of the notes app", function* (engine) {
-		engine.running = yield* openRun((container) => Effect.sync(() => showScreen(container)), Layer.empty);
+		engine.running = yield* openRun((container) => Effect.sync(() => showScreen(container, engine)), Layer.empty);
 		yield* Effect.addFinalizer(() => close(engine));
 	});
 }

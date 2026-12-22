@@ -15,6 +15,7 @@ import { defineNativeApp } from "#defineNativeApp.ts";
 import { notes } from "#test/notes.ts";
 import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import type { Removals } from "#test/updates/removals.ts";
 import type { reportReceiver } from "#test/updates/reportReceiver.ts";
 
 const FIRST_LIMIT = "3 seconds";
@@ -41,6 +42,7 @@ export interface UpdatesStory {
 	readonly flickeringPages: Set<string>;
 	host?: Host;
 	phone?: FakePhone;
+	readonly removals: Removals;
 	running?: ScreenRun | undefined;
 	screen?: Root;
 	silent: boolean;
@@ -62,20 +64,21 @@ export function runningOf({ running }: UpdatesStory) {
 	return running;
 }
 
-export function showScreen(container: HTMLElement) {
+export function showScreen(container: HTMLElement, { removals }: UpdatesStory) {
 	const root = createRoot(container);
 	root.render(
 		<RegistryProvider>
-			<DraftScreen />
+			<DraftScreen client={removals.client} />
 		</RegistryProvider>,
 	);
 	return root;
 }
 
 export function driver(story: UpdatesStory, tell: (line: string) => void) {
-	const { phone, running, updates: given } = story;
+	const { phone, removals, running, updates: given } = story;
 	return screenDriver({
 		act: reactAct,
+		activity: removals.activity,
 		pending: given?.pending ?? (() => false),
 		root: running?.container ?? document.body,
 		tell,
@@ -116,7 +119,7 @@ const load = Effect.fnUntraced(function* (story: UpdatesStory) {
 				startNative(
 					given.app,
 					() => {
-						story.screen = story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container);
+						story.screen = story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container, story);
 						return story.screen;
 					},
 					{ updates },

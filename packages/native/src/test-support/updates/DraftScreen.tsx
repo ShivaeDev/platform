@@ -5,12 +5,19 @@ import { form } from "@shivaedev/form/form.ts";
 import { useField, useSubmit } from "@shivaedev/form/react.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
+import type { Removals } from "#test/updates/removals.ts";
 
 const WORDS = {
 	downloading: { button: undefined, text: "Getting the new version" },
 	none: undefined,
 	ready: { button: "Restart", text: "The new version is ready" },
 	tooOld: { button: "Open the store", text: "This app is too old" },
+} as const;
+
+const WAITS = {
+	nothing: WORDS.ready.text,
+	saving: "The new version waits until your change is saved",
+	typing: "The new version waits until you save",
 } as const;
 
 function Step({ button }: { readonly button: string | undefined }) {
@@ -34,7 +41,7 @@ function UpdateBar() {
 	if (words === undefined) {
 		return null;
 	}
-	const text = update.status === "ready" && update.unsaved ? "The new version waits until you save" : words.text;
+	const text = update.status === "ready" ? WAITS[update.waitsFor] : words.text;
 	return (
 		<aside>
 			<p>{text}</p>
@@ -60,11 +67,21 @@ function NoteForm() {
 	);
 }
 
-// One screen of the notes app, the same on the web and on a phone, where a person writes a note.
-export function DraftScreen() {
+function RemoveNote({ client }: Pick<Removals, "client">) {
+	const { dispatch } = useAction(client.api.notes.remove);
+	return (
+		<button onClick={() => dispatch({ id: 1 })} type="button">
+			Remove note
+		</button>
+	);
+}
+
+// One screen of the notes app, the same on the web and on a phone, where a person writes a note or removes one.
+export function DraftScreen({ client }: Pick<Removals, "client">) {
 	return (
 		<main>
 			<NoteForm />
+			<RemoveNote client={client} />
 			<UpdateBar />
 		</main>
 	);
