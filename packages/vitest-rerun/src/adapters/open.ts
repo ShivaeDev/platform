@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import { Effect } from "effect";
 import * as VitestNode from "vitest/node";
+import { dropRepeatedExcludes } from "#dropRepeatedExcludes.ts";
 import { failWith } from "#error.ts";
 import { junitClassname } from "#junitClassname.ts";
 import type { AttemptResult } from "#mergeAttempt.ts";
@@ -43,8 +44,7 @@ export const open = Effect.fn("VitestRerun.open")(function* (vitestArgs: readonl
 		),
 		(instance) => Effect.promise(() => instance.close()),
 	);
-	// Every project appends the same default excludes to the one list they share, so a large workspace matches each source file against thousands of repeated patterns.
-	vitest.config.coverage.exclude = [...new Set(vitest.config.coverage.exclude)];
+	dropRepeatedExcludes(vitest);
 	return {
 		errors,
 		read: (): AttemptResult => ({ coverage, files: vitest.state.getFiles(), root: vitest.config.root }),
