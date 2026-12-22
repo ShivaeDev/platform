@@ -32,7 +32,6 @@ export function gatewayVerbs(
 	}
 	return {
 		closeCodesSent: () => Effect.sync(() => [...engine.gateway.closeCodes]),
-		closedSockets: () => Effect.sync(() => engine.gateway.closed()),
 		connect: () =>
 			Effect.gen(function* () {
 				running = yield* start();
@@ -100,6 +99,7 @@ export function gatewayVerbs(
 		},
 		sessionStartWaitBegins: () => untilTimer("45 seconds"),
 		socketDestinations: () => Effect.sync(() => [...engine.gateway.urls]),
+		socketState: () => Effect.sync(() => (engine.gateway.closed() === 0 ? "open" : "closed")),
 		startConnecting: () =>
 			Effect.gen(function* () {
 				running = yield* start();

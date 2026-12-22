@@ -4,8 +4,9 @@ import {
 	bucketExhausted,
 	continuouslyLimited,
 	discord,
-	invalidMessage,
+	invalidEdit,
 	rateLimited,
+	sharedBucket,
 	silentMessage,
 	unavailableThenDropped,
 	unreadableHistory,
@@ -71,13 +72,18 @@ discord.it(
 	},
 );
 
-discord.it("a message that Discord rejects carries Discord's whole error tree", [invalidMessage], function* ({ messageFails }) {
-	const failure = yield* messageFails("too long");
-
-	expect(failure).toMatchObject({
-		body: { code: 50_035, errors: { "embeds.0": {}, "embeds.39": {} }, message: "Invalid Form Body" },
-		status: 400,
-	});
+discord.it("an edit that Discord rejects is not repeated and carries Discord's whole error tree", [invalidEdit], function* ({ editFails, statuses }) {
+	yield* outcomes([
+		[
+			"the edit",
+			() => editFails("too long"),
+			{
+				body: { code: 50_035, errors: { "embeds.0": expect.anything(), "embeds.39": expect.anything() }, message: "Invalid Form Body" },
+				tag: "RemoteHttpError",
+			},
+		],
+		["requests", () => statuses(), [400]],
+	]);
 });
 
 discord.it(
@@ -112,15 +118,38 @@ discord.it(
 );
 
 discord.it(
-	"a message that Discord still holds leaves another channel free",
+	"routes that share a bucket wait together once it is empty",
+	[sharedBucket],
+	function* ({ createMessage, editMessage, rateLimitIntervalPasses, startMessage, statuses, waitForRateLimit }) {
+		const { id } = yield* createMessage("earlier");
+		yield* editMessage(id, "takes the bucket's last request");
+		yield* startMessage("after the reset");
+		yield* waitForRateLimit();
+
+		yield* outcomes([
+			["requests before the reset", () => statuses(), [200, 200]],
+			["the message after the reset", () => rateLimitIntervalPasses(), { content: "after the reset" }],
+		]);
+	},
+);
+
+discord.it(
+	"a message that Discord still holds keeps back only the next message of its own channel",
 	[silentMessage],
-	function* ({ createMessage, discordHoldsMessage, startMessage }) {
+	function* ({ createMessage, discordHoldsMessage, history, requests, startMessage }) {
 		yield* startMessage("held");
 		yield* discordHoldsMessage();
+		yield* startMessage("behind it");
 
-		const other = yield* createMessage("another channel", "222");
-
-		expect(other.content).toBe("another channel");
+		yield* outcomes([
+			["another channel", () => createMessage("another channel", "222"), { content: "another channel" }],
+			["the same channel's history", () => history(), [{ content: "held" }]],
+			[
+				"requests",
+				() => requests(),
+				[{ body: '{"content":"held"}' }, { path: "/channels/222/messages" }, { method: "GET", path: "/channels/111/messages" }],
+			],
+		]);
 	},
 );
 

@@ -28,7 +28,7 @@ discord.it(
 			],
 		]);
 		const recorded = [refused.rendered, dropped.rendered, closed.rendered, yield* spanAttributeValues(), yield* loggedText()].join("\n");
-		expect(recorded).toContain("/channels/111/messages");
+		expect(recorded).toMatch(/TransportError \(POST http\S+\/channels\/111\/messages\)/u);
 		expect(recorded).not.toContain("story-discord-token");
 	},
 );

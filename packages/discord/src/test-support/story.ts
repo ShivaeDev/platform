@@ -97,14 +97,25 @@ const fieldErrors = Object.fromEntries(
 	]),
 );
 
-export const invalidMessage = discord.trait(
+export const invalidEdit = discord.trait("provider", "Discord rejects the next edit with a field error for each of its 40 embeds", ({ server }) =>
+	server.scriptFault("edit", {
+		kind: "status",
+		reply: { body: { code: 50_035, errors: fieldErrors, message: "Invalid Form Body" }, status: 400 },
+	}),
+);
+
+export const sharedBucket = discord.trait(
 	"provider",
-	"Discord rejects the next message with a field error for each of its 40 embeds",
-	({ server }) =>
-		server.scriptFault("create", {
+	"Discord counts messages and edits in one bucket, which the next edit empties",
+	function* ({ server }) {
+		const body = { "channel_id": "111", content: "earlier", id: "999" };
+		const bucket = { "x-ratelimit-bucket": "messages", "x-ratelimit-remaining": "1" };
+		yield* server.scriptFault("create", { kind: "status", reply: { body, headers: bucket } });
+		yield* server.scriptFault("edit", {
 			kind: "status",
-			reply: { body: { code: 50_035, errors: fieldErrors, message: "Invalid Form Body" }, status: 400 },
-		}),
+			reply: { body, headers: { ...bucket, "x-ratelimit-remaining": "0", "x-ratelimit-reset-after": "2" } },
+		});
+	},
 );
 
 export const sessionStartsUsedUp = discord.trait("provider", "Discord reports no session starts left until 45 seconds from now", ({ server }) =>

@@ -100,6 +100,10 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.scoped,
 			),
 		discordHoldsMessage: () => held,
+		editFails: (content: string) => {
+			tell("the bot edits a message");
+			return fails("PATCH", "/channels/111/messages/999", { content });
+		},
 		editMessage: (id: string, content: string) => call("PATCH", `/channels/111/messages/${id}`, { content }).pipe(Effect.flatMap(decodeMessage)),
 		finalRetryIntervalPasses: () => passes("2 seconds", sent.pipe(Effect.flip, Effect.map(failureSeen))),
 		history,

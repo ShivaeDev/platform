@@ -6,7 +6,7 @@ import { discord, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/sto
 discord.it(
 	"a bot whose socket drops resumes its session and receives the events that it missed",
 	[],
-	function* ({ connect, dispatch, dropSocket, nextEvent, outboundFrames, reconnectIntervalPasses, socketDestinations }) {
+	function* ({ connect, dispatch, dropSocket, nextEvent, outboundFrames, reconnectIntervalPasses, requests, socketDestinations }) {
 		expect(yield* connect()).toMatchObject({ type: "READY" });
 		yield* dispatch("MESSAGE_CREATE", { content: "before" });
 		expect(yield* nextEvent()).toMatchObject({ data: { content: "before" } });
@@ -30,6 +30,7 @@ discord.it(
 				() => socketDestinations(),
 				["wss://gateway.discord.test/?v=10&encoding=json", "wss://resume.discord.test/?v=10&encoding=json"],
 			],
+			["reads of the session start limit", () => requests(), [{ path: "/gateway/bot" }]],
 		]);
 	},
 );
@@ -72,7 +73,7 @@ discord.it(
 discord.it(
 	"a bot starts a fresh session once Discord ends the old one",
 	[],
-	function* ({ closeCodesSent, connect, dropSocket, invalidateSession, outboundFrames, reconnectIntervalPasses }) {
+	function* ({ closeCodesSent, connect, dropSocket, invalidateSession, outboundFrames, reconnectIntervalPasses, socketDestinations }) {
 		yield* connect();
 
 		yield* invalidateSession();
@@ -84,6 +85,7 @@ discord.it(
 		yield* outcomes([
 			["after a session timeout", () => reconnectIntervalPasses(), { type: "READY" }],
 			["frames sent", () => outboundFrames(), [{ op: 2 }, { op: 2 }, { op: 2 }, { op: 2 }]],
+			["sockets opened", () => socketDestinations(), Array.from({ length: 4 }, () => "wss://gateway.discord.test/?v=10&encoding=json")],
 			["close codes sent", () => closeCodesSent(), [FRESH_CLOSE]],
 		]);
 	},
@@ -107,13 +109,13 @@ discord.it("a bot that cannot use Discord's READY stops with a protocol failure"
 	expect(yield* gatewayFails()).toMatchObject({ tag: "DiscordGatewayProtocolError" });
 });
 
-discord.it("a bot that stops closes its socket", [], function* ({ closedSockets, connect, stop }) {
+discord.it("a bot that stops closes its socket", [], function* ({ connect, socketState, stop }) {
 	yield* connect();
-	expect(yield* closedSockets()).toBe(0);
+	expect(yield* socketState()).toBe("open");
 
 	yield* stop();
 
-	expect(yield* closedSockets()).toBe(1);
+	expect(yield* socketState()).toBe("closed");
 });
 
 discord.it(
