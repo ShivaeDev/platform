@@ -67,7 +67,7 @@ const published = Published.application.toLayer({
 });
 
 // Both people of a shared visit are inside the handler before either of them answers.
-const visits = Layer.unwrap(
+export const visits = Layer.unwrap(
 	Effect.gen(function* () {
 		const inside = yield* Ref.make(0);
 		const both = yield* Deferred.make<void>();

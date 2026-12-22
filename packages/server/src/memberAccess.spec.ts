@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp, signedIn, withoutSessions, wrote } from "#test/notes-app/story.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { signedIn, withoutSessions, wrote } from "#test/notes-app/traits.ts";
 
 notesApp.it(
 	"a visitor can ask for the app's version but is refused alice's notes, a save, a visit and a page without a sign-in check, by post and by socket, before anything of the app runs",

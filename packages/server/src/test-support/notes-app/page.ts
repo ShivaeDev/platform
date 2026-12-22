@@ -1,5 +1,5 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
-import { type Context, Deferred, Effect, Layer } from "effect";
+import { Clock, type Context, Deferred, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -44,9 +44,13 @@ function posted(url: string, headers: Readonly<Record<string, string>>) {
 
 export const openPage = Effect.fnUntraced(function* (url: string, device: string | undefined, door: Door) {
 	const closed = yield* Deferred.make<string>();
-	const sockets: string[] = [];
+	const reopened = yield* Deferred.make<void>();
+	const sockets: number[] = [];
 	const webSocketConstructor = Layer.succeed(Socket.WebSocketConstructor, (address) => {
-		sockets.push(address);
+		sockets.push(Effect.runSync(Clock.currentTimeMillis));
+		if (sockets.length === 2) {
+			Effect.runSync(Deferred.succeed(reopened, undefined));
+		}
 		const socket = new NodeWs.WebSocket(address, {
 			headers: door === "phone" ? { origin: PHONE_ORIGIN } : { ...cookieOf(device), origin: new URL(url).origin },
 		});
@@ -76,6 +80,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		closed: Deferred.await(closed),
+		reopened: Effect.map(Deferred.await(reopened), () => sockets[1] ?? 0),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],
 		sockets,

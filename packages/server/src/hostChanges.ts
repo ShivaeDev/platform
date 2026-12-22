@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Stream } from "effect";
+import { Effect, Layer, Option, type Schema, Stream } from "effect";
 import { Headers } from "effect/http";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
@@ -16,6 +16,8 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { RequestServicesLayer } from "#requestServices.ts";
 import { rerunQuery } from "#rerunQuery.ts";
 
+type ServedRpc = Rpc.Rpc<string, Schema.Codec<{ readonly queries: readonly QueryReference[] }>, Schema.Top, Schema.Unknown>;
+
 export function hostChanges<R extends Rpc.Any>(
 	group: RpcGroup.RpcGroup<R>,
 ): Layer.Layer<
@@ -24,11 +26,11 @@ export function hostChanges<R extends Rpc.Any>(
 	| Rpc.ExtractRequires<Extract<R, { readonly _tag: `${string}.$changes` }>, `${string}.$changes`>
 	| Rpc.ToHandler<Exclude<R, { readonly _tag: `${string}.$changes` }>>
 >;
-export function hostChanges(group: RpcGroup.RpcGroup<Rpc.Any>) {
+export function hostChanges(group: RpcGroup.RpcGroup<ServedRpc>) {
 	return Layer.unwrap(initializeHostChanges(group));
 }
 
-const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGroup<Rpc.Any>) {
+const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGroup<ServedRpc>) {
 	const changes = yield* Effect.serviceOption(LiveServer);
 	const sessions = yield* Effect.serviceOption(SessionPolicy);
 	function subscribe(rpc: Rpc.AnyWithProps, queries: readonly QueryReference[], options: Parameters<Rpc.Handler<string>["handler"]>[1]) {
@@ -77,24 +79,10 @@ const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGr
 		return currentSessionContext(viewer.value.id, recheckSession(Headers.empty, tag)).pipe(Effect.provideService(SessionPolicy, sessions.value));
 	}
 
-	const retained: Layer.Layer<Rpc.Handler<string>>[] = [];
-	if (Option.isNone(changes)) {
-		for (const rpc of group.requests.values()) {
-			if (!rpc._tag.endsWith(".$changes")) {
-				continue;
-			}
-			const key = Context.Service<Rpc.Handler<string>>(rpc.key);
-			const provided = yield* Effect.serviceOption(key);
-			if (Option.isSome(provided)) {
-				retained.push(Layer.succeed(key, provided.value));
-			}
-		}
-	}
-	const hosted = changesHandlerLayer(
+	return changesHandlerLayer(
 		group,
 		(rpc) =>
 			({ queries }: { readonly queries: readonly QueryReference[] }, options: Parameters<Rpc.Handler<string>["handler"]>[1]) =>
 				subscribe(rpc, queries, options),
 	);
-	return Layer.mergeAll(hosted, ...retained);
 });

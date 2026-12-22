@@ -23,15 +23,20 @@ const witnessedOwnNotes = Effect.fnUntraced(function* ({ owner }: { readonly own
 	return asking === owner;
 });
 
-// Every member's theme lives under one shared key, so each save reruns everybody's view of their own theme.
+// Every member's theme lives under one shared key, so each save reruns everybody's view of their own theme. The chosen theme has a key of its own.
 export const Theme = contract("theme", {
-	commands: [command("save", { invalidates: () => [settings.item("theme")], payload: { theme: Schema.String } })],
+	commands: [
+		command("save", {
+			invalidates: ({ theme }, _saved, viewer = Option.none()) => (Option.isSome(viewer) ? [settings.item("theme"), settings.item(theme)] : []),
+			payload: { theme: Schema.String },
+		}),
+	],
 	keyScope: "session",
 	queries: [query("current", { payload: {}, readPolicy: signedIn, reads: () => [settings.item("theme")], success: Schema.String })],
 }).middleware(OwnSignIn);
 
 export const Notes = contract("notes", {
-	commands: [command("write", { invalidates: () => [], payload: { list: Schema.String, text: Schema.String } })],
+	commands: [command("write", { invalidates: ({ list }) => [notes.bucket.listId(list)], payload: { list: Schema.String, text: Schema.String } })],
 	queries: [
 		query("own", {
 			payload: { owner: Schema.String },
