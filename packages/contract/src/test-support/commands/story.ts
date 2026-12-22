@@ -5,6 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { isClientSettled } from "#clientActivity.ts";
+import { runningCommands } from "#runningCommands.ts";
 import { commandEngine } from "#test/commands/engine.ts";
 import { settled } from "#test/settled.ts";
 
@@ -64,6 +65,7 @@ export const commands = storyKit({
 			engine.counter.holdResponse = true;
 		},
 		opened: () => Effect.map(engine.host.handshakes, (handshakes) => `${handshakes} socket handshakes`),
+		pageCommands: () => Effect.sync(() => (engine.registry.get(runningCommands) ? "a command runs" : "no command runs")),
 		pass: (milliseconds: number) => {
 			story.tell(`${milliseconds} milliseconds pass`);
 			return TestClock.adjust(milliseconds);

@@ -39,18 +39,17 @@ ownerStory.it(
 );
 
 ownerStory.it(
-	"revoking a machine refuses its next request and closes its open live query, while the owner keeps access",
+	"revoking a machine refuses its next request and the next one on the socket it holds open, while the owner keeps access",
 	[],
-	function* ({ openLiveQuery, profile, recheckPasses, revoke, subscriptionClosed, subscriptionUpdate }) {
-		yield* openLiveQuery();
-		expect(yield* subscriptionUpdate()).toBe("Result");
+	function* ({ machineOpensSocket, profile, revoke }) {
+		const onSocket = yield* machineOpensSocket();
+		expect(yield* onSocket()).toStrictEqual(READER);
 
 		yield* revoke();
-		yield* recheckPasses();
 
 		yield* outcomes([
 			["the machine's next request", () => profile("machine"), UNAUTHORIZED],
-			["the machine's live query", () => subscriptionClosed(), { code: 1008, reason: "Authentication required" }],
+			["the next one on its socket", () => onSocket(), UNAUTHORIZED],
 			["the owner's next request", () => profile("owner"), OWNER],
 		]);
 	},

@@ -52,7 +52,7 @@ import { useAction } from "@shivaedev/react/client/resultState.ts";
 export function PageUpdateBar() {
 	const update = useAtomValue(pageUpdate);
 	const take = useAction(takePageUpdate);
-	if (update.status === "ready" && !update.unsaved) {
+	if (update.status === "ready" && update.waitsFor === "nothing") {
 		return (
 			<button onClick={() => take.dispatch()} type="button">
 				Restart into the new version
@@ -70,7 +70,13 @@ export function PageUpdateBar() {
 }
 ```
 
-`unsaved` is `true` while [a form on the screen](../README.md#update-the-page-without-a-store-release) holds text that is not saved, and the app does not restart then. After the restart the person is on the screen where they were, still signed in.
+`waitsFor` says [what holds the restart](../README.md#update-the-page-without-a-store-release), so you can tell the person:
+
+- `"typing"`: a form on the screen holds text that is not saved.
+- `"saving"`: a command has no answer yet. It wins over `"typing"`, because a form that saves still holds its text.
+- `"nothing"`: the app can restart.
+
+In the first two cases `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
 
 `tooOld` means that the new page needs a newer store build than this one, and the action opens the store.
 

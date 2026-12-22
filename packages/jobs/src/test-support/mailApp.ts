@@ -123,7 +123,7 @@ export function appRunning(time: "the story's clock" | "real time") {
 			Jobs.layer({
 				jobs: [Mail.handle(({ to }) => delivers(engine, to)), Reports.handle(({ about }) => writes(engine, about))],
 			}).pipe(
-				Layer.provide(pgBossLayer({})),
+				Layer.provide(pgBossLayer()),
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(engine.database.url) } }))),
 				Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 			),

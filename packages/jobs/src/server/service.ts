@@ -44,7 +44,7 @@ export interface PgBossDefinition<TIdentifier extends string = string> extends C
 	>;
 }
 
-export function pgBossLayer(options: PgBossOptions): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
+export function pgBossLayer(options: PgBossOptions = {}): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
 	return Layer.effect(PgBoss, acquireClient(options)).pipe(Layer.provide(Layer.succeed(ClientEngine, clientEngine)));
 }
 
