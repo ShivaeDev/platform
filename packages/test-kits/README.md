@@ -17,16 +17,16 @@ Only what stands outside the application is fake. Its auth, its SQL, its RPC and
 
 Put a kit into the application's own story kit in `test-support/`, behind its traits and verbs; the [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) explains how. Each one is an Effect to acquire in `create` or in a trait, unless its page says otherwise, and it closes with the story.
 
-| Your story has                                                                 | Read                                                                                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Somebody who is signed in, a sign-in through GitHub or Google, an MCP client   | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
-| The app on a phone: links, the back gesture, the store, notifications, tabs    | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
-| A screen on a live connection, a raw stream of changes, stored query results   | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
-| Work in a queue, a schedule, a retry                                           | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                 |
-| A Discord bot                                                                  | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)           |
-| A GitHub App and its webhooks                                                  | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)        |
-| The host as a process of its own                                               | [The server package](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme)            |
-| An email, an encrypted column, a write that nobody announced, a theme's colors | The sections below                                                                                      |
+| Your story has                                                                   | Read                                                                                                    |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
+| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
+| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
+| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                 |
+| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)           |
+| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)        |
+| The host as a process of its own                                                 | [The server package](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme)            |
+| An email, an encrypted column, a write that nobody announced, a theme's colors   | The sections below                                                                                      |
 
 A database comes from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme), and any other outside HTTP service from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 

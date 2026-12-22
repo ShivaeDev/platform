@@ -5,6 +5,7 @@ import { PostgresTestDatabase, type PostgresTestDatabaseService } from "#server/
 import { databaseCleanup } from "#server/databaseCleanup.ts";
 import { database } from "#server/databases.ts";
 import type { PostgresTestOptions } from "#server/postgres.ts";
+import { stopWaitingForDisk } from "#server/stopWaitingForDisk.ts";
 
 function runLoader<E, R>(
 	loader: Effect.Effect<unknown, E, R> | ((url: Redacted.Redacted<string>) => Effect.Effect<unknown, E, R>),
@@ -17,6 +18,7 @@ export const postgresTestContext = Effect.fnUntraced(function* <E = never, R = n
 	options: PostgresTestOptions<E, R, TFixtures>,
 ) {
 	const connectionOptions = { ...options, maxConnections: options.maxConnections ?? 2 };
+	yield* stopWaitingForDisk(options.url, connectionOptions);
 	const { awaitCleanup, release } = yield* databaseCleanup(options.url, connectionOptions);
 	const empty = yield* database(options.url, release, undefined, connectionOptions);
 	const template = options.prepare === false ? empty : yield* database(options.url, release, empty.name, connectionOptions);

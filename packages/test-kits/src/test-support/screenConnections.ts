@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Fiber, Layer, Schema } from "effect";
 import { constVoid } from "effect/Function";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -10,11 +10,15 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { connectionActivity } from "#contract/adapters/connectionActivity.ts";
+import { heldReplies } from "#contract/heldReplies.ts";
 import { layerLiveMemoryProtocol } from "#contract/liveMemoryProtocol.ts";
 
 const board = collection("screen-connections-board", Schema.Number);
 const Board = contract("board", {
-	commands: [command("write", { invalidates: () => [board.item(1)], payload: { value: Schema.String }, success: Schema.Void })],
+	commands: [
+		command("rename", { invalidates: () => [], payload: { value: Schema.String }, success: Schema.Void }),
+		command("write", { invalidates: () => [board.item(1)], payload: { value: Schema.String }, success: Schema.Void }),
+	],
 	queries: [query("shown", { readPolicy: () => Effect.succeed(true), reads: () => [board.item(1)], success: Schema.String })],
 });
 
@@ -22,10 +26,16 @@ function shownText(result: AsyncResult.AsyncResult<string, unknown>) {
 	return AsyncResult.isSuccess(result) ? result.value : "loading";
 }
 
+interface ShownSession {
+	close: () => void;
+	send: (operation: "rename" | "write", value: string) => Effect.Effect<void, unknown>;
+}
+
 export const screenConnections = storyKit({
 	*create() {
 		const stored = { value: "First" };
 		const handlers = Board.application.toLayer({
+			"board.rename": () => Effect.void,
 			"board.shown": () => Effect.sync(() => stored.value),
 			"board.write": ({ value }) =>
 				Effect.sync(() => {
@@ -36,21 +46,25 @@ export const screenConnections = storyKit({
 		const host = Layer.succeedContext(yield* Layer.build(layerLiveMemoryProtocol(Board, handlers)));
 		const otherViewer = yield* RpcClient.make(Board, { flatten: true }).pipe(Effect.provide(host));
 		// Each session renders in a registry of its own, and the screen shows only the session that connected last.
-		const shownSession = { close: constVoid };
+		const shownSession: ShownSession = { close: constVoid, send: () => Effect.die("Connect before you send a command") };
 		yield* Effect.addFinalizer(() => Effect.sync(() => shownSession.close()));
-		const connected = yield* connectionActivity({
-			connect: (session: string, sessionRegistry: AtomRegistry.AtomRegistry) =>
-				makeClient({ board: Board }, { protocol: host, registry: sessionRegistry, url: `memory://board/${session}` }),
-		});
+		const network = yield* heldReplies(host);
+		const connected = yield* connectionActivity(
+			{
+				connect: (session: string, sessionRegistry: AtomRegistry.AtomRegistry) =>
+					makeClient({ board: Board }, { protocol: network.protocol, registry: sessionRegistry, url: `memory://board/${session}` }),
+			},
+			network.activity,
+		);
 		const root = document.createElement("main");
 		document.body.append(root);
 		yield* Effect.addFinalizer(() => Effect.sync(() => root.remove()));
-		return { connected, otherViewer, root, shownSession, stored };
+		return { connected, network, otherViewer, root, shownSession, stored };
 	},
 	inspect: ({ root }) => ({ text: root.textContent }),
 	name: "app screens that connect inside a session",
 	stages: [],
-	verbs: ({ connected, otherViewer, root, shownSession, stored }, story) => {
+	verbs: ({ connected, network, otherViewer, root, shownSession, stored }, story) => {
 		const driver = screenDriver({ activity: connected.activity, root, sync: connected.sync, tell: story.tell });
 		return {
 			comesBack: (event: "online" | "visibilitychange") => {
@@ -72,6 +86,8 @@ export const screenConnections = storyKit({
 					},
 					{ immediate: true },
 				);
+				shownSession.send = (operation, value) =>
+					AtomRegistry.getResult(registry, connection.runtime.atom(connection.api.board[operation].run({ value })));
 				shownSession.close = () => {
 					unsubscribe();
 					registry.dispose();
@@ -79,6 +95,18 @@ export const screenConnections = storyKit({
 				};
 				return driver.settle();
 			},
+			holdsRepliesTo: (operation: string) =>
+				Effect.map(network.holds(operation), ({ arrives, delivers }) => {
+					story.tell(`the network holds each reply to ${operation}`);
+					return {
+						arrives,
+						delivers: Effect.suspend(() => {
+							story.tell(`the held replies to ${operation} arrive`);
+							return Effect.andThen(delivers, driver.settle());
+						}),
+					};
+				}),
+			hosted: () => Effect.sync(() => stored.value),
 			otherViewerWrites: (value: string) => {
 				story.tell(`another viewer writes ${value} to the board`);
 				return otherViewer("board.write", { value });
@@ -87,6 +115,12 @@ export const screenConnections = storyKit({
 				story.tell(`another viewer writes ${value} to the board, and no news of it reaches the screen`);
 				stored.value = value;
 			},
+			sends: Effect.fnUntraced(function* (operation: "rename" | "write", value: string) {
+				story.tell(`the person sends ${operation} with ${value}`);
+				const sent = yield* Effect.forkScoped(shownSession.send(operation, value), { startImmediately: true });
+				yield* driver.settle();
+				return () => Effect.sync(() => (Fiber.isFiber(sent) && sent.pollUnsafe() === undefined ? "waiting for its reply" : "done"));
+			}),
 			shown: () => Effect.sync(() => driver.text()),
 			sync: () => driver.sync(),
 		};
