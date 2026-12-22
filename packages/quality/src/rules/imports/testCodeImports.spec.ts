@@ -1,96 +1,49 @@
 import { noTestCode } from "#rules/imports/noTestCode.ts";
-import { importStory, repositoryHas } from "#test/importStory.ts";
+import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const REPAIR = "Move the shared code into a production module and import it from both production and tests.";
+const SHOP = {
+	"package.json": '{ "name": "shop", "private": true, "workspaces": ["packages/*"] }',
+	"packages/staging/package.json": '{ "name": "@shop/staging", "private": true, "exports": { "./*": "./src/*" } }',
+	"packages/staging/src/filledShop.ts": `import { tea } from "@shop/till/test-support/tea.ts";
 
-const FORMS = [
-	["a static import of a test file", 'import { fixture } from "./fixture.test.ts";', "./fixture.test.ts", "src/fixture.test.ts"],
-	["an import of a spec file", 'import { fixture } from "./fixture.spec.ts";', "./fixture.spec.ts", "src/fixture.spec.ts"],
-	["an import of a DOM test", 'import { fixture } from "./fixture.dom.test.tsx";', "./fixture.dom.test.tsx", "src/fixture.dom.test.tsx"],
-	[
-		"a type import of a typecheck test",
-		'import type { Fixture } from "./fixture.typecheck.test.ts";',
-		"./fixture.typecheck.test.ts",
-		"src/fixture.typecheck.test.ts",
-	],
-	["a re-export of test support", 'export { fixture } from "./test-support/fixture.ts";', "./test-support/fixture.ts", "src/test-support/fixture.ts"],
-	[
-		"a type re-export of test support",
-		'export type { Fixture } from "./test-support/fixture.ts";',
-		"./test-support/fixture.ts",
-		"src/test-support/fixture.ts",
-	],
-	[
-		"a dynamic import of test support",
-		'const loaded = import("./test-support/fixture.ts");',
-		"./test-support/fixture.ts",
-		"src/test-support/fixture.ts",
-	],
-	[
-		"an import of nested test support",
-		'import { fixture } from "./test-support/nested/fixture.ts";',
-		"./test-support/nested/fixture.ts",
-		"src/test-support/nested/fixture.ts",
-	],
-] as const;
+export const filledShop = [tea];
+`,
+	"packages/till/dev.ts": `import { filledShop } from "@shop/staging/filledShop.ts";
 
-for (const [form, content, specifier, target] of FORMS) {
-	importStory.it(
-		`imports/no-test-code reports ${form} from production code and names the repair`,
-		[repositoryHas({ content, path: "src/app.ts" }, { content: "export const fixture = 1; export type Fixture = number;", path: target })],
-		function* ({ check }) {
-			const findings = yield* check(noTestCode);
+export const shown = filledShop;
+`,
+	"packages/till/package.json":
+		'{ "name": "@shop/till", "type": "module", "exports": { "./*": "./src/*" }, "imports": { "#*": "./src/*" }, "scripts": { "dev": "node dev.ts" } }',
+	"packages/till/src/order.spec.ts": `import { filledShop } from "@shop/staging/filledShop.ts";
+import { tea } from "#test-support/tea.ts";
 
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([{ file: "src/app.ts", line: 1, message: `Imports test code through "${specifier}". ${REPAIR}`, subject: specifier }]),
-			);
-		},
-	);
-}
+export const ordered = [filledShop, tea];
+`,
+	"packages/till/src/order.ts": `import { tea } from "#test-support/tea.ts"; // reported: Imports test code through "#test-support/tea.ts". Move the shared code into a production module and import it from both production and tests.
+import type { ordered } from "#order.spec.ts"; // reported
+import { priceOf } from "#price.ts";
+import postgres from "postgres";
 
-importStory.it(
-	"imports/no-test-code reports an import of a test-support asset from production code",
+export const order = [tea, priceOf, postgres] satisfies typeof ordered;
+`,
+	"packages/till/src/price.ts": "export const priceOf = () => 1;\n",
+	"packages/till/src/test-support/tea.ts": `import { priceOf } from "#price.ts";
+
+export const tea = priceOf();
+`,
+};
+
+ruleStory.it(
+	"what ships does not carry test code with it",
 	[
-		repositoryHas(
-			{ content: 'import fixture from "./test-support/fixture.json";', path: "src/app.ts" },
-			{ content: "{}", path: "src/test-support/fixture.json" },
-		),
+		repositoryShows(SHOP),
+		repositoryLinks("node_modules/@shop/staging", "../../packages/staging"),
+		repositoryLinks("node_modules/@shop/till", "../../packages/till"),
 	],
-	function* ({ check, sites }) {
+	function* ({ check, marked }) {
 		yield* check(noTestCode);
 
-		yield* assertThat(yield* sites(), (actual) => actual.toEqual(["src/app.ts:1 ./test-support/fixture.json"]));
-	},
-);
-
-importStory.it(
-	"imports/no-test-code follows a package.json alias into test support",
-	[
-		repositoryHas(
-			{ content: '{ "imports": { "#kit/*": "./src/test-support/*" } }', path: "package.json" },
-			{ content: 'import { fixture } from "#kit/fixture.ts";', path: "src/app.ts" },
-			{ content: "export const fixture = 1;", path: "src/test-support/fixture.ts" },
-		),
-	],
-	function* ({ check, sites }) {
-		yield* check(noTestCode);
-
-		yield* assertThat(yield* sites(), (actual) => actual.toEqual(["src/app.ts:1 #kit/fixture.ts"]));
-	},
-);
-
-importStory.it(
-	"imports/no-test-code accepts production imports of production code and tests or test support that import anything",
-	[
-		repositoryHas(
-			{ content: 'import { shared } from "./shared.ts";', path: "src/app.ts" },
-			{ content: "export const shared = 1;", path: "src/shared.ts" },
-			{ content: 'import "./test-support/fixture.ts";\nimport "./app.ts";', path: "src/app.slow.test.ts" },
-			{ content: 'import "../app.slow.test.ts";\nimport "../app.ts";', path: "src/test-support/fixture.ts" },
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(noTestCode), (actual) => actual.toEqual([]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
