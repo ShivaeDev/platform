@@ -35,6 +35,7 @@ export const mappedOptions = {
 	account: { fields: { accountId: "externalId", providerId: "providerName", userId: "ownerId" }, modelName: "authAccount" },
 	advanced: { ...appOptions.advanced, database: { generateId: "uuid" } },
 	plugins: [username()],
+	session: { ...appOptions.session, fields: { expiresAt: "endsAt" }, modelName: "authSession" },
 	user: {
 		additionalFields: { role: { fieldName: "accessRole", type: "string" } },
 		fields: { createdAt: "registeredAt", email: "contactEmail", name: "displayName", updatedAt: "modifiedAt" },

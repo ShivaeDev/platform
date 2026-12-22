@@ -43,6 +43,7 @@ export const postgres = storyKit({
 		attempt: limiter.attempt,
 		burst: limiter.burst,
 		expireWindows: () => limiter.passTime(limit.window).pipe(Effect.andThen(storage.expireWindows)),
+		forget: limiter.forget,
 		race: () =>
 			Effect.gen(function* () {
 				const options = { ...limit, per: 1 };
