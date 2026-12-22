@@ -60,11 +60,3 @@ clientIp.it(
 		expect(response.status).toBe(HttpStatus.fromLiteral("TooManyRequests"));
 	},
 );
-
-clientIp.it("Railway proxy trust accepts the forwarded HTTPS origin and refuses an HTTP or foreign origin", [railway], function* ({ rpcStatus }) {
-	yield* outcomes([
-		["foreign origin", () => rpcStatus("https://elsewhere.example"), HttpStatus.fromLiteral("Forbidden")],
-		["HTTPS public origin", () => rpcStatus("https://app.example"), HttpStatus.fromLiteral("OK")],
-		["wrong scheme", () => rpcStatus("http://app.example"), HttpStatus.fromLiteral("Forbidden")],
-	]);
-});

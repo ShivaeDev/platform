@@ -1,12 +1,11 @@
-import { Effect, Layer, Result, Schema, type SchemaIssue, SchemaParser } from "effect";
+import { Effect, Layer, Result, type Schema, type SchemaIssue } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRef from "effect/reactivity/AtomRef";
 import { persistence } from "#adapters/persistence.ts";
-import { checkFeedback } from "#checkFeedback.ts";
 import { draft } from "#draft.ts";
-import { omitAt, refAt } from "#fieldPath.ts";
-import { literalChoices, messageAt, schemaFeedback } from "#messages.ts";
+import { refAt } from "#fieldPath.ts";
+import { messageAt, schemaFeedback } from "#messages.ts";
 import { pathMessageAt } from "#paths.ts";
 import { fromRef, propertyRef } from "#refs.ts";
 import { type Config, type Decoded, type Encoded, FieldFailure, type Fields, type Form, type Name, type Services, type Submitter } from "#shape.ts";
@@ -29,16 +28,12 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 ): Form<TFields, TValue, TError, TRuntimeError> {
 	const { initialValues, onSubmit } = config;
 	const runtime = configuredRuntime(config);
-	const debounce = config.debounce ?? "300 millis";
-	const checks: ReadonlyMap<string, (value: Encoded<TFields>[Name<TFields>]) => Effect.Effect<string | undefined, never, TServices>> = new Map(
-		Object.entries(config.checks ?? {}),
-	);
-	const { decode, snapshot } = validation(schema, config.requiredMessages);
+	const { decode, snapshot } = validation(schema);
 
 	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft, initialValues) : undefined);
 	const { values } = editing;
 	const status = statusOf();
-	const noted = trackRejections(values, config.arrayKeys, status);
+	const noted = trackRejections(values, status);
 	const held: { [TKey in Name<TFields>]?: AtomRef.AtomRef<Encoded<TFields>[TKey]> } = {};
 	function refFor<TKey extends Name<TFields>>(name: TKey): AtomRef.AtomRef<Encoded<TFields>[TKey]> {
 		const known = Object.hasOwn(held, name) ? held[name] : undefined;
@@ -65,16 +60,14 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 		),
 	);
 
-	const schemaErrors = schemaFeedback(decoded, config.requiredMessages);
-
-	const checkError = checkFeedback<TFields, TServices, TRuntimeError>(runtime, checks, refFor, debounce);
+	const schemaErrors = schemaFeedback(decoded);
 
 	const error = Atom.family((name: Name<TFields>) =>
 		Atom.readable((get): string | undefined => {
 			if (get(status.touched)[name] !== true && !get(status.submitted)) {
 				return undefined;
 			}
-			return messageAt(get(status.failures), name) ?? get(schemaErrors.field(name)) ?? get(checkError(name));
+			return messageAt(get(status.failures), name) ?? get(schemaErrors.field(name));
 		}),
 	);
 
@@ -112,11 +105,6 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 			refAt(values, path).set(value);
 			status.touch(path[0]);
 		},
-		choices: <TName extends Name<TFields>>(name: TName) => {
-			const member = schema.fields[name];
-			const decodeChoice = SchemaParser.decodeUnknownSync(Schema.toEncoded(schema), { disableChecks: true });
-			return (member ? literalChoices(member.ast) : undefined)?.map((value) => decodeChoice({ ...initialValues, [name]: value })[name]);
-		},
 		dirty: editing.dirty,
 		error,
 		errorAt: Atom.family((path: readonly [Name<TFields>, ...PropertyKey[]] | readonly []) => {
@@ -131,14 +119,6 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 		}),
 		field: refFor,
 		fieldAt: (path) => refAt(values, path),
-		omit: (name) => {
-			omitAt(values, [name]);
-			status.touch(name);
-		},
-		omitAt: (path) => {
-			omitAt(values, path);
-			status.touch(path[0]);
-		},
 		receive: editing.receive,
 		revert: editing.revert,
 		schema,

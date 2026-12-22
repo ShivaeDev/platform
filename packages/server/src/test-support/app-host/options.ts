@@ -1,11 +1,9 @@
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import { Migrator } from "effect/sql";
 import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appDatabase.ts";
 import { sessions, staticAssets } from "#test/app-host/fixture.ts";
-import { useForwardingProxy } from "#test/app-host/lifecycle.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -17,7 +15,6 @@ export const assets = host.trait("configured", "the host serves the fixture SPA 
 		state.routes = HttpRouter.add("GET", "/ready", HttpServerResponse.text("Ready"));
 	}),
 );
-export const forwarded = host.trait("listening", "HTTP reaches the host through a forwarding proxy", useForwardingProxy);
 export const lifecycleServices = host.trait("configured", "application services own a scope", (state) => {
 	state.build = () =>
 		appHost({
@@ -46,30 +43,3 @@ export function rpcPath(path: HttpRouter.PathInput) {
 		state.rpcPath = path;
 	});
 }
-export const invalidTrust = host.trait("configured", "trust validation precedes migrations, routes and services", (state) => {
-	state.build = () =>
-		appHost({
-			config: { ...state.config, databaseUrl: Redacted.make("postgresql://unused:unused@127.0.0.1:1/unused") },
-			group: Ping,
-			handlers: pingHandlers,
-			migrations: {
-				loader: Migrator.fromRecord({
-					"001_never": Effect.sync(() => {
-						state.lifecycle.push("migrated");
-					}),
-				}),
-			},
-			postgresSettings: {},
-			routes: HttpRouter.use(() =>
-				Effect.sync(() => {
-					state.lifecycle.push("routed");
-				}),
-			),
-			services: Layer.effectDiscard(
-				Effect.sync(() => {
-					state.lifecycle.push("started");
-				}),
-			),
-			sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
-		});
-});

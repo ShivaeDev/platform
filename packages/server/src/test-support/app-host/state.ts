@@ -7,20 +7,17 @@ import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logR
 import type { AssetOptions } from "#AssetOptions.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
-import type { Upstream } from "#test/app-host/fetchRouteVerbs.ts";
 import { otlpHost } from "#test/otlpHost.ts";
 import type { otlpReceiver } from "#test/otlpReceiver.ts";
 
 export interface HostState {
 	address: unknown;
-	adminSession: { role: string; unavailable: boolean };
-	aliasHosts?: readonly string[];
 	applicationClockWakeups: number;
 	applicationName?: string;
 	assets?: string | AssetOptions;
 	bindAddress: string;
 	blobStorageUrl?: string;
-	bootFailure?: import("effect").Cause.Cause<unknown>;
+	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
 	browserErrors?: BrowserErrorOptions;
 	browserTraces?: boolean;
 	build: (state: HostState) => Layer.Layer<HttpServer.HttpServer, unknown>;
@@ -44,7 +41,6 @@ export interface HostState {
 	reported: Cause.Cause<unknown>[];
 	requestLogging?: { readonly started: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> };
 	response?: {
-		readonly answers?: Readonly<Record<string, string>>;
 		readonly body?: string;
 		readonly cacheControl: string | null;
 		readonly status: number;
@@ -52,14 +48,12 @@ export interface HostState {
 	routes: Layer.Layer<never, never, HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>>;
 	rpcPath: HttpRouter.PathInput;
 	runtime?: ManagedRuntime.ManagedRuntime<HttpServer.HttpServer, unknown>;
-	upstream?: Upstream;
 	url: string;
 }
 
 export const emptyHost = Effect.gen(function* () {
 	const host: HostState = {
 		address: undefined,
-		adminSession: { role: "user", unavailable: false },
 		applicationClockWakeups: 0,
 		bindAddress: "",
 		build: (state) => otlpHost(state),

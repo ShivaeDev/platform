@@ -1,16 +1,19 @@
-import { Effect, Option, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { HttpServerRequest } from "effect/http";
-import { hasPermission, permission } from "@shivaedev/access/permission.ts";
-import { role } from "@shivaedev/access/role.ts";
-import { roleSet } from "@shivaedev/access/roleSet.ts";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
+import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { query, stream } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
+import { Sessions as SessionsClient } from "#generated/Sessions.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
-
-const ReadNotes = permission("notes.read");
-export const Roles = roleSet(role("member", [ReadNotes]), role("guest", []));
+import { Sessions } from "#Sessions.ts";
+import { permissionLayer } from "#server/permissionLayer.ts";
+import { authenticatedLayer, authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "#server/session.ts";
+import { SessionsPermission } from "#sessionPermissions.ts";
+import { Doors, doorHandlers } from "#test/app/doors.ts";
+import { BooksPermission, NotesPermission, ReadNotes } from "#test/app/roles.ts";
 
 const Seen = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -48,14 +51,17 @@ const Public = contract("public", {
 	queries: [query("greeting", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String })],
 }).middleware(MaybeAuthenticated);
 
-export const Api = Members.merge(Linked, Ids, Public);
+const App = Members.merge(Linked, Ids, Public, Doors);
+// The host serves the session module itself, and callers hold the contract that a browser would.
+export const ServedApi = App.merge(Sessions);
+export const Api = App.merge(SessionsClient);
 
 const readAccounts = Effect.flatMap(SessionUserWithProviderAccounts, ({ providerAccounts }) => providerAccounts).pipe(
 	Effect.map((accounts) => accounts.map((account) => ({ ...account }))),
 	Effect.catch((error) => Effect.succeed(error._tag)),
 );
 
-export const handlers = {
+const applications = {
 	ids: rpcHandlers(Ids.application, { "ids.whoami": () => Effect.map(Identity, (identity) => ({ ...identity })) }),
 	linked: rpcHandlers(Linked.application, { "linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]) }),
 	members: rpcHandlers(Members.application, {
@@ -71,6 +77,17 @@ export const handlers = {
 		"public.greeting": () => Effect.map(OptionalIdentity, (identity) => `hello ${Option.isNone(identity) ? "anonymous" : identity.value.id}`),
 	}),
 };
+
+export const handlers = Layer.mergeAll(
+	applications.ids.pipe(Layer.provideMerge(authenticatedLayer())),
+	applications.linked.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),
+	Layer.mergeAll(applications.members, doorHandlers.archive).pipe(Layer.provideMerge(authenticatedUserLayer())),
+	applications.public.pipe(Layer.provideMerge(maybeAuthenticatedLayer())),
+	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(BooksPermission))),
+	doorHandlers.desk,
+	doorHandlers.notes.pipe(Layer.provideMerge(permissionLayer(NotesPermission))),
+	moduleHandlers(Sessions).pipe(Layer.provideMerge(permissionLayer(SessionsPermission))),
+);
 
 export const diagnostic = Effect.gen(function* () {
 	const request = yield* HttpServerRequest.HttpServerRequest;

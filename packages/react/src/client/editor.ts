@@ -27,12 +27,12 @@ import { useEditorQuery } from "#client/useEditorQuery.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
 import { loadedQuery } from "#loadedQuery.ts";
-import { type SubmissionConfig, submission } from "#submission.ts";
-export type EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, TSaveError, R, TRuntimeError> = {
+import { submission } from "#submission.ts";
+export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
+	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
 	readonly persistedDraft?: PersistedDraftConfig | undefined;
 	readonly query: Atom.Atom<AsyncResult.AsyncResult<TRow, TQueryError>>;
-	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
-} & Pick<SubmissionConfig<TFields, TSaved, TSaveError, R, TRuntimeError>, "requiredMessages" | "checks" | "debounce" | "arrayKeys">;
+}
 export interface Editor<TFields extends Fields, TRow, TQueryError, TSaveError, TRuntimeError, TSaved = TRow>
 	extends SaveState<TSaveError | TRuntimeError> {
 	readonly form: Form<TFields, TSaved, TSaveError | FieldFailure, TRuntimeError> | undefined;
@@ -65,15 +65,7 @@ export type UseEditor = <
 	TSilent extends boolean = false,
 >(
 	operation: BoundOperation<TInput, TSaved, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
-	options: EditorOptions<
-		NoInfer<FormFields<TPayload, TFixed, TFields>>,
-		TRow,
-		TQueryError,
-		NoInfer<TSaved>,
-		NoInfer<TSaveError>,
-		NoInfer<R>,
-		NoInfer<TRuntimeError>
-	> & {
+	options: EditorOptions<NoInfer<FormFields<TPayload, TFixed, TFields>>, TRow, TQueryError, NoInfer<TSaved>, NoInfer<R>> & {
 		readonly loaded?: TLoaded;
 	} & FieldsOption<TPayload, TFields> &
 		FixedOption<
@@ -91,7 +83,7 @@ export type UseEditor = <
 	: LoadedEditor<FormFields<TPayload, TFixed, TFields>, TRow, TQueryError, TSaveError, TRuntimeError, TSaved>;
 export type LooseEditor = (
 	operation: LooseOperation,
-	options: EditorOptions<Fields, unknown, unknown, unknown, unknown, unknown, unknown> &
+	options: EditorOptions<Fields, unknown, unknown, unknown, unknown> &
 		FailureChoices & {
 			readonly fields?: Schema.Struct<Fields>;
 			readonly fixed?: object;

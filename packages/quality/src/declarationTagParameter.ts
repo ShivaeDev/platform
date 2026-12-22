@@ -23,13 +23,12 @@ import {
 	type Node,
 	type ParameterDeclaration,
 } from "@typescript/native/ast";
-import { type Checker, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { type Checker, SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
 import { signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { contextPick, middlewareCall } from "#declaringCall.ts";
+import { holdsKey } from "#holdsKey.ts";
 import { presenceCheck } from "#presenceCheck.ts";
-
-const RPC_MIDDLEWARE = "~effect/rpc/RpcMiddleware";
 
 function implementationParameter(checker: Checker, parameter: ParameterDeclaration): ParameterDeclaration {
 	const fn = parameter.parent;
@@ -71,10 +70,10 @@ function calledMethod(checker: Checker, member: Expression): boolean {
 	return !isPropertyAccessExpression(member) || ((symbolAt(checker, member.name)?.flags ?? SymbolFlags.Method) & SymbolFlags.Method) !== 0;
 }
 
-export function declarationTagParameter(checker: Checker, carries: (type: Type) => boolean) {
+export function declarationTagParameter(checker: Checker) {
 	const known = new Map<ParameterDeclaration, boolean>();
 	function middlewareTag(node: Node): boolean {
-		return checker.getApparentType(checker.getTypeAtLocation(node)).getProperty(RPC_MIDDLEWARE) !== undefined;
+		return checker.getApparentType(checker.getTypeAtLocation(node)).getProperty("~effect/rpc/RpcMiddleware") !== undefined;
 	}
 	function middlewareSignature(parameter: ParameterDeclaration): boolean {
 		const member = isFunctionTypeNode(parameter.parent) ? parameter.parent.parent : parameter.parent;
@@ -106,19 +105,20 @@ export function declarationTagParameter(checker: Checker, carries: (type: Type) 
 			return carrier(parent);
 		}
 		if ((isPropertyAccessExpression(parent) || isElementAccessExpression(parent)) && parent.expression === value) {
-			return carries(checker.getTypeAtLocation(parent)) ? carrier(parent) : parent;
+			return holdsKey(checker, checker.getTypeAtLocation(parent)) ? carrier(parent) : parent;
 		}
 		return value;
 	}
 	function onlyDeclared(body: Node, name: BindingName, seen: { declared: boolean }): boolean {
 		if (!isIdentifier(name)) {
 			return name.elements.every(
-				(element) => element.name === undefined || !carries(checker.getTypeAtLocation(element.name)) || onlyDeclared(body, element.name, seen),
+				(element) =>
+					element.name === undefined || !holdsKey(checker, checker.getTypeAtLocation(element.name)) || onlyDeclared(body, element.name, seen),
 			);
 		}
 		return everyReference(checker, body, name, (reference) => {
 			const value = carrier(reference);
-			if (!carries(checker.getTypeAtLocation(value))) {
+			if (!holdsKey(checker, checker.getTypeAtLocation(value))) {
 				return !calledMethod(checker, value);
 			}
 			if (isVariableDeclaration(value.parent) && value.parent.initializer === value) {

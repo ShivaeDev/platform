@@ -26,20 +26,16 @@ function runtime(store: StoreShape) { return store.read(); }`,
 	),
 ];
 
-export function serviceKitDataFiles(runtime: boolean) {
-	return [
-		{
-			content: `import { Context } from "effect";
+export const serviceKitDataFiles = [
+	{
+		content: `import { Context } from "effect";
 export interface EngineState { readonly count: number }
 export class FixtureState extends Context.Service<FixtureState, EngineState>()("fixture/State") {}`,
-			path: "src/test-support/state.ts",
-		},
-		{
-			content: `import { Context } from "effect";
-import type { EngineState } from "./test-support/state.ts";
-${runtime ? 'export class RuntimeState extends Context.Service<RuntimeState, EngineState>()("app/State") {}' : ""}
+		path: "src/test-support/state.ts",
+	},
+	{
+		content: `import type { EngineState } from "./test-support/state.ts";
 export function inspect(state: EngineState) { return state.count; }`,
-			path: "src/state.ts",
-		},
-	];
-}
+		path: "src/state.ts",
+	},
+];

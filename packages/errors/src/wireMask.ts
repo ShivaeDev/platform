@@ -37,19 +37,12 @@ const unionMask = Effect.fnUntraced(function* (ast: SchemaAST.Union, field: stri
 });
 function genericMask(ast: SchemaAST.AST, field: string, seen: Ancestors): Effect.Effect<unknown, InvalidRedactionMask> {
 	switch (ast._tag) {
-		case "String":
-		case "Unknown":
-		case "Any":
-			return Effect.succeed(REDACTED);
 		case "Number":
 			return Effect.succeed(0);
 		case "Boolean":
 			return Effect.succeed(false);
 		case "Null":
 			return Effect.succeed(null);
-		case "Undefined":
-		case "Void":
-			return Effect.succeed(undefined);
 		case "Literal":
 			return Effect.succeed(ast.literal);
 		case "Objects":

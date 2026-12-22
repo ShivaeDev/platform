@@ -11,20 +11,6 @@ const Fields = Schema.Struct({ name: Schema.String });
 
 form(Fields, {
 	initialValues: { name: "" },
-	onSubmit: Effect.succeed,
-	// @ts-expect-error Required messages must name an existing field.
-	requiredMessages: { missing: "Enter a name" },
-});
-
-form(Schema.Struct({ count: Schema.Number }), {
-	initialValues: { count: 0 },
-	onSubmit: Effect.succeed,
-	// @ts-expect-error Required messages configure string fields.
-	requiredMessages: { count: "Enter a count" },
-});
-
-form(Fields, {
-	initialValues: { name: "" },
 	onSubmit: (values) =>
 		Effect.gen(function* () {
 			yield* Scope.Scope;
@@ -57,16 +43,6 @@ const legacyPath: string = legacyFailure.path;
 void legacyPath;
 
 form(Schema.Struct({ answers: Schema.Array(Schema.Struct({ count: Schema.NumberFromString, id: Schema.String })) }), {
-	arrayKeys: {
-		answers: (answer) => {
-			const encoded: string = answer.count;
-			void encoded;
-			// @ts-expect-error Key selectors receive encoded elements.
-			const decoded: number = answer.count;
-			void decoded;
-			return answer.id;
-		},
-	},
 	initialValues: { answers: [] },
 	onSubmit: (_values, submitter) => {
 		// @ts-expect-error Rejection paths must begin with a schema field.
@@ -75,19 +51,6 @@ form(Schema.Struct({ answers: Schema.Array(Schema.Struct({ count: Schema.NumberF
 	},
 	runtime,
 });
-
-form(Fields, {
-	arrayKeys: {
-		// @ts-expect-error Only array fields accept key selectors.
-		name: () => "key",
-	},
-	initialValues: { name: "" },
-	onSubmit: Effect.succeed,
-	runtime,
-});
-
-// @ts-expect-error Advisory checks that read application services require a runtime.
-form(Fields, { checks: { name: () => Effect.as(Secret, undefined) }, initialValues: { name: "" }, onSubmit: Effect.succeed });
 
 const SecretName = Schema.String.pipe(
 	Schema.decodeTo(Schema.String, {
@@ -100,7 +63,6 @@ form(Schema.Struct({ name: SecretName }), { initialValues: { name: "" }, onSubmi
 
 const secretRuntime = Atom.runtime(Layer.succeed(Secret)({ value: "secret" }));
 form(Schema.Struct({ name: SecretName }), {
-	checks: { name: () => Effect.as(Secret, undefined) },
 	initialValues: { name: "" },
 	onSubmit: () => Secret,
 	runtime: secretRuntime,

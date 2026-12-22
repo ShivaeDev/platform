@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import { Effect } from "effect";
-import { cliAnswer, scriptOutcome } from "#test/answers.ts";
 import { runCli } from "#test/cli.ts";
-import { appScript, workspaceConditions } from "#test/environment.ts";
+import { cliAnswer } from "#test/cliAnswer.ts";
 import type { Engine } from "#test/generate.ts";
 
 export function resourceActions(engine: Engine, story: { readonly tell: (line: string) => void }) {
@@ -19,25 +18,5 @@ export function resourceActions(engine: Engine, story: { readonly tell: (line: s
 	return {
 		addResource: (name: string) => addResourceAt(app(), name),
 		addResourceOutsideApp: (name: string) => addResourceAt(engine.root, name),
-		lint: () =>
-			Effect.gen(function* () {
-				story.tell("the app runs its lint script");
-				workspaceConditions(app(), engine.source.starter);
-				return scriptOutcome(yield* appScript(app(), "lint"));
-			}),
-		runResourceStories: (...names: readonly string[]) =>
-			Effect.gen(function* () {
-				story.tell(`the app runs the generated ${names.join(" and ")} PostgreSQL stories`);
-				workspaceConditions(app(), engine.source.starter);
-				return scriptOutcome(
-					yield* appScript(app(), "test", [
-						...names.flatMap((name) => [`src/modules/${name}/server/lifecycle.spec.ts`, `src/modules/${name}/client/list.dom.spec.ts`]),
-						"--configLoader",
-						"native",
-						"--maxWorkers",
-						"2",
-					]),
-				);
-			}),
 	};
 }

@@ -5,7 +5,8 @@ import type * as Atom from "effect/reactivity/Atom";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import type { Page } from "#test/notes-app/page.ts";
 
-export type Question = "diary" | "every note" | "journal" | "notes" | "published notes" | "theme" | "title" | "unguarded notes" | "visit";
+export type Question =
+	"diary" | "every note" | "journal" | "notes" | "published notes" | "statistics" | "theme" | "title" | "unguarded notes" | "visit";
 
 export interface Asked {
 	readonly of: string;
@@ -25,6 +26,8 @@ export function ask(page: Page, question: Question, asked: Asked): Effect.Effect
 			return page.call((client) => client("notes.own", { owner: asked.of }, options));
 		case "published notes":
 			return page.call((client) => client("published.own", { owner: asked.of }, options));
+		case "statistics":
+			return page.call((client) => client("admin.statistics.titles", undefined, options));
 		case "theme":
 			return page.call((client) => client("theme.current", {}, options));
 		case "title":
@@ -49,6 +52,8 @@ export function live({ api }: Page, question: Question, { of, subject }: Asked):
 			return api.notes.own.query({ owner: of }, options);
 		case "published notes":
 			return api.published.own.query({ owner: of }, options);
+		case "statistics":
+			return api.statistics.titles.query(undefined, options);
 		case "theme":
 			return api.theme.current.query({}, options);
 		case "title":
