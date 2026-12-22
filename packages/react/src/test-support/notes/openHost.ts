@@ -13,6 +13,8 @@ import { people } from "#test/notes/people.ts";
 import { NoteStore } from "#test/notes/Store.ts";
 import { storeFaults } from "#test/notes/storeFaults.ts";
 
+// Small enough that a story writes a longer note in no time.
+const BODY_LIMIT = 20_000;
 const wording = { message: "The notes server broke. We have been told.", unavailable: "Your notes are out of reach. Try again in a minute." };
 
 export const openHost = Effect.gen(function* () {
@@ -26,7 +28,7 @@ export const openHost = Effect.gen(function* () {
 	const services = yield* Layer.build(
 		appHost({
 			browserErrors: { includeUserId: true, log: true },
-			config: { port: 0 },
+			config: { maxBodySize: BODY_LIMIT, port: 0 },
 			group: Notes,
 			handlers: moduleHandlers(Notes).pipe(Layer.provide([Layer.succeed(NoteStore, faults.faulty(store)), Layer.succeed(BoundaryWording, wording)])),
 			routes: sessions.routes,

@@ -45,3 +45,13 @@ notesApp.it("the notice of a failed command stays while others work", [milkIsOpe
 
 	expect(yield* alice.notices()).toStrictEqual(["Somebody else is changing this note.", "Deleted Call mum"]);
 });
+
+notesApp.it("a note longer than the server takes tells her so and keeps her words", [milkIsOpen], function* ({ alice }) {
+	const text = "milk ".repeat(10_000);
+	yield* alice.types("Text", text);
+	yield* alice.presses("Save");
+	yield* outcomes([
+		["editor", () => alice.editor(), { status: "Unsaved changes", text, title: "Buy milk" }],
+		["notices", () => alice.notices(), ["What you sent is too large for the server. Try again with something smaller."]],
+	]);
+});

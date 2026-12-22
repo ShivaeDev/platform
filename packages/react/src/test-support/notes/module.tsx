@@ -4,7 +4,7 @@ import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
-import { OwnErrorScreen } from "#test/notes/FailureScreens.tsx";
+import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
@@ -37,7 +37,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				component: Outlet,
 				getParentRoute: () => root,
 				id: "note-pages",
-				...(parts.own.has("error screen") ? { errorComponent: OwnErrorScreen } : {}),
+				...(parts.own.has("error screen") ? { errorComponent: ErrorScreen } : {}),
 			});
 			const note = createRoute({
 				component: (): ReactElement => {

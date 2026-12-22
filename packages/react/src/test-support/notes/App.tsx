@@ -11,7 +11,7 @@ import { SessionApp } from "#client/SessionApp.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
-import { OwnFailureScreen } from "#test/notes/FailureScreens.tsx";
+import { FailureScreen } from "#test/notes/FailureScreen.tsx";
 import { NoticeCard } from "#test/notes/NoticeCard.tsx";
 import { Shell } from "#test/notes/Shell.tsx";
 
@@ -40,7 +40,7 @@ function Notices({ children, parts, runtime }: NoticesProps) {
 
 function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRuntime) {
 	return {
-		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <OwnFailureScreen {...layout} parts={parts} /> : undefined,
+		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
 		notFound: NotFound,
 		notices: ({ children }: { readonly children: ReactNode }) => (
 			<Notices parts={parts} runtime={runtime}>

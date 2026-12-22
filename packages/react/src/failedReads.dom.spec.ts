@@ -6,7 +6,6 @@ import { appHas, has, isDownFor, note, opens, pagesFailWith } from "#test/notes/
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
 const CRASH = "The notes server broke. We have been told.";
 const LOCKED = "This note is locked.";
-const PASSING = [OUTAGE, "That was a lot at once. Wait a moment.", "This note is still on its way from your phone."];
 
 const notes = has("alice", note("Buy milk", "1 litre"), note("Call mum"));
 const milkIsOpen = notesApp.traits(notes, opens("alice", "/notes/1"));
@@ -109,10 +108,14 @@ notesApp.it(
 	},
 );
 
-for (const failure of ["Outage", "TooManyRequests", "NoteSyncing"] as const) {
+for (const [failure, message] of [
+	["Outage", OUTAGE],
+	["TooManyRequests", "That was a lot at once. Wait a moment."],
+	["NoteSyncing", "This note is still on its way from your phone."],
+] as const) {
 	notesApp.it(
 		`a note that cannot be read for ${failure} opens by itself once it can be, and so does its refresh`,
-		[pagesFailWith(...PASSING), notes, opens("alice", "/")],
+		[pagesFailWith(message), notes, opens("alice", "/")],
 		function* ({ alice, theServer }) {
 			yield* theServer.fails("read", failure);
 			yield* alice.follows("Buy milk");
@@ -124,7 +127,7 @@ for (const failure of ["Outage", "TooManyRequests", "NoteSyncing"] as const) {
 
 			yield* theServer.fails("read", failure);
 			yield* alice.presses("Refresh");
-			expect(yield* alice.notices()).toHaveLength(1);
+			expect(yield* alice.notices()).toStrictEqual([message]);
 			yield* theServer.answersAgain();
 
 			yield* alice.waits("10 seconds");
