@@ -13,7 +13,6 @@ export function usePersistedDraft(config: PersistedDraftConfig | undefined): Per
 	return config ? { ...config, session: session ?? config.session } : undefined;
 }
 export interface Field<TFields extends Fields, TKey extends Name<TFields>> {
-	readonly choices: readonly Encoded<TFields>[TKey][] | undefined;
 	readonly error: string | undefined;
 	readonly name: TKey;
 	readonly onBlur: () => void;
@@ -30,8 +29,7 @@ export function useField<TFields extends Fields, A, E, TRuntimeError, TKey exten
 	const error = useAtomValue(form.error(name));
 	const onChange = useCallback((next: InputValue<Encoded<TFields>[TKey]>) => form.change(name, binding.fromInput(next)), [form, name, binding]);
 	const onBlur = useCallback(() => form.blur(name), [form, name]);
-	const choices = useMemo(() => form.choices(name), [form, name]);
-	return { choices, error, name, onBlur, onChange, value };
+	return { error, name, onBlur, onChange, value };
 }
 export interface Submit<A, E> {
 	readonly result: AsyncResult.AsyncResult<A, E>;

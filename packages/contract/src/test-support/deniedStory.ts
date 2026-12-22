@@ -1,14 +1,10 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
-import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
-import { querySignals } from "#querySignals.ts";
-import { socketIdentity } from "#rpcClient.ts";
 import { shown } from "#test/answers.ts";
-import { records } from "#test/deniedContract.ts";
 import { type DeniedEngine, deniedEngine } from "#test/deniedEngine.ts";
 import { settled } from "#test/settled.ts";
 
@@ -27,10 +23,6 @@ export const deniedStory = storyKit({
 			engine.access.allowed = true;
 			engine.access.rejection = "denied";
 		},
-		announceOnServer: () => {
-			story.tell("the server announces a change to the open record");
-			return engine.reactivity.invalidate(invalidationKeys([records.item(1)]));
-		},
 		attempts: () => Effect.sync(() => engine.attempts.length),
 		commandSucceeds: () => {
 			story.tell("a command from the client succeeds and is reflected");
@@ -41,33 +33,11 @@ export const deniedStory = storyKit({
 			return TestClock.adjust("1 minute");
 		},
 		policyChecks: () => Effect.sync(() => engine.access.checks),
-		refresh: () => {
-			story.tell("the page explicitly refreshes its query and its read completes");
-			const signals = querySignals(engine.view);
-			const before = engine.registry.get(signals).completed;
-			engine.registry.refresh(engine.view);
-			return until(AtomRegistry.toStream(engine.registry, signals), (current) => current.completed > before, { name: "refreshed query" });
-		},
 		resume: () => {
 			story.tell("the application resumes");
 			engine.native.resume();
 		},
-		revoke: () => {
-			story.tell("access to the record is revoked");
-			engine.access.allowed = false;
-		},
 		shown: () => shownOf(engine),
-		signIn: () => {
-			story.tell("alice signs in with access to the record");
-			engine.registry.set(socketIdentity, "alice");
-			return until(AtomRegistry.toStream(engine.registry, engine.api[LiveConnection].status), (status) => status.connection === "live", {
-				name: "live connection status",
-			});
-		},
-		untilFailed: () =>
-			until(AtomRegistry.toStream(engine.registry, engine.api[LiveConnection].status), (status) => status.connection === "failed", {
-				name: "live connection status",
-			}),
 		untilLive: () =>
 			until(AtomRegistry.toStream(engine.registry, engine.api[LiveConnection].status), (status) => status.connection === "live", {
 				name: "live connection status",
@@ -93,10 +63,4 @@ export function watching(query: "pushed" | "unkeyed" = "pushed") {
 			);
 		}),
 	);
-}
-
-export function readable() {
-	return deniedStory.trait("answer", "the record is initially readable", (engine) => {
-		engine.access.allowed = true;
-	});
 }

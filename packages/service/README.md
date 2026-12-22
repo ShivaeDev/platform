@@ -41,43 +41,27 @@ An application operation's `run` calls it with `yield* (yield* Welcome).send()`.
 
 ### How to think about it
 
-A **service definition** has four parts: an identity, the services it requires, an initialization Effect for the state it owns, and its operations. `defineService` returns the native Context service callers yield and its `.layer`, which the application composes with the dependencies' Layers.
+- **`requires`** lists every service that `initialize` and the operations read. The Layer captures them once and binds them: a caller does not provide them again, and one that provides its own value around a call does not replace them.
+- **`initialize`** makes the state the service owns: caches, refs, locks, or a value captured at setup. It never holds a dependency. Use `Effect.void` when there is none. Callers receive only the operations.
+- **The Layer is the lifetime.** Each build runs `initialize` once, and every call on that build shares its state. Built once by the host, the service is global. Built for each request, it may require the caller, such as `SessionUser`, which the host provides for that request.
+- **Resources end with their owner.** What `initialize` acquires is released when the Layer's scope closes, or when the build fails or is interrupted. An operation that acquires a resource keeps `Scope.Scope` in its type, and its caller supplies that scope, for example with `Effect.scoped`.
+- **Failures reach the caller** with the operation's own type, and the service handles the next call. A failure of `initialize` fails the Layer.
 
-An **operation** is an `Effect.fn("Service.operation")` export in its own file, in the service's folder beside its `service.ts`. It reads every dependency with `yield*`: repositories, `SqlClient`, HTTP clients, config, other services and the caller. A dependency never arrives as a parameter, a closure capture or a bundle, and the acting user's id is never an argument. A target id, such as the account an administrator acts on, is an ordinary argument.
+### Write a service
 
-A **declared dependency** is a service tag in `requires`. The Layer supplies those services to initialization and binds them to each operation, and the public operation's type no longer requires them. The Layer captures its declared services once and provides them to initialization and operations. If a caller provides a different value for a declared dependency around a call, the operation still uses the value supplied when the Layer was built.
-
-The **lifetime** of a service is its Layer's. Each build of the Layer runs `initialize` once, and every call on that build shares its state. Where the Layer is registered decides the lifetime: built once by the host, the service is global; built for each request, it is per request and may require the caller, such as `SessionUser` or `Subject`, which the host provides for that request; built with `Layer.fresh` or for a single use, it is fresh each time. A service that requires the caller cannot be built globally, because nothing global provides the caller.
-
-**Owned state** is the value `initialize` returns: caches, refs, locks, and values captured from the context at setup, such as the caller a per-request service captures. It never holds a dependency. A caller receives only the operations. When reaching a dependency seems to need a closure or a factory, the dependency should be a service of its own; add it instead.
-
-**Caller scope** is different from initialization scope. The Layer owns initialization resources: their finalizers run once when its scope closes or its owner is interrupted, including when initialization is still running. An operation that acquires a scoped resource keeps `Scope.Scope` in its public requirement type; its caller supplies the scope and releases the resource when that scope closes, even while the service stays live. Interrupting a call in `Effect.scoped` interrupts the call and releases its resources without ending the service's lifetime.
-
-The work has three parts:
-
-1. Once at the application boundary, register each service Layer where its lifetime belongs and compose it with its dependencies' Layers.
-2. Once per service, write its operations and assemble its definition.
-3. In application code, yield the service and call its operations.
-
-### 1. Write operations and assemble the service
-
-A service file is an inventory: a top-level `defineService` call lists `id`, `requires`, `initialize` and `methods` directly. Keep each operation in its own file and import its named export. Use `Effect.void` when the service owns no state; the methods arrow then takes no argument and returns the record of imported operations.
-
-Quality enforces this with `effect/service-definition-assembly`, including adapters and tests. It rejects a configuration hidden behind a variable, spreads or computed configuration members, hidden method records, inline operations, local implementation references and implementation bodies beside the assembly. Quality's span checks apply to the operations: name each span after the service and the operation, such as `Greetings.greet`, with the operation matching its binding.
-
-An operation yields its dependencies. `Prefix` is a separate native Context service:
+Each operation is an `Effect.fn("Service.operation")` export in its own file, beside the service's `service.ts`. The service file only lists the parts; Quality's `effect/service-definition-assembly` rejects inline bodies there.
 
 ```ts
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 import { Prefix } from "#Prefix.ts";
+
+export class NameMissing extends Data.TaggedError("NameMissing") {}
 
 export const greet = Effect.fn("Greetings.greet")(function* (name: string) {
 	const prefix = yield* Prefix;
-	return `${prefix}${name}`;
+	return name === "" ? yield* new NameMissing() : `${prefix}${name}`;
 });
 ```
-
-The service module imports it:
 
 ```ts
 import { Effect } from "effect";
@@ -93,7 +77,7 @@ export const Greetings = defineService({
 });
 ```
 
-Application code composes its Layer and calls the service:
+The Layer needs `Prefix`; a caller of `greet` needs only `Greetings` and handles `NameMissing`:
 
 ```ts
 import { Effect, Layer } from "effect";
@@ -106,190 +90,30 @@ const greeting = Effect.gen(function* () {
 }).pipe(Effect.provide(live));
 ```
 
-The Layer needs `Prefix`. After a caller resolves `Greetings`, `greet` needs no `Prefix` from that caller. Its argument and success type are inferred from the operation. An initialization failure fails the Layer build with that typed error and runs finalizers registered before the failure. An operation failure reaches the caller as that operation's typed error, and the same service instance can handle the next call. An operation defect remains a defect.
+An operation that uses owned state is a function of that state, `todayTotal(state)`, which returns the `Effect.fn` operation. The assembly passes the state on: `methods: (state) => ({ todayTotal: todayTotal(state) })`.
 
-`initialize` and ordinary operations may require the listed services and `Scope.Scope`. The compiler rejects a definition that reads another service. For an ordinary operation, the diagnostic names the operation and its missing service types, such as `MethodHasUndeclaredServiceRequirements<"write", Reactivity>`. When an operation is missing several services, the diagnostic includes their union; declared services and caller scope are excluded. Scope is supplied by the Layer or the caller, so `Scope.Scope` itself cannot appear in `requires`.
+A test replaces a service at an outside boundary with a native Layer: `Layer.succeed(Greetings, { greet: … })`.
 
-Native `Context.Reference` keys can appear in `requires`. Their defaults make them requirement-free in Effect, so they add no Layer dependency, including when the reference's value is a scope.
+### What the compiler says
 
-The method record holds functions, each producing an Effect. An Effect value placed directly in the record is rejected.
+A definition that does not tell the truth does not compile, and the error carries one of these names:
 
-### 2. Keep owned state in the initializer
+| Error                                                         | Cause and way out                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `MethodHasUndeclaredServiceRequirements<"write", Reactivity>` | The operation `write` reads `Reactivity`. List it in `requires`.             |
+| `InitializerHasUndeclaredServiceRequirements`                 | `initialize` reads a service that `requires` does not list.                  |
+| `ScopeCannotBeDeclaredAsServiceRequirement`                   | `Scope.Scope` comes from the Layer or the caller. Remove it from `requires`. |
+| `ServiceMembersMustBeMethods`                                 | A member is an Effect. Make it a function that returns the Effect.           |
+| `GenericOrStructurallyOverloadedMethodsAreUnsupported`        | The operation is generic or overloaded. Mark it with `genericMethod`.        |
 
-A service that owns state for its lifetime returns it from `initialize`, and the operations that use it are exported as state factories: functions of the state that return the `Effect.fn` operation. Use this only for state the service owns, never to reach a dependency.
+`genericMethod(method)` from `genericMethod.ts` keeps a generic operation's signature, as in `methods: () => ({ preserve: genericMethod(preserve) })`. Its caller's requirements stay in the type, and so do the service's own, because the type of a generic operation is not changed.
 
-A per-request service can cache a lookup within its request. The initializer builds the cache once per Layer build; `loadTodayWater` is an operation that yields its own dependencies, such as the caller and a repository:
+A Stream that an operation returns as a value keeps its own requirements; provide them where the Stream runs.
 
-```ts
-import { Effect } from "effect";
-import { loadTodayWater } from "#water/loadTodayWater.ts";
-
-export const initializeWater = Effect.gen(function* () {
-	return { today: yield* Effect.cached(loadTodayWater()) };
-});
-```
-
-The operation reads the cache from the state:
-
-```ts
-import { Effect } from "effect";
-import type { initializeWater } from "#water/initialize.ts";
-
-export function todayTotal(state: Effect.Success<typeof initializeWater>) {
-	return Effect.fn("Water.todayTotal")(function* () {
-		const entries = yield* state.today;
-		return entries.reduce((sum, entry) => sum + entry.millilitres, 0);
-	});
-}
-```
-
-The assembly passes the state on: `methods: (state) => ({ todayTotal: todayTotal(state) })`. Every call within one build of the Layer shares the cached result; a request that builds its own Layer loads again.
-
-### 3. Give operation resources a caller scope
-
-```ts
-import { Effect, Ref } from "effect";
-
-export function open(released: Ref.Ref<number>) {
-	return Effect.fn("Resources.open")(() => Effect.acquireRelease(Effect.succeed("resource"), () => Ref.update(released, (count) => count + 1)));
-}
-```
-
-The counter is state the service owns. The assembly imports `open`, a `released` state factory and an initializer that returns `Ref.make(0)`. Its methods inventory is `(state) => ({ open: open(state), released: released(state) })`. A caller can then use:
-
-```ts
-const useResource = Effect.gen(function* () {
-	const resources = yield* Resources;
-	yield* Effect.scoped(resources.open());
-	return yield* resources.released();
-}).pipe(Effect.provide(Resources.layer));
-```
-
-`open()` requires a caller scope. `Effect.scoped` supplies it and closes it before the next call. The finalizer updates the private counter while the service is still available. An initializer that registers a finalizer instead ties that finalizer to the service Layer's scope.
-
-### Replace a service at an external test boundary
-
-A native Layer can provide the operation interface directly:
-
-```ts
-const testGreetings = Layer.succeed(Greetings, {
-	greet: Effect.fn("TestGreetings.greet")((name: string) => Effect.succeed(name)),
-});
-```
-
-The replacement provides the public operation interface, rather than owned state. The compiler rejects a replacement that leaves a required operation out. Keep the real service in tests of its behavior; use a replacement where the service represents an external boundary.
-
-### Provide a service inside a handler
-
-A handler that builds a service's Layer for each call leaves the service's requirements to whoever runs the handler. Name the requirement tuple once and hand it to both the definition and the handler's declaration, such as a native `effect/ai` tool's dependencies:
-
-```ts
-import { Effect, Schema } from "effect";
-import { Tool, Toolkit } from "effect/ai";
-import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
-import { defineService } from "@shivaedev/service/defineService.ts";
-import { count } from "#notes/count.ts";
-import { NoteRepository } from "#notes/NoteRepository.ts";
-
-const NOTES_REQUIREMENTS = [NoteRepository] as const;
-
-export const Notes = defineService({
-	id: "app/Notes",
-	initialize: Effect.void,
-	methods: () => ({ count }),
-	requires: NOTES_REQUIREMENTS,
-});
-
-const NoteTools = Toolkit.make(
-	Tool.make("countNotes", {
-		dependencies: [...NOTES_REQUIREMENTS],
-		failure: Schema.Union([ServiceUnavailable, InternalServerError]),
-		success: Schema.Number,
-	}),
-);
-
-export const noteTools = toolHandlers(NoteTools, {
-	countNotes: () => Effect.flatMap(Notes, (notes) => notes.count()).pipe(Effect.provide(Notes.layer)),
-});
-```
-
-A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts`, which `@shivaedev/mcp`'s type test proves, as it is in a toolkit's native `toLayer`.
-
-### Preserve a generic method's signature
-
-Ordinary methods have one concrete signature. `genericMethod` marks a generic function so its success, failure and caller requirements remain related at each call:
-
-```ts
-import { Effect } from "effect";
-
-export const preserve = Effect.fn("Generic.preserve")(
-	<Success, Failure, Requirements>(
-		effect: Effect.Effect<Success, Failure, Requirements>,
-	): Effect.Effect<{ readonly value: Success }, Failure, Requirements> => Effect.map(effect, (value) => ({ value })),
-);
-```
-
-The assembly imports the generic operation and marks it in the inventory:
-
-```ts
-import { Context, Effect } from "effect";
-import { defineService } from "@shivaedev/service/defineService.ts";
-import { genericMethod } from "@shivaedev/service/genericMethod.ts";
-import { preserve } from "#preserve.ts";
-
-class Caller extends Context.Service<Caller, { readonly value: number }>()("app/Caller") {}
-
-const Generic = defineService({
-	id: "app/Generic",
-	requires: [],
-	initialize: Effect.void,
-	methods: () => ({ preserve: genericMethod(preserve) }),
-});
-```
-
-A caller keeps the generic operation's requirements:
-
-```ts
-const preserved = Effect.gen(function* () {
-	const service = yield* Generic;
-	return yield* service.preserve(Effect.map(Caller, ({ value }) => value));
-}).pipe(Effect.provide(Generic.layer), Effect.provideService(Caller, { value: 42 }));
-```
-
-The wrapped Effect still requires `Caller`, which the caller supplies separately. The generic service's Layer has no declared dependencies. The emitted declarations preserve the generic success and failure types as well as caller requirements.
-
-A generic method's remaining requirements follow native Effect rules: execution without them is a compile error. Composing the call into a Layer retains those dependencies until they are provided; an initializer cannot use the call unless its service declares those dependencies.
-
-Marked generic methods also work with declared initializer dependencies. Their signatures keep all caller requirements unchanged; unlike ordinary methods, they do not subtract declared dependencies from the public signature. The compiler rejects an unmarked generic that correlates its input and returned Effect, and a structurally distinct two-signature overload; it may not reject other generic or overloaded signatures.
-
-Dependency binding wraps the operation's outer returned Effect. A Stream returned as its value retains its own service requirements; provide them when running the Stream.
-
-### API
-
-Import the module that defines the name:
-
-| Module                                | Name                        | Use                                                                       |
-| ------------------------------------- | --------------------------- | ------------------------------------------------------------------------- |
-| `@shivaedev/service/defineService.ts` | `defineService(definition)` | Create a native service with its `.layer`.                                |
-| `@shivaedev/service/genericMethod.ts` | `genericMethod(method)`     | Preserve a generic Effect-returning function and its caller requirements. |
-
-The definition's fields are:
-
-| Field            | Meaning                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `id`             | The Context service identity, also retained in the Layer's output type.                                               |
-| `requires`       | A readonly list of service tags available to initialization and ordinary operations.                                  |
-| `initialize`     | The Effect producing owned state, or `Effect.void`; its failure type becomes the Layer's failure type.                |
-| `methods(state)` | A function returning the public operation record, with declared dependencies removed from ordinary operations' types. |
-
-### Install and limits
+### Install
 
 ```sh
 pnpm add @shivaedev/service effect
 ```
 
-`effect` is a peer dependency, and the package needs Node.js 24 or later.
-
-- `defineService` does not choose a lifetime. The application decides it by where it registers the service's Layer; a Layer that requires the caller can only be built where the caller is provided.
-- Initialization resources belong to the Layer's scope, never to an operation caller's scope.
+`effect` is a peer dependency, and the package needs Node.js 24 or later. Import `defineService` from `@shivaedev/service/defineService.ts` and `genericMethod` from `@shivaedev/service/genericMethod.ts`.

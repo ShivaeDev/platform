@@ -1,8 +1,7 @@
 import { Effect, Layer, Option, Ref, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { checkQuery } from "#readPolicy.ts";
 import { answered } from "#test/answers.ts";
-import { Create, Import, List, NoteSource, NotesRepository, SessionUser, type StoredNote } from "#test/runNotes.ts";
+import { Create, Import, NoteSource, NotesRepository, SessionUser, type StoredNote } from "#test/runNotes.ts";
 
 const sourceTitles: Readonly<Record<number, string>> = { 1: "Groceries", 2: "reserved" };
 
@@ -43,11 +42,6 @@ export const operationRunStory = storyKit({
 		importNote: (id: number) => {
 			story.tell(`alice imports source note ${id}`);
 			return answered(Import.run({ id }).pipe(Effect.provide(services)), (note) => `imported ${note.title}`);
-		},
-		readList: (viewer: "anonymous" | "alice") => {
-			story.tell(`${viewer === "alice" ? "alice" : "an anonymous viewer"} asks to read the list`);
-			const asked = viewer === "alice" ? Option.some({ id: "alice" }) : Option.none();
-			return answered(checkQuery(List, undefined, asked), () => "allowed");
 		},
 		storedTitles: () => Ref.get(stored).pipe(Effect.map((notes) => notes.map(({ title, userId }) => `${userId}: ${title}`))),
 	}),

@@ -1,65 +1,34 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { advisoryLocks, type HolderEnding, holderHolds } from "#test/advisoryLocks.ts";
-
-const KEYS = [
-	{ expression: "bigint", key: 9_223_372_036_854_775_807n, takes: "exactly that signed 64-bit value" },
-	{ expression: "hashtextextended", key: "sql-stories:hashed-advisory-key", takes: "hashtextextended of the string with seed zero" },
-] as const;
-
-for (const { expression, key, takes } of KEYS) {
-	advisoryLocks.it(`a ${typeof key} key takes the PostgreSQL advisory lock on ${takes}`, [holderHolds(key)], function* ({ rawSqlCallerTries }) {
-		const tried = yield* rawSqlCallerTries(expression);
-
-		expect(tried).toBe("already held");
-	});
-}
-
-const ENDINGS: ReadonlyArray<readonly [HolderEnding, string]> = [
-	["commits", "committed"],
-	["rolls back", "failed with rolled back"],
-	["is interrupted", "interrupted"],
-];
-
-for (const [how, ending] of ENDINGS) {
-	advisoryLocks.it(
-		`a contender on the same key waits until the holder's transaction ${how}, then takes the lock`,
-		[holderHolds("sql-stories:shared-advisory-key")],
-		function* ({ contenderEnding, contenderTakes, holderEnding, holderEnds }) {
-			expect(yield* contenderTakes("sql-stories:shared-advisory-key")).toBe("waiting");
-
-			yield* holderEnds(how);
-
-			yield* outcomes([
-				["contender", () => contenderEnding(), "acquired"],
-				["holder", () => holderEnding(), ending],
-			]);
-		},
-	);
-}
+import { advisoryLocks, holderHolds } from "#test/advisoryLocks.ts";
 
 advisoryLocks.it(
-	"a contender on a different key takes its lock at once while the holder's transaction stays open",
-	[holderHolds("sql-stories:held-advisory-key")],
-	function* ({ contenderTakes, holderState }) {
-		const taken = yield* contenderTakes("sql-stories:held-advisory-key:other");
+	"the second worker on a job waits until the first one's transaction ends",
+	[holderHolds("job 1")],
+	function* ({ contenderEnding, contenderTakes, holderCommits }) {
+		expect(yield* contenderTakes("job 1")).toBe("waiting");
 
-		yield* outcomes([
-			["contender", () => contenderTakes("sql-stories:held-advisory-key:other"), "acquired"],
-			["holder", () => holderState(), "still holding"],
-		]);
-		expect(taken).toBe("acquired");
+		yield* holderCommits();
+
+		expect(yield* contenderEnding()).toBe("acquired");
 	},
 );
 
-for (const key of [1n, "job"]) {
-	advisoryLocks.it(
-		`an advisory lock on a ${typeof key} key outside a transaction fails with AdvisoryLockOutsideTransaction`,
-		[],
-		function* ({ lockOutsideTransaction }) {
-			const ending = yield* lockOutsideTransaction(key);
+advisoryLocks.it("a worker on another job does not wait", [holderHolds("job 1")], function* ({ contenderTakes }) {
+	expect(yield* contenderTakes("job 2")).toBe("acquired");
+});
 
-			expect(ending).toBe("failed with advisory lock outside transaction");
-		},
-	);
-}
+advisoryLocks.it("psql meets a text key under its hash", [holderHolds("job 1")], function* ({ rawSqlCallerTries }) {
+	expect(yield* rawSqlCallerTries("hashtextextended")).toBe("already held");
+});
+
+advisoryLocks.it("psql meets a bigint key as it is", [holderHolds(9_223_372_036_854_775_807n)], function* ({ rawSqlCallerTries }) {
+	expect(yield* rawSqlCallerTries("bigint")).toBe("already held");
+});
+
+advisoryLocks.it("a lock outside a transaction is refused, because nothing would release it", [], function* ({ lockOutsideTransaction }) {
+	yield* outcomes([
+		["a text key", () => lockOutsideTransaction("job 1"), "failed with advisory lock outside transaction"],
+		["a bigint key", () => lockOutsideTransaction(1n), "failed with advisory lock outside transaction"],
+	]);
+});

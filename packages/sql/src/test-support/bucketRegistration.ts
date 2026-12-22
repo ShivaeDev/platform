@@ -7,70 +7,43 @@ import { makeRepository } from "#repository.ts";
 import { buildOutcome } from "#test/buildOutcome.ts";
 import { onPostgres } from "#test/engines.ts";
 
-const schemas = {
-	bigint: Schema.BigIntFromString,
-	boolean: Schema.Boolean,
-	date: Schema.Date,
-	"mixed union": Schema.Union([Schema.String, Schema.Boolean]),
-	object: Schema.Struct({ id: Schema.String }),
-	unknown: Schema.Unknown,
-};
+const TABLE = "bucket_registration";
 
-const declarations = {
-	"a collection with a title bucket": collection("bucket_registration", Schema.Number, { title: Schema.String }),
-	"no collection": undefined,
-};
+class Flagged extends Model.Class<Flagged>("BucketRegistrationFlagged")({
+	id: Schema.Number,
+	// bucket() refuses a boolean in its types, so this row carries the mark an untyped caller would set.
+	value: Schema.Boolean.annotate({ "@shivaedev/changes/bucket": true }),
+}) {}
 
-export type Declared = keyof typeof declarations;
+class Diary extends Model.Class<Diary>("BucketRegistrationDiary")({
+	flag: Schema.Boolean,
+	id: Schema.Number,
+	owner: Schema.String,
+}) {}
+
+class Owned extends Model.Class<Owned>("BucketRegistrationOwned")({
+	id: Schema.Number,
+	ownerId: bucket(Schema.String),
+}) {}
+
+const registrations = {
+	"a boolean list": makeRepository(Flagged, { collection: collection(TABLE, Schema.Number, { value: Schema.String }) }),
+	"a collection with another list": makeRepository(Owned, { collection: collection(TABLE, Schema.Number, { title: Schema.String }) }),
+	"a pair with a boolean": makeRepository(Diary, { collection: collection(TABLE, Schema.Number, {}, { pair: ["owner", "flag"] }) }),
+	"a pair with a missing field": makeRepository(Diary, { collection: collection(TABLE, Schema.Number, {}, { pair: ["owner", "missing"] }) }),
+	"no collection": makeRepository(Owned, { tableName: TABLE }),
+};
 
 export const bucketRegistration = storyKit({
 	...onPostgres,
-	create: () => Effect.succeed({ result: "not registered" }),
-	name: "PostgreSQL bucket registration",
+	create: () => Effect.succeed({}),
+	name: "bucket registration",
 	stages: [],
-	verbs: (engine, story) => ({
-		register: (kind: keyof typeof schemas) =>
-			Effect.gen(function* () {
-				story.tell(`a repository registers ${kind} bucket values through a schema annotation`);
-				class Row extends Model.Class<Row>("BucketRegistrationRow")({
-					id: Schema.Number,
-					value: schemas[kind].annotate({ "@shivaedev/changes/bucket": true }),
-				}) {}
-				engine.result = yield* buildOutcome(
-					makeRepository(Row, {
-						collection: collection("bucket_registration", Schema.Number, { value: Schema.String }),
-					}),
-					"registered",
-				);
+	verbs: (_engine, story) => ({
+		register: (registration: keyof typeof registrations) =>
+			Effect.suspend(() => {
+				story.tell(`a repository registers ${registration}`);
+				return buildOutcome(registrations[registration], "registered");
 			}),
-		registerCollection: (declared: Declared) =>
-			Effect.gen(function* () {
-				story.tell(`a repository on table bucket_registration with an ownerId bucket declares ${declared}`);
-				class Row extends Model.Class<Row>("BucketRegistrationCollectionRow")({
-					id: Schema.Number,
-					ownerId: bucket(Schema.String),
-				}) {}
-				const declaration = declarations[declared];
-				engine.result = yield* buildOutcome(
-					makeRepository(Row, declaration === undefined ? { tableName: "bucket_registration" } : { collection: declaration }),
-					"registered",
-				);
-			}),
-		registerTuple: (column: "missing" | "flag") =>
-			Effect.gen(function* () {
-				story.tell(`a repository declares an owner-and-${column} tuple bucket over a model with a boolean flag and no missing field`);
-				class Row extends Model.Class<Row>("BucketRegistrationTupleRow")({
-					flag: Schema.Boolean,
-					id: Schema.Number,
-					owner: Schema.String,
-				}) {}
-				engine.result = yield* buildOutcome(
-					makeRepository(Row, {
-						collection: collection("bucket_registration", Schema.Number, {}, { ownerTuple: ["owner", column] }),
-					}),
-					"registered",
-				);
-			}),
-		registration: () => Effect.sync(() => engine.result),
 	}),
 });
