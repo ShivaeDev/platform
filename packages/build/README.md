@@ -121,7 +121,17 @@ import { Schema } from "effect";
 export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", { title: Schema.String }) {}
 ```
 
-**An error with a field `isRetryable` does not reach the browser as itself.** It counts as a failure of the infrastructure, and the browser gets `InternalServerError` or `ServiceUnavailable`. The generator does not mention it, so never give that field to an error that a screen should handle.
+An error of yours that means an outage, such as a catalog that does not answer, carries `isRetryable = true`:
+
+```ts
+import { Data } from "effect";
+
+export class CatalogDown extends Data.TaggedError("CatalogDown")<{ readonly cause: unknown }> {
+	readonly isRetryable = true;
+}
+```
+
+The screen then gets `ServiceUnavailable` in [the words that your app chose](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), and the class stays on the server.
 
 ## The server's module list
 
