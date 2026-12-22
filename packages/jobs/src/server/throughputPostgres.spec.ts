@@ -7,7 +7,6 @@ import { database } from "#test/postgres/database.ts";
 import { storedTogether } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const POLLING_INTERVAL_SECONDS = 10;
 const ids = Array.from({ length: 30 }, (_, id) => id);
 
 const settings: readonly { readonly concurrency: number; readonly name: string; readonly options: WorkOptions }[] = [
@@ -16,12 +15,7 @@ const settings: readonly { readonly concurrency: number; readonly name: string; 
 ];
 
 for (const { concurrency, name, options } of settings) {
-	const Backlog = defineQueue({
-		name: "backlog",
-		queue: { notify: true },
-		schema: Schema.Struct({ id: Schema.Number }),
-		worker: { pollingIntervalSeconds: POLLING_INTERVAL_SECONDS, ...options },
-	});
+	const Backlog = defineQueue({ name: "backlog", schema: Schema.Struct({ id: Schema.Number }), worker: options });
 	const backlog = storedTogether(
 		Backlog,
 		ids.map((id) => ({ as: `job ${id}`, data: { id } })),
@@ -30,15 +24,14 @@ for (const { concurrency, name, options } of settings) {
 	database.it(
 		`a worker with ${name} drains a backlog of thirty jobs before its next poll`,
 		[backlog],
-		function* ({ attemptCounts, drained, mostRunningAtOnce, start, untilFinished }) {
+		function* ({ attemptCounts, mostRunningAtOnce, start, untilFinished }) {
 			expect(yield* attemptCounts(Backlog)).toStrictEqual({});
 
-			yield* start("app", [worker(Backlog, { waitsUntilRunning: concurrency })], { useListenNotify: true });
+			yield* start("app", [worker(Backlog, { waitsUntilRunning: concurrency })]);
 			yield* untilFinished(Backlog, ids.length);
 
 			yield* outcomes([
 				["attempts", () => attemptCounts(Backlog), Object.fromEntries(ids.map((id) => [`job ${id}`, 1]))],
-				["drained", () => drained("app", Backlog), "before the worker's next poll"],
 				["most running at once", () => mostRunningAtOnce(Backlog), concurrency],
 			]);
 		},

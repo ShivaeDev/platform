@@ -5,7 +5,7 @@ import { database } from "#test/postgres/database.ts";
 import { enqueued, joined, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const Reclaimed = defineQueue({ name: "reclaimed", schema: Schema.Struct({}), worker: { batchSize: 1, pollingIntervalSeconds: 0.5 } });
+const Reclaimed = defineQueue({ name: "reclaimed", schema: Schema.Struct({}), worker: { batchSize: 1 } });
 
 const staleBatch = [
 	running("app", [worker(Reclaimed, { defers: "Next fetch", until: "now" })], { pausesCompletionAt: "stale completion" }),

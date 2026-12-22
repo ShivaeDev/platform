@@ -46,7 +46,6 @@ export interface ClientOptions {
 
 	supervise?: boolean;
 	superviseIntervalSeconds?: number;
-	useListenNotify?: boolean;
 	user?: string;
 	warningQueueSize?: number;
 	warningRetentionDays?: number;

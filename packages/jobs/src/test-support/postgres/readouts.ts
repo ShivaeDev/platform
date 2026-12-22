@@ -70,14 +70,6 @@ export function readouts(engine: DatabaseEngine) {
 				const detail = yield* anyRuntime(engine).jobs.getJob({ ...queue, name }, copy.id);
 				return Option.isSome(detail) ? detail.value.sourceOutput : "missing";
 			}),
-		drained: (runtime: string, queue: Pick<QueueDefinition, "name" | "workerOptions">) =>
-			Effect.sync(() => {
-				const ids = new Set(engine.work.attemptsOf(queue.name));
-				const last = Math.max(...engine.work.finished.filter(({ id }) => ids.has(id)).map(({ at }) => at));
-				const seconds = (last - runningIn(engine, runtime).startedAt) / 1000;
-				const poll = queue.workerOptions.pollingIntervalSeconds ?? 2;
-				return seconds < poll ? "before the worker's next poll" : `${seconds} seconds after startup, past the ${poll} second poll`;
-			}),
 		handled: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => engine.work.handled(queue.name)),
 		interruptions: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() =>
@@ -132,13 +124,6 @@ export function readouts(engine: DatabaseEngine) {
 			}),
 		remainingBudgets: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() => engine.work.started.filter((attempt) => attempt.queue === queue.name).map(({ budget }) => budget)),
-		secondsUntilFirstAttempt: (as: string) =>
-			Effect.sync(() => {
-				const { id } = idOf(engine, as);
-				const first = engine.work.started.find((attempt) => attempt.id === id);
-				const enqueuedAt = engine.enqueuedAt.get(as);
-				return first === undefined || enqueuedAt === undefined ? "never started" : (first.at - enqueuedAt) / 1000;
-			}),
 		seenBeforeCommit: () => Effect.sync(() => engine.seenBeforeCommit),
 		spans: () =>
 			Effect.sync(() =>

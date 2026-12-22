@@ -46,11 +46,9 @@ database.it(
 		enqueued(Stately, sync("alice"), { as: "alice's first sync" }),
 		waiting("release", "alice's first sync runs and waits at the release gate"),
 	],
-	function* ({ attempts, enqueue, job, pollNow, untilAttempts }) {
+	function* ({ attempts, enqueue, job, untilAttempts }) {
 		yield* enqueue("app", Stately, sync("alice"), { as: "alice's second sync" });
-		yield* pollNow("app", Stately);
 		yield* enqueue("app", Stately, sync("bob"), { as: "bob's sync" });
-		yield* pollNow("app", Stately);
 		yield* untilAttempts(Stately, 2);
 
 		yield* outcomes([

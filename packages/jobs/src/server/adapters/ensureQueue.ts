@@ -17,9 +17,13 @@ function createQueue(client: PgBossClient, name: string, options?: ClientQueueOp
 	);
 }
 
-export const ensureQueue = Effect.fnUntraced(function* (client: PgBossClient, name: string, options: Omit<ClientQueueOptions, "deadLetter">) {
+export const ensureQueue = Effect.fnUntraced(function* (
+	client: PgBossClient,
+	name: string,
+	options: Omit<ClientQueueOptions, "deadLetter" | "notify">,
+) {
 	const deadLetter = deadLetterQueueName(name);
-	const desired = { retryBackoff: true, retryLimit: 3, ...options, deadLetter };
+	const desired = { retryBackoff: true, retryLimit: 3, ...options, deadLetter, notify: true };
 	yield* createQueue(client, deadLetter);
 	yield* createQueue(client, name, desired);
 	const existing = yield* Effect.tryPromise({ catch: (error) => error, try: () => client.getQueue(name) });

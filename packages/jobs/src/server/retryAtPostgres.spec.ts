@@ -10,30 +10,17 @@ const Deferring = defineQueue({
 	name: "deferring",
 	queue: { policy: "stately", retryLimit: 0 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const deferring = running("app", [worker(Deferring, { defers: "Provider quota", until: "tomorrow" }, "succeeds")]);
 
-const RarelyPolled = defineQueue({
-	name: "rarely-polled",
-	queue: { notify: true, policy: "stately", retryLimit: 0 },
-	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { notifyPollingIntervalSeconds: 600, pollingIntervalSeconds: 600 },
-});
-
-const deferredOnce = [
-	running("app", [worker(RarelyPolled, { defers: "Provider quota", until: "tomorrow" }, "succeeds")], { useListenNotify: true }),
-	enqueued(RarelyPolled, { id: 42 }, { as: "job 42", singletonKey: "account-42" }),
-	deferred(RarelyPolled, 1),
-];
+const deferredOnce = [deferring, enqueued(Deferring, { id: 42 }, { as: "job 42", singletonKey: "account-42" }), deferred(Deferring, 1)];
 
 database.it(
 	"a deferred job stays untaken by its worker's next fetch without spending a retry, reporting an error or being dead-lettered",
 	[deferring],
-	function* ({ attempts, deadLettered, deferrals, enqueue, job, loggedClientErrors, untilDeferred, untilFetchesPass, pollNow }) {
+	function* ({ attempts, deadLettered, deferrals, enqueue, job, loggedClientErrors, untilDeferred, untilFetchesPass }) {
 		yield* enqueue("app", Deferring, { id: 42 }, { as: "job 42", singletonKey: "account-42" });
-		yield* pollNow("app", Deferring);
 		yield* untilDeferred("app", Deferring, 1);
 		yield* untilFetchesPass(Deferring, 1);
 
@@ -50,9 +37,8 @@ database.it(
 database.it(
 	"a deferred attempt ends its job span successfully with a job.deferred event",
 	[deferring],
-	function* ({ enqueue, spans, untilDeferred, untilIdle, untilJobSpanEnds, pollNow }) {
+	function* ({ enqueue, spans, untilDeferred, untilIdle, untilJobSpanEnds }) {
 		yield* enqueue("app", Deferring, { id: 42 }, { as: "job 42" });
-		yield* pollNow("app", Deferring);
 		yield* untilDeferred("app", Deferring, 1);
 		yield* untilIdle("app");
 		yield* untilJobSpanEnds("job 42");
@@ -69,29 +55,24 @@ database.it(
 	"running a deferred job now runs it again under its own id without spending a retry or waiting for the worker's next poll",
 	deferredOnce,
 	function* ({ attempts, deferrals, job, runDeferredNow, untilJob }) {
-		expect(yield* attempts(RarelyPolled)).toStrictEqual(["job 42"]);
+		expect(yield* attempts(Deferring)).toStrictEqual(["job 42"]);
 
-		yield* runDeferredNow("app", RarelyPolled);
+		yield* runDeferredNow("app", Deferring);
 		yield* untilJob("job 42", "completed");
 
 		yield* outcomes([
-			["attempts", () => attempts(RarelyPolled), ["job 42", "job 42"]],
-			["deferrals", () => deferrals("app", RarelyPolled), []],
+			["attempts", () => attempts(Deferring), ["job 42", "job 42"]],
+			["deferrals", () => deferrals("app", Deferring), []],
 			["job 42", () => job("job 42"), expect.objectContaining({ retryCount: 0, singletonKey: "account-42" })],
 		]);
 	},
 );
 
-const Due = defineQueue({
-	name: "due",
-	queue: { notify: true },
-	schema: Schema.Struct({}),
-	worker: { notifyPollingIntervalSeconds: 600 },
-});
+const Due = defineQueue({ name: "due", schema: Schema.Struct({}), worker: { pollingIntervalSeconds: 600 } });
 
 database.it(
-	"a job deferred on a notify queue runs again once the time it asked for comes, long before its worker's next poll",
-	[running("app", [worker(Due, { defers: "Slow down", until: { afterMillis: 1500 } }, "succeeds")], { useListenNotify: true })],
+	"a deferred job runs again once the time it asked for comes, long before its worker's next poll",
+	[running("app", [worker(Due, { defers: "Slow down", until: { afterMillis: 1500 } }, "succeeds")])],
 	function* ({ deferralsKept, enqueue, job, timePasses, untilFinished, untilWakeScheduled }) {
 		yield* enqueue("app", Due, {}, { as: "due job" });
 		yield* untilWakeScheduled("2 seconds");

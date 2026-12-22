@@ -1,4 +1,4 @@
-import { Cause, Clock, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
+import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -94,7 +94,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		})
 		.pipe(Layer.provide(clientLayer));
 
-	const startedAt = yield* Clock.currentTimeMillis;
 	const built = yield* provided(engine, name, Layer.buildWithScope(layer, scope)).pipe(
 		Effect.annotateLogs(startsUnderLogAnnotations ?? {}),
 		Effect.exit,
@@ -117,7 +116,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		client,
 		jobs: Context.get(built.value, Jobs),
 		queues: registered.map(registrationName),
-		startedAt,
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
 		testing,
 		worked: registered.filter((registration) => registration._tag !== "QueueDefinition").map(registrationName),

@@ -10,12 +10,12 @@ import { worker } from "#test/workers.ts";
 // Version 44 predates the concurrent index builds of versions 45 and 46.
 const BEFORE_CONCURRENT_INDEXES = 44;
 
-const Installed = defineQueue({ name: "installed", schema: Schema.Struct({ value: Schema.Number }), worker: { pollingIntervalSeconds: 0.5 } });
+const Installed = defineQueue({ name: "installed", schema: Schema.Struct({ value: Schema.Number }) });
 
 schemaKit.it(
 	"a runtime on a clone of the installed template runs a deferred job without migrating",
 	[installedTemplate],
-	function* ({ attempts, enqueue, job, start, storedRows, untilJob, pollNow }) {
+	function* ({ attempts, enqueue, job, start, storedRows, untilJob }) {
 		yield* outcomes([
 			["instances", () => storedRows("jobs_test", "instance"), 0],
 			["queues", () => storedRows("jobs_test", "queue"), 0],
@@ -24,7 +24,6 @@ schemaKit.it(
 
 		yield* start("app", [worker(Installed, { defers: "Next fetch", until: "now" }, "succeeds")], { migrate: false, schema: "jobs_test" });
 		yield* enqueue("app", Installed, { value: 42 }, { as: "job" });
-		yield* pollNow("app", Installed);
 		yield* untilJob("job", "completed");
 
 		yield* outcomes([
@@ -42,7 +41,7 @@ schemaKit.it("a runtime with migrations disabled cannot start in an empty databa
 	expect(yield* startup("app")).toMatch(/^start failed with /u);
 });
 
-const Preserved = defineQueue({ name: "preserved", schema: Schema.Struct({ value: Schema.Number }), worker: { pollingIntervalSeconds: 0.5 } });
+const Preserved = defineQueue({ name: "preserved", schema: Schema.Struct({ value: Schema.Number }) });
 
 schemaKit.it(
 	"installing the default schema again keeps the jobs already queued",

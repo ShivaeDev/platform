@@ -59,15 +59,14 @@ const Deferring = defineQueue({
 	name: "attempt-log-deferring",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({}),
-	worker: { batchSize: 1, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 1 },
 });
 
 database.it(
 	"an attempt that defers with RetryAt and the attempt that then succeeds log no attempt line",
 	[running("app", [worker(Deferring, { defers: "Provider busy", until: "now" }, "succeeds")])],
-	function* ({ attemptCounts, enqueue, pollNow, recordedJobLog, untilJob }) {
+	function* ({ attemptCounts, enqueue, recordedJobLog, untilJob }) {
 		yield* enqueue("app", Deferring, {}, { as: "deferred charge" });
-		yield* pollNow("app", Deferring);
 		yield* untilJob("deferred charge", "completed");
 
 		yield* outcomes([
@@ -210,7 +209,7 @@ const LeftBehind = defineQueue({
 	name: "attempt-log-left-behind",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { batchSize: 2, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 2 },
 });
 
 database.it(

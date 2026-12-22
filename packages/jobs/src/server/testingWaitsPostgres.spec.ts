@@ -8,10 +8,10 @@ import { worker, workerBy } from "#test/workers.ts";
 const Checked = defineQueue({
 	name: "checked",
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { batchSize: 1, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 1 },
 });
 
-const Other = defineQueue({ name: "other", schema: Checked.schema, worker: { pollingIntervalSeconds: 0.5 } });
+const Other = defineQueue({ name: "other", schema: Checked.schema });
 
 database.it(
 	"a controller waiting for a job returns it with its decoded data once a worker has completed it",
@@ -99,15 +99,13 @@ database.it(
 		enqueued(Checked, { id: 3 }, { as: "check 3" }),
 		fetchesWatched("app", Checked, 2),
 	],
-	function* ({ fetchWatch, job, open, untilWaiting, untilFetchWatchPasses, pollNow }) {
+	function* ({ fetchWatch, job, open, untilWaiting, untilFetchWatchPasses }) {
 		yield* open("first");
-		yield* pollNow("app", Checked);
 		yield* untilWaiting("second");
 
 		expect(yield* fetchWatch("app")).toBe("still waiting");
 
 		yield* open("second");
-		yield* pollNow("app", Checked);
 		yield* untilFetchWatchPasses("app");
 
 		expect(yield* job("check 3")).toMatchObject({ state: expect.stringMatching(/^(?:active|completed)$/u) });

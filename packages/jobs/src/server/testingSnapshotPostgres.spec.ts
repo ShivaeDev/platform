@@ -9,7 +9,6 @@ const Reports = defineQueue({
 	name: "reports",
 	queue: { retryLimit: 0 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const FollowUps = defineQueue({ name: "follow-ups", schema: Schema.Struct({ note: Schema.String }) });
 

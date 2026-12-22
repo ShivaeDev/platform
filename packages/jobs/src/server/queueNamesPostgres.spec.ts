@@ -7,16 +7,15 @@ import { running } from "#test/postgres/traits.ts";
 import { cleanupSchedule, emailQueue, queueNames } from "#test/queueNames.ts";
 import { scheduled, worker } from "#test/workers.ts";
 
-const Emails = defineQueue({ ...emailQueue, worker: { pollingIntervalSeconds: 1 } });
+const Emails = defineQueue(emailQueue);
 const Cleanup = defineSchedule({ ...cleanupSchedule, cron: "17 3 * * *" });
 const Unexpected = defineQueue({ name: "unexpected", schema: Schema.Struct({}) });
 
 database.it(
 	"a worker uses the browser's declared queue name to handle an email",
 	[running("app", [worker(Emails, "succeeds")], { queueNames: [emailQueue.name] })],
-	function* ({ enqueue, untilFinished, handled, pollNow }) {
+	function* ({ enqueue, untilFinished, handled }) {
 		yield* enqueue("app", Emails, { userId: 42 }, { as: "welcome" });
-		yield* pollNow("app", Emails);
 		yield* untilFinished(Emails, 1);
 
 		expect(yield* handled(Emails)).toStrictEqual([{ userId: 42 }]);

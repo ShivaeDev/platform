@@ -1,4 +1,4 @@
-import { Clock, Deferred, Effect, Option, type Schema } from "effect";
+import { Deferred, Effect, Option, type Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { JobWithMetadata, SendOptions } from "pg-boss";
 import { transact } from "@shivaedev/sql/transact.ts";
@@ -52,9 +52,8 @@ export const enqueueAs = Effect.fnUntraced(function* <const TPayload extends Sto
 	const id = sameIdAs === undefined ? options.id : idOf(engine, sameIdAs).id;
 	const sendOptions = { ...options, ...(id === undefined ? {} : { id }) };
 	const sending = enqueuePayload(jobs, queue, payload, { ...sendOptions, ...(singletonKey === undefined ? {} : { singletonKey }) });
-	const send = Effect.map(Effect.zip(Clock.currentTimeMillis, sending), ([at, sent]) => {
+	const send = Effect.map(sending, (sent) => {
 		if (Option.isSome(sent)) {
-			engine.enqueuedAt.set(as, at);
 			engine.labels.set(sent.value, as);
 			engine.jobs.set(as, { id: sent.value, queue });
 			return as;
@@ -161,17 +160,6 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 		open: (gate: string) => {
 			tell(`the ${gate} gate opens`);
 			return Deferred.succeed(engine.work.gate(gate).opened, undefined);
-		},
-		pollNow: (name: string, queue: Pick<QueueDefinition, "name">) => {
-			tell(`the idle ${queue.name} workers of ${name} poll now`);
-			return Effect.sync(() => {
-				const { client } = runningIn(engine, name);
-				for (const worker of client.getWipData?.() ?? []) {
-					if (worker.name === queue.name && worker.count === 0) {
-						client.notifyWorker?.(worker.id);
-					}
-				}
-			});
 		},
 		retry: (name: string, as: string) => {
 			tell(`${name} retries ${as}`);

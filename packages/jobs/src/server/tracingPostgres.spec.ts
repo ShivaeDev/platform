@@ -9,7 +9,6 @@ const Traced = defineQueue({
 	name: "tracing",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const firstAttempt = { "job.attempt": 1, "job.id": "job 42", "job.name": "tracing", "job.queue": "tracing", "job.retry_count": 0 };

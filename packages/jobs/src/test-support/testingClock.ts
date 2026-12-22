@@ -16,7 +16,6 @@ const OutsideProducer = makePgBoss("@test/OutsideProducer");
 const Work = defineQueue({
 	name: "clocked-work",
 	schema: Schema.Struct({ message: Schema.String }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 export type Sender = "the worker's runtime" | "the outside client";

@@ -12,16 +12,15 @@ const Limited = defineQueue({
 	name: "limited",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({}),
-	worker: { batchSize: 1, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 1 },
 });
 const deferNow: Attempt = { defers: "Still limited", until: "now" };
 
 database.it(
 	"a job defers ten times by default before a further deferral spends an ordinary retry",
 	[running("app", [worker(Limited, ...Array.from({ length: DEFAULT_LIMIT + 1 }, () => deferNow), "succeeds")])],
-	function* ({ attemptCounts, enqueue, job, untilJob, pollNow }) {
+	function* ({ attemptCounts, enqueue, job, untilJob }) {
 		yield* enqueue("app", Limited, {}, { as: "job" });
-		yield* pollNow("app", Limited);
 		yield* untilJob("job", "completed");
 
 		yield* outcomes([
@@ -35,7 +34,6 @@ const Restarted = defineQueue({
 	name: "restarted",
 	queue: { maxDeferrals: 1, retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({}),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const deferringAgain = worker(Restarted, { defers: "Quota", until: "tomorrow" }, deferNow, "succeeds");
 
@@ -63,13 +61,11 @@ const Monthly = defineSchedule({
 	cron: "0 0 1 1 *",
 	name: "monthly",
 	queue: { maxDeferrals: 1, retryLimit: 0 },
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const Undeferrable = defineSchedule({
 	cron: "0 0 1 1 *",
 	name: "undeferrable",
 	queue: { maxDeferrals: 0, retryLimit: 0 },
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it(

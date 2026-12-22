@@ -8,28 +8,23 @@ import { running } from "#test/postgres/traits.ts";
 import { scheduled, worker } from "#test/workers.ts";
 
 const Payload = Schema.Struct({ id: Schema.NumberFromString });
-const Source = defineQueue({ name: "source", queue: { notify: true }, schema: Payload });
-const FollowUp = defineQueue({ name: "follow-up", queue: { notify: true }, schema: Payload });
-const Producer = defineQueue({ name: "producer", queue: { notify: true }, schema: Payload });
+const Source = defineQueue({ name: "source", schema: Payload });
+const FollowUp = defineQueue({ name: "follow-up", schema: Payload });
+const Producer = defineQueue({ name: "producer", schema: Payload });
 
-const chained = running(
-	"app",
-	[
-		worker(Source, { enqueues: (jobs) => jobs.enqueue(FollowUp, { id: 42 }) }),
-		worker(FollowUp, { enqueues: (jobs) => jobs.enqueue(Producer, { id: 42 }) }),
-		Producer,
-	],
-	{ useListenNotify: true },
-);
+const chained = running("app", [
+	worker(Source, { enqueues: (jobs) => jobs.enqueue(FollowUp, { id: 42 }) }),
+	worker(FollowUp, { enqueues: (jobs) => jobs.enqueue(Producer, { id: 42 }) }),
+	Producer,
+]);
 
 database.it(
 	"a handler's follow-up job runs on its own queue and enqueues a producer job that decodes",
 	[chained],
-	function* ({ enqueue, handled, storedPayloads, untilFinished, pollNow }) {
+	function* ({ enqueue, handled, storedPayloads, untilFinished }) {
 		expect(yield* storedPayloads(Producer)).toStrictEqual([]);
 
 		yield* enqueue("app", Source, { id: 42 }, { as: "job 42" });
-		yield* pollNow("app", Source);
 		yield* untilFinished(FollowUp, 1);
 
 		yield* outcomes([
@@ -50,13 +45,11 @@ database.it(
 			schedule: false,
 		}),
 	],
-	function* ({ askTesting, handled, untilFinished, pollNow }) {
+	function* ({ askTesting, handled, untilFinished }) {
 		expect(yield* handled(Message)).toStrictEqual([]);
 
 		yield* askTesting("app", "trigger the hourly schedule", (testing) => testing.trigger(Hourly));
-		yield* pollNow("app", Hourly);
 		yield* untilFinished(Hourly, 1);
-		yield* pollNow("app", Message);
 		yield* untilFinished(Message, 1);
 
 		expect(yield* handled(Message)).toStrictEqual([{ message: SCHEDULED_MESSAGE }]);
