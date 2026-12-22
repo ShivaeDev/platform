@@ -1,6 +1,7 @@
 import { expect } from "@effect/vitest";
 import { serviceModel } from "#rules/effect/serviceModel.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
+import { lookupCacheFiles, ownedServiceFiles } from "#test/ownedServiceFiles.ts";
 import { ruleCases } from "#test/ruleCases.ts";
 import { builtClient, modelFiles, serviceResolves } from "#test/serviceModelFiles.ts";
 
@@ -110,3 +111,55 @@ ruleCases.it(
 		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
 	},
 );
+
+for (const captured of [false, true]) {
+	ruleCases.it(
+		`service model ${captured ? "rejects an environment dependency beside" : "accepts"} owned scopes, acquired handles, maps and Ref closures`,
+		[repository.has(...ownedServiceFiles(captured))],
+		function* ({ check }) {
+			const findings = yield* check(serviceModel);
+
+			expect(findings).toStrictEqual(
+				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
+			);
+		},
+	);
+}
+
+for (const captured of [false, true]) {
+	ruleCases.it(
+		`service model ${captured ? "rejects an injected service beside" : "accepts"} its Layer scope and private Ref closures`,
+		[
+			repository.has(
+				...ownedServiceFiles(captured).map((file) => ({
+					...file,
+					content: file.content
+						.replace("yield* Scope.make()", "yield* Scope.Scope")
+						.replace(
+							"requires: [Store, Settings, OptionalSettings, Prefix, Subject, SqlClient.SqlClient, HttpClient.HttpClient]",
+							captured ? "requires: [Store]" : "requires: []",
+						),
+				})),
+			),
+		],
+		function* ({ check }) {
+			expect(yield* check(serviceModel)).toStrictEqual(
+				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
+			);
+		},
+	);
+}
+
+for (const captured of [false, true]) {
+	ruleCases.it(
+		`service model ${captured ? "rejects a cache lookup over a service yielded at setup" : "accepts a cache whose lookup yields its services per lookup"}`,
+		[repository.has(...lookupCacheFiles(captured))],
+		function* ({ check }) {
+			const findings = yield* check(serviceModel);
+
+			expect(findings).toStrictEqual(
+				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
+			);
+		},
+	);
+}

@@ -1,8 +1,9 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 const CONSTRUCTS = [
 	{ code: "export async function run() {\n\treturn 1;\n}", found: [[1, "async function"]], name: "an async function" },
@@ -47,25 +48,19 @@ const CONSTRUCTS = [
 const BRIDGE = "export async function bridge() {\n\treturn 1;\n}";
 
 for (const { code, found, name } of CONSTRUCTS) {
-	ruleStory.it(
-		`effect/boundary reports ${name} at its line`,
-		[repositoryHas({ content: code, path: "src/bridge.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
+	ruleCases.it(`effect/boundary reports ${name} at its line`, [repository.has({ content: code, path: "src/bridge.ts" })], function* ({ check }) {
+		const findings = yield* check(effectBoundary);
 
-			yield* assertThat(findings, (actual) => actual.toEqual(found.map(([line, construct]) => usesAt("src/bridge.ts", line, construct))));
-		},
-		CLI_TIMEOUT,
-	);
+		yield* assertThat(findings, (actual) => actual.toEqual(found.map(([line, construct]) => usesAt("src/bridge.ts", line, construct))));
+	});
 }
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary checks a spec like any other source",
-	[repositoryHas({ content: BRIDGE, path: "src/bridge.spec.ts" })],
+	[repository.has({ content: BRIDGE, path: "src/bridge.spec.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/bridge.spec.ts", 1, "async function")]));
 	},
-	CLI_TIMEOUT,
 );
 
 for (const path of [
@@ -74,12 +69,7 @@ for (const path of [
 	"src/test-support/bridge.ts",
 	"tooling/nested/test-support/bridge.ts",
 ]) {
-	ruleStory.it(
-		`effect/boundary exempts ${path}`,
-		[repositoryHas({ content: BRIDGE, path })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
-		},
-		CLI_TIMEOUT,
-	);
+	ruleCases.it(`effect/boundary exempts ${path}`, [repository.has({ content: BRIDGE, path })], function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
+	});
 }

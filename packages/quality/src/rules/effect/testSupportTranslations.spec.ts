@@ -1,6 +1,8 @@
 import { failureHonesty } from "#rules/effect/failureHonesty.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 const INTERPOLATED = ["Effect.succeed(`failed with ${", "failureOf(error)}`)"].join("");
 
@@ -14,17 +16,17 @@ const TRANSLATIONS = [
 	"export const wrapped = work.pipe(Effect.catch((error) => (Effect.succeed(failureOf(error)))));",
 ].join("\n");
 
-ruleStory.it(
+ruleCases.it(
 	"effect/failure-honesty accepts a test-support catch whose handler derives its value from the caught error",
-	[repositoryHas({ content: TRANSLATIONS, path: "packages/kit/src/test-support/readouts.ts" })],
+	[repository.has({ content: TRANSLATIONS, path: "packages/kit/src/test-support/readouts.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(failureHonesty), (actual) => actual.toEqual([]));
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/failure-honesty reports the same translation outside test-support",
-	[repositoryHas({ content: TRANSLATIONS, path: "packages/kit/src/readouts.ts" })],
+	[repository.has({ content: TRANSLATIONS, path: "packages/kit/src/readouts.ts" })],
 	function* ({ check, locations }) {
 		yield* check(failureHonesty);
 
@@ -32,10 +34,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/failure-honesty reports a test-support catch that ignores its error on any branch, catches the whole cause or translates through a named handler",
 	[
-		repositoryHas({
+		repository.has({
 			content: [
 				'import { Effect } from "effect";',
 				"declare const work: Effect.Effect<string, Error>;",
