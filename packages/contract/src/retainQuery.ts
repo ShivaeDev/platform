@@ -3,7 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { queryPersistence } from "#adapters/queryPersistence.ts";
 import { retainedQueries } from "#adapters/retainedQueries.ts";
-import { readHeld, updateHeld } from "#heldAtoms.ts";
+import { readHeld } from "#heldAtoms.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import type { StoredForm } from "#storedQueries.ts";
 import { wrapAtom } from "#wrapAtom.ts";
@@ -53,7 +53,6 @@ export function retainQuery<A, E>(
 			}
 			persist(result);
 			const kept = AsyncResult.isInitial(result) ? Option.flatten(readHeld(get, snapshot)) : Option.none<AsyncResult.Success<A, E>>();
-			updateHeld(get, signals, (current) => ({ ...current, retained: Option.isSome(kept) }));
 			return Option.match(kept, { onNone: () => result, onSome: AsyncResult.waiting });
 		}
 		const context = new Proxy(get, {
