@@ -32,7 +32,8 @@ function classesIn(form: WireForm | undefined): readonly DeclaredClass[] {
 		case "nullOr":
 		case "option":
 			return classesIn(form.inner);
-		default:
+		case "literals":
+		case "primitive":
 			return [];
 	}
 }

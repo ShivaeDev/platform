@@ -57,7 +57,9 @@ function job(message: AuthEmail): AuthEmailJob {
 			return { kind: message._tag, newEmail: message.newEmail, to: message.user.email, url: message.url };
 		case "ConfirmNewAddress":
 			return { kind: message._tag, to: message.newEmail, url: message.url };
-		default:
+		case "AccountAlreadyExists":
+		case "ConfirmAccount":
+		case "ResetPassword":
 			return { kind: message._tag, to: message.user.email, url: message.url };
 	}
 }
