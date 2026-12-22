@@ -132,6 +132,6 @@ A lint rule is tested on a realistic file whose lines carry the finding they sho
 
 **It reads without a key.** Every given is there because the claim needs it. A person has one name everywhere, so `alice` is never also `user` or a generated id. A verb does one thing and names the change, such as `remove("bob")` rather than `setAllowed(["alice"])`. Outcomes are in the words of the domain, such as `"unauthorized"`. A blank line sets the action apart from what comes before and after it.
 
-**It is fast.** Aim for well under a second where the engine allows it. Something heavy, such as a build, an install, a compiler or a generated app, is made once and shared by its stories, or one journey through it checks everything about it.
+**It is fast.** Aim for well under a second where the engine allows it. Something heavy, such as a build, an install, a compiler or a generated app, is made once and shared by its stories, or one journey through it checks everything about it. The same goes for a host and its database: a spec file starts them once, and every story begins with people of its own. A story about starting or stopping the host, or about everybody's rows, still gets its own.
 
 Before you write or change a kit, read [kits.md](kits.md): where setup, actions and waits go, and which helper already does each job.
