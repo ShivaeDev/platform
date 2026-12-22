@@ -2,8 +2,10 @@ import { createRequire } from "node:module";
 import { Effect, FileSystem, Path } from "effect";
 import { runBiome } from "#adapters/biome/run.ts";
 import { PRESET } from "#biome/rootConfig.ts";
+import type { Json } from "#compiler/readJson.ts";
+import { Compiler } from "#compiler/service.ts";
 import { decodeShipped, PRESET_DECLARATIONS } from "#rules/suppressions/biome/declarations.ts";
-import { type Json, member, parseJsonc, textOf } from "#rules/suppressions/biome/json.ts";
+import { member, textOf } from "#rules/suppressions/biome/json.ts";
 
 const RECOMMENDED_ONLY = '{ "linter": { "rules": { "preset": "recommended" } } }\n';
 
@@ -37,9 +39,10 @@ function levelOf(rules: Json | undefined, rule: string): string | undefined {
 
 export const presetBelowError = Effect.fn("Biome.presetBelowError")(function* (recommended: readonly string[]) {
 	const { dirname, join } = yield* Path.Path;
+	const compiler = yield* Compiler;
 	const fs = yield* FileSystem.FileSystem;
 	const path = createRequire(import.meta.url).resolve(PRESET);
-	const preset = parseJsonc(path, yield* fs.readFileString(path));
+	const preset = yield* compiler.readJson(yield* fs.readFileString(path));
 	const declarations = decodeShipped(yield* fs.readFileString(join(dirname(path), PRESET_DECLARATIONS)));
 	if (preset._tag !== "Parsed" || declarations._tag === "Invalid") {
 		return yield* Effect.die(new Error(`Cannot read the preset shipped at ${path} or the declarations beside it`));

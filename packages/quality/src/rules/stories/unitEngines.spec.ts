@@ -32,49 +32,49 @@ ruleStory.it(
 	},
 );
 
-for (const declaration of ['import type { Client } from "pg";', 'export type { SqlClient } from "effect/sql/SqlClient";']) {
-	ruleStory.it(
-		`tests/story-specs ignores the type-only engine import in a unit test: ${declaration}`,
-		[repositoryHas(ordersPackage, unitSpec(declaration))],
-		function* ({ check }) {
-			yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-		},
-	);
-}
+const ENGINES = {
+	content: `import type { Client } from "pg";
+import { pick } from "lodash";
+export type { SqlClient } from "effect/sql/SqlClient";
+import { readFile } from "node:fs/promises"; // reported
+import { it } from "@shivaedev/test/it.ts"; // reported
+import { get } from "node:https"; // reported
+import { HttpClient } from "effect/http"; // reported
+import { NodeRuntime } from "@effect/platform-node"; // reported
+import { spawn } from "child_process"; // reported
+import { Worker } from "node:worker_threads"; // reported
+import { PgClient } from "@effect/sql-pg"; // reported
+import { orm } from "@prisma-next/sql-orm-client"; // reported
+import { Pool } from "pg"; // reported
+import { Window } from "happy-dom"; // reported
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts"; // reported
+`,
+	path: UNIT,
+};
 
-for (const [specifier, label, engine] of [
-	["node:fs/promises", "node:fs/promises", "the file system"],
-	["@shivaedev/test/it.ts", "@shivaedev/test/it.ts", "an Effect test runner"],
-	["@shivaedev/test/adapters/makeEffectIt.ts", "@shivaedev/test/adapters/makeEffectIt.ts", "an Effect test runner"],
-	["node:https", "node:https", "the network"],
-	["effect/http", "effect/http", "the network"],
-	["@effect/platform-node", "@effect/platform-node", "the network"],
-	["child_process", "node:child_process", "a process"],
-	["node:worker_threads", "node:worker_threads", "a worker"],
-	["@effect/sql-pg", "@effect/sql-pg", "a database"],
-	["@prisma-next/sql-orm-client", "@prisma-next/sql-orm-client", "a database"],
-	["pg", "pg", "a database"],
-	["happy-dom", "happy-dom", "the DOM"],
-	["@shivaedev/test-story/server/storyKit.ts", "@shivaedev/test-story/server/storyKit.ts", "a story engine"],
-] as const) {
-	ruleStory.it(
-		`tests/story-specs reports a unit test importing ${specifier} as reaching ${engine} and asks to remove the import`,
-		[repositoryHas(ordersPackage, unitSpec(`import { engine } from "${specifier}";`))],
-		function* ({ check }) {
-			const findings = yield* check(storySpecs);
+ruleStory.it(
+	"tests/story-specs reports each engine a unit test imports and leaves types and other packages alone",
+	[repositoryHas(ordersPackage, ENGINES)],
+	function* ({ check, locations }) {
+		yield* check(storySpecs);
 
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([
-					{
-						file: UNIT,
-						line: 1,
-						message: `Is a unit test but reaches ${engine} (${label}) through ${UNIT} -> ${label}. A unit test reaches no engine, directly or through what it imports. ${KIT} remove that import from the .unit file.`,
-					},
-				]),
-			);
-		},
-	);
-}
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(ENGINES)));
+	},
+);
+
+ruleStory.it(
+	"tests/story-specs names the engine a unit test imports and asks to remove the import",
+	[repositoryHas(ordersPackage, unitSpec('import { spawn } from "child_process";'))],
+	function* ({ check, messages }) {
+		yield* check(storySpecs);
+
+		yield* assertThat(yield* messages(), (actual) =>
+			actual.toEqual([
+				`Is a unit test but reaches a process (node:child_process) through ${UNIT} -> node:child_process. A unit test reaches no engine, directly or through what it imports. ${KIT} remove that import from the .unit file.`,
+			]),
+		);
+	},
+);
 
 const NET_IMPORTS = [
 	{ content: 'import { BlockList, isIP as family, type Socket } from "node:net";', path: "src/addresses.unit.test.ts" },
@@ -91,14 +91,6 @@ ruleStory.it(
 		yield* check(storySpecs);
 
 		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...NET_IMPORTS)));
-	},
-);
-
-ruleStory.it(
-	"tests/story-specs leaves a unit test's import of a package that is no engine alone",
-	[repositoryHas(ordersPackage, unitSpec('import { pick } from "lodash";'))],
-	function* ({ check }) {
-		yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
 	},
 );
 

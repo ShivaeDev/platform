@@ -66,7 +66,7 @@ function stylesheetMessage(path: string, stem: string, importedBy: readonly stri
 interface Context {
 	readonly content: PathFilter.PathFilter;
 	readonly native: ReturnType<typeof nativeNames>;
-	readonly stylesheets: ReadonlyMap<string, readonly string[]>;
+	readonly stylesheets: ReadonlyMap<string, ReadonlySet<string>>;
 	readonly toolOwned: PathFilter.PathFilter;
 }
 
@@ -86,7 +86,7 @@ function messageFor(path: string, context: Context): string | undefined {
 			: `"${name}" is content, so it is named in snake_case, such as forest_path.json, with a double underscore between the parts of an id, such as forest_path__clearing.json.`;
 	}
 	if (STYLESHEETS.has(kind)) {
-		return stylesheetMessage(path, stem, context.stylesheets.get(path) ?? []);
+		return stylesheetMessage(path, stem, [...(context.stylesheets.get(path) ?? [])]);
 	}
 	if (kind === "prisma") {
 		return CAMEL.test(stem) ? undefined : `"${name}" is a Prisma schema, so it is named in camelCase, such as schema.prisma.`;
@@ -97,19 +97,18 @@ function messageFor(path: string, context: Context): string | undefined {
 }
 
 export const otherNames = defineRule({
-	check: ({ files, options, readText, sources }) =>
-		Effect.gen(function* () {
-			const context: Context = {
-				content: gitignoreGlobs(globPatterns(options.content)),
-				native: nativeNames(files),
-				stylesheets: yield* stylesheetImporters({ files, readText, sources }),
-				toolOwned: gitignoreGlobs(DEFAULT_TOOL_OWNED),
-			};
-			return files.flatMap((path): readonly Finding[] => {
-				const message = messageFor(path, context);
-				return message === undefined ? [] : [{ file: path, message }];
-			});
-		}),
+	check: Effect.fn("OtherNames.check")(function* (inputs) {
+		const context: Context = {
+			content: gitignoreGlobs(globPatterns(inputs.options.content)),
+			native: nativeNames(inputs.files),
+			stylesheets: yield* stylesheetImporters(inputs),
+			toolOwned: gitignoreGlobs(DEFAULT_TOOL_OWNED),
+		};
+		return inputs.files.flatMap((path): readonly Finding[] => {
+			const message = messageFor(path, context);
+			return message === undefined ? [] : [{ file: path, message }];
+		});
+	}),
 	description:
 		"Documents, data, assets and GritQL files are kebab-case, a stylesheet that one component imports is named after it, a Prisma schema is camelCase and content is snake_case.",
 	id: "files/other-names",

@@ -43,7 +43,3 @@ export function statusWords({ pending, refreshing }: { readonly pending: boolean
 export function timesWords(count: number): string {
 	return ["never", "once", "twice"][count] ?? `${count} times`;
 }
-
-export function countWords(count: number): string {
-	return ["none", "one", "two"][count] ?? String(count);
-}

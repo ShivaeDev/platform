@@ -1,6 +1,5 @@
 import { DateTime, Schema } from "effect";
 import {
-	InvalidBodyLimit,
 	PaginationLinkError,
 	RemoteForbidden,
 	RemoteGone,
@@ -31,7 +30,6 @@ export function failureOf(error: unknown, pathOf: (url: string) => string) {
 		on(RemoteHttpError, ({ status }) => `HTTP ${status}`),
 		on(ResponseBodyTooLarge, ({ limit }) => `body over ${limit} bytes`),
 		on(PaginationLinkError, ({ reason, url }) => `${reason} next link on ${pathOf(url)}`),
-		on(InvalidBodyLimit, () => "invalid limit"),
 		on(Schema.SchemaError, () => "Schema mismatch"),
 	];
 	for (const phrase of phrases) {
