@@ -41,8 +41,9 @@ export const startWorkerProcess = Effect.fn("ReleaseStory.startWorkerProcess")(f
 	const ended = Effect.flatMap(child.exitCode, (code) =>
 		Effect.die(`The ${release} worker ended with exit code ${code} before it answered\n${printed.join("\n")}`),
 	);
-	const reported = (...expected: readonly string[]) =>
-		Queue.take(reports).pipe(Effect.repeat({ until: (report) => expected.includes(report) }), Effect.raceFirst(ended));
+	function reported(...expected: readonly string[]) {
+		return Queue.take(reports).pipe(Effect.repeat({ until: (report) => expected.includes(report) }), Effect.raceFirst(ended));
+	}
 	let running = (yield* reported("started", WAITING)) === "started";
 	return {
 		exitCode: child.exitCode,

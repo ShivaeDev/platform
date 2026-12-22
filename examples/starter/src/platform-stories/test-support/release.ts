@@ -14,9 +14,9 @@ import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
-const migrates = Effect.fn("ReleaseStory.migrates")(function* (release: string) {
+const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
 	const { url } = yield* PostgresTestDatabase;
-	const environment = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "RAILWAY_GIT_COMMIT_SHA": release } }));
+	const environment = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "RAILWAY_GIT_COMMIT_SHA": version } }));
 	yield* migrateDatabase(url).pipe(Effect.scoped, Effect.provide([NodeCrypto.layer, environment]));
 });
 
@@ -52,17 +52,17 @@ export const release = storyKit({
 	runIf: testDatabase,
 	stages: ["release"],
 	verbs: (engine, story) => {
-		function workerOf(name: string) {
-			const worker = engine.workers.get(name);
+		function workerOf(version: string) {
+			const worker = engine.workers.get(version);
 			if (worker === undefined) {
-				throw new Error(`The ${name} worker has not started`);
+				throw new Error(`The ${version} worker has not started`);
 			}
 			return worker;
 		}
 		const alicesNotes = engine.notes("alice", story.tell);
-		const workerStarts = Effect.fn("ReleaseStory.workerStarts")(function* (release: string) {
-			story.tell(`the ${release} worker starts`);
-			engine.workers.set(release, yield* startWorkerProcess(release, clock));
+		const workerStarts = Effect.fn("ReleaseStory.workerStarts")(function* (version: string) {
+			story.tell(`the ${version} worker starts`);
+			engine.workers.set(version, yield* startWorkerProcess(version, clock));
 		});
 		return {
 			alicesNotes,
@@ -74,9 +74,9 @@ export const release = storyKit({
 				);
 				return Option.getOrThrow(counted);
 			}),
-			migrates: (release: string) => {
-				story.tell(`release ${release} migrates the database`);
-				return migrates(release);
+			migrates: (version: string) => {
+				story.tell(`release ${version} migrates the database`);
+				return migrates(version);
 			},
 			secondsPass: Effect.fn("ReleaseStory.secondsPass")(function* (seconds: number, ...names: readonly string[]) {
 				story.tell(`${seconds} seconds pass for the ${names.join(" and the ")} worker`);
@@ -85,27 +85,27 @@ export const release = storyKit({
 					yield* workerOf(name).timePasses(seconds, { poll: !engine.stopping.has(name) });
 				}
 			}),
-			workerExit: (release: string) => workerOf(release).exitCode,
+			workerExit: (version: string) => workerOf(version).exitCode,
 			workerFinishesItsNote: Effect.fn("ReleaseStory.workerFinishesItsNote")(function* () {
 				story.tell("the worker can finish the note it is counting");
 				yield* engine.lock?.release ?? Effect.die("Call workerStartsCounting first");
 			}),
-			workerIsKilled: (release: string) => {
-				story.tell(`the ${release} worker is killed`);
-				return workerOf(release).kill("SIGKILL");
+			workerIsKilled: (version: string) => {
+				story.tell(`the ${version} worker is killed`);
+				return workerOf(version).kill("SIGKILL");
 			},
-			workerIsToldToStop: (release: string) => {
-				story.tell(`the ${release} worker receives SIGTERM`);
-				engine.stopping.add(release);
-				return Effect.forkScoped(workerOf(release).kill());
+			workerIsToldToStop: (version: string) => {
+				story.tell(`the ${version} worker receives SIGTERM`);
+				engine.stopping.add(version);
+				return Effect.forkScoped(workerOf(version).kill());
 			},
 			workerStarts,
-			workerStartsCounting: Effect.fn("ReleaseStory.workerStartsCounting")(function* (release: string, title: string) {
+			workerStartsCounting: Effect.fn("ReleaseStory.workerStartsCounting")(function* (version: string, title: string) {
 				const note = yield* alicesNotes.create(title);
 				engine.lock = yield* lockNote(note.id);
-				yield* workerStarts(release);
+				yield* workerStarts(version);
 				yield* waitForBlockedSessions(engine.lock.holder, { within: "15 seconds" });
-				story.tell(`the ${release} worker is in the middle of counting ${JSON.stringify(title)}`);
+				story.tell(`the ${version} worker is in the middle of counting ${JSON.stringify(title)}`);
 				return note;
 			}),
 		};
