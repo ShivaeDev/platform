@@ -34,14 +34,10 @@ function rootOf({ folder }: Published) {
 	return `${folder}/notes`;
 }
 
-const makeKeys = Effect.fn("NativeStory.makeKeys")(function* (
-	engine: Published,
-	file: string,
-	run: typeof runInStory | typeof runCommandLine = runInStory,
-) {
+const makeKeys = Effect.fn("NativeStory.makeKeys")(function* (engine: Published, file: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const printed = yield* run(rootOf(engine), ["updates", "keys", file]);
+	const printed = yield* runInStory(rootOf(engine), ["updates", "keys", file]);
 	if (typeof printed === "string") {
 		return printed;
 	}
@@ -179,10 +175,6 @@ export const publishedUpdates = storyKit({
 		makesKeys: (file: string) => {
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);
 			return makeKeys(engine, file);
-		},
-		makesKeysFromShell: (file: string) => {
-			story.tell(`the app's author runs shivaedev-native updates keys ${file} in a shell`);
-			return makeKeys(engine, file, runCommandLine);
 		},
 		publishedFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist-updates"))),
 		status: Effect.fn("NativeStory.status")(function* (path: string) {

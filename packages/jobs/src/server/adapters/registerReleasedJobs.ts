@@ -3,7 +3,6 @@ import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { registerJobs, registrationName } from "#server/adapters/register.ts";
 import { retireJobs } from "#server/adapters/retireJobs.ts";
-import type { StopOptions } from "#server/clientOptions.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { toPgBossError } from "#server/error.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
@@ -25,7 +24,6 @@ export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	jobs: readonly JobRegistration<R>[],
 	schema: string,
-	stop: StopOptions | undefined,
 	retired: readonly string[] = [],
 ) {
 	const context = yield* Effect.context<R | PgBoss>();
@@ -33,14 +31,14 @@ export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	const workers = jobs.filter((job) => job._tag !== "QueueDefinition");
 	const scope = yield* Effect.scope;
 	const register = retireJobs(client, jobs, retired).pipe(
-		Effect.andThen(registerJobs(client, jobs, schema, true, stop)),
+		Effect.andThen(registerJobs(client, jobs, schema, true)),
 		Effect.provideService(Scope.Scope, scope),
 	);
 	if (Option.isNone(signal) || (workers.length === 0 && retired.length === 0)) {
 		yield* register;
 		return yield* announceReady(client, workers.length);
 	}
-	yield* registerJobs(client, jobs, schema, false, stop);
+	yield* registerJobs(client, jobs, schema, false);
 	let working = false;
 	let paused = false;
 	yield* signal.value.register((active) =>

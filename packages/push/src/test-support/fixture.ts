@@ -1,5 +1,6 @@
 import { DateTime, Schema } from "effect";
 import { Migrator } from "effect/sql";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -20,6 +21,6 @@ export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 
 export const postgres = makePostgresTestLayer({
 	...clientOptions({ maxConnections: 4 }),
-	migrations: { loader: Migrator.fromRecord({ "0001_push": pushMigration }), lockTimeout: "5 seconds" },
+	migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({ "0001_push": pushMigration }), lockTimeout: "5 seconds" },
 	url: testDatabase.url,
 });

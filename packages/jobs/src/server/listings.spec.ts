@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { deletedOutside, enqueued, failedByAnOlderWriter, holds, running, storedTogether, waiting } from "#test/postgres/traits.ts";
+import { deletedOutside, enqueued, failedByAnOlderWriter, holds, installed, running, storedTogether, waiting } from "#test/postgres/traits.ts";
 import { worker, workerBy } from "#test/workers.ts";
 
 const Numbered = Schema.Struct({ id: Schema.Number });
@@ -207,6 +207,7 @@ const Quoted = defineQueue({ name: "quoted", queue: { expireInSeconds: 45 }, sch
 database.it(
 	"a reader in the app's own schema is told when another process changes a job, and reads its deferral and stored state",
 	[
+		installed("custom_jobs"),
 		running("dashboard", [Quoted], { controller: "none", schema: "custom_jobs" }),
 		running("worker", [worker(Quoted, { afterwards: { defers: "Quota", until: "tomorrow" }, waitsFor: "quota" })], { schema: "custom_jobs" }),
 		enqueued(Quoted, { id: 42 }, { as: "report", by: "dashboard" }),

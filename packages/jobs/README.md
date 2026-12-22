@@ -81,14 +81,14 @@ Each process needs one connection for all its modules, and the migrations need p
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 
-export const jobsConnection = pgBossLayer({ migrate: false, stop: { timeout: 65_000 } });
+export const jobsConnection = pgBossLayer();
 
 export const jobsMigrations = { components: [pgBossSchema()] };
 ```
 
-The connection goes to `DATABASE_URL` unless you pass a `connectionString`. `migrate: false` leaves creating and upgrading those tables to your migrations. The starter shows the whole set-up: the [connection](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/jobsLayer.ts), the [worker process](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/applicationWorker.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
+The connection goes to `DATABASE_URL` unless you pass a `connectionString`. It never creates or upgrades those tables: only your migrations do, and without the tables the process does not start. The starter shows the whole set-up: the [worker process](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/applicationWorker.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
 
-What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose `stop.timeout` or run two releases side by side.
+What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose how long your hosting waits for a worker to stop, or run two releases side by side.
 
 ## Do the same work only once
 
