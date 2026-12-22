@@ -1,8 +1,7 @@
-import { type Context, Effect, Layer, Option, type Redacted, type Schema } from "effect";
+import { type Context, Effect, Layer, Option, type Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
-import { decodeJob } from "@shivaedev/jobs/server/decodeJobs.ts";
+import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
-import type { JobPage } from "@shivaedev/jobs/server/health.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
 import { type JobsEntry, type JobsPayload, jobsQueue } from "#jobs/entry.ts";
@@ -38,25 +37,6 @@ function jobsFailures<A, R>(
 	);
 }
 
-interface StoredJob {
-	readonly data: Redacted.Redacted<unknown>;
-}
-
-// A payload that no longer fits its queue is left out, because without its Schema nothing knows which of its fields are secret.
-function shown<TPayload extends JobsPayload<JobsEntry>>(definition: { readonly name: string; readonly schema: TPayload }) {
-	return <TJob extends StoredJob>({ data: stored, ...job }: TJob) =>
-		decodeJob(definition)(Option.some({ data: stored })).pipe(
-			Effect.map(Option.map(({ data }) => data)),
-			Effect.orElseSucceed(() => Option.none<unknown>()),
-			Effect.map((data) => ({ ...job, data })),
-		);
-}
-
-function shownPage<TPayload extends JobsPayload<JobsEntry>>(definition: { readonly name: string; readonly schema: TPayload }) {
-	return <TJob extends StoredJob>({ jobs, next }: JobPage<TJob>) =>
-		Effect.map(Effect.forEach(jobs, shown(definition)), (page) => ({ jobs: page, next }));
-}
-
 // The Layer keeps the queue schemas' decoding services, so the page's operations require only RegisteredQueues.
 export function pgBossQueues<const TQueues extends readonly JobsEntry[], TService>(
 	service: Context.Service<TService, PgBossService>,
@@ -83,13 +63,10 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 				activeJobs: (queue, options) => read(queue, (definition) => inspection.activeJobs(definition, options)),
 				counts: (queue) => read(queue, inspection.counts),
 				deadLetteredJobs: (queue, options) =>
-					read(queue, (definition) => Effect.flatMap(inspection.deadLetteredJobs(definition, options), shownPage(definition))),
+					read(queue, (definition) => Effect.flatMap(inspection.deadLetteredJobs(definition, options), decodeJobs(definition))),
 				failedJobs: (queue, options) =>
-					read(queue, (definition) => Effect.flatMap(inspection.failedJobs(definition, options), shownPage(definition))),
-				getJob: (queue, id) =>
-					read(queue, (definition) =>
-						Effect.flatMap(inspection.getJob(definition, id), (job) => Effect.transposeOption(Option.map(job, shown(definition)))),
-					),
+					read(queue, (definition) => Effect.flatMap(inspection.failedJobs(definition, options), decodeJobs(definition))),
+				getJob: (queue, id) => read(queue, (definition) => Effect.flatMap(inspection.getJob(definition, id), decodeJob(definition))),
 				health: () => jobsFailures(inspection.health(queues)),
 				retry: (queue, id) =>
 					Effect.gen(function* () {

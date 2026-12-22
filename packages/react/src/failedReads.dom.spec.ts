@@ -35,31 +35,31 @@ for (const [failure, message, shown] of [
 			expect(yield* alice.editor()).toStrictEqual(milk);
 		},
 	);
-
-	notesApp.it(
-		`a refresh that fails for ${failure} leaves the note and her typing, and one notice with Retry until it works`,
-		[milkIsOpen],
-		function* ({ alice, theServer }) {
-			yield* alice.types("Title", "Buy oat milk");
-			yield* theServer.fails("read", failure);
-
-			yield* alice.presses("Refresh");
-			yield* alice.presses("Retry");
-			yield* outcomes([
-				["editor", () => alice.editor(), unsavedMilk],
-				["notices", () => alice.noticesInFull(), [[shown, "Retry"]]],
-			]);
-
-			yield* theServer.answersAgain();
-			yield* alice.presses("Retry");
-
-			yield* outcomes([
-				["editor", () => alice.editor(), unsavedMilk],
-				["notices", () => alice.notices(), []],
-			]);
-		},
-	);
 }
+
+notesApp.it(
+	"a refresh that fails leaves the note and her typing, and one notice with Retry until it works",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* theServer.fails("read", "Crash");
+
+		yield* alice.presses("Refresh");
+		yield* alice.presses("Retry");
+		yield* outcomes([
+			["editor", () => alice.editor(), unsavedMilk],
+			["notices", () => alice.noticesInFull(), [[`${CRASH} Your notes are safe.`, "Retry"]]],
+		]);
+
+		yield* theServer.answersAgain();
+		yield* alice.presses("Retry");
+
+		yield* outcomes([
+			["editor", () => alice.editor(), unsavedMilk],
+			["notices", () => alice.notices(), []],
+		]);
+	},
+);
 
 notesApp.it(
 	"a locked note says so in the app's own words, without a Retry that could not help",

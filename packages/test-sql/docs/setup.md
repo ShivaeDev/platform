@@ -62,6 +62,10 @@ Raise `maxConnections` when one test holds more connections at once than its poo
 
 A copy is dropped in the background after its test, and the end of the file waits for all of them. A test that must see it gone yields `(yield* PostgresTestDatabase).awaitCleanup` after the scope has closed. Databases that a killed run left behind are dropped by the next run on the same machine. A copy that cannot be dropped fails the run.
 
+## In a GitHub Actions job
+
+There the layer turns off `fsync`, `full_page_writes` and `synchronous_commit` for the whole server before it creates its first database. The job throws the server away, so its data need not survive a power cut, and a slow disk no longer stops all tests at once. The user in `url` must be a superuser there, like `postgres` in the official image. Anywhere else the layer changes no server setting.
+
 ## The test server's address
 
 `postgresTestUrl("TEST_DATABASE_URL")` reads the variable. Without it you still get a `url`, which no skipped test connects to, so the kit needs no case of its own. Platform's own `PLATFORM_<NAME>_TEST_DATABASE_URL` variables fall back to the local server of `@shivaedev/local-postgres`.

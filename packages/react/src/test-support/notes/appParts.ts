@@ -1,4 +1,5 @@
 import type { RootOptions } from "react-dom/client";
+import type { Theme } from "#client/adapters/themeStorage.ts";
 
 type Breakable = "failure screen" | "menu" | "notice host";
 
@@ -20,6 +21,7 @@ export interface AppParts {
 		| "warm list"
 		| "word of a new version"
 	>;
+	theme?: Theme;
 }
 
 export function appParts(): AppParts {

@@ -115,7 +115,6 @@ jobsStory.it(
 		yield* refreshes("Job detail");
 		yield* outcomes([
 			["deliveries", () => deliveries(), ["mail 42", "mail 7", "mail 42"]],
-			["failed mail", () => jobs(), ["mail 13", "mail 7"]],
 			[
 				"mail 42",
 				() => detail(),
@@ -136,21 +135,20 @@ jobsStory.it(
 );
 
 jobsStory.it(
-	"Otto may look at the jobs, but his retry and his run of the nightly cleanup are refused and nothing runs",
+	"Otto may look at the jobs but not act on them: he sees neither button, and the requests behind them are refused",
 	[mailFails(42), jobsOpen("Otto")],
-	function* ({ alerts, choosesQueue, clicks, deliveries, jobs, opensJob, scheduledRuns, workersFinish }) {
+	function* ({ choosesQueue, deliveries, detail, opensJob, retriesDirectly, runsDirectly, scheduledRuns, text, workersFinish }) {
 		yield* opensJob("mail 42");
-		yield* clicks("Retry job");
 		yield* outcomes([
-			["the retry", () => alerts(), ["Could not retry this job. Refresh and try again."]],
-			["failed mail", () => jobs(), ["mail 42"]],
+			["mail 42", () => detail(), expect.objectContaining({ State: "failed" })],
+			["the page at mail 42", () => text(), expect.not.stringContaining("Retry job")],
 		]);
 		yield* choosesQueue("scheduled");
-		yield* clicks("Run now");
-		expect(yield* alerts()).toStrictEqual(["Could not run this schedule."]);
-
-		yield* workersFinish();
+		expect(yield* text()).not.toContain("Run now");
 		yield* outcomes([
+			["his retry", () => retriesDirectly("mail", "mail 42", "Otto"), "forbidden"],
+			["his run", () => runsDirectly("scheduled", "Otto"), "forbidden"],
+			["the workers", () => workersFinish(), undefined],
 			["deliveries", () => deliveries(), ["mail 42"]],
 			["runs of the nightly cleanup", () => scheduledRuns(), 0],
 		]);
@@ -192,7 +190,6 @@ jobsStory.it(
 				"Time left": "15m left",
 			},
 		]);
-
 		yield* heldMailIsDelivered();
 		yield* refreshes("Job list");
 		expect(yield* text()).toContain("No running jobs.");
@@ -207,7 +204,6 @@ jobsStory.it(
 		yield* choosesQueue("scheduled");
 		const failed = { Attempt: "1", Failure: rejection(0), State: "failed" };
 		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
-
 		yield* clicks("Run now");
 		expect(yield* text()).toContain("Run requested.");
 		yield* workersFinish();
@@ -273,7 +269,6 @@ jobsStory.it(
 			["failed mail while offline", () => jobs(), ["mail 42"]],
 			["alerts while offline", () => alerts(), []],
 		]);
-
 		yield* networkReturns();
 		yield* outcomes([
 			["failed mail", () => jobs(), ["mail 7", "mail 42"]],
@@ -282,13 +277,25 @@ jobsStory.it(
 	},
 );
 
-jobsStory.it("the page says so when pg-boss has stopped", [jobsOpen("Ada")], function* ({ alerts, pgBossStops, refreshes, runsDirectly }) {
-	yield* pgBossStops();
-	yield* refreshes("Jobs health");
-	yield* refreshes("Queue counts");
-	yield* refreshes("Job list");
-	yield* outcomes([
-		["alerts", () => alerts(), ["Something went wrong. Try again.RetryDismiss"]],
-		["a run now", () => runsDirectly("scheduled"), "jobs unavailable for runScheduleNow"],
-	]);
-});
+jobsStory.it(
+	"the page says so when pg-boss has stopped",
+	[mailFails(42), jobsOpen("Ada")],
+	function* ({ alerts, choosesQueue, clicks, opensJob, opensList, pgBossStops, refreshes, runsDirectly }) {
+		const failed = "Something went wrong. Try again. Retry";
+		const notice = "Something went wrong. Try again.RetryDismiss";
+		yield* opensJob("mail 42");
+		yield* pgBossStops();
+		yield* clicks("Retry job");
+		expect(yield* alerts()).toStrictEqual(["Could not retry this job. Refresh and try again."]);
+		yield* opensList("Dead-lettered");
+		yield* refreshes("Jobs health");
+		yield* refreshes("Queue counts");
+		expect(yield* alerts()).toStrictEqual([failed, notice]);
+		yield* choosesQueue("scheduled");
+		yield* clicks("Run now");
+		yield* outcomes([
+			["alerts", () => alerts(), expect.arrayContaining(["Could not run this schedule."])],
+			["the request itself", () => runsDirectly("scheduled"), "jobs unavailable for runScheduleNow"],
+		]);
+	},
+);

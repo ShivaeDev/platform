@@ -20,6 +20,7 @@ import { hidesPage } from "#test/notes/hidesPage.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
+import { loadsHead } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
@@ -46,6 +47,7 @@ const openTab = Effect.fnUntraced(function* (
 	{ connection, kept, storage }: BrowserState,
 	path: string,
 ) {
+	const firstPaint = parts.theme === undefined ? undefined : loadsHead(parts.theme);
 	const factory = yield* storyRuntime;
 	const connected = yield* SubscriptionRef.make(false);
 	factory.addGlobalLayer(
@@ -109,7 +111,7 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
-	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
+	return { becomes, driver, firstPaint, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;

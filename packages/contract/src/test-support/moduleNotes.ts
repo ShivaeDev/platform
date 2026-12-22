@@ -2,7 +2,6 @@ import { Context, Data, Effect, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { commandResult } from "#commandResult.ts";
 import { defineModule } from "#defineModule.ts";
 import { command, query } from "#operation.ts";
 import { CurrentViewer } from "#readPolicy.ts";
@@ -89,29 +88,15 @@ export const List = query("list", {
 	},
 });
 
-// The note is found by its title, so only run knows which note's key to announce.
-export const Touch = command("touch", {
-	payload: NoteFields,
-	*run({ title }) {
-		const store = yield* NotesStore;
-		const note = (yield* store.owned(yield* signedInUser)).find((owned) => owned.title === title);
-		if (note === undefined) {
-			return yield* new NotFound({ message: "Note not found" });
-		}
-		return yield* commandResult({ invalidates: [moduleNotes.item(note.id)], result: toNote(note) });
-	},
-});
-
 const wire = {
 	create: { rejections: { TitleTaken, Unauthorized }, success: Note },
 	get: { rejections: { NotFound }, success: Note },
 	list: { rejections: { Unauthorized }, success: Schema.Array(Note) },
-	touch: { rejections: { NotFound, Unauthorized }, success: Note },
 };
 
 export const Notes = defineModule({
 	middleware: Caller,
 	name: "moduleNotes",
-	operations: [List, Get, Create, Touch],
+	operations: [List, Get, Create],
 	wire,
 });

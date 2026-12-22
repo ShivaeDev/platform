@@ -2,7 +2,7 @@ import { type Cause, Console, Effect, Option, PubSub, Queue, Redacted, Schema, S
 import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { type HostProcessOptions, hostCommand, hostResponse } from "#host/adapters/process.ts";
 import { HostProcessError } from "#host/ProcessError.ts";
-import { HostPrepared, HostReadouts, HostReady, HostSignal } from "#host/processProtocol.ts";
+import { HostReadouts, HostReady, HostSignal } from "#host/processProtocol.ts";
 
 type Operation = "launch" | "signal" | "readout";
 
@@ -59,7 +59,7 @@ function inbox() {
 }
 
 // A subscription opened before the host is asked to act sees only what the host says afterwards; the launch subscription opens before the start.
-function receive<A>(messages: Inbox, schema: Schema.Codec<A>, operation: Operation, action: Effect.Effect<void, unknown> = Effect.void) {
+function receive<A>(messages: Inbox, schema: Schema.Codec<A>, operation: Operation, action: Effect.Effect<void, unknown>) {
 	return Effect.scoped(
 		Effect.gen(function* () {
 			const subscription = yield* messages.subscribe;
@@ -86,9 +86,7 @@ function readoutsOf(messages: Inbox, outgoing: Queue.Queue<string, Cause.Done>) 
 	};
 }
 
-export const hostProcess = Effect.fn("HostProcess.hostProcess")(function* <E = never, R = never>(
-	options: HostProcessOptions & { readonly beforeStart?: Effect.Effect<void, E, R> },
-) {
+export const hostProcess = Effect.fn("HostProcess.hostProcess")(function* (options: HostProcessOptions) {
 	const outgoing = yield* Queue.unbounded<string, Cause.Done>();
 	const messages = yield* inbox();
 	yield* Effect.addFinalizer(() => messages.end("stopped"));
@@ -111,17 +109,7 @@ export const hostProcess = Effect.fn("HostProcess.hostProcess")(function* <E = n
 			Effect.flatMap(messages.end),
 		),
 	);
-	function launch<A>(schema: Schema.Codec<A>, action: Effect.Effect<void, unknown> = Effect.void) {
-		return action.pipe(
-			Effect.andThen(takeFrom(launched, schema)),
-			Effect.mapError((cause) => new HostProcessError({ cause, operation: "launch" })),
-		);
-	}
-	if (options.beforeStart !== undefined) {
-		yield* launch(HostPrepared);
-		yield* options.beforeStart;
-	}
-	const { pid, url } = yield* launch(HostReady, options.beforeStart === undefined ? Effect.void : child.signal("SIGUSR2"));
+	const { pid, url } = yield* takeFrom(launched, HostReady).pipe(Effect.mapError((cause) => new HostProcessError({ cause, operation: "launch" })));
 	return {
 		activeWork: () => readouts.pipe(Effect.map((state) => state.activeWork)),
 		finalizers: () => readouts.pipe(Effect.map((state) => state.finalizers)),

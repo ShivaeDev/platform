@@ -11,7 +11,6 @@ import { SensitiveFieldConflict } from "@shivaedev/errors/schemaFieldScope.ts";
 import { InvalidRedactionMask } from "@shivaedev/errors/wireMask.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { layerLiveMemoryProtocol } from "#contract/liveMemoryProtocol.ts";
-import { settledQueries } from "#contract/settledQueries.ts";
 import { layerMemoryProtocol } from "#contract/testing.ts";
 
 const LoggedSet = Schema.Struct({ reps: Schema.Number.annotate({ sensitive: true }) });
@@ -86,8 +85,14 @@ export const memoryGroups = storyKit({
 			const protocol = served === "the contract" ? whole : Layer.unwrap(Effect.as(validateLiveGroup(Workouts.application), whole));
 			const client = makeClient({ workouts: Workouts }, { protocol, url: `memory://workouts/${served}` });
 			return Effect.gen(function* () {
-				const settled = yield* settledQueries(client.api.workouts.best.query());
-				return shownBest(yield* settled.next);
+				const best = client.api.workouts.best.query();
+				const registry = yield* AtomRegistry.AtomRegistry;
+				yield* Effect.acquireRelease(
+					Effect.sync(() => registry.mount(best)),
+					(stop) => Effect.sync(stop),
+				);
+				yield* Effect.exit(AtomRegistry.getResult(registry, best, { suspendOnWaiting: true }));
+				return shownBest(registry.get(best));
 			}).pipe(
 				Effect.provide(
 					Layer.effect(
