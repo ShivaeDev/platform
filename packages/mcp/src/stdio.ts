@@ -37,9 +37,7 @@ export function mcpStdio<E, R>(options: StdioOptions<E, R>) {
 			McpServer.layerStdio({ name: options.name, protocols: [McpProtocol.v2026_07_28, McpProtocol.v2025_11_25], version: options.version }),
 		),
 		Layer.launch,
-		Effect.catchCause((cause) =>
-			Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(cause).pipe(Effect.andThen(Effect.fail(new StdioServerFailed({ cause })))),
-		),
+		Effect.catchCause((cause) => Effect.logError(cause).pipe(Effect.andThen(Effect.fail(new StdioServerFailed({ cause }))))),
 		Effect.provide(ErrorReporter.layer([stderrReporter], { mergeWithExisting: true })),
 		Effect.provideService(Logger.LogToStderr, true),
 	);
