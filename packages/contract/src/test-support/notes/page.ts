@@ -11,19 +11,16 @@ import { watchHints } from "@shivaedev/test-kits/contract/testing.ts";
 import { causeWords, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
+import { clientActivity } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
 import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
+import { screenSync } from "#screenSync.ts";
+import { streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
+import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
 
-const references = {
-	"alice's notes": { payload: { owner: "alice" }, query: "of" },
-	"bob's notes": { payload: { owner: "bob" }, query: "of" },
-	"every note": { payload: undefined, query: "all" },
-	"my notes": { payload: undefined, query: "mine" },
-} as const;
-export type Question = keyof typeof references;
 export type Door = "post" | "socket";
 
 // What the person would read: the kind of failure and the sentence that came with it.
@@ -57,19 +54,24 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		},
 	);
 	const { notes } = made.api;
-	const views = {
-		"alice's notes": notes.of.query({ owner: "alice" }),
-		"bob's notes": notes.of.query({ owner: "bob" }),
-		"every note": notes.all.query(),
-		"my notes": notes.mine.query(),
-	};
-	const shown = new Map<Question, string[]>();
+	const views = notesViews(notes);
+	const { status } = notes[LiveConnection];
+	const shown = new Map<View, string[]>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
 		return AtomRegistry.getResult(registry, made.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
 	}
 	registry.mount(made.runtime);
-	registry.mount(notes[LiveConnection].status);
+	registry.mount(status);
+	const startsOpening = Effect.fnUntraced(function* (view: View) {
+		const seen: string[] = [];
+		shown.set(view, seen);
+		yield* Effect.acquireRelease(
+			Effect.sync(() => registry.subscribe(views[view], (result) => record(seen, result), { immediate: true })),
+			(stop) => Effect.sync(stop),
+		);
+	});
 	return {
+		activity: clientActivity(made),
 		asks: (question: Question) =>
 			run(
 				Effect.flatMap(made.Client, (client): Effect.Effect<string, unknown> => {
@@ -87,31 +89,32 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 			),
 		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
 		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
-		listens: (questions: readonly Question[]) =>
+		listens: (asked: readonly Question[]) =>
 			Effect.flatMap(run(made.Client), (client) =>
-				watchHints(client("notes.$changes", { queries: questions.map((question) => references[question]) })),
+				watchHints(
+					client("notes.$changes", { queries: asked.map((question) => questions[question]) }, { headers: streamSyncHeaders(`${person}-listens`) }),
+				),
 			),
-		liveUpdates: Effect.sync(() => registry.get(notes[LiveConnection].status).connection),
-		opens: Effect.fnUntraced(function* (question: Question) {
-			const seen: string[] = [];
-			shown.set(question, seen);
-			yield* Effect.acquireRelease(
-				Effect.sync(() => registry.subscribe(views[question], (result) => record(seen, result), { immediate: true })),
-				(stop) => Effect.sync(stop),
-			);
-			yield* until(AtomRegistry.toStream(registry, views[question]), answered, { name: `${question} answered` });
+		liveUpdates: Effect.sync(() => registry.get(status).connection),
+		notes,
+		opens: Effect.fnUntraced(function* (view: View) {
+			yield* startsOpening(view);
+			yield* until(AtomRegistry.toStream(registry, views[view]), answered, { name: `${view} answered` });
 		}),
-		refreshes: (question: Question) => {
-			const signals = querySignals(views[question]);
+		refreshes: (view: View) => {
+			const signals = querySignals(views[view]);
 			const before = registry.get(signals).completed;
-			registry.refresh(views[question]);
-			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${question} refreshed` });
+			registry.refresh(views[view]);
+			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${view} refreshed` });
 		},
-		shown: (question: Question) => Effect.map(run(made.sync), () => [...(shown.get(question) ?? [])]),
+		run,
+		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),
 		signsIn: Effect.sync(() => registry.set(socketIdentity, person)),
-		untilShows: (question: Question, words: string) =>
-			until(AtomRegistry.toStream(registry, views[question]), (result) => wordsOf(result) === words, { name: `${question} shows ${words}` }),
-		writes: (text: string) => run(notes.write.run({ text })),
+		startsOpening,
+		sync: screenSync(made, registry),
+		untilOffline: until(AtomRegistry.toStream(registry, status), ({ connection }) => connection !== "live", { name: "the lost connection" }),
+		untilShows: (view: View, words: string) =>
+			until(AtomRegistry.toStream(registry, views[view]), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
 	};
 });
 
