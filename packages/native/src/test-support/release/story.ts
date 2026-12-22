@@ -146,12 +146,6 @@ export function keyInside(name: string) {
 	});
 }
 
-export function unreadable(name: string) {
-	return releases.trait("world", `${name} names a file that the user may not read`, (world) =>
-		Effect.flatMap(FileSystem.FileSystem, (fs) => fs.chmod(world.environment.get(name) ?? "", 0o000)),
-	);
-}
-
 export const nothingIgnored = releases.trait("world", "git does not ignore the generated projects yet", function* ({ root }) {
 	yield* writeFiles(root, { ".gitignore": "node_modules/\n" });
 	yield* commitAll(root);
