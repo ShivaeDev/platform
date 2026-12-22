@@ -1,6 +1,5 @@
 import { BigDecimal, Schema } from "effect";
 import { Model } from "effect/schema";
-import { int4Array } from "#int4Array.ts";
 import { int8 } from "#int8.ts";
 
 export class Payment extends Model.Class<Payment>("Payment")({
@@ -26,9 +25,8 @@ export const payment = {
 };
 
 const Integers = Schema.Array(Schema.Int);
-const StoredIntegers = int4Array(Integers);
 
 export class Sample extends Model.Class<Sample>("Sample")({
 	id: Schema.Int,
-	values: Model.Field({ insert: StoredIntegers, json: Integers, select: StoredIntegers, update: StoredIntegers }),
+	values: Integers,
 }) {}

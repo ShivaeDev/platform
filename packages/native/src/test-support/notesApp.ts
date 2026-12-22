@@ -77,7 +77,13 @@ export const writePackages = Effect.fn("NativeStory.writePackages")(function* (r
 			continue;
 		}
 		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
-		yield* fs.symlink(path.dirname(manifest), link);
+		// Capacitor writes into a plugin, so every application has its own, where pnpm would put it.
+		const own = path.join(root, "node_modules/.pnpm", name.replace("/", "+"), "node_modules", name);
+		const isPlugin = yield* fs.exists(path.join(path.dirname(manifest), "Package.swift"));
+		if (isPlugin) {
+			yield* fs.copy(path.dirname(manifest), own);
+		}
+		yield* fs.symlink(isPlugin ? own : path.dirname(manifest), link);
 	}
 });
 
@@ -96,7 +102,6 @@ export const putVite = Effect.fn("NativeStory.putVite")(function* (root: string)
 	yield* fs.symlink(path.dirname(DEPENDENCIES.vite), folder);
 });
 
-// An application with a page, its two pictures and the declaration, and nothing generated yet.
 export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (root: string, app: NativeApp) {
 	yield* writePackages(root, app);
 	yield* writeFiles(root, {

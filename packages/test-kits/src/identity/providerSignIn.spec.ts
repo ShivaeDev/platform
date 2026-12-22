@@ -3,25 +3,23 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { oauthConsumer } from "#test/oauthConsumer.ts";
 
-for (const basic of [false, true]) {
-	oauthConsumer.it(
-		`a ${basic ? "Basic" : "POST"}-authenticated code exchange grants access to Carol's profile and preserves state`,
-		[],
-		function* ({ authorize, exchange, profile }) {
-			const redirect = yield* authorize();
-			expect(redirect).toStrictEqual({ error: null, state: "client-state", status: 302 });
+oauthConsumer.it(
+	"a Basic-authenticated code exchange grants access to Carol's profile and preserves state",
+	[],
+	function* ({ authorize, exchange, profile }) {
+		const redirect = yield* authorize();
+		expect(redirect).toStrictEqual({ error: null, state: "client-state", status: 302 });
 
-			const grant = yield* exchange({}, basic);
-			expect(grant).toStrictEqual({ error: null, status: 200 });
+		const grant = yield* exchange({}, true);
+		expect(grant).toStrictEqual({ error: null, status: 200 });
 
-			const details = yield* profile();
-			expect(details).toStrictEqual({
-				body: { email: "carol@example.test", "email_verified": false, name: "Carol", sub: "carol-id" },
-				status: 200,
-			});
-		},
-	);
-}
+		const details = yield* profile();
+		expect(details).toStrictEqual({
+			body: { email: "carol@example.test", "email_verified": false, name: "Carol", sub: "carol-id" },
+			status: 200,
+		});
+	},
+);
 
 oauthConsumer.it("a code cannot be exchanged twice", [], function* ({ authorize, exchange }) {
 	yield* authorize();

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   android:
-    name: Android debug build
+    name: Android builds
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,6 +42,18 @@ jobs:
             cd android
             ./gradlew --no-daemon assembleDebug
           done
+      # Only a release goes through R8, which stops at a class that a plugin names and nobody brings.
+      - name: Compile a release with every part, signed with a key of its own
+        working-directory: packages/native/.compile/everything/android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export ANDROID_SIGNING_KEY_ALIAS=upload ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/upload.jks"
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$ANDROID_SIGNING_STORE_FILE" -alias upload -storepass not-secret -keyalg RSA -dname CN=Notes
+          # Stands in for the login Keychain of a Mac, which the build asks for the password.
+          mkdir "$RUNNER_TEMP/keychain"
+          printf '#!/bin/sh\necho not-secret\n' > "$RUNNER_TEMP/keychain/security"
+          chmod +x "$RUNNER_TEMP/keychain/security"
+          PATH="$RUNNER_TEMP/keychain:$PATH" ./gradlew --no-daemon assembleRelease
       - name: Compile a development build
         working-directory: packages/native/.compile/required
         run: |
@@ -57,7 +69,8 @@ jobs:
 
   ios:
     name: iOS simulator build
-    runs-on: macos-latest
+    # Capacitor needs Xcode 27, which macos-latest does not have.
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

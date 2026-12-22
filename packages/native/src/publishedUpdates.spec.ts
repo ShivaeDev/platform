@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { NO_BUILD } from "#feed/capacitorShell.ts";
 import { builtByVite, declaresUpdates, pageShowsSigningKey, publishedUpdates } from "#test/published/story.ts";
 
 publishedUpdates.it(
@@ -12,7 +13,7 @@ publishedUpdates.it(
 		yield* hostStarts();
 
 		const { cached, release } = yield* feed();
-		expect(release).toMatchObject({ channel: "stable", minimumBuild: { android: 4, ios: 2 } });
+		expect(release).toMatchObject({ channel: "stable", minimumBuild: NO_BUILD, shell: { capacitor: 9, minimumBuild: { android: 4, ios: 2 } } });
 		expect(cached).toBe("no-store");
 
 		const { cached: kept, files, sha256 } = yield* archive();
@@ -98,8 +99,8 @@ publishedUpdates.it("an app without updates builds none, and its host has no suc
 	expect(yield* status("/_platform/native-update")).toBe(HttpStatus.fromLiteral("NotFound"));
 });
 
-publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeysFromShell }) {
-	const made = yield* makesKeysFromShell("../keys/update.pem");
+publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeys }) {
+	const made = yield* makesKeys("../keys/update.pem");
 
 	if (typeof made === "string") {
 		return yield* Effect.die(new Error(made));

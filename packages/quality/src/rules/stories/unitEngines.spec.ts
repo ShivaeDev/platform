@@ -1,181 +1,107 @@
 import { storySpecs } from "#rules/stories/specs.ts";
-import { markedLines } from "#test/markedLines.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { orders, ordersPackage, pureOrders, unitSpec } from "#test/unitFiles.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const UNIT = "src/orders.unit.test.ts";
+const SHOP = {
+	"package.json": '{ "name": "@shop/orders", "type": "module", "imports": { "#test/*": "./src/test-support/*" } }',
+	"src/addresses.ts": `import { BlockList, isIP } from "node:net";
+import { Headers, type HttpClient } from "effect/http";
+import { Layer } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 
-const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
-
-ruleStory.it(
-	"tests/story-specs accepts a unit test of a pure function with its pure relative imports, JSON fixtures",
-	[
-		repositoryHas(
-			ordersPackage,
-			pureOrders,
-			{ content: '{"amounts":[1,2]}', path: "src/test-support/amounts.json" },
-			{ content: "export const amounts = [1, 2];", path: "src/test-support/amounts.ts" },
-			unitSpec(
-				[
-					'import { expect, it } from "vitest";',
-					'import data from "./test-support/amounts.json" with { type: "json" };',
-					'import { amounts } from "./test-support/amounts.ts";',
-					'import { total } from "./orders.ts";',
-					'it("adds", () => { expect(total(amounts)).toEqual(total(data.amounts)); });',
-				].join("\n"),
-			),
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-	},
-);
-
-const ENGINES = {
-	content: `import type { Client } from "pg";
-import { pick } from "lodash";
-export type { SqlClient } from "effect/sql/SqlClient";
-import { readFile } from "node:fs/promises"; // reported
-import { it } from "@shivaedev/test/it.ts"; // reported
-import { get } from "node:https"; // reported
-import { HttpClient } from "effect/http"; // reported
-import { NodeRuntime } from "@effect/platform-node"; // reported
-import { spawn } from "child_process"; // reported
-import { Worker } from "node:worker_threads"; // reported
-import { PgClient } from "@effect/sql-pg"; // reported
-import { orm } from "@prisma-next/sql-orm-client"; // reported
-import { Pool } from "pg"; // reported
-import { Window } from "happy-dom"; // reported
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts"; // reported
+export const live = Layer.succeed(HttpStatus, HttpStatus);
+export const isPrivate = (address: string) => new BlockList().check(address);
 `,
-	path: UNIT,
+	"src/addresses.unit.test.ts": `import { expect, it } from "vitest";
+import type { Client } from "pg";
+import { isPrivate } from "./addresses.ts";
+import { Clock } from "./openingHours.ts";
+import { parcels } from "#test/parcels.ts";
+
+it("keeps a private address", () => {
+	const document = { title: "Orders" };
+	expect(Clock.parse("10:00")).toBe(600);
+	expect(document.title).toBe("Orders");
+	expect(isPrivate(parcels[0].address)).toBe(true);
+});
+`,
+	"src/clock.unit.test.ts": `import * as TestClock from "effect/testing/TestClock";
+
+it("waits", () => TestClock.adjust(600)); // reported: Exercise the Effect behaviour through the package story kit
+`,
+	"src/deadline.ts": `import { Clock, Effect } from "effect";
+
+export const isLate = (due: number) => Effect.map(Clock.currentTimeMillis, (now) => now > due);
+`,
+	"src/deadline.unit.test.ts": `import { expect, it } from "vitest";
+import { remind } from "./reminders.ts"; // reported: reaches \`Clock.currentTimeMillis\` through \`src/reminders.ts -> src/deadline.ts:3\`
+`,
+	"src/fetching.unit.test.ts": `import { FetchHttpClient as Fetch, Headers } from "effect/http"; // reported
+`,
+	"src/listening.unit.test.ts": `import { createServer } from "node:net"; // reported: reaches the network (node:net)
+import * as Http from "effect/http"; // reported
+import * as Client from "effect/http/HttpClient"; // reported
+`,
+	"src/mocking.unit.test.ts": `import { vi } from "vitest";
+import { Effect, Layer, Schema } from "effect";
+import { prices } from "#test/prices.ts"; // reported: in src/test-support/prices.ts, which it imports through src/mocking.unit.test.ts -> src/test-support/prices.ts, mocks with vi.fn
+
+vi.mock("./orders.ts"); // reported: Is a unit test but mocks with vi.mock. A unit test calls real code with real values
+vi.resetModules();
+const Order = Schema.String;
+const live = Layer.succeed(Orders, orders); // reported: provides services with Layer.succeed
+const program = total.pipe(Effect.provideService(Prices, prices)); // reported
+`,
+	"src/openingHours.ts": "export const Clock = { parse: (time: string) => Number.parseInt(time) * 60 };\n",
+	"src/orders.ts": `import { writeFileSync } from "node:fs";
+import { total } from "./total.ts";
+
+export const save = (amounts: readonly number[]) => writeFileSync("orders.json", String(total(amounts)));
+`,
+	"src/orders.unit.test.ts": `import { spawn } from "child_process"; // reported: remove that import from the .unit file
+import { save } from "./orders.ts"; // reported: split src/orders.ts: move the pure code under test into its own module
+`,
+	"src/page.unit.test.ts": `document.title = "Orders"; // reported: uses the DOM. A unit test runs without one
+`,
+	"src/paying.unit.test.ts": `import { it } from "@effect/vitest";
+import { pay } from "./total.ts";
+
+it.effect("pays", () => pay(3)); // reported
+`,
+	"src/querying.unit.test.ts": `import postgres from "@prisma-next/postgres/runtime"; // reported: reaches a database
+`,
+	"src/reminders.ts": `import { isLate } from "./deadline.ts";
+
+export const remind = (due: number) => isLate(due);
+`,
+	"src/summing.unit.test.ts": `import { amounts } from "#test/amounts.ts"; // reported: give the .unit file fixtures from a test-support module that reaches no engine instead of src/test-support/amounts.ts
+`,
+	"src/test-support/amounts.ts": `import { readFileSync } from "node:fs";
+
+export const amounts = JSON.parse(readFileSync("amounts.json", "utf8"));
+`,
+	"src/test-support/parcels.ts": `export const parcels = [{ address: "10.0.0.1" }];
+`,
+	"src/test-support/prices.ts": `import { vi } from "vitest";
+
+export const currency = "EUR";
+export const prices = vi.fn();
+`,
+	"src/total.unit.test.ts": `import { Effect } from "effect";
+import { expect, it } from "vitest";
+import { total } from "./orders.ts";
+
+it("adds", () => expect(Effect.runSync(total([1, 2]))).toBe(3)); // reported
+it("adds none", () => expect(Effect.runSync(total([]))).toBe(0));
+`,
 };
 
 ruleStory.it(
-	"tests/story-specs reports each engine a unit test imports and leaves types and other packages alone",
-	[repositoryHas(ordersPackage, ENGINES)],
-	function* ({ check, locations }) {
+	"a unit test calls pure code with real values: it reaches no engine, no Effect runner and no page, and mocks nothing",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(storySpecs);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(ENGINES)));
-	},
-);
-
-ruleStory.it(
-	"tests/story-specs names the engine a unit test imports and asks to remove the import",
-	[repositoryHas(ordersPackage, unitSpec('import { spawn } from "child_process";'))],
-	function* ({ check, messages }) {
-		yield* check(storySpecs);
-
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual([
-				`Is a unit test but reaches a process (node:child_process) through ${UNIT} -> node:child_process. A unit test reaches no engine, directly or through what it imports. ${KIT} remove that import from the .unit file.`,
-			]),
-		);
-	},
-);
-
-const NET_IMPORTS = [
-	{ content: 'import { BlockList, isIP as family, type Socket } from "node:net";', path: "src/addresses.unit.test.ts" },
-	{ content: 'import net from "node:net"; // reported', path: "src/default.unit.test.ts" },
-	{ content: 'const net = import("node:net"); // reported', path: "src/dynamic.unit.test.ts" },
-	{ content: 'import * as net from "node:net"; // reported', path: "src/namespace.unit.test.ts" },
-	{ content: 'import { BlockList, createServer } from "node:net"; // reported', path: "src/server.unit.test.ts" },
-];
-
-ruleStory.it(
-	"tests/story-specs lets a unit test parse addresses with node:net and reports every import that can open a socket",
-	[repositoryHas(ordersPackage, ...NET_IMPORTS)],
-	function* ({ check, locations }) {
-		yield* check(storySpecs);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...NET_IMPORTS)));
-	},
-);
-
-const HTTP_IMPORTS = [
-	{ content: 'import * as FetchHttpClient from "effect/http/FetchHttpClient"; // reported', path: "src/fetch.unit.test.ts" },
-	{ content: 'import * as Http from "effect/http"; // reported', path: "src/namespace.unit.test.ts" },
-	{ content: 'import { Headers, HttpRouter } from "effect/http"; // reported', path: "src/router.unit.test.ts" },
-	{ content: 'import * as HttpStatus from "effect/http/HttpStatus";', path: "src/status.unit.test.ts" },
-	{ content: 'import { Headers, HttpServerRequest, type HttpClient } from "effect/http";', path: "src/values.unit.test.ts" },
-];
-
-ruleStory.it(
-	"tests/story-specs lets a unit test read HTTP values and reports every import that can send or serve a request",
-	[repositoryHas(ordersPackage, ...HTTP_IMPORTS)],
-	function* ({ check, locations }) {
-		yield* check(storySpecs);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...HTTP_IMPORTS)));
-	},
-);
-
-ruleStory.it(
-	"tests/story-specs asks to split the module under test when it shares its module with I/O, naming the import chain",
-	[
-		repositoryHas(
-			ordersPackage,
-			orders,
-			{ content: 'export { total } from "./orders.ts";', path: "src/checkout.ts" },
-			unitSpec('import { total } from "./checkout.ts";'),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(storySpecs);
-
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([
-				{
-					file: UNIT,
-					line: 1,
-					message: `Is a unit test but reaches the file system (node:fs) through ${UNIT} -> src/checkout.ts -> src/orders.ts -> node:fs. A unit test reaches no engine, directly or through what it imports. ${KIT} split src/checkout.ts: move the pure code under test into its own module that reaches no engine, and test that module in the .unit file.`,
-				},
-			]),
-		);
-	},
-);
-
-ruleStory.it(
-	"tests/story-specs asks a unit test for fixtures that reach no engine when its test-support fixture reads a file",
-	[
-		repositoryHas(
-			ordersPackage,
-			pureOrders,
-			{
-				content: 'import { readFileSync } from "node:fs";\nexport const amounts = JSON.parse(readFileSync("amounts.json", "utf8"));',
-				path: "src/test-support/amounts.ts",
-			},
-			unitSpec('import { total } from "./orders.ts";\nimport { amounts } from "./test-support/amounts.ts";'),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(storySpecs);
-
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([
-				{
-					file: UNIT,
-					line: 2,
-					message: `Is a unit test but reaches the file system (node:fs) through ${UNIT} -> src/test-support/amounts.ts -> node:fs. A unit test reaches no engine, directly or through what it imports. ${KIT} give the .unit file fixtures from a test-support module that reaches no engine instead of src/test-support/amounts.ts.`,
-				},
-			]),
-		);
-	},
-);
-
-ruleStory.it(
-	"tests/story-specs checks a unit test inside test-story itself",
-	[
-		repositoryHas(
-			{ content: '{"name":"@shivaedev/test-story"}', path: "package.json" },
-			{ content: 'import { spawn } from "node:child_process";', path: "src/runner.unit.spec.ts" },
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(storySpecs);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/runner.unit.spec.ts:1"]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

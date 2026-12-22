@@ -4,7 +4,7 @@ export interface ClientOptions {
 	readonly idleTimeoutMillis: number;
 	readonly max?: number;
 	readonly maxLifetimeSeconds: number;
-	readonly migrate?: boolean;
+	readonly migrate: false;
 	readonly schema?: string;
 	readonly useListenNotify: true;
 }

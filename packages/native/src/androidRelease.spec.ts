@@ -20,10 +20,10 @@ const PUBLIC = { production: ["1.0.0 3 completed"] };
 const KEPT = "app.acme.notes-1.2.0-8.aab";
 
 releases.it(
-	"a release from a shell reaches the testers of Google Play's internal testing, leaves what the public has as it was, and leaves no temporary file and no secret",
+	"a release reaches the testers of Google Play's internal testing, leaves what the public has as it was, and leaves no temporary file and no secret",
 	[],
-	function* ({ openEdits, playTracks, releasesFromShell, secretsIn, secretsInArguments, secretsInFiles, signedFiles, temporaryFiles }) {
-		const printed = yield* releasesFromShell("android");
+	function* ({ openEdits, playTracks, releases: release, secretsIn, secretsInArguments, secretsInFiles, signedFiles, temporaryFiles }) {
+		const printed = yield* release("android");
 
 		expect(printed).toContain("page https://app.notes.acme.app, permissions android.permission.INTERNET, android.permission.VIBRATE");
 		expect(printed).toContain("Google Play released build 8 (1.2.0) of app.acme.notes to the testers of its internal testing");
@@ -40,10 +40,10 @@ releases.it(
 );
 
 releases.it(
-	"an app with every part goes out with the permissions that a download and a plugin of its own bring",
+	"an app with every part goes out with the permissions that a download and a plugin of its own bring, while its host still serves the page of the Capacitor before",
 	[
 		withPush,
-		takesUpdates("it takes"),
+		takesUpdates("was built with Capacitor 8", { capacitor: 8 }),
 		pluginWithOwnPermission,
 		builds("asks for what a download needs", {
 			permissions: [

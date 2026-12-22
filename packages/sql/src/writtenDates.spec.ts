@@ -3,6 +3,7 @@ import { notesStored, stampedNotes } from "#test/stampedNotes.ts";
 
 const MARCH = "2026-03-01T10:00:00.000Z";
 const APRIL = "2026-04-02T12:30:00.000Z";
+const MAY = "2026-05-03T08:15:00.000Z";
 
 stampedNotes.it(
 	"every way to write a new note fills in when it was created and updated",
@@ -49,6 +50,30 @@ stampedNotes.it(
 					{ createdAt: MARCH, title: "Market", updatedAt: APRIL },
 					{ body: "whites", createdAt: MARCH, title: "Laundry", updatedAt: APRIL },
 					{ body: "paid", createdAt: MARCH, title: "Rent", updatedAt: MARCH },
+				],
+			],
+		]);
+	},
+);
+
+stampedNotes.it(
+	"changing one column of a note gives it a new update time and leaves everything else alone",
+	[notesStored(MARCH, "Groceries", "Laundry", "Rent")],
+	function* ({ clockAt, finish, notes, retitleOnly, retitleUpdatedAt }) {
+		yield* clockAt(APRIL);
+
+		yield* finish(1);
+		yield* retitleOnly(2, "Whites");
+		yield* retitleUpdatedAt(3, "Imported", MAY);
+
+		yield* outcomes([
+			[
+				"notes",
+				() => notes(),
+				[
+					{ createdAt: MARCH, status: "done", title: "Groceries", updatedAt: APRIL },
+					{ createdAt: MARCH, status: "open", title: "Whites", updatedAt: APRIL },
+					{ createdAt: MARCH, status: "open", title: "Imported", updatedAt: MAY },
 				],
 			],
 		]);

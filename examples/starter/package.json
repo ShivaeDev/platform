@@ -18,7 +18,7 @@
 		"dev": "pnpm db:setup && pnpm generate && pnpm migrate && node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/dev.ts",
 		"format": "quality fix",
 		"generate": "shivaedev-build generate",
-		"lint": "node --conditions=@shivaedev/source tooling/heavy.ts -- sh -c 'pnpm audit engines && pnpm lint:skills && quality lint'",
+		"lint": "heavy-lock -- sh -c 'pnpm audit engines && pnpm lint:skills && quality lint'",
 		"lint:skills": "shivaedev-skills check",
 		"migrate": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/migrate.ts",
 		"prepare": "pnpm generate",
@@ -26,8 +26,8 @@
 		"setup": "pnpm install && pnpm skills:sync && quality setup",
 		"skills:sync": "shivaedev-skills sync",
 		"start": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/server.ts",
-		"test": "node --conditions=@shivaedev/source tooling/heavy.ts -- node --conditions=@shivaedev/source --env-file-if-exists=.env.local tooling/test.ts",
-		"typecheck": "node --conditions=@shivaedev/source tooling/heavy.ts -- tsc --noEmit",
+		"test": "heavy-lock -- vitest-rerun",
+		"typecheck": "heavy-lock -- tsc --noEmit",
 		"worker": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/worker.ts"
 	},
 	"dependencies": {
@@ -118,6 +118,7 @@
 		]
 	},
 	"shivaedevSkills": [
-		"story-testing"
+		"story-testing",
+		"worth-it"
 	]
 }

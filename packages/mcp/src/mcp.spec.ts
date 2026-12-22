@@ -229,6 +229,21 @@ mcpStory.it(
 );
 
 mcpStory.it(
+	"Alice sets a new password: every client she connected is out and cannot renew, and Bob's goes on",
+	[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
+	function* ({ calls, renews, setsNewPassword }) {
+		yield* setsNewPassword("Alice");
+
+		yield* outcomes([
+			["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
+			["Claude renews", () => renews("Alice"), "400 invalid_grant"],
+			["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
+			["Bob", () => calls("Bob", "whoami"), "Bob"],
+		]);
+	},
+);
+
+mcpStory.it(
 	"Claude renews its token without Alice, until she takes the mcp scope from it",
 	[connected("Alice", "Alice", { offline: true })],
 	function* ({ calls, narrows, renews }) {

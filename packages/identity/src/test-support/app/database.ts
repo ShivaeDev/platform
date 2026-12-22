@@ -3,6 +3,7 @@ import { admin, username } from "better-auth/plugins";
 import { Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -34,6 +35,7 @@ export const mappedOptions = {
 	account: { fields: { accountId: "externalId", providerId: "providerName", userId: "ownerId" }, modelName: "authAccount" },
 	advanced: { ...appOptions.advanced, database: { generateId: "uuid" } },
 	plugins: [username()],
+	session: { ...appOptions.session, fields: { expiresAt: "endsAt" }, modelName: "authSession" },
 	user: {
 		additionalFields: { role: { fieldName: "accessRole", type: "string" } },
 		fields: { createdAt: "registeredAt", email: "contactEmail", name: "displayName", updatedAt: "modifiedAt" },
@@ -43,9 +45,11 @@ export const mappedOptions = {
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
+// Applications build their client with clientOptions, so stored names are snake case beneath camel-case fields.
 // A story about waiting queries holds a lock and two queries open while it watches them.
 function appDatabase(options: AppOptions, maxConnections = 4) {
 	return makePostgresTestLayer({
+		...clientOptions({ url: testDatabase.url }),
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
 				migratePostgres({
@@ -56,7 +60,6 @@ function appDatabase(options: AppOptions, maxConnections = 4) {
 		),
 		maxConnections,
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-		url: testDatabase.url,
 	});
 }
 

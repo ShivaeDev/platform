@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { schemaKit } from "#test/schema/kit.ts";
-import { enqueuedBy, installed, installedByPgBoss, ran, rolledBackTo, snapshotHeld, stopped } from "#test/schema/traits.ts";
+import { enqueuedBy, installed, installedByPgBoss, ran, rolledBackTo, snapshotHeld, stopped, upgradedTo } from "#test/schema/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.Number }) });
@@ -12,9 +12,14 @@ const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.
 // Version 44 predates the concurrent index builds of versions 45 and 46.
 const OLDER_VERSION = 44;
 
+// The upgrade from version 48 builds a single index.
+const ONE_BUILD_BEHIND = 48;
+
+const NEWER_VERSION = pgBossPackage.pgboss.schema + 1;
+
 const queuedJob = [
 	installed(),
-	ran("producer", [Orders], { controller: "none", migrate: false }),
+	ran("producer", [Orders], { controller: "none" }),
 	enqueuedBy(Orders, { id: 42 }, "order 42", "producer"),
 	stopped("producer"),
 ];
@@ -26,7 +31,7 @@ schemaKit.it(
 		yield* installSchema();
 		expect(yield* answered()).toBe("done");
 
-		yield* start("app", [worker(Orders, "succeeds")], { migrate: false });
+		yield* start("app", [worker(Orders, "succeeds")]);
 		yield* untilJob("order 42", "completed");
 
 		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
@@ -49,9 +54,49 @@ schemaKit.it(
 			["indexes", () => indexes("pgboss", "_i1[3-7]$"), Array.from({ length: 5 }, () => ({ valid: true }))],
 		]);
 
-		yield* start("app", [worker(Orders, "succeeds")], { migrate: false });
+		yield* start("app", [worker(Orders, "succeeds")]);
 		yield* untilJob("order 42", "completed");
 		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
+	},
+);
+
+schemaKit.it(
+	"an older release deployed again leaves the schema of a newer pg-boss as it is, and it runs the jobs queued before",
+	[...queuedJob, upgradedTo("pgboss", NEWER_VERSION)],
+	function* ({ answered, attempts, checkSchema, installedVersion, migrateSchema, start, startup, untilJob }) {
+		yield* migrateSchema();
+		yield* checkSchema();
+		yield* outcomes([
+			["check", () => answered(), "done"],
+			["installed version", () => installedVersion(), [{ version: NEWER_VERSION }]],
+		]);
+
+		yield* start("app", [worker(Orders, "succeeds")]);
+		expect(yield* startup("app")).toBe("started");
+		yield* untilJob("order 42", "completed");
+		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
+	},
+);
+
+schemaKit.it(
+	"a release that is still serving finishes its job and takes the next one while a new release upgrades the schema",
+	[
+		installed(),
+		ran("old release", [worker(Orders, { waitsFor: "the upgrade" }, "succeeds")], {}),
+		enqueuedBy(Orders, { id: 42 }, "order 42", "old release"),
+		rolledBackTo("pgboss", OLDER_VERSION),
+	],
+	function* ({ answered, attempts, checkSchema, enqueue, migrateSchema, open, untilAttempts, untilJob }) {
+		yield* untilAttempts(Orders, 1);
+		yield* migrateSchema();
+		yield* checkSchema();
+		expect(yield* answered()).toBe("done");
+
+		yield* open("the upgrade");
+		yield* untilJob("order 42", "completed");
+		yield* enqueue("old release", Orders, { id: 43 }, { as: "order 43" });
+		yield* untilJob("order 43", "completed");
+		expect(yield* attempts(Orders)).toStrictEqual(["order 42", "order 43"]);
 	},
 );
 
@@ -68,15 +113,24 @@ schemaKit.it(
 		yield* checkSchema("mail_jobs");
 		expect(yield* answered()).toBe("done");
 
-		yield* start("app", [], { controller: "none", migrate: false });
+		yield* start("app", [], { controller: "none" });
 		expect(yield* startup("app")).toMatch(/^start failed with /u);
 	},
 );
 
 schemaKit.it(
 	"an upgrade whose concurrent index build was cancelled fails, and installing again repairs the index it left invalid",
-	[...queuedJob, rolledBackTo("pgboss", OLDER_VERSION), snapshotHeld],
-	function* ({ answered, cancelBlockedIndexBuild, indexes, installationFinishes, installSchema, releaseSnapshot, startInstallingSchema }) {
+	[...queuedJob, rolledBackTo("pgboss", ONE_BUILD_BEHIND), snapshotHeld],
+	function* ({
+		answered,
+		cancelBlockedIndexBuild,
+		indexes,
+		installationFinishes,
+		installSchema,
+		pauseBetweenBuildsEnds,
+		releaseSnapshot,
+		startInstallingSchema,
+	}) {
 		yield* startInstallingSchema("pgboss");
 		yield* cancelBlockedIndexBuild();
 		yield* installationFinishes();
@@ -84,12 +138,13 @@ schemaKit.it(
 
 		yield* outcomes([
 			["answer", () => answered(), expect.stringMatching(/^install failed with /u)],
-			["common index", () => indexes("pgboss", "^job_common_i13$"), [expect.objectContaining({ valid: false })]],
+			["common index", () => indexes("pgboss", "^job_common_i18$"), [expect.objectContaining({ valid: false })]],
 		]);
 
+		yield* pauseBetweenBuildsEnds();
 		yield* installSchema();
 
 		const repaired = expect.objectContaining({ valid: true });
-		expect(yield* indexes("pgboss", "i13$")).toStrictEqual([repaired]);
+		expect(yield* indexes("pgboss", "i18$")).toStrictEqual([repaired]);
 	},
 );

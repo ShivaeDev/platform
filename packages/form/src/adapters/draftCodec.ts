@@ -1,38 +1,27 @@
 import { Option, Schema } from "effect";
+import { isRecent } from "#draftAge.ts";
 import { draftSecrets } from "#draftSecrets.ts";
-import type { PersistedDraftConfig, StoredValues } from "#persistence.ts";
+import type { StoredValues } from "#persistence.ts";
 
-function byteLength(raw: string) {
-	return new TextEncoder().encode(raw).byteLength;
-}
+const MAX_BYTES = 256 * 1024;
 
-function positive(value: number) {
-	return Number.isFinite(value) && value > 0;
-}
+const Raw = Schema.String.check(
+	Schema.makeFilter((raw) => new TextEncoder().encode(raw).byteLength <= MAX_BYTES || "exceeds the draft size limit", undefined, true),
+);
+const encodeRecord = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
-export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig, initialValues: TSchema["Encoded"]) {
+export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, now: () => number, initialValues: TSchema["Encoded"]) {
 	const secrets = draftSecrets(schema, initialValues);
-	const maxAgeMs = config.maxAgeMs ?? 7 * 24 * 60 * 60 * 1000;
-	const maxBytes = config.maxBytes ?? 256 * 1024;
-	const session = config.session?.id ?? "";
 	const StoredDraft = Schema.Struct({
 		baseline: Schema.Unknown,
 		edited: Schema.Array(Schema.String),
-		session: Schema.String.check(Schema.makeFilter((owner) => owner === session || "belongs to another editing session")),
 		updatedAt: Schema.Number.check(
-			Schema.makeFilter((updatedAt) => {
-				const age = config.now() - updatedAt;
-				return (positive(maxAgeMs) && age >= 0 && age <= maxAgeMs) || "is older than the draft age limit or from the future";
-			}),
+			Schema.makeFilter((updatedAt) => isRecent(updatedAt, now()) || "is older than the draft age limit or from the future"),
 		),
 		values: Schema.Unknown,
 		version: Schema.Literal(1),
 	});
-	const Raw = Schema.String.check(
-		Schema.makeFilter((raw) => (positive(maxBytes) && byteLength(raw) <= maxBytes) || "exceeds the draft size limit", undefined, true),
-	);
 	const decodeStored = Schema.decodeUnknownOption(Raw.pipe(Schema.decodeTo(Schema.fromJsonString(StoredDraft))));
-	const encodeRecord = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 	const decodeValues = Schema.decodeUnknownOption(Schema.toEncoded(schema), { disableChecks: true });
 	function read(raw: string): Option.Option<StoredValues<TSchema["Encoded"]>> {
 		return Option.flatMap(decodeStored(raw), (stored) =>
@@ -45,18 +34,17 @@ export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, c
 	}
 	return {
 		read,
-		write: (baseline: TSchema["Encoded"], values: TSchema["Encoded"], edited: readonly string[]): Option.Option<string> =>
-			Option.filter(
-				encodeRecord({
-					baseline: secrets.omit(baseline),
-					edited: secrets.edited(edited),
-					revision: crypto.randomUUID(),
-					session,
-					updatedAt: config.now(),
-					values: secrets.omit(values),
-					version: 1,
-				}),
-				(raw) => Option.isSome(read(raw)),
-			),
+		write: (baseline: TSchema["Encoded"], values: TSchema["Encoded"], edited: readonly string[]): Option.Option<string> => {
+			const kept = secrets.edited(edited);
+			const record = {
+				baseline: secrets.omit(baseline),
+				edited: kept,
+				revision: crypto.randomUUID(),
+				updatedAt: now(),
+				values: secrets.omit(values),
+				version: 1,
+			};
+			return Option.filter(kept.length === 0 ? Option.none() : encodeRecord(record), (raw) => Option.isSome(read(raw)));
+		},
 	};
 }

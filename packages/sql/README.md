@@ -31,7 +31,7 @@ The work has three parts: describe the model and provide its database once, choo
 
 ### PostgreSQL server settings
 
-Applications declare server settings through `postgresSettings` on server's [`appDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/server#postgresql-server-settings) and database-backed hosts. SQL owns the `PostgresSettings` type and `applyPostgresSettings` in `@shivaedev/sql/postgresSettings.ts`; the host runs the applier during database startup, before migrations, outside their transaction. Settings describe the cluster's current configuration, rather than numbered migration history. The declaration maps PostgreSQL setting names to string values, including PostgreSQL units; it has no preset or implicit settings.
+Applications declare server settings through [`database.settings`](https://github.com/ShivaeDev/platform/tree/main/packages/server#postgresql-server-settings) in the description that server starts them from. SQL owns the `PostgresSettings` type and `applyPostgresSettings` in `@shivaedev/sql/postgresSettings.ts`; the host runs the applier during database startup, before migrations, outside their transaction. Settings describe the cluster's current configuration, rather than numbered migration history. The declaration maps PostgreSQL setting names to string values, including PostgreSQL units; it has no preset or implicit settings.
 
 The applier requires a nonempty `RAILWAY_REPLICA_ID`, which [Railway supplies to deployed replicas](https://docs.railway.com/reference/variables), and a native `PgClient` in the Effect environment so it can inspect the database destination. Destination port 55432 is always excluded, including when the URL selects its address through query parameters. This protects shared development PostgreSQL even when a local shell has every Railway variable. `railway run` service variables alone do not include the deployment replica ID, so `railway run`, stories, test-sql, `pnpm dev` and scripts do not apply settings. The app’s declaration stays the same in every environment.
 
@@ -58,7 +58,7 @@ const backend = Effect.gen(function* () {
 
 `sql.batch([...])` on this client runs its statements on one connection in one round trip and returns each statement's rows as a typed tuple. Outside `withTransaction` the batch is one PostgreSQL transaction: a failing statement keeps none of the statements before it, and a setting made with `set_config(..., true)` is visible to the statements after it. Inside `withTransaction` the batch runs on the transaction's connection.
 
-The Layer owns the pool and waits for every socket to close during shutdown. A reserved connection sees committed writes from client transactions in the same database; it does not implicitly join a client's open transaction. `appDatabase` from `@shivaedev/server/appDatabase.ts` and database-backed `appHost` from `@shivaedev/server/appDatabase.ts` compose this Layer and expose the pool to application services.
+The Layer owns the pool and waits for every socket to close during shutdown. A reserved connection sees committed writes from client transactions in the same database; it does not implicitly join a client's open transaction. Server's `webHost` and `workerHost` compose this Layer and expose the pool to application services.
 
 ### SQL names: configure the client once
 
@@ -72,7 +72,7 @@ const database = postgresLayer(Redacted.make("postgresql://localhost/example"), 
 
 `clientOptions` enables Effect SQL's `transformQueryNames` with Effect's `String.camelToSnake` and `transformResultNames` with `String.snakeToCamel` by default. A model field `createdAt` writes the migration-created `created_at` column, and returned rows contain `createdAt`. Inserts, selects, filters, ordering, updates and raw SQL share the client's transforms; column aliases are unnecessary. Write literal migration SQL with snake_case columns. In tagged SQL, interpolated identifiers such as `sql("createdAt")` are transformed; literal SQL text stays as written. The transforms rename columns only: the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written, such as `{ "item:cooked_fish": 1 }`. `clientOptions` sets native PgClient's `transformJson: false` for this, so a client built with `PgClient.layer(clientOptions(...))` keeps those keys too.
 
-To opt out for an existing database with quoted camelCase columns or models with snake_case fields, use `postgresLayer(url, clientOptions(options, { snakeCase: false }))`. Existing native clients are unchanged until configured with this helper. Native `transformQueryNames` and `transformResultNames` supplied in `options` take precedence. For `appHost` from `@shivaedev/server/appDatabase.ts` or `appDatabase` from `@shivaedev/server/appDatabase.ts`, use `clientOptions` on their `config` object; the host forwards those native transforms to its client.
+To opt out for an existing database with quoted camelCase columns or models with snake_case fields, use `postgresLayer(url, clientOptions(options, { snakeCase: false }))`. Existing native clients are unchanged until configured with this helper. Native `transformQueryNames` and `transformResultNames` supplied in `options` take precedence. An app that starts from server's description always has the snake_case client. A process on `appDatabase` from `@shivaedev/server/appDatabase.ts` uses `clientOptions` on its `config` object.
 
 ### 1. Once per model: fields and writable variants
 
@@ -112,22 +112,18 @@ const createdAt = Model.Field({
 
 This field is absent from insert and update. A PostgreSQL `timestamptz` default supplies a `Date` on the database boundary, while the JSON codec encodes a string. Choose each field's schema for the values its driver or transport actually returns.
 
-For PostgreSQL `int8` and one-dimensional `int4[]` columns, wrap the field's value schema with a storage codec:
+For a PostgreSQL `int8` column, wrap the field's value schema with a storage codec. An `int4[]` column takes a plain array schema:
 
 ```ts
 import { int8 } from "@shivaedev/sql/int8.ts";
-import { int4Array } from "@shivaedev/sql/int4Array.ts";
-
-const Integers = Schema.Array(Schema.Int);
-const StoredIntegers = int4Array(Integers);
 
 class Sample extends Model.Class<Sample>("Sample")({
 	id: int8(Schema.BigInt),
-	values: Model.Field({ insert: StoredIntegers, select: StoredIntegers, update: StoredIntegers, json: Integers }),
+	values: Schema.Array(Schema.Int),
 }) {}
 ```
 
-`int8(field)` keeps bigint values exact beyond `Number.MAX_SAFE_INTEGER` and encodes native `PgTypes.int8` parameters. The native driver returns `bigint`; no conversion through a JS number occurs. `int4Array(field)` encodes a native array parameter with the `int4` element OID. Both take the field schema, preserve its validation, and unwrap their native parameters when repository writes decode returned rows. PostgreSQL still enforces its integer ranges.
+`int8(field)` keeps bigint values exact beyond `Number.MAX_SAFE_INTEGER` and encodes native `PgTypes.int8` parameters. The native driver returns `bigint`; no conversion through a JS number occurs. It takes the field schema, preserves its validation, and unwraps the native parameter when repository writes decode returned rows. PostgreSQL still enforces its integer ranges.
 
 Use the array storage codec on select, insert and update so equality filters encode their arrays too. Keep an ordinary array schema for JSON. A bigint field transported as JSON likewise needs an explicit transport codec in its JSON variant; these helpers describe database storage.
 
@@ -184,7 +180,7 @@ Model.Field({
 });
 ```
 
-The column holds the plain value, and the repository hands the handler a `Redacted<T>` that prints `<redacted>` in logs and defects; open it with `Redacted.value` where the server needs it. Under `appHost`, the field's name is also masked in every diagnostic, so a log that holds the opened value under that name still prints `<redacted>`. Inserts, updates, projections, `latestPerGroup`, upserts and `insertOrIgnore` on a unique constraint over the field, and equality, `in` and `deleteBatched` filters by a `Redacted` value all work against PostgreSQL. The filter types take no range bound (`gt`, `gte`, `lt`, `lte`) or `like` pattern on the field, whether `Redacted` or plain, and no plain value for its equality or `in` filters. Building a repository dies with `ServerOnlyKeyError` when the field is the ID column, a bucket or a tuple bucket column, because those values are announced as change keys.
+The column holds the plain value, and the repository hands the handler a `Redacted<T>` that prints `<redacted>` in logs and defects; open it with `Redacted.value` where the server needs it. Under server's hosts, the field's name is also masked in every diagnostic, so a log that holds the opened value under that name still prints `<redacted>`. Inserts, updates, projections, `latestPerGroup`, upserts and `insertOrIgnore` on a unique constraint over the field, and equality, `in` and `deleteBatched` filters by a `Redacted` value all work against PostgreSQL. The filter types take no range bound (`gt`, `gte`, `lt`, `lte`) or `like` pattern on the field, whether `Redacted` or plain, and no plain value for its equality or `in` filters. Building a repository dies with `ServerOnlyKeyError` when the field is the ID column, a bucket or a tuple bucket column, because those values are announced as change keys.
 
 The select variant refuses every encode. A contract that names the class as a success, or any other path that sends the stored row through Effect RPC, fails to encode it: the client receives a defect that names the field's path, such as `at ["value"]["digest"]`, and no part of the value. The generator in [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build) refuses an operation whose `run` returns a `Redacted`, so a module's operations return a public shape of the row. A handler that returns the row typed as a public struct sends only the struct's fields.
 
@@ -217,7 +213,7 @@ The field behaves like `serverOnly`: inserts and updates take a `Redacted` value
 
 It protects the value against anyone who can read the database but not the application's configuration: a database dump, a backup, a SQL role that can read the table, or statement logs. It does not protect against a compromised application process, which holds the key and opens every value, or a leaked key. Because every write uses a fresh nonce, equal values never store equal bytes, so the field cannot be filtered, and building a repository dies with `EncryptedKeyError` when it is the ID column, a bucket, a tuple bucket column or a conflict column. The filter types leave the field out, and an owner field cannot be encrypted.
 
-The repository's operations require `ColumnKey` from `@shivaedev/sql/ColumnKey.ts` with `Aead` and `SecureRandom` wherever the field is written, and `ColumnKey` with `Aead` wherever it is read. `appHost` from `@shivaedev/server/appHost.ts` or `@shivaedev/server/appDatabase.ts` and `workerHost` from `@shivaedev/server/workerHost.ts` provide all three. `ColumnKey.fromConfig` reads `COLUMN_ENCRYPTION_KEY`, 32 bytes in base64, with `Config.Redacted` once, when it is first needed. `makeRepository` loads the key while it builds the repository of a model with an encrypted field, so such a repository's build also requires `ColumnKey` and dies with `ColumnKeyError` when the key is missing or malformed, whose message names `COLUMN_ENCRYPTION_KEY` and never its text. A missing or malformed key is a deployment bug that no caller can act on, so no repository build, read or write carries `ColumnKeyError` in its error channel, and an operation that builds such a repository as it runs declares nothing for it. A host builds its repositories as it starts, so a host whose models declare an encrypted field dies at startup when the key is missing or malformed, and an application without encrypted fields never reads the key and configures nothing. Generate a key with `openssl rand -base64 32`, keep it with the application's other secrets and never in the database. The version byte leaves room for another key or format later; today one key opens every value, so replacing it makes the stored values unreadable.
+The repository's operations require `ColumnKey` from `@shivaedev/sql/ColumnKey.ts` with `Aead` and `SecureRandom` wherever the field is written, and `ColumnKey` with `Aead` wherever it is read. `webHost` from `@shivaedev/server/webHost.ts` and `workerHost` from `@shivaedev/server/workerHost.ts` provide all three. `ColumnKey.fromConfig` reads `COLUMN_ENCRYPTION_KEY`, 32 bytes in base64, with `Config.Redacted` once, when it is first needed. `makeRepository` loads the key while it builds the repository of a model with an encrypted field, so such a repository's build also requires `ColumnKey` and dies with `ColumnKeyError` when the key is missing or malformed, whose message names `COLUMN_ENCRYPTION_KEY` and never its text. A missing or malformed key is a deployment bug that no caller can act on, so no repository build, read or write carries `ColumnKeyError` in its error channel, and an operation that builds such a repository as it runs declares nothing for it. A host builds its repositories as it starts, so a host whose models declare an encrypted field dies at startup when the key is missing or malformed, and an application without encrypted fields never reads the key and configures nothing. Generate a key with `openssl rand -base64 32`, keep it with the application's other secrets and never in the database. The version byte leaves room for another key or format later; today one key opens every value, so replacing it makes the stored values unreadable.
 
 An existing plain `text` column does not become encrypted by changing its model: the application's own migration changes the column to `bytea` and writes each value again through the repository, or the application asks people to connect again. Effect marks `Aead` and `SecureRandom` as unstable, so their API may change in an Effect release that this package then follows.
 
@@ -242,7 +238,7 @@ PostgreSQL generates this `id`: it has no `insert` variant, so an insert leaves 
 
 `owner(schema)` is a schema annotation like `bucket`, so a field can carry both marks and keeps both meanings. The field decodes to the user id string and may be nullable. Building a repository dies with `OwnerFieldError`, naming the table and the fields, when a model marks two owner fields or marks a `serverOnly` or `encrypted` field as owner.
 
-Every repository built with `makeRepository` reports its model to `RepositoryModels` from `@shivaedev/sql/RepositoryModels.ts` as it is built: the table and the model, and for an owned model the owner field and its column, both named as the client's SQL name transform stores them. Under the `collectRepositoryModels` Layer from the same module, `(yield* RepositoryModels).owned` reads back each owned model the repositories built on it reported, once per model and table: a repository built twice appears once, two models over one table both appear, and one model over two tables appears for each table. `appHost` builds on that Layer, so an operation it serves reads the host's owned models; a story or script provides the Layer itself, and without it `owned` is empty. A table the application reaches only through raw SQL is covered once it has a repository on a model with an owner mark.
+Every repository built with `makeRepository` reports its model to `RepositoryModels` from `@shivaedev/sql/RepositoryModels.ts` as it is built: the table and the model, and for an owned model the owner field and its column, both named as the client's SQL name transform stores them. Under the `collectRepositoryModels` Layer from the same module, `(yield* RepositoryModels).owned` reads back each owned model the repositories built on it reported, once per model and table: a repository built twice appears once, two models over one table both appear, and one model over two tables appears for each table. Server's hosts build on that Layer, so an operation it serves reads the host's owned models; a story or script provides the Layer itself, and without it `owned` is empty. A table the application reaches only through raw SQL is covered once it has a repository on a model with an owner mark.
 
 ### Share a table's repository and domain reads between services
 
@@ -366,11 +362,11 @@ yield* lines.updateVoid({ id: 1, note: null }, { columns: ["note"] });
 yield* lines.update({ id: 2, name: "Travel" }, { columns: ["name"], onMissing: "fail" });
 ```
 
-Each call executes one `UPDATE … RETURNING` without a preliminary read, encodes only the selected fields and every primary-key component through the model's update schemas, and publishes its table, record and old/new bucket keys after commit. Other columns retain their stored values, including omitted update timestamps. The column list is nonempty and contains writable fields other than the primary key; invalid selections fail with `SchemaError`. Composite-key inputs include every key component. `updateVoid` discards the returned row; `update` returns the decoded model and keeps the same missing-row behavior as a complete update. Versioned repositories also accept column selection when the input includes the expected version.
+Each call executes one `UPDATE … RETURNING` without a preliminary read, encodes only the selected fields and every primary-key component through the model's update schemas, and publishes its table, record and old/new bucket keys after commit. Other columns keep their stored values, except a field that the update variant generates, such as `updatedAt` from `Model.DateTimeUpdateFromDate`: it is written as in a complete update unless `columns` names it. The column list is nonempty and contains writable fields other than the primary key; invalid selections fail with `SchemaError`. Composite-key inputs include every key component. `updateVoid` discards the returned row; `update` returns the decoded model and keeps the same missing-row behavior as a complete update. Versioned repositories also accept column selection when the input includes the expected version.
 
 A selected row can be passed unchanged to `update` or `updateVoid`, including a model with native `Model.DateTimeUpdateFromDate`. Repository update inputs accept its ordinary read-back date-time value without requiring `Model.Override`; a supplied value is preserved.
 
-Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. `upsert` fills both from the insert variant, so an upsert that inserts stores them at the clock's time. An upsert that hits the conflict writes only its `updateColumns`: it sets `updatedAt` from the clock when `updateColumns` lists `updatedAt`, keeps the stored `updatedAt` when it does not, and always keeps the stored `createdAt`, which `updateColumns` cannot name. A `TestClock` therefore pins the stored values. A value the caller passes is kept. Column-limited updates write only the columns they name and leave `updatedAt` as stored; use a complete `update` to set it from the clock.
+Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. `upsert` fills both from the insert variant, so an upsert that inserts stores them at the clock's time. An upsert that hits the conflict writes only its `updateColumns`: it sets `updatedAt` from the clock when `updateColumns` lists `updatedAt`, keeps the stored `updatedAt` when it does not, and always keeps the stored `createdAt`, which `updateColumns` cannot name. A `TestClock` therefore pins the stored values. A value the caller passes is kept.
 
 For lists, choose the fields the caller needs:
 
@@ -711,7 +707,7 @@ yield* documents.update({ ...key, lockVersion: 0, name: "Published" }, { columns
 yield* documents.updateVoid({ ...key, lockVersion: 1, name: "Final" }, { columns: ["name"] });
 ```
 
-Only the chosen columns are assigned, and the version increments once. Other values need not be read or sent back. The version is required and cannot appear in `columns`. Stale partial writes fail with the same `OptimisticConcurrencyError` and leave the row unchanged.
+Only the chosen columns and generated update fields are assigned, and the version increments once. Other values need not be read or sent back. The version is required and cannot appear in `columns`. Stale partial writes fail with the same `OptimisticConcurrencyError` and leave the row unchanged.
 
 ### Transactions and invalidation
 
@@ -824,11 +820,11 @@ const rows = yield* readSql`
 	where b.shelf = ${books.bucket.shelf(shelf)} and l.reader = ${loans.bucket.reader(reader)}`;
 ```
 
-`readSql` binds each interpolated bucket key's value, or each row key's id, as an ordinary parameter, here `shelf` and `reader`, and records those keys with `recordRead(keys, { inferred: true })` before the statement is sent. Everything else interpolates as it does in `sql`: values bind as parameters, and fragments and identifiers such as `${sql("books")}` keep their meaning. The keys are the `collection()` keys the tables' writes announce, so this query reruns for a write on that shelf or a loan to that reader, and for no other. It needs `SqlClient` and returns the rows like a statement.
+`readSql` binds each interpolated bucket key's value, or each row key's id, as an ordinary parameter in the form its column stores, here `shelf` and `reader`, and records those keys with `recordRead(keys, { inferred: true })` before the statement is sent. Everything else interpolates as it does in `sql`: values bind as parameters, and fragments and identifiers such as `${sql("books")}` keep their meaning. The keys are the `collection()` keys the tables' writes announce, so this query reruns for a write on that shelf or a loan to that reader, and for no other. It needs `SqlClient` and returns the rows like a statement.
 
 The keys follow the same rules as repository reads: a query that declares `reads` or `readsCollections` listens exactly as declared and ignores them.
 
-A marked parameter carries one value of one column. A tuple bucket key or a composite row key spans several columns, so `readSql` refuses it: the call does not compile, and a key that reaches it typed as a plain `Key`, `BucketKey` or `ItemKey` fails with `MultiColumnKeyParameter`, which names the key, before anything is recorded or sent. A string-id row key such as `collection("ledger", Schema.String).item(id)` is such a plain `ItemKey`, because an id spelled as `compositeId` spells several values marks the key composite at runtime. When every interpolated key is a single-column key straight from its collection, a bucket key or a numeric-id row key, `MultiColumnKeyParameter` is not in the read's error type, so the read needs no handler for it, for example inside a contract module query. A marked key must be a top-level interpolation of `readSql`. A key inside a nested `sql` fragment, an array or `sql.in` is not recognised: it is not recorded and reaches the driver as a serialised object. `readSql` binds the key's decoded value. A bucket field whose codec stores a different form than its decoded value, such as a string-to-string transform or an enum stored as an integer, binds the wrong value; such a read keeps a plain `sql` parameter and a declared `reads`. A raw read through `sql` names no table and records nothing; a query built from such reads keeps its declared `reads`. When a query that declares no keys finishes a run without recording one, the live host logs a warning that names it.
+A marked parameter carries one value of one column. A tuple bucket key or a composite row key spans several columns, so `readSql` refuses it: the call does not compile, and a key that reaches it typed as a plain `Key`, `BucketKey` or `ItemKey` fails with `MultiColumnKeyParameter`, which names the key, before anything is recorded or sent. A string-id row key such as `collection("ledger", Schema.String).item(id)` is such a plain `ItemKey`, because an id spelled as `compositeId` spells several values marks the key composite at runtime. When every interpolated key is a single-column key straight from its collection, a bucket key or a numeric-id row key, `MultiColumnKeyParameter` is not in the read's error type, so the read needs no handler for it, for example inside a contract module query. A marked key must be a top-level interpolation of `readSql`. A key inside a nested `sql` fragment, an array or `sql.in` is not recognised: it is not recorded and reaches the driver as a serialised object. A raw read through `sql` names no table and records nothing; a query built from such reads keeps its declared `reads`. When a query that declares no keys finishes a run without recording one, the live host logs a warning that names it.
 
 ### PostgreSQL advisory locks
 
@@ -870,7 +866,6 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 
 const migrateOrders = migratePostgres({
 	table: "app_migrations",
-	lockTimeout: "5 seconds",
 	loader: loadMigrationsIn(import.meta.dirname).pipe(Effect.provide(NodeServices.layer)),
 });
 ```
@@ -911,7 +906,7 @@ Use sequential numbers, not timestamps. Effect's Migrator skips any migration wh
 
 `migratePostgres` rejects loaded migration IDs at or below the latest applied ID that are missing from the ledger with a typed native `MigrationError` (`kind: "BadState"`) naming those IDs. It also rejects a loaded ID recorded under a different name, matching readiness's ID and name checks. Both checks run before any new migration body, schema component or release publication. Later ledger entries absent from the loader are allowed for older releases.
 
-`migratePostgres` discovers migrations, then takes an advisory lock before creating the ledger and running native Migrator. Runs with only numbered migrations use a transaction lock and work with a one-connection pool. Runs with schema components or a `release` use a session lock that stays held through the ledger transaction, all schema components and release publication, and releases on completion, failure or interruption. Both lock modes coordinate on the same ledger key. Concurrent runners on a fresh or existing ledger wait, then see the committed ledger and avoid repeating migrations; their schema components never overlap. Every runner of that ledger must use this helper and the same ledger name. The session lock reserves one pool connection while migration and component SQL use other connections: allow at least two connections for an active runner with components or a release, plus room for waiting runners and other work. Those runs require a direct PostgreSQL connection or session pooling. The required `lockTimeout` bounds acquisition of the advisory lock and lock waits in the ledger transaction; `Duration.infinity` disables those lock timeouts. Choose deployment and execution timeouts in the application.
+`migratePostgres` discovers migrations, then takes an advisory lock before creating the ledger and running native Migrator. Runs with only numbered migrations use a transaction lock and work with a one-connection pool. Runs with schema components or a `release` use a session lock that stays held through the ledger transaction, all schema components and release publication, and releases on completion, failure or interruption. Both lock modes coordinate on the same ledger key. Concurrent runners on a fresh or existing ledger wait, then see the committed ledger and avoid repeating migrations; their schema components never overlap. Every runner of that ledger must use this helper and the same ledger name. The session lock reserves one pool connection while migration and component SQL use other connections: allow at least two connections for an active runner with components or a release, plus room for waiting runners and other work. Those runs require a direct PostgreSQL connection or session pooling. `lockTimeout`, 5 seconds unless you give another, bounds acquisition of the advisory lock and lock waits in the ledger transaction; `Duration.infinity` disables those lock timeouts. Choose deployment and execution timeouts in the application.
 
 A failed batch rolls back its DDL, data and ledger entries, retaining previously committed migrations. A failed first batch also rolls back the bootstrapped ledger. A lock timeout fails with typed `SqlError` and reason `LockTimeoutError`; a migration-body SQL failure is a typed native `MigrationError`. Inspect startup completion with `Effect.exit` when both typed failures and defects matter. Keep nontransactional DDL in schema components; external side effects, crash recovery and deployment compatibility need their own migration policy.
 
@@ -958,7 +953,6 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/readSql.ts`: `` readSql`...` ``, `MultiColumnKeyParameter` — Raw SQL read that binds each interpolated bucket or row key's value and records the key for a live query before sending; refuses tuple bucket and composite row keys, failing with `MultiColumnKeyParameter` only when an interpolated key's type may hide one; requires `SqlClient`.
 - `@shivaedev/sql/keysetPage.ts`: `keysetPage(options)`, `KeysetOrder`, `KeysetPageQuery`, `KeysetPage` — Native seek and order fragments with a required unique tie-breaker, validated page size and one-row lookahead; predicates, result schemas and cursor formats stay with the caller.
 - `@shivaedev/sql/int8.ts`: `int8(field)` — PostgreSQL bigint storage codec using the supplied field schema.
-- `@shivaedev/sql/int4Array.ts`: `int4Array(field)` — PostgreSQL integer-array storage codec, including typed empty arrays.
 - `@shivaedev/sql/jsonb.ts`: `jsonb(schema)` — PostgreSQL `jsonb` storage codec using the supplied value schema.
 - `@shivaedev/sql/json.ts`: `json(schema)` — PostgreSQL `json` storage codec using the supplied value schema; keeps object key order as written.
 - `@shivaedev/sql/defineRepository.ts`: `defineRepository({ id, initialize })` — Native Context service and `.layer` for a shared repository shape; the initializer's dependencies, errors and scoped resources belong to its Layer.
@@ -977,7 +971,7 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case filename pattern for `.ts` migrations and the `.sql` files they read.
 - `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; only `.ts` files run, and a `.sql` file runs when a migration reads it through `sqlScript`.
 - `@shivaedev/sql/sqlScript.ts`: `sqlScript(text)` — Run SQL text with several statements as one statement through a `DO` block; requires `SqlClient`.
-- `@shivaedev/sql/migrations.ts`: `migratePostgres(options)` — Native loader, required `lockTimeout`, optional `components`, `release` and ledger `table`, default `effect_sql_migrations`.
+- `@shivaedev/sql/migrations.ts`: `migratePostgres(options)` — Native loader, optional `lockTimeout`, `components`, `release` and ledger `table`, default `effect_sql_migrations`.
 - `@shivaedev/sql/assertPostgresMigrations.ts`: `assertPostgresMigrations({ loader, table?, components? })` — Read-only readiness check of required migration IDs and names in the native ledger and registered schema components.
 - `@shivaedev/sql/pendingPostgresMigrations.ts`: `pendingPostgresMigrations({ loader, table?, components? })` — Pending ledger migrations as ID and name, and pending schema components as name and detail.
 - `@shivaedev/sql/postgresRelease.ts`: `postgresRelease(release, table?)`, `readPostgresRelease(table?)` — Release marker schema component and its reader.
@@ -991,7 +985,7 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/encrypted.ts`: `encrypted(schema)` — PostgreSQL `bytea` model field sealed with XChaCha20-Poly1305 before it is written, read as `Redacted`, absent from JSON variants, refused by every encode of the select variant and by every filter.
 - `@shivaedev/sql/ColumnKey.ts`: `ColumnKey`, `ColumnKey.fromConfig`, `ColumnKeyError`, `COLUMN_KEY_CONFIG` — The service holding the loading of the key that seals encrypted fields; `fromConfig` reads `COLUMN_ENCRYPTION_KEY` once, when a repository of a model with an encrypted field is built, and dies with `ColumnKeyError` naming it when it is missing or malformed.
 - `@shivaedev/sql/changes.ts`: `changes(covers)`, `ChangeDeclaration` — Declares a raw writer's table, record and bucket keys once, with a `record(options?)` action.
-- `@shivaedev/test-kits/sql/testing.ts`: `withChangeCoverage(body, { covers })`, `expectPublished(keys)`, `UnannouncedWrites`, `PublishedKeysMismatch` — Test assertions that every write announced its keys and that the expected keys were published.
+- `@shivaedev/test-kits/sql/testing.ts`: `expectPublished(keys)`, `PublishedKeysMismatch` — Test assertion that the expected keys were published.
 
 ### Install and database setup
 
@@ -999,7 +993,7 @@ Import the module that defines the name; there is no root entry.
 pnpm add @shivaedev/sql effect @effect/sql-pg
 ```
 
-`effect` is a peer, and `@effect/sql-pg` is the optional peer that `postgresLayer` runs on. Provide `postgresLayer`, which brings the pool, the native clients and the Reactivity that `transact` and `invalidateOnCommit` use; inside an application, server's `appDatabase` composes it for you:
+`effect` is a peer, and `@effect/sql-pg` is the optional peer that `postgresLayer` runs on. Provide `postgresLayer`, which brings the pool, the native clients and the Reactivity that `transact` and `invalidateOnCommit` use; inside an application, server's hosts compose it for you:
 
 ```ts
 import { Redacted } from "effect";
@@ -1054,25 +1048,7 @@ A `json` or `jsonb` column takes the `json` or `jsonb` storage codec around its 
 
 The package's PostgreSQL tests use a disposable database through `PLATFORM_SQL_TEST_DATABASE_URL`. Without the URL they use `platform_test_sql` on the local PostgreSQL server; under `CI`, collection fails at the shared gate.
 
-The sql story kit exposes `withChangeCoverage` and `expectPublished`, also exported from `@shivaedev/test-kits/sql/testing.ts`. `withChangeCoverage(body, { covers })` checks PostgreSQL transaction write counters before commit and requires every declared record and bucket key to be recorded. Repository writes supply these declarations automatically. Raw writers can pass the declaration returned by `changes` directly to `withChangeCoverage` and record it through `record()`; a table key alone covers nothing. Local recordings satisfy coverage too. Missing announcements fail with `UnannouncedWrites` and roll back the transaction.
-
-```ts
-const changed = changes({
-  notes: [notes.item(id), notes.bucket.listId(oldList), notes.bucket.listId(newList), notes.bucket.owner(owner)],
-});
-
-yield* withChangeCoverage(
-  Effect.gen(function* () {
-    yield* sql`update notes set "listId" = ${newList} where id = ${id}`;
-    yield* changed.record();
-  }),
-  changed,
-);
-```
-
-The coverage check verifies the declarations, not the contents of arbitrary SQL. Raw writers must declare every affected record and bucket, including unchanged buckets. Transaction statistics retain writes from rolled-back savepoints, so those writes still need declarations during a coverage check.
-
-`body.pipe(expectPublished(keys))` accepts an array or a function of the successful body result and compares the distinct published keys, regardless of order, and preserves the body's result. Put it outside the committing transaction. It observes the existing change channel and leaves delivery intact; recorded keys from rolled-back writes do not count. A mismatch fails with `PublishedKeysMismatch`, whose `expected`, `actual` and message show both key sets. The assertion happens after the body, so a mismatch does not roll back a committed write. For generated ids, derive keys after the write:
+`body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` accepts an array or a function of the successful body result and compares the distinct published keys, regardless of order, and preserves the body's result. Put it outside the committing transaction. It observes the existing change channel and leaves delivery intact; recorded keys from rolled-back writes do not count. A mismatch fails with `PublishedKeysMismatch`, whose `expected`, `actual` and message show both key sets. The assertion happens after the body, so a mismatch does not roll back a committed write. For generated ids, derive keys after the write:
 
 ```ts
 const note = yield* repository.insert(draft).pipe(
@@ -1080,4 +1056,4 @@ const note = yield* repository.insert(draft).pipe(
 );
 ```
 
-See [automatic change delivery](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for host defaults and coverage limits.
+See [automatic change delivery](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for host defaults.

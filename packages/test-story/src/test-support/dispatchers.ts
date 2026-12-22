@@ -1,86 +1,60 @@
-import { Effect, Exit, Scope } from "effect";
+import { Effect } from "effect";
+import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
 
-const hostFetch = fetch;
+const SLOTS = { "fetch of an older Undici": "undici.globalDispatcher.1", "fetch of this Node version": "undici.globalDispatcher.2" };
 
-const SLOTS = ["undici.globalDispatcher.1", "undici.globalDispatcher.2"];
-
-interface Slot {
-	readonly descriptor: PropertyDescriptor | undefined;
-	readonly key: symbol;
-	readonly origins: string[];
+function ignore() {
+	return true;
 }
 
-function dispatchThrough(slot: Slot, origin: string) {
-	const current: unknown = Reflect.get(globalThis, slot.key);
-	if (typeof current !== "object" || current === null || !("dispatch" in current) || typeof current.dispatch !== "function") {
-		throw new Error("outbound dispatcher is missing");
-	}
-	current.dispatch({ origin }, {});
-}
-
-function recordingSlots() {
-	return Effect.acquireRelease(
-		Effect.promise(async () => {
-			await hostFetch("data:,");
-			return SLOTS.map((name, index): Slot => {
-				const key = Symbol.for(name);
-				const origins: string[] = [];
-				const slot = { descriptor: Object.getOwnPropertyDescriptor(globalThis, key), key, origins };
-				Object.defineProperty(globalThis, key, {
-					...(slot.descriptor ?? { configurable: true, writable: true }),
-					value: {
-						dispatch(options: { readonly origin: string }) {
-							slot.origins.push(`slot ${index + 1} sent ${options.origin}`);
-							return true;
-						},
-					},
-				});
-				return slot;
-			});
-		}),
-		(slots) =>
-			Effect.sync(() => {
-				for (const slot of slots) {
-					if (slot.descriptor === undefined) {
-						Reflect.deleteProperty(globalThis, slot.key);
-					} else {
-						Object.defineProperty(globalThis, slot.key, slot.descriptor);
-					}
-				}
-			}),
-	);
+function answerThrough(slot: string, url: URL) {
+	return Effect.callback<string, unknown>((resume) => {
+		const current: unknown = Reflect.get(globalThis, Symbol.for(slot));
+		if (typeof current !== "object" || current === null || !("dispatch" in current) || typeof current.dispatch !== "function") {
+			throw new Error(`Node keeps no dispatcher in ${slot}.`);
+		}
+		let body = "";
+		function ends() {
+			resume(Effect.succeed(body));
+		}
+		current.dispatch(
+			{ method: "GET", origin: url.origin, path: url.pathname },
+			{
+				onComplete: ends,
+				onConnect: ignore,
+				onData: (chunk: Buffer) => {
+					body += chunk.toString();
+					return true;
+				},
+				onError: (error: unknown) => resume(Effect.fail(error)),
+				onHeaders: ignore,
+				onRequestStart: ignore,
+				onResponseData: (_controller: unknown, chunk: Buffer) => {
+					body += chunk.toString();
+				},
+				onResponseEnd: ends,
+				onResponseError: (_controller: unknown, error: unknown) => resume(Effect.fail(error)),
+				onResponseStart: ignore,
+			},
+		);
+	});
 }
 
 export const dispatchers = storyKit({
 	*create() {
-		const slots = yield* recordingSlots();
-		return { scope: yield* Scope.fork(yield* Scope.Scope), slots };
+		const github = yield* fakeHttpService({ routes: { user: { path: "/user", reply: () => ({ body: "ada" }) } } });
+		yield* routeOutbound({ "github.com": github.url });
+		return { github };
 	},
-	inspect: ({ slots }) => slots.map((slot) => slot.origins),
+	inspect: ({ github }) => github.requests.map(({ path }) => path),
 	name: "dispatchers",
 	stages: [],
-	verbs: ({ scope, slots }, story) => {
-		function sends(origin: string) {
-			for (const slot of slots) {
-				dispatchThrough(slot, origin);
-			}
-		}
-		return {
-			endsRouting: () => {
-				story.tell("the routing scope fails");
-				return Scope.close(scope, Exit.fail("the routing scope fails"));
-			},
-			opensRouting: () => {
-				story.tell("a scope routes github.com to the local server");
-				return routeOutbound({ "github.com": "http://127.0.0.1:4321" }).pipe(Effect.provideService(Scope.Scope, scope));
-			},
-			sends: (origin: string) => {
-				story.tell(`the application sends to ${origin}`);
-				return Effect.sync(() => sends(origin));
-			},
-			sent: () => Effect.sync(() => slots.flatMap((slot) => slot.origins)),
-		};
-	},
+	verbs: (_engine, story) => ({
+		answerTo: (client: keyof typeof SLOTS, url: string) => {
+			story.tell(`the ${client} requests ${url}`);
+			return answerThrough(SLOTS[client], new URL(url));
+		},
+	}),
 });

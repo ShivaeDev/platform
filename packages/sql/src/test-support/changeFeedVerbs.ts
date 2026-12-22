@@ -3,13 +3,13 @@ import { Migrator, SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
-import { withChangeCoverage } from "@shivaedev/test-kits/sql/testing.ts";
 import { changes } from "#changes.ts";
 import { migratePostgres } from "#migrations.ts";
 import type { Body, Step } from "#test/body.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
+import { withChangeCoverage } from "#test/withChangeCoverage.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
 type Publication = "local" | "shared";
@@ -78,6 +78,8 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 				return endingOf(inFeed(withChangeCoverage(written, declared(id)))).pipe(Effect.map((found) => found.split(":")[0]));
 			}),
 		heard: () => Effect.map(delivered, () => engine.heard.splice(0)),
+		// A local key wakes its readers inside the process and a shared one through PostgreSQL, so either can come first.
+		heardInAnyOrder: () => Effect.map(delivered, () => engine.heard.splice(0).sort()),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the other client begins a transaction");

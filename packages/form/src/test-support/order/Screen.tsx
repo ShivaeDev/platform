@@ -125,6 +125,7 @@ export function Screen({ order }: { readonly order: OrderForm }) {
 			<TextField field={useFieldAt(order, ["boxes", "most"])} label="At most" />
 			<TextField field={useField(order, "note")} label="Note" />
 			<Parts order={order} />
+			<TextField field={useField(order, "currentPassword")} label="Current password" />
 			<TextField field={useField(order, "password")} label="Password" />
 			<TextField field={useField(order, "again")} label="Password again" />
 			<Actions order={order} />

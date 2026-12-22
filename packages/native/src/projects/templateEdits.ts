@@ -33,12 +33,9 @@ export function xcodeProjectEdits(id: string, entitled: boolean): readonly Templ
 			count: 2,
 			replacement: `${entitled ? "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\t" : ""}PRODUCT_BUNDLE_IDENTIFIER = ${id};`,
 		},
-		{ anchor: "IPHONEOS_DEPLOYMENT_TARGET = 15.0;", count: 4, replacement: "IPHONEOS_DEPLOYMENT_TARGET = 16.4;" },
+		{ anchor: "IPHONEOS_DEPLOYMENT_TARGET = 16.0;", count: 4, replacement: "IPHONEOS_DEPLOYMENT_TARGET = 16.4;" },
 	];
 }
-
-// Android 8 is the first version that draws the launcher icon from layers.
-export const ANDROID_VARIABLES_EDITS: readonly TemplateEdit[] = [{ anchor: "minSdkVersion = 24\n", count: 1, replacement: "minSdkVersion = 26\n" }];
 
 export function editTemplate(file: string, text: string, edits: readonly TemplateEdit[], capacitor: string): Result.Result<string, SyncFailed> {
 	let edited = text;

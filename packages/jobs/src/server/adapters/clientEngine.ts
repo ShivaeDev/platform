@@ -1,46 +1,30 @@
 import { type Context, Effect, Exit, Scope } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { observeClientErrors } from "#server/clientErrors.ts";
-import type { StopOptions } from "#server/clientOptions.ts";
 import { toPgBossError } from "#server/error.ts";
-import { jobStorePlans } from "#server/jobStorePlans.ts";
 import type { AcquireClientOptions, ClientEngine } from "#server/lifecycle.ts";
+import { STOP_TIMEOUT } from "#server/stopTimeout.ts";
 
 interface StartingClient {
 	readonly client: PgBossClient;
-	readonly ready: Promise<void>;
-	readonly stop: (options?: StopOptions) => Promise<void>;
+	readonly ready: Promise<unknown>;
 }
 
 function startClient(options: AcquireClientOptions, report: (error: Error) => void): StartingClient {
 	const client = options.clientFactory(options.constructor);
 	observeClientErrors(client, report);
-	let closing = false;
-	const ready = (async () => {
-		await client.start();
-		if (!closing && options.constructor.migrate !== false) {
-			for (const plan of jobStorePlans(options.constructor.schema ?? "pgboss")) {
-				await client.getDb().executeSql(plan);
-			}
-		}
-	})();
-	return {
-		client,
-		ready,
-		stop: (settings) => {
-			closing = true;
-			return client.stop(settings);
-		},
-	};
+	return { client, ready: client.start() };
 }
 
-const acquire = Effect.fnUntraced(function* (options: AcquireClientOptions, report: (error: Error) => void, stop?: StopOptions) {
+const acquire = Effect.fnUntraced(function* (options: AcquireClientOptions, report: (error: Error) => void) {
 	const scope = yield* Scope.fork(yield* Scope.Scope);
 	return yield* Effect.gen(function* () {
 		const lease = yield* Effect.acquireRelease(
 			Effect.try({ catch: (error) => toPgBossError("start", error), try: () => startClient(options, report) }),
 			(started) =>
-				Effect.tryPromise({ catch: (error) => toPgBossError("stop", error), try: () => started.stop(stop) }).pipe(Effect.catch(Effect.logError)),
+				Effect.tryPromise({ catch: (error) => toPgBossError("stop", error), try: () => started.client.stop({ timeout: STOP_TIMEOUT }) }).pipe(
+					Effect.catch(Effect.logError),
+				),
 		);
 		yield* Effect.tryPromise({ catch: (error) => toPgBossError("start", error), try: () => lease.ready });
 		return { client: lease.client };

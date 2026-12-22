@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/build",
-	"version": "0.24.0",
+	"version": "0.25.0",
 	"description": "An application's build setup: its Vite and Vitest configuration, and the generated wire and browser contract of each defined module",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/build#readme",
 	"bugs": {
@@ -60,6 +60,7 @@
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
+		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -68,11 +69,13 @@
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
+		"@tailwindcss/vite": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
+		"tailwindcss": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},

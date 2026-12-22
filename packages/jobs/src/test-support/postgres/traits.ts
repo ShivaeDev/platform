@@ -1,6 +1,8 @@
 import { Effect, type Schema } from "effect";
+import { SqlClient } from "effect/sql";
 import type { JobInsert } from "pg-boss";
 import type { QueueDefinition } from "#server/definition.ts";
+import { pgBossSchema } from "#server/schema.ts";
 import { serverTlsAbsent } from "#test/postgres/connections.ts";
 import { database } from "#test/postgres/database.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
@@ -22,6 +24,12 @@ const started = Effect.fnUntraced(function* (
 		return yield* Effect.die(new Error(`${name} did not start: ${answer}`));
 	}
 });
+
+export function installed(schema: string) {
+	return database.trait("database", `the jobs schema is installed into ${schema}`, ({ sql }) =>
+		pgBossSchema({ schema }).apply.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+	);
+}
 
 export function running(name: string, jobs: readonly Registration[] = [], options?: StartOptions) {
 	return database.trait("runtime", `${name} runs the jobs runtime`, (engine) => started(engine, name, jobs, options));

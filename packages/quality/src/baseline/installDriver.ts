@@ -2,7 +2,8 @@ import { Console, Effect } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import type { SetupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
-import { hookCommand, type Launch, shellWords } from "#hooks/command.ts";
+import { hookCommand, type Launch } from "#hooks/command.ts";
+import { shellWords } from "#hooks/shellWords.ts";
 
 export const installDriver = Effect.fn("Baseline.installDriver")(function* (
 	cwd: string,

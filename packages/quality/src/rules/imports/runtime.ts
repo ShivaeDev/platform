@@ -102,7 +102,7 @@ export const importsRuntime = defineRule({
 			const defined = yield* definedModules(inputs.sources);
 			const runtime = yield* runtimeOf(inputs, graph.packages, defined);
 			const classified = { defined, runtime };
-			const imports = [...runtimeFindings(graph, classified), ...(yield* replacementImports(inputs, graph.packages))];
+			const imports = [...runtimeFindings(graph, classified), ...(yield* replacementImports(inputs))];
 			const declarations = (yield* runtimeDeclarationProblems(inputs, graph.packages)).map(({ directory, message }) => ({
 				file: directory === "." ? "package.json" : `${directory}/package.json`,
 				line: 1,
@@ -116,6 +116,6 @@ export const importsRuntime = defineRule({
 			return [...imports, ...declarations, ...(yield* browserGlobals(shared))];
 		}),
 	description:
-		"Runtime folders define client, server and shared code. A manifest's quality.runtime declares a single-runtime package whole; executable packages without runtime folders and package-root tooling are server code. Production code takes the module Quality names in place of a listed import: @effect/platform-node subpaths instead of its barrel, which loads optional integrations, and the react package's RouterProvider instead of TanStack Router's where the package depends on @shivaedev/react.",
+		"Runtime folders define client, server and shared code. A manifest's quality.runtime declares a single-runtime package whole; executable packages without runtime folders and package-root tooling are server code. Production code takes @effect/platform-node subpaths instead of its barrel, which loads optional integrations.",
 	id: "imports/runtime",
 });

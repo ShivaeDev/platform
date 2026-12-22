@@ -1,14 +1,15 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
+import { CommandLine } from "effect/process";
 import { workspacePnpm } from "#test/workspacePnpm.ts";
 
 export function updateTypecheck(starter: string) {
 	const compiler = fileURLToPath(new URL("../../node_modules/typescript/bin/tsc", import.meta.url));
 	writeFileSync(join(starter, "update-check.ts"), "export const address: string = 'localhost';\n\n\n\n\n\n\n\n\n\nexport const port = 3000;\n");
 	writeFileSync(join(starter, "tsconfig.update.json"), JSON.stringify({ compilerOptions: { noEmit: true, types: [] }, files: ["update-check.ts"] }));
-	return `node '${compiler.replaceAll("'", "'\"'\"'")}' --project tsconfig.update.json`;
+	return Result.getOrThrow(CommandLine.join(["node", compiler, "--project", "tsconfig.update.json"]));
 }
 
 // Installation is external; the app's typecheck script runs with the real compiler.

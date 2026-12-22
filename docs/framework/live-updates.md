@@ -111,19 +111,12 @@ A command's reply reaches the client before the live queries it changed are upda
 
 ## PostgreSQL delivery and pool configuration
 
-The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Configure `maxConnections` through sql's `postgresLayer(url, options)` or the host's existing `config.maxConnections`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`.
+The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Set the size of the pool with `database.maxConnections` in the application's description, or with `maxConnections` of sql's `postgresLayer(url, options)`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`.
 
 LISTEN requires a session connection. Startup waits for its own heartbeat. NOTIFY is a wake-up signal, not a durable log. Raw SQL writers must record their keys inside `transact`; rollback discards both writes and notifications. Payloads contain keys rather than row values, and oversized keys fail before commit.
 
-## Session revalidation and cost
+## Session checks and cost
 
-Authenticated streams on one WebSocket that recheck the session together share one in-flight session lookup. A later recheck performs a fresh lookup; no session result is cached between rechecks. Different sockets share no session lookup. The [session stories](../../packages/identity/src/server/sessionEnds.spec.ts) show one lookup serving four streams on a socket and a sign-out reaching all of them at the next check. Subscription policies and query handlers run independently.
+Before a live query sends an update, its guard looks the session up again and asks its own rule again, and the query's read policy runs with what the session says then. No session result is kept between updates, and no timer checks a page to which nothing happens. The [session stories](../../packages/identity/src/server/sessionEnds.spec.ts) show a sign-out reaching every kind of guard at the next change.
 
-For one shared-bucket commit across S sockets and N subscriptions, the PostgreSQL cost story measures S session lookups, 2N read-policy checks and N query reruns. Each subscriber checks policy during subscription revalidation and again through the authorized query runner. There are no client read requests after delivery.
-
-| Queries per socket | Total subscriptions | Session lookups | Read-policy checks | Query reruns |
-| ------------------ | ------------------- | --------------- | ------------------ | ------------ |
-| 1                  | 12                  | 12              | 24                 | 12           |
-| 8                  | 96                  | 12              | 192                | 96           |
-
-Counts exclude initial subscription reads and the command's authorization and write SQL. The story runs a real loopback WebSocket host and PostgreSQL. It establishes this single-commit fan-out cost, without claims about deployment latency, provider-specific SQL, browser suspension or host restart. Separate commit batches and slow subscriptions can add work. Run `pnpm --filter @shivaedev/server test src/liveCost.spec.ts` with `PLATFORM_SQL_TEST_DATABASE_URL` configured.
+One change therefore costs each live query that hears it one session lookup, two read-policy checks and one query rerun: the first policy check answers whether the update may leave, and the second one belongs to the rerun. The client sends no read request after delivery. The [published changes story](../../packages/server/src/publishedChanges.spec.ts) counts the lookups and reads of twelve tabs with two live queries each.

@@ -47,9 +47,9 @@ export function numericValue(node: Expression): number | undefined {
 	return undefined;
 }
 
-export function nodesWhere<TNode extends Node>(source: TypeScriptSourceFile, accepts: (node: Node) => node is TNode): readonly TNode[];
-export function nodesWhere(source: TypeScriptSourceFile, accepts: (node: Node) => boolean): readonly Node[];
-export function nodesWhere(source: TypeScriptSourceFile, accepts: (node: Node) => boolean): readonly Node[] {
+export function nodesWhere<TNode extends Node>(source: Node, accepts: (node: Node) => node is TNode): readonly TNode[];
+export function nodesWhere(source: Node, accepts: (node: Node) => boolean): readonly Node[];
+export function nodesWhere(source: Node, accepts: (node: Node) => boolean): readonly Node[] {
 	const found: Node[] = [];
 	function visit(node: Node): void {
 		if (accepts(node)) {

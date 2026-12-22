@@ -8,6 +8,7 @@ export interface AppParts {
 	readonly broken: Set<Breakable>;
 	onCaughtError?: RootOptions["onCaughtError"];
 	readonly own: Set<
+		| "drafts behind a slow bridge"
 		| "error screen"
 		| "look for its lists"
 		| "failure screen"
@@ -16,7 +17,6 @@ export interface AppParts {
 		| "notebooks in the menu"
 		| "notice host in the shell"
 		| "remembered session"
-		| "splash screen"
 		| "stored notes"
 		| "warm list"
 		| "word of a new version"

@@ -16,7 +16,7 @@ An unexpected failure never reaches the client with its own text. The host's one
 
 ## Request id, identity and logging
 
-`appHost` adds `RequestTracing` outermost on a server-side copy of every served group, so shared contracts do not declare it. When you build a native RPC server directly, declare `RequestTracing` yourself and add it last: the middleware added last runs outermost, so tracing also annotates logs written by the auth middleware and redacts defects raised there.
+`webHost` adds `RequestTracing` outermost on a server-side copy of every served group, so shared contracts do not declare it. When you build a native RPC server directly, declare `RequestTracing` yourself and add it last: the middleware added last runs outermost, so tracing also annotates logs written by the auth middleware and redacts defects raised there.
 
 ```ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -43,7 +43,7 @@ The `headers` that native RpcServer passes to middleware are not the HTTP reques
 
 `resolveSession`, and therefore `authenticatedLayer` and `maybeAuthenticatedLayer`, ignore message headers. They read the `HttpServerRequest` that RpcServer runs each request with: the POST for HTTP and the upgrade request for WebSocket. Both the Origin policy and the session provider see only those headers. When there is no `HttpServerRequest`, as with `RpcTest`, workers or a raw socket server, the RPC headers are used, because there are no transport headers to prefer and no browser attaches ambient credentials.
 
-The declared subject is the one exception, and it is not a credential: identity's subject guard reads `x-platform-subject` from the merged headers, so a call's message names the account it acts on and the transport's value is the fallback. The guard then authorizes that account against the session it resolved from the transport, before the handler and at every stream recheck, so naming an account grants nothing. For `delegatedSubject`, the authorization is the application's rule, asked per call with whether the RPC reads or writes, and again before each update of a delegated live query.
+The declared subject is the one exception, and it is not a credential: identity's subject guard reads `x-platform-subject` from the merged headers, so a call's message names the account it acts on and the transport's value is the fallback. The guard then authorizes that account against the session it resolved from the transport, before the handler and again before each update of a live query, so naming an account grants nothing. For `delegatedSubject`, the authorization is the application's rule, asked per call with whether the RPC reads or writes.
 
 An application-owned middleware that reads any header for a security decision calls `transportHeaders(headers)` from `@shivaedev/identity/server/transportHeaders.ts` instead of using `headers` directly. The request id is still read from the RPC headers, so a client can set it per call.
 
@@ -68,9 +68,9 @@ The native client signs in through the existing auth routes using `credentials: 
 
 For same-origin browser requests and callers without an Origin, the session cookie wins whenever it is present. A bearer header cannot upgrade that cookie's account, substitute for a revoked cookie or combine accounts. Without a session cookie, Better Auth verifies the bearer signature and stored session. Platform resolves the same `Identity`, profile and role context, and maps missing, invalid, unsigned, expired and revoked bearer sessions to the existing `Unauthorized` failure. Provider outages remain `AuthUnavailable`; credential-shaped logs and exported traces are redacted.
 
-Sign-out revokes the bearer session. A successful native sign-in that carries the previous bearer revokes that previous session as well. Existing streams revalidate their original headers every 30 seconds, ending with `Unauthorized` after revocation instead of adopting a replacement identity.
+Sign-out revokes the bearer session. A successful native sign-in that carries the previous bearer revokes that previous session as well. An open live query looks its session up again with its original headers before each update, so after revocation it ends with `Unauthorized` instead of adopting a replacement identity.
 
-The host reads the same list from `SessionPolicy`, so `appHost` takes no origin option of its own.
+The host reads the same list from `SessionPolicy`, so `webHost` takes no origin option of its own.
 
 `nativeOrigins` admits only those exact origins on RPC, the RPC socket upgrade and the host's browser error and trace routes; wildcards, patterns and non-origin URLs fail the mount at startup. On `/api/auth/*` the same holds for a request that carries a cookie or an `Authorization` header other than Basic. A request there without either, such as an OAuth client's registration, goes to Better Auth from any origin. The host answers their CORS on everything it serves: it answers their preflights, echoes the origin with `Vary: Origin`, allows the headers the preflight asks for and `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE`, and exposes `set-auth-token`. It never sends `Access-Control-Allow-Credentials`. Every native request loses its cookies before the route runs: only its signed bearer session can authenticate it. This prevents an allowed origin from opening a cookie CSRF path. A cookie-only native request is anonymous and protected RPCs reject it. App authorization stays application-owned.
 
