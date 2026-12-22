@@ -13,7 +13,7 @@ import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { AppHostFactory } from "#AppHostFactory.ts";
 import type { AppHostInput } from "#AppHostInput.ts";
 import { deferredHost, migratedHost } from "#appDatabaseHttp.ts";
-import { appHostHttp } from "#appHostHttp.ts";
+import { appHost as databaselessHost } from "#appHost.ts";
 import { databaseUrlOf } from "#databaseUrlOf.ts";
 import { defaultChangesChannel } from "#defaultChangesChannel.ts";
 import { hostModels } from "#HostModels.ts";
@@ -125,7 +125,7 @@ export const appHost: AppHostFactory = <
 		return deferredHost(options.application, appDatabase(options), options).pipe(Layer.provideMerge(preflight), Layer.provide(hosted));
 	}
 	return options.migrations === undefined
-		? appHostHttp(options).pipe(Layer.provideMerge(preflight), Layer.provide(hosted))
+		? databaselessHost(options)
 		: migratedHost({ ...options, migrations: options.migrations }, appDatabase({ ...options, migrations: options.migrations })).pipe(
 				Layer.provideMerge(preflight),
 				Layer.provide(hosted),

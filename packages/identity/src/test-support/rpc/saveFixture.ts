@@ -1,5 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
+import * as Reactivity from "effect/reactivity/Reactivity";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
@@ -29,4 +31,4 @@ export const Handlers = servedHandlers(
 				return outcome === "storage crashes" ? Effect.die(storageError) : Effect.fail(storageError);
 			}),
 	}),
-);
+).pipe(Layer.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer))));
