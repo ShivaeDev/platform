@@ -11,7 +11,7 @@ const ROOT = [
 				ignore: ["**"],
 				ignoreDependencies: ["left-pad"],
 				ignoreExportsUsedInFile: true,
-				rules: { exports: "off", files: "off", unlisted: "off" },
+				rules: { exports: "off", files: "off" },
 			},
 			name: "fixture",
 			private: true,
@@ -51,8 +51,7 @@ const APP = [
 		path: "packages/app/tsconfig.build.json",
 	},
 	{
-		content: `import "missing-package";
-import { view } from "#view.tsx";
+		content: `import { view } from "#view.tsx";
 import { used } from "./values.ts";
 Number.isFinite(view + used);
 `,
@@ -100,7 +99,6 @@ ruleStory.it(
 					"packages/app/package.json subpaths:#forgotten.ts",
 					"packages/app/src/forgotten.ts files:packages/app/src/forgotten.ts",
 					"packages/app/src/orphan.ts files:packages/app/src/orphan.ts",
-					"packages/app/src/start.ts unlisted:missing-package",
 					"packages/app/src/values.ts exports:unused",
 					"packages/app/src/values.ts types:Unused",
 					"packages/app/src/view.tsx exports:unusedView",

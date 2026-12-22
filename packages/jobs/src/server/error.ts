@@ -82,6 +82,12 @@ export class PgBossPayloadError extends Data.TaggedError("PgBossPayloadError")<{
 	readonly queue: string;
 	readonly original: Redacted.Redacted<unknown>;
 }> {
+	override get message(): string {
+		return this.direction === "decode"
+			? `Stored data of queue ${this.queue} does not fit its Schema`
+			: `The payload for queue ${this.queue} does not fit its Schema`;
+	}
+
 	get isRetryable(): boolean {
 		return false;
 	}

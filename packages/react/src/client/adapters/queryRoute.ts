@@ -87,9 +87,9 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 		matchQuery: (match: AnyRouteMatch) => matchQuery(query, match),
 		queryFailures,
 		useLoaded: (): RouteRow<A, E> => ({ ...useLoadedQuery(query), queryFailures }),
-		useQuery: (queryOptions: { readonly keepPreviousData?: boolean } = {}): LoadedQueryState<A, E> => {
+		useQuery: (): LoadedQueryState<A, E> => {
 			const { loaded, query: atom } = useLoadedQuery(query);
-			return useLoadedQueryState(atom, loaded, { failures: queryFailures, keepPreviousData: queryOptions.keepPreviousData });
+			return useLoadedQueryState(atom, loaded, queryFailures);
 		},
 		useRetry: () =>
 			useQueryRetry((match) => {

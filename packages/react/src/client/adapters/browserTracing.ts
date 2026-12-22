@@ -39,24 +39,14 @@ const flushWhenHidden = Layer.effectDiscard(
 	Effect.gen(function* () {
 		const flusher = yield* OtlpExporter.Flusher;
 		const context = yield* Effect.context();
-		function flush() {
-			Effect.runForkWith(context)(flusher.flush);
-		}
-		function hidden() {
+		function flushHidden() {
 			if (document.visibilityState === "hidden") {
-				flush();
+				Effect.runForkWith(context)(flusher.flush);
 			}
 		}
 		yield* Effect.acquireRelease(
-			Effect.sync(() => {
-				window.addEventListener("pagehide", flush);
-				document.addEventListener("visibilitychange", hidden);
-			}),
-			() =>
-				Effect.sync(() => {
-					window.removeEventListener("pagehide", flush);
-					document.removeEventListener("visibilitychange", hidden);
-				}),
+			Effect.sync(() => document.addEventListener("visibilitychange", flushHidden)),
+			() => Effect.sync(() => document.removeEventListener("visibilitychange", flushHidden)),
 		);
 	}),
 );

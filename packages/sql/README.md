@@ -232,11 +232,13 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 
 class Note extends Model.Class<Note>("Note")({
-	id: Model.Generated(Schema.Number),
+	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
 	title: Schema.String,
 	userId: owner(bucket(Schema.NullOr(Schema.String))),
 }) {}
 ```
+
+PostgreSQL generates this `id`: it has no `insert` variant, so an insert leaves it out, and it has the `update` variant that `makeRepository` needs from an ID column. `Model.GeneratedByDb` has no `update` variant and does not work as an ID.
 
 `owner(schema)` is a schema annotation like `bucket`, so a field can carry both marks and keeps both meanings. The field decodes to the user id string and may be nullable. Building a repository dies with `OwnerFieldError`, naming the table and the fields, when a model marks two owner fields or marks a `serverOnly` or `encrypted` field as owner.
 

@@ -1,21 +1,18 @@
 import { randomUUID } from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, ConfigProvider, Effect } from "effect";
+import { ConfigProvider, Effect } from "effect";
 import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
-import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { setupDatabases } from "#setupDatabases.ts";
 
 export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 
-type Setting = "DATABASE_URL" | "TEST_DATABASE_URL";
-
 export const databaseSetup = storyKit({
 	clock: "test",
 	create: () => {
 		const unique = randomUUID().replaceAll("-", "");
-		const env: Partial<Record<Setting, string>> = {
+		const env: Record<string, string> = {
 			"DATABASE_URL": `${LOCAL_SERVER}/local_${unique}`,
 			"TEST_DATABASE_URL": `${LOCAL_SERVER}/specs_${unique}`,
 		};
@@ -42,15 +39,6 @@ export const databaseSetup = storyKit({
 			prepareDatabases: () => {
 				story.tell("the application prepares the databases named in DATABASE_URL and TEST_DATABASE_URL");
 				return prepare;
-			},
-			prepareDatabasesWithout: (missing: Setting) => {
-				story.tell(`the application prepares its databases without ${missing}`);
-				state.env = Object.fromEntries(Object.entries(state.env).filter(([setting]) => setting !== missing));
-				return answered(prepare, (error) =>
-					error instanceof Config.ConfigError
-						? `a config error about ${/at \["(?<setting>[^"]+)"\]/u.exec(error.message)?.groups?.setting ?? error.message}`
-						: String(error),
-				);
 			},
 		};
 	},
