@@ -1,5 +1,6 @@
 import { defaultClientConditions, type PluginOption } from "vite";
 import { buildPlugin } from "#adapters/buildPlugin.ts";
+import { stylesPlugin } from "#adapters/stylesPlugin.ts";
 import { vitePort } from "#adapters/vitePort.ts";
 
 export interface AppViteOptions {
@@ -14,7 +15,7 @@ export function appViteConfig(
 ) {
 	const apiPort = vitePort("PORT", 3000);
 	return {
-		plugins: [...plugins, ...buildPlugin()],
+		plugins: [stylesPlugin(), ...plugins, ...buildPlugin()],
 		resolve: { conditions: [...conditions, ...defaultClientConditions] },
 		server: {
 			// A plugin may not load any module, not only a file, from outside the allowed paths.
