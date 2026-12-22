@@ -138,10 +138,6 @@ export const pageUpdates = storyKit({
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
-			scriptInstalls: (name: string) => {
-				story.tell(`a script in the page hands the plugin ${name} as the newest page, with a seal of its own`);
-				return act(openOf(engine).updates.pageScriptInstalls(name));
-			},
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),
 			tenSecondsPass: Effect.fnUntraced(function* () {
 				story.tell("ten seconds pass");

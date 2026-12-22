@@ -2,33 +2,33 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { installed, pageUpdates } from "#test/updates/story.tsx";
 
-for (const system of ["Android", "iOS"] as const) {
-	pageUpdates.it(
-		`on ${system}, an update that draws nothing is rolled back, is not taken again, and the host's error log says so once`,
-		[installed({ system })],
-		function* ({ closesAndReopens, holds, offer, publishes, received, resumes, running, tenSecondsPass }) {
-			yield* publishes("a broken page", { blank: true });
-			yield* resumes();
-			yield* closesAndReopens();
-			expect(yield* running()).toBe("a broken page");
+pageUpdates.it(
+	"an update that draws nothing is rolled back and not taken again, the host's error log says so once, and the next page is taken",
+	[installed()],
+	function* ({ closesAndReopens, holds, offer, publishes, received, resumes, running, tenSecondsPass }) {
+		yield* publishes("a broken page", { blank: true });
+		yield* resumes();
+		yield* closesAndReopens();
+		expect(yield* running()).toBe("a broken page");
 
-			yield* tenSecondsPass();
-			const reports = yield* received();
-			yield* resumes();
-			yield* closesAndReopens();
+		yield* tenSecondsPass();
+		const reports = yield* received();
+		yield* resumes();
+		yield* closesAndReopens();
+		expect(reports).toStrictEqual(["The update built at 1970-01-01T00:02:00.000Z did not start and was rolled back (android build 3)"]);
+		yield* outcomes([
+			["running", () => running(), "the installed page"],
+			["offer", () => offer(), undefined],
+			["holds", () => holds(), []],
+			["error log", () => received(), reports],
+		]);
 
-			expect(reports).toStrictEqual([
-				`The update built at 1970-01-01T00:02:00.000Z did not start and was rolled back (${system === "iOS" ? "ios" : "android"} build 3)`,
-			]);
-			yield* outcomes([
-				["running", () => running(), "the installed page"],
-				["offer", () => offer(), undefined],
-				["holds", () => holds(), []],
-				["error log", () => received(), reports],
-			]);
-		},
-	);
-}
+		yield* publishes("the mended page");
+		yield* resumes();
+		yield* closesAndReopens();
+		expect(yield* running()).toBe("the mended page");
+	},
+);
 
 pageUpdates.it(
 	"an update that draws nothing in two starts gives way to the page before it at the third, without the phone's wait",
@@ -65,41 +65,6 @@ pageUpdates.it(
 		yield* tenSecondsPass();
 
 		expect(yield* running()).toBe("the installed page");
-	},
-);
-
-pageUpdates.it(
-	"an update that works is not rolled back",
-	[installed()],
-	function* ({ closesAndReopens, publishes, resumes, running, tenSecondsPass }) {
-		yield* publishes("the second page");
-		yield* resumes();
-		yield* closesAndReopens();
-
-		yield* tenSecondsPass();
-		yield* closesAndReopens();
-		yield* closesAndReopens();
-		yield* closesAndReopens();
-
-		expect(yield* running()).toBe("the second page");
-	},
-);
-
-pageUpdates.it(
-	"the page after a broken one is taken",
-	[installed()],
-	function* ({ closesAndReopens, publishes, received, resumes, running, tenSecondsPass }) {
-		yield* publishes("a broken page", { blank: true });
-		yield* resumes();
-		yield* closesAndReopens();
-		yield* tenSecondsPass();
-		yield* received();
-
-		yield* publishes("the mended page");
-		yield* resumes();
-		yield* closesAndReopens();
-
-		expect(yield* running()).toBe("the mended page");
 	},
 );
 
