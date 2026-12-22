@@ -22,15 +22,15 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import type { AuthTableOptions } from "#server/better-auth/tables.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { signInThroughGitHub } from "#test/app/gitHub.ts";
+import { gitHubId } from "#test/app/people.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
-import { gitHubSignIn } from "#test/sign-in-policy/flows.ts";
 import { userKeys } from "#users.ts";
 
 const Access = roleSet(role("user", []), role("operator", []), role("admin", [AssignRoles]));
 const Session = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
 export type SeedRole = typeof Access.Role.Type;
 export type Person = "alice" | "bob";
-const people = { alice: "1001", bob: "1002" };
 
 export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
 	const env: Record<string, string | undefined> = {
@@ -90,7 +90,7 @@ export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOp
 				const session = yield* signedInUser(base.auth, {
 					email: `${person}@github.test`,
 					name: person,
-					providerAccounts: [{ accountId: people[person], providerId: "github" }],
+					providerAccounts: [{ accountId: gitHubId(person), providerId: "github" }],
 					role: storedRole,
 				});
 				cookies.set(person, session.headers.get("cookie") ?? "");
@@ -111,12 +111,12 @@ export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOp
 				return Schema.decodeUnknownSync(Session)(await response.json()).user.role;
 			}),
 		signIn: (person: Person) =>
-			Effect.promise(async () => {
-				const result = await gitHubSignIn(baseUrl, people[person], "browser");
-				if (!result.signedIn) {
-					throw new Error(`${person} could not sign in: ${result.error}`);
+			Effect.gen(function* () {
+				const { cookie, refusal } = yield* signInThroughGitHub(baseUrl, person);
+				if (cookie === undefined) {
+					return yield* Effect.die(`${person} could not sign in: ${refusal}`);
 				}
-				cookies.set(person, result.cookie);
+				cookies.set(person, cookie);
 			}),
 		start,
 	};

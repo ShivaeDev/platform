@@ -5,7 +5,6 @@ import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
-import type { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { PushDevices } from "#server/PushDevices.ts";
@@ -29,9 +28,7 @@ export interface PushEngine {
 	readonly phoneNames: string[];
 	readonly phones: Effect.Success<ReturnType<typeof pushPhones>>;
 	process: Layer.Layer<never>;
-	readonly producer: Context.Context<
-		Layer.Success<typeof Notes.producerLayer> | Layer.Success<typeof PgBossInspection.layer> | Layer.Success<typeof PushDevices.layer>
-	>;
+	readonly producer: Context.Context<Layer.Success<typeof Notes.producerLayer> | Layer.Success<typeof PushDevices.layer>>;
 	readonly sql: Context.Context<SqlClient.SqlClient | Reactivity.Reactivity>;
 	readonly testing: PgBossTesting;
 	transport: "phones" | "providers";

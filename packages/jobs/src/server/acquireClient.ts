@@ -17,5 +17,5 @@ export const acquireClient = Effect.fnUntraced(function* (options: PgBossOptions
 	const engine = yield* ClientEngine;
 	const clientFactory = yield* JobsClientFactory;
 	const acquired = yield* engine.acquire({ clientFactory, constructor: constructorOptions }, report, stop);
-	return { ...acquired, schema: settings.schema, stop };
+	return { ...acquired, schema: settings.schema ?? "pgboss", stop };
 });

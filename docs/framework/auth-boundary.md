@@ -28,16 +28,16 @@ The mount wraps the provider's Promise API once, in its adapter. A missing or in
 
 ## Sign-in policy
 
-An application that admits only some provider accounts passes a sign-in policy to `betterAuthMount` and takes its provider from `mounted.sessions`, which checks the policy on every session lookup; see [deciding who may sign in](../../packages/identity/README.md#decide-who-may-sign-in). The list of allowed accounts comes from Effect Config and the optional rule is an application Effect, such as an organization membership check through the provider.
+An application that admits only some provider accounts passes a sign-in policy to `betterAuthMount` and takes its provider from `mounted.sessions`, which checks the policy on every session lookup; see [deciding who may sign in](../../packages/identity/README.md#decide-who-may-sign-in). The list of allowed accounts comes from Effect Config. A rule of the application's own, such as an organization membership check through the provider, is an Effect in the mount's `databaseHooks.session.create.before`.
 
 ```text
-OAuth callback → validateUserInfo: provider account on the list and admitted by the rule?
+OAuth callback → validateUserInfo: provider account on the list?
               → session.create.before: a stored account still admitted?
 native RPC request → mounted.sessions → getSession: still admitted?
                                                 → no: delete the user's sessions, Unauthorized
 ```
 
-Better Auth's hooks refuse a sign-in before it creates a user or session. A removal from the list takes effect on the user's next RPC request once the application reads the new Config value, which with environment variables means after a restart; a rule's answer is reused for the policy's `recheckInterval`, five minutes by default. `revokeUnadmitted` deletes the sessions of every user the current policy no longer admits, for example at startup.
+Better Auth's hooks refuse a sign-in before it creates a user or session. A removal from the list takes effect on the user's next RPC request once the application reads the new Config value, which with environment variables means after a restart. `revokeUnadmitted` deletes the sessions of every user the current policy no longer admits, for example at startup.
 
 ## Application decisions
 

@@ -1,4 +1,4 @@
-import { jwt, magicLink } from "better-auth/plugins";
+import { jwt, username } from "better-auth/plugins";
 import { expect } from "vitest";
 import { betterAuthOauthProvider } from "#server/better-auth/adapters/oauthProvider.ts";
 import { declares, servedAddresses } from "#test/better-auth/servedAddresses.ts";
@@ -26,7 +26,7 @@ const PASSWORDS = [
 	"/verify-email",
 ];
 const GITHUB = ["/callback/:id", "/sign-in/social"];
-const MAGIC_LINKS = ["/magic-link/verify", "/sign-in/magic-link"];
+const USER_NAMES = ["/is-username-available", "/sign-in/username"];
 const AGENTS = [
 	"/jwks",
 	"/oauth2/authorize",
@@ -39,31 +39,22 @@ const AGENTS = [
 	"/oauth2/token",
 ];
 
+const agents = betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/sign-in", resource: "http://localhost/mcp" });
 const emailAndPassword = { enabled: true };
 const socialProviders = { github: { clientId: "story-client", clientSecret: "story-secret" } };
 
-for (const [offer, declared, open] of [
-	["passwords", { emailAndPassword }, [...EVERY_APP, ...PASSWORDS]],
-	["GitHub sign-in", { socialProviders }, [...EVERY_APP, ...GITHUB]],
-	[
-		"passwords, GitHub sign-in and magic links",
-		{ emailAndPassword, plugins: [magicLink({ sendMagicLink: () => Promise.resolve() })], socialProviders },
-		[...EVERY_APP, ...PASSWORDS, ...GITHUB, ...MAGIC_LINKS],
-	],
-	[
-		"GitHub sign-in and access for agents",
-		{
-			plugins: [jwt(), betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/sign-in", resource: "http://localhost/mcp" })],
-			socialProviders,
-		},
-		[...EVERY_APP, ...GITHUB, ...AGENTS],
-	],
-] as const) {
-	servedAddresses.it(
-		`an app that declares ${offer} serves only the addresses that ${offer}, sessions and profiles need`,
-		[declares(offer, declared)],
-		function* ({ served }) {
-			expect(yield* served()).toStrictEqual(new Set(open));
-		},
-	);
-}
+servedAddresses.it(
+	"an app with passwords and user names serves only the addresses that they, sessions and profiles need",
+	[declares("passwords and the username plugin", { emailAndPassword, plugins: [username()] })],
+	function* ({ served }) {
+		expect(yield* served()).toStrictEqual(new Set([...EVERY_APP, ...PASSWORDS, ...USER_NAMES]));
+	},
+);
+
+servedAddresses.it(
+	"an app with GitHub sign-in and access for agents serves only the addresses that they, sessions and profiles need",
+	[declares("GitHub sign-in and access for agents", { plugins: [jwt(), agents], socialProviders })],
+	function* ({ served }) {
+		expect(yield* served()).toStrictEqual(new Set([...EVERY_APP, ...GITHUB, ...AGENTS]));
+	},
+);

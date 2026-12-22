@@ -1,77 +1,54 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { AuthFailure } from "#client/AuthFailure.ts";
-import { authRefusalsStory, withoutSignInPolicy } from "#test/auth-refusals/story.ts";
+import { allowedList, githubEntries, mailIsDown, nativeHookRefuses, onlyMembersSignIn, roleSeedFailsFor } from "#test/app/signInTraits.ts";
+import { app, passwordMember } from "#test/app/story.ts";
 
-for (const [source, wire, code] of [
-	["policy", "sign_in_refused", "SIGN_IN_REFUSED"],
-	["policy outage", "sign_in_unavailable", "AUTH_UNAVAILABLE"],
-	["role seed", "role_seed_failed", "AUTH_UNAVAILABLE"],
-	["database hook", "MEMBERS_ONLY", "MEMBERS_ONLY"],
-] as const) {
-	authRefusalsStory.it(`${source} reaches the client as ${code}`, [], function* ({ refuse, signIn, storedSessions }) {
-		yield* refuse(source);
+const members = ["alice", "carol", "dana", "erin"];
 
-		const failure = yield* Effect.flip(signIn());
-
-		expect(failure).toMatchObject({ _tag: "AuthFailure", cause: { code: wire }, code });
-		expect(yield* storedSessions()).toStrictEqual([]);
-	});
-}
-
-authRefusalsStory.it("an email-delivery refusal retains the application's declared code", [], function* ({ refuse, requestReset }) {
-	yield* refuse("email delivery");
-
-	const failure = yield* Effect.flip(requestReset());
-
-	expect(failure).toMatchObject({ _tag: "AuthFailure", cause: { code: "MAIL_UNAVAILABLE" }, code: "MAIL_UNAVAILABLE" });
-});
-
-authRefusalsStory.it(
-	"an account-confirmation refusal during email sign-up reaches the client with its declared code, after Better Auth saved the account",
-	[withoutSignInPolicy],
-	function* ({ refuse, signUp, storedSessions, storedUsers }) {
-		yield* refuse("email delivery");
-
-		const failure = yield* Effect.flip(signUp());
-
+app.it(
+	"the app's client tells each refusal apart by its code, whoever refuses, and nobody who is refused gets a session",
+	[
+		allowedList(githubEntries("bob", "carol", "dana", "erin")),
+		onlyMembersSignIn(members),
+		nativeHookRefuses("erin"),
+		roleSeedFailsFor("carol"),
+		passwordMember("alice", "bob", "carol", "dana", "erin"),
+	],
+	function* ({ allowedAccountsBecome, clientSignIn, logged, storedSessions }) {
 		yield* outcomes([
-			["sign-up answer", failure, { _tag: "AuthFailure", cause: { code: "MAIL_UNAVAILABLE" }, code: "MAIL_UNAVAILABLE" }],
-			["stored users", () => storedUsers(), ["alice@example.test", "bob@example.test"]],
-			["stored sessions", () => storedSessions(), ["bob@example.test"]],
+			["alice, off the list", () => clientSignIn("alice"), { code: "SIGN_IN_REFUSED", wire: "sign_in_refused" }],
+			["alice, in a client without codes", () => clientSignIn("alice", { codes: [] }), { code: "SIGN_IN_REFUSED", known: true }],
+			["bob, no member", () => clientSignIn("bob"), { code: "MEMBERS_ONLY", wire: "MEMBERS_ONLY" }],
+			["bob, in a client without codes", () => clientSignIn("bob", { codes: [] }), { code: "UNKNOWN", known: true, wire: "MEMBERS_ONLY" }],
+			["carol, whose role cannot be stored", () => clientSignIn("carol"), { code: "AUTH_UNAVAILABLE", wire: "role_seed_failed" }],
+			["erin, refused by the native hook", () => clientSignIn("erin"), { code: "FAILED_TO_CREATE_SESSION" }],
+			["dana's wrong password", () => clientSignIn("dana", { password: "wrong" }), { code: "INVALID_EMAIL_OR_PASSWORD", known: true }],
+			["dana", () => clientSignIn("dana"), "accepted"],
+		]);
+		yield* allowedAccountsBecome("github");
+		yield* outcomes([
+			["dana, while the list cannot be read", () => clientSignIn("dana"), { code: "AUTH_UNAVAILABLE", wire: "sign_in_unavailable" }],
+			[
+				"whom the app's Effect was asked about",
+				() => logged("The app's hook asks for membership"),
+				expect.not.arrayContaining([expect.objectContaining({ user: "erin" })]),
+			],
+			["alice's sessions", () => storedSessions("alice"), ["valid"]],
+			["bob's sessions", () => storedSessions("bob"), ["valid"]],
+			["carol's sessions", () => storedSessions("carol"), ["valid"]],
+			["dana's sessions", () => storedSessions("dana"), ["valid", "valid"]],
+			["erin's sessions", () => storedSessions("erin"), ["valid"]],
 		]);
 	},
 );
 
-authRefusalsStory.it("an undeclared application code remains UNKNOWN", [], function* ({ refuse, signInWithoutApplicationCodes }) {
-	yield* refuse("database hook");
-
-	const failure = yield* Effect.flip(signInWithoutApplicationCodes());
-
-	expect(failure).toBeInstanceOf(AuthFailure);
-	expect(failure).toMatchObject({ cause: { code: "MEMBERS_ONLY" }, code: "UNKNOWN" });
-});
-
-authRefusalsStory.it("identity's codes work without declaring application codes", [], function* ({ refuse, signInWithoutApplicationCodes }) {
-	yield* refuse("policy");
-
-	const failure = yield* Effect.flip(signInWithoutApplicationCodes());
-
-	expect(failure).toBeInstanceOf(AuthFailure);
-	expect(failure.code).toBe("SIGN_IN_REFUSED");
-});
-
-authRefusalsStory.it("Better Auth's credential failure keeps its typed code", [], function* ({ signIn }) {
-	const failure = yield* Effect.flip(signIn("wrong-password"));
-
-	expect(failure).toBeInstanceOf(AuthFailure);
-	expect(failure).toMatchObject({ cause: { code: "INVALID_EMAIL_OR_PASSWORD" }, code: "INVALID_EMAIL_OR_PASSWORD" });
-});
-
-authRefusalsStory.it("an admitted sign-in returns Better Auth's data and creates a session", [], function* ({ signIn, storedSessions }) {
-	const data = yield* signIn();
-
-	expect(data).toMatchObject({ user: { email: "alice@example.test" } });
-	expect(yield* storedSessions()).toStrictEqual(["alice@example.test"]);
-});
+app.it(
+	"when the confirmation email cannot be sent, the new user reads why, and the account is there for the next attempt",
+	[mailIsDown],
+	function* ({ clientSignUp, storedUsers }) {
+		yield* outcomes([
+			["dana's sign-up", () => clientSignUp("dana"), { code: "MAIL_UNAVAILABLE", wire: "MAIL_UNAVAILABLE" }],
+			["users", () => storedUsers(), ["dana"]],
+		]);
+	},
+);

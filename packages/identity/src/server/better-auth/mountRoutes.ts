@@ -7,7 +7,6 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 export class AuthRouteHandler extends Context.Service<
 	AuthRouteHandler,
 	{
-		readonly basePath?: `/${string}` | "" | undefined;
 		readonly handle: Effect.Effect<
 			HttpServerResponse.HttpServerResponse,
 			HttpServerError.HttpServerError | HttpServerError.RequestError | RequestBodyTooLarge,
@@ -23,6 +22,6 @@ export const mountRoutes = HttpRouter.use((router) =>
 		const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
 		const native = policy?.nativeOrigins;
 		const handle = native === undefined ? handler.handle : localAuthGuard(handler.handle, [...native, ...(policy?.origin.trustedOrigins ?? [])]);
-		yield* router.add("*", `${handler.basePath ?? "/api/auth"}/*`, handle);
+		yield* router.add("*", "/api/auth/*", handle);
 	}),
 );

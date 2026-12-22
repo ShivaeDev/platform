@@ -1,11 +1,19 @@
 import type * as React from "react";
 
 const ACT_ENVIRONMENT = "IS_REACT_ACT_ENVIRONMENT";
+const OPEN_ACTS = Symbol.for("test-story.open-acts");
+
+interface OpenActs {
+	acts: number;
+	before: unknown;
+}
 
 // React warns about updates outside act only while this flag is true, so it is true only while an act runs, as React Testing Library does.
 // React reopens an act's queue when its result is awaited, even for a sync callback, so the flag stays on until that result settles, and a
-// count, not each act's previous value, keeps it on while overlapping acts run.
-const open: { acts: number; before: unknown } = { acts: 0, before: undefined };
+// count, not each act's previous value, keeps it on while overlapping acts run. A test process can load this module more than once, and
+// every copy sets the same flag, so they share one count.
+const open: OpenActs = Reflect.get(globalThis, OPEN_ACTS) ?? { acts: 0, before: undefined };
+Reflect.set(globalThis, OPEN_ACTS, open);
 
 function enter() {
 	if (open.acts === 0) {

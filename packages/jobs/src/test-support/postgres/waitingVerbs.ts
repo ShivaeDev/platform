@@ -16,8 +16,7 @@ function patiently<A>(description: string, wait: Effect.Effect<A>) {
 
 const storedJob = Effect.fnUntraced(function* (engine: DatabaseEngine, as: string) {
 	const { id, queue } = idOf(engine, as);
-	const inspection = yield* anyRuntime(engine).jobs.inspection();
-	const [job] = yield* inspection.storedJobs(queue, { id });
+	const [job] = yield* anyRuntime(engine).inspection.storedJobs(queue, { id });
 	return job;
 });
 

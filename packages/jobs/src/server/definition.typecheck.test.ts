@@ -23,7 +23,6 @@ defineQueue({ name: "subjects", schema: Schema.Struct({ id: Schema.NumberFromStr
 const Jobs = makePgBoss("@test/SingletonJobs");
 const program = Effect.gen(function* () {
 	const jobs = yield* Jobs;
-	yield* jobs.counts(Queue);
 	yield* jobs.retry(Queue, "job-id");
 	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { startAfter: 1 });
 	yield* jobs.enqueue(Queue, { _tag: "Reconcile", pullRequestId: 42 });

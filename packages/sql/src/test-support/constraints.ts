@@ -1,6 +1,5 @@
 import { Effect, Result } from "effect";
 import { SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { mapSqlError } from "#mapSqlError.ts";
@@ -8,16 +7,14 @@ import { makeRepository } from "#repository.ts";
 import { InvalidQuantity, Item, NameTaken, NameTooLong, ParentMissing, StorageUnavailable } from "#test/constrainedItemModels.ts";
 import { onPostgres } from "#test/engines.ts";
 import { endingOf, failureOf } from "#test/outcome.ts";
-import { ownTable, readEndings, recorded, records, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 import { transact } from "#transact.ts";
 
-export interface ItemInput {
+interface ItemInput {
 	readonly name: string;
 	readonly parentId?: number;
 	readonly quantity: number;
 }
-
-export type RawStatement = "a negative quantity" | "a missing quantity" | "an unknown column";
 
 const constraintEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -48,7 +45,6 @@ const constraintEngine = Effect.fnUntraced(function* () {
 			},
 			fallback: () => new StorageUnavailable(),
 		}),
-		records: records(),
 		sql,
 		table,
 	};
@@ -62,24 +58,18 @@ function described(items: readonly ItemInput[]) {
 		.join(", then ");
 }
 
-function constraintVerbs({ items, onSqlError, records: log, sql, table }: ConstraintEngine, tell: (line: string) => void) {
+function constraintVerbs({ items, onSqlError, sql, table }: ConstraintEngine, tell: (line: string) => void) {
 	function insertAll(inputs: readonly ItemInput[]) {
 		return transact(
 			Effect.forEach(inputs, (input) => items.insertVoid(input), { discard: true }),
 			{ onSqlError },
 		);
 	}
-	const statements: Record<RawStatement, () => Effect.Effect<unknown, SqlError>> = {
-		"a missing quantity": () => sql`insert into ${sql(table)} (name) values ('Missing quantity')`,
-		"a negative quantity": () => sql`insert into ${sql(table)} (name, quantity) values ('Invalid', -1)`,
-		"an unknown column": () => sql`select nonexistent_column from ${sql(table)}`,
-	};
 	return {
-		endings: () => readEndings(log),
 		insertItems: (inputs: readonly ItemInput[]) =>
 			Effect.suspend(() => {
 				tell(`a transaction that maps named constraints inserts ${described(inputs)}`);
-				return recorded(log, endingOf(insertAll(inputs)));
+				return endingOf(insertAll(inputs));
 			}),
 		insertItemsWhileNameLocked: (name: string, inputs: readonly ItemInput[]) =>
 			Effect.gen(function* () {
@@ -90,20 +80,18 @@ function constraintVerbs({ items, onSqlError, records: log, sql, table }: Constr
 					lock: items.insert({ name, quantity: 1 }),
 					release: "commit",
 				});
-				log.endings.push(
-					loser === undefined
-						? "never ran"
-						: Result.match(loser, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: () => "succeeded" }),
-				);
+				return loser === undefined
+					? "never ran"
+					: Result.match(loser, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: () => "succeeded" });
 			}),
-		runMapped: (statement: RawStatement) =>
+		insertItemWithoutQuantity: () =>
 			Effect.suspend(() => {
-				tell(`a raw statement with ${statement} maps its SQL failure through the named constraints`);
-				return recorded(log, endingOf(Effect.mapError(statements[statement](), onSqlError)));
+				tell("raw SQL inserts an item without a quantity, and its failure goes through the named constraints");
+				return endingOf(Effect.mapError(sql`insert into ${sql(table)} (name) values ('Missing quantity')`, onSqlError));
 			}),
 		storedItems: () =>
 			Effect.map(items.findMany({ orderBy: { direction: "asc", field: "id" }, select: ["name", "quantity"] }), (rows) =>
-				rows.map((row) => ({ ...row })),
+				rows.map(({ name, quantity }) => `${name}: ${quantity}`),
 			),
 	};
 }
