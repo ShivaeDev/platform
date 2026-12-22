@@ -2,29 +2,13 @@ import { Effect } from "effect";
 import { checkPackageFiles } from "#checkPackageFiles.ts";
 import { checkReleaseCoverage } from "#checkReleaseCoverage.ts";
 import { ReleaseError } from "#error.ts";
-import type { Source, Workspace } from "#model.ts";
-import { packageAttribution } from "#packageAttribution.ts";
+import type { Workspace } from "#model.ts";
 import { type Changeset, parseChangeset } from "#parser.ts";
 import { computePlan } from "#planner.ts";
 import { previousPackage } from "#previousPackage.ts";
 import { readHistory } from "#readHistory.ts";
 import { validateRelease } from "#validateRelease.ts";
 import { readWorkspace } from "#workspace.ts";
-
-const validateInputs = Effect.fn("Releases.validateInputs")(function* (before: readonly Source[], pending: readonly Source[]) {
-	for (const source of before) {
-		const preserved = pending.find((item) => item.name === source.name);
-		const unchanged =
-			preserved !== undefined
-			&& (preserved.text === source.text
-				|| (!packageAttribution.test(source.text) && preserved.text.replaceAll(new RegExp(packageAttribution, "gmu"), "- ") === source.text));
-		if (preserved !== undefined && !unchanged) {
-			return yield* new ReleaseError({
-				message: `${source.name}: a release keeps the changesets it leaves pending unchanged; edit them in a separate pull request.`,
-			});
-		}
-	}
-});
 
 const parseDeclarations = Effect.fn("Releases.parseDeclarations")(function* (before: Workspace, after: Workspace) {
 	return yield* Effect.forEach(
@@ -94,8 +78,6 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 			message: "A release needs deleted pending changesets from the base; restore versions and run releases apply.",
 		});
 	}
-	// A release must reproduce its notes from main's changesets, so it may consume them but not rewrite the ones it leaves pending.
-	yield* validateInputs(before.changesets, after.changesets);
 	yield* validateRelease(before, after, declarations, plan);
 });
 

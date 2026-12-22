@@ -2,7 +2,7 @@ import { join } from "node:path";
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Clock, Config, Console, Effect, FileSystem } from "effect";
+import { Config, Console, Effect, FileSystem } from "effect";
 import { applyRelease } from "@shivaedev/releases/applyRelease.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import { compareRelease } from "#release/compare.ts";
@@ -17,10 +17,6 @@ export const maintainPullRequest = Effect.fn("Release.maintainPullRequest")(func
 	function git(...args: readonly string[]) {
 		return releaseGit(root, ...args);
 	}
-	const apply = Effect.gen(function* () {
-		yield* applyRelease(root, config);
-		yield* (yield* FileSystem.FileSystem).writeFileString(join(root, ".changeset/release-base"), `${yield* git("rev-parse", "HEAD")}\n`);
-	});
 	const { pull, head, hold } = yield* github.snapshot();
 	if (hold !== undefined && (yield* frozenPasses(root, head))) {
 		return `held: ${hold}`;
@@ -33,34 +29,20 @@ export const maintainPullRequest = Effect.fn("Release.maintainPullRequest")(func
 		}
 		return "empty";
 	}
-	const comparison = yield* compareRelease(root, head);
-	const clock = yield* Clock.Clock;
-	// Reuse the standing release date for comparison so midnight alone cannot trigger a push.
-	yield* apply.pipe(
-		Effect.provideService(Clock.Clock, {
-			currentTimeMillis: comparison === undefined ? clock.currentTimeMillis : Effect.succeed(Date.parse(comparison.date)),
-			currentTimeMillisUnsafe: () => clock.currentTimeMillisUnsafe(),
-			currentTimeNanos: clock.currentTimeNanos,
-			currentTimeNanosUnsafe: () => clock.currentTimeNanosUnsafe(),
-			monotonicTimeNanos: clock.monotonicTimeNanos,
-			monotonicTimeNanosUnsafe: () => clock.monotonicTimeNanosUnsafe(),
-			sleep: (duration) => clock.sleep(duration),
-		}),
-	);
+	const main = yield* git("rev-parse", "origin/main");
+	const standing = yield* compareRelease(root, head);
+	const sameBase = standing?.base === main;
+	// Midnight alone must not replace a release: a rerun on the same main keeps the date it already carries.
+	yield* applyRelease(root, config, sameBase ? standing.date : undefined);
+	yield* (yield* FileSystem.FileSystem).writeFileString(join(root, ".changeset/release-base"), `${main}\n`);
 	yield* git("add", "--all");
 	const { title, body } = yield* releasePrSummary(plan);
-	if (comparison?.base === (yield* git("rev-parse", "origin/main")) && comparison.tree === (yield* git("write-tree"))) {
+	if (sameBase && standing.tree === (yield* git("write-tree"))) {
 		yield* git("reset", "--hard", head);
 		if (pull === undefined) {
 			yield* github.save(undefined, title, body);
 		}
 		return "unchanged";
-	}
-	if (comparison !== undefined) {
-		yield* git("reset", "--hard", "origin/main");
-		yield* planPullRequest(root);
-		yield* apply;
-		yield* git("add", "--all");
 	}
 	yield* git("commit", "-m", title);
 	yield* git("push", `--force-with-lease=refs/heads/release/next:${head}`, "origin", "HEAD:refs/heads/release/next");

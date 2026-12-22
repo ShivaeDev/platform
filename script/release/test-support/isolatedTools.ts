@@ -9,7 +9,14 @@ export const isolatedTools = Layer.effect(
 	Effect.gen(function* () {
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 		const home = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({ prefix: "release-tools-" });
-		const env = { "HOME": home, "PATH": yield* Config.String("PATH"), "TMPDIR": home, "XDG_CONFIG_HOME": home };
+		// Under an empty home, pnpm would first download the version that the fixture's packageManager pins from real npm.
+		const env = {
+			"HOME": home,
+			"PATH": yield* Config.String("PATH"),
+			"pnpm_config_pm_on_fail": "ignore",
+			"TMPDIR": home,
+			"XDG_CONFIG_HOME": home,
+		};
 		return ChildProcessSpawner.make((command) => spawner.spawn(rewriteCommand(command, { env })));
 	}),
 ).pipe(Layer.provideMerge(NodeServices.layer));

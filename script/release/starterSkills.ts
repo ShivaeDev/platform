@@ -30,20 +30,15 @@ const starterSkills = Effect.fn("Release.starterSkills")(
 	),
 );
 
-export const checkStarterSkills = Effect.fn("Release.checkStarterSkills")(function* (root: string) {
+export const starterSkillsProblems = Effect.fn("Release.starterSkillsProblems")(function* (root: string) {
 	const skills = yield* starterSkills(root);
-	if (Option.isSome(skills)) {
-		yield* checkSkills(skills.value.starter, skills.value.installed).pipe(
-			Effect.catchTag("SkillsError", (cause) =>
-				Effect.fail(
-					new ReleaseError({
-						cause,
-						message: `${STARTER_PATH}: ${cause.message} In ${STARTER_PATH} that is pnpm skills:sync, and pnpm releases apply runs it for a release.`,
-					}),
-				),
-			),
-		);
+	if (Option.isNone(skills)) {
+		return [];
 	}
+	return yield* checkSkills(skills.value.starter, skills.value.installed).pipe(
+		Effect.as([]),
+		Effect.catchTag("SkillsError", (cause) => Effect.succeed([`${STARTER_PATH}: ${cause.message}`])),
+	);
 });
 
 export const alignStarterSkills = Effect.fn("Release.alignStarterSkills")(function* (root: string) {

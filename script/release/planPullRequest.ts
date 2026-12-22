@@ -1,8 +1,9 @@
 import { join } from "node:path";
-import { Effect, FileSystem, Schema } from "effect";
+import { Effect, FileSystem } from "effect";
 import { planRelease } from "@shivaedev/releases/planner.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { declarationDriftInput } from "#release/declarationDriftInput.ts";
+import { readStarterPins } from "#release/starterPins.ts";
 import { starterPinsInput } from "#release/starterPinsInput.ts";
 
 export const planPullRequest = Effect.fn("Release.planPullRequest")(function* (root: string) {
@@ -14,10 +15,7 @@ export const planPullRequest = Effect.fn("Release.planPullRequest")(function* (r
 		yield* fs.writeFileString(join(root, ".changeset", driftInput.name), driftInput.text, { flag: "wx" });
 		plan = yield* planRelease(root);
 	}
-	const pins = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
-		yield* fs.readFileString(join(root, "examples/starter/published-versions.json")),
-	);
-	const input = starterPinsInput(plan, pins);
+	const input = starterPinsInput(plan, yield* readStarterPins(root));
 	if (input !== undefined) {
 		yield* fs.writeFileString(join(root, ".changeset", input.name), input.text, { flag: "wx" });
 		return yield* planRelease(root);

@@ -8,7 +8,6 @@ Authors record the packages and bumps they intend. The release tool carries that
 
 ```markdown
 ---
-
 "@acme/core": minor
 "@acme/client": minor
 ---
@@ -44,8 +43,8 @@ For a rename, change the manifest's name and declare the new name with its bump 
 
 ```markdown
 ---
-
-## "@acme/new-name": minor
+"@acme/new-name": minor
+---
 
 ### Breaking
 

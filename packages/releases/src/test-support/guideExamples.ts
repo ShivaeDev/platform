@@ -1,19 +1,22 @@
-import { readFileSync } from "node:fs";
-import { write } from "#test/fixture.ts";
+import { FileSystem } from "effect";
+import { manifestText, write } from "#test/fixture.ts";
 import { workspace } from "#test/workspace.ts";
 
-const guide = readFileSync(new URL("../../../../docs/releases.md", import.meta.url), "utf8");
-export const guideExamples = [...guide.matchAll(/```markdown\n(?<text>[\s\S]*?)\n```/gu)].map((match) => match.groups?.text ?? "");
+const guides = ["../../../../docs/releases.md", "../../README.md"].map((file) => new URL(file, import.meta.url));
 
-export function copiedGuideExample(index: number, text: string) {
-	return workspace.trait(
-		"pending",
-		`example ${index + 1} is copied verbatim from the release guide into a workspace with its named packages`,
-		function* ({ root }) {
-			for (const name of ["react", "releases", "new-name"]) {
-				yield* write(root, `packages/${name}/package.json`, JSON.stringify({ name: `@shivaedev/${name}`, version: "0.0.0" }));
+export const guideExamples = workspace.trait(
+	"pending",
+	"every changeset example of the release guide and the README is pending in a workspace with the packages it names",
+	function* ({ root }) {
+		const fs = yield* FileSystem.FileSystem;
+		for (const guide of guides) {
+			for (const [index, match] of [...(yield* fs.readFileString(guide.pathname)).matchAll(/```markdown\n(?<text>[\s\S]*?)\n```/gu)].entries()) {
+				const text = match.groups?.text ?? "";
+				yield* write(root, `.changeset/${guide.pathname.split("/").at(-1)?.replace(".md", "")}-${index + 1}.md`, `${text}\n`);
+				for (const [, name] of text.matchAll(/^"(?<name>[^"]+)": /gmu)) {
+					yield* write(root, `packages/${name?.replace("/", "-")}/package.json`, manifestText({ name, version: "0.0.0" }));
+				}
 			}
-			yield* write(root, `.changeset/guide-${index + 1}.md`, `${text}\n`);
-		},
-	);
-}
+		}
+	},
+);

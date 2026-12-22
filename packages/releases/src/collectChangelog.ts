@@ -10,10 +10,6 @@ export const collectChangelog = Effect.fn("Releases.collectChangelog")(function*
 	date: string,
 	dependencies: readonly string[],
 ) {
-	const timestamp = Date.parse(`${date}T00:00:00Z`);
-	if (!(/^\d{4}-\d{2}-\d{2}$/u.test(date) && Number.isFinite(timestamp)) || new Date(timestamp).toISOString().slice(0, 10) !== date) {
-		return yield* new ReleaseError({ message: "Use a valid UTC YYYY-MM-DD release date in every new changelog heading; rerun releases apply." });
-	}
 	if (!previous.startsWith("# Changelog\n") || /^## Unreleased\s*$/mu.test(previous)) {
 		return yield* new ReleaseError({ message: `${release.name}: use a '# Changelog' title and move Unreleased notes into .changeset/*.md.` });
 	}

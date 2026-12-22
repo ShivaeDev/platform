@@ -38,7 +38,8 @@ const validatePackage = Effect.fn("Releases.validatePackage")(function* (
 	let date: string | undefined;
 	let expected = previous;
 	if (release !== undefined) {
-		date = new RegExp(`^# Changelog\\n\\n## ${release.to.replaceAll(".", "\\.")} - (?<date>[^\\n]*)\\n`, "u").exec(pkg.changelog)?.groups?.date;
+		date = new RegExp(`^# Changelog\\n\\n## ${release.to.replaceAll(".", "\\.")} - (?<date>\\d{4}-\\d{2}-\\d{2})\\n`, "u").exec(pkg.changelog)?.groups
+			?.date;
 		if (date === undefined) {
 			return yield* new ReleaseError({
 				message: `${pkg.manifest.name}: release notes differ from releases apply; restore the new changelog heading and rerun releases apply.`,

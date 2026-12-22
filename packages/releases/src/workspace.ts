@@ -38,12 +38,6 @@ export const loadConfig = Effect.fn("Releases.loadConfig")(function* (root: stri
 	if (typeof module.default !== "object" || module.default === null) {
 		return yield* new ReleaseError({ message: ".changeset/changesets.config.ts: export a config object with defineConfig." });
 	}
-	if (
-		module.default.hooks !== undefined
-		&& !(Array.isArray(module.default.hooks) && module.default.hooks.every((hook) => typeof hook === "function"))
-	) {
-		return yield* new ReleaseError({ message: ".changeset/changesets.config.ts: hooks must be Effect functions, not shell strings." });
-	}
 	return module.default;
 });
 const directories = Effect.fn("Releases.directories")(function* (root: string, parent: string) {
