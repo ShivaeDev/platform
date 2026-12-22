@@ -1,7 +1,8 @@
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
-import { ConfigProvider, Effect, FileSystem } from "effect";
+import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
 import { checkServer } from "#package-check/adapters/server.ts";
@@ -35,7 +36,7 @@ export const archives = storyKit({
 		const root = yield* fs.makeTempDirectoryScoped({ prefix: "package-check-story-" });
 		return { directory: join(root, "archives"), root };
 	},
-	layer: NodeServices.layer,
+	layer: Layer.provideMerge(Compiler.layer, NodeServices.layer),
 	name: "package check over packed archives",
 	stages: ["workspace"],
 	verbs: ({ directory, root }, story) => ({

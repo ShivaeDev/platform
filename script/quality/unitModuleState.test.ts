@@ -47,7 +47,7 @@ ruleKit.it(
 				path: "packages/quality/src/test-support/routes.ts",
 			},
 			{
-				content: "export function kit(value: unknown) {\n\tfirst = value;\n}\nlet [first] = [undefined as unknown];\n",
+				content: "export function kit(value: unknown) {\n\tfirst = value;\n}\nlet [, first] = [undefined as unknown, undefined as unknown];\n",
 				path: "packages/story/src/kit.ts",
 			},
 			{ content: USES_COUNTER, path: "packages/quality/src/orders.heavy.spec.ts" },

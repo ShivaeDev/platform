@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
-import { DateTime, Effect, FileSystem } from "effect";
+import { DateTime, Effect, FileSystem, Layer } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { releaseAgeRegistry } from "#ci/test-support/releaseAgeRegistry.ts";
 import { packArchive } from "#package-check/archive.ts";
@@ -24,7 +25,6 @@ export const packedReleaseAge = storyKit({
 		for (const path of [consumer, pkg.directory, join(root, "script/package-check")]) {
 			yield* fs.makeDirectory(path, { recursive: true });
 		}
-		yield* writeJson(join(root, "script/package-check/browser-entries.json"), {});
 		yield* writeJson(join(pkg.directory, "package.json"), { ...pkg.manifest, type: "module" });
 		yield* fs.writeFileString(join(pkg.directory, "index.js"), 'export { default } from "release-age-parent";\n');
 		yield* localConsumerWorkspace(root);
@@ -39,7 +39,7 @@ export const packedReleaseAge = storyKit({
 		const catalog = decodeVersions(yield* command(root, "pnpm", ["config", "get", "catalog", "--json"]));
 		return { catalog, consumer, pkg, root };
 	},
-	layer: NodeServices.layer,
+	layer: Layer.provideMerge(Compiler.layer, NodeServices.layer),
 	name: "packed release age",
 	stages: [],
 	verbs: ({ catalog, consumer, pkg, root }, story) => ({

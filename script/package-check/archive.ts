@@ -93,7 +93,7 @@ export const checkPackedArchive = Effect.fn("Packed.checkPackedArchive")(functio
 	);
 	const problems = [
 		...dependencyProblems(manifest),
-		...missingImportTargets(manifest.imports ?? {}, packed, new Map(code)),
+		...(yield* missingImportTargets(manifest.imports ?? {}, packed, new Map(code))),
 		...contentProblems(manifest, packed),
 		...(yield* mapProblems(folder, packed)),
 		...(yield* generatedProblems(pkg, folder, new Map(code))),

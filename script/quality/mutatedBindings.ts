@@ -1,4 +1,20 @@
-import ts from "typescript";
+import {
+	type Expression,
+	isBinaryExpression,
+	isCallExpression,
+	isDeleteExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isImportDeclaration,
+	isNamedImports,
+	isPostfixUnaryExpression,
+	isPrefixUnaryExpression,
+	isPropertyAccessExpression,
+	isStringLiteral,
+	type Node,
+	type SourceFile,
+	SyntaxKind,
+} from "@typescript/native/ast";
 
 const MUTATORS: ReadonlySet<string> = new Set([
 	"add",
@@ -16,49 +32,43 @@ const MUTATORS: ReadonlySet<string> = new Set([
 	"unshift",
 ]);
 
-function receiver(expression: ts.Expression): string | undefined {
-	if (ts.isIdentifier(expression)) {
+function receiver(expression: Expression): string | undefined {
+	if (isIdentifier(expression)) {
 		return expression.text;
 	}
-	return ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression) ? receiver(expression.expression) : undefined;
+	return isPropertyAccessExpression(expression) || isElementAccessExpression(expression) ? receiver(expression.expression) : undefined;
 }
 
-function changedThrough(node: ts.Node): ts.Expression | undefined {
-	if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.getText() === "Object.assign") {
+function changedThrough(node: Node): Expression | undefined {
+	if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.getText() === "Object.assign") {
 		return node.arguments[0];
 	}
-	if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && MUTATORS.has(node.expression.name.text)) {
+	if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && MUTATORS.has(node.expression.name.text)) {
 		return node.expression.expression;
 	}
-	let assigned: ts.Expression | undefined;
-	if (
-		ts.isBinaryExpression(node)
-		&& node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
-		&& node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
-	) {
+	let assigned: Expression | undefined;
+	if (isBinaryExpression(node) && node.operatorToken.kind >= SyntaxKind.FirstAssignment && node.operatorToken.kind <= SyntaxKind.LastAssignment) {
 		assigned = node.left;
-	} else if (ts.isDeleteExpression(node)) {
+	} else if (isDeleteExpression(node)) {
 		assigned = node.expression;
 	} else if (
-		(ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
-		&& (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)
+		(isPrefixUnaryExpression(node) || isPostfixUnaryExpression(node))
+		&& (node.operator === SyntaxKind.PlusPlusToken || node.operator === SyntaxKind.MinusMinusToken)
 	) {
 		assigned = node.operand;
 	}
-	return assigned !== undefined && (ts.isPropertyAccessExpression(assigned) || ts.isElementAccessExpression(assigned))
-		? assigned.expression
-		: undefined;
+	return assigned !== undefined && (isPropertyAccessExpression(assigned) || isElementAccessExpression(assigned)) ? assigned.expression : undefined;
 }
 
-export function mutatedBindings(tree: ts.SourceFile): ReadonlySet<string> {
+export function mutatedBindings(tree: SourceFile): ReadonlySet<string> {
 	const names = new Set<string>();
-	function visit(node: ts.Node): void {
+	function visit(node: Node): void {
 		const target = changedThrough(node);
 		const name = target === undefined ? undefined : receiver(target);
 		if (name !== undefined) {
 			names.add(name);
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	visit(tree);
 	return names;
@@ -70,14 +80,14 @@ export interface ImportedChange {
 }
 
 // Changing an imported container changes the exporting module's state, so the change belongs to the exported name.
-export function importedChanges(tree: ts.SourceFile, changed: ReadonlySet<string>): readonly ImportedChange[] {
+export function importedChanges(tree: SourceFile, changed: ReadonlySet<string>): readonly ImportedChange[] {
 	return tree.statements.flatMap((statement) => {
-		if (!(ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier))) {
+		if (!(isImportDeclaration(statement) && isStringLiteral(statement.moduleSpecifier))) {
 			return [];
 		}
 		const specifier = statement.moduleSpecifier.text;
 		const bindings = statement.importClause?.namedBindings;
-		return bindings !== undefined && ts.isNamedImports(bindings)
+		return bindings !== undefined && isNamedImports(bindings)
 			? bindings.elements
 					.filter((element) => changed.has(element.name.text))
 					.map((element) => ({ name: (element.propertyName ?? element.name).text, specifier }))

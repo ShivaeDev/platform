@@ -1,10 +1,11 @@
 import { basename, join } from "node:path";
-import { Effect, FileSystem, Schema } from "effect";
-import ts from "typescript";
-import { type Package, Versions } from "#package-check/model.ts";
+import { Effect, FileSystem } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
+import { nameAt } from "@shivaedev/quality/imports/packageName.ts";
+import { importedModules } from "#package-check/imports.ts";
+import type { Package } from "#package-check/model.ts";
 
-const decodeFiles = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Versions)));
-
+// Writes the package's fixtures into the consumer and answers which packages they import.
 export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
 	root: string,
 	pkg: Package,
@@ -13,25 +14,23 @@ export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const directory = join(root, "script/package-check/fixtures", pkg.directory.split("/").at(-1) ?? "");
-	const imports = new Set<string>();
-	const references = new Set<string>();
 	if (!(yield* fs.exists(directory))) {
-		return imports;
+		return new Set<string>();
 	}
-	for (const file of selected ?? (yield* topLevelFiles(directory))) {
-		const source = yield* fs.readFileString(join(directory, file));
-		yield* fs.writeFileString(join(consumer, basename(file).replace(/\.txt$/u, "")), source);
-		for (const name of importedPackages(source)) {
-			imports.add(name);
-		}
-		for (const { fileName } of ts.preProcessFile(source).importedFiles) {
-			references.add(fileName);
-		}
+	const fixtures = yield* Effect.forEach(selected ?? (yield* topLevelFiles(directory)), (file) =>
+		Effect.map(fs.readFileString(join(directory, file)), (text) => ({ lines: [], path: basename(file, ".txt"), text })),
+	);
+	for (const { path, text } of fixtures) {
+		yield* fs.writeFileString(join(consumer, path), text);
 	}
-	for (const name of yield* copyFixtureFiles(root, pkg, consumer, references)) {
-		imports.add(name);
-	}
-	return imports;
+	const compiler = yield* Compiler;
+	const trees = yield* compiler.sourceTrees(fixtures);
+	return new Set(
+		[...trees.values()]
+			.flatMap(importedModules)
+			.filter((name) => !name.startsWith("."))
+			.map(nameAt),
+	);
 });
 
 const topLevelFiles = Effect.fn("Packed.topLevelFiles")(function* (directory: string) {
@@ -43,33 +42,4 @@ const topLevelFiles = Effect.fn("Packed.topLevelFiles")(function* (directory: st
 		}
 	}
 	return files;
-});
-
-function importedPackages(source: string): string[] {
-	return ts
-		.preProcessFile(source)
-		.importedFiles.map((entry) => entry.fileName)
-		.filter((name) => !name.startsWith("."))
-		.map((name) => (name.startsWith("@") ? name.split("/").slice(0, 2).join("/") : (name.split("/")[0] ?? "")));
-}
-
-const copyFixtureFiles = Effect.fn("Packed.copyFixtureFiles")(function* (
-	root: string,
-	pkg: Package,
-	consumer: string,
-	references: ReadonlySet<string>,
-) {
-	const fs = yield* FileSystem.FileSystem;
-	const imports = new Set<string>();
-	const fixtureFiles = decodeFiles(yield* fs.readFileString(join(root, "script/package-check/fixture-files.json")));
-	for (const [target, source] of Object.entries(fixtureFiles[pkg.directory.split("/").at(-1) ?? ""] ?? {})) {
-		if (!references.has(`./${target.replace(/\.d\.ts$/u, ".js")}`)) {
-			continue;
-		}
-		yield* fs.copyFile(join(root, source), join(consumer, target));
-		for (const name of importedPackages(yield* fs.readFileString(join(root, source)))) {
-			imports.add(name);
-		}
-	}
-	return imports;
 });

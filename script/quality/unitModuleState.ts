@@ -1,11 +1,21 @@
+import {
+	type BindingName,
+	type Expression,
+	isArrayLiteralExpression,
+	isIdentifier,
+	isNewExpression,
+	isObjectLiteralExpression,
+	isVariableStatement,
+	NodeFlags,
+	type SourceFile,
+} from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import type { ImportEdge } from "@shivaedev/quality/imports/graph.ts";
 import { importGraph } from "@shivaedev/quality/imports/graph.ts";
 import { ENVIRONMENTS, testName } from "@shivaedev/quality/naming/testName.ts";
 import type { Finding } from "@shivaedev/quality/rule.ts";
 import { defineRule } from "@shivaedev/quality/rule.ts";
-import { parse } from "@shivaedev/quality/rules/parse.ts";
 import { importedChanges, mutatedBindings } from "#quality/mutatedBindings.ts";
 
 const UNIT_PROJECT = "packages/quality/src/";
@@ -41,25 +51,29 @@ function loaded(starts: readonly string[], edges: readonly ImportEdge[]): Readon
 	return seen;
 }
 
-function container(initializer: ts.Expression | undefined): boolean {
+function container(initializer: Expression | undefined): boolean {
 	return (
 		initializer !== undefined
-		&& (ts.isArrayLiteralExpression(initializer)
-			|| ts.isObjectLiteralExpression(initializer)
-			|| (ts.isNewExpression(initializer) && CONTAINERS.has(initializer.expression.getText())))
+		&& (isArrayLiteralExpression(initializer)
+			|| isObjectLiteralExpression(initializer)
+			|| (isNewExpression(initializer) && CONTAINERS.has(initializer.expression.getText())))
 	);
 }
 
-function bound(name: ts.BindingName): readonly string[] {
-	return ts.isIdentifier(name) ? [name.text] : name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : bound(element.name)));
+// An element that a pattern skips, as in `[, second]`, has no name.
+function bound(name: BindingName | undefined): readonly string[] {
+	if (name === undefined) {
+		return [];
+	}
+	return isIdentifier(name) ? [name.text] : name.elements.flatMap((element) => bound(element.name));
 }
 
-function moduleState(path: string, tree: ts.SourceFile, changed: ReadonlySet<string>): readonly Finding[] {
+function moduleState(path: string, tree: SourceFile, changed: ReadonlySet<string>): readonly Finding[] {
 	return tree.statements.flatMap((statement) => {
-		if (!ts.isVariableStatement(statement)) {
+		if (!isVariableStatement(statement)) {
 			return [];
 		}
-		const constant = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
+		const constant = (statement.declarationList.flags & NodeFlags.Const) !== 0;
 		return statement.declarationList.declarations.flatMap((declaration) => {
 			const names = bound(declaration.name);
 			const changing = constant ? names.filter((name) => container(declaration.initializer) && changed.has(name)) : names;
@@ -75,7 +89,7 @@ function moduleState(path: string, tree: ts.SourceFile, changed: ReadonlySet<str
 interface LoadedModule {
 	readonly changed: ReadonlySet<string>;
 	readonly path: string;
-	readonly tree: ts.SourceFile;
+	readonly tree: SourceFile;
 }
 
 function changedByAnyone(modules: readonly LoadedModule[], edges: readonly ImportEdge[]): ReadonlyMap<string, ReadonlySet<string>> {
@@ -95,10 +109,9 @@ export const unitModuleState = defineRule({
 			const graph = yield* importGraph(inputs);
 			const starts = graph.modules.filter(unitFile);
 			const shared = loaded(starts, graph.edges);
-			const trees = inputs.sources.flatMap((file): LoadedModule[] => {
-				const tree = shared.has(file.path) ? parse(file) : undefined;
-				return tree === undefined ? [] : [{ changed: mutatedBindings(tree), path: file.path, tree }];
-			});
+			const compiler = yield* Compiler;
+			const parsed = yield* compiler.sourceTrees(inputs.sources.filter((file) => shared.has(file.path)));
+			const trees = [...parsed].map(([{ path }, tree]) => ({ changed: mutatedBindings(tree), path, tree }));
 			const changed = changedByAnyone(trees, graph.edges);
 			return trees.flatMap(({ path, tree }) => (testName(path) === undefined ? moduleState(path, tree, changed.get(path) ?? new Set()) : []));
 		}),

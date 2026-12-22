@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem, Schema } from "effect";
+import { Effect, FileSystem, Layer, Schema } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { packArchive } from "#package-check/archive.ts";
 import { workspaceArchives } from "#package-check/archives.ts";
@@ -30,8 +31,6 @@ export const consumers = storyKit({
 			yield* fs.makeDirectory(join(root, path), { recursive: true });
 		}
 		yield* localConsumerWorkspace(root);
-		yield* writeJson(join(root, "script/package-check/browser-entries.json"), {});
-		yield* writeJson(join(root, "script/package-check/fixture-files.json"), {});
 		yield* writeJson(join(root, "packages/probe/package.json"), {
 			bin: { "packed-probe": "./cli.js" },
 			name: "packed-probe",
@@ -48,7 +47,7 @@ export const consumers = storyKit({
 		const writesAtCleanup: string[] = [];
 		return { fileSystem: fs, root, temporary, writesAtCleanup };
 	},
-	layer: NodeServices.layer,
+	layer: Layer.provideMerge(Compiler.layer, NodeServices.layer),
 	name: "packed consumer lifetime",
 	stages: ["workspace"],
 	verbs: (engine) => ({
