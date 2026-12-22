@@ -3,7 +3,6 @@ import type { PgBossClient } from "#server/adapters/client.ts";
 import { inspectionDeferrals } from "#server/adapters/inspectionDeferrals.ts";
 import { inspectionJobs } from "#server/adapters/inspectionJobs.ts";
 import { inspectionOperation } from "#server/adapters/inspectionOperation.ts";
-import { inspectionSnapshot } from "#server/adapters/inspectionSnapshot.ts";
 import type { QueueDefinition } from "#server/definition.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
@@ -31,7 +30,6 @@ export function inspectionReads(client: PgBossClient, schema: string) {
 				);
 				return Schema.decodeUnknownSync(Busy)(rows[0]).busy;
 			}),
-		queue: (queue: Pick<QueueDefinition, "name">) => inspectionOperation(() => client.getQueue(queue.name), queue.name),
 		schedules: (name?: string, key?: string) =>
 			inspectionOperation(() => {
 				if (client.getSchedules === undefined) {
@@ -39,14 +37,6 @@ export function inspectionReads(client: PgBossClient, schema: string) {
 				}
 				return client.getSchedules(name, key);
 			}),
-		schemaVersion: () =>
-			inspectionOperation(() => {
-				if (client.schemaVersion === undefined) {
-					throw new TypeError("This pg-boss client does not support schemaVersion");
-				}
-				return client.schemaVersion();
-			}),
-		snapshot: inspectionSnapshot(client, schema),
 		storedJobs: inspectionJobs(client).storedJobs,
 	};
 }

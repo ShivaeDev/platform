@@ -131,5 +131,5 @@ defineQueue({ name: "batch", schema: Schema.Struct({}), worker: { batchSize: 5, 
 defineQueue({ name: "invalid-concurrency", schema: Schema.Struct({}), worker: { localConcurrency: "3" } });
 
 expectTypeOf<Layer.Services<typeof PgBossInspection.layer>>().toEqualTypeOf<PgBoss>();
-const inspected = Effect.flatMap(PgBossInspection, (inspection) => inspection.snapshot([RequiresDecode]));
+const inspected = Effect.flatMap(PgBossInspection, (inspection) => inspection.jobs(RequiresDecode));
 expectTypeOf<Effect.Services<typeof inspected>>().toEqualTypeOf<"@shivaedev/jobs/PgBossInspection" | HandlerDependency>();

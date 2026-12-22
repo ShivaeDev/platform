@@ -73,7 +73,6 @@ export interface PgBossClient {
 	readonly on: (event: "error", listener: (error: Error) => void) => unknown;
 	readonly retry?: (name: string, id: string | string[], options?: ClientConnectionOptions) => Promise<object>;
 	readonly schedule: (name: string, cron: string, data?: object | null, options?: ScheduleOptions) => Promise<void>;
-	readonly schemaVersion?: () => Promise<number | null>;
 	readonly send: (name: string, data?: object | null, options?: ClientSendOptions) => Promise<string | null>;
 	readonly start: () => Promise<unknown>;
 	readonly stop: (options?: StopOptions) => Promise<void>;

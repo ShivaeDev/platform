@@ -22,7 +22,6 @@ export type StartOptions = PgBossOptions & {
 	readonly changeNotificationsWaitFor?: string;
 	readonly retryLimitWritesFailWith?: string;
 	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
-	readonly wrapsClient?: true;
 };
 
 export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effect: Effect.Effect<A, E, R>) {
@@ -59,7 +58,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		changeNotificationsWaitFor,
 		retryLimitWritesFailWith,
 		startsUnderLogAnnotations,
-		wrapsClient,
 		...layerOptions
 	} = options;
 	const story = yield* Scope.Scope;
@@ -82,7 +80,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 				if (retryLimitWritesFailWith !== undefined) {
 					refuseRetryLimits(client, retryLimitWritesFailWith);
 				}
-				return wrapsClient === true ? new Proxy(client, {}) : client;
+				return client;
 			}),
 		),
 	);
