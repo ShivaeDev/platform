@@ -10,7 +10,7 @@ function covers(pattern: string, name: string): boolean {
 }
 
 // A host or a bundler can supply a module no package installs; a script declares it for the type checker.
-export const ambientModules = Effect.fn("Knip.ambientModules")(function* (inputs: RuleInputs) {
+export const ambientModules = Effect.fn("Imports.ambientModules")(function* (inputs: RuleInputs) {
 	const compiler = yield* Compiler;
 	const trees = yield* compiler.sourceTrees(inputs.sources.filter(({ text }) => DECLARES.test(text)));
 	const declared = [...trees.values()].flatMap((tree) => tree.ambientModuleNames);
