@@ -66,18 +66,27 @@ const Clear = command("clear", {
 	},
 });
 
+const Discard = command("discard", {
+	invalidates: ({ list }) => [notes.bucket.list(list)],
+	payload: { list: Schema.String },
+	*run({ list }) {
+		yield* SqlClient.SqlClient.use((sql) => sql`delete from notes where list = ${list}`);
+	},
+});
+
 const Tidy = command("tidy", {
 	*run() {
 		yield* Effect.void;
 	},
 });
 
-export const commands = [Write, Edit, Move, Join, Leave, Clear, Tidy] as const;
+export const commands = [Write, Edit, Move, Join, Leave, Clear, Discard, Tidy] as const;
 
 const done = { rejections: {}, success: Schema.Void } as const;
 const personal = { rejections: { Unauthorized }, success: Schema.Void } as const;
 export const commandWire = {
 	clear: done,
+	discard: done,
 	edit: done,
 	join: personal,
 	leave: personal,

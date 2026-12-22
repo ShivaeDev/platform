@@ -285,9 +285,9 @@ yield* testing.runUntilIdle([SendEmail]);
 
 A kit that must read the queue itself uses `jobs(queue, { id })`, which returns stored jobs with their payload decoded, and `linkedWorkerSpans(sender, spans)`, which picks the job spans that link to the sender's span out of a story's recorded spans.
 
-### Host processes and query observations
+### Host processes
 
-Import `hostProcess`, `hostProcessReadouts`, `hostTime` and the child channel helpers from their modules under `@shivaedev/test-kits/host/`. The [host guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) describes real-process setup and lifecycle observations. `hostTime` provides SQL’s `WorkerReleaseClock` scheduling port with the story’s controlled clock. Query observations use `settledQueries` from `@shivaedev/test-kits/contract/settledQueries.ts`; signed webhook senders use `deliverWebhook` from `@shivaedev/test-kits/webhooks/deliver.ts`.
+Import `hostProcess`, `hostProcessReadouts`, `hostTime` and the child channel helpers from their modules under `@shivaedev/test-kits/host/`. The [host guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) describes real-process setup and lifecycle observations. `hostTime` provides SQL’s `WorkerReleaseClock` scheduling port with the story’s controlled clock. Signed webhook senders use `deliverWebhook` from `@shivaedev/test-kits/webhooks/deliver.ts`.
 
 ### Theme colors
 

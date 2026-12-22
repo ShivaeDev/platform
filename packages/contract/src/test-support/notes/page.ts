@@ -16,7 +16,7 @@ import { makeClient } from "#makeClient.ts";
 import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import { screenSync } from "#screenSync.ts";
-import { streamSyncHeaders } from "#syncHeader.ts";
+import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
@@ -55,7 +55,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 	);
 	const { notes } = made.api;
 	const views = notesViews(notes);
-	const { status } = notes[LiveConnection];
+	const { paused, status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
 		return AtomRegistry.getResult(registry, made.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
@@ -101,6 +101,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 			yield* startsOpening(view);
 			yield* until(AtomRegistry.toStream(registry, views[view]), answered, { name: `${view} answered` });
 		}),
+		pauses: (pause: boolean) => registry.set(paused, pause),
 		refreshes: (view: View) => {
 			const signals = querySignals(views[view]);
 			const before = registry.get(signals).completed;
@@ -109,9 +110,18 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		},
 		run,
 		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),
+		// Sent as the page that listens would send it, so the server confirms it on that subscription.
+		sendsNumbered: (text: string, id: number) =>
+			run(
+				Effect.flatMap(made.Client, (client) =>
+					client("notes.write", { texts: [text] }, { headers: commandSyncHeaders({ client: `${person}-listens`, id }) }),
+				),
+			),
 		signsIn: Effect.sync(() => registry.set(socketIdentity, person)),
 		startsOpening,
 		sync: screenSync(made, registry),
+		untilHeldBack: (count: number) =>
+			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
 		untilOffline: until(AtomRegistry.toStream(registry, status), ({ connection }) => connection !== "live", { name: "the lost connection" }),
 		untilShows: (view: View, words: string) =>
 			until(AtomRegistry.toStream(registry, views[view]), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),

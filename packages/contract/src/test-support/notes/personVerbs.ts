@@ -4,23 +4,12 @@ import type { HintViewer } from "@shivaedev/test-kits/contract/testing.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import type { QueryUpdate } from "#queryUpdate.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
 import { timePasses } from "#test/notes/timePasses.ts";
-
-function updateWords(update: QueryUpdate) {
-	switch (update._tag) {
-		case "Result":
-			return String(update.value);
-		case "QueryReadDenied":
-			return sentence(update);
-		default:
-			return update._tag;
-	}
-}
+import { updateWords } from "#test/notes/updateWords.ts";
 
 // Each person has a network of their own, which a story can take away from them.
 const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
@@ -94,6 +83,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} opens ${views.join(", ")}`);
 			return Effect.flatMap(page(), ({ opens }) => Effect.forEach(views, opens, { discard: true }));
 		},
+		pausesUpdates: () => {
+			tell(`${person}'s app pauses its live updates`);
+			return Effect.map(page(), ({ pauses }) => pauses(true));
+		},
 		reconnects: () => {
 			tell(`${person} is connected again`);
 			app.network.get(person)?.online();
@@ -112,12 +105,20 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 				yield* sync;
 				return answer === "done" ? app.readings.read.splice(0).sort() : answer;
 			}),
+		resumesUpdates: () => {
+			tell(`${person}'s app resumes its live updates`);
+			return Effect.map(page(), ({ pauses }) => pauses(false));
+		},
 		// What the page shows at this moment, while something may still be on its way.
 		sees: (view: View) =>
 			Effect.map(
 				Effect.flatMap(page(), ({ seen }) => seen(view)),
 				(seen) => seen.at(-1) ?? "still loading",
 			),
+		sendsNumbered: (text: string, id: number) => {
+			tell(`${person} writes "${text}" as command ${id} of the page that listens`);
+			return Effect.flatMap(page(), ({ sendsNumbered }) => sendsNumbered(text, id));
+		},
 		shown: (view: View) => Effect.flatMap(page(), ({ seen, sync }) => Effect.andThen(sync, seen(view))),
 		signsIn: () => {
 			tell(`${person} signs in`);
@@ -128,6 +129,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} opens ${view}`);
 			return Effect.flatMap(page(), ({ startsOpening }) => startsOpening(view));
 		},
+		untilHeldBack: (count: number) => Effect.flatMap(page(), ({ untilHeldBack }) => untilHeldBack(count)),
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
 		waitsMinute: () => {
 			tell(`${person} leaves the page open for a minute`);
