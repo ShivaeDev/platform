@@ -15,26 +15,31 @@ interface OpenActs {
 const open: OpenActs = Reflect.get(globalThis, OPEN_ACTS) ?? { acts: 0, before: undefined };
 Reflect.set(globalThis, OPEN_ACTS, open);
 
+// React settles one act twice when a render in it throws, so only the first leave counts.
 function enter() {
 	if (open.acts === 0) {
 		open.before = Reflect.get(globalThis, ACT_ENVIRONMENT);
 	}
 	open.acts += 1;
 	Reflect.set(globalThis, ACT_ENVIRONMENT, true);
-}
-
-function leave() {
-	open.acts -= 1;
-	if (open.acts === 0) {
-		Reflect.set(globalThis, ACT_ENVIRONMENT, open.before);
-	}
+	let inside = true;
+	return () => {
+		if (!inside) {
+			return;
+		}
+		inside = false;
+		open.acts -= 1;
+		if (open.acts === 0) {
+			Reflect.set(globalThis, ACT_ENVIRONMENT, open.before);
+		}
+	};
 }
 
 export function actEnvironment(act: typeof React.act) {
 	function marked<T>(callback: () => Promise<T>): Promise<T>;
 	function marked(callback: () => void): void;
 	function marked(callback: () => unknown): unknown {
-		enter();
+		const leave = enter();
 		let result: PromiseLike<unknown>;
 		try {
 			result = act(callback);

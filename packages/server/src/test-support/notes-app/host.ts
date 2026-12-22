@@ -4,22 +4,27 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import type { AppModule } from "#AppModule.ts";
 import { appHost } from "#appDatabase.ts";
+import { appHost as databaselessHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
 import { databaseOf, type HostState } from "#test/app-host/state.ts";
 import { ownSignIn, Roles } from "#test/notes-app/access.ts";
-import { Api } from "#test/notes-app/contracts.ts";
-import { handlers } from "#test/notes-app/handlers.ts";
+import { Api, Visits } from "#test/notes-app/contracts.ts";
+import { handlers, visits } from "#test/notes-app/handlers.ts";
 import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
+import type { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
+import type { Release } from "#test/notes-app/releases.ts";
+import type { statisticsModule } from "#test/notes-app/statistics.ts";
 import { migrations } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
+import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
 
 export const PHONE_ORIGIN = "capacitor://localhost";
 export const UNLISTED_HOSTNAME = "localhost";
 
 export interface Members {
-	// The sessions the store holds, each named after the device that signed in, with the member it belongs to.
 	readonly devices: Map<string, string>;
 	readonly lookups: string[];
 	readonly roles: Map<string, string>;
@@ -68,10 +73,18 @@ export function notesModule(ledger: string[]) {
 	};
 }
 
-export function notesHost(coaching: typeof coachingModule | typeof coachingWithoutRule, members: Members, ledger: string[]) {
+type Queues = Pick<AppModule, "queues">;
+
+export interface Modules {
+	coaching: typeof coachingModule | typeof coachingWithoutRule;
+	published: (typeof publishedModule & Queues) | typeof publishedByFake | typeof publishedByHand;
+	statistics: typeof statisticsModule & Queues;
+}
+
+export function notesHost({ coaching, published, statistics }: Modules, members: Members, ledger: string[], release: Release = {}) {
 	return (state: HostState) =>
 		Layer.unwrap(
-			Effect.map(appModules([notesModule(ledger), coaching]), (modules) =>
+			Effect.map(appModules([notesModule(ledger), coaching, published, statistics, release], { wording: APP_WORDS }), (modules) =>
 				appHost({ ...modules, ...options(state), sessions: Layer.succeed(SessionPolicy, sessions(members)) }),
 			),
 		);
@@ -82,6 +95,19 @@ export function hostWithoutSessions(state: HostState) {
 	return Layer.unwrap(Effect.map(appModules([coachingModule]), (modules) => appHost({ ...modules, ...options(state), policy: "loopback" })));
 }
 
+// The visits need no table, so a host without a database serves them.
+export function hostWithoutDatabase(members: Members, ledger: string[]) {
+	return ({ config }: HostState) =>
+		databaselessHost({
+			config,
+			group: Visits,
+			handlers: visits,
+			requestServices: visitService.layer,
+			services: Layer.succeed(Ledger, ledger),
+			sessions: Layer.succeed(SessionPolicy, sessions(members)),
+		});
+}
+
 function options(state: HostState) {
-	return { config: { buildVersion: "notes 1.0", databaseUrl: databaseOf(state).url, port: 0 }, postgresSettings: {} };
+	return { config: { ...state.config, buildVersion: "notes 1.0", databaseUrl: databaseOf(state).url }, postgresSettings: {} };
 }
