@@ -20,7 +20,7 @@ function told(value: unknown, secret = false): unknown {
 }
 
 function named(operation: string, fields: Fields, about: readonly unknown[]) {
-	return JSON.stringify([operation, Object.keys(fields).sort(), ...about.map((part) => told(part))]);
+	return JSON.stringify([operation, Object.keys(fields).sort((left, right) => left.localeCompare(right)), ...about.map((part) => told(part))]);
 }
 
 export function createDraftName(operation: string, fields: Fields, fixed: object | undefined): string {

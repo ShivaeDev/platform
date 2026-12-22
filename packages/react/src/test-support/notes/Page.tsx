@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "#client/adapters/queryRoute.ts";
@@ -25,7 +26,13 @@ interface NotePageProps {
 
 export function NotePage({ note, notes, title }: NotePageProps) {
 	const { id } = note.loaded;
-	const editor = useEditor(notes.save, { ...note, failures: WORDS, fixed: { id } });
+	const [saves, setSaves] = useState<readonly string[]>([]);
+	const editor = useEditor(notes.save, {
+		...note,
+		failures: WORDS,
+		fixed: { id },
+		onSuccess: (saved, typed) => setSaves((earlier) => [...earlier, `${typed.title} as ${saved.title}, ${saved.text}`]),
+	});
 	return (
 		<main>
 			<h1>{title}</h1>
@@ -43,6 +50,7 @@ export function NotePage({ note, notes, title }: NotePageProps) {
 				</button>
 			</form>
 			<SaveStatus dirty={editor.dirty} saving={editor.saving} />
+			<section aria-label="Saved since you came">{saves.join("; ")}</section>
 			<button onClick={editor.query.refresh} type="button">
 				Refresh
 			</button>

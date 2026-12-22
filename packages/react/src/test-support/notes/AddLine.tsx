@@ -43,9 +43,10 @@ function LineForm({ close, note, notes }: AddLineProps & { readonly close: () =>
 
 export function AddLine({ note, notes }: AddLineProps) {
 	const [open, setOpen] = useState(false);
-	return open ? (
-		<LineForm close={() => setOpen(false)} note={note} notes={notes} />
-	) : (
+	if (open) {
+		return <LineForm close={() => setOpen(false)} note={note} notes={notes} />;
+	}
+	return (
 		<button onClick={() => setOpen(true)} type="button">
 			Add a line
 		</button>
