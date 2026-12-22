@@ -1,6 +1,4 @@
 import { isAbsolute, relative, sep } from "node:path";
-import { Result } from "effect";
-import { CommandLine } from "effect/process";
 
 export interface Launch {
 	readonly options: readonly string[];
@@ -28,8 +26,4 @@ export function hookCommand(root: string, launch: Launch, config: string | undef
 
 export function commandWords(command: HookCommand): readonly string[] {
 	return [...command.runner, command.launcher, ...command.args];
-}
-
-export function shellWords(words: readonly string[]): string {
-	return words.map((word) => Result.getOrThrow(CommandLine.quote(word))).join(" ");
 }

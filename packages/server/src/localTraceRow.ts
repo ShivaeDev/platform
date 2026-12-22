@@ -29,7 +29,7 @@ export function localTraceRow(span: Tracer.Span, events: readonly LocalTraceEven
 	return {
 		attributes,
 		durationNanos: String(endTime - startTime),
-		endedAtMillis: Number(endTime / 1_000_000n),
+		endedAtMillis: Math.trunc(Number(endTime) / 1_000_000),
 		error: Exit.isFailure(exit) ? redactText(traceError(exit.cause, sensitive), sensitive) : null,
 		events: events.map(([name, time, values]) => ({
 			attributes: redactRecord(values, sensitive),
@@ -45,7 +45,7 @@ export function localTraceRow(span: Tracer.Span, events: readonly LocalTraceEven
 		name: redactText(span.name, sensitive),
 		parentSpanId: Option.getOrUndefined(span.parent)?.spanId ?? null,
 		spanId: span.spanId,
-		startedAtMillis: Number(startTime / 1_000_000n),
+		startedAtMillis: Math.trunc(Number(startTime) / 1_000_000),
 		status: Exit.isSuccess(exit) ? "success" : failedStatus,
 		traceId: span.traceId,
 	};

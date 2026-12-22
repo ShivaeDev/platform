@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hookCommand, shellWords } from "#hooks/command.ts";
+import { hookCommand } from "#hooks/command.ts";
 
 const PRE_COMMIT = ["hooks", "pre-commit"];
 
@@ -26,13 +26,5 @@ describe("the hook's command", () => {
 			"--config",
 			"checks.config.ts",
 		]);
-	});
-});
-
-describe("shell words", () => {
-	it("quote only the words the shell would split or expand", () => {
-		expect(shellWords(["node", "--conditions=@shivaedev/source", "my tools/it's.ts", "$HOME"])).toBe(
-			"node '--conditions=@shivaedev/source' 'my tools/it'\\''s.ts' '$HOME'",
-		);
 	});
 });
