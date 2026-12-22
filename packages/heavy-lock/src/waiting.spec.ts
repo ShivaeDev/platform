@@ -45,18 +45,22 @@ lockStory.it(
 );
 
 lockStory.it(
-	"when typecheck takes the lock after build, the waiting ready names typecheck at its next poll",
-	[heldBy("build"), waiting("ready")],
-	function* ({ lock, printedBy, timePasses }) {
-		expect(yield* printedBy("ready")).toStrictEqual(["heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)"]);
+	"when typecheck takes the lock after a build that may be hung, the waiting ready names typecheck at its next poll, without the warning",
+	[heldBy("build")],
+	function* ({ lock, printedBy, starts, timePasses }) {
+		yield* timePasses(15 * 60_000);
+		yield* starts("ready");
+		expect(yield* printedBy("ready")).toStrictEqual([
+			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (15m 0s); holder may be hung",
+		]);
 
 		yield* lock.releases("build");
-		yield* lock.tries("typecheck");
+		yield* starts("typecheck");
 		yield* timePasses(1000);
 
 		expect(yield* printedBy("ready")).toStrictEqual([
-			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)",
-			"heavy-process lock: waiting for pid <pid> running `pnpm typecheck` in /repo since <time> (1s)",
+			expect.stringContaining("running `pnpm build`"),
+			expect.stringMatching(/ running `pnpm typecheck` in .* since <time> \(1s\)$/u),
 		]);
 	},
 );

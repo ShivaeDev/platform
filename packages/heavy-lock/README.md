@@ -56,7 +56,7 @@ heavy-process lock: waiting for pid 41235 running `pnpm test` in /repo on branch
 heavy-process lock: acquired after 2m 0s
 ```
 
-The waiting line identifies the holder's PID, command, directory and Git branch recorded when acquisition began. If Git is unavailable, the holder is outside a Git repository, HEAD is detached or an older participant supplies no branch, the branch is omitted. The time is local; the duration in that line is the age of the hold. Once the hold reaches 15 minutes, the line adds `holder may be hung`. The warning appears at the next poll, even before a minute reminder, and repeats with subsequent reminders. It does not preempt the holder. The acquired line measures this caller's wait.
+The waiting line identifies the holder's PID, command, directory and Git branch recorded when acquisition began. If Git is unavailable, the holder is outside a Git repository or HEAD is detached, the branch is omitted. The time is local; the duration in that line is the age of the hold. Once the hold reaches 15 minutes, the line adds `holder may be hung`. The warning appears at the next poll, even before a minute reminder, and repeats with subsequent reminders. It does not preempt the holder. The acquired line measures this caller's wait.
 
 | Exit code             | Meaning                                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------- |

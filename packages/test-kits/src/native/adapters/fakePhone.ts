@@ -1,9 +1,10 @@
-import { type Context, type Duration, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { INSTALLED } from "@shivaedev/native/client/adapters/onFirstStart.ts";
 import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { pageHost } from "@shivaedev/native/pageHost.ts";
+import { loginStorage } from "#native/adapters/loginStorage.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { silences } from "#native/adapters/silences.ts";
@@ -26,7 +27,16 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const hostOrigin = pageHost() ?? app.origin;
-	const page = yield* webView({ host, hostOrigin, pageOrigin });
+	const page = yield* webView({
+		host,
+		hostOrigin,
+		pageOrigin,
+		requested: (path) => {
+			for (const part of parts) {
+				part.hostRequested?.(path);
+			}
+		},
+	});
 	const size = yield* pageWindow(system);
 	function safeAreaBottom() {
 		return system === "iOS" ? parts.reduce((bottom, part) => bottom + (part.addsToBottom?.() ?? 0), iphoneBottom()) : 0;
@@ -76,6 +86,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	return {
 		...page,
 		...size,
+		...loginStorage(phone, key),
 		bars: () => phone.bars,
 		barsBackground: () => phone.background,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
@@ -90,11 +101,6 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 			...parts.map(({ layer }) => layer(system, pageHistory)),
 		),
 		listening: () => events.listening(),
-		locksStorage: (locked: boolean) =>
-			Effect.sync(() => {
-				phone.locked = locked;
-			}),
-		loginLeavesPhone: () => phone.stored.get(key)?.leavesPhone === true,
 		opensLink: (url: string) =>
 			Effect.sync(() => {
 				if (system === "iOS") {
@@ -125,18 +131,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 				events.tell("resume", {});
 			}),
 		safeAreaBottom,
-		savedLogin: () => phone.stored.get(key)?.value,
 		silences: (plugin: "app" | "bars" | "page" | "storage") => silences(phone, plugin),
-		slowsStorage: (answersAfter: Duration.Input | undefined) =>
-			Effect.contextWith((context: Context.Context<never>) =>
-				Effect.sync(() => {
-					phone.storageAnswers = answersAfter === undefined ? undefined : () => Effect.runPromiseWith(context)(Effect.sleep(answersAfter));
-				}),
-			),
-		spoilsLogin: () =>
-			Effect.sync(() => {
-				phone.spoiled = true;
-			}),
 		turns: () => parts.reduce((turn, part) => part.turns?.(turn) ?? turn, size.turns()),
 	};
 });
