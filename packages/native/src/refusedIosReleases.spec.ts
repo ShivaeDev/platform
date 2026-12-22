@@ -15,7 +15,7 @@ import {
 
 const HEADING = "refused: Nothing was built or uploaded. Before this release can start:";
 
-type Refusal = readonly [what: string, givens: Parameters<typeof releases.it>[1], problems: readonly RegExp[]];
+type Refusal = readonly [what: string, givens: Parameters<typeof releases.it>[1], problems: readonly unknown[]];
 
 // Each release has one problem for every check that does not wait for another one.
 const REFUSALS: readonly Refusal[] = [
@@ -23,19 +23,19 @@ const REFUSALS: readonly Refusal[] = [
 		"a Mac on which nothing is set up yet",
 		[setTo("APPLE_API_KEY_ID", ""), setTo("APPLE_API_ISSUER_ID", ""), keychainWithout("certificate"), withoutTool("xcodebuild")],
 		[
-			/Set the variable APPLE_API_KEY_ID to the ID of a team key/u,
-			/Set the variable APPLE_API_ISSUER_ID to the Issuer ID/u,
-			/Create an Apple Distribution certificate[^\n]*none for team QWERTY6789/u,
-			/Install Xcode 26 or newer/u,
+			expect.stringMatching(/Set the variable APPLE_API_KEY_ID to the ID of a team key/u),
+			expect.stringMatching(/Set the variable APPLE_API_ISSUER_ID to the Issuer ID/u),
+			expect.stringMatching(/Create an Apple Distribution certificate[^\n]*none for team QWERTY6789/u),
+			expect.stringMatching(/Install Xcode 26 or newer/u),
 		],
 	],
 	[
 		"a key that is not where Apple's tools look for it, no team and an Xcode that is too old for the store",
 		[withoutAppleKeyFile, withoutAssociation, toolVersion("xcode", "16.4")],
 		[
-			/There is no App Store Connect API key at \S+AuthKey_KEY1234567\.p8/u,
-			/Set the variable APPLE_TEAM_ID to your ten-character team id/u,
-			/Update Xcode to 26 or newer; App Store Connect takes no app built with 16\.4/u,
+			expect.stringMatching(/There is no App Store Connect API key at \S+AuthKey_KEY1234567\.p8/u),
+			expect.stringMatching(/Set the variable APPLE_TEAM_ID to your ten-character team id/u),
+			expect.stringMatching(/Update Xcode to 26 or newer; App Store Connect takes no app built with 16\.4/u),
 		],
 	],
 	[
@@ -46,8 +46,8 @@ const REFUSALS: readonly Refusal[] = [
 			declares("has the tabBar part", { parts: { tabBar: notes.parts.tabBar } }),
 		],
 		[
-			/Check APPLE_API_KEY_ID, APPLE_API_ISSUER_ID and the key file\. App Store Connect answered 401/u,
-			/Update Xcode to 27\.1 or newer; 27\.0 cannot compile the plugin of the tabBar part/u,
+			expect.stringMatching(/Check APPLE_API_KEY_ID, APPLE_API_ISSUER_ID and the key file\. App Store Connect answered 401/u),
+			expect.stringMatching(/Update Xcode to 27\.1 or newer; 27\.0 cannot compile the plugin of the tabBar part/u),
 		],
 	],
 	["a key that may not read builds", [keyWithoutAdmin], [/Use a team key with Admin access[^\n]*App Store Connect answered 403/u]],
@@ -60,7 +60,7 @@ for (const [what, givens, problems] of REFUSALS) {
 		function* ({ builds, releases: release }) {
 			const printed = yield* release("ios");
 
-			expect(printed.split("\n")).toStrictEqual([HEADING, ...problems.map((problem) => expect.stringMatching(problem))]);
+			expect(printed.split("\n")).toStrictEqual([HEADING, ...problems]);
 			expect(yield* builds()).toStrictEqual([]);
 		},
 	);
