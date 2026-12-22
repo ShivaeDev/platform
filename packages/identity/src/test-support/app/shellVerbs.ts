@@ -29,13 +29,18 @@ export function shellVerbs(host: Host, shell: NativeShell, { account, named }: C
 			Effect.sync(() =>
 				host.logs
 					.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
-					.map(({ annotations }) => named(String(annotations["user.id"]))),
+					.map(({ annotations }) => (annotations["user.id"] === undefined ? "nobody" : named(String(annotations["user.id"])))),
 			),
 		shellChecksSession: () => {
 			tell("the shell checks its session through its auth client");
 			return checkSession;
 		},
 		shellCredentialsModes: () => Effect.sync(() => [...shell.modes]),
+		shellHolds: (name: string) =>
+			Effect.sync(() => {
+				tell(`the shell holds a session of ${name}'s that began without the shell`);
+				shell.credential.stored.value = account(name).credential;
+			}),
 		shellLocks: () =>
 			Effect.sync(() => {
 				tell("the phone locks, and its storage reads as empty");

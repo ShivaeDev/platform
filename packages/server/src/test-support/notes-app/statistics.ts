@@ -16,7 +16,7 @@ const Titles = query("titles", {
 	reads: () => [notes.list],
 	*run() {
 		const sql = yield* SqlClient.SqlClient;
-		const [row] = yield* sql<{ lists: string; notes: string }>`select count(distinct "listId") as lists, count(*) as notes from notes`;
+		const [row] = yield* sql<{ lists: string; notes: string }>`select count(distinct list_id) as lists, count(*) as notes from notes`;
 		return `${row?.notes ?? "no"} notes on ${row?.lists ?? "no"} lists`;
 	},
 });

@@ -11,7 +11,8 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 
 const notes = collection("clock-notes", Schema.Number);
 const Jobs = makePgBoss("test/HostClockJobs");
@@ -59,7 +60,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 	}).pipe(Layer.provide(pgBossLayer({ connectionString: database.url })), Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
 	return yield* Layer.build(
 		appHost({
-			config: { databaseUrl: database.url, disablePreemptiveShutdown: true, host: "127.0.0.1", port: 0 },
+			config: { disablePreemptiveShutdown: true, host: "127.0.0.1", port: 0 },
 			group: Api,
 			handlers: Api.application.toLayer({
 				"clock.defer": ({ days, title }) =>
@@ -75,10 +76,10 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 						return { notes: rows, now: yield* Clock.currentTimeMillis };
 					}),
 			}),
-			migrations: { ...migrations, mode: "wait" },
 			policy: "loopback",
-			postgresSettings: {},
-			services,
+			services: services.pipe(
+				Layer.provideMerge(appDatabase({ config: { databaseUrl: database.url }, migrations: { ...migrations, mode: "wait" }, postgresSettings: {} })),
+			),
 		}),
 	);
 });

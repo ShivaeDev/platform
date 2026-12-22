@@ -55,7 +55,7 @@ function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: Se
 	if (!Cause.hasDies(cause)) {
 		return Effect.annotateLogs(Effect.logInfo("RPC failure"), { ...annotations, "rpc.failure": failureTag(cause, sensitive) });
 	}
-	const defects = cause.reasons.filter(Cause.isDieReason).map((reason) => redact(reason.defect, sensitive));
+	const defects = cause.reasons.filter(Cause.isDieReason).map((reason) => reason.defect);
 	return Effect.annotateLogs(Effect.logError("RPC defect"), { ...annotations, "rpc.defect": defects });
 }
 export function requestTracingLayer(options: RequestTracingOptions = {}): Layer.Layer<RequestTracing> {

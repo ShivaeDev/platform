@@ -84,11 +84,11 @@ To add an app page, follow notes: write its operations once in a module such as 
 
 When the worker finds pending migrations, the host logs `Waiting for database migrations`, then `Still waiting for database migrations` every 30 seconds, with pending migration IDs and names and component names and details. It logs `Database migrations current` when the worker can proceed, or `Timed out waiting for database migrations` before failing. An already current schema emits none of these host lines. The jobs Layer logs `Worker ready to take jobs` once its workers fetch; with a release, that waits until the release owns the database and the old release's workers have drained. These lines use Effect’s logger.
 
-The browser entry point creates `makeAuth({ baseUrl })` and supplies it to `App`. Session checking and auth actions use that instance.
+The browser entry point creates `makeAuth()` and supplies it to `App`. Session checking and auth actions use that instance.
 
 The TypeScript configuration keeps strict application checking and sets `skipLibCheck: true` for dependencies that declare unused runtime types.
 
-To export Effect spans, follow the quickstart's [Deploy section](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy); `appHost` and `workerHost` both export through the server package's redacting OTLP pipeline.
+To export Effect spans, follow the quickstart's [Deploy section](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy); `webHost` and `workerHost` both export through the server package's redacting OTLP pipeline.
 
 Write new tests as stories following the [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md). The kit in [`src/modules/notes/test-support/application.ts`](src/modules/notes/test-support/application.ts) starts the real HTTP app host on a disposable PostgreSQL database. Traits describe setup; verbs send a person's notes requests. Extend the kit when a feature needs another setup, action or readout.
 
@@ -119,7 +119,7 @@ To verify the generated app, run `pnpm --filter @shivaedev/starter check:publish
 
 Package adoption proofs live in the Packed starter app. Packages do not add their own adoption jobs or generate another app: the packed check copies sample features into the minimal app it already installed and runs their typecheck and PostgreSQL/HTTP stories there. Each run logs the added elapsed time, including fixture wiring and checks.
 
-To add an adoption proof, add one folder under [`script/starter-published/adoption`](https://github.com/ShivaeDev/platform/tree/main/script/starter-published/adoption) with `.ts.txt` source files and stories. The runner discovers every folder, copies its files to `src/adoption/<folder>` with the `.txt` suffix removed and mounts `sample.routes(sql)` from its `sample.ts` among the host's routes. Use the webhooks fixture as the example. No additional dependency install is needed: features use the packages brought by Platform. Adoption stories must pass without skips.
+To add an adoption proof, add one folder under [`script/starter-published/adoption`](https://github.com/ShivaeDev/platform/tree/main/script/starter-published/adoption) with `.ts.txt` source files and stories. The runner discovers every folder, copies its files to `src/adoption/<folder>` with the `.txt` suffix removed and mounts `sample.routes` from its `sample.ts` among the host's routes. Use the webhooks fixture as the example. No additional dependency install is needed: features use the packages brought by Platform. Adoption stories must pass without skips.
 
 ### Transactional email
 
@@ -157,6 +157,6 @@ A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)
 
 Railway tracing is the default and only production error and trace destination. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
 
-`App` mounts `useBrowserErrors` once. `appHost` uses `browserErrors: { log: true, includeUserId: true, requireSession: true }` for `POST /_platform/errors`: signed-in reports reach Error logs and traces with `user.id`, and quoted user text in messages and stacks is masked. Reports before sign-in receive 401. The route limits reports to 20 per minute per client IP per process.
+`App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 
 Local development and tests run without export when no endpoint is configured. To inspect traces locally, follow the loopback OpenTelemetry Collector setup in the [server guide](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md). Agents extending this starter must keep Railway as the sink and must not add another error service.
