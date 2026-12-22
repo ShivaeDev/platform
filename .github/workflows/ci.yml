@@ -5,19 +5,16 @@ on:
   merge_group:
     types:
       - checks_requested
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
 
 env:
-  CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'origin/main' }}
+  CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
   CI_WORKSPACE_CONCURRENCY: ${{ vars.PLATFORM_CI_CONCURRENCY || 4 }}
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,7 +33,6 @@ jobs:
       - run: pnpm lint
 
   build:
-    if: github.event_name != 'push'
     # Failed-job reruns must reuse this upload even when build ran in an earlier attempt.
     outputs:
       packages-artifact-id: ${{ steps.packages.outputs.artifact-id }}
@@ -76,7 +72,6 @@ jobs:
       - run: pnpm typecheck
 
   tests:
-    if: github.event_name != 'push'
     permissions:
       contents: read
       actions: read
@@ -164,7 +159,6 @@ jobs:
           retention-days: 7
 
   consumers:
-    if: github.event_name != 'push'
     needs: build
     name: packed consumers
     permissions:
@@ -186,7 +180,6 @@ jobs:
       - run: pnpm test:package --archives .ci/packages
 
   published-starter:
-    if: github.event_name != 'push'
     name: Packed starter (${{ matrix.variant }})
     needs: build
     permissions:
@@ -231,16 +224,7 @@ jobs:
       - name: Require every CI job to succeed
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-        run: |
-          node --input-type=module <<'JS'
-          const jobs = JSON.parse(process.env.JOB_RESULTS);
-          for (const [name, job] of Object.entries(jobs)) {
-            console.log(`${name}: ${job.result}`);
-          }
-          const mainPush = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
-          const checkedByMergeQueue = new Set(['build', 'tests', 'consumers', 'published-starter']);
-          if (Object.entries(jobs).some(([name, job]) => job.result !== 'success' && !(mainPush && checkedByMergeQueue.has(name) && job.result === 'skipped'))) process.exit(1);
-          JS
+        run: jq --exit-status 'map_values(.result), all(.[]; .result == "success")' <<< "$JOB_RESULTS"
 
   # The next runs split their tests by these reports. verify leaves this job out so that a merge does not wait for it.
   timings:
