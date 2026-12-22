@@ -43,7 +43,10 @@ export const developmentApp = storyKit({
 			Effect.gen(function* () {
 				const fs = yield* FileSystem.FileSystem;
 				return yield* Effect.forEach(["server", "worker"], (kind) =>
-					Effect.map(fs.readFileString(join(state.root, `${kind}.cache`)), (folder) => `${kind}: ${relative(state.root, dirname(folder))}`),
+					Effect.map(
+						fs.readFileString(join(state.root, `${kind}.cache`)),
+						(folder) => `${kind}: ${folder === "none" ? folder : relative(state.root, dirname(folder))}`,
+					),
 				);
 			}),
 		runnerChildren: () =>
@@ -75,7 +78,8 @@ export const developmentApp = storyKit({
 			story.tell(`the development runner starts an application ${options.worker === false ? "without a worker" : "with a worker"}`);
 			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs", ...entries], {
 				cwd: state.root,
-				env: { "NODE_COMPILE_CACHE": undefined, "TMPDIR": state.root },
+				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
+				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root },
 				extendEnv: true,
 			});
 			state.runner.child = child;
