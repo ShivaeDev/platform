@@ -88,7 +88,7 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 }
 
 function RetryControl({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob | undefined }) {
-	if (retry === undefined || job.state !== "failed" || "sourceId" in job || Option.isNone(job.data)) {
+	if (retry === undefined || job.state !== "failed" || "sourceId" in job) {
 		return null;
 	}
 	return <RetryButton job={job} retry={retry} />;

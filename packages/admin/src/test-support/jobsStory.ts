@@ -195,7 +195,7 @@ export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the sche
 	jobs.unschedule(ScheduledWorker),
 );
 
-export function olderAppFails(name: string, what: string, output: object) {
+function olderAppFails(name: string, what: string, output: object) {
 	return jobsStory.trait("jobs", `an older version of the app sent ${name} and failed it with ${what}`, function* (engine) {
 		named(engine, yield* engine.failsInOlderApp({ key: name }, output), name);
 		yield* engine.testing.timePasses("1 second");
@@ -211,3 +211,14 @@ export const unfitMailFails = jobsStory.trait(
 		yield* namesDeadLetters(engine);
 	},
 );
+
+export const oldSyncFailures = [
+	olderAppFails("sync 7", "its own failure", {
+		"_tag": "LegacyRejected",
+		"cause": { message: "cause-secret" },
+		"message": "sync rejected: password=admin-job-secret",
+		"stack": "stack-secret",
+	}),
+	olderAppFails("sync 8", "pg-boss's own timeout", { value: { message: "job timed out" } }),
+	olderAppFails("sync 9", "a record that nobody can read", { value: { message: 42, note: "record-secret" } }),
+];

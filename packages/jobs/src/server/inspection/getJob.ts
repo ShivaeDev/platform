@@ -8,7 +8,7 @@ export const getJob = Effect.fn("PgBossInspection.getJob")(function* (queue: { r
 	if (job === undefined) {
 		return Option.none();
 	}
-	const output = deferralOf(job) === undefined ? yield* readJobFailure(queue.name, job.output) : job.output;
-	const sourceOutput = yield* readJobFailure(queue.name, job.sourceOutput);
+	const output = deferralOf(job) === undefined ? readJobFailure(job.output) : job.output;
+	const sourceOutput = readJobFailure(job.sourceOutput);
 	return Option.some({ ...job, data: Redacted.make(job.data), output, sourceOutput });
 });
