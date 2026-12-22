@@ -14,6 +14,10 @@ describe("a cart", () => {
 	it("subtracts", () => expect(2 - 1).toBe(1));
 });
 `,
+	"packages/cart/src/rounding.test.ts": `import { test } from "vitest";
+
+test.skip("rounds", () => {}); // reported
+`,
 	"packages/test-story/package.json": '{ "name": "@shivaedev/test-story" }',
 	"packages/test-story/src/telling.spec.ts": `import { it } from "vitest";
 
