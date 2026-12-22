@@ -159,4 +159,4 @@ Railway tracing is the default and only production error and trace destination. 
 
 `App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 
-Local development and tests run without export when no endpoint is configured. To inspect traces locally, follow the loopback OpenTelemetry Collector setup in the [server guide](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md). Agents extending this starter must keep Railway as the sink and must not add another error service.
+Local development and tests run without export when no endpoint is configured. To inspect traces locally, open the file that `pnpm dev` [writes them to](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#on-your-machine). Agents extending this starter must keep Railway as the sink and must not add another error service.

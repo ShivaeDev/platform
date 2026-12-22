@@ -1,0 +1,53 @@
+# Deploy an app
+
+On Railway, [`@shivaedev/deploy`](https://github.com/ShivaeDev/platform/tree/main/packages/deploy#readme) sets most of this. Elsewhere you set it yourself.
+
+## Put it behind a proxy
+
+| Setting                 | What to put there                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `HOST`                  | `0.0.0.0`, so that the proxy reaches the app                                              |
+| `TRUSTED_PROXY`         | The addresses that the proxy calls from, such as `10.0.0.0/24`, separated by commas       |
+| `PUBLIC_URL`            | The address that people open, such as `https://app.example.com`                           |
+| `AUTH_CLIENT_IP_HEADER` | The header in which the proxy names the visitor's address, if it is not `X-Forwarded-For` |
+
+The app does not start on an open address before you name the proxy. The proxy has to replace `X-Forwarded-Host` and `X-Forwarded-Proto` with its own, and to pass `Origin` on.
+
+**Everything in `TRUSTED_PROXY` is believed.** A computer in that range can claim to be any visitor, so name no more than the proxy.
+
+Let the proxy or your hosting ask `GET /health` before it sends people to a new release. It needs no sign-in.
+
+## Migrate before the release
+
+Run `migrateApp(app)` as a step of the deployment, before the new release starts. If it fails, the old release stays. The web server and the worker never migrate, so without this step a release with a new migration does not start.
+
+`database.migrationsTable` names the table that lists the applied migrations. **Never change it in an app that is in use:** the next migration would run all of them again.
+
+## Jobs and releases
+
+During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. Elsewhere set it yourself, to the same id for the migration, the web server and the worker. Then the old release takes no new job once the new one has migrated, and the new one starts when the old one's jobs are done. Open tabs learn of the new release from it too.
+
+Without it nobody waits, and both releases take jobs while both run. **A worker with an id that the migration did not have waits for good.** Its log says `Workers wait for database release`.
+
+The hosting must give a worker time to finish. How much is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md).
+
+## Set up PostgreSQL
+
+`database.settings` in the description are settings of the database server, and the app writes them at its start on Railway:
+
+```ts
+database: {
+	settings: {
+		idle_in_transaction_session_timeout: "10min",
+		jit: "off",
+		max_connections: "50",
+		shared_buffers: "32MB",
+	},
+},
+```
+
+Only what differs is written. The log names each setting that waits for the next restart of PostgreSQL. A setting that the app may not change is logged, and the app starts anyway. Nothing is written on your own machine or elsewhere.
+
+**They hold for the whole server.** Apps that share one must agree on them.
+
+`database.maxConnections` limits what one process opens for itself. One of these connections always listens for changes. The jobs have [connections of their own](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme), and `sslmode` is explained in [database connection security](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security).
