@@ -1,148 +1,97 @@
-import { relative } from "node:path";
 import {
 	isObjectLiteralExpression,
 	isParameterDeclaration,
 	isPropertyAssignment,
+	type Node,
 	type ParameterDeclaration,
-	type SignatureDeclaration,
-	type SourceFile,
 } from "@typescript/native/ast";
-import { type Checker, type Signature, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
-import { declarationsOf, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
+import type { Checker, Type } from "@typescript/native/sync";
+import { clientHandle } from "#clientHandle.ts";
+import { declarationsOf } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
-import { propertyOf, typeOf } from "#compiler/symbols.ts";
+import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
+import { propertyOf, typeAt, typeOf } from "#compiler/symbols.ts";
 import { declarationTagParameter } from "#declarationTagParameter.ts";
-import { foreignResources } from "#foreignResources.ts";
-import { frameworkCallback, parameterSite } from "#frameworkCallback.ts";
-import { localFunctions } from "#localFunctions.ts";
+import { frameworkCallback } from "#frameworkCallback.ts";
+import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { ownedServiceParameters } from "#ownedServiceParameters.ts";
 import { plainFunction } from "#plainFunction.ts";
-import { reactComponent, reactPropParameters } from "#reactComponent.ts";
 import type { Finding } from "#rule.ts";
-import { layerConstructor } from "#rules/effect/layerConstructor.ts";
-import { publicFunctions } from "#rules/effect/publicFunctions.ts";
-import { publicProperties } from "#rules/effect/publicProperties.ts";
-import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
+import { optionsOnly } from "#rules/effect/optionsOnly.ts";
+import { serviceShape } from "#rules/effect/serviceShape.ts";
+import { writtenServices } from "#rules/effect/writtenServices.ts";
 
-function implementationParameter(checker: Checker, parameter: ParameterDeclaration, services: ReturnType<typeof serviceTypes>): boolean {
-	const fn = parameter.parent;
-	const property = isPropertyAssignment(fn.parent) ? fn.parent : fn;
-	const object = property.parent;
-	return isObjectLiteralExpression(object) && services.implementation(checker.getTypeAtLocation(object));
+const COMPUTATIONS = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
+
+function serviceKey(type: Type): boolean {
+	return propertyOf(type, "~effect/Context/Service") !== undefined;
 }
 
-export function serviceFindings(
-	root: string,
-	sources: readonly SourceFile[],
-	compiled: PackageProgram,
-	services: ReturnType<typeof serviceTypes>,
-): readonly Finding[] {
+// A key is itself an Effect that yields its service, so it is decided before the computations.
+function carriesService(checker: Checker, type: Type): boolean {
+	if (serviceKey(type)) {
+		return true;
+	}
+	const context = propertyOf(type, "~effect/Context");
+	return context === undefined
+		? !(COMPUTATIONS.some((brand) => propertyOf(type, brand) !== undefined) || optionsOnly(checker, type))
+		: nonEmptyContext(checker, typeOf(checker, context));
+}
+
+function implementsService(checker: Checker, fn: Node): boolean {
+	const object = (isPropertyAssignment(fn.parent) ? fn.parent : fn).parent;
+	if (!isObjectLiteralExpression(object)) {
+		return false;
+	}
+	const type = checker.getContextualType(object);
+	return [type?.getSymbol(), type?.getAliasSymbol()].flatMap((symbol) => declarationsOf(symbol)).some(serviceShape);
+}
+
+function buildsLayerOrGuards(checker: Checker, fn: ParameterDeclaration["parent"]): boolean {
+	const signature = checker.getSignatureFromDeclaration(fn);
+	return (
+		signature !== undefined
+		&& (checker.getTypePredicateOfSignature(signature) !== undefined || propertyOf(signature.getReturnType(), "~effect/Layer") !== undefined)
+	);
+}
+
+export function serviceFindings(files: readonly ProgramFile[], compiled: PackageProgram): readonly Finding[] {
 	const { checker } = compiled;
-	const resource = foreignResources(compiled, sources);
-	const owned = ownedServiceParameters(compiled, sources);
-	const props = reactPropParameters(compiled, sources);
-	const declarationTag = declarationTagParameter(checker, services.carries);
-	const findings = new Map<ParameterDeclaration, Finding>();
-	const visited = new Set<Type>();
-	const activeSignatures = new Set<SignatureDeclaration>();
+	const sources = files.map(({ tree }) => tree);
 	const local = new Set(sources);
-	function constructsLayer(signature: Signature): boolean {
-		const declaration = signatureDeclaration(signature);
-		return declaration !== undefined && layerConstructor(checker, declaration);
-	}
-	function parameterFinding(symbol: TypeScriptSymbol, signature?: Signature): void {
-		const type = typeOf(checker, symbol);
-		if (!services.carries(type)) {
-			return;
+	const named = writtenServices(compiled, sources);
+	const owned = ownedServiceParameters(compiled, sources);
+	const declarationTag = declarationTagParameter(checker);
+	function carries(parameter: ParameterDeclaration): boolean {
+		const fn = parameter.parent;
+		if (parameter.type === undefined || !("body" in fn) || fn.body === undefined) {
+			return false;
 		}
-		for (const parameter of declarationsOf(symbol)) {
-			if (
-				!(isParameterDeclaration(parameter) && local.has(parameter.getSourceFile()))
-				|| implementationParameter(checker, parameter, services)
-				|| resource(parameter)
-				|| owned(parameter)
-				|| (plainFunction(checker, parameter.parent) && !services.carriesBeyondClientHandles(type))
-				|| declarationTag(parameter)
-				|| frameworkCallback(checker, parameter.parent, local)
-				|| reactComponent(checker, parameter.parent)
-				|| props.has(parameter)
-				|| (signature !== undefined
-					&& (checker.getTypePredicateOfSignature(signature) !== undefined
-						|| constructsLayer(signature)
-						|| propertyOf(signature.getReturnType(), "~effect/Layer") !== undefined))
-			) {
-				continue;
+		const services = named(parameter.type)
+			.map((type) => typeAt(checker, type))
+			.filter((type) => carriesService(checker, type));
+		return (
+			services.length > 0
+			&& !(services.every(clientHandle) && plainFunction(checker, fn))
+			&& !(services.some(serviceKey) && declarationTag(parameter))
+			&& !(implementsService(checker, fn) || frameworkCallback(checker, fn, local) || owned(parameter) || buildsLayerOrGuards(checker, fn))
+		);
+	}
+	return files.flatMap((file) => {
+		const findings: Finding[] = [];
+		function visit(node: Node): void {
+			if (isParameterDeclaration(node) && carries(node)) {
+				findings.push(
+					findingAt(
+						file,
+						node,
+						`Parameter ${node.name.getText(file.tree)} carries a service. Read services from Effect's environment instead of passing them; return an Effect or Stream with requirements. Service implementation methods and Layer constructors are accepted; only test-support/ folders are exempt, not adapters/.`,
+					),
+				);
 			}
-			const site = parameterSite(checker, parameter, local);
-			const source = site.getSourceFile();
-			const file = relative(root, source.fileName).replaceAll("\\", "/");
-			findings.set(site, {
-				file,
-				line: source.getLineAndCharacterOfPosition(site.getStart(source)).line + 1,
-				message: `Parameter ${site.name.getText(source)} carries a service. Read services from Effect's environment instead of passing them; return an Effect or Stream with requirements. Service implementation methods and Layer constructors are accepted; only test-support/ folders are exempt, not adapters/.`,
-			});
+			node.forEachChild(visit);
 		}
-	}
-	function signatureFinding(signature: Signature): void {
-		const declaration = signatureDeclaration(signature);
-		if (
-			declaration === undefined
-			|| !local.has(declaration.getSourceFile())
-			|| layerConstructor(checker, declaration)
-			|| checker.getTypePredicateOfSignature(signature) !== undefined
-		) {
-			return;
-		}
-		const result = signature.getReturnType();
-		if (propertyOf(result, "~effect/Layer") !== undefined) {
-			return;
-		}
-		for (const parameter of signature.getParameters()) {
-			parameterFinding(parameter);
-		}
-		if (activeSignatures.has(declaration)) {
-			return;
-		}
-		activeSignatures.add(declaration);
-		surface(result);
-		activeSignatures.delete(declaration);
-	}
-	function members(type: Type): void {
-		if (isUnionOrIntersection(type)) {
-			for (const part of type.getTypes()) {
-				surface(part);
-			}
-		}
-		for (const index of checker.getIndexInfosOfType(type)) {
-			surface(index.valueType);
-		}
-		for (const signature of type.getConstructSignatures()) {
-			surface(signature.getReturnType());
-		}
-		for (const property of publicProperties(type, local)) {
-			surface(typeOf(checker, property));
-		}
-	}
-	function surface(type: Type): void {
-		if (visited.has(type) || !(type.flags & (TypeFlags.Object | TypeFlags.Intersection | TypeFlags.Union))) {
-			return;
-		}
-		visited.add(type);
-		const signatures = type.getCallSignatures();
-		const returnsLayer = signatures.some(constructsLayer);
-		if (services.computation(type) || (!returnsLayer && services.implementation(type))) {
-			return;
-		}
-		members(type);
-		for (const signature of signatures) {
-			signatureFinding(signature);
-		}
-	}
-	publicFunctions(sources, checker, surface);
-	localFunctions(sources, checker, (signature) => {
-		for (const parameter of signature.getParameters()) {
-			parameterFinding(parameter, signature);
-		}
+		visit(file.tree);
+		return findings;
 	});
-	return [...findings.values()];
 }
