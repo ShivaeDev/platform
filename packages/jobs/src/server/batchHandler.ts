@@ -1,7 +1,7 @@
 import { Cause, Clock, Deferred, Effect, Exit, Fiber } from "effect";
 import { batchClockOffset, databaseNow } from "#server/adapters/batchClockOffset.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { type Settle, settleAttempt, settling } from "#server/adapters/settleAttempt.ts";
+import { settleAttempt, settling } from "#server/adapters/settleAttempt.ts";
 import { deadlineLogged, failureLogged } from "#server/attemptLog.ts";
 import { deadlineOf, validateDeadline } from "#server/deadlineOf.ts";
 import type { PgBossError } from "#server/error.ts";
@@ -52,12 +52,7 @@ export function batchHandler<R>(
 	schema: string,
 	run: (job: WorkerJob<unknown>, deadline: number) => Effect.Effect<unknown, unknown, R>,
 ) {
-	const complete = client.complete?.bind(client);
-	const fail = client.fail?.bind(client);
-	if (complete === undefined || fail === undefined) {
-		throw new TypeError("This pg-boss client does not support complete and fail");
-	}
-	const settle: Settle = settling(client, schema, complete, fail);
+	const settle = settling(client, schema);
 	// pg-boss aborts every signal of a batch when its own batch timeout fires, which can come before this handler's deadline timer.
 	// So a job left to pg-boss is logged as timed out when its claim ends after its window has passed on PostgreSQL's clock.
 	const deadlineWhenReleased = Effect.fnUntraced(function* (job: WorkerJob<unknown>, released: Deferred.Deferred<void>) {

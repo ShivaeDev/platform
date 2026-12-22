@@ -57,10 +57,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 				}).pipe(Effect.andThen(invalidateOnCommit(invalidationKeys([notes.list]))), transact()),
 			),
 		],
-	}).pipe(
-		Layer.provide(pgBossLayer({ connectionString: database.url, supervise: false })),
-		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
-	);
+	}).pipe(Layer.provide(pgBossLayer({ connectionString: database.url })), Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
 	return yield* Layer.build(
 		appHost({
 			config: { databaseUrl: database.url, disablePreemptiveShutdown: true, host: "127.0.0.1", port: 0 },

@@ -4,14 +4,23 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { claimTimedOut, deferred, enqueued, joined, running, stoppedAfterwards, storedTogether, waiting } from "#test/postgres/traits.ts";
+import {
+	claimTimedOut,
+	deferred,
+	deferredDaily,
+	enqueued,
+	joined,
+	running,
+	stoppedAfterwards,
+	storedTogether,
+	waiting,
+} from "#test/postgres/traits.ts";
 import { scheduled, worker, workerBy } from "#test/workers.ts";
 
 const Sync = defineQueue({
 	name: "sync",
 	queue: { policy: "stately", retryLimit: 0 },
 	schema: Schema.Struct({ account: Schema.String }),
-	worker: { pollingIntervalSeconds: 600 },
 });
 const Yearly = defineSchedule({ cron: "0 0 1 1 *", name: "yearly", queue: { retryLimit: 0 } });
 
@@ -72,24 +81,24 @@ database.it(
 
 const Limited = defineQueue({
 	name: "limited",
-	queue: { expireInSeconds: 60, maxDeferrals: 1, retryBackoff: false, retryDelay: 0, retryLimit: 3 },
+	queue: { expireInSeconds: 60, retryBackoff: false, retryDelay: 0, retryLimit: 3 },
 	schema: Schema.Struct({}),
 	worker: { batchSize: 1 },
 });
 const deferring = worker(
 	Limited,
-	{ defers: "Quota", until: "tomorrow" },
+	...Array.from({ length: 10 }, () => ({ defers: "Quota", until: "tomorrow" }) as const),
 	{ defers: "Quota again", until: "tomorrow" },
 	{ fails: "Unavailable" },
 	"succeeds",
 );
 
 database.it(
-	"a job's deferral limit survives a restart and a worker that vanished with it, then a further deferral spends an ordinary retry",
+	"a job may defer ten times, and that count survives a restart and a worker that vanished with it, then a further deferral spends an ordinary retry",
 	[
 		running("first", [deferring]),
 		enqueued(Limited, {}, { as: "job", by: "first" }),
-		deferred(Limited, 1, "first"),
+		deferredDaily(Limited, 10, "first"),
 		stoppedAfterwards("first"),
 		claimTimedOut("job"),
 	],
@@ -98,10 +107,10 @@ database.it(
 		yield* untilJob("job", "completed");
 
 		expect(yield* handlerCounts(Limited)).toStrictEqual([
-			{ deferralCount: 0, retryCount: 0 },
-			{ deferralCount: 1, retryCount: 1 },
-			{ deferralCount: 1, retryCount: 2 },
-			{ deferralCount: 1, retryCount: 3 },
+			...Array.from({ length: 10 }, (_, deferralCount) => ({ deferralCount, retryCount: 0 })),
+			{ deferralCount: 10, retryCount: 1 },
+			{ deferralCount: 10, retryCount: 2 },
+			{ deferralCount: 10, retryCount: 3 },
 		]);
 	},
 );

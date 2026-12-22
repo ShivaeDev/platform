@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { getConstructionPlans, getMigrationPlans, PgBoss } from "pg-boss";
 import pgBossPackage from "pg-boss/package.json" with { type: "json" };
@@ -7,13 +7,6 @@ import { resumeSchemaIndexes } from "#server/adapters/schemaIndexBuilds.ts";
 import { jobStorePlans } from "#server/jobStorePlans.ts";
 import { SchemaConnection } from "#server/SchemaConnection.ts";
 import type { PgBossSchemaOptions } from "#server/schema.ts";
-
-const Partitions = Schema.Array(
-	Schema.Struct({
-		policy: Schema.String,
-		tableName: Schema.String,
-	}),
-);
 
 export const installSchema = Effect.fnUntraced(function* (options: PgBossSchemaOptions) {
 	const sql = yield* SqlClient.SqlClient;
@@ -40,13 +33,8 @@ export const installSchema = Effect.fnUntraced(function* (options: PgBossSchemaO
 			await resumeSchemaIndexes(client, schema);
 		}
 		if (version < pgBossPackage.pgboss.schema) {
-			const partitionTables = Schema.decodeUnknownSync(Partitions)(
-				await execute(
-					connection.executeUnprepared(`SELECT table_name AS "tableName", policy FROM ${schema}.queue WHERE partition = true`, [], undefined),
-				),
-			);
 			await execute(
-				runSchemaPlan(getMigrationPlans(schema, version, { partitionTables: Array.from(partitionTables) }), {
+				runSchemaPlan(getMigrationPlans(schema, version), {
 					schema,
 					version: pgBossPackage.pgboss.schema,
 				}).pipe(Effect.provideService(SchemaConnection, connection)),

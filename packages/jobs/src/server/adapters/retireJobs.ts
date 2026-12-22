@@ -19,9 +19,6 @@ export const retireJobs = Effect.fnUntraced(function* (client: PgBossClient, job
 		yield* Effect.tryPromise({
 			catch: (error) => toPgBossError("register", error, name),
 			try: async () => {
-				if (client.deleteQueue === undefined) {
-					throw new TypeError("This pg-boss client does not support deleteQueue");
-				}
 				await client.offWork(name);
 				await client.deleteQueue(name);
 			},

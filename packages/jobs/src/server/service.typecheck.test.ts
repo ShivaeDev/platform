@@ -74,7 +74,7 @@ void definition;
 defineQueue({
 	key: [],
 	name: "options",
-	queue: { heartbeatSeconds: 10, partition: true, policy: "singleton", retryDelayMax: 30, warningQueueSize: 100 },
+	queue: { policy: "singleton", retryDelayMax: 30 },
 	schema: Schema.Struct({}),
 });
 // @ts-expect-error The definition owns its name.
@@ -126,7 +126,7 @@ const crossJobsLayer = Jobs.layer({
 });
 expectTypeOf<Layer.Services<typeof crossJobsLayer>>().toEqualTypeOf<"@test/EmailJobs" | import("#server/PgBoss.ts").PgBoss>();
 
-defineQueue({ name: "batch", schema: Schema.Struct({}), worker: { batchSize: 5, localConcurrency: 3, pollingIntervalSeconds: 1 } });
+defineQueue({ name: "batch", schema: Schema.Struct({}), worker: { batchSize: 5, localConcurrency: 3 } });
 // @ts-expect-error pg-boss concurrency remains numeric.
 defineQueue({ name: "invalid-concurrency", schema: Schema.Struct({}), worker: { localConcurrency: "3" } });
 
