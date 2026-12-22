@@ -1,59 +1,26 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
-import { Deferred, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { appleAnswer } from "#test/release/appleAnswer.ts";
-import { googleLogin, playAnswer, type StoreRequest } from "#test/release/playAnswers.ts";
-import { nameOf, toolAnswer } from "#test/release/toolAnswers.ts";
-import type { ToolCall, World } from "#test/release/World.ts";
-
-// Keeps a call waiting for ever when the story says that it gets no answer, and tells the story that it was made.
-const unlessSilent = Effect.fn("ReleaseStory.unlessSilent")(function* (world: World, name: string) {
-	if (world.silent === name) {
-		yield* Deferred.succeed(world.reached, name);
-		yield* Effect.never;
-	}
-});
+import { answerStore, answerTool } from "#test/release/answers.ts";
+import type { World } from "#test/release/World.ts";
 
 const tool = Effect.fn("ReleaseStory.tool")(function* (world: World, request: HttpServerRequest.HttpServerRequest) {
-	const call: ToolCall = JSON.parse(yield* request.text);
-	world.calls.push(call);
-	yield* unlessSilent(world, nameOf(call));
-	return yield* HttpServerResponse.json(yield* toolAnswer(world, call));
+	return yield* HttpServerResponse.json(yield* answerTool(world, JSON.parse(yield* request.text)));
 });
-
-function answerOf(world: World, request: StoreRequest) {
-	switch (request.url.hostname) {
-		case "androidpublisher.googleapis.com":
-			return playAnswer(world, request);
-		case "api.appstoreconnect.apple.com":
-			return appleAnswer(world, request);
-		case "oauth2.googleapis.com":
-			return googleLogin(request);
-		case "notes.acme.app":
-			return typeof world.feed === "number" ? { body: { message: "Not found" }, status: world.feed } : { body: world.feed, status: 200 };
-		default:
-			return { body: { message: `The story knows no ${request.url.hostname}` }, status: 599 };
-	}
-}
 
 const store = Effect.fn("ReleaseStory.store")(function* (world: World, request: HttpServerRequest.HttpServerRequest) {
-	const url = new URL(request.url.replace(/^\/store\//u, "https://"));
-	const action = `${request.method} ${/[^/:]+$/u.exec(url.pathname)?.[0] ?? ""}`;
-	const body = new Uint8Array(yield* request.arrayBuffer);
-	world.requests.push(action);
-	const broken = world.broken.get(action);
-	const answer =
-		typeof broken === "number"
-			? { body: { error: { code: broken, message: "The service is currently unavailable." } }, status: broken }
-			: answerOf(world, { authorization: request.headers.authorization ?? "", body, method: request.method, url });
-	yield* unlessSilent(world, action);
-	return answer.body === undefined
-		? HttpServerResponse.empty({ status: answer.status })
-		: yield* HttpServerResponse.json(answer.body, { status: answer.status });
+	const { body, status } = yield* answerStore(world, {
+		authorization: request.headers.authorization ?? "",
+		body: new Uint8Array(yield* request.arrayBuffer),
+		method: request.method,
+		url: new URL(request.url.replace(/^\/store\//u, "https://")),
+	});
+	return body === undefined ? HttpServerResponse.empty({ status }) : yield* HttpServerResponse.json(body, { status });
 });
 
+// Where the real programs of a release that a shell started reach the story, and the address of it.
 export const serveWorld = Effect.fn("ReleaseStory.serveWorld")(function* (world: World) {
 	const routes = HttpRouter.use((router) =>
 		Effect.all([
