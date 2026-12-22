@@ -4,6 +4,8 @@ import { browserTracesStory, refusingTraceRoute, withoutTraceRoute } from "#test
 import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
+const WORK = ["note saved", "note deleted"];
+
 notesApp.it(
 	"an operator finds what the server did for each of alice's saves in a trace of its own that starts at her click",
 	[has("alice", note("Buy milk")), opens("alice", "/notes/1")],
@@ -49,12 +51,12 @@ browserTracesStory.it(
 	"a host that refuses a page's traces for a while is asked again",
 	[refusingTraceRoute],
 	function* ({ endSpan, exports, flushes, minutesPass }) {
-		yield* endSpan("note saved");
-		yield* flushes();
-		yield* minutesPass(2);
-		yield* endSpan("note deleted");
-		yield* flushes();
+		for (const name of WORK) {
+			yield* endSpan(name);
+			yield* flushes();
+			yield* minutesPass(2);
+		}
 
-		expect(yield* exports()).toBe(2);
+		expect(yield* exports()).toBe(WORK.length);
 	},
 );

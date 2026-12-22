@@ -59,7 +59,6 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "Title" }),
 			})),
 		error: (label: string) => sees((driver) => driver.fieldError({ label })),
-		// The page that stands where a page of the app should be: what it says and whether she can try again.
 		failureScreen: () =>
 			sees((_, container) => {
 				const alert = container.querySelector("[role=alert]");

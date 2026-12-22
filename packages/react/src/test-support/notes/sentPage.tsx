@@ -26,7 +26,6 @@ function onScreen(container: HTMLElement) {
 	return [...container.querySelectorAll("h1, [role=alert]")].map(({ textContent }) => textContent).join(" and ");
 }
 
-// The document the server sends for an address: the page the build rendered, or the empty one an app page starts from.
 const documentAt = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string) {
 	const pages = yield* inServerRender(withoutDocument(prerenderPages(modules, routing)));
 	const page = pages.find((candidate) => candidate.path === path);

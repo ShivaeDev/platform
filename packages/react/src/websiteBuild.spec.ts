@@ -1,11 +1,11 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { website } from "#test/website/story.ts";
+import { websiteBuild } from "#test/website/build.ts";
 
 const ABOUT =
 	'<title>About Notes</title><meta content="Who makes Notes" name="description"/><meta content="About Notes" property="og:title"/><meta content="Who makes Notes" property="og:description"/>';
 
-website.it(
+websiteBuild.it(
 	"somebody who shares a marketing page or finds it in a search sees its words, its title and its picture, and never a page of the app",
 	[],
 	function* ({ theBuild }) {
@@ -19,7 +19,7 @@ website.it(
 	},
 );
 
-website.it("a picture on another host stays as written, and an address that leads nowhere stops the build", [], function* ({ theBuild }) {
+websiteBuild.it("a picture on another host stays as written, and an address that leads nowhere stops the build", [], function* ({ theBuild }) {
 	expect(yield* theBuild.rendersThePages("https://images.example.com/social.png")).toMatchObject({
 		"/": { head: '<meta content="https://images.example.com/social.png" property="og:image"/>' },
 	});
@@ -31,7 +31,7 @@ website.it("a picture on another host stays as written, and an address that lead
 	}
 });
 
-website.it("a page that needs a server, a person or an address of its own stops the build and is named", [], function* ({ theBuild }) {
+websiteBuild.it("a page that needs a server, a person or an address of its own stops the build and is named", [], function* ({ theBuild }) {
 	yield* outcomes([
 		[
 			"a parameter",

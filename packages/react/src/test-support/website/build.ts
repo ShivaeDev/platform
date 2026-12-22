@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { ClientModule } from "#client/module.ts";
 import { prerenderPages } from "#client/prerender.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
-import { websites } from "#test/website/websites.tsx";
+import { websiteVariants } from "#test/website/variants.tsx";
 
 const auth = { signOut: Atom.make(AsyncResult.initial<unknown, unknown>()) };
 
@@ -22,15 +22,15 @@ const built = Effect.fnUntraced(function* (modules: readonly ClientModule[], ima
 	return Object.fromEntries(pages.map(({ body, head, path }) => [path, { copy: copyOf(body), head }]));
 });
 
-export const website = storyKit({
+export const websiteBuild = storyKit({
 	create: () => Effect.succeed({}),
 	name: "a notes website",
 	stages: [],
 	verbs: () => ({
 		theBuild: {
-			rendersThePages: (image?: string) => built([marketingModule, websites["no marketing page"]], image),
-			stopsAt: Effect.fnUntraced(function* (site: keyof typeof websites) {
-				const { message } = yield* Effect.flip(built([marketingModule, websites[site]]));
+			rendersThePages: (image?: string) => built([marketingModule, websiteVariants["no marketing page"]], image),
+			stopsAt: Effect.fnUntraced(function* (site: keyof typeof websiteVariants) {
+				const { message } = yield* Effect.flip(built([marketingModule, websiteVariants[site]]));
 				return message;
 			}),
 			stopsAtTheImage: (image: string) =>
@@ -38,7 +38,7 @@ export const website = storyKit({
 					Effect.flip,
 					Effect.map(({ message }) => message),
 				),
-			writesPagesFor: (site: keyof typeof websites) => Effect.map(built([websites[site]]), Object.keys),
+			writesPagesFor: (site: keyof typeof websiteVariants) => Effect.map(built([websiteVariants[site]]), Object.keys),
 		},
 	}),
 });

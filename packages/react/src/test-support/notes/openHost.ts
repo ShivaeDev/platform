@@ -7,7 +7,7 @@ import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
-import type { notesInMemory } from "#test/notes/memoryStore.ts";
+import type { notesInMemory } from "#test/notes/inMemory.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { people } from "#test/notes/people.ts";
 import { NoteStore } from "#test/notes/Store.ts";
@@ -59,7 +59,6 @@ export const openHost = Effect.fnUntraced(function* <R>(notes: NotesLayer<R>) {
 		return { build: () => running.build, deploys, store, url: `http://127.0.0.1:${port}` };
 	});
 	const first = yield* serves();
-	// What an operator of the app reads about the errors in people's browsers.
 	const browserErrors = Effect.sync(() =>
 		recorder.logs
 			.filter(({ annotations }) => annotations["browser.kind"] !== undefined)

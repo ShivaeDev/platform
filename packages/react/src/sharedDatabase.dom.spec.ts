@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesOnPostgres } from "#test/notes/postgresStory.ts";
+import { notesOnPostgres } from "#test/notes/onPostgres.ts";
 import { has, isAdmin, note, opens } from "#test/notes/traits.ts";
 
 const milk = has("alice", note("Buy milk"));

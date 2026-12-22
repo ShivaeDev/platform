@@ -14,7 +14,7 @@ function layoutWithIndex(root: AnyRoute, path: string) {
 	return layout.addChildren([createRoute({ component: Plain, getParentRoute: () => layout, path: "/", staticData: PUBLIC })]);
 }
 
-export const websites = {
+export const websiteVariants = {
 	"a layout and its index": site((root) => [layoutWithIndex(root, "/help")]),
 	"a page only for members": site((root) => [
 		createRoute({ component: Plain, getParentRoute: () => root, path: "/members", staticData: { ...PUBLIC, signedIn: true } }),

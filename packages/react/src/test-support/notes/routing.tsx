@@ -31,7 +31,7 @@ export function routing({ auth: { signOut }, parts, runtime, update }: RoutingPr
 			<ShellNotices parts={parts} runtime={runtime}>
 				<Opening parts={parts}>
 					<Shell parts={parts} signOut={signOut}>
-						{update === undefined ? [] : [<NewVersion key="new version" update={update} />]}
+						<NewVersion update={update} />
 						{children}
 					</Shell>
 				</Opening>

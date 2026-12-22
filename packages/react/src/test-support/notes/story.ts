@@ -4,7 +4,7 @@ import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppParts, appParts } from "#test/notes/appParts.ts";
 import { appVerbs } from "#test/notes/appVerbs.ts";
 import { browserDevice, installedDevice } from "#test/notes/devices.ts";
-import { notesInMemory } from "#test/notes/memoryStore.ts";
+import { notesInMemory } from "#test/notes/inMemory.ts";
 import { type Browser, openBrowser } from "#test/notes/openBrowser.tsx";
 import { type Host, openHost } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";

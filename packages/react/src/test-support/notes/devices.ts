@@ -32,7 +32,6 @@ const connects = Effect.fnUntraced(function* (address: string, visitor: Visitor,
 	return { url: `${address}/rpc`, webSocketConstructor };
 });
 
-// The framework reports the page's errors to the app's host with the page's own fetch. The kit's requests to other servers are not the page's.
 function reportsWith(host: Host, fetch: PageFetch) {
 	return Effect.acquireRelease(
 		Effect.sync(() => {
