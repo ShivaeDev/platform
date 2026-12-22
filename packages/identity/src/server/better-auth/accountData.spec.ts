@@ -43,14 +43,14 @@ app.it(
 );
 
 app.it(
-	"the coverage check also finds a column that points at an owned table's owner, and a table in another schema",
+	"the coverage check also finds a column that points at an owned table's owner, and tables in another schema, one of them named like a table of auth",
 	[reviewedSettings, archivedNotes],
 	function* ({ checksCoverage, gainsRepository }) {
 		yield* outcomes([
 			[
 				"check",
 				() => checksCoverage(),
-				`Columns refer to a person, but no owned model covers them: archive.notes.user_id, public.reviews.reviewer_id. ${ADVICE}`,
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id, public.reviews.reviewer_id. ${ADVICE}`,
 			],
 		]);
 
@@ -60,7 +60,7 @@ app.it(
 			[
 				"check with the reviews' model",
 				() => checksCoverage(),
-				`Columns refer to a person, but no owned model covers them: archive.notes.user_id. ${ADVICE}`,
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id. ${ADVICE}`,
 			],
 		]);
 	},

@@ -121,6 +121,16 @@ requests.it(
 	},
 );
 
+requests.it(
+	"an app whose policy names the payload and the tag of a failure gets neither in the log",
+	[tracePolicy("the app keeps payloads and tags out of the log", { sensitive: (key) => ["_tag", "rpc.payload"].includes(key) })],
+	function* ({ loggedBy, registers }) {
+		yield* registers();
+
+		expect(yield* loggedBy("Register")).toMatchObject([{ failure: HIDDEN, payload: HIDDEN }]);
+	},
+);
+
 requests.it("each rejection of a handler reaches the caller as its own class with its field and words", [], function* ({ renames }) {
 	yield* outcomes([
 		["a conflict on a field", () => renames("a conflict on a field"), "failed with Conflict on name: Name is taken"],

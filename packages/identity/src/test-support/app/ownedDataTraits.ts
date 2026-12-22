@@ -135,8 +135,15 @@ export const reviewedSettings = tables(
 		),
 );
 
-export const archivedNotes = tables("another schema has a notes table that refers to the user", [], (sql) =>
-	Effect.andThen(sql`create schema archive`, sql`create table archive.notes (user_id text references "user" (id) on delete cascade)`),
+export const archivedNotes = tables(
+	"another schema has a table for notes, and one called account like a table of auth, that refer to the user",
+	[],
+	(sql) =>
+		Effect.all([
+			sql`create schema archive`,
+			sql`create table archive.account (user_id text references "user" (id) on delete cascade)`,
+			sql`create table archive.notes (user_id text references "user" (id) on delete cascade)`,
+		]),
 );
 
 export const requiredReviewAuthor = tables(
@@ -150,15 +157,20 @@ export const requiredReviewAuthor = tables(
 );
 
 export function pendingCodes(...names: string[]) {
-	return app.trait("accounts", `${names.join(", ")} each have a pending password reset, an email code and a change-email code`, function* (state) {
-		const { storeVerification } = yield* authTestDatabase;
-		for (const name of names) {
-			const id = idOf(state, name);
-			yield* storeVerification(`reset-password:${name}-token`, id);
-			yield* storeVerification(`email-verification-otp-${emailOf(name)}`, "123456:0");
-			yield* storeVerification(`change-email-otp-${id}:${emailOf(`${name}-new`)}`, "123456:0");
-		}
-	});
+	return app.trait(
+		"accounts",
+		`${names.join(", ")} each have a pending password reset, an email code, a two-factor code and a change-email code`,
+		function* (state) {
+			const { storeVerification } = yield* authTestDatabase;
+			for (const name of names) {
+				const id = idOf(state, name);
+				yield* storeVerification(`reset-password:${name}-token`, id);
+				yield* storeVerification(`email-verification-otp-${emailOf(name)}`, "123456:0");
+				yield* storeVerification(`2fa-otp-${id}!`, "123456:0");
+				yield* storeVerification(`change-email-otp-${id}:${emailOf(`${name}-new`)}`, "123456:0");
+			}
+		},
+	);
 }
 
 export function givesProjectsToBob(ending?: Effect.Effect<void, HandOverRefused>) {

@@ -4,7 +4,7 @@ import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
 import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
 import { HandOverRefused } from "#test/app/ProjectHandOver.ts";
 import { livesIn } from "#test/app/preferenceTraits.ts";
-import { app, passwordMember, passwordMemberAs } from "#test/app/story.ts";
+import { app, passwordMember, passwordMemberAs, singleConnectionApp } from "#test/app/story.ts";
 
 const INCORRECT = "failed with bad request: The password is incorrect.";
 const NO_PASSWORD = "failed with bad request: Enter your current password.";
@@ -37,8 +37,8 @@ app.it(
 	},
 );
 
-app.it(
-	"an app without roles and without a hand-over deletes alice's account, and no table names her any more",
+singleConnectionApp.it(
+	"an app without roles, without a hand-over and with Better Auth's own hashing deletes alice's account on the one connection it has, and no table names her any more",
 	[
 		deletesWithoutRoles,
 		passwordMember("alice", "bob"),
@@ -127,6 +127,8 @@ app.it(
 	[passwordMember("alice", "bob"), pendingCodes("alice", "bob", "mary-alice")],
 	function* ({ deletesAccount, storedCodes }) {
 		const others = [
+			"2fa-otp-bob!",
+			"2fa-otp-mary-alice!",
 			"change-email-otp-bob:bob-new@example.test",
 			"change-email-otp-mary-alice:mary-alice-new@example.test",
 			"email-verification-otp-bob@example.test",
@@ -134,7 +136,12 @@ app.it(
 			"reset-password:bob-token",
 			"reset-password:mary-alice-token",
 		];
-		const hers = ["change-email-otp-alice:alice-new@example.test", "email-verification-otp-alice@example.test", "reset-password:alice-token"];
+		const hers = [
+			"2fa-otp-alice!",
+			"change-email-otp-alice:alice-new@example.test",
+			"email-verification-otp-alice@example.test",
+			"reset-password:alice-token",
+		];
 		yield* outcomes([["codes before", storedCodes, [...others, ...hers].toSorted()]]);
 
 		yield* deletesAccount("alice");

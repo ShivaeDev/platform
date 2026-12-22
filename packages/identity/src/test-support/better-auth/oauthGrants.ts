@@ -119,8 +119,8 @@ export const oauthGrants = storyKit({
 					refresh: await adapter.count({ model: "oauthRefreshToken", where }),
 				}));
 			}),
-			subject: (name: Person, client: string, grantOwner = name) =>
-				Effect.flatMap(service, (grants) => grants.resolveGrant(grantOf(grantOwner, client), id(name), client)).pipe(
+			subject: (name: Person, client: string, granted: { readonly client?: string; readonly name?: Person } = {}) =>
+				Effect.flatMap(service, (grants) => grants.resolveGrant(grantOf(granted.name ?? name, granted.client ?? client), id(name), client)).pipe(
 					Effect.map(Option.match({ onNone: () => "refused", onSome: (grant) => grant.user.name })),
 				),
 			timePasses: (milliseconds: number) => {

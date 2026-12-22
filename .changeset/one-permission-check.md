@@ -6,6 +6,6 @@
 
 - `requireAccess` and `@shivaedev/identity/server/requireAccess.ts` are gone. Call `requirePermission(record.ownerId === user.id ? UseTools : UseTools.any)` with the user of `SessionUser`.
 
-### Fixed
+### Changed
 
-- A failed role seed, a failed sign-in check and a defect of a remote call reach the log with their own cause. The host redacts it once, where it writes the line.
+- A failed role seed and a failed sign-in check are logged with their cause as it is, and the host masks it where it writes the line, as it does for every line. A server that mounts auth without the platform host masks its own log.

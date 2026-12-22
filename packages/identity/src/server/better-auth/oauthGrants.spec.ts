@@ -47,12 +47,13 @@ oauthGrants.it(
 );
 
 oauthGrants.it(
-	"a live grant serves nobody but its owner, and refuses her too once admission denies her",
+	"a live grant serves nobody but its owner on its own client, and refuses her too once admission denies her",
 	[existingGrants],
 	function* ({ deny, subject }) {
 		yield* outcomes([
 			["bob with his own grant", () => subject("bob", "desktop"), "bob"],
-			["alice with bob's grant", () => subject("alice", "desktop", "bob"), "refused"],
+			["alice with bob's grant", () => subject("alice", "desktop", { name: "bob" }), "refused"],
+			["her phone with her desktop's grant", () => subject("alice", "phone", { client: "desktop" }), "refused"],
 			["alice with her own grant", () => subject("alice", "desktop"), "alice"],
 		]);
 
