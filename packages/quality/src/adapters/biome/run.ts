@@ -9,6 +9,7 @@ import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { skillCopies } from "#inventory/skillCopies.ts";
 import { toolOwnedFiles } from "#inventory/toolOwnedFiles.ts";
+import { walk } from "#inventory/walk.ts";
 
 export interface BiomeRun {
 	readonly code: number;
@@ -25,8 +26,9 @@ export const runBiome = Effect.fn("Biome.runBiome")(function* (
 	nonEffectFolders: readonly string[] = [],
 	liftAdapters = false,
 ) {
-	const files = yield* toolOwnedFiles(root);
-	const copies = (yield* skillCopies(root)).paths.map((file) => posix(relative(root, file)));
+	const paths = yield* walk(root);
+	const files = yield* toolOwnedFiles(root, paths);
+	const copies = (yield* skillCopies(paths)).paths.map((file) => posix(relative(root, file)));
 	const toolOwned: readonly ExceptionDeclaration[] = [
 		{
 			files: ["**", "!**/pnpm-lock.yaml", ...[...files, ...copies].map((file) => `!${file}`)],

@@ -17,7 +17,6 @@ export interface CleanupEngine {
 	crashed: { readonly shared: string; readonly all: readonly string[] };
 	readonly engine: DatabaseEngine;
 	readonly firstDropAttempt: Deferred.Deferred<string>;
-	leftover: string;
 	otherHost: string;
 	readonly roleScope: Scope.Closeable;
 }
@@ -40,13 +39,12 @@ export const cleanup = storyKit({
 				crashed: { all: [], shared: "" },
 				engine,
 				firstDropAttempt,
-				leftover: "",
 				otherHost: "",
 				roleScope,
 			};
 			return state;
 		}),
-	inspect: ({ clone, crashed, leftover, otherHost }) => ({ clone, crashed, leftover, otherHost }),
+	inspect: ({ clone, crashed, otherHost }) => ({ clone, crashed, otherHost }),
 	layer: Layer.mergeAll(PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)), NodeServices.layer),
 	name: "database cleanup",
 	runIf: testDatabase,

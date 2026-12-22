@@ -11,9 +11,6 @@ export const databaseName = Effect.gen(function* () {
 });
 
 export const abandonedDatabase = Effect.fnUntraced(function* (name: string) {
-	if (/^effect_test_[a-f0-9]{32}$/u.test(name)) {
-		return true;
-	}
 	const owner = /^effect_test_(?<host>[a-f0-9]{8})_(?<pid>[0-9]+)_[a-f0-9]{32}$/u.exec(name);
 	if (owner === null || owner.groups?.host !== (yield* processOwner).host) {
 		return false;

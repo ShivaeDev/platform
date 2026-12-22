@@ -108,25 +108,19 @@ export const generatedOncePerFile = Effect.fn("BuildStory.generatedOncePerFile")
 	generatedFor.set(key, Object.fromEntries(written));
 });
 
-const runIn = Effect.fn("BuildStory.runIn")(function* (root: string, lock: string, executable: string, args: readonly string[]) {
-	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root, env: { "HEAVY_PROCESS_LOCK": lock }, extendEnv: true });
+const runIn = Effect.fn("BuildStory.runIn")(function* (root: string, executable: string, args: readonly string[]) {
+	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root });
 	return { code: exitCode, stderr: stderr.trim(), stdout: stdout.trim() };
 });
 
-export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: string, lock: string) {
-	const { code, stderr, stdout } = yield* runIn(root, lock, `${PACKAGE}node_modules/.bin/tsc`, [
-		"--noEmit",
-		"--pretty",
-		"false",
-		"-p",
-		"tsconfig.json",
-	]);
+export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: string) {
+	const { code, stderr, stdout } = yield* runIn(root, `${PACKAGE}node_modules/.bin/tsc`, ["--noEmit", "--pretty", "false", "-p", "tsconfig.json"]);
 	const output = `${stdout}${stderr}`.trim();
 	return code === 0 && output === "" ? "compiles cleanly" : output;
 });
 
-export const fromSource = Effect.fn("BuildStory.fromSource")(function* (root: string, lock: string, args: readonly string[]) {
-	const { code, stderr, stdout } = yield* runIn(root, lock, process.execPath, ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args]);
+export const fromSource = Effect.fn("BuildStory.fromSource")(function* (root: string, args: readonly string[]) {
+	const { code, stderr, stdout } = yield* runIn(root, process.execPath, ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args]);
 	return { code, printed: stdout.split("\n"), problems: stderr.split("\n") };
 });
 
@@ -134,12 +128,12 @@ interface VitestReport {
 	readonly testResults?: readonly { readonly assertionResults: readonly { readonly status: string; readonly title: string }[] }[];
 }
 
-export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: string, lock: string) {
+export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const vitest = path.join(path.dirname(createRequire(import.meta.url).resolve("vitest/package.json")), "vitest.mjs");
 	const output = path.join(yield* fs.makeTempDirectoryScoped({ prefix: "vitest-report-" }), "report.json");
-	const { code, stderr, stdout } = yield* runIn(root, lock, process.execPath, [
+	const { code, stderr, stdout } = yield* runIn(root, process.execPath, [
 		"--conditions=@shivaedev/source",
 		vitest,
 		"run",

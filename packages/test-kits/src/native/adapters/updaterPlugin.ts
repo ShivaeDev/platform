@@ -28,7 +28,7 @@ export function updaterPlugin(state: UpdaterState, answer: <A>(call: () => A) =>
 				state.downloads += 1;
 				const id = `bundle-${state.downloads}`;
 				const status = whole ? "pending" : "error";
-				const bundle: Held = { checksum: page.archive, downloaded: "", id, name: page.name, runs: page.version, status, version };
+				const bundle: Held = { checksum: page.archive, downloaded: "", id, name: page.name, status, version };
 				state.held.set(id, bundle);
 				if (!whole) {
 					throw new Error(`Failed to download from: ${url}`);

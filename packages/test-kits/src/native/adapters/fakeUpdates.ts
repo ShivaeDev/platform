@@ -12,7 +12,7 @@ import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
 import type { Forgery } from "#native/Forgery.ts";
 import { phoneEvents } from "#native/phoneEvents.ts";
-import { altered, nativeSeal, releaseKey } from "#native/signedRelease.ts";
+import { nativeSeal, releaseKey } from "#native/signedRelease.ts";
 import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
 import type { WebViewHistory } from "#native/webViewHistory.ts";
@@ -30,6 +30,7 @@ interface Publication {
 
 const A_MINUTE = 60;
 const TWO_DAYS = 2 * 24 * 60 * 60;
+const ERRORS_PATH = "/_platform/errors";
 
 // The updater's plugin of an installed app and the pages of its host. Give it to fakePhone as one of its parts and start its `app`, which
 // is the given one with a key that this fake signs with. The document cannot load another page, so a story that sees a restart ends the
@@ -72,7 +73,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		restarts: [],
 		storeOpened: false,
 	};
-	let feed: { readonly refusable: boolean; readonly release: string | null } = { refusable: false, release: null };
+	let feed: string | null = null;
 	const refuse = broken === undefined ? undefined : brokenCall("CapacitorUpdater", broken);
 	const updater = updaterPlugin(state, (call) => (refuse === undefined ? phone.answers(call) : refuse()));
 	function answerFeed(url: string) {
@@ -80,8 +81,8 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 			if (state.offline || url !== new URL(FEED_PATH, app.origin).href) {
 				throw new TypeError("Failed to fetch");
 			}
-			phone.decides(!feed.refusable);
-			return Response.json({ release: feed.release });
+			phone.decides(true);
+			return Response.json({ release: feed });
 		});
 	}
 
@@ -97,6 +98,12 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				state.offline = offline;
 			}),
 		holds: () => [...state.held.values()].map(({ name, status }) => `${name}, ${status}`),
+		// A release that the app refuses leads to no call of the phone, only to a report.
+		hostRequested: (path: string) => {
+			if (path === ERRORS_PATH) {
+				phone.decides(false);
+			}
+		},
 		layer: (_system: PhoneSystem, history: WebViewHistory) =>
 			Layer.effect(
 				UpdatePlugins,
@@ -113,9 +120,10 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		pageScriptInstalls: pageScript(state, updater),
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {
-			const { archive, builtAt, checksum, page, sessionKey, version } = nextPage(name);
+			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);
 			const signer = forged === "signed with another key" ? strangersKey : key;
-			const release = yield* signer.sign({
+			const before = feed;
+			feed = yield* signer.sign({
 				archive,
 				aud: forged === "for another app" ? `${app.id}.other` : app.id,
 				channel: forged === "for another channel" ? "beta" : "stable",
@@ -126,9 +134,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				page,
 				sessionKey,
 			});
-			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey, version });
-			const before = feed;
-			feed = { refusable: forged !== undefined, release: forged === "altered" ? altered(release) : release };
+			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey });
 			return {
 				withdrawn: Effect.sync(() => {
 					feed = before;

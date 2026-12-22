@@ -1,8 +1,10 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { effectResolves, usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryHas } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 const LIBRARY = [
 	{ content: '{"name":"remote","types":"index.d.ts"}', path: "node_modules/remote/package.json" },
@@ -25,9 +27,9 @@ const CALLS = [
 	"export const lookup = (client: Client, id: string) => Effect.tryPromise(() => client.load(id));",
 ].join("\n");
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary reports a returned library Promise, a PromiseLike union and a received client's method inside Effect.tryPromise in core code",
-	[repositoryHas(...LIBRARY, { content: CALLS, path: "src/work.ts" })],
+	[repository.has(...LIBRARY, { content: CALLS, path: "src/work.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) =>
 			actual.toEqual([
@@ -37,7 +39,6 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
 const SDK = [
@@ -58,9 +59,9 @@ const SDK = [
 	},
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary reports a library call that returns a Promise subclass or an intersection with a Promise in core code",
-	[repositoryHas(...SDK)],
+	[repository.has(...SDK)],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) =>
 			actual.toEqual([
@@ -69,13 +70,12 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary gives one finding for a library Promise that a bridge or an await already shows",
 	[
-		repositoryHas(...LIBRARY, {
+		repository.has(...LIBRARY, {
 			content: [
 				'import { Effect } from "effect";',
 				'import { get } from "remote";',
@@ -96,22 +96,20 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts library calls that return a Promise under adapters/",
-	[repositoryHas(...LIBRARY, { content: CALLS, path: "src/adapters/work.ts" })],
+	[repository.has(...LIBRARY, { content: CALLS, path: "src/adapters/work.ts" })],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts a library call that returns a plain value in core code",
 	[
-		repositoryHas(...LIBRARY, {
+		repository.has(...LIBRARY, {
 			content: 'import { Effect } from "effect";\nimport { label } from "remote";\nexport const title = (id: string) => Effect.succeed(label(id));',
 			path: "src/work.ts",
 		}),
@@ -119,13 +117,12 @@ ruleStory.it(
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts Promises from host globals, TypeScript's default library, installed @shivaedev packages and test files in core code",
 	[
-		repositoryHas(
+		repository.has(
 			...LIBRARY,
 			{ content: "export {};\ndeclare global {\n\tfunction ping(): Promise<void>;\n}", path: "node_modules/remote/global.d.ts" },
 			{ content: '{"name":"@shivaedev/test-story","types":"visit.d.ts"}', path: "node_modules/@shivaedev/test-story/package.json" },
@@ -146,17 +143,17 @@ ruleStory.it(
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts Effect.runPromise at an entry point when Effect's declarations resolve",
 	[
-		effectResolves(),
-		repositoryHas({ content: 'import { Effect } from "effect";\nexport const result = Effect.runPromise(Effect.void);', path: "src/main.ts" }),
+		repository.case(
+			effectResolves(),
+			repositoryHas({ content: 'import { Effect } from "effect";\nexport const result = Effect.runPromise(Effect.void);', path: "src/main.ts" }),
+		),
 	],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );

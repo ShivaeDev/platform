@@ -1,7 +1,9 @@
 import { expect } from "@effect/vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const ALIASES = ["type Renamed = StoreShape;", "interface Wrapper { readonly store: Renamed }"];
 
@@ -93,17 +95,91 @@ const SERVICE_FORMS = [
 	},
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters reports service parameters across exported function forms",
-	[
-		effectResolves(),
-		repositoryHas(...SERVICE_FORMS.map(({ code }, index) => serviceModule(`src/service-${String(index).padStart(2, "0")}.ts`, ...ALIASES, code))),
-	],
+	[repository.has(...SERVICE_FORMS.map(({ code }, index) => serviceModule(`src/service-${String(index).padStart(2, "0")}.ts`, ...ALIASES, code)))],
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
 		expect(findings.map(({ file, message }) => ({ file, message }))).toStrictEqual(
 			SERVICE_FORMS.map(({ parameter }, index) => ({ file: `src/service-${String(index).padStart(2, "0")}.ts`, message: carries(parameter) })),
 		);
+	},
+);
+
+const ENVIRONMENT_FORMS = [
+	{ code: "export const computation = (work: Effect.Effect<string, never, Store>) => work;", name: "an Effect that requires the service" },
+	{
+		code: 'import { Stream } from "effect";\nexport const stream = (work: Stream.Stream<string, never, Store>) => work;',
+		name: "a Stream that requires the service",
+	},
+	{ code: "export const empty = (services: Context.Context<never>) => services;", name: "an empty Context" },
+	{
+		code: "export const constrainedEmpty = <T extends never>(services: Context.Context<T>) => services;",
+		name: "a Context constrained to no services",
+	},
+	{ code: 'import { Layer } from "effect";\nexport const layer = (store: StoreShape) => Layer.succeed(Store)(store);', name: "a Layer constructor" },
+	{
+		code: 'import { Layer } from "effect";\nexport const unwrappedLayer = (store: StoreShape) => Layer.unwrap(Effect.succeed(Layer.succeed(Store)(store)));',
+		name: "a Layer constructor that unwraps an Effect",
+	},
+	{
+		code: 'import { Layer } from "effect";\nexport const curriedLayer = () => (store: StoreShape) => Layer.succeed(Store)(store);',
+		name: "a Layer constructor a function returns",
+	},
+	{
+		code: [
+			'export class Other extends Context.Service<Other, { run: (store: StoreShape) => Effect.Effect<string> }>()("Other") {}',
+			"export const implementation = { run: (store: StoreShape) => store.read() } satisfies Context.Service.Shape<typeof Other>;",
+		].join("\n"),
+		name: "a method of a service implementation",
+	},
+];
+
+ruleCases.it(
+	"effect/service-parameters accepts computations, empty Contexts, Layer constructors and service implementations",
+	[repository.has(...ENVIRONMENT_FORMS.map(({ code }, index) => serviceModule(`src/environment-${String(index).padStart(2, "0")}.ts`, code)))],
+	function* ({ check }) {
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
+	},
+);
+
+ruleCases.it(
+	"effect/service-parameters checks an adapters/ folder like any other source",
+	[repository.has(serviceModule("src/adapters/store.ts", "export const direct = (store: Store) => store;"))],
+	function* ({ check, locations }) {
+		yield* check(serviceParameters);
+
+		expect(yield* locations()).toStrictEqual(["src/adapters/store.ts:2"]);
+	},
+);
+
+ruleCases.it(
+	"effect/service-parameters exempts a test-support/ folder",
+	[repository.has(serviceModule("src/test-support/store.ts", "export const direct = (store: Store) => store;"))],
+	function* ({ check }) {
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
+	},
+);
+
+ruleCases.it(
+	"service parameters reports service factories beside computations, owned handles and recursive callable values",
+	[
+		repository.has(
+			serviceModule(
+				"src/factory.ts",
+				`import type { Scope } from "effect";
+export const consume = (factory: () => Store) => factory();
+export const computation = (factory: () => Effect.Effect<string, never, Store>) => factory();
+export const ownedHandle = (factory: () => Scope.Closeable) => factory();
+interface Recursive<T> { <U>(): Recursive<[T, U]>; }
+export const recursive = (factory: Recursive<unknown>) => factory();`,
+			),
+		),
+	],
+	function* ({ check }) {
+		const findings = yield* check(serviceParameters);
+
+		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Parameter factory carries a service.") })]);
 	},
 );

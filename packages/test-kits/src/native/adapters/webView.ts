@@ -6,6 +6,7 @@ export interface WebViewOptions {
 	readonly host: string;
 	readonly hostOrigin: string;
 	readonly pageOrigin: string;
+	readonly requested: (path: string) => void;
 }
 
 const SAFE_HEADERS = new Set(["cache-control", "content-language", "content-length", "content-type", "expires", "last-modified", "pragma"]);
@@ -29,7 +30,7 @@ interface Network {
 	readonly pending: SubscriptionRef.SubscriptionRef<number>;
 }
 
-function openPage({ host, hostOrigin, pageOrigin }: WebViewOptions, { holds, pending }: Network) {
+function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, { holds, pending }: Network) {
 	const previous = { fetch: globalThis.fetch, socket: globalThis.WebSocket, url: window.location.href };
 	const preflights: ShellPreflight[] = [];
 	function reached(url: string) {
@@ -55,10 +56,12 @@ function openPage({ host, hostOrigin, pageOrigin }: WebViewOptions, { holds, pen
 	}
 	globalThis.fetch = async (input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
-		if (new URL(url, pageOrigin).origin !== hostOrigin) {
+		const { origin, pathname } = new URL(url, pageOrigin);
+		if (origin !== hostOrigin) {
 			return previous.fetch(input, init);
 		}
 		Effect.runSync(SubscriptionRef.update(pending, (count) => count + 1));
+		requested(pathname);
 		try {
 			return await send(url, new Request(reached(url), input instanceof Request ? new Request(input, init) : init));
 		} finally {

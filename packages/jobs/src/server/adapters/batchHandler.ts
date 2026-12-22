@@ -4,7 +4,6 @@ import type { PgBossClient } from "#server/adapters/client.ts";
 import { type Settle, settleAttempt, settling } from "#server/adapters/settleAttempt.ts";
 import { deadlineLogged, failureLogged } from "#server/attemptLog.ts";
 import { deadlineOf, validateDeadline } from "#server/deadlineOf.ts";
-import { deferredAttempt } from "#server/deferral.ts";
 import type { PgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { settleBound, waitForBatchExpiry } from "#server/waitForBatchExpiry.ts";
@@ -52,7 +51,6 @@ export function batchHandler<R>(
 	name: string,
 	schema: string,
 	run: (job: WorkerJob<unknown>, deadline: number) => Effect.Effect<unknown, unknown, R>,
-	afterRetry: (job: WorkerJob<unknown>) => Effect.Effect<void, unknown> = () => Effect.void,
 ) {
 	const complete = client.complete?.bind(client);
 	const fail = client.fail?.bind(client);
@@ -103,9 +101,6 @@ export function batchHandler<R>(
 			return ended;
 		}
 		yield* settleAttempt(settle, name, job, exit);
-		if (Exit.isFailure(exit) || exit.value === deferredAttempt) {
-			yield* afterRetry(job);
-		}
 		return "settled";
 	});
 	const handleAll = Effect.fnUntraced(function* (jobs: readonly WorkerJob<unknown>[], offset: number, deadline: number) {

@@ -9,7 +9,7 @@ import {
 	dropsBlocked,
 	runStarted,
 } from "#test/cleanupActivity.ts";
-import { crashedRun, namedCleanupPools, otherHostDatabase, ownCleanupRole, unownedLeftover } from "#test/cleanupOwnership.ts";
+import { crashedRun, namedCleanupPools, otherHostDatabase, ownCleanupRole } from "#test/cleanupOwnership.ts";
 
 cleanup.it(
 	"closing a clone's scope returns while its drop is blocked, and the clone's database still exists",
@@ -65,31 +65,30 @@ cleanup.it(
 	},
 );
 
-cleanup.it("starting a run drops a database an earlier run left in the unowned naming format", [unownedLeftover], function* ({ leftover, startRun }) {
-	expect(yield* leftover()).toBe("exists");
-
-	yield* startRun();
-
-	expect(yield* leftover()).toBe("dropped");
-});
-
 cleanup.it(
-	"starting a run drops every database of a worker on this host that exited",
-	[crashedRun],
-	function* ({ crashedWorkerDatabases, startRun }) {
+	"starting a run drops every database of a worker on this host that exited, and keeps one of a worker on another host",
+	[crashedRun, otherHostDatabase],
+	function* ({ crashedWorkerDatabases, otherHostsDatabase, startRun }) {
 		expect(yield* crashedWorkerDatabases()).toStrictEqual(["its empty template", "its shared database"]);
 
 		yield* startRun();
 
-		expect(yield* crashedWorkerDatabases()).toStrictEqual([]);
+		yield* outcomes([
+			["the exited worker's databases", () => crashedWorkerDatabases(), []],
+			["the other host's database", () => otherHostsDatabase(), "exists"],
+		]);
 	},
 );
 
-cleanup.it("starting a run keeps a database owned by a worker on another host", [otherHostDatabase], function* ({ startRun, otherHostsDatabase }) {
-	yield* startRun();
+cleanup.it(
+	"a run whose role may not drop an exited worker's databases starts beside them",
+	[ownCleanupRole, crashedRun],
+	function* ({ crashedWorkerDatabases, startRun }) {
+		yield* startRun();
 
-	expect(yield* otherHostsDatabase()).toBe("exists");
-});
+		expect(yield* crashedWorkerDatabases()).toStrictEqual(["its empty template", "its shared database"]);
+	},
+);
 
 cleanup.it("starting another run keeps a live worker's clone", [runStarted, cloneOpen], function* ({ startAnotherRun, cloneDatabase }) {
 	yield* startAnotherRun();

@@ -40,7 +40,7 @@ const draftPullRequest = {
 	state: "open",
 };
 const file = { additions: 2, changes: 3, deletions: 1, filename: "new.ts", "previous_filename": "old.ts", sha: "file-sha", status: "renamed" };
-export const fixtureCommit = {
+const fixtureCommit = {
 	author: null,
 	commit: { author: null, committer: null, message: "Ship widgets", tree: { sha: "tree-sha", url: "https://api.github.com/tree" } },
 	committer: null,

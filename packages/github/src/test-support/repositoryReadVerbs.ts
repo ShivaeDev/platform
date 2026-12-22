@@ -1,7 +1,7 @@
 import type { Context } from "effect";
 import { Effect, Stream } from "effect";
 import type { GitHub } from "#github/service.ts";
-import { answered } from "#test/outcome.ts";
+import { answered } from "#test/answered.ts";
 
 export type RepositoryRead =
 	| "authenticated user"

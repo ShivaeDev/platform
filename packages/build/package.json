@@ -51,7 +51,6 @@
 	},
 	"dependencies": {
 		"@shivaedev/environment": "workspace:*",
-		"@shivaedev/heavy-lock": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/script": "workspace:*",
 		"typescript": "catalog:compiler-api"

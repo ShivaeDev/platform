@@ -1,16 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Deferred, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Schema, Scope } from "effect";
-import { TestClock } from "effect/testing";
+import { Deferred, Effect, Fiber, FileSystem, Option, Path, Predicate, Schema } from "effect";
 import { schemaFieldKeys } from "@shivaedev/errors/schemaFieldScope.ts";
-import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
 import { type ClientModuleShape, clientModuleFile, clientModulePath } from "#test/clientModulesProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
 import { emptyProject, fromSource, generatedOncePerFile, projectIn, typeCheck, writeFiles } from "#test/fixtureProject.ts";
 import { importedFrom, successSchema } from "#test/generatedWire.ts";
-import { type GenerateOutcome, generateIn, onlyTheStoryLock } from "#test/generateRun.ts";
+import { type GenerateOutcome, generateIn } from "#test/generateRun.ts";
 import { type HeldRun, type HoldPoint, startedHeld } from "#test/heldRuns.ts";
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
@@ -23,33 +20,23 @@ const NOTES_MODEL = "src/modules/notes/model.ts";
 
 interface GeneratorEngine {
 	readonly held: Map<string, HeldRun<GenerateOutcome>>;
-	readonly lock: string;
-	otherHold: Option.Option<Scope.Closeable>;
 	root: string;
-	running: Option.Option<Fiber.Fiber<GenerateOutcome, unknown>>;
 }
 
 function run(engine: GeneratorEngine, check: boolean) {
-	return generateIn(engine.root, engine.lock, check);
+	return generateIn(engine.root, check);
 }
 
 export const generator = storyKit({
 	*create() {
 		const root = yield* emptyProject();
-		const path = yield* Path.Path;
-		const engine: GeneratorEngine = {
-			held: new Map(),
-			lock: path.join(root, "heavy-process.lock"),
-			otherHold: Option.none(),
-			root,
-			running: Option.none(),
-		};
+		const engine: GeneratorEngine = { held: new Map(), root };
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
 	layer: NodeServices.layer,
 	name: "generator",
-	stages: ["project", "generated", "lock"],
+	stages: ["project", "generated"],
 	verbs: (engine, story) => ({
 		addsClientModule: Effect.fn("BuildStory.addsClientModule")(function* (module: string, shape: ClientModuleShape = "built by clientModule") {
 			const file = clientModulePath(module, shape);
@@ -71,7 +58,7 @@ export const generator = storyKit({
 		}),
 		compiles: () => {
 			story.tell("tsc type-checks the project");
-			return typeCheck(engine.root, engine.lock);
+			return typeCheck(engine.root);
 		},
 		edits: Effect.fn("BuildStory.edits")(function* (file: string, from: string, to: string) {
 			story.tell(`the application changes ${from} to ${to} in ${file}`);
@@ -114,11 +101,6 @@ export const generator = storyKit({
 			story.tell("the application runs generate --check");
 			return run(engine, true);
 		},
-		heavyLockPollPasses: Effect.fn("BuildStory.heavyLockPollPasses")(function* () {
-			story.tell("a second passes and the waiting generate tries the heavy lock again");
-			yield* TestClock.adjust("1 second");
-			return Option.isSome(engine.running) ? yield* Fiber.join(engine.running.value) : yield* Effect.die(new Error("no generate is running"));
-		}),
 		heldGenerateContinues: Effect.fn("BuildStory.heldGenerateContinues")(function* (name: string) {
 			story.tell(`${name} continues`);
 			const held = engine.held.get(name);
@@ -141,12 +123,6 @@ export const generator = storyKit({
 			}
 			const card: unknown = Reflect.construct(NoteCard, [{ id, title }]);
 			return card;
-		}),
-		otherRunReleasesTheHeavyLock: Effect.fn("BuildStory.otherRunReleasesTheHeavyLock")(function* () {
-			story.tell("the other heavy run releases the lock");
-			if (Option.isSome(engine.otherHold)) {
-				yield* Scope.close(engine.otherHold.value, Exit.void);
-			}
 		}),
 		receives: Effect.fn("BuildStory.receives")(function* (operation: string, sent: unknown, module = "notes") {
 			story.tell(`the server encodes what ${module}.${operation} returns with the generated wire, JSON carries it and the browser decodes it`);
@@ -178,20 +154,12 @@ export const generator = storyKit({
 		}),
 		runsFromSource: (...args: readonly string[]) => {
 			story.tell(`the application runs node --conditions=@shivaedev/source src/cli.ts ${args.join(" ")}`);
-			return fromSource(engine.root, engine.lock, args);
+			return fromSource(engine.root, args);
 		},
-		startsGenerating: Effect.fn("BuildStory.startsGenerating")(function* () {
-			story.tell("the application starts generate");
-			engine.running = Option.some(yield* Effect.forkScoped(run(engine, false)));
-		}),
 		startsGeneratingHeld: Effect.fn("BuildStory.startsGeneratingHeld")(function* (name: string, point: HoldPoint) {
 			story.tell(`${name} starts and is held before ${point.before} ${point.file}`);
 			engine.held.set(name, yield* startedHeld(name, engine.root, point, run(engine, false)));
 		}),
-		waitsForTheHeavyLock: () => {
-			story.tell("generate waits a second to try the heavy lock again");
-			return untilTimer("1 second");
-		},
 	}),
 });
 
@@ -273,19 +241,4 @@ export function linkToItselfAt(file: string) {
 
 export function generatedOnce() {
 	return generator.trait("generated", "generate has written the project's files", (engine) => generatedOncePerFile(engine.root, run(engine, false)));
-}
-
-export function heavyLockHeldElsewhere() {
-	return generator.trait("lock", "another heavy run holds the heavy lock", function* (engine) {
-		const scope = yield* Scope.make();
-		yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void));
-		const acquired = yield* Deferred.make<void, unknown>();
-		yield* withHeavyLock(Effect.andThen(Deferred.succeed(acquired, undefined), Effect.never), { command: "another heavy run" }).pipe(
-			onlyTheStoryLock(engine.lock),
-			Effect.onError((cause) => Deferred.failCause(acquired, cause)),
-			Effect.forkIn(scope),
-		);
-		yield* Deferred.await(acquired);
-		engine.otherHold = Option.some(scope);
-	});
 }
