@@ -35,13 +35,12 @@ interface Engine extends ReturnType<typeof orderServer> {
 	takesServerSpelling: boolean;
 }
 
-function newForm(engine: Engine, session: DraftSession): OrderForm {
-	const tab = engine.browser.openTab();
+function newForm(engine: Engine, session: DraftSession, { key = DRAFT_KEY, storage = engine.browser.storage } = {}): OrderForm {
 	return form(Order, {
 		initialValues: engine.opensWith,
 		onSubmit: engine.save,
 		runtime: Atom.runtime(engine.names),
-		...(engine.keepsDrafts ? { persistedDraft: { key: DRAFT_KEY, now: engine.now, session, storage: () => tab } } : {}),
+		...(engine.keepsDrafts ? { persistedDraft: { key, now: engine.now, session, storage } } : {}),
 		...(engine.takesServerSpelling ? { savedValues: (stored: TypedOrder) => stored } : {}),
 	});
 }
@@ -80,13 +79,13 @@ const kit = storyKit({
 		};
 		return engine;
 	},
-	inspect: ({ browser: { stored }, page, server }) => ({ screen: page?.view.container.innerHTML, server, stored: Object.fromEntries(stored) }),
+	inspect: ({ browser: { stored }, page, server }) => ({ screen: page?.view.container.innerHTML, server, stored: stored() }),
 	name: "order form",
 	stages: ["preparing"],
 	verbs: (engine: Engine, { tell }) => {
 		const { server } = engine;
 		const driver = screenDriver({ act: reactAct, root: () => openPage(engine).view.container, tell });
-		const otherTab = AtomRegistry.make();
+		const otherForms = AtomRegistry.make();
 		let waiting = hold();
 		function container() {
 			return openPage(engine).view.container;
@@ -97,6 +96,14 @@ const kit = storyKit({
 		}
 		function press(name: string) {
 			return driver.click({ name, role: "button" });
+		}
+		function typesElsewhere(order: OrderForm, name: string) {
+			return act(
+				Effect.sync(() => {
+					otherForms.mount(order.dirty);
+					order.change("name", name);
+				}),
+			);
 		}
 		return {
 			addsPart: (text: string) => press("Add a part at the top").pipe(Effect.andThen(driver.enter({ label: "Part 1" }, text))),
@@ -159,24 +166,22 @@ const kit = storyKit({
 			spoilsTheDraft: () =>
 				Effect.sync(() => {
 					tell("something writes over half of the stored draft");
-					engine.browser.stored.set(DRAFT_KEY, (engine.browser.stored.get(DRAFT_KEY) ?? "").slice(0, 40));
+					globalThis.localStorage.setItem(DRAFT_KEY, (engine.browser.stored() ?? "").slice(0, 40));
 				}),
 			storageCatchesUp: () => {
 				tell("the storage finishes the slow write and the one behind it");
 				return engine.browser.finishesTheSlowWrite;
 			},
-			storedDraft: () => Effect.sync(() => engine.browser.stored.get(DRAFT_KEY)),
+			storedDraft: () => Effect.sync(engine.browser.stored),
 			storedOrders: () => Effect.sync(() => server.stored.map(({ again: _again, password: _password, ...stored }) => stored)),
 			types: (label: string, text: string) => driver.enter({ label }, text),
-			typesInAnotherTab: (person: string, name: string) => {
-				tell(`${person} types the name ${name} in another tab`);
-				const order = newForm(engine, draftSession(person));
-				return act(
-					Effect.sync(() => {
-						otherTab.mount(order.dirty);
-						order.change("name", name);
-					}),
-				);
+			typesInAnotherForm: (person: string, name: string, key = DRAFT_KEY) => {
+				tell(`${person} types the name ${name} in another form, for ${key === DRAFT_KEY ? "the same order" : key}`);
+				return typesElsewhere(newForm(engine, draftSession(person), { key }), name);
+			},
+			typesInAnotherWindow: (name: string) => {
+				tell(`type the name ${name} in another window, which this one has not heard of yet`);
+				return typesElsewhere(newForm(engine, engine.session, { storage: engine.browser.anotherWindow }), name);
 			},
 			unsaved: () => Effect.sync(() => container().textContent.includes("Unsaved changes")),
 			valuesInTheForm: () => Effect.sync(() => JSON.stringify(openPage(engine).order.values.value)),

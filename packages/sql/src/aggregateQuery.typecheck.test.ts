@@ -1,7 +1,7 @@
 import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { makeRepository } from "#repository.ts";
 
 class Codec extends Context.Service<Codec, string>()("@shivaedev/sql/AggregateCodec") {}
@@ -54,6 +54,4 @@ const program = Effect.gen(function* () {
 	rows.aggregate({ aggregates: { tests: { count: "*", max: "duration" } }, groupBy: ["name"] });
 });
 
-it("aggregates retain the chosen result types and codec services", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();

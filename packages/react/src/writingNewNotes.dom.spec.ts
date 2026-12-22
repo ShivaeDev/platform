@@ -43,6 +43,26 @@ for (const [browser, given] of [
 	);
 }
 
+notesApp.it(
+	"a form she opens again while her note is still being added is empty once it has been added",
+	[listIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("add");
+		yield* alice.types("New note", "Call mum");
+		yield* alice.presses("Add note");
+		yield* alice.follows("Your account");
+		yield* alice.follows("All notes");
+		expect(yield* alice.field("New note")).toBe("Call mum");
+
+		yield* theServer.letsGo("add");
+
+		yield* outcomes([
+			["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
+			["new note", () => alice.field("New note"), ""],
+		]);
+	},
+);
+
 notesApp.it("a note goes into the notebook she picked last, after she had typed it", [listIsOpen], function* ({ alice }) {
 	yield* alice.types("New note", "Send the invoice");
 	yield* alice.picks("Notebook", "Work");
