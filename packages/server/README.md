@@ -204,7 +204,7 @@ const Server = appHost({
 NodeRuntime.runMain(Layer.launch(Server));
 ```
 
-`app.ts` exports the application's contracts, native Layers, numbered `Migrator.Loader` and a `Layer.Layer<SessionPolicy>` from `@shivaedev/identity/server/SessionPolicy.ts`. The database host entry needs the optional peers `@effect/platform-node` and `@effect/sql-pg` at the workspace's Effect version; install both for this entry point. Hosts without database wiring import `appHost` from `@shivaedev/server/appHost.ts` and need only the Node peer. `rpc-server/publicConfigLayer.ts` works without them.
+`app.ts` exports the application's contracts, native Layers, numbered `Migrator.Loader` and a `Layer.Layer<SessionPolicy>` from `@shivaedev/identity/server/SessionPolicy.ts`. The database host entry needs the optional peers `@effect/platform-node` and `@effect/sql-pg` at the workspace's Effect version; install both for this entry point. Hosts without database wiring import `appHost` from `@shivaedev/server/appHost.ts` and need only the Node peer.
 
 The `sessions` Layer provides one identity `SessionPolicy` to handler middleware, sockets, change subscriptions and application routes. Construct it with `Layer.succeed(SessionPolicy, { origin, provider, roles })`; policy readers take no policy argument.
 
@@ -248,7 +248,7 @@ Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `priva
 
 Static layers mounted manually through `routes` keep Effect's native behavior. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `routes` for static assets and Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
 
-The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `maxBodySize`, `databaseUrl` and `listenDatabaseUrl` (Effect `Redacted<string>` values), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). Native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
+The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `maxBodySize`, `databaseUrl` (an Effect `Redacted<string>`), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). Native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
 
 Set `config.socketPath` to serve the application over a Unix socket instead of the default TCP listener. Also set `config.port` to serve the same routes on both listeners; `HttpServer.address` then reports the TCP address. With only `socketPath`, `PORT` does not enable TCP and `HttpServer.address` reports the public socket path. The parent directory must exist. The host publishes the socket with mode `0600`, replaces an unanswered stale socket at startup, refuses an already running listener, and removes its socket on shutdown. Startup uses a private staging directory and a sibling `.<socket-name>.starting` lock. If a process is forcibly killed during startup, remove that lock before restarting, after confirming no startup is still running.
 
@@ -333,7 +333,7 @@ For existing Railway services, enable manual tracing per service and environment
 
 `appHost` mounts `POST /_platform/errors`. Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component to forward uncaught browser errors and unhandled rejections, including before sign-in. The route accepts `{ kind: "error" | "unhandledrejection", message, stack?, url }`, returns 202, and reports through the server redaction and `ErrorReporter` pipeline at Error severity. Quoted literals in browser messages and stacks are masked before reporting; diagnostic text and stack frames remain readable. It accepts at most 20 reports per minute per client IP per process, returning 429 afterwards. Railway's `x-real-ip` is used only from a configured trusted proxy; otherwise the socket peer identifies the client. Origins other than the host's own and those in `SessionPolicy.nativeOrigins` return 403. Invalid JSON or reports over 16 KiB return 400. Every refusal the host answers outside RPC, here and on the browser trace route, the RPC and auth preflights and `/health`, carries an RFC 9457 `application/problem+json` body built by `problemDetails` from `@shivaedev/errors/problemDetails.ts`: a request rejection states its reason in `detail`, and a server failure such as a session-provider outage carries no detail. Limits reset with the process and are independent across replicas.
 
-Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. A page from a native origin is signed in when its report carries the bearer credential, which [`useBrowserErrors` sends](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell). All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(options?)` accepts the same options when composed directly; provide `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` with `{ trustedProxy, clientIpHeader }` to give it the host's proxy trust.
+Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. A page from a native origin is signed in when its report carries the bearer credential, which [`useBrowserErrors` sends](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell). All three options default to false, preserving reports before sign-in without session lookups or an extra log line.
 
 Set `browserTraces: true` on `appHost` to export browser spans through the host's own origin, so the browser bundle needs neither the collector's credentials nor a cross-origin collector. The host then mounts `POST /_platform/otlp/v1/traces` and forwards each export with Effect's `OtlpProxy` to the trace endpoint and `OTEL_EXPORTER_OTLP_HEADERS` the server's own export uses. `OtlpProxy` forwards bodies unchanged, so the host first decodes the export as OTLP JSON, masks sensitive attributes and URL credentials in resource, span, event and link attributes and the span status message with `RedactionPolicy`, and forwards only the fields it decoded. A protobuf export is refused with 415 because the host would forward it unread, a body that is not an OTLP trace request with 400, and a body over 512 KiB with 413. Without an OTLP endpoint the route still applies the same origin and rate checks, then answers 204 and drops the export, so a browser tracer needs no switch for environments that do not export. In the browser, add `browserTracing` from `@shivaedev/react/client/adapters/browserTracing.ts`, which exports to the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names.
 
@@ -371,7 +371,7 @@ Better Auth's mount follows the same `HostClientAddress` as the host, so inside 
 
 A host given an RPC group directly, rather than the `appModules` result, takes handlers for that group: build them with `rpcHandlers(Api.application, ...)` from `@shivaedev/server/rpcHandlers.ts`, given a handler object or an Effect that builds one, then pass the full `Api` to the host and client. `Api.application` is the native RPC group without the reserved `$changes` stream; the host supplies that handler. The explicit `Api.omit("<namespace>.$changes")` form also works.
 
-Set `LISTEN_DATABASE_URL` to a direct or session-mode connection when `DATABASE_URL` uses a transaction pooler. `config.listenDatabaseUrl` overrides that setting; when neither is set, the listener shares the application pool. Both URLs must reach the same database. A separate listener pool reserves one connection; the application pool continues to own migrations, writes and heartbeat publication. Startup waits for the listener to receive its own heartbeat. A timeout fails the host with `PostgresListenerError` from `@shivaedev/sql/PostgresListenerError.ts`, naming the selected connection setting. Fix the URL before restarting; a startup timeout does not fall back to periodic reconnects. Established listeners retain their reconnect and Resync behavior.
+The listener keeps one connection of the application pool, so `DATABASE_URL` must be a direct or session-mode connection, not a transaction pooler. Startup waits for the listener to receive its own heartbeat. A timeout fails the host with `PostgresListenerError` from `@shivaedev/sql/PostgresListenerError.ts`, naming the setting that holds the URL. Fix the URL before restarting; a startup timeout does not fall back to periodic reconnects. Established listeners retain their reconnect and Resync behavior.
 
 Database-backed hosts enable PostgreSQL change delivery by default and serve each contract's reserved change stream under its middleware. After a command handler succeeds, its declared invalidation keys publish without repeating keys already announced by repository commits. The handler keeps ownership of its transactions and error mapping. `config.changes.channel` overrides the app-derived default, and heartbeat and retry settings remain optional. Use the same application name or channel across web and worker processes. A worker can provide `appDatabase({ migrations, config, postgresSettings })` without starting HTTP. See [commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for defaults and limits.
 
@@ -386,51 +386,6 @@ appHost({ aliasHosts: ["example.com"], group, handlers, sessions });
 A request for an alias host gets a permanent redirect (308, which keeps the method and body) to the same path and query on `PUBLIC_URL`, so the app never runs on a second origin: no page, RPC call or sign-in is served there. Each entry is a bare lowercase host name; one with a scheme, a port, a path or capitals fails startup with `InvalidAliasHost`. A host with one trailing dot, such as `example.com.`, is the same host. The host reads the alias from `X-Forwarded-Host` only when the peer matches `TRUSTED_PROXY`, taking its first value when the proxy lists several, and from `Host` otherwise. Only the request's path and query are carried over, so an address such as `//elsewhere.example` stays on the public origin. `PUBLIC_URL`'s own host is never treated as an alias, so the same list works in every deployment.
 
 Paths under `/.well-known/` are answered on the alias itself, because password managers and Apple read files such as `assetlinks.json` and `apple-app-site-association` from the host they ask and follow no redirect. The application's own routes and static files there answer as usual, and a missing one is not found: the SPA's page is never served in its place.
-
-### Public client configuration
-
-Use one `publicConfig` declaration per application as the one path for server configuration that a client needs. Declare only public fields in a shared Schema; the declaration creates a standard contract query, so applications write no config RPC. Keep private configuration in server modules.
-
-```ts
-import { Schema } from "effect";
-import { publicConfig } from "@shivaedev/contract/publicConfig.ts";
-
-export const PublicConfig = publicConfig(Schema.Struct({ installUrl: Schema.URL }).pipe(Schema.encodeKeys({ installUrl: "INSTALL_URL" })));
-```
-
-On the server, merge the declaration into the application's group and its generated handler Layer into the handlers:
-
-```ts
-import { Layer } from "effect";
-import { appHost } from "@shivaedev/server/appDatabase.ts";
-import { publicConfigLayer } from "@shivaedev/server/rpc-server/publicConfigLayer.ts";
-import { Api, Handlers, sessions } from "./app.ts";
-import { PublicConfig } from "./public-config.ts";
-
-export const Server = appHost({
-	group: Api.merge(PublicConfig),
-	handlers: Layer.merge(Handlers, publicConfigLayer(PublicConfig)),
-	sessions,
-});
-```
-
-`publicConfigLayer` reads `Config.schema` from the host's native ConfigProvider when the handler Layer builds. Missing or invalid required fields fail startup with a typed `ConfigError`. An optional second argument supplies a native Config path: `publicConfigLayer(PublicConfig, "PUBLIC")` reads `PUBLIC_INSTALL_URL` with the default environment provider. Only schema-declared fields are loaded and serialized; other server values never enter this response. The generated query has no session middleware, so it can supply public configuration before sign-in. Merge it alongside authenticated contracts rather than applying authentication to the merged group.
-
-On the client, put the contract in the record of the same `makeClient` as the other contracts, on the shared WebSocket:
-
-```ts
-import { makeClient } from "@shivaedev/contract/makeClient.ts";
-import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { PublicConfig } from "./public-config.ts";
-
-const { config } = makeClient({ config: PublicConfig }).api;
-
-export function usePublicConfig() {
-	return useQuery(config.get.query());
-}
-```
-
-Render inside the application's native registry provider. The query's `data` is an `Option<{ readonly installUrl: URL }>`: the same codec validates server configuration and decodes the RPC response on the client. Public configuration uses the existing atom registry and query lifecycle.
 
 ### Request diagnostics
 
@@ -571,7 +526,6 @@ Import the module that defines the name; there is no package-root entry. Paths b
 | `workerHost.ts`                                                                 | `workerHost`, `WorkerHostConfig`: scoped PostgreSQL, services and job workers with the host's redaction and OTLP export.                                                                                                                    |
 | `setupDatabases.ts`                                                             | `setupDatabases()`: prepare the local development and test databases.                                                                                                                                                                       |
 | `adapters/development.ts`                                                       | `development({ server, worker?, conditions? })`, `runDevelopment(options)`: run the server, the worker if there is one, and Vite in watch mode.                                                                                             |
-| `rpc-server/publicConfigLayer.ts`                                               | `publicConfigLayer(declaration, path?)`: serve a `publicConfig` declaration from native Config.                                                                                                                                             |
 | `localTracing.ts`                                                               | `localTracing(options?)`: scoped local SQLite spans and correlated logs with configurable attribute indexes.                                                                                                                                |
 | `otlpTracing.ts`                                                                | `otlpTracing`: redacting Railway OTLP export of spans, logs and error reports for a process composed without `appHost` or `workerHost`.                                                                                                     |
 | `RedactionPolicy.ts`                                                            | `RedactionPolicy`: provide the app's diagnostic key predicate derived by errors.                                                                                                                                                            |
@@ -586,7 +540,7 @@ Import the module that defines the name; there is no package-root entry. Paths b
 pnpm add @shivaedev/server effect
 ```
 
-Effect is the only required peer. `rpc-server/publicConfigLayer.ts` works without the optional peers; a module's import path is its path under `src/`. Every module is server code: browser code imports contracts from `@shivaedev/contract`, identity declarations from `@shivaedev/identity` and error schemas from `@shivaedev/errors` instead.
+Effect is the only required peer; a module's import path is its path under `src/`. Every module is server code: browser code imports contracts from `@shivaedev/contract`, identity declarations from `@shivaedev/identity` and error schemas from `@shivaedev/errors` instead.
 
 Install the optional peers for the selected integration:
 

@@ -111,7 +111,7 @@ A command's reply reaches the client before the live queries it changed are upda
 
 ## PostgreSQL delivery and pool configuration
 
-The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Configure `maxConnections` through sql's `postgresLayer(url, options)` or the host's existing `config.maxConnections`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`. A separate `config.listenDatabaseUrl` can provide a direct or session-mode listener connection. Both URLs must reach the same database.
+The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Configure `maxConnections` through sql's `postgresLayer(url, options)` or the host's existing `config.maxConnections`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`.
 
 LISTEN requires a session connection. Startup waits for its own heartbeat. NOTIFY is a wake-up signal, not a durable log. Raw SQL writers must record their keys inside `transact`; rollback discards both writes and notifications. Payloads contain keys rather than row values, and oversized keys fail before commit.
 

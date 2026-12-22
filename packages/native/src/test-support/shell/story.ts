@@ -6,7 +6,6 @@ import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -15,7 +14,7 @@ import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { close, driver, hostOf, olderWebView, phoneOf, runningOf, type Shell, silenceOf, start } from "#test/shell/app.ts";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
-import { openHost, PASSWORD } from "#test/shell/openHost.ts";
+import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
 import { phoneTheme } from "#test/shell/phoneTheme.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
@@ -24,11 +23,12 @@ const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const DECLARED = nativeApp();
 
 export const nativeShell = storyKit({
-	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
 	create: (): Shell => ({ app: nativeApp() }),
 	inspect: ({ phone, running }) => ({ bars: phone?.bars(), html: running?.container.innerHTML, path: window.location.href }),
-	layer: makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url }),
+	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
+		Layer.provideMerge(makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url })),
+	),
 	name: "installed notes app",
 	runIf: testDatabase,
 	stages: ["page", "phone"],
@@ -44,6 +44,9 @@ export const nativeShell = storyKit({
 		}
 		function passesTimer(duration: Duration.Input) {
 			return Effect.andThen(untilTimer(duration), TestClock.adjust(duration));
+		}
+		function dialogs() {
+			return [...runningOf(shell).container.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label"));
 		}
 		const settles = Effect.suspend(() => screen().settle());
 		function phoneActs<R>(line: string, action: Effect.Effect<void, never, R>) {
@@ -104,10 +107,14 @@ export const nativeShell = storyKit({
 				yield* start(shell);
 				yield* settles;
 			}),
-			dialogs: () =>
-				Effect.sync(() =>
-					[...runningOf(shell).container.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label")),
-				),
+			dialogs: () => Effect.sync(dialogs),
+			dialogUntilBack: Effect.fnUntraced(function* (button: string) {
+				yield* screen().click({ name: button, role: "button" });
+				yield* settles;
+				const opened = dialogs();
+				yield* phoneActs("the person presses back", phoneOf(shell).pressesBack());
+				return { left: dialogs(), opened };
+			}),
 			follow: (name: string) => screen().click({ name, role: "link" }).pipe(Effect.andThen(settles)),
 			heading: () => Effect.sync(() => runningOf(shell).container.querySelector("h1")?.textContent),
 			hostNamed: () => Effect.sync(() => namedHost()?.origin),
@@ -178,7 +185,7 @@ export const nativeShell = storyKit({
 					Effect.sync(() => void document.body.setAttribute("style", `background-color: ${color}`)),
 				),
 			signsIn: Effect.fnUntraced(function* (name: string) {
-				yield* screen().enter({ label: "Email" }, `${name}@app.test`);
+				yield* screen().enter({ label: "Email" }, hostOf(shell).emailOf(name));
 				yield* screen().enter({ label: "Password" }, PASSWORD);
 				yield* screen().click({ name: "Sign in", role: "button" });
 				yield* settles;
@@ -247,7 +254,8 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 	const knows = account === undefined ? "" : `, where ${account} has an account`;
 	const declares = hostDeclares === undefined ? "" : ", whose auth declares another app's pages";
 	return nativeShell.trait("phone", `${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}`, function* (shell) {
-		const host = yield* openHost(hostDeclares === undefined ? DECLARED : { ...DECLARED, origin: "https://other.example.com" });
+		const host = yield* hostDeclares === undefined ? SharedHost : openHost({ ...DECLARED, origin: "https://other.example.com" });
+		yield* host.beginsStory;
 		shell.host = host;
 		if (account !== undefined) {
 			yield* host.register(account);

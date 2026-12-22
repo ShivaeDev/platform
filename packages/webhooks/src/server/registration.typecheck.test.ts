@@ -10,8 +10,12 @@ import { webhookRoute } from "#server/route.ts";
 import type { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
 import type { WebhookPayloadError } from "#server/WebhookPayloadError.ts";
 import { issueQueue, Jobs } from "#test/fixture.ts";
-import { SenderCheckFailed, SenderPreferences } from "#test/senderCheck.ts";
 
+class SenderCheckFailed extends Data.TaggedError("SenderCheckFailed") {}
+class SenderPreferences extends Context.Service<
+	SenderPreferences,
+	{ readonly allows: (sender: string, at: number) => Effect.Effect<boolean, SenderCheckFailed> }
+>()("@shivaedev/webhooks/test/SenderPreferences") {}
 class OtherService extends Context.Service<OtherService, number>()("@shivaedev/webhooks/test/OtherService") {}
 class OtherFailure extends Data.TaggedError("OtherFailure") {}
 

@@ -27,26 +27,6 @@ nativeShell.it(
 	},
 );
 
-const BACKGROUNDS = [
-	[
-		"has a background on its root, over another one on its body",
-		"html { background-color: rgb(1, 2, 3) } body { background-color: rgb(4, 5, 6) }",
-		"#010203",
-	],
-	["has no background of its own", "body { background-color: transparent }", "#0d1117"],
-	["has a color that this document cannot draw", "body { background-color: rgba(10, 20, 30, 0.5) }", "#0d1117"],
-] as const;
-
-for (const [what, css, color] of BACKGROUNDS) {
-	nativeShell.it(
-		`on Android, a page that ${what} is surrounded by ${color}`,
-		[pageStyle(what, css), installed("Android", { login: "alice" })],
-		function* ({ barsBackground }) {
-			expect(yield* barsBackground()).toBe(color);
-		},
-	);
-}
-
 nativeShell.it(
 	"on an iPhone, the bars take the page's theme and follow it",
 	[installed("iOS", { login: "alice" })],
@@ -62,17 +42,25 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"on Android, the area around the page follows a color that its body sets for itself",
+	"on Android, a page without a color of its own has the app's around it, and any other the one that its root or else its body shows",
 	[installed("Android", { login: "alice" })],
-	function* ({ barsBackground, setsBodyColor }) {
-		yield* setsBodyColor("rgb(4, 5, 6)");
+	function* ({ barsBackground, transitionEnds }) {
+		expect(yield* barsBackground()).toBe("#0d1117");
 
+		yield* transitionEnds("body { background-color: rgb(4, 5, 6) }");
 		expect(yield* barsBackground()).toBe("#040506");
+
+		// This document cannot draw a color that shines through.
+		yield* transitionEnds("body { background-color: rgba(10, 20, 30, 0.5) }");
+		expect(yield* barsBackground()).toBe("#0d1117");
+
+		yield* transitionEnds("html { background-color: rgb(1, 2, 3) }");
+		expect(yield* barsBackground()).toBe("#010203");
 	},
 );
 
 nativeShell.it(
-	"on Android, the area around a page that follows the phone's own theme turns dark with the phone",
+	"on Android, the area around the page turns dark with a phone whose theme the page follows, and takes a color that the page sets by itself",
 	[
 		pageStyle(
 			"follows the phone",
@@ -80,21 +68,13 @@ nativeShell.it(
 		),
 		installed("Android", { login: "alice" }),
 	],
-	function* ({ barsBackground, phoneTurns }) {
+	function* ({ barsBackground, phoneTurns, setsBodyColor }) {
 		expect(yield* barsBackground()).toBe("#010203");
 
 		yield* phoneTurns("dark");
-
 		expect(yield* barsBackground()).toBe("#040506");
-	},
-);
 
-nativeShell.it(
-	"on Android, the area around the page takes the color at which a transition of its body ends",
-	[pageStyle("has a color", "body { background-color: rgb(1, 2, 3) }"), installed("Android", { login: "alice" })],
-	function* ({ barsBackground, transitionEnds }) {
-		yield* transitionEnds("body { background-color: rgb(4, 5, 6) }");
-
-		expect(yield* barsBackground()).toBe("#040506");
+		yield* setsBodyColor("rgb(7, 8, 9)");
+		expect(yield* barsBackground()).toBe("#070809");
 	},
 );

@@ -2,47 +2,31 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { installed, nativeShell } from "#test/shell/story.ts";
 
-const SITE = "https://notes.example.com";
-
 for (const system of ["Android", "iOS"] as const) {
 	nativeShell.it(
-		`on ${system}, alice signs in once and is still signed in when the phone has ended the app`,
+		`on ${system}, alice is still signed in when the phone has ended the app, until she signs out or deletes the app`,
 		[installed(system, { account: "alice" })],
-		function* ({ closesAndReopens, heading, keepsLogin, notes, signsIn }) {
+		function* ({ click, closesAndReopens, heading, keepsLogin, loginLeavesPhone, notes, reinstalls, signsIn }) {
 			yield* signsIn("alice");
-			expect(yield* heading()).toBe("Your notes");
-
 			yield* closesAndReopens();
-
 			yield* outcomes([
 				["heading", () => heading(), "Your notes"],
 				["notes", () => notes(), ["Buy milk"]],
 				["login kept", () => keepsLogin(), true],
+				["login syncs or moves to another phone", () => loginLeavesPhone(), false],
 			]);
-		},
-	);
-
-	nativeShell.it(
-		`on ${system}, signing out removes the login from the phone, so the app opens signed out`,
-		[installed(system, { login: "alice" })],
-		function* ({ click, closesAndReopens, heading, keepsLogin }) {
-			expect(yield* heading()).toBe("Your notes");
 
 			yield* click("Sign out");
+			expect(yield* keepsLogin()).toBe(false);
 			yield* closesAndReopens();
+			expect(yield* heading()).toBe("Sign in");
 
+			yield* signsIn("alice");
+			yield* reinstalls();
 			yield* outcomes([
 				["heading", () => heading(), "Sign in"],
 				["login kept", () => keepsLogin(), false],
 			]);
-		},
-	);
-
-	nativeShell.it(
-		`the host answers the ${system} page of an app its auth declares`,
-		[installed(system, { opened: false })],
-		function* ({ pageReachesHost }) {
-			expect(yield* pageReachesHost()).toBe("answered 200");
 		},
 	);
 
@@ -88,27 +72,17 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"a note another device adds appears in the open app over the socket the stored login opened",
+	"a note from another device appears in the open app, and one whose news never arrived when she comes back to it",
 	[installed("iOS", { login: "alice" })],
-	function* ({ notes, otherDeviceAdds }) {
-		expect(yield* notes()).toStrictEqual(["Buy milk"]);
-
+	function* ({ notes, otherDeviceAdds, otherDeviceAddsUnannounced, resumes }) {
 		yield* otherDeviceAdds("Call the plumber");
-
 		expect(yield* notes()).toStrictEqual(["Buy milk", "Call the plumber"]);
-	},
-);
 
-nativeShell.it(
-	"coming back to the app shows a note whose news never reached the phone",
-	[installed("Android", { login: "alice" })],
-	function* ({ notes, otherDeviceAddsUnannounced, resumes }) {
-		yield* otherDeviceAddsUnannounced("Call the plumber");
-		expect(yield* notes()).toStrictEqual(["Buy milk"]);
-
+		yield* otherDeviceAddsUnannounced("Water the fern");
+		expect(yield* notes()).toStrictEqual(["Buy milk", "Call the plumber"]);
 		yield* resumes();
 
-		expect(yield* notes()).toStrictEqual(["Buy milk", "Call the plumber"]);
+		expect(yield* notes()).toStrictEqual(["Buy milk", "Call the plumber", "Water the fern"]);
 	},
 );
 
@@ -126,27 +100,25 @@ nativeShell.it(
 	},
 );
 
-for (const [plugin, message] of [
-	["app", "The phone's App plugin did not answer"],
-	["storage", "The phone's secure storage did not answer"],
-] as const) {
-	nativeShell.it(
-		`a phone whose ${plugin} plugin stays silent fails the start after ten seconds, and the next start opens the app with alice's login`,
-		[installed("iOS", { login: "alice", opened: false })],
-		function* ({ canStart, canStartDuringSilence, listening, sees, silenceEnds, silences }) {
-			yield* silences(plugin);
-			expect(yield* canStartDuringSilence()).toBe(message);
+nativeShell.it(
+	"a phone whose plugin stays silent fails the start after ten seconds, and a later start opens the app with alice's login",
+	[installed("iOS", { login: "alice", opened: false })],
+	function* ({ canStart, canStartDuringSilence, listening, sees, silenceEnds, silences }) {
+		yield* silences("app");
+		expect(yield* canStartDuringSilence()).toBe("The phone's App plugin did not answer");
+		yield* silenceEnds();
+		yield* silences("storage");
+		expect(yield* canStartDuringSilence()).toBe("The phone's secure storage did not answer");
+		yield* silenceEnds();
 
-			yield* silenceEnds();
-			yield* outcomes([
-				["listening to after the late answers", () => listening(), []],
-				["next start", () => canStart(), "started"],
-			]);
-			yield* sees("Your notes");
-			expect(yield* listening()).toStrictEqual(["appUrlOpen", "backButton", "resume"]);
-		},
-	);
-}
+		yield* outcomes([
+			["listening to after the late answers", () => listening(), []],
+			["next start", () => canStart(), "started"],
+		]);
+		yield* sees("Your notes");
+		expect(yield* listening()).toStrictEqual(["appUrlOpen", "backButton", "resume"]);
+	},
+);
 
 nativeShell.it(
 	"silent system bars do not hold up the start",
@@ -229,43 +201,13 @@ nativeShell.it(
 	},
 );
 
-for (const system of ["Android", "iOS"] as const) {
-	nativeShell.it(
-		`on ${system}, deleting the app ends alice's login, so the app installed again opens signed out`,
-		[installed(system, { login: "alice" })],
-		function* ({ heading, keepsLogin, reinstalls }) {
-			expect(yield* heading()).toBe("Your notes");
-
-			yield* reinstalls();
-
-			yield* outcomes([
-				["heading", () => heading(), "Sign in"],
-				["login kept", () => keepsLogin(), false],
-			]);
-		},
-	);
-}
-
-nativeShell.it(
-	"the stored login neither syncs nor moves to another phone",
-	[installed("iOS", { account: "alice" })],
-	function* ({ keepsLogin, loginLeavesPhone, signsIn }) {
-		yield* signsIn("alice");
-
-		yield* outcomes([
-			["login kept", () => keepsLogin(), true],
-			["leaves the phone", () => loginLeavesPhone(), false],
-		]);
-	},
-);
-
 nativeShell.it(
 	"an app that ends stops listening to the phone and takes back the name of its host",
 	[installed("Android", { login: "alice" })],
 	function* ({ closes, hostNamed, listening }) {
 		yield* outcomes([
 			["listening to", () => listening(), ["appUrlOpen", "backButton", "resume"]],
-			["host", () => hostNamed(), SITE],
+			["host", () => hostNamed(), "https://notes.example.com"],
 		]);
 
 		yield* closes();

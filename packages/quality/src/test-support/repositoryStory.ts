@@ -9,7 +9,7 @@ import { closedReaderRun } from "#test/closedReaderRun.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
-import { DEFAULT_FILES, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;
@@ -98,6 +98,12 @@ export function qualityInstalled() {
 export function effectInstalled() {
 	return repositoryStory.trait("repository", "Effect is installed beside Quality, so the config can import it", (engine) => {
 		linkEffect(engine.root);
+	});
+}
+
+export function compilerInstalled() {
+	return repositoryStory.trait("repository", "the repository declares TypeScript 7 as @typescript/native, as Quality does", (engine) => {
+		linkCompiler(engine.root);
 	});
 }
 
