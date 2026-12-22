@@ -28,16 +28,22 @@ notesApp.it(
 );
 
 notesApp.it(
-	"while alice's lists are out of reach her other notes save as usual, and no save waits for the lists",
+	"while alice's lists are out of reach her other notes save as usual, and no save waits for the lists or asks for them again",
 	[tripIsOpen],
 	function* ({ alice, theServer }) {
 		yield* theServer.listsFail("cannot be reached");
 		yield* alice.opens("my notes", "my lists");
 		expect(yield* alice.writes("Buy milk")).toBe("done");
+		expect(yield* alice.writes("Order the cake")).toBe("done");
 		yield* outcomes([
-			["her notes", () => alice.sees("my notes"), "Buy milk"],
+			["her notes", () => alice.sees("my notes"), "Buy milk, Order the cake"],
 			["her lists", () => alice.sees("my lists"), OUTAGE],
 			["the command", () => alice.commandStates(), ["sent", "accepted", "reflected"]],
+			[
+				"asked for her lists",
+				() => Effect.map(theServer.wasRead(), (read) => read.filter((question) => question === "alice's lists in vain").length),
+				1,
+			],
 		]);
 	},
 );

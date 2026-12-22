@@ -8,7 +8,9 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
 		yield* alice.comesBack("online");
+		yield* alice.comesBack("pageshow");
 		yield* alice.writes("One");
+		yield* alice.waits("5 seconds");
 		expect(yield* alice.connections()).toMatchObject({ opened: 1 });
 
 		yield* alice.entersTunnel();
@@ -48,6 +50,30 @@ notesApp.it(
 		yield* outcomes([
 			["her command ends", () => answer, "failed with rpc client error: SocketCloseError: 1006"],
 			["saved", () => theServer.keepsNotes(), ["One"]],
+		]);
+	},
+);
+
+notesApp.it(
+	"when the connection is lost after a note was saved and before alice sees it, her command ends once the new connection shows it",
+	[],
+	function* ({ alice, theServer }) {
+		yield* alice.opens("my notes");
+		yield* theServer.holdsAnswers();
+		yield* alice.startsWriting("One");
+		yield* alice.untilSaved();
+		yield* theServer.untilAnswerWaits();
+		yield* alice.losesConnection();
+		yield* outcomes([
+			["her command", () => alice.commandStates(), ["sent", "accepted"]],
+			["her screen", () => alice.sees("my notes"), ""],
+		]);
+
+		yield* theServer.letsAnswersGo();
+		yield* alice.reconnects();
+		yield* outcomes([
+			["her command ends", () => alice.commandFinishes(), "done"],
+			["her screen", () => alice.sees("my notes"), "One"],
 		]);
 	},
 );
