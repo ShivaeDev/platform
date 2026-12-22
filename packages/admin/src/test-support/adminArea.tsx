@@ -1,4 +1,4 @@
-import { createMemoryHistory, createRoute, type RouterHistory } from "@tanstack/react-router";
+import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -10,19 +10,13 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
 import { Access } from "#test/Access.ts";
-import { AdminHome } from "#test/AdminHome.tsx";
 import { AdminShell } from "#test/AdminShell.tsx";
+import { homeModule } from "#test/homeModule.tsx";
 import { NotFound } from "#test/NotFound.tsx";
 import { TasksPage } from "#test/TasksPage.ts";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
-const homeModule = clientModule({}, () => ({
-	routes: (root) => [
-		createRoute({ component: AdminHome, getParentRoute: () => root, path: "/" }),
-		createRoute({ component: () => <h1>Sign in</h1>, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
-	],
-}));
 const tasksModule = clientModule({}, () => ({}), {
 	admin: [adminScreen(TasksPage, () => ({ component: () => <h1>Open tasks</h1>, detail: { component: () => <h1>One task</h1> } }))],
 });

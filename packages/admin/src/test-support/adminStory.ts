@@ -29,7 +29,7 @@ const adminEngine = Effect.gen(function* () {
 	const visitor = Effect.fnUntraced(function* (person: Person) {
 		const browser = yield* httpVisitor(host.url);
 		if (person !== "the visitor") {
-			yield* browser.seedCookies(host.cookies[person]);
+			yield* browser.seedCookies(host.team[person].cookies);
 		}
 		return browser;
 	});
