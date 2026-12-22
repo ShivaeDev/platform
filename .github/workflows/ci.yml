@@ -97,14 +97,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           postgres: "true"
-      # A shard that splits the tests by other timings than the rest leaves files that no shard runs. The last run that was over before
-      # this commit existed is the same for all of them, also for one that runs again tomorrow, and a failed lookup has to fail the shard.
-      - name: Find the last merge-queue run that finished before this commit
+      # A shard that splits the tests by other timings than the rest leaves files that no shard runs, and nobody would see it. So all of them,
+      # also one that runs again tomorrow, take the last run that was over ten minutes before this commit existed: GitHub's list of runs
+      # can lag, and shards that ask minutes apart must get the same answer. A failed lookup has to fail the shard.
+      - name: Find the last merge-queue run that was over ten minutes before this commit
         id: measured
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          before=$(date --utc --date="@$(git show --no-patch --format=%ct)" +%FT%TZ)
+          before=$(date --utc --date="@$(($(git show --no-patch --format=%ct) - 600))" +%FT%TZ)
           run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
             -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 \
             --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
