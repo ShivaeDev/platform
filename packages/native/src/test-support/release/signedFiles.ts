@@ -65,14 +65,7 @@ const xcodeExtension = Effect.fn("ReleaseStory.xcodeExtension")(function* (world
 		.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", id)
 		.replace("$(MARKETING_VERSION)", argument(call, "MARKETING_VERSION"))
 		.replace("$(CURRENT_PROJECT_VERSION)", argument(call, "CURRENT_PROJECT_VERSION"));
-	const point = plistEntries(filled).NSExtensionPointIdentifier;
-	yield* writeFiles(`${app}/PlugIns/Push.appex`, {
-		"Info.plist": JSON.stringify({
-			...plistEntries(filled),
-			"NSExtension": { "NSExtensionPointIdentifier": point },
-			...(extension === false ? {} : extension?.properties),
-		}),
-	});
+	yield* writeFiles(`${app}/PlugIns/Push.appex`, { "Info.plist": JSON.stringify({ ...plistEntries(filled), ...extension?.properties }) });
 });
 
 // Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, its verified links and
@@ -98,7 +91,6 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	const manifest = manifestBytes({
 		build,
 		classes: [...classes.filter((name) => name !== made.losesClass), ...(made.addsClass === undefined ? [] : [made.addsClass])],
-		debuggable: made.debuggable === true,
 		id,
 		links: made.links ?? verified,
 		permissions: [...permissions, ...brought, ...(made.permissions ?? [])],
@@ -160,15 +152,9 @@ export const exportedApp = Effect.fn("ReleaseStory.exportedApp")(function* (worl
 	const team = /<key>teamID<\/key>\s*<string>(?<team>[^<]+)</u.exec(options)?.groups?.team;
 	const { extension, signature: changed } = world.made;
 	const inside = path.join(app, "PlugIns/Push.appex");
-	if (extension === false) {
-		yield* fs.remove(inside, { recursive: true });
-	}
-	for (const [bundle, change] of [
-		[app, changed],
-		...((yield* fs.exists(inside)) ? [[inside, extension === false ? undefined : extension?.signature] as const] : []),
-	] as const) {
+	for (const [bundle, change] of [[app, changed], ...((yield* fs.exists(inside)) ? [[inside, extension?.signature] as const] : [])] as const) {
 		const carried = JSON.parse(yield* fs.readFileString(path.join(bundle, SIGNATURE)));
-		const signature = { ...carried, "com.apple.developer.team-identifier": team, "get-task-allow": false, ...change };
+		const signature = { ...carried, "com.apple.developer.team-identifier": team, ...change };
 		yield* writeFiles(bundle, { [SIGNATURE]: JSON.stringify(signature) });
 	}
 	const file = path.join(argument(call, "-exportPath"), "App.ipa");

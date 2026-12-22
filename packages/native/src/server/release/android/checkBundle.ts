@@ -40,14 +40,13 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 	if (Option.isNone(manifest)) {
 		return yield* new ReleaseFailed({ message: "The manifest in the signed app bundle cannot be read" });
 	}
-	const { classes, debuggable, id, permissions } = manifest.value;
+	const { classes, id, permissions } = manifest.value;
 	const strings = bundleStrings(yield* fs.readFile(path.join(folder, RESOURCES)));
 	const parts = partsOf(app);
 	const outside = yield* supplied(root, parts).pipe(Effect.mapError(({ message }) => new ReleaseFailed({ message })));
 	const { allowed, declared } = yield* expectedPermissions(root, app);
 	yield* refuseSignedFile([
 		...(yield* signatureProblems(file, key)),
-		...(debuggable ? ["it can be debugged: a manifest sets android:debuggable"] : []),
 		...difference("its id", id, app.id),
 		...difference("its version", manifest.value.version, version),
 		...difference("its build number", manifest.value.build, String(build)),

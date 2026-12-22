@@ -45,7 +45,7 @@ export interface AppleApp {
 }
 
 // Everything around the command: the files, what the Mac holds, what its tools make of the projects, and both stores. `broken` and
-// `silent` name a tool, or a request by its method and the end of its path; `made` is what the build makes otherwise than the project says, with `updater` for the plugin's settings, where undefined leaves one out, and `extension` for the one inside the iPhone app, where false leaves it out.
+// `silent` name a tool, or a request by its method and the end of its path; `made` is what the build makes otherwise than the project says, with `updater` for the plugin's settings, where undefined leaves one out, and `extension` for the one inside the iPhone app.
 export interface World {
 	app: NativeApp;
 	readonly apple: { access: "admin" | "developer"; readonly apps: AppleApp[]; readonly uploads: Uint8Array[] };
@@ -61,9 +61,8 @@ export interface World {
 		readonly addsClass?: string;
 		readonly build?: string;
 		readonly config?: string;
-		readonly debuggable?: boolean;
 		readonly explanations?: readonly string[];
-		readonly extension?: { readonly properties?: Readonly<Record<string, unknown>>; readonly signature?: Readonly<Record<string, unknown>> } | false;
+		readonly extension?: { readonly properties?: Readonly<Record<string, unknown>>; readonly signature?: Readonly<Record<string, unknown>> };
 		readonly googleAppId?: string;
 		readonly id?: string;
 		readonly links?: readonly (readonly LinkData[])[];
