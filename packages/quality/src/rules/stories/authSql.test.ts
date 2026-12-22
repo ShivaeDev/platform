@@ -34,6 +34,7 @@ sql\`REVOKE ALL ON TABLE public."user" FROM app_role\`; // reported
 
 yield* auth.findUser(userId);
 sql\`SELECT session, account FROM orders ORDER BY session, account\`;
+sql\`UPDATE orders SET paid = true, session = NULL WHERE note = 'copied from session'\`;
 sql\`SELECT extract(epoch FROM "session") FROM notes\`;
 sql\`SELECT extract(epoch FROM (SELECT "session" FROM notes)) FROM notes\`;
 sql\`SELECT substring("account" FROM 1 FOR 2) FROM notes\`;
