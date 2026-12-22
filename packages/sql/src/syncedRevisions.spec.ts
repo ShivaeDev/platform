@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { changesWatched, pullsStored, revisions } from "#test/revisions.ts";
 
 revisions.it(
-	"a sync replaces only older pull requests and says what it did with each",
+	"a sync replaces only older pull requests and returns the ones it wrote",
 	[
 		pullsStored([
 			[12, 1],
@@ -25,7 +25,7 @@ revisions.it(
 						[12, 3],
 						[14, 4],
 					]),
-				"updated Revision 13 at 13:00; unchanged; unchanged; inserted Revision 14 at 14:00",
+				["updated 1: Revision 13 at 13:00", "inserted 4: Revision 14 at 14:00"],
 			],
 			[
 				"a batch whose last row is invalid",
@@ -35,6 +35,15 @@ revisions.it(
 						[15, -1],
 					]),
 				"failed with a constraint violation (SQLSTATE 23514)",
+			],
+			[
+				"a batch that brings one pull request twice",
+				() =>
+					syncPulls([
+						[15, 1],
+						[16, 1],
+					]),
+				"failed with an unclassified SQL failure (SQLSTATE 21000)",
 			],
 			["pull requests", () => pulls(), ["1: Revision 13 at 13:00", "2: Revision 12 at 12:00", "3: Revision 12 at 12:00", "4: Revision 14 at 14:00"]],
 		]);
@@ -60,6 +69,6 @@ revisions.it("a sync may compare any field with the incoming row", [pullsStored(
 		["only with the same title", () => syncPullWhere(14, { title: { excluded: "title" } }), "unchanged"],
 		["a bound beside the same time", () => syncPullWhere(13, { updatedAt: { excluded: "updatedAt", gte: elevenAm } }), "failed with a schema error"],
 		["pull request", () => pulls(), ["1: Revision 12 at 12:00"]],
-		["one of two ids", () => syncPullWhere(13, { id: { in: [1, 2] } }), "updated Revision 12 at 13:00"],
+		["one of two ids", () => syncPullWhere(13, { id: { in: [1, 2] } }), "updated 1: Revision 12 at 13:00"],
 	]);
 });

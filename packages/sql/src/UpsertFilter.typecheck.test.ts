@@ -1,9 +1,9 @@
-import { Context, Effect, Schema, SchemaGetter } from "effect";
+import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import { expectTypeOf, it } from "vitest";
-import type { UpsertResult } from "#conditionalUpsert.ts";
 import { makeRepository } from "#repository.ts";
 import { PullRequest, pull, syncOptions } from "#test/pullRequests.ts";
+import type { UpsertRow } from "#upsertResult.ts";
 
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/sql/conditional/Prefix") {}
 const Title = Schema.String.pipe(
@@ -21,8 +21,8 @@ const program = Effect.gen(function* () {
 	const rows = yield* makeRepository(PullRequest, options);
 	const saved = rows.upsert(pull(12), syncOptions);
 	const many = rows.upsertMany([pull(12)], syncOptions);
-	expectTypeOf<Effect.Success<typeof saved>>().toEqualTypeOf<UpsertResult<PullRequest>>();
-	expectTypeOf<Effect.Success<typeof many>>().toEqualTypeOf<UpsertResult<PullRequest>[]>();
+	expectTypeOf<Effect.Success<typeof saved>>().toEqualTypeOf<Option.Option<UpsertRow<PullRequest>>>();
+	expectTypeOf<Effect.Success<typeof many>>().toEqualTypeOf<UpsertRow<PullRequest>[]>();
 	expectTypeOf<Effect.Services<typeof saved>>().toEqualTypeOf<never>();
 	// @ts-expect-error Incoming references must name model fields.
 	rows.upsert(pull(12), { updateColumns: ["title"], updateWhere: { "updated_at": { lt: { excluded: "missing" } } } });

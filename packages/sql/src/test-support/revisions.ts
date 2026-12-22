@@ -1,14 +1,15 @@
-import { DateTime, Effect, Result } from "effect";
+import { DateTime, Effect, Option, Result } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { UpsertFilter, UpsertResult } from "#conditionalUpsert.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt, failureOf } from "#test/outcome.ts";
 import { PullRequest, revision } from "#test/revisionModels.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
+import type { UpsertFilter } from "#UpsertFilter.ts";
+import type { UpsertRow } from "#upsertResult.ts";
 
 type RevisionCondition = UpsertFilter<typeof PullRequest>;
 
@@ -35,8 +36,12 @@ function revisionText({ title, updatedAt }: PullRequest) {
 	return `${title} at ${DateTime.formatIso(updatedAt).slice(11, 16)}`;
 }
 
-function reported(result: UpsertResult<PullRequest>) {
-	return "row" in result ? `${result.inserted ? "inserted" : "updated"} ${revisionText(result.row)}` : "unchanged";
+function written({ inserted, row }: UpsertRow<PullRequest>) {
+	return `${inserted ? "inserted" : "updated"} ${row.id}: ${revisionText(row)}`;
+}
+
+function reported(result: Option.Option<UpsertRow<PullRequest>>) {
+	return Option.match(result, { onNone: () => "unchanged", onSome: written });
 }
 
 function revisionVerbs({ announced, pulls }: RevisionEngine, tell: (line: string) => void) {
@@ -58,7 +63,7 @@ function revisionVerbs({ announced, pulls }: RevisionEngine, tell: (line: string
 							synced.map(([hour, id]) => revision(hour, id)),
 							whenNewer,
 						),
-						(results) => results.map(reported).join("; "),
+						(rows) => rows.map(written),
 					),
 				);
 			}),
