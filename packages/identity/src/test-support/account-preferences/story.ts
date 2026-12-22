@@ -73,11 +73,6 @@ export const preferences = storyKit({
 					Effect.flatMap((rpc) => rpc["clock.day"]({})),
 					Effect.scoped,
 				),
-			dayAt: (instant: string) =>
-				host.client(accounts.alice.headers).pipe(
-					Effect.flatMap((rpc) => rpc["clock.day"]({ instant: DateTime.makeUnsafe(instant) })),
-					Effect.scoped,
-				),
 			days: (instant: string) => {
 				story.tell("alice asks in one request for alice's and bob's days");
 				return host.client(accounts.alice.headers).pipe(
