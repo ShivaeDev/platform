@@ -4,7 +4,6 @@ import { fileExclusions } from "#biome/exceptionConfig.ts";
 import { biomeReport, type Diagnostic, FAILING } from "#biome/report.ts";
 import { PRESET, rootConfig } from "#biome/rootConfig.ts";
 import { needsScanner, withoutScanner } from "#biome/scannerRules.ts";
-import { withoutEntryPointImports } from "#biome/withoutEntryPointImports.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { defineRule, type Finding, type Rule, type RuleInputs } from "#rule.ts";
 
@@ -30,13 +29,9 @@ function findingOf(diagnostic: Diagnostic): Finding {
 	};
 }
 
-export const failingFindings = Effect.fn("Biome.failingFindings")(function* (
-	inputs: Pick<RuleInputs, "readText">,
-	diagnostics: readonly Diagnostic[],
-) {
-	const failing = diagnostics.filter((diagnostic) => FAILING.has(diagnostic.severity));
-	return (yield* withoutEntryPointImports(inputs, failing)).map(findingOf);
-});
+export function failingFindings(diagnostics: readonly Diagnostic[]): readonly Finding[] {
+	return diagnostics.filter((diagnostic) => FAILING.has(diagnostic.severity)).map(findingOf);
+}
 
 function excepted(exceptions: readonly ExceptionDeclaration[], diagnostic: Diagnostic): boolean {
 	const path = diagnostic.location.path;
@@ -44,17 +39,11 @@ function excepted(exceptions: readonly ExceptionDeclaration[], diagnostic: Diagn
 }
 
 // An excepted diagnostic reaches the session at any severity, which drops it and judges each exception by whether one arrived.
-const halfFindings = Effect.fn("Biome.halfFindings")(function* (
-	inputs: Pick<RuleInputs, "exceptions" | "readText">,
-	diagnostics: readonly Diagnostic[],
-	scanned: boolean,
-) {
-	const reported = diagnostics.filter(
-		(diagnostic) =>
-			needsScanner(diagnostic.category) === scanned && (FAILING.has(diagnostic.severity) || excepted(inputs.exceptions ?? [], diagnostic)),
-	);
-	return (yield* withoutEntryPointImports(inputs, reported)).map(findingOf);
-});
+function halfFindings({ exceptions = [] }: RuleInputs, diagnostics: readonly Diagnostic[], scanned: boolean): readonly Finding[] {
+	return diagnostics
+		.filter((diagnostic) => needsScanner(diagnostic.category) === scanned && (FAILING.has(diagnostic.severity) || excepted(exceptions, diagnostic)))
+		.map(findingOf);
+}
 
 const presetFinding = Effect.fn("Biome.presetFinding")(function* (inputs: Pick<RuleInputs, "readText">) {
 	const { extendsPreset, path } = yield* rootConfig(inputs.readText);
@@ -79,19 +68,19 @@ const bridge = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
 			const [preset, report] = yield* Effect.all([presetFinding(inputs), reportOf(inputs)], { concurrency: "unbounded" });
-			return [...preset, ...(yield* halfFindings(inputs, report.diagnostics, false))];
+			return [...preset, ...halfFindings(inputs, report.diagnostics, false)];
 		}),
 	deepHalf: {
 		check: (inputs) =>
 			Effect.gen(function* () {
 				const [report, lifted] = yield* Effect.all([reportOf(inputs), liftedDiagnostics(inputs)], { concurrency: "unbounded" });
 				const evidence = evidenceIn(report.diagnostics, lifted).map((diagnostic) => ({ ...findingOf(diagnostic), unsafe: true as const }));
-				return [...(yield* halfFindings(inputs, report.diagnostics, true)), ...evidence];
+				return [...halfFindings(inputs, report.diagnostics, true), ...evidence];
 			}),
 		name: "scanner half",
 	},
 	description:
-		"Biome's lint, format and assist findings under the shared preset, except undeclared-dependency findings for a piece that an application's entry point brings. The rules that need Biome's project scanner (its project and types domains) run as the scanner half, in CI and with `quality lint --full`; that half also runs the ambient-runtime and browser-io plugins over adapters/ without their folder exemption, as evidence for effect/adapter-bridges. `quality fix` applies Biome's lint fixes, unsafe ones included, its assist actions and formatting.",
+		"Biome's lint, format and assist findings under the shared preset. The rules that need Biome's project scanner (its project and types domains) run as the scanner half, in CI and with `quality lint --full`; that half also runs the ambient-runtime and browser-io plugins over adapters/ without their folder exemption, as evidence for effect/adapter-bridges. `quality fix` applies Biome's lint fixes, unsafe ones included, its assist actions and formatting.",
 	id: "biome",
 	needs: "child-process",
 	registrable: false,

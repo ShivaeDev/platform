@@ -10,24 +10,19 @@ export interface LoadedQueryState<A, E> extends Omit<QueryState<A, E>, "data" | 
 	readonly data: A;
 }
 
-export type LoadedQueryOptions<E> = { readonly keepPreviousData?: boolean } & QueryFailuresOption<E>;
+export type LoadedQueryOptions<E> = QueryFailuresOption<E>;
 
 // Options are required while the query can fail with a rejection the app declared, so the call names what it shows.
 export type LoadedQueryArguments<E> = [Unhandled<E>] extends [never] ? [options?: LoadedQueryOptions<E>] : [options: LoadedQueryOptions<E>];
-
-interface LoadedQueryChoices {
-	readonly failures: FailureChoices["failures"];
-	readonly keepPreviousData: boolean | undefined;
-}
 
 // The callers have already checked the handlers against the query's rejections: `useLoaderQuery` here, `queryRoute` where the route is declared.
 export function useLoadedQueryState<A, E>(
 	atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 	loaded: A,
-	{ failures, keepPreviousData }: LoadedQueryChoices,
+	failures: FailureChoices["failures"],
 ): LoadedQueryState<A, E> {
 	useLoaderHandoff(atom);
-	const query = useQuery(atom, keepPreviousData === undefined ? {} : { keepPreviousData });
+	const query = useQuery(atom);
 	useLoadedQueryFailures(query.result, query.refresh, { failures });
 	return loadedQuery(query, loaded);
 }
@@ -37,5 +32,5 @@ export function useLoaderQuery<A, E>(
 	loaded: NoInfer<A>,
 	...[options]: NoInfer<LoadedQueryArguments<E>>
 ): LoadedQueryState<A, E> {
-	return useLoadedQueryState(atom, loaded, { failures: options?.failures, keepPreviousData: options?.keepPreviousData });
+	return useLoadedQueryState(atom, loaded, options?.failures);
 }

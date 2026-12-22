@@ -18,7 +18,7 @@ import { postgresOptions, testDatabase } from "#test/postgres.ts";
 
 class Note extends Model.Class<Note>("OwnedNote")({
 	authorId: owner(bucket(Schema.String)),
-	id: Schema.Number,
+	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
 	title: Schema.String,
 }) {}
 

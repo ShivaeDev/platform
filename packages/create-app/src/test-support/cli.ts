@@ -14,12 +14,10 @@ export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 	{
 		installationExit = 0,
 		gitAvailable = true,
-		linkedPackageScripts = false,
 		stubbedQualityExit,
 	}: {
 		readonly installationExit?: number;
 		readonly gitAvailable?: boolean;
-		readonly linkedPackageScripts?: boolean;
 		readonly stubbedQualityExit?: number;
 	} = {},
 ) {
@@ -31,18 +29,14 @@ export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 		`#!/usr/bin/env node\nrequire('node:fs').writeFileSync('installation.json', JSON.stringify(process.argv.slice(2)));\nrequire('node:fs').writeFileSync('pnpm-lock.yaml', 'lockfileVersion: 9.0\\n');\nrequire('node:fs').chmodSync('pnpm-workspace.yaml', 0o600);\nprocess.exit(${installationExit});\n`,
 		{ mode: 0o755 },
 	);
-	if (linkedPackageScripts || stubbedQualityExit !== undefined) {
+	if (stubbedQualityExit !== undefined) {
 		const pnpm = yield* workspacePnpm();
 		const modules = starterModules();
 		const quality = fileURLToPath(new URL("../../../quality/src/cli.ts", import.meta.url));
 		const skills = fileURLToPath(new URL("../../../skills/src/cli.ts", import.meta.url));
-		writeFileSync(
-			join(bin, "pnpm"),
-			setupInstaller(pnpm, modules, hoistedPieces(), quality, skills, { scriptsOnly: linkedPackageScripts, stubbedQualityExit }),
-			{
-				mode: 0o755,
-			},
-		);
+		writeFileSync(join(bin, "pnpm"), setupInstaller(pnpm, modules, hoistedPieces(), quality, skills, stubbedQualityExit), {
+			mode: 0o755,
+		});
 	}
 	if (!gitAvailable) {
 		symlinkSync(process.execPath, join(bin, "node"));

@@ -62,10 +62,11 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const recorder = yield* logRecorder;
 	const receiver = yield* otlpReceiver({});
 	Object.assign(env, { "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" });
+	const emailAndPassword = { ...base.emailAndPassword, enabled: true, ...options.emailAndPassword };
 	const auth = defineAuth({
 		defaultRole: DEFAULT_ROLE,
 		nativeOrigins,
-		options: { ...base, ...options, database: yield* betterAuthDatabase(), plugins: [...base.plugins, outage(lookups)] },
+		options: { ...base, ...options, database: yield* betterAuthDatabase(), emailAndPassword, plugins: [...base.plugins, outage(lookups)] },
 		roles: Roles,
 	});
 	const origin =

@@ -25,7 +25,7 @@ export interface AppSettings {
 	nativeOrigins: readonly string[] | undefined;
 	options: Pick<
 		BetterAuthOptions,
-		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit"
+		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
 	>;
 	siblingOrigins: readonly string[] | undefined;
 	store: Layer.Layer<Store, never, Reactivity | SqlClient.SqlClient>;
