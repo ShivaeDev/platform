@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result, Schema, Stream } from "effect";
+import { Cause, Context, Effect, Layer, Result, Schema, Stream } from "effect";
 import { Rpc, type RpcGroup, type RpcMiddleware, RpcSchema } from "effect/rpc";
 import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts";
 import { recordOriginalOnSpan } from "#recordOriginalOnSpan.ts";
@@ -11,11 +11,14 @@ function rejections(rpc: Rpc.AnyWithProps) {
 	return Rejection;
 }
 
-function bounded(handler: Rpc.Handler<string>["handler"], schema: Schema.Top, streaming: boolean) {
-	const boundary = rpcBoundary(schema);
-	function answer<TA, TE, TR>(effect: Effect.Effect<TA, TE, TR>) {
-		return boundary(effect).pipe(Effect.tapCause(recordOriginalOnSpan));
-	}
+function answering(rpc: Rpc.AnyWithProps) {
+	const boundary = rpcBoundary(rejections(rpc));
+	return <TA, TE, TR>(effect: Effect.Effect<TA, TE, TR>) => boundary(effect).pipe(Effect.tapCause(recordOriginalOnSpan));
+}
+
+function bounded(handler: Rpc.Handler<string>["handler"], rpc: Rpc.AnyWithProps) {
+	const answer = answering(rpc);
+	const streaming = RpcSchema.isStreamSchema(rpc.successSchema);
 	return (...args: Parameters<Rpc.Handler<string>["handler"]>) => {
 		const constructed = Result.try(() => handler(...args));
 		if (Result.isFailure(constructed)) {
@@ -28,6 +31,12 @@ function bounded(handler: Rpc.Handler<string>["handler"], schema: Schema.Top, st
 	};
 }
 
+// Handlers answer for themselves, so a defect that arrives here is a middleware's. The RPC server would end every call of the connection with it.
+export function middlewareBoundary<A, E, R>(call: Effect.Effect<A, E, R>, rpc: Rpc.AnyWithProps): Effect.Effect<A, E, R>;
+export function middlewareBoundary<A, R>(call: Effect.Effect<A, unknown, R>, rpc: Rpc.AnyWithProps): Effect.Effect<A, unknown, R> {
+	return Effect.catchCauseIf(call, Cause.hasDies, (cause) => answering(rpc)(Effect.failCause(cause)));
+}
+
 // The RPC server runs each handler it finds under the RPC's key, so replacing that entry bounds every way the handler is reached.
 export function hostBoundary<TRpcs extends Rpc.Any, A, E, R>(group: RpcGroup.RpcGroup<TRpcs>, handlers: Layer.Layer<A, E, R>): Layer.Layer<A, E, R> {
 	return Layer.effectContext(
@@ -36,7 +45,7 @@ export function hostBoundary<TRpcs extends Rpc.Any, A, E, R>(group: RpcGroup.Rpc
 			for (const rpc of group.requests.values()) {
 				const served: Rpc.Handler<string> | undefined = context.mapUnsafe.get(rpc.key);
 				if (served !== undefined && Rpc.isRpc(rpc)) {
-					replaced.set(rpc.key, { ...served, handler: bounded(served.handler, rejections(rpc), RpcSchema.isStreamSchema(rpc.successSchema)) });
+					replaced.set(rpc.key, { ...served, handler: bounded(served.handler, rpc) });
 				}
 			}
 			return Context.makeUnsafe<A>(replaced);
