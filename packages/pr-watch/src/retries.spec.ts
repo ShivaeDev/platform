@@ -81,18 +81,20 @@ watch.it(
 	},
 );
 
-watch.it(
-	"HTTP 403 on PR 1's detail stops the watch at once",
-	[openPr(1), watching(1), githubAnswers(reads.detail(1), replies.status(HttpStatus.fromLiteral("Forbidden")))],
-	function* ({ errors, howItStopped, startWatch }) {
-		yield* startWatch();
+for (const status of [HttpStatus.fromLiteral("Unauthorized"), HttpStatus.fromLiteral("Forbidden"), HttpStatus.fromLiteral("NotFound")]) {
+	watch.it(
+		`HTTP ${status} on PR 1's detail stops the watch at once`,
+		[openPr(1), watching(1), githubAnswers(reads.detail(1), replies.status(status))],
+		function* ({ errors, howItStopped, startWatch }) {
+			yield* startWatch();
 
-		yield* outcomes([
-			["errors", () => errors(), ["GitHub HTTP 403 (GET /repos/acme/project/pulls/1)"]],
-			["stop", () => howItStopped(), "failed at 00:00:00"],
-		]);
-	},
-);
+			yield* outcomes([
+				["errors", () => errors(), [`GitHub HTTP ${status} (GET /repos/acme/project/pulls/1)`]],
+				["stop", () => howItStopped(), "failed at 00:00:00"],
+			]);
+		},
+	);
+}
 
 watch.it(
 	"PR 2's HTTP 503 does not keep alive a watch that PR 1's HTTP 401 stopped",
@@ -112,7 +114,7 @@ watch.it(
 	},
 );
 
-for (const status of [HttpStatus.fromLiteral("TooManyRequests"), HttpStatus.fromLiteral("ServiceUnavailable")]) {
+for (const status of [HttpStatus.fromLiteral("Forbidden"), HttpStatus.fromLiteral("TooManyRequests"), HttpStatus.fromLiteral("ServiceUnavailable")]) {
 	watch.it(
 		`HTTP ${status} with Retry-After: 120 on PR 1's detail holds the next poll until 00:02:00`,
 		[openPr(1), watching(1), heartbeatsOff, githubAnswers(reads.detail(1), replies.statusWithRetryAfter(status, 120))],
@@ -126,17 +128,19 @@ for (const status of [HttpStatus.fromLiteral("TooManyRequests"), HttpStatus.from
 	);
 }
 
-watch.it(
-	"a second --once run inside the Retry-After of an HTTP 429 fails without a request",
-	[openPr(1), watching(1), githubAnswers(reads.status(1), replies.statusWithRetryAfter(HttpStatus.fromLiteral("TooManyRequests"), 120))],
-	function* ({ lastRoundRequests, runOnce }) {
-		yield* runOnce();
+for (const status of [HttpStatus.fromLiteral("TooManyRequests"), HttpStatus.fromLiteral("ServiceUnavailable")]) {
+	watch.it(
+		`a second --once run inside the Retry-After of an HTTP ${status} fails without a request`,
+		[openPr(1), watching(1), githubAnswers(reads.status(1), replies.statusWithRetryAfter(status, 120))],
+		function* ({ lastRoundRequests, runOnce }) {
+			yield* runOnce();
 
-		yield* runOnce();
+			yield* runOnce();
 
-		expect(yield* lastRoundRequests()).toStrictEqual([]);
-	},
-);
+			expect(yield* lastRoundRequests()).toStrictEqual([]);
+		},
+	);
+}
 
 watch.it(
 	"a --once run that GitHub rate-limits with Retry-After: 120 prints a cooldown until 00:02:00",

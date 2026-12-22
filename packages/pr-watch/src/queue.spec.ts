@@ -5,18 +5,22 @@ import { reads, replies } from "#test/github.ts";
 import { autoMergeOff, baselineSaved, conflicted, enterpriseBase, inQueue, openPr, watching } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
-watch.it(
-	"a PR entering the queue prints only queued, with auto-merge on or off, though GitHub clears its auto-merge request",
-	[openPr(1, 2), autoMergeOff(2), watching(1, 2), baselineSaved],
-	function* ({ entersQueue, poll, printed }) {
-		yield* entersQueue(1);
-		yield* entersQueue(2);
+for (const [autoMerge, given] of [
+	["on", [openPr(1), watching(1), baselineSaved]],
+	["off", [openPr(1), autoMergeOff(1), watching(1), baselineSaved]],
+] as const) {
+	watch.it(
+		`PR 1 entering the queue with auto-merge ${autoMerge} prints only queued, though GitHub clears its auto-merge request`,
+		given,
+		function* ({ entersQueue, poll, printed }) {
+			yield* entersQueue(1);
 
-		yield* poll();
+			yield* poll();
 
-		expect(yield* printed()).toStrictEqual(["PR 1 queued", "PR 2 queued"]);
-	},
-);
+			expect(yield* printed()).toStrictEqual(["PR 1 queued"]);
+		},
+	);
+}
 
 watch.it(
 	"PR 1's queue ref on the second page of queue refs prints queued",
@@ -50,22 +54,25 @@ watch.it(
 	},
 );
 
-watch.it(
-	"a PR stays queued and prints nothing when its queue ref disappears while GraphQL still shows its queue entry or its auto-merge request",
-	[openPr(1, 2), inQueue(1), inQueue(2), watching(1, 2), baselineSaved],
-	function* ({ poll, printed, queueRefVanishes, savedSnapshot }) {
-		yield* queueRefVanishes(1, "queue entry");
-		yield* queueRefVanishes(2, "auto-merge request");
+for (const [remaining, saved] of [
+	["queue entry", "open, queued"],
+	["auto-merge request", "open, auto-merge, queued"],
+] as const) {
+	watch.it(
+		`PR 1 stays queued and prints nothing when its queue ref disappears while GraphQL still shows its ${remaining}`,
+		[openPr(1), inQueue(1), watching(1), baselineSaved],
+		function* ({ poll, printed, queueRefVanishes, savedSnapshot }) {
+			yield* queueRefVanishes(1, remaining);
 
-		yield* poll();
+			yield* poll();
 
-		yield* outcomes([
-			["printed", () => printed(), []],
-			["PR 1 with its queue entry", () => savedSnapshot(1), "open, queued"],
-			["PR 2 with its auto-merge request", () => savedSnapshot(2), "open, auto-merge, queued"],
-		]);
-	},
-);
+			yield* outcomes([
+				["printed", () => printed(), []],
+				["saved snapshot of PR 1", () => savedSnapshot(1), saved],
+			]);
+		},
+	);
+}
 
 watch.it(
 	"PR 1 leaving the queue and losing its auto-merge request prints dequeued and auto-merge-off",
@@ -103,43 +110,54 @@ watch.it(
 	},
 );
 
-watch.it(
-	"a dequeued line gives GitHub's reason, or says that GitHub gave none",
-	[openPr(1, 2), inQueue(1), inQueue(2), watching(1, 2), baselineSaved],
-	function* ({ dequeueReasons, leavesQueue, poll }) {
-		yield* leavesQueue(1);
-		yield* leavesQueue(2, "failed_checks");
+for (const [reason, printed] of [
+	[undefined, "Queue entry removed; GitHub supplied no reason"],
+	["failed_checks", "failed_checks"],
+] as const) {
+	watch.it(
+		`PR 1's dequeued line gives the reason ${JSON.stringify(printed)}`,
+		[openPr(1), inQueue(1), watching(1), baselineSaved],
+		function* ({ dequeueReasons, leavesQueue, poll }) {
+			yield* leavesQueue(1, reason);
 
-		yield* poll();
+			yield* poll();
 
-		expect(yield* dequeueReasons()).toStrictEqual(["Queue entry removed; GitHub supplied no reason", "failed_checks"]);
-	},
-);
+			expect(yield* dequeueReasons()).toStrictEqual([printed]);
+		},
+	);
+}
 
-watch.it(
-	"GraphQL errors beside a full answer fail the queue confirmation with their message and keep PR 1 queued",
-	[openPr(1), inQueue(1), watching(1), baselineSaved],
-	function* ({ answers, lastPoll, leavesQueue, poll, printed, savedSnapshot }) {
-		const answer = { repository: { pullRequest: { autoMergeRequest: null, mergeQueueEntry: null, state: "OPEN" } } };
-		yield* leavesQueue(1);
-		yield* answers(reads.graphql, replies.graphqlErrors(answer, "No such type DequeuedEvent, so it can't be a fragment condition"));
-
-		yield* poll();
-
-		yield* outcomes([
-			["poll", () => lastPoll(), "failed: GitHub queue confirmation: No such type DequeuedEvent, so it can't be a fragment condition"],
-			["printed", () => printed(), []],
-			["saved snapshot of PR 1", () => savedSnapshot(1), "open, queued"],
-		]);
-	},
-);
-
-for (const answer of [
-	replies.graphqlPullRequest(null),
-	replies.graphqlPullRequest({ autoMergeRequest: null, mergeQueueEntry: null, state: "CLOSED" }),
+for (const data of [
+	undefined,
+	null,
+	{ repository: null },
+	{ repository: { pullRequest: { autoMergeRequest: null, mergeQueueEntry: null, state: "OPEN" } } },
 ]) {
 	watch.it(
-		`a queue confirmation answered with ${answer.description} fails the poll and keeps PR 1 queued`,
+		`GraphQL errors alongside data ${JSON.stringify(data)} fail the queue confirmation with their message and keep PR 1 queued`,
+		[openPr(1), inQueue(1), watching(1), baselineSaved],
+		function* ({ answers, lastPoll, leavesQueue, poll, printed, savedSnapshot }) {
+			yield* leavesQueue(1);
+			yield* answers(reads.graphql, replies.graphqlErrors(data, "No such type DequeuedEvent, so it can't be a fragment condition"));
+
+			yield* poll();
+
+			yield* outcomes([
+				["poll", () => lastPoll(), "failed: GitHub queue confirmation: No such type DequeuedEvent, so it can't be a fragment condition"],
+				["printed", () => printed(), []],
+				["saved snapshot of PR 1", () => savedSnapshot(1), "open, queued"],
+			]);
+		},
+	);
+}
+
+for (const [answer, failure] of [
+	[replies.status(HttpStatus.fromLiteral("InternalServerError")), "GitHub HTTP 500 (POST /graphql)"],
+	[replies.graphqlPullRequest(null), "Queue confirmation unavailable for PR #1"],
+	[replies.graphqlPullRequest({ autoMergeRequest: null, mergeQueueEntry: null, state: "CLOSED" }), "Queue confirmation unavailable for PR #1"],
+] as const) {
+	watch.it(
+		`a queue confirmation answered with ${answer.description} fails as "${failure}" and keeps PR 1 queued`,
 		[openPr(1), inQueue(1), watching(1), baselineSaved],
 		function* ({ answers, lastPoll, leavesQueue, poll, printed, savedSnapshot }) {
 			yield* leavesQueue(1);
@@ -148,7 +166,7 @@ for (const answer of [
 			yield* poll();
 
 			yield* outcomes([
-				["poll", () => lastPoll(), "failed: Queue confirmation unavailable for PR #1"],
+				["poll", () => lastPoll(), `failed: ${failure}`],
 				["printed", () => printed(), []],
 				["saved snapshot of PR 1", () => savedSnapshot(1), "open, queued"],
 			]);

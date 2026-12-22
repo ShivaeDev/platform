@@ -5,30 +5,30 @@ import { reads } from "#test/github.ts";
 import { autoMergeOff, baselineSaved, checksAre, inQueue, openPr, watching } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
-const passedCheck = { conclusion: "success", name: "CI", status: "completed" };
-const failedOptionalCheck = { conclusion: "failure", name: "Entire Gates", required: false };
-const runningCheck = { conclusion: null, name: "Queue CI", status: "in_progress" };
+for (const status of ["completed", "in_progress"]) {
+	watch.it(
+		`PR 1 entering the queue prints only queued while an optional app check is ${status} with conclusion failure`,
+		[
+			openPr(1),
+			autoMergeOff(1),
+			checksAre(
+				1,
+				{ conclusion: "success", name: "CI", status: "completed" },
+				{ conclusion: "failure", name: "Entire Gates", required: false, status },
+				{ conclusion: null, name: "Queue CI", status: "in_progress" },
+			),
+			watching(1),
+			baselineSaved,
+		],
+		function* ({ entersQueue, poll, printed }) {
+			yield* entersQueue(1);
 
-watch.it(
-	"a PR entering the queue prints only queued, whether a failing optional app check has completed or still runs",
-	[
-		openPr(1, 2),
-		autoMergeOff(1),
-		autoMergeOff(2),
-		checksAre(1, passedCheck, { ...failedOptionalCheck, status: "completed" }, runningCheck),
-		checksAre(2, passedCheck, { ...failedOptionalCheck, status: "in_progress" }, runningCheck),
-		watching(1, 2),
-		baselineSaved,
-	],
-	function* ({ entersQueue, poll, printed }) {
-		yield* entersQueue(1);
-		yield* entersQueue(2);
+			yield* poll();
 
-		yield* poll();
-
-		expect(yield* printed()).toStrictEqual(["PR 1 queued", "PR 2 queued"]);
-	},
-);
+			expect(yield* printed()).toStrictEqual(["PR 1 queued"]);
+		},
+	);
+}
 
 watch.it(
 	"queued PR 1 prints checks-failed and stuck when a required check fails next to a failing optional app check",
@@ -60,19 +60,19 @@ watch.it(
 	},
 );
 
-watch.it(
-	"an optional commit status prints nothing, whether it failed or is pending",
-	[openPr(1, 2, 3), watching(1, 2, 3), baselineSaved],
-	function* ({ optionalStatusBecomes, poll, printed }) {
-		yield* optionalStatusBecomes(1, "failure");
-		yield* optionalStatusBecomes(2, "error");
-		yield* optionalStatusBecomes(3, "pending");
+for (const state of ["failure", "error", "pending"]) {
+	watch.it(
+		`an optional ${state} commit status on PR 1 prints nothing`,
+		[openPr(1), watching(1), baselineSaved],
+		function* ({ optionalStatusBecomes, poll, printed }) {
+			yield* optionalStatusBecomes(1, state);
 
-		yield* poll();
+			yield* poll();
 
-		expect(yield* printed()).toStrictEqual([]);
-	},
-);
+			expect(yield* printed()).toStrictEqual([]);
+		},
+	);
+}
 
 watch.it(
 	"a failed check run counts as required when GitHub returns its required flag on a second page",
@@ -88,6 +88,7 @@ watch.it(
 );
 
 const unavailableFlags: readonly (readonly [Answer, string])[] = [
+	[{ description: "errors only", reply: { body: { errors: [{ message: "Unavailable" }] } } }, "GitHub required checks: Unavailable"],
 	[{ description: "a missing repository", reply: { body: { data: { repository: null } } } }, "Invalid GitHub checks response"],
 	[
 		{ description: "a missing repository and errors", reply: { body: { data: { repository: null }, errors: [{ message: "Partial response" }] } } },

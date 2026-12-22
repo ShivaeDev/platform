@@ -1,27 +1,23 @@
 import { expect } from "@effect/vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { agent, failedRead, lostAcknowledgement, missingEvidence, providerEvents, rejectionProof, supporting } from "#test/agentStory.ts";
 
-agent.it("each unmet requirement names the backend and its missing feature, before any provider call", [], function* ({ request, providerCalls }) {
-	yield* outcomes([
-		...(["steering", "transcript", "sessions", "imageInput", "interruption", "models", "queuedInput"] as const).map(
-			(requirement) =>
-				[
-					requirement,
-					() => request([requirement]),
-					expect.objectContaining({
-						available: expect.objectContaining({
-							features: expect.objectContaining({ [requirement]: expect.objectContaining({ support: "unsupported" }) }),
-						}),
-						backend: "scripted",
-						outcome: "unsupported",
-						requirement,
-					}),
-				] as const,
-		),
-		["provider calls", () => providerCalls(), []],
-	]);
-});
+for (const requirement of ["steering", "transcript", "sessions", "imageInput", "interruption", "models", "queuedInput"] as const) {
+	agent.it(
+		`an unmet ${requirement} requirement names the backend and available features before provider calls`,
+		[],
+		function* ({ request, providerCalls }) {
+			const result = yield* request([requirement]);
+
+			expect(result).toMatchObject({
+				available: { features: { [requirement]: { support: "unsupported" } } },
+				backend: "scripted",
+				outcome: "unsupported",
+				requirement,
+			});
+			expect(yield* providerCalls()).toStrictEqual([]);
+		},
+	);
+}
 
 agent.it(
 	"a supported requirement does not bypass a later unsupported requirement",
