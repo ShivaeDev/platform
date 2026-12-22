@@ -68,9 +68,38 @@ orders.it("the draft of another person is not shown and is removed", [keepsDraft
 });
 
 orders.it(
+	"what she types in a second form for the same order shows in this one, except in a field she has typed in here",
+	[keepsDrafts],
+	function* ({ fields, types, typesInAnotherForm }) {
+		yield* typesInAnotherForm("ada", "Mary", "another order");
+		expect(yield* fields()).toMatchObject({ Name: "Ada" });
+
+		yield* typesInAnotherForm("ada", "Grace");
+		expect(yield* fields()).toMatchObject({ Name: "Grace" });
+
+		yield* types("Name", "Grace Hopper");
+		yield* typesInAnotherForm("ada", "Linus");
+		expect(yield* fields()).toMatchObject({ Name: "Grace Hopper" });
+	},
+);
+
+orders.it(
+	"the server's newer values do not take away what she has since typed in another window",
+	[keepsDrafts],
+	function* ({ serverSends, storedDraft, types, typesInAnotherWindow }) {
+		yield* types("Note", "Ring twice");
+		yield* typesInAnotherWindow("Grace");
+
+		yield* serverSends({ name: "Mary" });
+
+		expect(yield* storedDraft()).toContain("Grace");
+	},
+);
+
+orders.it(
 	"once she has signed out her draft is gone, nothing she types is stored, and her open form leaves the next person's draft alone",
 	[keepsDrafts],
-	function* ({ fields, signsOut, storedDraft, types, typesInAnotherTab }) {
+	function* ({ fields, signsOut, storedDraft, types, typesInAnotherForm }) {
 		yield* types("Name", "Grace");
 		expect(yield* storedDraft()).toContain("Grace");
 
@@ -80,7 +109,7 @@ orders.it(
 		yield* types("Name", "Mary");
 		expect(yield* storedDraft()).toBeUndefined();
 
-		yield* typesInAnotherTab("bob", "Bob");
+		yield* typesInAnotherForm("bob", "Bob");
 
 		yield* outcomes([
 			["stored draft", () => storedDraft(), expect.stringContaining("Bob")],
@@ -92,10 +121,10 @@ orders.it(
 orders.it(
 	"signing out leaves alone what the next person has typed since she closed her form",
 	[keepsDrafts],
-	function* ({ closes, signsOut, storedDraft, types, typesInAnotherTab }) {
+	function* ({ closes, signsOut, storedDraft, types, typesInAnotherForm }) {
 		yield* types("Name", "Grace");
 		yield* closes();
-		yield* typesInAnotherTab("bob", "Bob");
+		yield* typesInAnotherForm("bob", "Bob");
 		expect(yield* storedDraft()).toContain("Bob");
 
 		yield* signsOut();
@@ -151,5 +180,19 @@ orders.it(
 		yield* storageCatchesUp();
 
 		expect(yield* storedDraft()).toContain("Grace Hopper");
+	},
+);
+
+orders.it(
+	"a form that keeps drafts shows what she saved, also when someone else's change arrived before the answer",
+	[keepsDrafts],
+	function* ({ fields, savesAndWaits, serverAnswers, serverSends, types }) {
+		yield* types("Name", "Grace");
+		yield* savesAndWaits();
+		yield* serverSends({ name: "Mary" });
+
+		yield* serverAnswers();
+
+		expect(yield* fields()).toMatchObject({ Name: "Grace" });
 	},
 );
