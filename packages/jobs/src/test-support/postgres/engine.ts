@@ -3,19 +3,11 @@ import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { defaultClientFactory } from "#server/adapters/defaultClientFactory.ts";
 import { registrationName } from "#server/adapters/register.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
-import {
-	observeStops,
-	observeWakes,
-	pauseChangeNotifications,
-	pauseCompletion,
-	refuseRetryLimits,
-	sortBatches,
-} from "#test/postgres/clientObservers.ts";
+import { observeStops, pauseChangeNotifications, pauseCompletion, refuseRetryLimits, sortBatches } from "#test/postgres/clientObservers.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
 import { ApplicationLog, Jobs, type Registration, registrations } from "#test/workers.ts";
@@ -28,7 +20,6 @@ export type StartOptions = PgBossOptions & {
 	readonly handsBatchesOver?: "by priority";
 	readonly pausesCompletionAt?: string;
 	readonly changeNotificationsWaitFor?: string;
-	readonly jobLookupsFailWith?: string;
 	readonly retryLimitWritesFailWith?: string;
 	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
 	readonly wrapsClient?: true;
@@ -66,7 +57,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		handsBatchesOver,
 		pausesCompletionAt,
 		changeNotificationsWaitFor,
-		jobLookupsFailWith,
 		retryLimitWritesFailWith,
 		startsUnderLogAnnotations,
 		wrapsClient,
@@ -75,22 +65,19 @@ export const startRuntime = Effect.fnUntraced(function* (
 	const story = yield* Scope.Scope;
 	const scope = yield* Scope.fork(story, finalizesInParallel === true ? "parallel" : "sequential");
 	const testing = testingFor(controller);
-	const factory = testing?.clientFactory ?? defaultClientFactory;
+	const factory = testing?.clientFactory ?? (yield* JobsClientFactory);
 	let client: PgBossClient | undefined;
 	const registered = registrations(engine.work, jobs);
 	const clientLayer = pgBossLayer({ connectionString: engine.url, ...layerOptions }).pipe(
 		Layer.provide(
 			Layer.succeed(JobsClientFactory, (construct) => {
-				const created = observeStops(engine, observeWakes(engine, name, factory({ ...construct, clock: engine.clock })));
+				const created = observeStops(engine, factory({ ...construct, clock: engine.clock }));
 				client = handsBatchesOver === undefined ? created : sortBatches(created);
 				if (changeNotificationsWaitFor !== undefined) {
 					pauseChangeNotifications(engine, client, changeNotificationsWaitFor);
 				}
 				if (pausesCompletionAt !== undefined) {
 					pauseCompletion(engine, client, pausesCompletionAt);
-				}
-				if (jobLookupsFailWith !== undefined) {
-					Object.defineProperty(client, "findJobs", { configurable: true, value: () => Promise.reject(new Error(jobLookupsFailWith)) });
 				}
 				if (retryLimitWritesFailWith !== undefined) {
 					refuseRetryLimits(client, retryLimitWritesFailWith);

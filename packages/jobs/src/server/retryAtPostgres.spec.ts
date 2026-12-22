@@ -86,18 +86,17 @@ const Due = defineQueue({
 	name: "due",
 	queue: { notify: true },
 	schema: Schema.Struct({}),
-	worker: { notifyPollingIntervalSeconds: 0.5, pollingIntervalSeconds: 0.5 },
+	worker: { notifyPollingIntervalSeconds: 600 },
 });
 
 database.it(
-	"a job deferred for a moment runs again no earlier than the time it asked for",
+	"a job deferred on a notify queue runs again once the time it asked for comes, long before its worker's next poll",
 	[running("app", [worker(Due, { defers: "Slow down", until: { afterMillis: 1500 } }, "succeeds")], { useListenNotify: true })],
-	function* ({ deferralsKept, enqueue, job, timePasses, untilJob, untilWakeScheduled, pollNow }) {
+	function* ({ deferralsKept, enqueue, job, timePasses, untilFinished, untilWakeScheduled }) {
 		yield* enqueue("app", Due, {}, { as: "due job" });
-		yield* pollNow("app", Due);
-		yield* untilWakeScheduled(1501);
+		yield* untilWakeScheduled("2 seconds");
 		yield* timePasses(1501);
-		yield* untilJob("due job", "completed");
+		yield* untilFinished(Due, 1);
 
 		yield* outcomes([
 			["deferrals", () => deferralsKept("due job"), ["ran again at or after the deferral time"]],
