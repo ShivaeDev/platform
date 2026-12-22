@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Option } from "effect";
 import type { Rpc } from "effect/rpc";
-import { hasPermission, type Permission } from "@shivaedev/access/permission.ts";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
 import { operationKind } from "@shivaedev/contract/operationKind.ts";
@@ -15,10 +14,7 @@ import { resolveSession } from "#server/session.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
 import { type DelegationRequest, type DelegationRule, Subject, SubjectId, type SubjectMiddleware, SubjectResolver } from "#subject.ts";
 
-type Policy<E> =
-	| { readonly kind: "self" }
-	| { readonly kind: "account"; readonly permission: Permission; readonly deny: (id: string) => E }
-	| { readonly kind: "delegated"; readonly rule: DelegationRule<E>; readonly deny: (id: string) => E };
+type Policy<E> = { readonly kind: "self" } | { readonly kind: "delegated"; readonly rule: DelegationRule<E>; readonly deny: (id: string) => E };
 
 function delegationRequest(rpc: Rpc.AnyWithProps, subject: string): DelegationRequest {
 	const module = Option.getOrElse(Context.getOption(rpc.annotations, DefinedModule), () => rpc._tag.slice(0, rpc._tag.lastIndexOf(".")));
@@ -29,15 +25,12 @@ function delegationRequest(rpc: Rpc.AnyWithProps, subject: string): DelegationRe
 // and before each update a live query's changes stream sends.
 function authorize<E>(
 	policy: Policy<E>,
-	actor: Pick<SessionUserValue, "id" | "permissions">,
+	actor: Pick<SessionUserValue, "id">,
 	subject: string,
 	rpc: Rpc.AnyWithProps,
 ): Effect.Effect<void, E | IdentityFailures> {
 	if (policy.kind === "self" || subject === actor.id) {
 		return Effect.void;
-	}
-	if (policy.kind === "account") {
-		return hasPermission(actor.permissions, { ...policy.permission, strength: "any" }) ? Effect.void : Effect.fail(policy.deny(subject));
 	}
 	return policy.rule.allows(delegationRequest(rpc, subject)).pipe(
 		Effect.provideService(CurrentViewer, Option.some({ id: actor.id })),
@@ -85,7 +78,6 @@ export function subjectResolverLayer() {
 						: Effect.fail(unauthorized());
 			}
 			return {
-				account: <E>(permission: Permission, deny: (id: string) => E) => resolved({ deny, kind: "account", permission }),
 				delegated: <E>(rule: DelegationRule<E>, deny: (id: string) => E) => resolved({ deny, kind: "delegated", rule }),
 				self: resolved({ kind: "self" }),
 			};
