@@ -68,11 +68,10 @@ export const dispatchers = storyKit({
 			}
 		}
 		return {
-			endsRouting: (ending: "fails" | "succeeds") => {
-				story.tell(`the routing scope ${ending}`);
-				return Scope.close(scope, ending === "fails" ? Exit.fail("the routing scope fails") : Exit.void);
+			endsRouting: () => {
+				story.tell("the routing scope fails");
+				return Scope.close(scope, Exit.fail("the routing scope fails"));
 			},
-			lastSent: () => Effect.sync(() => slots.map((slot) => slot.origins.at(-1))),
 			opensRouting: () => {
 				story.tell("a scope routes github.com to the local server");
 				return routeOutbound({ "github.com": "http://127.0.0.1:4321" }, { passthrough: true }).pipe(Effect.provideService(Scope.Scope, scope));

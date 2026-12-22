@@ -12,11 +12,7 @@ export const RESTARTED_STORIES = fixture("restartedStories");
 
 export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
-export const ATOM_FINALIZER_STORIES = fixture("atomFinalizerStories");
-
 export const OUTCOME_STORIES = fixture("outcomeStories");
-
-export const UNLOCATED_STORIES = fixture("unlocatedStories");
 
 export const SNAPSHOT_MEMORY_STORIES = fixture("snapshotMemoryStories");
 

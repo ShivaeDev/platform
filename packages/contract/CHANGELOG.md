@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.71.0 - 2026-12-22
+
+### Changed
+
+- a live subscription that falls behind by more than 256 changes reruns only the queries those changes touch. Before, it reran every query of the subscription.
+- the `pending` count of a paused live connection no longer stops at 256.
+
+### Breaking
+
+- `publicConfig` is gone. Declare an ordinary query that returns the public values.
+
 ## 0.70.0 - 2026-12-22
 
 ### Breaking

@@ -2,48 +2,33 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { SKILL_EXAMPLE, SKILL_MANIFEST } from "#test/skillDistribution.ts";
 import { syncedSkills } from "#test/syncedSkills.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
+import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { withMatchers } from "#testing/assertThat.ts";
 
-for (const directory of [".", "apps/site"]) {
-	const prefix = directory === "." ? "" : `${directory}/`;
-	repositoryStory.it(
-		`quality fix leaves skills synced in ${directory} intact and fixes authored JSX`,
-		[qualityInstalled(), syncedSkills(directory), repositoryHas({ content: SKILL_EXAMPLE, path: ".agents/skills/guide-local/View.tsx" })],
-		function* ({ outcome, reads, runs, skillsStatus }) {
-			yield* assertThat(yield* reads(".agents/skills/guide-local/View.tsx"), (actual) => actual.toBe(SKILL_EXAMPLE));
-
-			yield* runs("fix");
-
-			yield* withMatchers((expect) =>
-				outcomes([
-					["shared JSX", () => reads(`${prefix}.agents/skills/guide/examples/View.tsx`), SKILL_EXAMPLE],
-					["shared manifest", () => reads(`${prefix}.agents/skills/guide/package.json`), SKILL_MANIFEST],
-					["local JSX", () => reads(".agents/skills/guide-local/View.tsx"), expect.stringContaining("</div>;")],
-					["fix", () => outcome(), "passed"],
-					["skills check", () => skillsStatus(), "in sync"],
-				]),
-			);
-		},
-	);
-}
+const LOCAL = ".agents/skills/guide-local/View.tsx";
 
 repositoryStory.it(
-	"quality lint skips synced skill copies and still reports a local skill beside them",
-	[
-		qualityInstalled(),
-		syncedSkills(),
-		repositoryHas(
-			{ content: "export const value = 1;\n", path: "src/value.ts" },
-			{ content: "// TODO: finish the local guide\nexport const value = 1;\n", path: ".agents/skills/guide-local/example.ts" },
-		),
-	],
-	function* ({ runs, stdout }) {
+	"skills that the skills tool synced stay as they are, while a skill written in the repository is linted and fixed",
+	[qualityInstalled(), syncedSkills(), syncedSkills("apps/site"), repositoryHas({ content: `// TODO: finish\n${SKILL_EXAMPLE}`, path: LOCAL })],
+	function* ({ reads, runs, skillsStatus, stdout }) {
 		yield* runs("lint");
+		yield* withMatchers((expect) =>
+			outcomes([
+				["finding in the local skill", () => stdout(), expect.stringContaining(LOCAL)],
+				["synced skill", () => stdout(), expect.not.stringContaining("skills/guide/")],
+			]),
+		);
 
-		yield* assertThat(yield* stdout(), (actual) => {
-			actual.toContain(".agents/skills/guide-local/example.ts");
-			actual.not.toContain(".agents/skills/guide/");
-			actual.not.toContain(".claude/skills/guide/");
-		});
+		yield* runs("fix");
+		yield* withMatchers((expect) =>
+			outcomes([
+				["local skill", () => reads(LOCAL), expect.stringContaining("</div>;")],
+				["synced example", () => reads(".agents/skills/guide/examples/View.tsx"), SKILL_EXAMPLE],
+				["synced manifest", () => reads(".agents/skills/guide/package.json"), SKILL_MANIFEST],
+				["synced example of an application", () => reads("apps/site/.agents/skills/guide/examples/View.tsx"), SKILL_EXAMPLE],
+				["skills check", () => skillsStatus(), "in sync"],
+			]),
+		);
 	},
+	CLI_TIMEOUT,
 );

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.82.0 - 2026-12-22
+
+### Fixed
+
+- A page that crashes again after Retry is reported to `POST /_platform/errors` once per try under React's `StrictMode` too. It was reported several times.
+- A save or a command finishes when the person leaves the screen that started it. It used to be cancelled about 400 ms after they left, and nobody told them.
+- The notice of such a save or command, a success as well as a failure, appears on the screen the person is on by then. A message for a field of the form they left appears as a notice too.
+
+### Breaking
+
+- `useCreate` and `useEditor` keep the `fields` and `runtime` of their first render. A changed schema used to replace the form and throw away what the person had typed, so a schema built during render replaced it on every render. When the fields themselves must change, give the component a different React `key`. A changed editor `query` still starts a new form.
+
 ## 0.81.4 - 2026-12-22
 
 ### Changed

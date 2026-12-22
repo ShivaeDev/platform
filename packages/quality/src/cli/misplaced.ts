@@ -28,7 +28,7 @@ export const ACCEPTS: Readonly<Record<string, readonly Option[]>> = {
 	"hooks pre-commit": [],
 	"hooks status": [],
 	"hooks uninstall": [],
-	lint: ["fast", "full"],
+	lint: ["fast", "full", "rule"],
 	setup: [],
 };
 

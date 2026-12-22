@@ -14,9 +14,7 @@ export interface PurgeLimits {
 	readonly pause: Duration.Input;
 }
 
-export class BatchedDeleteUnavailable extends Data.TaggedError("BatchedDeleteUnavailable")<{
-	readonly reason: "transaction" | "dialect";
-}> {}
+export class BatchedDeleteUnavailable extends Data.TaggedError("BatchedDeleteUnavailable") {}
 
 const PositiveRowCount = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
 const Nonnegative = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
@@ -29,11 +27,8 @@ const runPurgeBatches = Effect.fnUntraced(function* <E, R>(
 	prepare?: Effect.Effect<unknown, E, R>,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	if (sql.driver !== "pg") {
-		return yield* new BatchedDeleteUnavailable({ reason: "dialect" });
-	}
 	if (Option.isSome(yield* Effect.serviceOption(sql.transactionService))) {
-		return yield* new BatchedDeleteUnavailable({ reason: "transaction" });
+		return yield* new BatchedDeleteUnavailable();
 	}
 	const { batchSize, maxRows } = yield* Schema.decodeUnknownEffect(Limits)(options);
 	if (prepare !== undefined) {

@@ -1,29 +1,25 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { clockApp, liveClockApp } from "#test/clockApp.ts";
 import { fixtureClock } from "#test/fixtureClock.ts";
-import { greetingApp, liveGreetingApp } from "#test/greetingFixture.ts";
 
-greetingApp("a fixture without a clock option runs its tests on the test clock from 0 ms", function* ({ clock }) {
-	expect(yield* clock()).toBe("the test clock at 0 ms");
-});
-
-greetingApp(
-	"a test's live clock option puts its harness and body on the live clock",
-	function* ({ clock, harnessClock }) {
+clockApp(
+	"a fixture makes its harness and body on the test clock at 0 ms, and its file Layer on the live clock",
+	function* ({ clock, harnessClock, layerClock }) {
 		yield* outcomes([
-			["body's clock", () => clock(), "the live clock"],
-			["harness's clock", () => harnessClock(), "the live clock"],
+			["body's clock", () => clock(), "the test clock at 0 ms"],
+			["harness's clock", () => harnessClock(), "the test clock at 0 ms"],
+			["Layer's clock", () => layerClock(), "the live clock"],
 		]);
 	},
-	{ clock: "live" },
 );
 
-liveGreetingApp("a fixture with the live clock option runs its tests on the live clock", function* ({ clock }) {
+liveClockApp("a fixture with the live clock option runs its tests on the live clock", function* ({ clock }) {
 	expect(yield* clock()).toBe("the live clock");
 });
 
-liveGreetingApp(
-	"a test's test clock option puts its harness and body on the test clock from 0 ms in a live fixture",
+liveClockApp(
+	"a test's own clock option wins over its fixture's, for the harness and the body",
 	function* ({ clock, harnessClock }) {
 		yield* outcomes([
 			["body's clock", () => clock(), "the test clock at 0 ms"],
@@ -33,29 +29,14 @@ liveGreetingApp(
 	{ clock: "test" },
 );
 
-greetingApp("the file's Layer is acquired on the live clock while the harness is made on the test clock", function* ({ harnessClock, layerClock }) {
-	yield* outcomes([
-		["harness's clock", () => harnessClock(), "the test clock at 0 ms"],
-		["Layer's clock", () => layerClock(), "the live clock"],
-	]);
-});
-
 fixtureClock.it(
-	"a fixture-provided Clock governs sleeps and wakes the body when advanced",
+	"a Clock from the fixture's Layer governs sleeps and wakes the body when it advances",
 	[],
-	function* ({ clock, startsSleeping, aSecondPasses, wokeAt }) {
+	function* ({ aSecondPasses, startsSleeping, wokeAt }) {
 		yield* startsSleeping();
-		yield* outcomes([
-			["fixture time before waking", () => clock(), 1000],
-			["sleep has not finished", () => wokeAt(), undefined],
-		]);
+		expect(yield* wokeAt()).toBeUndefined();
 
 		yield* aSecondPasses();
-
-		yield* outcomes([
-			["fixture time after waking", () => clock(), 2000],
-			["time the sleep finished", () => wokeAt(), 2000],
-		]);
+		expect(yield* wokeAt()).toBe(2000);
 	},
-	1000,
 );

@@ -1,9 +1,7 @@
-import { isAPIError } from "better-auth/api";
 import { verifyJwsAccessToken } from "better-auth/oauth2";
-import { Effect, Option } from "effect";
+import { Effect, Option, Schema, SchemaIssue } from "effect";
 import { redact } from "@shivaedev/errors/redact.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { InvalidTokenClaim } from "#InvalidTokenClaim.ts";
 
 export type JwksSource = Parameters<typeof verifyJwsAccessToken>[1]["jwksFetch"];
 
@@ -18,55 +16,51 @@ const INVALID_TOKEN_ERRORS = new Set([
 	"ERR_JOSE_NOT_SUPPORTED",
 ]);
 
-function verificationFailure(cause: unknown): Effect.Effect<Option.Option<never>, AuthUnavailable | InvalidTokenClaim> {
-	const claim = cause instanceof Error ? Reflect.get(cause, "claim") : undefined;
-	if (
-		cause instanceof InvalidTokenClaim
-		|| (cause instanceof Error
-			&& ["ERR_JWT_CLAIM_VALIDATION_FAILED", "ERR_JWT_EXPIRED"].includes(String(Reflect.get(cause, "code")))
-			&& typeof claim === "string")
-	) {
-		const failure = cause instanceof InvalidTokenClaim ? cause : new InvalidTokenClaim({ claim });
-		return Effect.logWarning(failure.message).pipe(Effect.andThen(Effect.fail(failure)));
+const AccessTokenClaims = Schema.Struct({
+	clientId: Schema.String,
+	// A token bound to a key is worth nothing without that key's proof, and this endpoint reads none.
+	cnf: Schema.optionalKey(Schema.Never),
+	grantId: Schema.String,
+	scope: Schema.String.check(Schema.makeFilter((scope) => scope.split(" ").includes("mcp"))),
+	sub: Schema.String,
+}).pipe(Schema.encodeKeys({ clientId: "client_id", grantId: "grant_id" }));
+
+const claimIssues = SchemaIssue.makeFormatterStandardSchemaV1();
+
+function refusedClaim(cause: unknown) {
+	if (Schema.isSchemaError(cause)) {
+		return claimIssues(cause.issue).issues[0]?.path?.[0];
 	}
-	if (
-		(isAPIError(cause) && (cause.status === "UNAUTHORIZED" || cause.status === "FORBIDDEN"))
+	return cause instanceof Error ? Reflect.get(cause, "claim") : undefined;
+}
+
+// Better Auth throws a TypeError for a token whose header it cannot read, and never for a key set it cannot fetch.
+function isInvalidToken(cause: unknown) {
+	return (
+		Schema.isSchemaError(cause)
+		|| cause instanceof TypeError
 		|| (cause instanceof Error && INVALID_TOKEN_ERRORS.has(String(Reflect.get(cause, "code"))))
-	) {
-		return Effect.succeed(Option.none());
-	}
-	return Effect.logError("MCP authentication verification failed", redact(cause)).pipe(
-		Effect.andThen(Effect.fail(new AuthUnavailable({ message: "Authentication is temporarily unavailable" }))),
 	);
 }
 
-function requiredClaim(value: unknown, claim: string) {
-	if (typeof value !== "string" || value.trim() === "") {
-		throw new InvalidTokenClaim({ claim });
+const refuse = Effect.fnUntraced(function* (cause: unknown) {
+	if (!isInvalidToken(cause)) {
+		yield* Effect.logError("MCP authentication verification failed", redact(cause));
+		return yield* new AuthUnavailable({ message: "Authentication is temporarily unavailable" });
 	}
-	return value;
-}
+	const claim = refusedClaim(cause);
+	if (claim !== undefined) {
+		yield* Effect.logWarning(`MCP access token has a missing or invalid ${String(claim)} claim`);
+	}
+	return Option.none();
+});
 
 export function accessTokenVerifier(jwks: JwksSource, audience: string, issuer: string) {
-	return (token: string | undefined) => {
-		if (!token) {
-			return Effect.succeed(Option.none());
-		}
-		return Effect.tryPromise(async () => {
-			const claims = await verifyJwsAccessToken(token, { jwksFetch: jwks, verifyOptions: { audience, issuer } });
-			const sub = requiredClaim(claims.sub, "sub");
-			const clientId = requiredClaim(claims.client_id, "client_id");
-			const grantId = requiredClaim(claims.grant_id, "grant_id");
-			if (typeof claims.scope !== "string" || !claims.scope.split(" ").includes("mcp")) {
-				throw new InvalidTokenClaim({ claim: "scope" });
-			}
-			if (claims.cnf !== undefined) {
-				throw new InvalidTokenClaim({ claim: "cnf" });
-			}
-			return { ...claims, "client_id": clientId, "grant_id": grantId, sub };
-		}).pipe(
+	return (token: string) =>
+		Effect.tryPromise(() => verifyJwsAccessToken(token, { jwksFetch: jwks, verifyOptions: { audience, issuer } })).pipe(
+			Effect.mapError(({ cause }) => cause),
+			Effect.flatMap(Schema.decodeUnknownEffect(AccessTokenClaims)),
 			Effect.map(Option.some),
-			Effect.catch(({ cause }) => verificationFailure(cause)),
+			Effect.catch(refuse),
 		);
-	};
 }

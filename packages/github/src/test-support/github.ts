@@ -1,257 +1,133 @@
-import { Config, Context, type Duration, Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
-import { FetchHttpClient } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { type Duration, Effect, Fiber, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { bodyExcerptDeadline } from "@shivaedev/http/bodyExcerpt.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { GitHubConfig } from "#GitHubConfig.ts";
-import { GitHubToken } from "#GitHubToken.ts";
-import { GitHub } from "#github/service.ts";
-import { answered } from "#test/answered.ts";
-import { budgetHeaders } from "#test/budgetHeaders.ts";
-import { decodingVerbs } from "#test/decodingVerbs.ts";
-import { type FakeRepository, fakeRepository, SECONDARY_LIMIT } from "#test/fakeRepository.ts";
-import { FIXTURE_TOKEN, PRIVATE_QUERY, PullRequest } from "#test/fixtures.ts";
-import { pagedReadVerbs } from "#test/pagedReadVerbs.ts";
-import { paginationVerbs } from "#test/paginationVerbs.ts";
-import { readWithCliToken } from "#test/readWithCliToken.ts";
-import { environmentToken, readWithEnvironment, type TokenVariable } from "#test/readWithEnvironment.ts";
-import { repositoryReadVerbs } from "#test/repositoryReadVerbs.ts";
-import { stallVerbs } from "#test/stallVerbs.ts";
-import { telemetry } from "#test/telemetry.ts";
-import { rateLimitEvents, rateLimitLogs, seenIn } from "#test/telemetryReadouts.ts";
-import { writeVerbs } from "#test/writeVerbs.ts";
+import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { accountVerbs } from "#test/accountVerbs.ts";
+import type { Resource } from "#test/budgets.ts";
+import { type Call, calls, PullRequest, type TypedRead, typedReads } from "#test/calls.ts";
+import { acting, createEngine, type Engine } from "#test/engine.ts";
+import { REPOSITORY } from "#test/fakeGitHub.ts";
+import { repositoryVerbs } from "#test/repositoryVerbs.ts";
+import { PRIVATE_QUERY, secretsSeen, warnings } from "#test/secrets.ts";
+import { unfinished } from "#test/unfinished.ts";
 
 const SearchResult = Schema.Struct({ totalCount: Schema.Number }).pipe(Schema.encodeKeys({ totalCount: "total_count" }));
-const credentialNames = new Map<string | undefined, string>([
-	[`Bearer ${FIXTURE_TOKEN}`, "the configured token"],
-	[`Bearer ${environmentToken("BOT_GITHUB_TOKEN")}`, "BOT_GITHUB_TOKEN"],
-	[`Bearer ${environmentToken("GH_TOKEN")}`, "GH_TOKEN"],
-	[`Bearer ${environmentToken("GITHUB_TOKEN")}`, "GITHUB_TOKEN"],
-	[undefined, "no credential"],
-	["Bearer cli-token", "gh credential"],
-]);
+const SECONDARY_LIMIT = "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.";
+const EXCHANGE = /\/access_tokens /u;
 
-function credentialOf(authorization: string | undefined) {
-	return credentialNames.get(authorization) ?? `an unknown credential: ${authorization}`;
+function sent({ credentialOf, server }: Engine) {
+	return server.requests.map((request) => `${request.method} ${request.path} ${request.status} with ${credentialOf(request)}`);
 }
 
-export const github = storyKit({
-	*create() {
-		const repository = yield* fakeRepository;
-		const recording = yield* telemetry;
-		const layer = GitHub.layer.pipe(
-			Layer.provide(
-				Layer.mergeAll(
-					FetchHttpClient.layer,
-					GitHubToken.layer(Config.succeed(Option.some(Redacted.make(FIXTURE_TOKEN)))),
-					Layer.succeed(GitHubConfig)({ apiUrl: repository.server.url }),
-				),
-			),
-		);
-		const context = yield* Layer.build(Layer.fresh(layer));
-		const failures: unknown[] = [];
-		return { ...repository, client: Context.get(context, GitHub), context, failures, recording };
-	},
-	inspect: ({ server }) => ({ requests: server.requests.map(({ method, path, status }) => `${method} ${path} ${status}`) }),
-	name: "GitHub REST client",
-	stages: ["github"],
-	verbs: (engine, story) => {
-		const { client, context, failures, recording, server } = engine;
-		server.narrate(story.tell);
-		function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof GitHub>>) {
-			return effect.pipe(Effect.provide(context), Effect.withSpan("GitHub request"), Effect.provide(recording.layer));
-		}
-		function attempt<A, E>(line: string, effect: Effect.Effect<A, E, Context.Service.Identifier<typeof GitHub>>) {
-			return Effect.suspend(() => {
-				story.tell(line);
-				return answered(run(effect), failures);
-			});
-		}
-		const pacingCalls: string[] = [];
-		function pacing(refusedCall: number | undefined) {
-			return (resource: string) =>
-				Effect.suspend(() => {
-					pacingCalls.push(resource);
-					return pacingCalls.length === refusedCall ? Effect.fail(new ServiceUnavailable({ message: "pacing budget spent" })) : Effect.void;
-				});
-		}
-		function received(route: (path: string) => boolean) {
-			return server.requests.filter(({ path }) => route(path.split("?")[0] ?? path));
-		}
-		return {
-			...decodingVerbs(context, story.tell),
-			...paginationVerbs(engine, story.tell),
-			...repositoryReadVerbs(client, story.tell),
-			...stallVerbs(engine, run, failures, story.tell),
-			...pagedReadVerbs(context, story.tell),
-			...writeVerbs(client, engine satisfies FakeRepository, run, story.tell),
-			archiveRequestHeaders: () =>
-				Effect.sync(() =>
-					received((path) => path === "/repos/acme/widgets/actions/artifacts/7/zip" || path === "/storage/archive.zip").map(({ headers, path }) => ({
-						apiVersion: headers["x-github-api-version"] ?? "none",
-						credential: credentialOf(headers.authorization),
-						to: path.startsWith("/storage/") ? "storage" : "GitHub",
-					})),
-				),
-			bodyReleased: () => {
-				story.tell("GitHub waits for the unfinished pull response to be abandoned");
-				return server
-					.untilAbandoned((request) => request.path === "/repos/acme/widgets/pulls/1", { name: "rejected pull response released" })
-					.pipe(Effect.as("released"));
-			},
-			credentialsSent: () => Effect.sync(() => server.requests.map(({ headers }) => credentialOf(headers.authorization))),
-			downloadArchive: (limits: { readonly byteLimit?: number; readonly totalSizeLimit?: number } = {}) =>
-				attempt(
-					"the client downloads and extracts artifact 7",
-					Effect.flatMap(GitHub, (service) =>
-						service.downloadArtifactArchive({ artifactId: 7, byteLimit: 1024 * 1024, owner: "acme", repo: "widgets", ...limits }),
+function githubAt(prefix: string) {
+	return storyKit({
+		*create() {
+			return yield* createEngine(prefix);
+		},
+		inspect: (engine) => sent(engine),
+		name: prefix === "" ? "GitHub" : `GitHub Enterprise at ${prefix}`,
+		stages: ["caller", "github"],
+		verbs: (engine, story) => {
+			const { client, recording, server, state } = engine;
+			server.narrate(story.tell);
+			const act = acting(engine, story.tell);
+			function call(kind: Call, byteLimit?: number) {
+				return act.withClient<unknown, unknown, never>(`the client makes a ${kind} call`, (service) => calls[kind](service, byteLimit));
+			}
+			return {
+				...accountVerbs(engine, act, story.tell),
+				...repositoryVerbs(engine, act, story.tell),
+				budgets: () =>
+					Effect.flatMap(client, (service) => service.observations()).pipe(
+						Effect.map((observed) => Object.fromEntries(observed.map(({ limit, remaining, resource }) => [resource, `${remaining} of ${limit}`]))),
 					),
-				),
-			failureCauseStorage: () =>
-				Effect.sync(() =>
-					failures.map((failure) => ({
-						enumerable: Object.prototype.propertyIsEnumerable.call(failure, "cause"),
-						failure: failure instanceof Error ? failure.name : "unknown",
-						hasCause: failure instanceof Error && failure.cause !== undefined,
-					})),
-				),
-			headersSent: () =>
-				Effect.sync(() =>
-					server.requests.map(({ headers }) => ({
-						accept: headers.accept,
-						apiVersion: headers["x-github-api-version"],
-						credential: credentialOf(headers.authorization),
-					})),
-				),
-			listPulls: (take?: number) =>
-				attempt(
-					take === undefined ? "the client lists every pull request" : `the client takes ${take} pull request from the list`,
+				call,
+				callsSent: () => Effect.sync(() => sent(engine).filter((request) => !EXCHANGE.test(request))),
+				connectionReleased: (path: string) =>
+					server.untilAbandoned((request) => request.path === path, { name: `connection of ${path} released` }).pipe(Effect.as("released")),
+				limitStrikes: () => {
+					story.tell("GitHub meets the next read with a limit that names no time");
+					return server.scriptFault("pull", { kind: "status", reply: { body: { message: SECONDARY_LIMIT }, status: 403 } });
+				},
+				read: () => call("read"),
+				readTogether: (readers: number) =>
+					Effect.all(
+						Array.from({ length: readers }, () => call("read")),
+						{ concurrency: "unbounded" },
+					),
+				readTyped: (kind: TypedRead, responseByteLimit?: number) =>
+					act.withClient<unknown, unknown, never>(`the client reads the ${kind}`, (service) =>
+						typedReads[kind](service, responseByteLimit === undefined ? {} : { responseByteLimit }),
+					),
+				readUnfinished: () =>
 					Effect.gen(function* () {
-						const service = yield* GitHub;
-						const pages = yield* service.list("/repos/acme/widgets/pulls");
-						const items = pages.pipe(
-							Stream.mapEffect((page) => page.decode(Schema.Array(PullRequest))),
-							Stream.flattenIterable,
-						);
-						return yield* Stream.runCollect(take === undefined ? items : Stream.take(items, take));
+						story.tell("GitHub starts to answer the client's first read and never finishes");
+						yield* server.stall("pull");
+						const reading = yield* Effect.forkChild(call("read"));
+						// The token exchange and the read each start one timer for their headers and one for their body.
+						yield* Effect.repeat(untilTimer("30 seconds"), { times: 3 });
+						return yield* passes("30 seconds", Fiber.join(reading));
 					}),
-				),
-			listPullsBounded: (pageCap: number, byteLimit?: number) =>
-				attempt(
-					`the client lists pull requests within ${pageCap} pages${byteLimit === undefined ? "" : ` and ${byteLimit} bytes a page`}`,
-					Effect.flatMap(GitHub, (service) =>
-						service.listBounded("/repos/acme/widgets/pulls", PullRequest, pageCap, { responseByteLimit: byteLimit }),
+				readWhile: (trouble: "dropped" | "reset" | "silent") =>
+					Effect.gen(function* () {
+						story.tell(`GitHub is ${trouble} when the client reads`);
+						if (trouble !== "silent") {
+							yield* server.scriptFault("pull", { kind: trouble === "dropped" ? "drop" : "reset" });
+							return yield* call("read");
+						}
+						const silence = yield* server.hold("pull");
+						const reading = yield* Effect.forkChild(call("read"));
+						yield* silence.waiting;
+						const answer = yield* passes("30 seconds", Fiber.join(reading));
+						yield* silence.release;
+						return answer;
+					}),
+				readWithPrivateQuery: () =>
+					act.withClient("the client reads pull request 1 with a private query", (service) =>
+						service.read(`${REPOSITORY}/pulls/1?ref=${PRIVATE_QUERY}`).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
 					),
-				),
-			listPullsPaced: (refusedCall?: number) =>
-				attempt(
-					refusedCall === undefined
-						? "the client lists every pull request through a pacing callback"
-						: `the client lists every pull request through a pacing callback that refuses its call ${refusedCall}`,
-					Effect.flatMap(GitHub, (service) => service.list("/repos/acme/widgets/pulls", pacing(refusedCall))).pipe(Effect.flatMap(Stream.runCount)),
-				),
-			listWithAnotherCallEnvironment: () => {
-				story.tell("the client returns pull pages before a caller with other credentials and config consumes them");
-				return Effect.flatMap(client.list("/repos/acme/widgets/pulls"), (pages) => Stream.runCollect(pages)).pipe(
-					Effect.provideService(GitHubToken, Option.some(Redacted.make("caller-token"))),
-					Effect.provideService(GitHubConfig, { apiUrl: `${server.url}/caller` }),
-					Effect.asVoid,
-				);
-			},
-			pacingCalls: () => Effect.sync(() => [...pacingCalls]),
-			pagesRequested: () =>
-				Effect.sync(() => received((path) => path === "/repos/acme/widgets/pulls").map(({ query }) => Number(query.get("page") ?? 1))),
-			privateQuerySeenIn: () => Effect.sync(() => seenIn(PRIVATE_QUERY, recording, failures, ["failures", "logs", "span events"])),
-			rateLimitEvents: () => Effect.sync(() => rateLimitEvents(recording)),
-			rateLimitLogs: () => Effect.sync(() => rateLimitLogs(recording)),
-			readDiff: (byteLimit = 1024) =>
-				attempt(
-					`the client reads pull request 1 as a diff within ${byteLimit} bytes`,
-					Effect.flatMap(GitHub, (service) => service.text("/repos/acme/widgets/pulls/1", "application/vnd.github.diff", byteLimit)),
-				),
-			readPull: (number = 1) =>
-				attempt(
-					`the client reads pull request ${number}`,
-					Effect.flatMap(GitHub, (service) => service.read(`/repos/acme/widgets/pulls/${number}`)).pipe(
-						Effect.flatMap((response) => response.decode(PullRequest)),
+				renewSlowly: () =>
+					Effect.gen(function* () {
+						story.tell("GitHub never finishes refusing the client's token, and takes its time with a new one");
+						yield* server.scriptFault("pull", { kind: "status", reply: unfinished({ status: 401 }) });
+						const exchange = yield* server.hold("token");
+						const reading = yield* Effect.forkScoped(call("read"));
+						yield* exchange.waiting;
+						return { answer: Fiber.join(reading), finish: exchange.release };
+					}),
+				requests: () => Effect.sync(() => sent(engine)),
+				search: () =>
+					act.withClient("the client searches issues", (service) =>
+						service.read(`/search/issues?q=${PRIVATE_QUERY}`).pipe(
+							Effect.flatMap((response) => response.decode(SearchResult)),
+							Effect.map((result) => `${result.totalCount} found`),
+						),
 					),
-				),
-			readPullAs: <TSchema extends Schema.ConstraintDecoder<unknown>>(name: string, schema: TSchema) =>
-				attempt(
-					`the client reads pull request 1 as ${name}`,
-					Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1")).pipe(
-						Effect.flatMap((response) => response.decode(schema)),
-					),
-				),
-			readPullWithin: (byteLimit: number) =>
-				attempt(
-					`the client reads pull request 1 within ${byteLimit} bytes`,
-					Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1", byteLimit)).pipe(
-						Effect.flatMap((response) => response.decode(PullRequest)),
-					),
-				),
-			readPullWithPrivateQuery: () =>
-				attempt(
-					"the client reads pull request 1 with a private query",
-					Effect.flatMap(GitHub, (service) => service.read(`/repos/acme/widgets/pulls/1?ref=${PRIVATE_QUERY}`)).pipe(
-						Effect.flatMap((response) => response.decode(PullRequest)),
-					),
-				),
-			readWithCliToken: (token: string | undefined, variables?: Record<string, string>) =>
-				Effect.suspend(() => {
-					story.tell("a client reads with environment credentials or gh authentication");
-					return answered(readWithCliToken(server.url, token, variables), failures);
-				}),
-			readWithEnvironment: (variables: readonly TokenVariable[], named?: TokenVariable) =>
-				Effect.suspend(() => {
-					const from = named === undefined ? "" : ` and a Config naming ${named}`;
-					story.tell(`a client built from an environment with ${variables.join(" and ") || "no token variable"}${from} reads pull request 1`);
-					return answered(readWithEnvironment(server.url, variables, named));
-				}),
-			readWithMissingGh: () =>
-				Effect.suspend(() => {
-					story.tell("a client reads without token variables or an installed gh command");
-					return answered(readWithCliToken(server.url, undefined, {}, false), failures);
-				}),
-			requests: () => Effect.sync(() => server.requests.map(({ method, path, status }) => `${method} ${path} ${status}`)),
-			revalidations: () =>
-				Effect.sync(() =>
-					received((path) => path.startsWith("/repos/acme/widgets/pulls/")).map(({ headers }) => headers["if-none-match"] ?? "no ETag"),
-				),
-			search: () =>
-				attempt(
-					"the client searches issues with a private query",
-					Effect.flatMap(GitHub, (service) => service.read(`/search/issues?q=${PRIVATE_QUERY}`)).pipe(
-						Effect.flatMap((response) => response.decode(SearchResult)),
-					),
-				),
-			secondaryLimitStrikes: () =>
-				Effect.gen(function* () {
-					story.tell("GitHub strikes the next read of pull request 1 with a message-only secondary rate limit");
-					yield* server.scriptFault("pull", {
-						kind: "status",
-						reply: {
-							body: { message: SECONDARY_LIMIT },
-							headers: budgetHeaders("core", { limit: 5000, remaining: 40, reset: 3600 }),
-							status: HttpStatus.fromLiteral("Forbidden"),
-						},
-					});
-				}),
-			spanNames: recording.names,
-			timePasses: (duration: Duration.Input) =>
-				Effect.suspend(() => {
+				secretsSeen: () => Effect.sync(() => secretsSeen(engine, recording)),
+				spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
+				spend: (resource: Resource, until: number) =>
+					Effect.sync(() => {
+						story.tell(`the ${resource} budget is spent`);
+						state.budgets.exhaust(resource, until);
+					}),
+				timePasses: (duration: Duration.Input) => {
 					story.tell(`${duration} pass`);
 					return TestClock.adjust(duration);
-				}),
-			tokenSeenIn: () => Effect.sync(() => seenIn(FIXTURE_TOKEN, recording, failures, ["failures", "logs", "spans"])),
-			writeIssue: (method: "POST" | "PATCH", title: string) =>
-				attempt(
-					method === "POST" ? `the client opens an issue titled "${title}"` : `the client retitles issue 2 to "${title}"`,
-					Effect.flatMap(GitHub, (service) =>
-						service.write(method, method === "POST" ? "/repos/acme/widgets/issues" : "/repos/acme/widgets/issues/2", { title }),
-					).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
-				),
-		};
-	},
-});
+				},
+				warnings: () => Effect.sync(() => warnings(recording)),
+			};
+		},
+	});
+}
+
+export const github = githubAt("");
+export const enterprise = githubAt("/api/v3");
+
+// A refusal waits one second for the rest of its answer before it gives up on an excerpt.
+export function neverFinishes(route: string, status: number) {
+	return github.trait("github", `GitHub answers the next ${route} call with ${status} and never finishes`, function* ({ server }) {
+		yield* server.scriptFault(route, { kind: "status", reply: unfinished({ status }) });
+		yield* untilTimer(bodyExcerptDeadline).pipe(Effect.andThen(TestClock.adjust(bodyExcerptDeadline)), Effect.forkScoped);
+	});
+}

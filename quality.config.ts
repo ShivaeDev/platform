@@ -86,7 +86,7 @@ export default defineConfig({
 			"rules": ["biome/files/includes"],
 		},
 		{
-			"files": ["packages/build/src/refusedWire.spec.ts"],
+			"files": ["packages/build/src/refusals.spec.ts"],
 			"reason":
 				"The generator's refusals quote TypeScript's text of a template literal type, so the expected messages spell its string placeholder literally.",
 			"rules": ["biome/lint/suspicious/noTemplateCurlyInString"],

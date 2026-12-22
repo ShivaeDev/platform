@@ -1,27 +1,18 @@
 import { expect } from "vitest";
+import { outcomes } from "#server/outcomes.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-for (const [place, count] of [
-	["the body", 42],
-	["a trait", 7],
-	["an after hook", 9],
-] as const) {
-	storyRunner.it(
-		`reads the engine with a generator inspect before the story's Scope closes when the story fails in ${place}`,
-		[],
-		function* ({ runStory, shownEngine }) {
-			yield* runStory("scopedStories", `Scoped Registry Story: fails in ${place}`);
+const UNKNOWN = "The scoped registry when the test failed is unknown: its inspect hook threw inventory is closed";
 
-			expect(yield* shownEngine()).toBe(`The scoped registry when the test failed: {"count":${count}}`);
-		},
-	);
-}
+storyRunner.it("a failed story reads its engine before the engine's Scope closes", [], function* ({ message, run, shownEngine }) {
+	yield* run("scopedStories");
 
-for (const ending of ["fails", "dies"] as const) {
-	storyRunner.it(`preserves the story failure and reports an inspect Effect that ${ending}`, [], function* ({ message, outcome, runStory }) {
-		yield* runStory("scopedStories", `Scoped Registry Story: inspection ${ending}`);
-
-		expect(yield* message()).toBe("the story failed");
-		expect(yield* outcome()).toContain("The scoped registry when the test failed is unknown: its inspect hook threw inventory is closed");
-	});
-}
+	yield* outcomes([
+		["in the body", () => shownEngine("Scoped Registry Story: fails in the body"), 'The scoped registry when the test failed: {"count":42}'],
+		["in a trait", () => shownEngine("Scoped Registry Story: fails in a trait"), 'The scoped registry when the test failed: {"count":7}'],
+		["in an after hook", () => shownEngine("Scoped Registry Story: fails in an after hook"), 'The scoped registry when the test failed: {"count":9}'],
+		["the inspect hook fails", () => shownEngine("Scoped Registry Story: inspection fails"), UNKNOWN],
+		["the inspect hook dies", () => shownEngine("Scoped Registry Story: inspection dies"), UNKNOWN],
+		["the story's own failure", () => message("Scoped Registry Story: inspection dies"), expect.stringMatching(/^the story failed$/u)],
+	]);
+});

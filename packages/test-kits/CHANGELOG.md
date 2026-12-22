@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.47.1 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/discord` from 0.9.7 to 0.9.8.
+- Update `@shivaedev/email` from 0.12.5 to 0.12.6.
+- Update `@shivaedev/identity` from 0.59.0 to 0.60.0.
+- Update `@shivaedev/jobs` from 0.57.0 to 0.58.0.
+- Update `@shivaedev/native` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/rate-limit` from 0.9.10 to 0.9.11.
+- Update `@shivaedev/server` from 0.62.1 to 0.63.0.
+- Update `@shivaedev/sql` from 0.64.0 to 0.65.0.
+- Update `@shivaedev/test-sql` from 0.31.6 to 0.32.0.
+- Update `@shivaedev/test-story` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/webhooks` from 0.15.12 to 0.15.13.
+
 ## 0.47.0 - 2026-12-22
 
 ### Added

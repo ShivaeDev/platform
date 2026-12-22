@@ -1,0 +1,155 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { notesApp } from "#test/notes/story.ts";
+import { has, note, opens, visits } from "#test/notes/traits.ts";
+
+const hasMilk = has("alice", note("Buy milk", "1 litre"));
+const milkIsOpen = notesApp.traits(hasMilk, opens("alice", "/notes/1"));
+
+notesApp.it(
+	"after the server ended her session her next click leads to sign-in, once, and signing in opens the page she had clicked",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		const checks = yield* theServer.timesAsked("session");
+		yield* theServer.endsTheSessionsOf("alice");
+
+		yield* alice.follows("Buy milk");
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/sign-in?returnTo=%2Fnotes%2F1"],
+			["checks", () => theServer.timesAsked("session"), checks + 1],
+			["page", () => alice.page(), "Sign in"],
+		]);
+
+		yield* alice.signsInOn("alice");
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy milk" });
+	},
+);
+
+notesApp.it(
+	"while the app still asks whether her session is over, sign-in shows without her menu, and Back opens her page again if it is not",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("session");
+		yield* theServer.doubtsTheSessionsOf("alice");
+		yield* alice.follows("Buy milk");
+		yield* outcomes([
+			["menu", () => alice.links(), []],
+			["page", () => alice.page(), "Sign in"],
+		]);
+
+		yield* theServer.trustsTheSessionsAgain();
+		yield* theServer.letsGo("session");
+		yield* alice.goesBack();
+
+		yield* outcomes([
+			["list", () => alice.list(), ["Buy milk in Home"]],
+			["page", () => alice.page(), "Your notes"],
+		]);
+	},
+);
+
+notesApp.it(
+	"a save that finds her session over keeps her words until the app knows, and then asks her to sign in",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* theServer.holdsNext("session");
+
+		yield* alice.presses("Save");
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" });
+
+		yield* theServer.letsGo("session");
+		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=%2Fnotes%2F1");
+	},
+);
+
+notesApp.it(
+	"signed out on another device, she is signed out here once she comes back to the app",
+	[opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		const checks = yield* theServer.timesAsked("session");
+		yield* theServer.endsTheSessionsOf("alice");
+		expect(yield* alice.page()).toBe("Your account");
+
+		yield* alice.comesBack();
+
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/sign-in?returnTo=%2Faccount"],
+			["checks", () => theServer.timesAsked("session"), checks + 1],
+		]);
+	},
+);
+
+notesApp.it(
+	"signed out on another device, her open page asks her to sign in within half a minute without her doing anything",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* alice.waits("30 seconds");
+
+		yield* alice.isAskedToSignIn();
+		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=%2Fnotes%2F1");
+	},
+);
+
+notesApp.it(
+	"a page for everybody shows a visitor what needs no session, and asks once who they are",
+	[visits("alice", "/help")],
+	function* ({ alice, theServer }) {
+		yield* outcomes([
+			["address", () => alice.address(), "/help"],
+			["checks", () => theServer.timesAsked("session"), 1],
+			["text", () => alice.text(), "How it worksSign in to see your notes."],
+		]);
+	},
+);
+
+notesApp.it(
+	"rights she got and lost while the app was open count once she comes back to it, and what she had typed stays",
+	[opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* alice.types("New note", "Buy milk");
+		yield* theServer.makesAdmin("alice", true);
+		yield* alice.comesBack();
+		expect(yield* alice.field("New note")).toBe("Buy milk");
+		yield* alice.follows("Everybody's notes");
+		expect(yield* alice.page()).toBe("Everybody's notes");
+
+		yield* theServer.makesAdmin("alice", false);
+		yield* alice.comesBack();
+		yield* outcomes([
+			["address", () => alice.address(), "/everything"],
+			["page", () => alice.page(), "There is no page here"],
+		]);
+	},
+);
+
+notesApp.it("an app opened without a connection opens her page as soon as there is one", [hasMilk, opens("alice", "/")], function* ({ alice }) {
+	yield* alice.losesTheConnection();
+	yield* alice.reloads();
+	expect(yield* alice.page()).toBe("Checking your session…");
+
+	yield* alice.getsBackOnline();
+
+	expect(yield* alice.list()).toStrictEqual(["Buy milk in Home"]);
+});
+
+notesApp.it(
+	"an app opened while the server is out of reach opens by itself once it answers",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		const checks = yield* theServer.timesAsked("session");
+		yield* theServer.stopsAnswering("session");
+		yield* alice.reloads();
+		yield* outcomes([
+			["checks", () => theServer.timesAsked("session"), checks + 1],
+			["page", () => alice.page(), "Checking your session…"],
+		]);
+
+		yield* theServer.answersAgain();
+		yield* alice.waits("2 seconds");
+
+		expect(yield* alice.list()).toStrictEqual(["Buy milk in Home"]);
+	},
+);

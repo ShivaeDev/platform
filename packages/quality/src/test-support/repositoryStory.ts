@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
@@ -10,7 +10,7 @@ import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { linkBin } from "#testing/adapters/hookRepository.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
-import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;
@@ -106,6 +106,13 @@ export function effectInstalled() {
 export function compilerInstalled() {
 	return repositoryStory.trait("repository", "the repository declares TypeScript 7 as @typescript/native, as Quality does", (engine) => {
 		linkCompiler(engine.root);
+	});
+}
+
+// Vitest finds the coverage provider beside its real folder, which is why the application links that folder and no provider.
+export function vitestInstalled() {
+	return repositoryStory.trait("repository", "Vitest is installed beside Quality, without a coverage provider", (engine) => {
+		symlinkSync(realpathSync(join(packageRoot, "node_modules/vitest")), join(engine.root, "node_modules/vitest"), "dir");
 	});
 }
 

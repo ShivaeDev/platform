@@ -2,7 +2,7 @@ import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { runningIn, type StartOptions, startRuntime, until } from "#test/postgres/engine.ts";
-import { type Registration, untilWork } from "#test/workers.ts";
+import type { Registration } from "#test/workers.ts";
 
 type Tell = (line: string) => void;
 
@@ -43,10 +43,6 @@ export function teardownVerbs(engine: DatabaseEngine, tell: Tell) {
 					}),
 				),
 			);
-		},
-		untilDeadlocked: (count: number) => {
-			tell(`wait until PostgreSQL has rolled back ${count} queue creations`);
-			return untilWork(engine.work, () => (engine.deadlocks >= count ? true : undefined)).pipe(Effect.timeout("20 seconds"));
 		},
 		untilPgBossStopsWorking: () => {
 			tell("wait until pg-boss is asked to stop working");
