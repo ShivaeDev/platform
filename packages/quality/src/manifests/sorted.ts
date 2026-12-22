@@ -10,9 +10,9 @@ import { manifestReader } from "#manifestReader.ts";
 import { sortingOf } from "#manifestSorting.ts";
 import type { RuleServices } from "#rule.ts";
 
-export const manifestsIn = Effect.fn("Manifests.manifestsIn")(function* (root: string) {
-	const copies = yield* skillCopies(root);
-	return (yield* walk(root))
+export const manifestsIn = Effect.fn("Manifests.manifestsIn")(function* (root: string, paths: readonly string[]) {
+	const copies = yield* skillCopies(paths);
+	return paths
 		.filter((path) => basename(path) === "package.json")
 		.filter((path) => !copies.owns(path))
 		.map((path) => posix(relative(root, path)))
@@ -23,7 +23,7 @@ export const sortManifests = Effect.fn("Manifests.sortManifests")(function* (
 	root: string,
 ): Effect.fn.Return<number, FilesystemFailure | ManifestFailure | SetupFailure, RuleServices> {
 	const fs = yield* FileSystem.FileSystem;
-	const manifests = yield* manifestsIn(root);
+	const manifests = yield* manifestsIn(root, yield* walk(root));
 	const readText = yield* manifestReader(root);
 	const written = yield* Effect.forEach(manifests, (path) =>
 		Effect.gen(function* () {

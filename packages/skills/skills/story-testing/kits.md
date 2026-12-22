@@ -1,0 +1,46 @@
+# Kits for stories
+
+A kit runs the real engine for its stories. Look for an existing kit whose engine can run your story and add a trait or a verb to it; start a new one only for an engine that no kit runs. The [test-story README](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md) explains the API. This page says what goes where and which helper does which job.
+
+## What goes where
+
+Kits, traits, verbs and readouts live in `src/test-support/`. Traits state the givens, verbs act, readouts return what was seen, and only the spec calls `expect`, because a hidden assertion makes the claim hard to review and keeps another story from using the same readout.
+
+A verb performs one action. It does not run a scenario and hand back the numbers that the spec checks. It fails when its form or button is missing, since a story that silently skips its action can still pass. Deferreds, forks and gates stay in the kit under a name from the domain, such as a `saveInFlight()` trait for a save that the server has not answered.
+
+A readout translates typed results into domain words once, so that no spec reads an Exit, a Cause or a `_tag`. It lets unexpected failures through: one that turns every error into `"rejected"` cannot prove a refusal.
+
+When a story needs several packages' harnesses, put them together in one local facade in `test-support` that owns their wiring, scope and domain names.
+
+## Which helper does the job
+
+- **Several checks after one action:** [`outcomes`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#3-in-every-test-a-spec), with `atMost` and its siblings for bounds.
+- **A full app on its own database:** [`withIsolatedDatabase`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#real-commits-an-isolated-database). One wrapping transaction cannot hold the writes of the HTTP and worker pools, and `NOTIFY` fires only on a real commit.
+- **A repository on one connection:** [`withTestTransaction`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#ordinary-tests-rollback).
+- **A person who is already signed in:** [a minted session and `seedCookies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#seeding-a-signed-in-precondition).
+- **An outside HTTP service:** [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#faking-an-outbound-http-api).
+- **Time that passes:** [the controlled clock](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#waiting-for-a-timer). It stands still until a verb advances it, so [records written in a row share a timestamp](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#pinning-time).
+- **A signal from the engine:** [`until`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#waiting-for-a-signal), or `untilLogged` from `logRecorder` for a log line.
+- **PostgreSQL's catalog views, which send no signal:** [`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#wait-for-postgresql-state-that-sends-no-notification), and use it for nothing else.
+- **A screen:** [`screenDriver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#driving-a-screen). Name a form control by its label and everything else by role and name, so that the story fails when the name breaks.
+- **A screen that finishes its own work:** `settle()`, with [`activityScreenSignal`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#client-activity) for contract clients. A fake host built by hand has to install the command guard and serve the sync command, as [the starter's](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/clientHost.ts) does.
+- **A screen that shows somebody else's write:** `sync()`, with `screenSync` from that same section.
+- **Both in an app that connects inside `SessionApp`:** [`connectionActivity`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#contract-subscriptions).
+- **A redirect outside React:** the screen driver's `navigatedAway`.
+- **The spans that a host exports:** [`otlpReceiver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#reading-otlp-exports) and its `flushHost`.
+
+A story waits for a signal, never for real time. A deadline only makes a broken story fail; reaching it proves nothing, and in particular not that nothing happened. An engine with a clock of its own, such as a simulation, is driven by the kit as well, because advancing Effect's clock does not move it.
+
+## When no helper fits
+
+A kit that has to decode HTTP or RPC by hand, write schema SQL, poll, or guess when a screen has settled has found a gap in the framework. Report it to Platform instead of filling it in the kit, where every app would carry its own copy.
+
+## Run one spec
+
+From the app's directory:
+
+```sh
+pnpm run test <file> --maxWorkers=2
+```
+
+Leave out `--`: pnpm passes the arguments on as they are. A PostgreSQL story without its database URL is skipped and says so, and a skipped story proves nothing.

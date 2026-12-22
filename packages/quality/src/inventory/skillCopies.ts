@@ -3,11 +3,9 @@ import { AGENTS_SKILLS, CLAUDE_SKILLS, MANIFEST } from "@shivaedev/skills/layout
 import { readManifest } from "@shivaedev/skills/manifest.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
-import { walk } from "#inventory/walk.ts";
 
-export const skillCopies = Effect.fn("Inventory.skillCopies")(function* (root: string) {
+export const skillCopies = Effect.fn("Inventory.skillCopies")(function* (paths: readonly string[]) {
 	const { dirname, join, sep } = yield* Path.Path;
-	const paths = yield* walk(root);
 	const manifests = paths.filter((path) => posix(path).endsWith(`/${MANIFEST}`));
 	const owned = yield* Effect.forEach(manifests, (file) =>
 		Effect.gen(function* () {

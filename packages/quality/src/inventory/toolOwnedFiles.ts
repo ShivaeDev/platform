@@ -2,14 +2,12 @@ import { Effect, Path, PathFilter, Result, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { FilesystemFailure, readRequiredText } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
-import { walk } from "#inventory/walk.ts";
 import { PackageManifest } from "#PackageManifest.ts";
 
 const decodeManifest = Schema.decodeUnknownResult(Schema.fromJsonString(PackageManifest));
 
-export const toolOwnedFiles = Effect.fn("Inventory.toolOwnedFiles")(function* (root: string) {
+export const toolOwnedFiles = Effect.fn("Inventory.toolOwnedFiles")(function* (root: string, paths: readonly string[]) {
 	const { basename, dirname, join, relative } = yield* Path.Path;
-	const paths = yield* walk(root);
 	const manifests = paths.filter((path) => basename(path) === "package.json");
 	const owned = yield* Effect.forEach(manifests, (path) =>
 		Effect.gen(function* () {

@@ -11,7 +11,7 @@ import { Config, Effect } from "effect";
 import { Argument } from "effect/cli";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 
-defineScript(import.meta, {
+export const greet = defineScript(import.meta, {
 	args: { name: Argument.String("name") },
 	run: ({ name }) =>
 		Effect.gen(function* () {
@@ -32,7 +32,7 @@ import { Config, Effect, FileSystem } from "effect";
 import { Argument, Flag } from "effect/cli";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 
-defineScript(import.meta, {
+export const greet = defineScript(import.meta, {
 	args: {
 		name: Argument.String("name"),
 		count: Flag.Int("count").pipe(Flag.withDefault(1)),
@@ -78,7 +78,7 @@ export const guests = defineScript(import.meta, { description: "Manage the guest
 
 ## Test a script
 
-`defineScript` returns the native command, so a test can import it and run it with its own arguments and services through `Command.runWith(guests, { version: "" })(["add", "Ada"])`.
+`defineScript` returns the native command. Export it: a command is an Effect, so Effect's type-check reports a call whose result goes nowhere. A test can then import it and run it with its own arguments and services through `Command.runWith(guests, { version: "" })(["add", "Ada"])`.
 
 ## Install
 

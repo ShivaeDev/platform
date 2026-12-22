@@ -1,6 +1,8 @@
 import { failureHonesty } from "#rules/effect/failureHonesty.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 const EFFECT_IMPORT = 'import { Effect as E, FileSystem, Schedule } from "effect";';
 
@@ -37,9 +39,9 @@ for (const { name, rejected, accepted, message } of [
 			'export const read = E.gen(function* () { const fs = yield* FileSystem.FileSystem; return yield* fs.readFileString("config").pipe(E.option); });',
 	},
 ]) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/failure-honesty reports ${name} and accepts its typed alternative`,
-		[repositoryHas({ content: `${EFFECT_IMPORT}\n${rejected}\n${accepted}`, path: "src/work.ts" })],
+		[repository.has({ content: `${EFFECT_IMPORT}\n${rejected}\n${accepted}`, path: "src/work.ts" })],
 		function* ({ check }) {
 			const findings = yield* check(failureHonesty);
 
@@ -48,10 +50,10 @@ for (const { name, rejected, accepted, message } of [
 	);
 }
 
-ruleStory.it(
+ruleCases.it(
 	"effect/failure-honesty follows local aliases, nested calls, catch branches and FileSystem recovery",
 	[
-		repositoryHas({
+		repository.has({
 			content: [
 				'import * as E from "effect/Effect";',
 				'import * as FS from "effect/FileSystem";',
@@ -77,10 +79,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/failure-honesty accepts bounded retries, re-failing branches and unrelated APIs",
 	[
-		repositoryHas({
+		repository.has({
 			content: [
 				EFFECT_IMPORT,
 				"export const one = work.pipe(E.retry({ while: isConflict, times: 3 }));",

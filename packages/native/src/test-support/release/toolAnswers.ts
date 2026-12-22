@@ -23,14 +23,11 @@ export function nameOf({ args, tool }: ToolCall): string {
 	return tool === "xcrun" ? (args[0] ?? "") : tool;
 }
 
-function keychain({ keychain: { identities, locked, password } }: World, call: ToolCall, service: string): ToolAnswer {
+function keychain({ keychain: { identities, password } }: World, call: ToolCall, service: string): ToolAnswer {
 	if (call.args[0] === "find-identity") {
 		return prints(
 			`${identities.map((name, index) => `  ${index + 1}) ${"A1".repeat(20)} "${name}"`).join("\n")}\n     ${identities.length} valid identities found\n`,
 		);
-	}
-	if (locked) {
-		return fails("security: SecKeychainSearchCopyNext: User interaction is not allowed.", 36);
 	}
 	const found = argument(call, "-s") === service && argument(call, "-a") === "upload" && password !== undefined;
 	return found ? prints(`${password}\n`) : fails("security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.", 44);

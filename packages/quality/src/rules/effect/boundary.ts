@@ -59,10 +59,15 @@ function eachGroup<TError, TServices>(
 const syntaxRuns = new WeakMap<readonly SourceFile[], readonly Finding[]>();
 
 function syntaxHalf(inputs: RuleInputs) {
-	return Effect.tap(
-		eachGroup(inputs, (sources, workspace) => Effect.sync(() => syntaxFindings(sources, workspace))),
-		(found) => Effect.sync(() => syntaxRuns.set(inputs.sources, found)),
-	);
+	return Effect.suspend(() => {
+		const done = syntaxRuns.get(inputs.sources);
+		return done === undefined
+			? Effect.tap(
+					eachGroup(inputs, (sources, workspace) => Effect.sync(() => syntaxFindings(sources, workspace))),
+					(found) => Effect.sync(() => syntaxRuns.set(inputs.sources, found)),
+				)
+			: Effect.succeed(done);
+	});
 }
 
 function keyOf(finding: Finding): string {
@@ -81,14 +86,10 @@ function without(found: readonly Finding[], syntax: readonly Finding[]): readonl
 	});
 }
 
-// The typed half reports what the whole rule finds beyond the syntax half, whose findings a full run reuses.
+// The typed half reports what the whole rule finds beyond the syntax half, which a full run computes once.
 // Library return types come from the package walk's program, which resolves installed packages; this rule's own program leaves them untyped.
 function typedHalf(inputs: RuleInputs) {
-	const syntax = Effect.suspend(() => {
-		const done = syntaxRuns.get(inputs.sources);
-		return done === undefined ? syntaxHalf(inputs) : Effect.succeed(done);
-	});
-	return Effect.flatMap(syntax, (found) =>
+	return Effect.flatMap(syntaxHalf(inputs), (found) =>
 		Effect.map(
 			Effect.all([
 				eachGroup(inputs, (sources, workspace) => everyFinding({ ...inputs, sources }, workspace)),
