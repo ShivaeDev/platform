@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { atMost } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -93,14 +92,14 @@ releasePullRequest.it(
 		yield* outcomes([
 			[
 				"migration checklist",
-				() => Effect.succeed(release?.body?.body),
+				release?.body?.body,
 				expect.stringMatching(
 					`^${RegExp.escape(`## Migration checklist\n\n### @shivaedev/create-app\n\n- ${CREATE_APP_BREAKING}`)}\n\n## @shivaedev/`,
 				),
 			],
 			[
 				"platform notes",
-				() => Effect.succeed(release?.body?.body),
+				release?.body?.body,
 				expect.stringMatching(
 					`## @shivaedev/platform 0\\.16\\.0\n\n[\\s\\S]*### Breaking\n\n${RegExp.escape(`- \`@shivaedev/create-app\`: ${CREATE_APP_BREAKING}`)}`,
 				),
@@ -125,24 +124,20 @@ releasePullRequest.it(
 		const [release] = (yield* readGitHub()).requests.filter((request) => request.endpoint.endsWith("/releases"));
 		const body = String(release?.body?.body);
 		yield* outcomes([
-			["body length", () => Effect.succeed(body.length), atMost(125_000)],
+			["body length", body.length, atMost(125_000)],
 			[
 				"migration checklist",
-				() => Effect.succeed(body),
+				body,
 				expect.stringMatching(`^${RegExp.escape(`## Migration checklist\n\n### @shivaedev/create-app\n\n- ${CREATE_APP_BREAKING}\n\n`)}`),
 			],
 			[
 				"create-app section",
-				() => Effect.succeed(body),
+				body,
 				expect.stringContaining(
 					`## @shivaedev/create-app 0.10.0\n\nThese notes are too long for one GitHub release; read them in [CHANGELOG.md](https://github.com/example/workspace/blob/release-${head}/packages/create-app/CHANGELOG.md).`,
 				),
 			],
-			[
-				"platform section",
-				() => Effect.succeed(body),
-				expect.stringContaining("## @shivaedev/platform 0.15.1\n\n### Fixed\n\n- Keep a saved draft."),
-			],
+			["platform section", body, expect.stringContaining("## @shivaedev/platform 0.15.1\n\n### Fixed\n\n- Keep a saved draft.")],
 		]);
 	},
 );

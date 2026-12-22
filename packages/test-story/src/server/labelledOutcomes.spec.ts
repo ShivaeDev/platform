@@ -6,9 +6,11 @@ import { OUTCOME_STORIES } from "#test/failureReport.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-outcomeTable.it("reads each row's readout once, in the order the rows are written", [], function* ({ count, next }) {
+outcomeTable.it("reads each row's readout once, in the order the rows are written, beside a value read before", [], function* ({ count, next }) {
+	const first = yield* next();
+
 	yield* outcomes([
-		["reading 1", () => next(), 1],
+		["reading 1", first, 1],
 		["reading 2", () => next(), 2],
 		["readings taken", () => count(), 2],
 	]);

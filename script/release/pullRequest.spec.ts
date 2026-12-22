@@ -123,7 +123,7 @@ for (const [body, status, tag] of [
 			const failure = yield* failedRun();
 			yield* outcomes([
 				["pull request writes", () => readGitHub().pipe(Effect.map(({ requests }) => requests)), []],
-				["release failure", () => Effect.succeed(failure), tag],
+				["release failure", failure, tag],
 			]);
 		},
 	);

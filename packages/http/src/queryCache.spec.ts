@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { outsideReply, readApis } from "#test/http-client/readApis.ts";
@@ -9,7 +8,7 @@ readApis.it("a repeated POST search with the same criteria reaches the outside A
 	const answers = [yield* searchesByCriteria("usda", APPLES), yield* searchesByCriteria("usda", APPLES)];
 
 	yield* outcomes([
-		["answers", () => Effect.succeed(answers), [{ name: "paper" }, { name: "paper" }]],
+		["answers", answers, [{ name: "paper" }, { name: "paper" }]],
 		["outside searches", searchCriteria, ['* {"pageSize":5,"query":"apple"}']],
 	]);
 });
@@ -46,7 +45,7 @@ readApis.it(
 		yield* outsideApiAnswers({ name: "apple" });
 
 		yield* outcomes([
-			["failed search", () => Effect.succeed(failed), "usda: status 503"],
+			["failed search", failed, "usda: status 503"],
 			["next search", () => searchesByCriteria("usda", APPLES), { name: "apple" }],
 		]);
 	},
@@ -66,7 +65,7 @@ readApis.it(
 		const answers = [yield* readsBarcode("4006381333931"), yield* readsBarcode("4006381333931")];
 
 		yield* outcomes([
-			["answers", () => Effect.succeed(answers), ["unknown product", "unknown product"]],
+			["answers", answers, ["unknown product", "unknown product"]],
 			["outside lookups", searches, ["4006381333931"]],
 		]);
 	},
@@ -80,7 +79,7 @@ readApis.it(
 		yield* outsideApiAnswers({ name: "oats" });
 
 		yield* outcomes([
-			["unknown barcodes", () => Effect.succeed(unknown), ["unknown product", "unknown product", "unknown product"]],
+			["unknown barcodes", unknown, ["unknown product", "unknown product", "unknown product"]],
 			["known barcode", () => readsBarcode("4"), "oats"],
 		]);
 	},

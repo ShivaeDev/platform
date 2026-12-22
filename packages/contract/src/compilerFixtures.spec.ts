@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { compilerStory } from "#test/compilerStory.ts";
@@ -157,8 +156,8 @@ for (const [fixture, problem] of Object.entries(runFixtures)) {
 			const diagnostics = yield* compileInvalid(fixture);
 
 			yield* outcomes([
-				["first line", () => Effect.succeed(diagnostics.split("\n")[0]), expect.stringContaining("No overload matches this call.")],
-				["named problem", () => Effect.succeed(diagnostics), expect.stringContaining(`operationProblem: ${problem}`)],
+				["first line", diagnostics.split("\n")[0], expect.stringContaining("No overload matches this call.")],
+				["named problem", diagnostics, expect.stringContaining(`operationProblem: ${problem}`)],
 			]);
 		},
 		COMPILER_TIMEOUT,
@@ -207,8 +206,8 @@ for (const [difference, [fixture, problem]] of Object.entries(staleClients)) {
 			const first = (yield* compileInvalid(fixture)).split("\n")[0];
 
 			yield* outcomes([
-				["the assertion's type", () => Effect.succeed(first), expect.stringContaining("is not assignable to type 'ClientDiffersFromModule<")],
-				["the named problem", () => Effect.succeed(first), expect.stringContaining(problem)],
+				["the assertion's type", first, expect.stringContaining("is not assignable to type 'ClientDiffersFromModule<")],
+				["the named problem", first, expect.stringContaining(problem)],
 			]);
 		},
 		COMPILER_TIMEOUT,

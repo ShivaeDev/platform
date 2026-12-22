@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { importSourceOf, successOf } from "#test/generatedText.ts";
 import { generatedOnce, generator } from "#test/generator.ts";
@@ -12,10 +11,10 @@ generator.it(
 		yield* outcomes([
 			[
 				"latest's success",
-				() => Effect.succeed(successOf(text, "latest")),
+				successOf(text, "latest"),
 				"Schema.Struct({ history: Schema.mutableKey(Schema.Array(Reading)), latest: Schema.mutableKey(Reading) })",
 			],
-			["Reading's source", () => Effect.succeed(importSourceOf(text, "Reading")), "#modules/readings/reading.ts"],
+			["Reading's source", importSourceOf(text, "Reading"), "#modules/readings/reading.ts"],
 			["marked names", () => marksOf("readings", "latest"), ["pulse"]],
 		]);
 	},

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
@@ -25,7 +24,7 @@ foreignMigrations.it("startup leaves the externally managed schema unchanged", [
 	const startup = yield* start();
 
 	yield* outcomes([
-		["startup", () => Effect.succeed(startup), "started"],
+		["startup", startup, "started"],
 		["stored schema", () => storedSchema(), before],
 	]);
 });

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, behindHttpsProxy } from "#modules/notes/test-support/application.ts";
 import { answer } from "#test-support/answers.ts";
@@ -10,7 +9,7 @@ app.it(
 		const signedUp = yield* signsUp("alice");
 
 		yield* outcomes([
-			["alice's sign-up", () => Effect.succeed(signedUp), "signed up with a secure session cookie"],
+			["alice's sign-up", signedUp, "signed up with a secure session cookie"],
 			["alice's notes", () => answer(notesOf("alice").list()), []],
 		]);
 	},

@@ -617,7 +617,7 @@ accounts.it("removing Bob leaves Alice signed in", [bobAndAliceAreSignedIn()], f
 });
 ```
 
-`outcomes` builds and runs each readout only when its row starts, so a verb that tells its line before returning an Effect still prints in row order. It compares all results with one native Vitest `toMatchObject`: objects match partially at every depth, arrays keep their length and order, and asymmetric matchers such as `expect.any(Number)` still work. Each expected value is checked against its own readout’s success type. Repeated labels remain separate rows. A failing readout keeps its typed error and stops later rows; a mismatch shows a labelled diff and the story report points to the `outcomes` call.
+A row reads something, or it states a value that the story already holds: `["bob's answer", answer, "unauthorized"]`. `outcomes` builds and runs each readout only when its row starts, so a verb that tells its line before returning an Effect still prints in row order. It compares all results with one native Vitest `toMatchObject`: objects match partially at every depth, arrays keep their length and order, and asymmetric matchers such as `expect.any(Number)` still work. Each expected value is checked against the type its own row reads or holds. Repeated labels remain separate rows. A failing readout keeps its typed error and stops later rows; a mismatch shows a labelled diff and the story report points to the `outcomes` call.
 
 Import `lessThan`, `atMost`, `greaterThan` or `atLeast` from `@shivaedev/test-story/server/outcomeMatchers.ts` to state numeric bounds, including inside nested partial values:
 

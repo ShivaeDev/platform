@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { noInstallations, noRepositories, permissionLookupFails, unknownAccount, viewerRepositories } from "#test/viewerRepositories.ts";
@@ -106,11 +105,7 @@ viewerRepositories.it(
 		const access = yield* readFromScopedApp();
 
 		yield* outcomes([
-			[
-				"account access",
-				() => Effect.succeed(access),
-				{ administrable: [{ name: "engine" }], readable: [{ name: "widgets" }, { name: "public" }, { name: "engine" }] },
-			],
+			["account access", access, { administrable: [{ name: "engine" }], readable: [{ name: "widgets" }, { name: "public" }, { name: "engine" }] }],
 			["installation token scopes", () => tokenScopes(), ["{}", "{}"]],
 		]);
 	},

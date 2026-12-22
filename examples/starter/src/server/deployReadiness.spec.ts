@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { deployment, emptyDatabase } from "#test-support/deployment.ts";
@@ -12,7 +11,7 @@ deployment.it(
 		const started = yield* webStartAnswer();
 
 		yield* outcomes([
-			["web start", () => Effect.succeed(started), "refused: database migrations are not current"],
+			["web start", started, "refused: database migrations are not current"],
 			["schema mismatch reports", () => logLines("web", /Database schema mismatch/v), []],
 		]);
 	},

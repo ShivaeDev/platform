@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -26,7 +25,7 @@ passwordAuth.it("ada signs in with the password matching her precomputed credent
 	const status = yield* signIn(CURRENT_PASSWORD);
 
 	yield* outcomes([
-		["sign-in response", () => Effect.succeed(status), HttpStatus.fromLiteral("OK")],
+		["sign-in response", status, HttpStatus.fromLiteral("OK")],
 		["session", () => session(), { email: "ada@password.test", name: "ada" }],
 	]);
 });
@@ -38,7 +37,7 @@ passwordAuth.it(
 		const status = yield* signIn("incorrect-password");
 
 		yield* outcomes([
-			["sign-in response", () => Effect.succeed(status), HttpStatus.fromLiteral("Unauthorized")],
+			["sign-in response", status, HttpStatus.fromLiteral("Unauthorized")],
 			["session", () => session(), "signed out"],
 		]);
 	},

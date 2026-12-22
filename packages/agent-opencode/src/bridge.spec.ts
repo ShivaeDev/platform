@@ -67,7 +67,7 @@ bridge.it("a tool call carrying a 512 KiB question reaches alice's tool", [], fu
 	const answer = yield* callCarrying("session-1", "large-call", MEBIBYTE / 2);
 
 	yield* outcomes([
-		["answer", () => Effect.succeed(answer), "answered"],
+		["answer", answer, "answered"],
 		[
 			"tool calls",
 			() => Effect.map(calls(), (made) => made.map(({ callId, session }) => ({ callId, session }))),
@@ -82,7 +82,7 @@ bridge.it("a tool call over 1 MiB is answered 413 before alice's tool runs", [],
 	const answer = yield* callCarrying("session-1", "oversized-call", MEBIBYTE);
 
 	yield* outcomes([
-		["answer", () => Effect.succeed(answer), "payload too large"],
+		["answer", answer, "payload too large"],
 		["tool calls", () => calls(), []],
 	]);
 });

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { noteStored, stampedNotes } from "#test/stampedNotes.ts";
 
@@ -13,7 +12,7 @@ stampedNotes.it(
 		const returned = yield* insertNote("Groceries");
 
 		yield* outcomes([
-			["returned note", () => Effect.succeed(returned), { createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
+			["returned note", returned, { createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
 			["stored note", () => note(1), { createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
 		]);
 	},
@@ -26,7 +25,7 @@ stampedNotes.it("insertMany stamps every row with the clock's time", [], functio
 	yield* outcomes([
 		[
 			"returned notes",
-			() => Effect.succeed(returned),
+			returned,
 			[
 				{ createdAt: MARCH, title: "Groceries", updatedAt: MARCH },
 				{ createdAt: MARCH, title: "Laundry", updatedAt: MARCH },
@@ -39,7 +38,7 @@ stampedNotes.it("an insert keeps a createdAt the caller overrides", [], function
 	yield* clockAt(APRIL);
 	const returned = yield* insertNoteCreatedAt("Groceries", MARCH);
 
-	yield* outcomes([["returned note", () => Effect.succeed(returned), { createdAt: MARCH, title: "Groceries", updatedAt: APRIL }]]);
+	yield* outcomes([["returned note", returned, { createdAt: MARCH, title: "Groceries", updatedAt: APRIL }]]);
 });
 
 stampedNotes.it(
@@ -50,7 +49,7 @@ stampedNotes.it(
 		const returned = yield* retitle(1, "Market");
 
 		yield* outcomes([
-			["returned note", () => Effect.succeed(returned), { createdAt: MARCH, title: "Market", updatedAt: APRIL }],
+			["returned note", returned, { createdAt: MARCH, title: "Market", updatedAt: APRIL }],
 			["stored note", () => note(1), { createdAt: MARCH, title: "Market", updatedAt: APRIL }],
 		]);
 	},
@@ -64,7 +63,7 @@ stampedNotes.it(
 		const returned = yield* upsertNote("Groceries", "milk", ["body", "updatedAt"]);
 
 		yield* outcomes([
-			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: true, title: "Groceries", updatedAt: MARCH }],
+			["returned upsert", returned, { body: "milk", createdAt: MARCH, inserted: true, title: "Groceries", updatedAt: MARCH }],
 			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
 		]);
 	},
@@ -78,7 +77,7 @@ stampedNotes.it(
 		const returned = yield* upsertNote("Groceries", "milk", ["body", "updatedAt"]);
 
 		yield* outcomes([
-			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: APRIL }],
+			["returned upsert", returned, { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: APRIL }],
 			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: APRIL }],
 		]);
 	},
@@ -92,7 +91,7 @@ stampedNotes.it(
 		const returned = yield* upsertNote("Groceries", "milk", ["body"]);
 
 		yield* outcomes([
-			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: MARCH }],
+			["returned upsert", returned, { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: MARCH }],
 			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
 		]);
 	},

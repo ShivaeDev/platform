@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { failingSessionCheck, refusedAppSignOut, screens, signedInApp } from "#modules/notes/test-support/screens.ts";
@@ -47,7 +46,7 @@ screens.it("an unavailable session refresh keeps the signed-in app and its draft
 	const outcome = yield* story.refreshSessionOutcome();
 
 	yield* outcomes([
-		["session outcome", () => Effect.succeed(outcome), "UNAVAILABLE"],
+		["session outcome", outcome, "UNAVAILABLE"],
 		["signed-in page", story.heading, "Notes"],
 		["draft", () => story.controlValue({ label: "New note" }), "Keep this draft"],
 		["session error replacement", story.alert, "no alert"],
@@ -64,7 +63,7 @@ screens.it("an unavailable check after a signed-out result still offers Retry", 
 	const outcome = yield* story.refreshSessionOutcome();
 
 	yield* outcomes([
-		["session outcome", () => Effect.succeed(outcome), "UNAVAILABLE"],
+		["session outcome", outcome, "UNAVAILABLE"],
 		["session error", story.alert, "Could not check your session."],
 		["retry control", () => story.offers("Retry"), "offered"],
 	]);
