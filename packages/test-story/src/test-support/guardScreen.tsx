@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { act as unmarkedAct } from "react";
 import type { RootOptions } from "react-dom/client";
 import { act, type Rendered, render } from "#client/adapters/react.ts";
 import { expectCaughtError } from "#server/consoleErrorGuard.ts";
@@ -36,17 +35,6 @@ export const guardScreen = storyKit({
 				state.roots.push(view);
 			}),
 		status: () => act(Effect.void).pipe(Effect.map(() => state.roots.at(-1)?.container.querySelector("output")?.textContent ?? "no status")),
-		updatesInUnmarkedAct: () =>
-			Effect.gen(function* () {
-				story.tell("open a status screen and update it inside React's own act, which leaves the act environment unset");
-				const updates: ((status: string) => void)[] = [];
-				state.roots.push(yield* render(<StatusScreen exposes={(update) => updates.push(update)} />));
-				unmarkedAct(() => {
-					for (const update of updates) {
-						update("updated");
-					}
-				});
-			}),
 		updatesOutsideAct: () =>
 			Effect.gen(function* () {
 				story.tell("open a status screen and update it outside React's act");

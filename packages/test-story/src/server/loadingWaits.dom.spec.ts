@@ -1,88 +1,46 @@
-import { expect } from "vitest";
-import { atLeast, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
-import { hiddenLoading, loading, loadingScreen, missingSave, stuckLoading } from "#test/loadingScreen.tsx";
+import { loadingScreen } from "#test/loadingScreen.tsx";
 
 const MISSING = 'died: The screen has 0 matches for button named "Save".';
 
-for (const indicator of ["status", "busy", "root busy", "text", "text dots", "dialog", "native dialog"] as const) {
-	loadingScreen.it(`finds the Save button past the normal timeout with ${indicator}`, [loading(indicator)], function* ({ find, elapsed }) {
+loadingScreen.it("a wait lasts past its 3 s limit while the screen shows that it is loading", [], function* ({ findsSave, findsSaveText }) {
+	yield* outcomes([
+		["a status", () => findsSave({ indicator: "status" }), "succeeded after 5000 ms"],
+		["a busy element", () => findsSave({ indicator: "busy" }), "succeeded after 5000 ms"],
+		["a busy root", () => findsSave({ indicator: "root busy" }), "succeeded after 5000 ms"],
+		["Loading…", () => findsSave({ indicator: "text" }), "succeeded after 5000 ms"],
+		["Loading...", () => findsSave({ indicator: "text dots" }), "succeeded after 5000 ms"],
+		["a dialog", () => findsSave({ indicator: "dialog" }), "succeeded after 5000 ms"],
+		["a native dialog", () => findsSave({ indicator: "native dialog" }), "succeeded after 5000 ms"],
+		["finding text", () => findsSaveText({ indicator: "status" }), "succeeded after 5000 ms"],
+	]);
+});
+
+loadingScreen.it("a wait ends at 3 s when nothing in its scope shows loading", [], function* ({ findsSave }) {
+	yield* outcomes([
+		["no indicator", () => findsSave({ indicator: "none" }), `${MISSING} after 3000 ms`],
+		["a hidden indicator", () => findsSave({ hidden: true, indicator: "status" }), `${MISSING} after 3000 ms`],
+		["a closed dialog", () => findsSave({ indicator: "closed dialog" }), `${MISSING} after 3000 ms`],
+		["a dialog outside the scope", () => findsSave({ indicator: "dialog", scope: ".controls" }), `${MISSING} after 3000 ms`],
+	]);
+});
+
+loadingScreen.it("a longer wait ends when loading does, at 10 s, or at the limit its story gave", [], function* ({ findsSave }) {
+	yield* outcomes([
+		["loading ends without the target", () => findsSave({ indicator: "status", missing: true }), `${MISSING} after 5000 ms`],
+		["loading never ends", () => findsSave({ delay: 60_000, indicator: "status" }), `${MISSING} after 10000 ms`],
+		["the story's own limit", () => findsSave({ delay: 60_000, indicator: "status", timeout: 40 }), `${MISSING} after 40 ms`],
+	]);
+});
+
+loadingScreen.it(
+	"a role and name for a native field fail at once, since no wait can fix them",
+	[],
+	function* ({ findsSearchByRole, losesSearchByRole }) {
+		const refused = 'died: The screen\'s textbox named "Search" is a native form field. after 0 ms';
 		yield* outcomes([
-			["find", () => find(), "succeeded"],
-			["elapsed", () => elapsed(), atLeast(3000)],
+			["find", () => findsSearchByRole({ indicator: "status" }), refused],
+			["gone", () => losesSearchByRole({ indicator: "status" }), refused],
 		]);
-	});
-}
-
-loadingScreen.it("a verb built on find waits past the normal timeout while loading", [loading("text")], function* ({ clickSave, elapsed, text }) {
-	yield* clickSave();
-
-	yield* outcomes([
-		["elapsed", () => elapsed(), atLeast(3000)],
-		["screen", () => text(), expect.stringContaining("Saved")],
-	]);
-});
-
-loadingScreen.it("findText waits past the normal timeout while loading", [loading("status")], function* ({ findText, elapsed }) {
-	yield* outcomes([
-		["find text", () => findText(), "succeeded"],
-		["elapsed", () => elapsed(), atLeast(3000)],
-	]);
-});
-
-for (const [name, traits] of [
-	["without loading", []],
-	["with hidden loading", [loading("status"), hiddenLoading]],
-	["with a closed dialog", [loading("closed dialog")]],
-] as const) {
-	loadingScreen.it(`fails at the normal timeout ${name}`, traits, function* ({ find, elapsed }) {
-		yield* outcomes([
-			["find", () => find(), MISSING],
-			["normal deadline", () => elapsed(), atLeast(3000)],
-			["before the loading deadline", () => elapsed(), lessThan(10_000)],
-		]);
-	});
-}
-
-loadingScreen.it("a scoped find ignores loading in an outside portal", [loading("dialog")], function* ({ findScoped, elapsed }) {
-	yield* outcomes([
-		["find", () => findScoped(), MISSING],
-		["before the loading deadline", () => elapsed(), lessThan(10_000)],
-	]);
-});
-
-loadingScreen.it("bounds the longer wait when loading never finishes", [loading("status"), stuckLoading], function* ({ find, elapsed }) {
-	yield* outcomes([
-		["find", () => find(), MISSING],
-		["loading deadline", () => elapsed(), atLeast(10_000)],
-		["bounded wait", () => elapsed(), lessThan(10_500)],
-	]);
-});
-
-loadingScreen.it("fails as soon as loading ends without the target", [loading("status"), missingSave], function* ({ find, elapsed }) {
-	yield* outcomes([
-		["find", () => find(), MISSING],
-		["past the normal deadline", () => elapsed(), atLeast(3000)],
-		["before the loading deadline", () => elapsed(), lessThan(10_000)],
-	]);
-});
-
-loadingScreen.it("respects an explicit timeout even while loading", [loading("status"), stuckLoading], function* ({ find, elapsed }) {
-	yield* outcomes([
-		["find", () => find({ timeout: 40 }), MISSING],
-		["its own deadline", () => elapsed(), atLeast(40)],
-		["before the normal deadline", () => elapsed(), lessThan(3000)],
-	]);
-});
-
-for (const [wait, verb] of [
-	["find", "findSearchByRole"],
-	["gone", "searchByRoleGone"],
-] as const) {
-	loadingScreen.it(`${wait} refuses a role and name for a native field at once while loading`, [loading("status"), stuckLoading], function* (screen) {
-		yield* outcomes([
-			[wait, () => screen[verb](), 'died: The screen\'s textbox named "Search" is a native form field.'],
-			["elapsed", () => screen.elapsed(), lessThan(1)],
-		]);
-	});
-}
+	},
+);

@@ -3,23 +3,24 @@ import { useState } from "react";
 export function FetchPage({
 	fetch,
 	controller,
-	loaded,
+	answered,
 }: {
 	readonly fetch: typeof globalThis.fetch;
 	readonly controller: AbortController;
-	readonly loaded: (name: string) => void;
+	readonly answered: (name: string) => void;
 }) {
 	const [text, setText] = useState("Ready");
 	async function load(name: string) {
 		try {
 			const response = await fetch(`/${name}`, { signal: name === "first" ? controller.signal : null });
 			setText(await response.text());
-			loaded(name);
+			answered(name);
 		} catch (error) {
 			if (!controller.signal.aborted) {
 				throw error;
 			}
 			setText("Cancelled");
+			answered(name);
 		}
 	}
 	return (
