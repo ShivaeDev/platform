@@ -94,6 +94,7 @@ export function personVerbs(world: World, person: Person) {
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.sync(remembered),
+		sentPage: () => Effect.map(tab, ({ sent }) => sent?.readout()),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
@@ -124,6 +125,8 @@ export function personVerbs(world: World, person: Person) {
 			world.browsers.set(person, shared);
 		}),
 		text: () => sees((_, container) => container.textContent),
+		titleBar: () =>
+			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
 		tries: Effect.fnUntraced(function* (name: string) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));

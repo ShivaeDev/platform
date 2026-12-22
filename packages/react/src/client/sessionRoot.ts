@@ -3,7 +3,6 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { PermissionGuardOptions } from "#adapters/permissionGuard.ts";
 import { NotFoundScreen } from "#client/FailureScreen.ts";
 import type { ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
-import { signInAtRoot } from "#client/sessionGuards.ts";
 
 export interface SessionRouteContext {
 	readonly auth: RegisteredAuth;
@@ -31,7 +30,6 @@ function shellOptions(shell: ShellQuery | undefined): object {
 export function sessionRoot({ notFound = NotFoundScreen, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),
-		beforeLoad: ({ context, location, matches }) => signInAtRoot({ context, location, matches }),
 		notFoundComponent: notFound,
 	});
 }

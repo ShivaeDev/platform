@@ -9,6 +9,7 @@ export interface AppParts {
 	readonly own: Set<
 		| "error screen"
 		| "failure screen"
+		| "marketing pages"
 		| "note count in the menu"
 		| "notebooks in the menu"
 		| "notice host in the shell"

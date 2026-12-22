@@ -16,10 +16,13 @@ import type { AppParts } from "#test/notes/appParts.ts";
 import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
+import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
+import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
+import { sentPage } from "#test/notes/sentPage.tsx";
 import { tabPersistence } from "#test/notes/tabPersistence.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
@@ -52,22 +55,16 @@ const openTab = Effect.fnUntraced(function* (
 	);
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
-	const work = yield* screenWork(
-		clientApp([accountModule(auth), notesModule(yield* tabPersistence(storage), parts)], { protocol: visitor.protocol, runtime: factory }),
-		host.faults,
-	);
+	const marketed = parts.own.has("marketing pages");
+	const modules = [accountModule(auth), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
+	const work = yield* screenWork(clientApp(modules, { protocol: visitor.protocol, runtime: factory }), host.faults);
+	const routes = routing({ auth, connection: work.connection, parts, runtime });
+	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const history = createMemoryHistory({ initialEntries: [path] });
-	const view = yield* render(
+	const shows = sent?.shows ?? render;
+	const view = yield* shows(
 		<StrictMode>
-			<App
-				app={work.app}
-				auth={auth}
-				connection={work.connection}
-				history={history}
-				parts={parts}
-				persist={parts.own.has("stored notes") ? kept.layer : undefined}
-				runtime={runtime}
-			/>
+			<App app={work.app} auth={auth} history={history} persist={parts.own.has("stored notes") ? kept.layer : undefined} routes={routes} />
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
@@ -103,7 +100,7 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(socket.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
-	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, view };
+	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;

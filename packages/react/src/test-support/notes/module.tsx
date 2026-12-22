@@ -35,6 +35,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				},
 				getParentRoute: () => root,
 				...listQuery,
+				head: () => ({ meta: [{ title: "Your notes" }, { content: "Every note you wrote", name: "description" }] }),
 				path: "/",
 				staticData: { signedIn: true, title: "Your notes" },
 			});
