@@ -13,7 +13,6 @@ function working(state: ClientActivityState, held: number) {
 
 const NO_CONNECTION = { pending: false };
 
-// The app connects while React renders and again for each new session, so the work and the sync follow the connection it made last.
 export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }: Pick<StoreFaults, "held">) {
 	const latest = yield* SubscriptionRef.make<{ readonly connection: AppConnection; readonly registry: AtomRegistry.AtomRegistry } | undefined>(
 		undefined,
