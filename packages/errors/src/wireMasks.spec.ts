@@ -1,26 +1,31 @@
-import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { wireMasks } from "#test/wireMasks.ts";
 
-for (const shape of ["missing", "invalid", "missingContainer", "missingTransform"] as const) {
-	wireMasks.it(
-		`a ${shape} mask refuses the constrained sensitive schema at definition with a typed field error and instructions`,
-		[],
-		function* ({ define }) {
-			const definition = yield* define(shape);
+const REFUSED = {
+	field: "Save.error[0].amount",
+	message: 'Sensitive field "Save.error[0].amount" needs a schema-compatible mask; supply a redactionMask annotation on its wire schema.',
+	refused: "invalid redaction mask",
+};
 
-			expect(definition).toStrictEqual({
-				field: "Save.error[0].amount",
-				message: 'Sensitive field "Save.error[0].amount" needs a schema-compatible mask; supply a redactionMask annotation on its wire schema.',
-				refused: "invalid redaction mask",
-			});
-		},
-	);
-}
+wireMasks.it("a sensitive field whose Schema refuses its mask is refused at definition, with the field and what to add", [], function* ({ define }) {
+	yield* outcomes([
+		["a checked number without a mask", () => define("missing"), REFUSED],
+		["a checked number with a mask it refuses", () => define("invalid"), REFUSED],
+		["a checked object that holds a password", () => define("missingContainer"), REFUSED],
+		["a private field sent in another shape", () => define("missingTransform"), REFUSED],
+		[
+			"a private object that must hold itself",
+			() => define("endless"),
+			{ field: "Save.error[0].amount.next.next", refused: "invalid redaction mask" },
+		],
+	]);
+});
 
-for (const shape of ["explicit", "generic", "explicitContainer", "explicitTransform"] as const) {
-	wireMasks.it(`a compatible ${shape} mask accepts the sensitive schema definition`, [], function* ({ define }) {
-		const definition = yield* define(shape);
-
-		expect(definition).toBe("accepted");
-	});
-}
+wireMasks.it("a sensitive field whose Schema accepts its mask is accepted", [], function* ({ define }) {
+	yield* outcomes([
+		["a checked number with a mask", () => define("explicit"), "accepted"],
+		["a checked text without one", () => define("generic"), "accepted"],
+		["a checked object with a mask", () => define("explicitContainer"), "accepted"],
+		["a mask for the shape on the wire", () => define("explicitTransform"), "accepted"],
+	]);
+});

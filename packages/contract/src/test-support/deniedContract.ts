@@ -1,4 +1,4 @@
-import { Context, Effect, Option, Schema } from "effect";
+import { Context, Effect, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
@@ -19,7 +19,7 @@ export class Guard extends RpcMiddleware.Service<Guard>()("@shivaedev/contract/t
 	error: Schema.Union([MissingReadPolicy, QueryReadDenied]),
 }) {}
 export const records = collection("denied-records", Schema.Number);
-const policy = Effect.fnUntraced(function* (_payload: unknown, viewer: Option.Option<{ readonly id: string }>) {
+const policy = Effect.fnUntraced(function* () {
 	const access = yield* Access;
 	access.checks += 1;
 	if (access.rejection === "NotFound") {
@@ -28,7 +28,7 @@ const policy = Effect.fnUntraced(function* (_payload: unknown, viewer: Option.Op
 	if (access.rejection === "Rejected") {
 		return yield* new Rejected();
 	}
-	return access.allowed || Option.isSome(viewer);
+	return access.allowed;
 });
 const declaration = { readPolicy: policy, rejections: { NotFound, Rejected }, success: Schema.String };
 export const Records = contract("denied-records", {

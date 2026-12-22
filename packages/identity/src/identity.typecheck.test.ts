@@ -11,7 +11,7 @@ import type { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
-import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
+import { BooksPermission, NotesPermission, Roles } from "#test/app/roles.ts";
 
 const Profile = RpcGroup.make(Rpc.make("Whoami", { success: Schema.String })).middleware(AuthenticatedUser);
 const handlers: Layer.Layer<never> = Profile.toLayer({
@@ -25,10 +25,10 @@ const missing: Layer.Layer<never> = IdOnly.toLayer({
 void missing;
 
 const AdminTools = Rpc.make("AdminTools", { success: Schema.String });
-const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(ToolsPermission)), {
+const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(NotesPermission)), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
-const ownerHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(ManagementPermission)), {
+const ownerHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(BooksPermission)), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
 // @ts-expect-error Role checks run in middleware, so an RPC without it has no profile to read.
@@ -41,18 +41,18 @@ const adminPolicy = {
 	provider: {
 		get: () => Effect.succeed(Option.some({ user: { email: "a@example.test", emailVerified: true, id: "a", name: "A" } })),
 	},
-	roles: TestRoles,
+	roles: Roles,
 };
 Effect.gen(function* () {
-	const client = yield* RpcTest.makeClient(RpcGroup.make(AdminTools.middleware(ToolsPermission)));
+	const client = yield* RpcTest.makeClient(RpcGroup.make(AdminTools.middleware(NotesPermission)));
 	const failure = yield* Effect.flip(client.AdminTools());
 	expectTypeOf(failure).toEqualTypeOf<Unauthorized | AuthUnavailable | Forbidden | MissingReadPolicy | QueryReadDenied>();
 }).pipe(
 	Effect.provide(adminHandlers),
-	Effect.provide(permissionLayer(ToolsPermission).pipe(Layer.provide(Layer.succeed(SessionPolicy, adminPolicy)))),
+	Effect.provide(permissionLayer(NotesPermission).pipe(Layer.provide(Layer.succeed(SessionPolicy, adminPolicy)))),
 	Effect.scoped,
 );
-permissionLayer(ManagementPermission);
+permissionLayer(BooksPermission);
 
 authenticatedUserLayer();
 Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Option } from "effect";
 import { useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
@@ -11,7 +11,6 @@ import { TextField } from "#test/notes/TextField.tsx";
 
 interface NewNoteProps {
 	readonly draft: PersistedDraftConfig;
-	readonly existing: readonly Note[];
 	readonly notes: ContractClient<typeof Notes>;
 }
 
@@ -39,18 +38,13 @@ function NotebookPicker({ notebook, onPick }: NotebookPickerProps) {
 	);
 }
 
-export function NewNote({ draft, existing, notes }: NewNoteProps) {
+export function NewNote({ draft, notes }: NewNoteProps) {
 	const [notebook, setNotebook] = useState<Note["notebook"]>("Home");
 	const create = useCreate(notes.add, {
-		arrayKeys: { items: (item) => item.id },
-		checks: {
-			title: (title) => Effect.succeed(existing.some((note) => note.title === title) ? `You already have a note called ${title}.` : undefined),
-		},
 		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
 		persistedDraft: draft,
-		requiredMessages: { title: "Give your note a title" },
 	});
 	return (
 		<form

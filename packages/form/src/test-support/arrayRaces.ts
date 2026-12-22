@@ -12,7 +12,6 @@ export const REJECTED_MESSAGE = "Rejected";
 
 export const racingAnswers = formStories(() => Answers, {
 	config: () => ({
-		arrayKeys: { answers: (answer: Answer) => answer.id },
 		initialValues: { answers: [first, second] },
 		onSubmit: (_values, submitter, submitted) =>
 			submitter.fail(["answers", submitted.answers.findIndex((answer) => answer.id === second.id), "text"], REJECTED_MESSAGE),

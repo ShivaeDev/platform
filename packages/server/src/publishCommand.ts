@@ -1,4 +1,4 @@
-import { Effect, identity, Option, Schedule } from "effect";
+import { Effect, Option, Schedule } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { CommandPublication, type CommandPublicationError } from "@shivaedev/changes/commandPublication.ts";
 import { SyncDelivery, type SyncToken } from "@shivaedev/changes/syncToken.ts";
@@ -16,8 +16,11 @@ const recoverPublication = Effect.fnUntraced(function* (cause: CommandPublicatio
 export function publishCommand<A, E, R>(effect: Effect.Effect<A, E, R>, declaredKeys: (result: A) => readonly unknown[], sync?: SyncToken) {
 	return Effect.uninterruptibleMask((restore) =>
 		Effect.gen(function* () {
-			const reactivity = yield* Effect.serviceOption(Reactivity.Reactivity);
-			if (Option.isNone(reactivity)) {
+			const host = Option.all({
+				live: yield* Effect.serviceOption(LiveServer),
+				reactivity: yield* Effect.serviceOption(Reactivity.Reactivity),
+			});
+			if (Option.isNone(host)) {
 				return yield* restore(effect);
 			}
 			const published = new Set<unknown>();
@@ -35,13 +38,12 @@ export function publishCommand<A, E, R>(effect: Effect.Effect<A, E, R>, declared
 			const keys = declaredKeys(result).filter((key) => !published.has(key));
 			if (keys.length > 0 || sync !== undefined) {
 				const publication = yield* CommandPublication;
-				const live = yield* Effect.serviceOption(LiveServer);
 				// The token leaves after the handler's last commit and behind the declared keys, so a stream that passes it has applied them all.
 				yield* publication
 					.publish(keys, sync)
 					.pipe(
-						Effect.provideService(Reactivity.Reactivity, reactivity.value),
-						Option.isSome(live) ? Effect.provideService(SyncDelivery, live.value.synced) : identity,
+						Effect.provideService(Reactivity.Reactivity, host.value.reactivity),
+						Effect.provideService(SyncDelivery, host.value.live.synced),
 						Effect.retry({ schedule: Schedule.exponential("50 millis"), times: 2 }),
 						Effect.catch(recoverPublication),
 					);

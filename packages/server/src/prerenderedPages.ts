@@ -28,7 +28,7 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 	return new Map(pages.map((page) => [page.path, path.join(folder, page.file)]));
 });
 
-export const SESSION_LOOKUP_TIMEOUT = "1 second";
+const SESSION_LOOKUP_TIMEOUT = "1 second";
 
 // `/` is the marketing home to a visitor without a session and the app to one with a session. A visitor without cookies has none,
 // and one the auth owner cannot answer for in time gets the app, which is safe for anyone since it checks again in the browser.

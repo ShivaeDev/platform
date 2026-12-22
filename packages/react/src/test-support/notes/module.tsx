@@ -29,7 +29,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 					const { data } = listQuery.useQuery();
 					return (
 						<NoteList api={notes} notes={data}>
-							<NewNote draft={{ ...persistence, key: "new-note" }} existing={data} notes={notes} />
+							<NewNote draft={{ ...persistence, key: "new-note" }} notes={notes} />
 						</NoteList>
 					);
 				},
