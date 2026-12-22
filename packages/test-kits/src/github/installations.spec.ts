@@ -23,10 +23,16 @@ githubInstallations.it(
 
 		yield* unsuspend(7);
 
-		expect(yield* readAs(7)).toBe("read as installation 7");
-		expect(yield* tokenRequests()).toStrictEqual([
-			{ installationId: 7, outcome: "suspended" },
-			{ installationId: 7, outcome: "issued" },
+		yield* outcomes([
+			["installation 7 afterwards", () => readAs(7), "read as installation 7"],
+			[
+				"its token requests",
+				() => tokenRequests(),
+				[
+					{ installationId: 7, outcome: "suspended" },
+					{ installationId: 7, outcome: "issued" },
+				],
+			],
 		]);
 	},
 );
