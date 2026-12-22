@@ -1,4 +1,4 @@
-import { Result, SchemaAST, SchemaIssue, type StandardSchema } from "effect";
+import { Result, type SchemaAST, SchemaIssue, type StandardSchema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -22,39 +22,17 @@ function refusesEmpty(check: SchemaAST.Filter<unknown>): boolean {
 	return payload.minLength === 1;
 }
 
-function formatter(required = REQUIRED) {
-	return SchemaIssue.makeFormatterStandardSchemaV1({
-		checkHook: (issue) => SchemaIssue.defaultCheckHook(issue) ?? (refusesEmpty(issue.filter) ? required : undefined),
-	});
-}
-
-const formatIssue = formatter();
-
-function formattedIssues(issue: SchemaIssue.Issue, requiredMessages: Readonly<Partial<Record<string, string>>>) {
-	const issues = formatIssue(issue).issues;
-	const customized = new Map<string, ReturnType<typeof formatIssue>["issues"]>();
-	return issues.map((entry, index) => {
-		const head = entry.path?.[0];
-		const required = head === undefined ? undefined : messageAt(requiredMessages, segmentKey(head));
-		if (required === undefined) {
-			return entry;
-		}
-		let entries = customized.get(required);
-		if (entries === undefined) {
-			entries = formatter(required)(issue).issues;
-			customized.set(required, entries);
-		}
-		return entries[index] ?? entry;
-	});
-}
+const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({
+	checkHook: (issue) => SchemaIssue.defaultCheckHook(issue) ?? (refusesEmpty(issue.filter) ? REQUIRED : undefined),
+});
 
 function segmentKey(segment: PropertyKey | StandardSchema.StandardSchemaV1.PathSegment): string {
 	return typeof segment === "object" ? String(segment.key) : String(segment);
 }
 
-export function messagesByField(issue: SchemaIssue.Issue, requiredMessages: Readonly<Partial<Record<string, string>>> = noMessages): FieldMessages {
+export function messagesByField(issue: SchemaIssue.Issue): FieldMessages {
 	const messages: Record<string, string> = Object.create(null);
-	for (const entry of formattedIssues(issue, requiredMessages)) {
+	for (const entry of formatIssue(issue).issues) {
 		const head = entry.path?.[0];
 		if (head === undefined) {
 			continue;
@@ -67,12 +45,8 @@ export function messagesByField(issue: SchemaIssue.Issue, requiredMessages: Read
 	return messages;
 }
 
-export function messageAtPath(
-	issue: SchemaIssue.Issue,
-	path: readonly PropertyKey[],
-	requiredMessages: Readonly<Partial<Record<string, string>>> = noMessages,
-): string | undefined {
-	for (const entry of formattedIssues(issue, requiredMessages)) {
+export function messageAtPath(issue: SchemaIssue.Issue, path: readonly PropertyKey[]): string | undefined {
+	for (const entry of formatIssue(issue).issues) {
 		if (
 			(path.length > 0 || !entry.path?.length)
 			&& path.every((segment, index) => {
@@ -86,36 +60,17 @@ export function messageAtPath(
 	return undefined;
 }
 
-export function literalChoices(input: SchemaAST.AST): readonly SchemaAST.LiteralValue[] | undefined {
-	const ast = SchemaAST.toEncoded(input);
-	if (ast._tag !== "Union") {
-		return undefined;
-	}
-	const choices: SchemaAST.LiteralValue[] = [];
-	for (const member of ast.types) {
-		if (member._tag !== "Literal") {
-			return undefined;
-		}
-		choices.push(member.literal);
-	}
-	return choices;
-}
-
 export function messageAt(messages: Readonly<Partial<Record<string, string>>>, name: string): string | undefined {
 	return Object.hasOwn(messages, name) ? messages[name] : undefined;
 }
 
-export function schemaFeedback<A, E>(
-	decoded: Atom.Atom<AsyncResult.AsyncResult<Result.Result<A, SchemaIssue.Issue>, E>>,
-	requiredMessages: Readonly<Partial<Record<string, string>>> = noMessages,
-) {
+export function schemaFeedback<A, E>(decoded: Atom.Atom<AsyncResult.AsyncResult<Result.Result<A, SchemaIssue.Issue>, E>>) {
 	const issue = Atom.map(decoded, (result) =>
 		AsyncResult.isSuccess(result) && !result.waiting && Result.isFailure(result.value) ? result.value.failure : undefined,
 	);
-	const messages = Atom.map(issue, (value) => (value === undefined ? noMessages : messagesByField(value, requiredMessages)));
+	const messages = Atom.map(issue, (value) => (value === undefined ? noMessages : messagesByField(value)));
 	return {
-		at: (path: readonly PropertyKey[]) =>
-			Atom.map(issue, (value) => (value === undefined ? undefined : messageAtPath(value, path, requiredMessages))),
+		at: (path: readonly PropertyKey[]) => Atom.map(issue, (value) => (value === undefined ? undefined : messageAtPath(value, path))),
 		field: Atom.family((name: string) => Atom.map(messages, (value) => messageAt(value, name))),
 	};
 }

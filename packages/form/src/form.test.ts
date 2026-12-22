@@ -1,18 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	agreement,
-	HELD_SLUG,
-	nameLeftWhileDecoding,
-	names,
-	profiles,
-	prototypeNamed,
-	requiredName,
-	serverNames,
-	slowNames,
-	slugs,
-	visibility,
-} from "#test/forms.ts";
+import { HELD_SLUG, nameLeftWhileDecoding, names, profiles, prototypeNamed, requiredName, serverNames, slowNames, slugs } from "#test/forms.ts";
 
 requiredName.it("submitting an empty required name shows Required on the name", [], function* ({ feedbackOn, submit }) {
 	expect(yield* feedbackOn("name")).toBeUndefined();
@@ -77,18 +65,6 @@ serverNames.it(
 		expect(yield* savedValue()).toBe("grace");
 	},
 );
-
-visibility.it("a visibility field offers private and public", [], function* ({ choicesFor }) {
-	expect(yield* choicesFor("visibility")).toStrictEqual(["private", "public"]);
-});
-
-agreement.it("a yes/no field decoded to a boolean still offers yes and no", [], function* ({ choicesFor }) {
-	expect(yield* choicesFor("agreed")).toStrictEqual(["yes", "no"]);
-});
-
-prototypeNamed.it("a field named toString offers no choices", [], function* ({ choicesFor }) {
-	expect(yield* choicesFor("toString")).toBeUndefined();
-});
 
 prototypeNamed.it("an empty field named toString shows Required after a submit", [], function* ({ feedbackOn, submit }) {
 	expect(yield* feedbackOn("toString")).toBeUndefined();

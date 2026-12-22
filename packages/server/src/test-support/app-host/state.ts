@@ -20,7 +20,7 @@ export interface HostState {
 	assets?: string | AssetOptions;
 	bindAddress: string;
 	blobStorageUrl?: string;
-	bootFailure?: import("effect").Cause.Cause<unknown>;
+	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
 	browserErrors?: BrowserErrorOptions;
 	browserTraces?: boolean;
 	build: (state: HostState) => Layer.Layer<HttpServer.HttpServer, unknown>;
