@@ -1,11 +1,19 @@
-import ts from "typescript";
+import {
+	isArrowFunction,
+	isFunctionDeclaration,
+	isFunctionExpression,
+	isMethodDeclaration,
+	type Node,
+	type SourceFile,
+} from "@typescript/native/ast";
+import type { Checker, Signature } from "@typescript/native/sync";
 import { frameworkCallback } from "#frameworkCallback.ts";
 
-export function localFunctions(sources: readonly ts.SourceFile[], checker: ts.TypeChecker, parameters: (signature: ts.Signature) => void): void {
+export function localFunctions(sources: readonly SourceFile[], checker: Checker, parameters: (signature: Signature) => void): void {
 	const local = new Set(sources);
-	function visit(node: ts.Node): void {
+	function visit(node: Node): void {
 		if (
-			(ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node))
+			(isFunctionDeclaration(node) || isFunctionExpression(node) || isArrowFunction(node) || isMethodDeclaration(node))
 			&& node.parameters.length > 0
 			&& !frameworkCallback(checker, node, local)
 		) {
@@ -14,7 +22,7 @@ export function localFunctions(sources: readonly ts.SourceFile[], checker: ts.Ty
 				parameters(signature);
 			}
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	for (const source of sources) {
 		visit(source);

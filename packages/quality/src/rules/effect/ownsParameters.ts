@@ -1,43 +1,53 @@
-import ts from "typescript";
+import {
+	type Identifier,
+	isBindingElement,
+	isIdentifier,
+	isParameterDeclaration,
+	isPropertyAccessExpression,
+	isShorthandPropertyAssignment,
+	type Node,
+	type SourceFile,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt, targetOf } from "#compiler/symbols.ts";
 
-function declaredName(node: ts.Identifier): boolean {
+function declaredName(node: Identifier): boolean {
 	const parent = node.parent;
-	if (ts.isBindingElement(parent)) {
+	if (isBindingElement(parent)) {
 		return parent.name === node || parent.propertyName === node;
 	}
-	return "name" in parent && parent.name === node && !ts.isPropertyAccessExpression(parent) && !ts.isShorthandPropertyAssignment(parent);
+	return "name" in parent && parent.name === node && !isPropertyAccessExpression(parent) && !isShorthandPropertyAssignment(parent);
 }
 
-export function ownsParameters(checker: ts.TypeChecker, local: ReadonlySet<ts.SourceFile>) {
-	const known = new Map<ts.Node, boolean>();
-	return (root: ts.Node): boolean => {
+export function ownsParameters(checker: Checker, local: ReadonlySet<SourceFile>) {
+	const known = new Map<Node, boolean>();
+	return (root: Node): boolean => {
 		const previous = known.get(root);
 		if (previous !== undefined) {
 			return previous;
 		}
-		const seen = new Set<ts.Node>();
-		function reference(node: ts.Identifier): boolean {
-			const symbol = ts.isShorthandPropertyAssignment(node.parent)
-				? checker.getShorthandAssignmentValueSymbol(node.parent)
-				: checker.getSymbolAtLocation(node);
+		const seen = new Set<Node>();
+		function reference(node: Identifier): boolean {
+			const symbol = isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
 			if (symbol === undefined) {
 				return false;
 			}
-			const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-			return (target.declarations ?? []).some((declaration) => local.has(declaration.getSourceFile()) && visit(declaration));
+			const target = targetOf(checker, symbol);
+			return declarationsOf(target).some((declaration) => local.has(declaration.getSourceFile()) && visit(declaration));
 		}
-		function visit(node: ts.Node): boolean {
+		function visit(node: Node): boolean {
 			if (seen.has(node)) {
 				return false;
 			}
 			seen.add(node);
-			if (ts.isParameter(node)) {
+			if (isParameterDeclaration(node)) {
 				return local.has(node.getSourceFile());
 			}
-			if (ts.isIdentifier(node) && !declaredName(node) && reference(node)) {
+			if (isIdentifier(node) && !declaredName(node) && reference(node)) {
 				return true;
 			}
-			return ts.forEachChild(node, visit) ?? false;
+			return node.forEachChild(visit) ?? false;
 		}
 		const result = visit(root);
 		known.set(root, result);

@@ -4,8 +4,8 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { workspacePackages } from "#imports/workspace.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import type { RuleInputs, SourceFile } from "#rule.ts";
+import { serviceFindings } from "#rules/effect/serviceFindings.ts";
 import { serviceCatalog } from "#ts7/rules/effect/serviceCatalog.ts";
-import { serviceFindings } from "#ts7/rules/effect/serviceFindings.ts";
 
 export const serviceParameterCheck = Effect.fn("Services.serviceParameterCheck")(function* (inputs: RuleInputs) {
 	const packages = yield* workspacePackages(inputs);

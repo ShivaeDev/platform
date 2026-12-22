@@ -1,13 +1,13 @@
 import { Effect, Schema } from "effect";
 import { defineRule } from "#rule.ts";
 import { isDirective, isJsdoc, isPragma, Pragmas } from "#rules/comments/kinds.ts";
-import { commentsIn } from "#ts7/rules/comments/scan.ts";
+import { authoredCommentsIn } from "#rules/comments/scan.ts";
 
 const NoJsdocOptions = Schema.Struct({ allow: Pragmas });
 
 export const noJsdoc = defineRule({
 	check: ({ options, sources }) =>
-		Effect.map(commentsIn(sources), (found) =>
+		Effect.map(authoredCommentsIn(sources), (found) =>
 			found.flatMap(([file, comments]) =>
 				comments
 					.filter((comment) => isJsdoc(comment) && !isPragma(comment, options.allow) && !isDirective(comment))
