@@ -7,15 +7,17 @@ const PARSED = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 
 const TOGETHER = 200;
 
-export function virtualPath(file: SourceFile): string {
+type SourceText = Pick<SourceFile, "path" | "text">;
+
+export function virtualPath(file: Pick<SourceFile, "path">): string {
 	return `/${file.path}`;
 }
 
 // Copying a tree out of the compiler's process costs more than reading it, so every rule shares one copy of each file for as long as its text stays the same. The compiler keeps its side too: a module program binds that very tree, and its answers fit the shared copy.
 // Files are read in groups, because each request waits for the compiler and holds its whole answer in memory.
 export function sourceTrees({ api, trees }: Effect.Success<typeof initializeCompiler>) {
-	return Effect.fn("Compiler.sourceTrees")((files: readonly SourceFile[]) =>
-		Effect.sync((): ReadonlyMap<SourceFile, Tree> => {
+	return Effect.fn("Compiler.sourceTrees")(<TFile extends SourceText>(files: readonly TFile[]) =>
+		Effect.sync((): ReadonlyMap<TFile, Tree> => {
 			const parsed = files.filter((file) => PARSED.test(file.path));
 			const unread = parsed.filter((file) => trees.get(file.path)?.text !== file.text);
 			for (let start = 0; start < unread.length; start += TOGETHER) {

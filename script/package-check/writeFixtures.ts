@@ -18,7 +18,7 @@ export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
 		return new Set<string>();
 	}
 	const fixtures = yield* Effect.forEach(selected ?? (yield* topLevelFiles(directory)), (file) =>
-		Effect.map(fs.readFileString(join(directory, file)), (text) => ({ lines: [], path: basename(file, ".txt"), text })),
+		Effect.map(fs.readFileString(join(directory, file)), (text) => ({ path: basename(file, ".txt"), text })),
 	);
 	for (const { path, text } of fixtures) {
 		yield* fs.writeFileString(join(consumer, path), text);

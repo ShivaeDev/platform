@@ -3,13 +3,12 @@ import { Effect } from "effect";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import type { Finding, SourceFile } from "#rule.ts";
+import { directServiceDefinitions } from "#serviceAssemblySyntax.ts";
 import { serviceOperationProblems } from "#serviceOperationProblems.ts";
 import { type ServiceDefinition, serviceStateFindings } from "#serviceStateFindings.ts";
-import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
-import { directServiceDefinitions } from "#ts7/serviceAssemblySyntax.ts";
 
 function definitionsIn(file: ProgramFile): readonly ServiceDefinition[] {
-	return directServiceDefinitions(file.tree, serviceAssemblyImports(file.tree).definitions).flatMap(({ arguments: [config] }) =>
+	return directServiceDefinitions(file.tree).flatMap(({ arguments: [config] }) =>
 		config !== undefined && isObjectLiteralExpression(config) ? [{ config, file }] : [],
 	);
 }

@@ -1,88 +1,115 @@
-import ts from "typescript";
+import {
+	type Expression,
+	isArrayLiteralExpression,
+	isAsExpression,
+	isBigIntLiteral,
+	isClassDeclaration,
+	isComputedPropertyName,
+	isExportAssignment,
+	isExportDeclaration,
+	isFunctionDeclaration,
+	isIdentifier,
+	isNamedExports,
+	isNumericLiteral,
+	isObjectLiteralExpression,
+	isParenthesizedExpression,
+	isPrefixUnaryExpression,
+	isPropertyAssignment,
+	isQualifiedName,
+	isSatisfiesExpression,
+	isShorthandPropertyAssignment,
+	isTypeAssertion,
+	isTypeQueryNode,
+	isVariableStatement,
+	type Node,
+	type SourceFile,
+	SyntaxKind,
+	type TypeNode,
+} from "@typescript/native/ast";
+import { isExported } from "#compiler/nodes.ts";
 
 const CONSTANT_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
 
-const LITERALS: ReadonlySet<ts.SyntaxKind> = new Set([
-	ts.SyntaxKind.BigIntLiteral,
-	ts.SyntaxKind.FalseKeyword,
-	ts.SyntaxKind.NoSubstitutionTemplateLiteral,
-	ts.SyntaxKind.NullKeyword,
-	ts.SyntaxKind.NumericLiteral,
-	ts.SyntaxKind.RegularExpressionLiteral,
-	ts.SyntaxKind.StringLiteral,
-	ts.SyntaxKind.TrueKeyword,
+const LITERALS: ReadonlySet<SyntaxKind> = new Set([
+	SyntaxKind.BigIntLiteral,
+	SyntaxKind.FalseKeyword,
+	SyntaxKind.NoSubstitutionTemplateLiteral,
+	SyntaxKind.NullKeyword,
+	SyntaxKind.NumericLiteral,
+	SyntaxKind.RegularExpressionLiteral,
+	SyntaxKind.StringLiteral,
+	SyntaxKind.TrueKeyword,
 ]);
 
-export function plainData(node: ts.Expression | undefined): boolean {
+export function plainData(node: Expression | undefined): boolean {
 	if (node === undefined) {
 		return false;
 	}
-	if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
+	if (isParenthesizedExpression(node) || isAsExpression(node) || isTypeAssertion(node) || isSatisfiesExpression(node)) {
 		return plainData(node.expression);
 	}
-	if (ts.isIdentifier(node)) {
+	if (isIdentifier(node)) {
 		return CONSTANT_CASE.test(node.text);
 	}
-	if (ts.isPrefixUnaryExpression(node)) {
+	if (isPrefixUnaryExpression(node)) {
 		return (
-			(node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken)
-			&& (ts.isNumericLiteral(node.operand) || ts.isBigIntLiteral(node.operand))
+			(node.operator === SyntaxKind.PlusToken || node.operator === SyntaxKind.MinusToken)
+			&& (isNumericLiteral(node.operand) || isBigIntLiteral(node.operand))
 		);
 	}
-	if (ts.isArrayLiteralExpression(node)) {
+	if (isArrayLiteralExpression(node)) {
 		return node.elements.every(plainData);
 	}
-	if (ts.isObjectLiteralExpression(node)) {
+	if (isObjectLiteralExpression(node)) {
 		return node.properties.every((property) =>
-			ts.isPropertyAssignment(property)
-				? !ts.isComputedPropertyName(property.name) && plainData(property.initializer)
-				: ts.isShorthandPropertyAssignment(property) && CONSTANT_CASE.test(property.name.text),
+			isPropertyAssignment(property)
+				? !isComputedPropertyName(property.name) && plainData(property.initializer)
+				: isShorthandPropertyAssignment(property) && isIdentifier(property.name) && CONSTANT_CASE.test(property.name.text),
 		);
 	}
 	return LITERALS.has(node.kind);
 }
 
-export function constantType(node: ts.TypeNode, constants: readonly string[]): boolean {
+export function constantType(node: TypeNode, constants: readonly string[]): boolean {
 	let queries = 0;
 	let valid = true;
-	function visit(child: ts.Node): void {
-		if (ts.isTypeQueryNode(child)) {
+	function visit(child: Node): void {
+		if (isTypeQueryNode(child)) {
 			queries += 1;
 			let name = child.exprName;
-			while (ts.isQualifiedName(name)) {
+			while (isQualifiedName(name)) {
 				name = name.left;
 			}
 			valid &&= constants.includes(name.text);
 		} else {
-			ts.forEachChild(child, visit);
+			child.forEachChild(visit);
 		}
 	}
 	visit(node);
 	return valid && queries > 0;
 }
 
-export function knownDataExports(source: ts.SourceFile, names: readonly string[]): boolean {
+export function knownDataExports(source: SourceFile, names: readonly string[]): boolean {
 	return source.statements.every((statement) => {
-		if (ts.isExportDeclaration(statement)) {
+		if (isExportDeclaration(statement)) {
 			return (
 				statement.moduleSpecifier === undefined
 				&& statement.exportClause !== undefined
-				&& ts.isNamedExports(statement.exportClause)
+				&& isNamedExports(statement.exportClause)
 				&& statement.exportClause.elements.every((entry) =>
 					names.includes(entry.name.text === "default" ? (entry.propertyName ?? entry.name).text : entry.name.text),
 				)
 			);
 		}
-		if (ts.isExportAssignment(statement)) {
+		if (isExportAssignment(statement)) {
 			return plainData(statement.expression);
 		}
-		const exported = ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
-		if (!exported) {
+		if (!isExported(statement)) {
 			return true;
 		}
-		if (ts.isVariableStatement(statement)) {
-			return statement.declarationList.declarations.every((entry) => ts.isIdentifier(entry.name));
+		if (isVariableStatement(statement)) {
+			return statement.declarationList.declarations.every((entry) => isIdentifier(entry.name));
 		}
-		return !(ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement));
+		return !(isFunctionDeclaration(statement) || isClassDeclaration(statement));
 	});
 }
