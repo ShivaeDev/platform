@@ -110,7 +110,6 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		},
 		run,
 		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),
-		// Sent as the page that listens would send it, so the server confirms it on that subscription.
 		sendsNumbered: (text: string, id: number) =>
 			run(
 				Effect.flatMap(made.Client, (client) =>

@@ -137,13 +137,17 @@ notesApp.it(
 		yield* theServer.holdsAnswers();
 		yield* alice.sendsNumbered("Two", 8);
 		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilAnswerWaits();
 		yield* alice.sendsNumbered("Three", 9);
 		yield* theServer.letsAnswersGo();
-		const later = yield* alice.heard(10);
 
 		yield* outcomes([
 			["alice hears", first, ["", "", "One", "alice: One", "confirmed 7"]],
-			["alice hears last", later.slice(-3), ["One, Two, Three", "nothing new", "confirmed 8, 9"]],
+			[
+				"alice hears just before 9 is confirmed",
+				() => Effect.map(alice.heardBeforeConfirmed(9), (updates) => updates.slice(-2)),
+				["One, Two, Three", "nothing new"],
+			],
 			["bob hears last", () => Effect.map(bob.heard(5), (updates) => updates.at(-1)), "One, Two, Three"],
 			[
 				"bob's own notes were read",

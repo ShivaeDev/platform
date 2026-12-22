@@ -7,21 +7,21 @@ notesApp.it(
 	[wrote("alice", "Buy milk"), wrote("bob", "Pack", { list: "trip" }), joined("alice", "trip"), isAdmin("alice")],
 	function* ({ alice, bob }) {
 		yield* alice.opens("alice's notes", "my notes", "note 1", "alice's day 2", "the wall", "every note", "my lists", "the trip by SQL");
-		const everybodys = ["every note", "the wall"];
+		const everybodys = ["the wall", "every note"];
 		const hers = ["alice's notes", "alice's own notes"];
 		const trip = ["alice's lists", "trip by SQL"];
 
 		yield* outcomes([
 			["bob writes a note", () => alice.rereadsAfter(bob.writes("Call mum")), everybodys],
-			["bob writes on the trip", () => alice.rereadsAfter(bob.writes("Tickets", { list: "trip" })), [...trip, ...everybodys].sort()],
-			["bob changes alice's note", () => alice.rereadsAfter(bob.edits(1, "Buy oat milk")), [...everybodys, ...hers, "note 1"].sort()],
+			["bob writes on the trip", () => alice.rereadsAfter(bob.writes("Tickets", { list: "trip" })), [...everybodys, ...trip]],
+			["bob changes alice's note", () => alice.rereadsAfter(bob.edits(1, "Buy oat milk")), [...hers, "note 1", ...everybodys]],
 			["bob changes another", () => alice.rereadsAfter(bob.edits(3, "Call dad")), everybodys],
-			["alice writes for day 1", () => alice.rereadsAfter(alice.writes("Water the plants")), [...everybodys, ...hers].sort()],
-			["alice writes for day 2", () => alice.rereadsAfter(alice.writes("Clean up", { day: 2 })), [...everybodys, ...hers, "alice's day 2"].sort()],
+			["alice writes for day 1", () => alice.rereadsAfter(alice.writes("Water the plants")), [...hers, ...everybodys]],
+			["alice writes for day 2", () => alice.rereadsAfter(alice.writes("Clean up", { day: 2 })), [...hers, "alice's day 2", ...everybodys]],
 			["bob discards the garden list", () => alice.rereadsAfter(bob.discards("garden")), []],
 			["bob discards the trip", () => alice.rereadsAfter(bob.discards("trip")), trip],
 			["bob clears day 3", () => alice.rereadsAfter(bob.clears(3)), []],
-			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...everybodys, ...hers, ...trip, "alice's day 2", "note 1"].sort()],
+			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...hers, "note 1", "alice's day 2", ...everybodys, ...trip]],
 		]);
 	},
 );

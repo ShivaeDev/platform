@@ -21,7 +21,6 @@ export function commandVerbs(person: string, page: Effect.Effect<Page, unknown, 
 		const { notes, run } = yield* page;
 		const reported: CommandState[] = [];
 		states = reported;
-		saved.closeUnsafe();
 		const followed = Effect.provideService(untilReflected<unknown, unknown, Effect.Services<Command>>(command(notes)), CommandSignal, (state) => {
 			reported.push(state);
 			if (state === "accepted") {
@@ -44,6 +43,7 @@ export function commandVerbs(person: string, page: Effect.Effect<Page, unknown, 
 		leaves: (list: string) => send(`leaves the list ${list}`, (notes) => notes.leave.run({ list })),
 		moves: (id: number, list: string) => send(`moves note ${id} to the list ${list}`, (notes) => notes.move.run({ id, list })),
 		startsWriting: Effect.fnUntraced(function* (...texts: readonly string[]) {
+			saved.closeUnsafe();
 			sent = yield* Effect.forkScoped(write(texts));
 		}),
 		tidies: () => send("tidies up, which changes nothing", (notes) => notes.tidy.run()),

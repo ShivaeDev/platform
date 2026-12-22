@@ -82,7 +82,6 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			return Effect.sync(() => app.directory.guests.get(owner)?.delete(reader));
 		},
 		untilAnswerWaits: () => Queue.take(app.readings.waiting),
-		// What the log says about live queries.
 		warned: () => Effect.sync(() => app.logs.logs.filter(({ level }) => level === "Warn").map(({ message }) => String(message))),
 		// Whose notes a handler read, for anybody.
 		wasRead: () => Effect.sync(() => [...app.readings.read]),

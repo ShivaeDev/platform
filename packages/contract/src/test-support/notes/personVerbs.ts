@@ -4,6 +4,7 @@ import type { HintViewer } from "@shivaedev/test-kits/contract/testing.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import type { QueryUpdate } from "#queryUpdate.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
@@ -11,7 +12,6 @@ import type { NotesApp, Person } from "#test/notes/story.ts";
 import { timePasses } from "#test/notes/timePasses.ts";
 import { updateWords } from "#test/notes/updateWords.ts";
 
-// Each person has a network of their own, which a story can take away from them.
 const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
 	const network = app.network.get(person) ?? (yield* forwardingProxy(app.url));
 	app.network.set(person, network);
@@ -21,11 +21,13 @@ const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
 export function personVerbs(app: NotesApp, person: Person, tell: (line: string) => void) {
 	const page = Effect.fnUntraced(function* (door: Door = "socket") {
 		const key = `${person} by ${door}`;
-		const opened = app.pages.get(key) ?? (yield* openPage(yield* reached(app, person), person, door));
-		app.pages.set(key, opened);
-		return opened;
+		const found = app.pages.get(key) ?? (yield* openPage(yield* reached(app, person), person, door));
+		app.pages.set(key, found);
+		return found;
 	});
 	let returned: Effect.Effect<void> = Effect.void;
+	// One change starts all its reads at once, so a story lists them in the order the views were opened.
+	const opened = new Set<string>();
 	let open: HintViewer<unknown> | undefined;
 	const subscription = Effect.suspend(() => (open === undefined ? Effect.die(`${person} is not listening`) : Effect.succeed(open)));
 	return {
@@ -52,6 +54,14 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 					{ name: `${count} updates` },
 				),
 			).pipe(Effect.map((updates) => updates.map(updateWords))),
+		heardBeforeConfirmed: (id: number) => {
+			function confirms(update: QueryUpdate) {
+				return update._tag === "Synced" && update.ids.includes(id);
+			}
+			return Effect.flatMap(subscription, ({ hints }) =>
+				until(SubscriptionRef.changes(hints), (updates) => updates.some(confirms), { name: `the confirmation of command ${id}` }),
+			).pipe(Effect.map((updates) => updates.slice(0, updates.findIndex(confirms)).map(updateWords)));
+		},
 		listeningEnds: () =>
 			answered(
 				Effect.flatMap(subscription, ({ finished }) => finished),
@@ -61,8 +71,8 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} listens to ${questions.join(" and ")} in one subscription${door === undefined ? "" : ` by ${door}`}`);
 			return answered(
 				Effect.flatMap(page(door), ({ listens }) => listens(questions)).pipe(
-					Effect.map((opened) => {
-						open = opened;
+					Effect.map((viewer) => {
+						open = viewer;
 						return "listening";
 					}),
 				),
@@ -96,20 +106,21 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} refreshes ${view}`);
 			return Effect.flatMap(page(), ({ refreshes }) => refreshes(view));
 		},
-		// Which questions were read again for this page, in a fixed order because one change starts them all at once.
 		rereadsAfter: <E>(change: Effect.Effect<string, E, Scope.Scope>) =>
 			Effect.gen(function* () {
 				const { sync } = yield* page();
-				app.readings.read.length = 0;
+				for (const question of app.readings.read.splice(0)) {
+					opened.add(question);
+				}
 				const answer = yield* change;
 				yield* sync;
-				return answer === "done" ? app.readings.read.splice(0).sort() : answer;
+				const read = app.readings.read.splice(0);
+				return answer === "done" ? [...opened].flatMap((question) => read.filter((again) => again === question)) : answer;
 			}),
 		resumesUpdates: () => {
 			tell(`${person}'s app resumes its live updates`);
 			return Effect.map(page(), ({ pauses }) => pauses(false));
 		},
-		// What the page shows at this moment, while something may still be on its way.
 		sees: (view: View) =>
 			Effect.map(
 				Effect.flatMap(page(), ({ seen }) => seen(view)),
