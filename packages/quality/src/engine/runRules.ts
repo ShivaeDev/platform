@@ -7,7 +7,6 @@ import type { SetupFailure } from "#failure.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import type { RuleInputs, RuleServices } from "#rule.ts";
 import { PACKAGE_CHECKS, withPackageWalk } from "#rules/packageFindings.ts";
-import { withSharedTrees } from "#rules/parse.ts";
 
 type RuleRun = Effect.Effect<readonly Violation[], SetupFailure, RuleServices>;
 
@@ -40,7 +39,6 @@ function checksTypes(rule: ActiveRule): boolean {
 }
 
 // Rules share one Node thread, so only the Biome and Knip child processes run beside the other rules, started first because synchronous rules would starve their preparation; a check that never reports its child as started finishes first. Each type-checker program, the package walk's included, is built alone.
-// Every rule after the type-checking ones shares one tree per source; the trees are created only once those programs are gone, so they never sit on top of one.
 function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 	function run(rule: ActiveRule): RuleRun {
 		return runRule(rule, inputs, inputs.configFile ?? "quality.config.ts");
@@ -54,7 +52,7 @@ function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 		const ordered = [...inThread.filter((rule) => rule.depth === "fast"), ...inThread.filter((rule) => rule.depth === "deep")];
 		return ordered.filter((rule) => checksTypes(rule) === typed).map(run);
 	}
-	const thread = [...tiered(true), withSharedTrees(inputs, inOrder(tiered(false)))];
+	const thread = [...tiered(true), ...tiered(false)];
 	function lanes(steps: readonly RuleRun[]): RuleRun {
 		return Effect.gen(function* () {
 			const children = yield* Effect.forEach(rules.filter(spawnsChild).map(run), launched);

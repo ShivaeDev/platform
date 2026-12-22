@@ -76,8 +76,6 @@ catalog:
 catalogs:
   claude-code:
     "@modelcontextprotocol/sdk": 1.32.2
-  compiler-api:
-    typescript: npm:@typescript/typescript6@6.0.2
 
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
