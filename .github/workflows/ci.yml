@@ -33,36 +33,6 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
 
-  # The packed checks run in the merge queue and on the release pull request. The jobs that need this one are skipped with it.
-  build:
-    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
-    # Failed-job reruns must reuse this upload even when build ran in an earlier attempt.
-    outputs:
-      packages-artifact-id: ${{ steps.packages.outputs.artifact-id }}
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # The packed starters build the generated app, so the example app needs no build here.
-      - run: pnpm --filter "./packages/*" --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
-      - name: Prepare and validate all package archives
-        run: pnpm test:package --prepare .ci/packages
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        id: packages
-        with:
-          name: packages-${{ github.sha }}-${{ github.run_attempt }}
-          path: .ci/packages
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 30 # GitHub allows re-runs for 30 days, and a re-run of failed jobs reuses these archives
-          compression-level: 0
-
   typecheck:
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
@@ -170,35 +140,40 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The packed checks run in the merge queue and on the release pull request. This job packs the archives for all of them.
   consumers:
-    needs: build
+    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
     name: packed consumers
-    permissions:
-      contents: read
-      actions: read
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Download package archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      # The packed starters build the generated app, so the example app needs no build here.
+      - run: pnpm --filter "./packages/*" --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
+      - name: Prepare and validate all package archives
+        run: pnpm test:package --prepare .ci/packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ needs.build.outputs.packages-artifact-id }}
+          name: packages-${{ github.sha }}-${{ github.run_attempt }}
           path: .ci/packages
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30 # GitHub allows re-runs for 30 days, and a re-run of failed jobs reuses these archives
+          compression-level: 0
       - run: pnpm test:package --archives .ci/packages
 
+  # It does not need the job that packs the archives: GitHub would start it only after that job's own checks, and its set-up fills most of the wait.
   published-starter:
+    if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
     name: Packed starter (${{ matrix.variant }})
-    needs: build
     permissions:
       contents: read
       actions: read
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -210,30 +185,35 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           postgres: "true"
-      - name: Download package archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ needs.build.outputs.packages-artifact-id }}
-          path: .ci/packages
       - run: pnpm db:setup
       # Only platform CI loads the generated app in a browser; browser-check keeps browser tests out of an app's own CI.
       - name: Install Chromium for the prerendered-page hydration check
         if: matrix.variant == 'full'
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
+      - name: Wait for the package archives
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --conditions=@shivaedev/source script/ci/awaitPackedArchives.ts
+      - name: Download package archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.packages.outputs.artifact-id }}
+          path: .ci/packages
       - name: Generate an app from the packed command and test packed workspace dependencies
         run: pnpm --filter @shivaedev/starter check:published --archives .ci/packages --variant ${{ matrix.variant }}
 
   verify:
     if: always()
-    needs: [ lint, build, typecheck, tests, consumers, published-starter ]
+    needs: [ lint, typecheck, tests, consumers, published-starter ]
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Require every CI job to succeed
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-          MAY_SKIP: ${{ (github.event_name == 'merge_group' || github.head_ref == 'release/next') && '[]' || '["build", "consumers", "published-starter"]' }}
+          MAY_SKIP: ${{ (github.event_name == 'merge_group' || github.head_ref == 'release/next') && '[]' || '["consumers", "published-starter"]' }}
         run: >-
           jq --exit-status --argjson maySkip "$MAY_SKIP"
           'map_values(.result), all(to_entries[]; .value.result == "success" or (.value.result == "skipped" and (.key | IN($maySkip[]))))'
