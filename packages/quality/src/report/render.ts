@@ -61,8 +61,13 @@ function summary(outcome: Outcome, context: ReportContext): string {
 	return `${verdict}. ${plural(context.checked, "source file")} checked${suppressed}.`;
 }
 
-function movedDebt(outcome: Outcome): readonly string[] {
-	return passes(outcome) ? [] : ["For moved files, carry their existing debt with `quality baseline prune --against <base>`."];
+function nextSteps(outcome: Outcome): readonly string[] {
+	return passes(outcome)
+		? []
+		: [
+				"Check a rule alone with `quality lint --rule <id>`.",
+				"For moved files, carry their existing debt with `quality baseline prune --against <base>`.",
+			];
 }
 
 function regressionsOf(outcome: Outcome): ReadonlyMap<string, Regression> {
@@ -74,7 +79,7 @@ export function render(outcome: Outcome, context: ReportContext): string {
 		...ruleSections(outcome.errors, context, regressionsOf(outcome)),
 		...staleSections(outcome, context),
 		summary(outcome, context),
-		...movedDebt(outcome),
+		...nextSteps(outcome),
 	].join("\n\n");
 }
 

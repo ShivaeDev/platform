@@ -18,7 +18,7 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 		case "Setup":
 			return yield* setupHook({ config: command.config, cwd, launch });
 		case "Lint":
-			return yield* lint(cwd, command.config, command.set);
+			return yield* lint(cwd, command.config, command.set, command.rules);
 		case "Fix":
 			return yield* command.rules.length === 0 ? fix(cwd, command.config) : fixRule(cwd, command.config, command.rules);
 		case "BaselineWrite":

@@ -42,6 +42,11 @@ repositoryStory.it(
 				],
 				["an unknown option", () => runs("lint", "--warnings", "all"), refusal(/Unknown option '--warnings'[\s\S]*Usage:\n {2}quality lint/u)],
 				[
+					"a lint of a rule that does not exist",
+					() => runs("lint", "--rule", "local/typo"),
+					refusal(/local\/typo: no built-in or local rule has this id/u),
+				],
+				[
 					"a fix that changes the order of evaluation",
 					() => runs("fix", "--rule", "tests/grouped-outcomes"),
 					refusal(/No safe mechanical fix for tests\/grouped-outcomes\. .*by hand to review that change in evaluation and failure order\./u),

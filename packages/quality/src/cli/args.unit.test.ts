@@ -3,10 +3,11 @@ import { parseCommand } from "#cli/args.ts";
 
 describe("parseCommand", () => {
 	it.for([
-		[[], { _tag: "Lint", config: undefined, set: undefined }],
-		[["lint", "--config", "tools/quality.config.ts"], { _tag: "Lint", config: "tools/quality.config.ts", set: undefined }],
-		[["lint", "--fast"], { _tag: "Lint", config: undefined, set: "fast" }],
-		[["lint", "--full"], { _tag: "Lint", config: undefined, set: "full" }],
+		[[], { _tag: "Lint", config: undefined, rules: [], set: undefined }],
+		[["lint", "--config", "tools/quality.config.ts"], { _tag: "Lint", config: "tools/quality.config.ts", rules: [], set: undefined }],
+		[["lint", "--fast"], { _tag: "Lint", config: undefined, rules: [], set: "fast" }],
+		[["lint", "--full"], { _tag: "Lint", config: undefined, rules: [], set: "full" }],
+		[["lint", "--rule", "a/b", "--rule", "c/d"], { _tag: "Lint", config: undefined, rules: ["a/b", "c/d"], set: "full" }],
 		[["fix"], { _tag: "Fix", config: undefined, rules: [] }],
 		[["baseline", "write"], { _tag: "BaselineWrite", config: undefined, rules: [] }],
 		[["baseline", "write", "--rule", "a/b", "--rule", "c/d"], { _tag: "BaselineWrite", config: undefined, rules: ["a/b", "c/d"] }],
@@ -27,7 +28,7 @@ describe("parseCommand", () => {
 
 	it.for([
 		[["lint", "--bogus"], "Unknown option"],
-		[["lint", "--rule", "a/b"], "--rule applies only to baseline write"],
+		[["ci", "--rule", "a/b"], "--rule applies only to baseline write and fix and lint"],
 		[["baseline"], "baseline takes write, prune, tighten, merge or install-driver"],
 		[["lint", "--against", "origin/main"], "--against applies only to baseline prune"],
 		[["baseline", "write", "--staged"], "--staged applies only to baseline tighten"],
@@ -36,7 +37,8 @@ describe("parseCommand", () => {
 		[["check"], "unknown command"],
 		[["hooks"], "hooks takes install, uninstall, status or pre-commit"],
 		[["hooks", "pre-commit", "--force"], "--force applies only to hooks install"],
-		[["lint", "--fast", "--full"], "--fast and --full exclude each other"],
+		[["lint", "--fast", "--full"], "--fast excludes --full and --rule"],
+		[["lint", "--fast", "--rule", "a/b"], "--fast excludes --full and --rule"],
 		[["baseline", "write", "--fast"], "--fast applies only to lint"],
 	] satisfies ReadonlyArray<readonly [unknown, unknown]>)("refuses %j with its usage problem", ([args, problem]) => {
 		expect(parseCommand(args)).toStrictEqual({ _tag: "Usage", problem: expect.stringContaining(problem) });
