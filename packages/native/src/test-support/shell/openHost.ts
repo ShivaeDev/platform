@@ -1,16 +1,17 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from "effect";
+import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
-import { appDatabase, appHost } from "@shivaedev/server/appDatabase.ts";
+import { appDatabase } from "@shivaedev/server/appDatabase.ts";
+import { appModules } from "@shivaedev/server/appModules.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
 import { AUTH_TEST_SECRET, passwordUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -39,11 +40,7 @@ const notesHandlers = Notes.application.toLayer({
 
 // The notes app's host as an application composes it, on the story's own database.
 export const openHost = Effect.fn("NativeStory.openHost")(function* (app: NativeApp) {
-	const database = {
-		config: { databaseUrl: (yield* PostgresTestDatabase).url },
-		migrations: { ...migrations, mode: "check" as const },
-		postgresSettings: {},
-	};
+	const { url: databaseUrl } = yield* PostgresTestDatabase;
 	const pool = yield* betterAuthDatabase();
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
 	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
@@ -61,21 +58,25 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	const host = yield* Effect.acquireRelease(
 		Effect.sync(() =>
 			ManagedRuntime.make(
-				appHost({
-					...database,
-					browserErrors: { log: true, requireSession: true },
-					config: { ...database.config, port: 0 },
-					group: Notes,
-					handlers: Layer.merge(notesHandlers, authenticatedUserLayer()),
-					routes: mounted.routes,
-					sessions: Layer.succeed(SessionPolicy, mounted.sessions),
-				}).pipe(Layer.provide(recorder.layer)),
+				webHost(
+					{ database: {}, modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }]) },
+					Effect.succeed({ routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) }),
+				).pipe(
+					Layer.provide(recorder.layer),
+					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(databaseUrl), "PORT": "0" } }))),
+				),
 			),
 		),
 		(runtime) => Effect.promise(() => runtime.dispose()),
 	);
 	const worker = yield* Effect.acquireRelease(
-		Effect.sync(() => ManagedRuntime.make(appDatabase(database).pipe(Layer.provide(NodeCrypto.layer)))),
+		Effect.sync(() =>
+			ManagedRuntime.make(
+				appDatabase({ config: { databaseUrl }, migrations: { ...migrations, mode: "check" }, postgresSettings: {} }).pipe(
+					Layer.provide(NodeCrypto.layer),
+				),
+			),
+		),
 		(runtime) => Effect.promise(() => runtime.dispose()),
 	);
 	const { address } = yield* Effect.promise(() => host.runPromise(HttpServer.HttpServer));
@@ -98,7 +99,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 		reportedErrors: () =>
 			recorder.logs
 				.slice(earlierLogs)
-				.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
+				.filter(({ annotations }) => annotations["user.id"] !== undefined)
 				.map(({ cause }) => {
 					const error = Cause.squash(cause);
 					return error instanceof Error ? error.message : String(error);

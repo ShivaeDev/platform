@@ -13,7 +13,6 @@ export interface GitHubAppAccess {
 export interface GitHubTokenScope {
 	readonly permissions?: Readonly<Record<string, string>>;
 	readonly repositories?: readonly string[];
-	readonly repositoryIds?: readonly number[];
 }
 
 export interface GitHubTokenRequest extends GitHubTokenScope {

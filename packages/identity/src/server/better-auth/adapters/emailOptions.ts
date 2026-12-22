@@ -33,10 +33,11 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		if ("token" in message) {
 			url.searchParams.set("token", Redacted.value(message.token));
 		}
+		const key = `identity:email:${JSON.stringify([message.user.id, message._tag])}`;
 		return runtime.runHook(
 			() =>
 				rateLimit({
-					key: `identity:email:${JSON.stringify([message.user.id, message._tag])}`,
+					key,
 					per: 1,
 					window: windows?.[message._tag] ?? window,
 				}).pipe(
@@ -44,7 +45,11 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 					Effect.as(true),
 					Effect.catchTag("TooManyRequests", () => Effect.succeed(false)),
 					Effect.orDie,
-					Effect.flatMap((allowed) => (allowed ? deliver({ ...message, url: Redacted.make(url.href) }) : Effect.void)),
+					Effect.flatMap((allowed) =>
+						allowed
+							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(store.forget(key))))
+							: Effect.void,
+					),
 				),
 			request?.signal,
 		);

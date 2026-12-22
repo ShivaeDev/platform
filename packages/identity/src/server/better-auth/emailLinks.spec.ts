@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
 import { app } from "#test/app/story.ts";
@@ -28,6 +29,20 @@ app.it(
 				() => opensLink("ResetPassword"),
 				{ body: "", location: "https://app.example.test/new-password?from=email&token=<the token>", status: 302 },
 			],
+		]);
+	},
+);
+
+app.it(
+	"who asks for a new password for an address that nobody has gets the same answer as for alice's, and only alice gets an email",
+	[sendsEmails(), unconfirmed("alice")],
+	function* ({ answerToResetOf, sentEmails }) {
+		const known = yield* answerToResetOf("alice");
+		expect(known).toMatchObject({ status: 200 });
+
+		yield* outcomes([
+			["the address that nobody has", () => answerToResetOf("nobody"), known],
+			["the emails", () => sentEmails(), ["ResetPassword to alice"]],
 		]);
 	},
 );
