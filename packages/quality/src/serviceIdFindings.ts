@@ -73,7 +73,6 @@ export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(funct
 		}),
 	);
 	return yield* readModules(
-		inputs.root,
 		inputs.sources.filter(({ path }) => prefixes.has(path)),
 		(files, { checker }) => files.flatMap((file) => wrongIds(checker, file, prefixes.get(file.path) ?? "")),
 	);

@@ -69,7 +69,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		{ concurrency: "unbounded" },
 	);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
-	const reached = new Set([...builds.entries, ...mockEntries(inputs), ...(yield* programs(inputs.root, inputs.sources))]);
+	const reached = new Set([...builds.entries, ...(yield* mockEntries(inputs)), ...(yield* programs(inputs.sources))]);
 	const directories = new Map(packages.map(({ directory, name }) => [name, directory]));
 	const members = yield* Effect.forEach(
 		manifests,

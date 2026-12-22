@@ -9,8 +9,9 @@ import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
 import { applicationHost } from "#server/applicationHost.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import { sources } from "#adoption/webhooks/feature.ts";
-import { testPoolSizes } from "#test-support/poolSizes.ts";
 import { postgres } from "#test-support/postgres.ts";
+
+const poolSizes = { jobs: 1, sql: 3 };
 
 const signing = ConfigProvider.layer(
 	ConfigProvider.fromEnv({
@@ -25,7 +26,7 @@ export const webhooksStory = storyKit({
 		const context = yield* Layer.build(
 			applicationHost({
 				databaseUrl: database.url,
-				poolSizes: testPoolSizes,
+				poolSizes,
 				port: 0,
 			}).pipe(Layer.provide(signing)),
 		);
@@ -34,7 +35,7 @@ export const webhooksStory = storyKit({
 		yield* Layer.build(
 			applicationWorker({
 				databaseUrl: database.url,
-				poolSizes: testPoolSizes,
+				poolSizes,
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
 			}),
 		);

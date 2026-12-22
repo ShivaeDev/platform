@@ -125,7 +125,6 @@ export const unsafeCalls = defineRule({
 	check: (inputs) =>
 		Effect.map(
 			readModules(
-				inputs.root,
 				inputs.sources.filter((file) => !skipsUnsafeFolder(inputs, file.path) && checked(file)),
 				(files, { checker }) => files.flatMap((file) => callFindings(checker, file)),
 			),

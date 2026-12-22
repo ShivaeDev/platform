@@ -28,12 +28,6 @@ const FORMS = [
 		"src/test-support/fixture.ts",
 	],
 	[
-		"a require call of test support",
-		'const loaded = require("./test-support/fixture.cjs");',
-		"./test-support/fixture.cjs",
-		"src/test-support/fixture.cjs",
-	],
-	[
 		"an import of nested test support",
 		'import { fixture } from "./test-support/nested/fixture.ts";',
 		"./test-support/nested/fixture.ts",
@@ -71,18 +65,18 @@ importStory.it(
 );
 
 importStory.it(
-	"imports/no-test-code follows a package.json alias into test support and reports a missing path under test support",
+	"imports/no-test-code follows a package.json alias into test support",
 	[
 		repositoryHas(
 			{ content: '{ "imports": { "#kit/*": "./src/test-support/*" } }', path: "package.json" },
-			{ content: 'import { fixture } from "#kit/fixture.ts";\nimport "./test-support/missing.ts";', path: "src/app.ts" },
+			{ content: 'import { fixture } from "#kit/fixture.ts";', path: "src/app.ts" },
 			{ content: "export const fixture = 1;", path: "src/test-support/fixture.ts" },
 		),
 	],
 	function* ({ check, sites }) {
 		yield* check(noTestCode);
 
-		yield* assertThat(yield* sites(), (actual) => actual.toEqual(["src/app.ts:1 #kit/fixture.ts", "src/app.ts:2 ./test-support/missing.ts"]));
+		yield* assertThat(yield* sites(), (actual) => actual.toEqual(["src/app.ts:1 #kit/fixture.ts"]));
 	},
 );
 

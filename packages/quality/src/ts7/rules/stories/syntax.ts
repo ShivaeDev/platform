@@ -14,7 +14,7 @@ import {
 	type SourceFile as TypeScriptSourceFile,
 } from "@typescript/native/ast";
 import { Effect } from "effect";
-import { readTrees } from "#compiler/readTrees.ts";
+import { Compiler } from "#compiler/service.ts";
 import type { Finding, SourceFile } from "#rule.ts";
 
 export function unwrapped(node: Expression): Expression {
@@ -62,8 +62,8 @@ export const syntaxFindings = Effect.fn("Syntax.syntaxFindings")(function* (
 	select: (source: TypeScriptSourceFile) => readonly Node[],
 	message: string,
 ) {
-	const found = yield* readTrees(files, (file, source) =>
+	const compiler = yield* Compiler;
+	return [...(yield* compiler.sourceTrees(files))].flatMap(([file, source]) =>
 		select(source).map((node): Finding => ({ file: file.path, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, message })),
 	);
-	return found.flat();
 });

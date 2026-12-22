@@ -24,8 +24,7 @@ function failuresIn(checker: Checker, file: ProgramFile): readonly Finding[] {
 }
 
 export const failureHonesty = defineRule({
-	check: (inputs) =>
-		readModules(inputs.root, inputs.sources.filter(handlesFailures), (files, { checker }) => files.flatMap((file) => failuresIn(checker, file))),
+	check: (inputs) => readModules(inputs.sources.filter(handlesFailures), (files, { checker }) => files.flatMap((file) => failuresIn(checker, file))),
 	description:
 		"Keep failures typed and observable: no forked forever/orDie loops, retry({ while }) without times or a pacing Schedule, blanket catch-to-success, or FileSystem option/orElseSucceed. Catch a named reason, use a Schedule that paces retries or model an explicit unavailable state. In test-support/, a blanket catch whose handler derives its value from the caught error is a readout translation and is accepted. No config exceptions or inline suppressions; baseline existing debt.",
 	id: "effect/failure-honesty",

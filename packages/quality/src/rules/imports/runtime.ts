@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { builtinName } from "#adapters/builtinName.ts";
-import { callsDefineModule } from "#imports/callsDefineModule.ts";
+import { browserGlobals } from "#imports/browserGlobals.ts";
+import { definedModules } from "#imports/definedModules.ts";
 import type { Endpoint } from "#imports/Endpoint.ts";
 import { outgoing, walkFrom } from "#imports/fences/reach.ts";
 import { followedEdges, generatedFolders } from "#imports/generatedFolders.ts";
@@ -22,7 +23,7 @@ const REPAIR = "Move runtime-dependent code into src/client/ or src/server/ and 
 const MODULE_REPAIR = "Import the module's generated client from its generated folder instead; it holds no server code.";
 
 interface Classified {
-	readonly definedModules: ReadonlySet<string>;
+	readonly defined: ReadonlySet<string>;
 	readonly runtime: (path: string) => Runtime | undefined;
 }
 
@@ -31,7 +32,7 @@ interface Forbidden {
 	readonly target: string;
 }
 
-function forbiddenTarget(from: Runtime, { definedModules, runtime }: Classified) {
+function forbiddenTarget(from: Runtime, { defined, runtime }: Classified) {
 	return (endpoint: Endpoint): Forbidden | undefined => {
 		const to = endpoint.kind === "file" ? runtime(endpoint.path) : undefined;
 		const builtin = endpoint.kind === "external" && builtinName(endpoint.specifier) !== undefined;
@@ -41,7 +42,7 @@ function forbiddenTarget(from: Runtime, { definedModules, runtime }: Classified)
 		if (builtin) {
 			return { repair: REPAIR, target: "Node built-in" };
 		}
-		return endpoint.kind === "file" && definedModules.has(endpoint.path)
+		return endpoint.kind === "file" && defined.has(endpoint.path)
 			? { repair: MODULE_REPAIR, target: "a defined module, which is server code," }
 			: { repair: REPAIR, target: `${to} code` };
 	};
@@ -98,9 +99,9 @@ export const importsRuntime = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
 			const graph = yield* importGraph(inputs);
-			const definedModules = new Set(inputs.sources.filter(callsDefineModule).map((file) => file.path));
-			const runtime = yield* runtimeOf(inputs, graph.packages, definedModules);
-			const classified = { definedModules, runtime };
+			const defined = yield* definedModules(inputs.sources);
+			const runtime = yield* runtimeOf(inputs, graph.packages, defined);
+			const classified = { defined, runtime };
 			const imports = [...runtimeFindings(graph, classified), ...(yield* replacementImports(inputs, graph.packages))];
 			const declarations = (yield* runtimeDeclarationProblems(inputs, graph.packages)).map(({ directory, message }) => ({
 				file: directory === "." ? "package.json" : `${directory}/package.json`,
@@ -112,7 +113,6 @@ export const importsRuntime = defineRule({
 			if (shared.length === 0) {
 				return [...imports, ...declarations];
 			}
-			const { browserGlobals } = yield* Effect.promise(() => import("#imports/browserGlobals.ts"));
 			return [...imports, ...declarations, ...(yield* browserGlobals(shared))];
 		}),
 	description:

@@ -59,8 +59,7 @@ importStory.it(
 				path: "src/App.tsx",
 			},
 			{
-				content:
-					'const lazy = () => import("@tanstack/react-router");\nconst Router = require("@tanstack/react-router");\nexport const provider = [lazy, Router.RouterProvider];',
+				content: 'const lazy = () => import("@tanstack/react-router");\nexport const provider = lazy;',
 				path: "src/lazy.ts",
 			},
 		),

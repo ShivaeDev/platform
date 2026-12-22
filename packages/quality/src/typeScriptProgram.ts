@@ -23,7 +23,7 @@ export const sourcesProgram = Effect.fn("TypeScriptProgram.sourcesProgram")(func
 	host.resolveModuleNames = (names, from) =>
 		names.map((name) => {
 			const project = projectOf(from);
-			return ts.resolveModuleName(name, from, project.typesOptions, host, project.typesCache).resolvedModule;
+			return ts.resolveModuleName(name, from, project.options, host, project.cache).resolvedModule;
 		});
 	const declarations = yield* DeclarationFiles;
 	host.getSourceFile = yield* declarations.reader(host, OPTIONS);

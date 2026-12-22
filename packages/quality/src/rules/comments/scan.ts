@@ -7,7 +7,7 @@ import {
 	type SourceFile as TypeScriptSourceFile,
 } from "@typescript/native/ast";
 import { Effect } from "effect";
-import { readTrees } from "#compiler/readTrees.ts";
+import { Compiler } from "#compiler/service.ts";
 import type { SourceFile } from "#rule.ts";
 
 export interface SourceComment {
@@ -75,12 +75,13 @@ const scanned = new WeakMap<SourceFile, readonly SourceComment[]>();
 
 export const commentsIn = Effect.fn("Comments.commentsIn")(function* (files: readonly SourceFile[]) {
 	const unread = files.filter((file) => !scanned.has(file) && MARKER.test(file.text));
-	yield* readTrees(unread, (file, tree) =>
+	const compiler = yield* Compiler;
+	for (const [file, tree] of yield* compiler.sourceTrees(unread)) {
 		scanned.set(
 			file,
 			commentRanges(tree).map((range) => toComment(tree, range)),
-		),
-	);
+		);
+	}
 	return files.map((file) => [file, scanned.get(file) ?? []] as const);
 });
 

@@ -17,7 +17,7 @@ if (Effect.runSync(Config.String("CI").pipe(Config.withDefault(""))) && !existsS
 
 const servesTheBuild = app.trait("accounts", "the host serves the app's built pages", (engine) =>
 	Effect.sync(() => {
-		site.url = engine.host?.baseUrl;
+		site.url = engine.host.baseUrl;
 	}),
 );
 

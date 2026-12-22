@@ -12,7 +12,7 @@ const appPaths = new Map([
 	["pnpm-workspace.copy.yaml", "pnpm-workspace.yaml"],
 ]);
 const excluded = new Set(["node_modules", "dist", "coverage", "test-results", ".browser-check", "pnpm-lock.yaml", ".git"]);
-const rootExcluded = new Set(["published-versions.json", "AGENTS.md", "CLAUDE.md", "README.md", ".agents", ".claude"]);
+const rootExcluded = new Set(["published-versions.json", "AGENTS.md", "CLAUDE.md", "README.md", ".agents", ".claude", "src/platform-stories"]);
 const GENERATED = "src/generated/";
 function included(path: string) {
 	return (

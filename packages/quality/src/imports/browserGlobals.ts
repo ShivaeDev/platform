@@ -1,144 +1,145 @@
+import {
+	type Expression,
+	isBindingElement,
+	isElementAccessExpression,
+	isExportSpecifier,
+	isExpressionWithTypeArguments,
+	isHeritageClause,
+	isIdentifier,
+	isImportDeclaration,
+	isInterfaceDeclaration,
+	isParameterDeclaration,
+	isPropertyAccessExpression,
+	isShorthandPropertyAssignment,
+	isStringLiteralLikeNode,
+	isTypeAliasDeclaration,
+	isTypeNode,
+	isVariableDeclaration,
+	type Node,
+} from "@typescript/native/ast";
+import { type Checker, SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { Effect } from "effect";
-import ts from "typescript";
-import { ImportCompiler } from "#adapters/import-compiler/service.ts";
-import { browserNames } from "#imports/browserNames.ts";
-import type { Finding, SourceFile } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
+import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
+import { Compiler } from "#compiler/service.ts";
+import type { SourceFile } from "#rule.ts";
+import { unwrapped } from "#ts7/rules/stories/syntax.ts";
 
-function unbound(checker: ts.TypeChecker, node: ts.Identifier): boolean {
-	return (checker.getSymbolAtLocation(node)?.declarations ?? []).length === 0;
+// Node has these too, but shared code that reads them expects a browser's page and its storage.
+const PAGE = new Set(["Navigator", "Storage", "localStorage", "navigator", "sessionStorage"]);
+
+const PORTABLE = new Set(Object.getOwnPropertyNames(globalThis).filter((name) => !PAGE.has(name)));
+
+const DOM = /\/lib\.dom\.[^/]*$/u;
+
+interface Read {
+	readonly file: ProgramFile;
+	readonly name: string;
+	readonly node: Node;
 }
 
-function globalThisRoot(expression: ts.Expression, checker: ts.TypeChecker): boolean {
-	let root = expression;
-	while (
-		ts.isParenthesizedExpression(root)
-		|| ts.isAsExpression(root)
-		|| ts.isTypeAssertionExpression(root)
-		|| ts.isNonNullExpression(root)
-		|| ts.isSatisfiesExpression(root)
-	) {
-		root = root.expression;
+function isGlobalThis(expression: Expression | undefined): boolean {
+	const node = expression === undefined ? undefined : unwrapped(expression);
+	return node !== undefined && isIdentifier(node) && node.text === "globalThis";
+}
+
+function takenFromGlobalThis(node: Node): Node | undefined {
+	if (isPropertyAccessExpression(node)) {
+		return isGlobalThis(node.expression) ? node.name : undefined;
 	}
-	return ts.isIdentifier(root) && root.text === "globalThis" && unbound(checker, root);
-}
-
-function qualifiedName(node: ts.PropertyAccessExpression | ts.ElementAccessExpression, checker: ts.TypeChecker): string | undefined {
-	const root = node.expression;
-	if (!globalThisRoot(root, checker)) {
+	if (isElementAccessExpression(node)) {
+		return isGlobalThis(node.expression) ? node.argumentExpression : undefined;
+	}
+	if (!isBindingElement(node) || node.dotDotDotToken !== undefined) {
 		return undefined;
 	}
-	if (ts.isPropertyAccessExpression(node)) {
-		return node.name.text;
-	}
-	return ts.isStringLiteral(node.argumentExpression) ? node.argumentExpression.text : undefined;
+	const declaration = node.parent.parent;
+	return (isVariableDeclaration(declaration) || isParameterDeclaration(declaration)) && isGlobalThis(declaration.initializer)
+		? (node.propertyName ?? node.name)
+		: undefined;
 }
 
-function bindingName(node: ts.Identifier): boolean {
-	const parent = node.parent;
-	return ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node);
-}
+const UNREAD = [isExportSpecifier, isImportDeclaration, isInterfaceDeclaration, isShorthandPropertyAssignment, isTypeAliasDeclaration, isTypeNode];
 
-function globalName(node: ts.Node, checker: ts.TypeChecker): string | undefined {
-	if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-		return qualifiedName(node, checker);
+// Leaves out types, and the names that bind, import or export something rather than read it.
+function readable(node: Node): readonly (Node | undefined)[] {
+	if (isHeritageClause(node)) {
+		return node.types.map((base) => (isExpressionWithTypeArguments(base) ? base.expression : undefined));
 	}
-	if (!ts.isIdentifier(node)) {
-		return undefined;
-	}
-	const parent = node.parent;
-	if (bindingName(node) || ts.isLabeledStatement(parent) || ts.isBreakStatement(parent) || ts.isContinueStatement(parent)) {
-		return undefined;
-	}
-	if ((ts.isPropertyAccessExpression(parent) && parent.name === node) || (ts.isPropertyAssignment(parent) && parent.name === node)) {
-		return undefined;
-	}
-	if (ts.isShorthandPropertyAssignment(parent)) {
-		return checker.getShorthandAssignmentValueSymbol(parent) === undefined ? node.text : undefined;
-	}
-	return unbound(checker, node) ? node.text : undefined;
-}
-
-function propertyName(node: ts.Node): readonly string[] {
-	if (ts.isComputedPropertyName(node) && ts.isStringLiteral(node.expression)) {
-		return [node.expression.text];
-	}
-	return ts.isIdentifier(node) || ts.isStringLiteral(node) ? [node.text] : [];
-}
-
-function destructuringOf(
-	node: ts.Node,
-): { readonly pattern: ts.ObjectBindingPattern | ts.ObjectLiteralExpression; readonly root: ts.Expression } | undefined {
-	if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isObjectBindingPattern(node.name) && node.initializer !== undefined) {
-		return { pattern: node.name, root: node.initializer };
-	}
-	if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isObjectLiteralExpression(node.left)) {
-		return { pattern: node.left, root: node.right };
-	}
-	return undefined;
-}
-
-function destructuredNames(node: ts.Node, checker: ts.TypeChecker): readonly string[] {
-	const destructuring = destructuringOf(node);
-	if (destructuring === undefined) {
+	if (UNREAD.some((is) => is(node))) {
 		return [];
 	}
-	const { pattern, root } = destructuring;
-	if (!globalThisRoot(root, checker)) {
+	if (isPropertyAccessExpression(node)) {
+		return [node.expression];
+	}
+	if (isBindingElement(node)) {
+		return [node.initializer, node.name !== undefined && isIdentifier(node.name) ? undefined : node.name];
+	}
+	const children: Node[] = [];
+	node.forEachChild((child) => {
+		children.push(child);
+	});
+	return children;
+}
+
+function nameRead(node: Node): Node | undefined {
+	if (isShorthandPropertyAssignment(node)) {
+		return node.name;
+	}
+	return isIdentifier(node) ? node : takenFromGlobalThis(node);
+}
+
+function readsIn(file: ProgramFile, globals: ReadonlySet<string>): readonly Read[] {
+	const reads: Read[] = [];
+	function visit(node: Node | undefined): void {
+		if (node === undefined) {
+			return;
+		}
+		const name = nameRead(node);
+		if (name !== undefined && (isIdentifier(name) || isStringLiteralLikeNode(name)) && globals.has(name.text)) {
+			reads.push({ file, name: name.text, node });
+		}
+		for (const child of readable(node)) {
+			visit(child);
+		}
+	}
+	visit(file.tree);
+	return reads;
+}
+
+function question(checker: Checker, { name, node }: Read) {
+	if (isIdentifier(node)) {
+		return checker.getSymbolAtLocation.gen(node);
+	}
+	return isShorthandPropertyAssignment(node) ? checker.getShorthandAssignmentValueSymbol.gen(node) : checker.resolveName.gen(name, SymbolFlags.Value);
+}
+
+function declaredByDom(symbol: TypeScriptSymbol | undefined): boolean {
+	return symbol?.declarations.some(({ path }) => DOM.test(path)) ?? false;
+}
+
+export const browserGlobals = Effect.fn("Imports.browserGlobals")(function* (sources: readonly SourceFile[]) {
+	const compiler = yield* Compiler;
+	const { compiled, files } = yield* compiler.moduleProgram(sources, "browser");
+	const [first] = files;
+	if (first === undefined) {
 		return [];
 	}
-	if (ts.isObjectBindingPattern(pattern)) {
-		return pattern.elements.flatMap((element) => (element.dotDotDotToken === undefined ? propertyName(element.propertyName ?? element.name) : []));
-	}
-	return pattern.properties.flatMap((property) =>
-		ts.isShorthandPropertyAssignment(property) || ts.isPropertyAssignment(property) ? propertyName(property.name) : [],
+	const inScope = compiled.checker.getSymbolsInScope(first.tree, SymbolFlags.Value);
+	const globals = new Set(inScope.flatMap((symbol) => (declaredByDom(symbol) && !PORTABLE.has(symbol.name) ? [symbol.name] : [])));
+	const reads = files.flatMap((file) => readsIn(file, globals));
+	const symbols = compiled.api.batch(...reads.map((read) => question(compiled.checker, read)));
+	return reads.flatMap(({ file, name, node }, index) =>
+		declaredByDom(symbols[index])
+			? [
+					{
+						...findingAt(
+							file,
+							node,
+							`Shared code uses browser global "${name}". Move browser-dependent code into src/client/ or pass the value into shared code.`,
+						),
+						subject: name,
+					},
+				]
+			: [],
 	);
-}
-
-function superclassesOf(node: ts.HeritageClause): readonly ts.Expression[] {
-	if (node.token !== ts.SyntaxKind.ExtendsKeyword || !(ts.isClassDeclaration(node.parent) || ts.isClassExpression(node.parent))) {
-		return [];
-	}
-	return node.types.map((base) => base.expression);
-}
-
-const globalsIn = Effect.fn("Imports.globalsIn")(function* (file: SourceFile, browser: ReadonlySet<string>) {
-	const parsed = parse(file);
-	if (parsed === undefined) {
-		return [];
-	}
-	const source = parsed;
-	const compiler = yield* ImportCompiler;
-	const checker = yield* compiler.browserChecker(source);
-	const findings: Finding[] = [];
-	function visit(node: ts.Node): void {
-		if (ts.isHeritageClause(node)) {
-			for (const expression of superclassesOf(node)) {
-				visit(expression);
-			}
-			return;
-		}
-		if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || ts.isExportSpecifier(node)) {
-			return;
-		}
-		const direct = globalName(node, checker);
-		const names = [...destructuredNames(node, checker), ...(direct === undefined ? [] : [direct])];
-		for (const name of names.filter((candidate) => browser.has(candidate))) {
-			findings.push({
-				file: file.path,
-				line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-				message: `Shared code uses browser global "${name}". Move browser-dependent code into src/client/ or pass the value into shared code.`,
-				subject: name,
-			});
-		}
-		ts.forEachChild(node, visit);
-	}
-	visit(source);
-	return findings;
-}, Effect.provide(ImportCompiler.layer));
-
-export const browserGlobals = Effect.fn("Imports.browserGlobals")(function* (files: readonly SourceFile[]) {
-	const browser = yield* browserNames();
-	const findings = yield* Effect.forEach(files, (file) => globalsIn(file, browser));
-	return findings.flat();
-});
+}, Effect.scoped);

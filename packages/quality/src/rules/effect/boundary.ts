@@ -8,7 +8,7 @@ import { unsafeFindings } from "#rules/unsafeFindings.ts";
 
 const syntaxHalf = Effect.fn("Boundary.syntaxHalf")(function* (inputs: RuleInputs) {
 	const { checks, workspace } = yield* boundaryScope(inputs);
-	return yield* readModules(inputs.root, inputs.sources.filter(checks), (files, { checker }) => boundaryFindings(files, checker, workspace));
+	return yield* readModules(inputs.sources.filter(checks), (files, { checker }) => boundaryFindings(files, checker, workspace));
 });
 
 export const effectBoundary = defineRule({

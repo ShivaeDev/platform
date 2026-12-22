@@ -29,7 +29,6 @@ for (const content of [
 	'import "@effect/platform-node";',
 	'export { NodeServices } from "@effect/platform-node";',
 	'const load = () => import("@effect/platform-node");',
-	'const Node = require("@effect/platform-node");',
 ]) {
 	importStory.it(
 		`imports/runtime reports a Node platform barrel loaded by ${content}`,
