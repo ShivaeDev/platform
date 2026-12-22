@@ -38,7 +38,7 @@ const DECLARED = new Set([
 	SyntaxKind.VariableDeclaration,
 ]);
 
-export const SERVICE_NAMES = new Set(["Service", "ServiceClass", "Key", "Reference", "Tag", "TagClass", "GenericTag"]);
+const SERVICE_NAMES = new Set(["Service", "ServiceClass", "Key", "Reference", "Tag", "TagClass", "GenericTag"]);
 
 function annotation(declaration: Declaration): TypeNode | undefined {
 	if (
