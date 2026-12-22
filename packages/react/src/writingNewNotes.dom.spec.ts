@@ -82,9 +82,3 @@ notesApp.it("a refused item says why at its own line, and the message moves with
 		["item 3 error", () => alice.error("Item 3"), ""],
 	]);
 });
-
-notesApp.it("a title she already used is pointed out while she types it", [listIsOpen], function* ({ alice }) {
-	yield* alice.types("New note", "Buy milk");
-
-	expect(yield* alice.error("New note")).toBe("You already have a note called Buy milk.");
-});

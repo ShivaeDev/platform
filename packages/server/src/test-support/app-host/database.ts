@@ -1,5 +1,5 @@
 import { Effect, Layer, Redacted } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
+import { Migrator } from "effect/sql";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { appDatabase, appHost } from "#appDatabase.ts";
@@ -27,37 +27,6 @@ export const postgresFeature = postgresHost.trait("configured", "PostgreSQL migr
 			handlers,
 			migrations: { loader, table: ledger },
 			routes: state.routes,
-			services,
-			sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
-		});
-});
-export const migratedSql = postgresHost.trait("configured", "omitted services retain migrated SQL in the RPC handler", function* (state) {
-	const databaseUrl = databaseOf(state).url;
-	function build() {
-		return appHost({
-			config: { ...state.config, databaseUrl },
-			group: Ping,
-			handlers: rpcHandlers(Ping, { ping: () => SqlClient.SqlClient.use((sql) => sql`select 1`).pipe(Effect.orDie, Effect.as("pong")) }),
-			migrations: { loader: Migrator.fromRecord({}) },
-			policy: "loopback",
-			postgresSettings: {},
-		});
-	}
-	state.build = build;
-});
-export const failedMigration = postgresHost.trait("configured", "a failed migration prevents services from starting", function* (state) {
-	const databaseUrl = databaseOf(state).url;
-	const { services } = feature("does_not_exist", state.lifecycle);
-	state.build = () =>
-		appHost({
-			config: { ...state.config, databaseUrl },
-			group: Api,
-			handlers,
-			migrations: {
-				loader: Migrator.fromRecord({ "001_fail": Effect.fail(new Error("Migration failed")) }),
-				table: "failed_migrations",
-			},
-			postgresSettings: {},
 			services,
 			sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
 		});

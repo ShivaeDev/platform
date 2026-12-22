@@ -1,4 +1,4 @@
-import { Effect, Redacted, Schema, SchemaGetter } from "effect";
+import { Effect, Option, Redacted, Schema, SchemaGetter } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { schemaSensitiveKeys } from "#schemaSensitiveKeys.ts";
@@ -17,9 +17,15 @@ const TwoLines = Place.pipe(
 		encode: SchemaGetter.transform(({ city, street }) => ({ firstLine: street, secondLine: city })),
 	}),
 );
+interface Folder {
+	readonly folders: readonly Folder[];
+	readonly title: string;
+}
+const Folder: Schema.Codec<Folder> = Schema.Struct({ folders: Schema.Array(Schema.suspend(() => Folder)), title: Schema.String });
 const Declined = Schema.Struct({
 	_tag: Schema.Literal("Declined"),
 	amount: Schema.Finite.annotate({ sensitive: true }),
+	branch: Schema.Struct({ branchName: Schema.String }).pipe(Schema.encodeKeys({ branchName: "office" })),
 	codes: Schema.Array(Schema.RedactedFromValue(Schema.String)),
 	contact: Contact,
 	customer: Schema.Struct({ customerRef: Schema.String }).pipe(Schema.encodeKeys({ customerRef: "reference" })),
@@ -30,7 +36,19 @@ const Declined = Schema.Struct({
 	notes: Schema.Array(Schema.Union([Schema.String, Schema.suspend(() => Schema.Struct({ aside: Schema.String.annotateKey({ sensitive: true }) }))])),
 	phone: Schema.String.check(Schema.isMinLength(1).annotate({ sensitive: true }).and(Schema.isMaxLength(20))),
 	pickup: OneLine,
+	profile: Schema.Struct({
+		active: Schema.Boolean,
+		closed: Schema.Null,
+		kind: Schema.Literal("person"),
+		manager: Schema.suspend(() => Schema.NullOr(Schema.Finite)),
+		seat: Schema.Tuple([Schema.String, Schema.optionalKey(Schema.Finite)]),
+		team: Schema.optionalKey(Schema.String),
+	}).annotate({ sensitive: true }),
 	recipient: Schema.Struct({ contact: Contact }).pipe(Schema.encodeKeys({ contact: "address" })),
+	refund: Schema.Option(Schema.Struct({ sum: Schema.Finite.annotate({ sensitive: true }), when: Schema.String })),
+	stop: Schema.Tuple([Schema.String, Schema.Struct({ contact: Contact })]),
+	token: Schema.Finite,
+	tree: Folder,
 	visible: Schema.String,
 });
 const place = { city: "private city", street: "private street" };
@@ -40,12 +58,15 @@ const failures = {
 		failure: { message: "private words", stack: "Error: private words\n    at charge (/srv/charge.ts:1:1)" },
 	},
 	greet: { error: Schema.Struct({ contact: Schema.String }), failure: { contact: "the front desk" } },
+	guests: { error: Schema.Array(Contact), failure: ["private guest", "private guest"] },
 	locate: { error: OneLine, failure: place },
+	mixed: { error: Schema.Union([Schema.Struct({ reason: Schema.String }), Contact]), failure: { reason: "closed" } },
 	order: {
 		error: Declined,
 		failure: {
 			_tag: "Declined",
 			amount: 987_654,
+			branch: { branchName: "North" },
 			codes: [Redacted.make("private code")],
 			contact: "private contact",
 			customer: { customerRef: "private reference" },
@@ -56,10 +77,17 @@ const failures = {
 			notes: ["ring twice", { aside: "private aside" }],
 			phone: "private phone",
 			pickup: place,
+			profile: { active: true, closed: null, kind: "person", manager: 12, seat: ["private seat", 7], team: "private team" },
 			recipient: { contact: "private recipient" },
+			refund: Option.some({ sum: 987_654, when: "tomorrow" }),
+			stop: ["the north gate", { contact: "private stop" }],
+			token: 987_654,
+			tree: { folders: [{ folders: [], title: "leaf" }], title: "root" },
 			visible: "The card was declined",
 		},
 	},
+	sealed: { error: Schema.Union([Schema.String, Schema.Finite]).annotate({ sensitive: true }), failure: "private words" },
+	tally: { error: Schema.Struct({ counts: Schema.Record(Schema.String, Schema.Finite) }), failure: { counts: { speed: 3, token: 987_654 } } },
 	whisper: { error: Contact, failure: "private words" },
 };
 const group = RpcGroup.make(
@@ -67,6 +95,10 @@ const group = RpcGroup.make(
 	Rpc.make("greet", { error: failures.greet.error, success: Schema.Void }),
 	Rpc.make("locate", { error: failures.locate.error, success: Schema.Void }),
 	Rpc.make("order", { error: failures.order.error, success: Schema.Void }),
+	Rpc.make("guests", { error: failures.guests.error, success: Schema.Void }),
+	Rpc.make("mixed", { error: failures.mixed.error, success: Schema.Void }),
+	Rpc.make("sealed", { error: failures.sealed.error, success: Schema.Void }),
+	Rpc.make("tally", { error: failures.tally.error, success: Schema.Void }),
 	Rpc.make("whisper", { defect: Schema.Unknown.annotate({ sensitive: true }), error: failures.whisper.error, success: Schema.Void }),
 );
 const policy = schemaSensitiveKeys(group, ["customerRef"]);

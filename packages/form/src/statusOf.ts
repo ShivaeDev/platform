@@ -2,7 +2,7 @@ import { Equal } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRef from "effect/reactivity/AtomRef";
 import type { FieldMessages } from "#messages.ts";
-import { asPath, type KeySelectors, type PathMessage, retainedPath } from "#paths.ts";
+import { asPath, type PathMessage, retainedPath } from "#paths.ts";
 import { fromRef } from "#refs.ts";
 import type { Path } from "#shape.ts";
 
@@ -44,11 +44,11 @@ export function statusOf() {
 			}));
 		},
 		paths,
-		rebase: (previous: unknown, next: unknown, keys: KeySelectors): void => {
+		rebase: (previous: unknown, next: unknown): void => {
 			state.update((current) => ({
 				...current,
 				failures: current.failures.flatMap((entry) => {
-					const path = retainedPath(entry.path, previous, next, keys);
+					const path = retainedPath(entry.path, previous, next);
 					return path === undefined ? [] : [{ ...entry, path }];
 				}),
 			}));

@@ -58,7 +58,7 @@ const makeNotes = Effect.gen(function* () {
 		projections: [
 			{
 				name: "names",
-				apply: ({ stream, value }) => rows.upsert({ id: stream, name: value.name }).pipe(Effect.asVoid),
+				apply: ({ stream, value }) => rows.upsert({ id: stream, name: value.name }, { updateColumns: ["name"] }).pipe(Effect.asVoid),
 				reset: rows.delete(allRows),
 			},
 		],

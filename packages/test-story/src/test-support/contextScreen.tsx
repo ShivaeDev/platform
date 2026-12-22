@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
 import { type Rendered, render } from "#client/adapters/react.ts";
@@ -17,6 +17,8 @@ const prerenderedThemedScreen = Effect.promise(async () => {
 export const contextScreen = storyKit({
 	clock: "test",
 	create: () => ({}),
+	// Vitest builds the layer before the file's first story, so that story renders what an earlier render on its worker left behind.
+	layer: Layer.effectDiscard(prerenderedThemedScreen),
 	name: "themed screen",
 	stages: ["screen"],
 	verbs: (_engine, story) => {
@@ -39,10 +41,6 @@ export const contextScreen = storyKit({
 			openThemedScreen: () =>
 				open("render a screen that provides the theme context", <ThemedScreen loaded={Promise.resolve("Loaded in the browser")} />),
 			openUnthemedScreen: () => open("render a screen that reads the theme context outside any provider", <ThemeName />),
-			prerendersThemedScreen: () => {
-				story.tell("prerender the screen that provides the theme context, as a build does");
-				return prerenderedThemedScreen;
-			},
 			serverRendersThemedScreen: () => {
 				story.tell("the server renders the screen that provides the theme context before the browser starts");
 				return inServerRender(prerenderedThemedScreen);

@@ -82,7 +82,7 @@ export const usersAreRenamed = configured(
 export function roleSeedFailsFor(name: string) {
 	return app.trait("configured", `the app cannot store the starting role of ${name}`, (state) => {
 		function onSignIn(userId: string) {
-			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable") : Effect.void;
+			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
 		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
 	});
