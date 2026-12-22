@@ -1,6 +1,5 @@
 import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { TestClock } from "effect/testing";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
@@ -74,10 +73,6 @@ export const githubConsumer = storyKit({
 					Effect.provide(FetchHttpClient.layer),
 				);
 			},
-			minutesPass: (minutes: number) => {
-				story.tell(`${minutes} minutes pass`);
-				return TestClock.adjust(`${minutes} minutes`);
-			},
 			postComment: (body: string) => {
 				story.tell("the application posts its response on issue 3");
 				return Effect.flatMap(GitHub, (github) => github.write("POST", "/repos/acme/widgets/issues/3/comments", { body }))
@@ -115,7 +110,6 @@ export const githubConsumer = storyKit({
 						path,
 					})),
 				),
-			tokenRequests: () => Effect.sync(() => [...provider.state.tokenRequests]),
 			verifiedDelivery: () =>
 				Effect.gen(function* () {
 					const request = receiver.requests[0];

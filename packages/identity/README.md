@@ -944,17 +944,6 @@ const handlers = rpcHandlers(Tools, { tools: () => Effect.map(SessionUser, (user
 
 The middleware resolves and checks the session on every request before invoking the handler. It provides `Identity` and `SessionUser`, rejects signed-out callers with `Unauthorized`, and rejects missing grants with `Forbidden` in its declared error channel. Access evaluates an exact permission name: an `any` grant covers an `own` check, while an `own` grant does not cover an `any` check. An open live query checks its required permission again before each update and ends with `Forbidden` after its removal.
 
-For HTTP routes, use `permissionRoute(UseTools)` around an Effect handler. Pass several permissions, as in `permissionRoute(UseTools, ManageTools)`, to admit a caller holding any of them; a caller holding none is refused with 403. Handlers yield `HttpServerRequest` from the environment when they need the request. It uses the same transport session and Origin policy, returns 401 for missing sessions, 403 for missing grants or refused Origins, and 503 for `AuthUnavailable`. Those rejections carry `Cache-Control: private, no-store`. The handler's response and typed failures pass through unchanged.
-
-```ts
-import { HttpRouter, HttpServerResponse } from "effect/http";
-import { permissionRoute } from "@shivaedev/identity/server/adapters/permissionRoute.ts";
-
-const routes = HttpRouter.use((router) =>
-	router.add("GET", "/tools", permissionRoute(UseTools)(Effect.map(SessionUser, (user) => HttpServerResponse.text(user.email)))),
-);
-```
-
 To enforce a grant inside a handler, call `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`. It reads `SessionUser` from the environment and fails with `Forbidden` when the session's resolved grants lack the permission; permission middleware runs this same check before the handler and again before each update of a live query. An operation on one record reads that record's owner and calls `yield* requireAccess(UseTools, record.ownerId)` from `@shivaedev/identity/server/requireAccess.ts`, which requires the `own` grant when the session user owns the record and its `any` override otherwise. Keep these resource decisions in the handler or domain service. Browser interfaces ask `can(session, permission)` from `@shivaedev/react/can.ts`, or `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts`, over the client session's grants; the server always resolves its own grants.
 
 ### Session-scoped contract keys
@@ -1233,7 +1222,6 @@ Import the module that defines the name; there is no package-root entry. Paths b
 | `server/permissionLayer.ts`                       | `permissionLayer`: permission middleware Layers.                                                                                                                                                                                                       |
 | `server/requireAccess.ts`                         | `requireAccess`: the request-time ownership check, built on `requirePermission`.                                                                                                                                                                       |
 | `server/requirePermission.ts`                     | `requirePermission`: the request-time grant check over `SessionUser`, which permission middleware also runs.                                                                                                                                           |
-| `server/adapters/permissionRoute.ts`              | `permissionRoute`: HTTP route guards.                                                                                                                                                                                                                  |
 | `server/session.ts`                               | `authenticatedLayer`, `maybeAuthenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, `withSessionUser`, `resolveSession`: session middleware implementations and the identity boundary.                            |
 | `server/trustedOrigins.ts`                        | `trustedOrigins({ allow, missing })`: an exact Origin allowlist.                                                                                                                                                                                       |
 | `server/NativeOrigins.ts`                         | `NativeOrigins`: the validated, branded list of exact bundled-client origins that the mount puts on `SessionPolicy`.                                                                                                                                   |
