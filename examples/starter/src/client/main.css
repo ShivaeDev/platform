@@ -55,10 +55,6 @@
 	--chart-3: light-dark(oklch(39.8% 0.07 227.392), oklch(76.9% 0.188 70.08));
 	--chart-4: light-dark(oklch(82.8% 0.189 84.429), oklch(62.7% 0.265 303.9));
 	--chart-5: light-dark(oklch(76.9% 0.188 70.08), oklch(64.5% 0.246 16.439));
-	color-scheme: light dark;
-}
-
-:root.light {
 	color-scheme: light;
 }
 

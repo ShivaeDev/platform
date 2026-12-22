@@ -1,23 +1,43 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import type { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
 import { openHost } from "#test/notes/host.ts";
 import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
 import type { Page } from "#test/notes/page.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
+import { Readings } from "#test/notes/Readings.ts";
 import { serverVerbs } from "#test/notes/serverVerbs.ts";
 
 export type Person = "alice" | "bob" | "erin" | "olivia" | "the visitor";
 
+type Network = Effect.Success<ReturnType<typeof forwardingProxy>>;
+
 export interface NotesApp {
 	readonly directory: Directory;
+	readonly logs: LogRecorder;
+	readonly network: Map<string, Network>;
 	readonly pages: Map<string, Page>;
-	readonly readNotes: string[];
+	readonly readings: Readings["Service"];
 	readonly signedIn: Set<string>;
 	url: string;
 }
+
+const newApp = Effect.gen(function* () {
+	const app: NotesApp = {
+		directory: emptyDirectory(),
+		logs: yield* logRecorder,
+		network: new Map(),
+		pages: new Map(),
+		readings: yield* Readings.make,
+		signedIn: new Set(["alice", "bob", "erin", "olivia"]),
+		url: "",
+	};
+	return app;
+});
 
 export const notesApp = storyKit({
 	after: {
@@ -28,14 +48,8 @@ export const notesApp = storyKit({
 	},
 	around: (effect) => withIsolatedDatabase(effect, { template: "migrated" }),
 	clock: "test",
-	create: (): NotesApp => ({
-		directory: emptyDirectory(),
-		pages: new Map(),
-		readNotes: [],
-		signedIn: new Set(["alice", "bob", "erin", "olivia"]),
-		url: "",
-	}),
-	inspect: ({ directory, pages, readNotes }) => ({ directory, pages: [...pages.keys()], readNotes }),
+	create: () => newApp,
+	inspect: ({ directory, pages, readings: { read } }) => ({ directory, pages: [...pages.keys()], read }),
 	layer: migratedNotes,
 	name: "notes app",
 	runIf: testDatabase,
@@ -50,9 +64,15 @@ export const notesApp = storyKit({
 	}),
 });
 
-export function wrote(owner: Person, text: string) {
-	return notesApp.trait("open", `${owner} wrote the note "${text}"`, () =>
-		SqlClient.SqlClient.use((sql) => sql`insert into notes (owner, text) values (${owner}, ${text})`),
+export function wrote(owner: Person, text: string, { day = 1, list = "home" } = {}) {
+	return notesApp.trait("open", `${owner} wrote the note "${text}" on the list ${list} for day ${day}`, () =>
+		SqlClient.SqlClient.use((sql) => sql`insert into notes (owner, list, day, text) values (${owner}, ${list}, ${day}, ${text})`),
+	);
+}
+
+export function joined(person: Person, list: string) {
+	return notesApp.trait("open", `${person} has joined the list ${list}`, () =>
+		SqlClient.SqlClient.use((sql) => sql`insert into memberships (person, list) values (${person}, ${list})`),
 	);
 }
 
