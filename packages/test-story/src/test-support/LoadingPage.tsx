@@ -39,6 +39,13 @@ function LoadingNotice({ hidden, indicator, ready }: { readonly hidden: boolean;
 	}
 }
 
+function SaveButton({ shown }: { readonly shown: boolean }) {
+	if (!shown) {
+		return null;
+	}
+	return <button type="button">Save</button>;
+}
+
 export function LoadingPage({
 	loads,
 	indicator,
@@ -59,7 +66,9 @@ export function LoadingPage({
 				Search
 				<input />
 			</label>
-			<section className="controls">{ready && !missing ? <button type="button">Save</button> : null}</section>
+			<section className="controls">
+				<SaveButton shown={ready && !missing} />
+			</section>
 		</main>
 	);
 }
