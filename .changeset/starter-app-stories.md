@@ -15,4 +15,4 @@
 
 ### Breaking
 
-- `@shivaedev/create-app`: `create-app update` deletes a removed starter story or kit that the app still has unchanged. One that the app changed stays with its contents as a Git modify/delete conflict: keep it with `git add -- <path>` or delete it with `git rm -- <path>`. A story of your own that imports a deleted kit no longer typechecks, and the update reports it: `git checkout HEAD -- <path>` brings the kit back.
+- `@shivaedev/create-app`: `create-app update` deletes a removed starter story or kit that the app still has unchanged. One that the app changed stays with its contents as a Git modify/delete conflict: keep it with `git add -- <path>` or delete it with `git rm -- <path>`. A story that you wrote or kept and that imports a deleted kit no longer typechecks, and the update names it: `git checkout HEAD -- <path>` brings the kit back.
