@@ -19,8 +19,7 @@ import { symbolAt, targetOf, typeAt } from "#compiler/symbols.ts";
 import { containerDependency } from "#containerDependency.ts";
 import type { Finding } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { serviceCatalog } from "#rules/effect/serviceCatalog.ts";
-import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
+import { serviceTypes } from "#rules/effect/serviceTypes.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
 import { effectApi, effectSuccess, resolvedValue } from "#serviceModelSyntax.ts";
@@ -71,6 +70,11 @@ function identifierDependency(
 	return resolved === value ? services.carries(typeAt(checker, value)) : capturesDependency(checker, resolved, services, seen, closing);
 }
 
+// A service whose shape is inferred is known by the yield that read it.
+function injected(checker: Checker, owner: Expression, services: ReturnType<typeof serviceTypes>): boolean {
+	return services.implementation(typeAt(checker, owner)) || isYieldExpression(resolvedValue(checker, owner));
+}
+
 function callDependency(
 	checker: Checker,
 	value: CallExpression,
@@ -80,7 +84,7 @@ function callDependency(
 ): boolean {
 	const owner = isPropertyAccessExpression(value.expression) ? value.expression.expression : undefined;
 	return (
-		(owner !== undefined && services.implementation(typeAt(checker, owner)) && capturesDependency(checker, owner, services, seen, closing))
+		(owner !== undefined && injected(checker, owner, services) && capturesDependency(checker, owner, services, seen, closing))
 		|| value.arguments.some((argument) => capturesDependency(checker, argument, services, seen, closing))
 	);
 }
@@ -103,16 +107,12 @@ function retainsDependency(checker: Checker, initialize: Expression, services: R
 	return hides(resolvedValue(checker, initialize));
 }
 
-// The catalog reads every service the package can see, so it is built only for a package whose services keep state.
 export function serviceStateFindings(compiled: PackageProgram, definitions: readonly ServiceDefinition[]): readonly Finding[] {
 	const stateful = definitions.flatMap(({ config, file }) => {
 		const initialize = serviceProperty(config, "initialize");
 		return initialize === undefined ? [] : [{ file, initialize }];
 	});
-	if (stateful.length === 0) {
-		return [];
-	}
-	const services = serviceCatalog(compiled);
+	const services = serviceTypes(compiled);
 	return stateful.flatMap(({ file, initialize }) =>
 		retainsDependency(compiled.checker, initialize, services)
 			? [
