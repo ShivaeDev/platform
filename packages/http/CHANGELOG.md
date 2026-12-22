@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-22
+
+### Breaking
+
+- `server/adapters/proxyRanges.ts` is gone. `proxyAddresses` from `server/adapters/trustedProxy.ts` turns the same list into Node's `BlockList`, which matches IPv4-mapped addresses by itself.
+
 ## 0.18.1 - 2026-12-22
 
 ### Changed

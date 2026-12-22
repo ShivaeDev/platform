@@ -16,6 +16,22 @@ export interface OwnDialogProps {
 	readonly role: "alertdialog" | "dialog";
 }
 
+interface DialogProps extends Pick<OwnDialogProps, "label" | "role"> {
+	readonly closed: OwnDialogProps["closed"] | undefined;
+	readonly open: boolean;
+}
+
+function Dialog({ closed, label, open, role }: DialogProps) {
+	if (!open && closed === undefined) {
+		return null;
+	}
+	const props = { "aria-label": label, "data-open": open, ...(open || closed === undefined ? {} : CLOSED[closed]) };
+	if (role === "dialog") {
+		return <div {...props} role="dialog" />;
+	}
+	return <div {...props} role="alertdialog" />;
+}
+
 export function OwnDialog({ button, closed, ignoresEscape = false, label, role }: OwnDialogProps) {
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
@@ -27,15 +43,12 @@ export function OwnDialog({ button, closed, ignoresEscape = false, label, role }
 		document.addEventListener("keydown", handleKey);
 		return () => document.removeEventListener("keydown", handleKey);
 	}, [ignoresEscape]);
-	const props = { "aria-label": label, "data-open": open, ...(open || closed === undefined ? {} : CLOSED[closed]) };
-	const drawn = role === "dialog" ? <div {...props} role="dialog" /> : <div {...props} role="alertdialog" />;
-	const dialog = open || closed !== undefined ? drawn : null;
 	return (
 		<>
 			<button onClick={() => setOpen(true)} type="button">
 				{button}
 			</button>
-			{dialog}
+			<Dialog closed={closed} label={label} open={open} role={role} />
 		</>
 	);
 }

@@ -7,7 +7,7 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
-import { DraftScreen } from "#test/DraftScreen.tsx";
+import { ShownDraft } from "#test/DraftScreen.tsx";
 import { draftInitial, type Held, type Row, type Save } from "#test/draftFields.ts";
 
 export const persistedDraftView = Effect.fnUntraced(function* (
@@ -23,7 +23,7 @@ export const persistedDraftView = Effect.fnUntraced(function* (
 			<StrictMode>
 				<Activity mode={mode}>
 					<SessionBoundary connect={() => undefined} identify={(id) => id} recheck={() => undefined} session={shownSession} signedOut="Signed out">
-						{() => (visible ? <DraftScreen held={held} persistedDraft={persistedDraft} query={query} save={save} /> : null)}
+						{() => <ShownDraft held={held} persistedDraft={persistedDraft} query={query} save={save} visible={visible} />}
 					</SessionBoundary>
 				</Activity>
 			</StrictMode>

@@ -6,6 +6,7 @@ import { useField } from "@shivaedev/form/react.ts";
 import type { FieldFailure, Form } from "@shivaedev/form/shape.ts";
 import { useCreate } from "#client/create.ts";
 import { useEditor } from "#client/editor.ts";
+import { Alert } from "#test/Alert.tsx";
 import { Answers, initialValues, type Kind, query, saveAnswers, TitleCheck } from "#test/formOptionsModel.ts";
 
 interface Props {
@@ -30,16 +31,18 @@ function CreateView({ runtime }: Props) {
 	return <Controls form={create.form} onSave={create.save} />;
 }
 export function FormOptionsView(props: Props) {
-	return props.kind === "editor" ? <EditorView {...props} /> : <CreateView {...props} />;
+	if (props.kind === "editor") {
+		return <EditorView {...props} />;
+	}
+	return <CreateView {...props} />;
 }
 type CurrentForm = Form<typeof Answers.fields, Answers, FieldFailure, never>;
 function Answer({ form, index, id }: { readonly form: CurrentForm; readonly index: number; readonly id: string }) {
 	const error = useAtomValue(form.errorAt(["answers", index, "text"]));
-	const feedback = error === undefined ? null : <p role="alert">{error}</p>;
 	return (
 		<li data-answer={id}>
 			{id}
-			{feedback}
+			<Alert message={error} />
 		</li>
 	);
 }

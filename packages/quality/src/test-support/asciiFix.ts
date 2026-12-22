@@ -51,3 +51,9 @@ export const asciiFix = storyKit({
 		source: () => Effect.sync(() => readFileSync(join(engine.root, "text.txt"), "utf8")),
 	}),
 });
+
+export const charactersRecordedAsDebt = asciiFix.trait("repository", "the baseline covers every configured character", (engine) =>
+	runQuality(engine.root, "baseline", "write", "--rule", "files/ascii").pipe(
+		Effect.flatMap((result) => (result.exitCode === 0 ? Effect.void : Effect.die(new Error(result.stdout + result.stderr)))),
+	),
+);

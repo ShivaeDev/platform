@@ -60,7 +60,7 @@
 	},
 	{
 		"includes": ["**"],
-		"reason": "react/jsx-conditionals owns conditional rendering in JSX children and asks for decisions before JSX or extracted components; noLeakedRender suggests a ternary that the Quality rule also rejects.",
+		"reason": "react/jsx-conditionals owns conditional rendering and asks for a component; noLeakedRender suggests a ternary that the Quality rule also rejects.",
 		"rule": "lint/suspicious/noLeakedRender"
 	},
 	{

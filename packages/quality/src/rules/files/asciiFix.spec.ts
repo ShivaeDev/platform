@@ -1,10 +1,10 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { asciiFix } from "#test/asciiFix.ts";
+import { asciiFix, charactersRecordedAsDebt } from "#test/asciiFix.ts";
 
 asciiFix.it(
-	"quality fix replaces configured characters and reports message-only characters for rewording",
-	[],
+	"quality fix replaces configured characters and reports message-only characters for rewording, even when the baseline covers them",
+	[charactersRecordedAsDebt],
 	function* ({ fix, message, outcome, source }) {
 		yield* fix();
 
