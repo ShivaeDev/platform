@@ -9,6 +9,7 @@ export class UserDirectory extends Context.Service<
 	{
 		readonly list: (input: typeof UserListInput.Type) => Effect.Effect<typeof UserList.Type, AuthUnavailable>;
 		readonly role: (userId: string) => Effect.Effect<string, AuthUnavailable | NotFound>;
+		readonly roles: () => Effect.Effect<readonly string[]>;
 		readonly assignRole: (userId: string, role: string) => Effect.Effect<boolean, AuthUnavailable | NotFound | LastRoleAssigner>;
 		readonly deleteUser: (userId: string) => Effect.Effect<void, AuthUnavailable | NotFound | LastRoleAssigner, AccountDeletion>;
 		readonly names: (userIds: readonly string[]) => Effect.Effect<readonly (typeof AccountName.Type)[], AuthUnavailable>;
