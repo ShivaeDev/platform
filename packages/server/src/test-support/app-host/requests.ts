@@ -11,7 +11,6 @@ import { call, post } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { createInvite } from "#test/app-host/invites.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
-import { postBody } from "#test/app-host/postBody.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { rawTarget } from "#test/app-host/rawTarget.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
@@ -101,15 +100,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			return fetched(BROWSER_TRACES_PATH, { body, headers: { "content-type": contentType }, method: "POST" }).pipe(
 				Effect.map(({ status }) => status),
 			);
-		},
-		postBytes: (chunks: readonly Uint8Array[], options?: Parameters<typeof postBody>[3]) => {
-			tell(`a keep-alive client posts ${chunks.reduce((total, chunk) => total + chunk.byteLength, 0)} body bytes`);
-			return io(() => {
-				if (state.agent === undefined) {
-					throw new Error("Declare boundedBody before posting bytes");
-				}
-				return postBody(state.url, state.agent, chunks, options);
-			});
 		},
 		postNdjson: (body: string, options: { readonly chunked?: boolean } = {}) => {
 			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc${options.chunked ? " in chunks" : ""}`);
