@@ -4,7 +4,7 @@ import { attempt, refusal, refusalOf } from "#test/attempt.ts";
 import { interactionScreen } from "#test/interactionScreen.tsx";
 import { screenApp, sharedLabels } from "#test/screenApp.ts";
 
-interactionScreen.it("enters password, date and time fields by their labels and reads them back", [], function* ({ enter, value }) {
+interactionScreen.it("enters password, date and time fields as a person does and reads them back", [], function* ({ enter, fieldEvents, value }) {
 	for (const [label, entered] of [
 		["Password", "correct horse"],
 		["Due date", "2026-12-08"],
@@ -13,6 +13,7 @@ interactionScreen.it("enters password, date and time fields by their labels and 
 		expect(value({ label })).toBe("");
 		yield* enter({ label }, entered);
 		expect(value({ label })).toBe(entered);
+		expect(fieldEvents()).toStrictEqual(["focusin", "input", "change"]);
 	}
 });
 
@@ -33,23 +34,28 @@ screenApp.it("a label names one visible field, whatever else shares its words", 
 	]);
 });
 
-interactionScreen.it("selects an option by its value and reads the choices as they show", [], function* ({ narration, select, selection }) {
-	const target = { label: "Destination" };
-	expect(selection(target).value).toBe("lon");
+interactionScreen.it(
+	"selects an option by its value and reads the choices as they show",
+	[],
+	function* ({ fieldEvents, narration, select, selection }) {
+		const target = { label: "Destination" };
+		expect(selection(target).value).toBe("lon");
 
-	yield* select(target, "par");
+		yield* select(target, "par");
+		expect(fieldEvents()).toStrictEqual(["focusin", "change"]);
 
-	expect(selection(target)).toStrictEqual({
-		options: [
-			{ label: "London", value: "lon" },
-			{ label: "Paris", value: "par" },
-		],
-		value: "par",
-	});
-	expect(narration()).toContain(
-		'read the selection in field labelled "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
-	);
-});
+		expect(selection(target)).toStrictEqual({
+			options: [
+				{ label: "London", value: "lon" },
+				{ label: "Paris", value: "par" },
+			],
+			value: "par",
+		});
+		expect(narration()).toContain(
+			'read the selection in field labelled "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
+		);
+	},
+);
 
 interactionScreen.it("refuses to select what the person could not choose", [], function* ({ select, selection }) {
 	yield* outcomes([
