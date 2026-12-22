@@ -257,4 +257,4 @@ An application on `@shivaedev/platform` already has this package. Do not add Cap
 
 A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
 
-Building needs JDK 21 and the Android SDK, or Xcode on a Mac. The app runs on Android 8 and iOS 16.4 or later.
+Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac. The app runs on Android 8 and iOS 16.4 or later.
