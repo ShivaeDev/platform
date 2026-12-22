@@ -1,6 +1,7 @@
 import { Hash, Schema, SchemaAST } from "effect";
 import type { SingleColumnBucketKey, SingleColumnItemKey } from "#compositeKeys.ts";
 import { Composite, type CompositeBucketKey, CompositeId, type CompositeItemKey, isCompositeId } from "#compositeKeys.ts";
+import { codecMark } from "#storedValue.ts";
 
 export type Identity = string | number;
 
@@ -97,13 +98,13 @@ export function collection<
 	const TFields extends BucketFields = Record<never, never>,
 	const TTuples extends BucketTuples & { readonly [TField in keyof TFields]?: never } = Record<never, never>,
 >(name: TName, _id: TId, fields?: TFields, tuples?: TTuples): Collection<TName, TId["Type"], TFields, TTuples>;
-export function collection(name: string, _id: Schema.Top, fields: BucketFields = {}, tuples: BucketTuples = {}) {
+export function collection(name: string, id: Schema.Top, fields: BucketFields = {}, tuples: BucketTuples = {}) {
 	function bucket(field: string, value: Identity): BucketKey {
 		return { _tag: "Bucket", collection: name, field, value };
 	}
 	return {
 		bucket: Object.fromEntries([
-			...Object.keys(fields).map((field) => [field, (value: Identity) => bucket(field, value)]),
+			...Object.keys(fields).map((field) => [field, (value: Identity) => ({ ...bucket(field, value), ...codecMark(fields[field]) })]),
 			...Object.entries(tuples).map(([field, columns]) => [
 				field,
 				(values: Readonly<Record<string, Identity>>): CompositeBucketKey => ({
@@ -112,8 +113,12 @@ export function collection(name: string, _id: Schema.Top, fields: BucketFields =
 				}),
 			]),
 		]),
-		item: (id: Identity): ItemKey | CompositeItemKey =>
-			isCompositeId(id) ? { _tag: "Item", collection: name, id, [Composite]: true } : { _tag: "Item", collection: name, id },
+		item: (value: Identity): ItemKey | CompositeItemKey => ({
+			_tag: "Item",
+			collection: name,
+			id: value,
+			...(isCompositeId(value) ? { [Composite]: true } : codecMark(id)),
+		}),
 		list: { _tag: "List", collection: name },
 		name,
 		tuples,
