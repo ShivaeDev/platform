@@ -1,46 +1,34 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { planning } from "#ci/test-support/planning.ts";
-import { vitestWorkspace } from "#ci/test-support/vitestWorkspace.ts";
+import { recordedSeconds } from "#ci/test-support/recordedSeconds.ts";
 
-for (const measured of [false, true]) {
-	for (const count of [1, 2, 8]) {
-		planning.it(
-			`sequences every project and new file once across ${count} shards with timings ${measured}`,
-			[vitestWorkspace],
-			function* ({ withTimings, sequence, testNames }) {
-				if (measured) {
-					withTimings({
-						runId: "42",
-						sha: "main-sha",
-						timings: [
-							{ durationMs: 20_000, name: "fixture:heavy:heavy.test.ts" },
-							{ durationMs: 15_000, name: "fixture:dom:shared.test.ts" },
-							{ durationMs: 5000, name: "fixture:unit:shared.test.ts" },
-						],
-					});
-				}
-				const names = yield* testNames();
-				expect(names).toStrictEqual([
-					"fixture:dom:shared.test.ts",
-					"fixture:heavy:heavy.test.ts",
-					"fixture:unit:new.test.ts",
-					"fixture:unit:shared.test.ts",
-					"fixture:unit:small.test.ts",
-				]);
-				const groups: string[][] = [];
-				for (let index = 1; index <= count; index += 1) {
-					const group = yield* sequence(count, index);
-					expect(group).toStrictEqual(yield* sequence(count, index, true));
-					groups.push(group);
-				}
-				expect(groups.flat().sort((left, right) => left.localeCompare(right))).toStrictEqual(names);
-				if (measured && count === 2) {
-					expect(groups).toStrictEqual([
-						["fixture:heavy:heavy.test.ts"],
-						["fixture:dom:shared.test.ts", "fixture:unit:shared.test.ts", "fixture:unit:new.test.ts", "fixture:unit:small.test.ts"],
-					]);
-				}
-			},
-		);
-	}
-}
+const LAST_SECONDS = {
+	"|fixture:dom| shared.test.ts": 15,
+	"|fixture:heavy| heavy.test.ts": 5,
+	"|fixture:unit| shared.test.ts": 26,
+	"|fixture:unit| small.test.ts": 5,
+};
+
+planning.it(
+	"two shards take equally long, and each starts with its slowest file and ends with the serial ones",
+	[recordedSeconds(LAST_SECONDS)],
+	function* ({ shard }) {
+		yield* outcomes([
+			["first shard", () => shard(1, 2), ["|fixture:unit| small.test.ts", "|fixture:unit| new.test.ts", "|fixture:heavy| heavy.test.ts"]],
+			["second shard", () => shard(2, 2), ["|fixture:unit| shared.test.ts", "|fixture:dom| shared.test.ts"]],
+		]);
+	},
+);
+
+planning.it("every test file runs in exactly one shard, in whatever order each shard finds the files", [recordedSeconds({})], function* ({ shard }) {
+	const shards = [...(yield* shard(1, 3)), ...(yield* shard(2, 3, "reversed")), ...(yield* shard(3, 3))];
+
+	expect(shards.sort((left, right) => left.localeCompare(right))).toStrictEqual([
+		"|fixture:dom| shared.test.ts",
+		"|fixture:heavy| heavy.test.ts",
+		"|fixture:unit| new.test.ts",
+		"|fixture:unit| shared.test.ts",
+		"|fixture:unit| small.test.ts",
+	]);
+});

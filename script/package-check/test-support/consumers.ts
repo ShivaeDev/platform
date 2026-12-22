@@ -54,7 +54,7 @@ export const consumers = storyKit({
 	verbs: (engine) => ({
 		check: Effect.fn("ConsumerStory.check")(function* () {
 			const { root, temporary } = engine;
-			return yield* checkConsumers(root, yield* workspaceArchives(root, root), temporary, { count: 1, index: 1 }, undefined, undefined).pipe(
+			return yield* checkConsumers(root, yield* workspaceArchives(root, root), temporary).pipe(
 				Effect.provideService(FileSystem.FileSystem, engine.fileSystem),
 				Effect.match({ onFailure: String, onSuccess: () => undefined }),
 			);
