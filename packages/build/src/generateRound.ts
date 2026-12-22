@@ -1,10 +1,7 @@
 import { Effect, FileSystem, Option, Path, Ref, Semaphore } from "effect";
-import { definesModule, readConfig } from "#adapters/typeScript.ts";
 import { readIfPresent } from "#files.ts";
 import { generate } from "#generate.ts";
-import { listsSomething } from "#moduleList.ts";
-import { projectFolder } from "#project.ts";
-import { registrationPartsOf } from "#registrationParts.ts";
+import { generatedFolder, mayDecide, projectFolder } from "#project.ts";
 import type { GenerateReport } from "#report.ts";
 
 export interface GenerateRound {
@@ -35,16 +32,15 @@ export const generateRound = Effect.fn("Build.generateRound")(function* (directo
 	);
 });
 
-// A dev server's generator: one run at a time, and a changed file starts a run only when the last run read it or it is a module
-// file, a registration or a client module under src that no run has seen yet. Vite watches only its root, so a dev server
+// A dev server's generator: one run at a time, and a changed file starts a run only when the last run read it or it is a file
+// under src that no run has seen yet and that may hold a module, a registration or a client module. Vite watches only its root, so a dev server
 // whose root lies inside the project adds src to its watcher before the first run.
 export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* (directory: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const root = yield* projectFolder(directory);
-	const { names: parts } = yield* registrationPartsOf(yield* readConfig(path.join(root, "tsconfig.json")), root);
 	const sources = `${path.join(root, "src")}${path.sep}`;
-	const generated = `${path.join(sources, "generated")}${path.sep}`;
+	const generated = yield* generatedFolder(root);
 	const inputs = yield* Ref.make<ReadonlySet<string>>(new Set());
 	const serial = yield* Semaphore.make(1);
 	const run = serial.withPermits(1)(Effect.tap(generateRound(root), (round) => Ref.set(inputs, new Set(round.inputs))));
@@ -52,7 +48,7 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 		if (!(file.startsWith(sources) && (file.endsWith(".ts") || file.endsWith(".tsx"))) || file.startsWith(generated)) {
 			return false;
 		}
-		return Option.exists(yield* readIfPresent(file), (text) => definesModule(file, text) || listsSomething(path.relative(root, file), text, parts));
+		return Option.exists(yield* readIfPresent(file), (text) => mayDecide(path.relative(root, file), text));
 	});
 	const changed = Effect.fn("Build.changed")(function* (file: string) {
 		const real = yield* fs.realPath(file).pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(file)));

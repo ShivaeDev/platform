@@ -1,7 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Deferred, Effect, Fiber, FileSystem, Option, Path, Predicate, Schema } from "effect";
+import { Deferred, Effect, Fiber, FileSystem, Layer, Option, Path, Predicate, Schema } from "effect";
 import { schemaFieldKeys } from "@shivaedev/errors/schemaFieldScope.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { Compiler } from "#compiler/service.ts";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
 import { type ClientModuleShape, clientModuleFile, clientModulePath } from "#test/clientModulesProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
@@ -34,7 +35,7 @@ export const generator = storyKit({
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
-	layer: NodeServices.layer,
+	layer: Layer.merge(NodeServices.layer, Compiler.layer),
 	name: "generator",
 	stages: ["project", "generated"],
 	verbs: (engine, story) => ({
@@ -69,11 +70,6 @@ export const generator = storyKit({
 				return yield* Effect.die(new Error(`${file} does not contain ${from}`));
 			}
 			yield* fs.writeFileString(path.join(engine.root, file), text.replace(from, to));
-		}),
-		entriesOf: Effect.fn("BuildStory.entriesOf")(function* (folder: string) {
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			return (yield* fs.readDirectory(path.join(engine.root, folder))).toSorted();
 		}),
 		everythingUnder: Effect.fn("BuildStory.everythingUnder")(function* (folder: string) {
 			const fs = yield* FileSystem.FileSystem;

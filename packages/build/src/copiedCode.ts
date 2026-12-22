@@ -1,49 +1,61 @@
-import ts from "typescript";
+import {
+	type Declaration,
+	findAncestor,
+	type Identifier,
+	type ImportClause,
+	type ImportSpecifier,
+	isIdentifier,
+	isImportClause,
+	isImportDeclaration,
+	isImportSpecifier,
+	isNamespaceImport,
+	isShorthandPropertyAssignment,
+	isStringLiteral,
+	isTypeOnlyImportDeclaration,
+	type NamespaceImport,
+	type Node,
+	SyntaxKind,
+} from "@typescript/native/ast";
+import type { Checker, Program } from "@typescript/native/sync";
 import type { CodePart, ImportFact } from "#facts.ts";
+import { declarationsOf } from "#typeReading.ts";
 
 export interface Copying {
-	readonly checker: ts.TypeChecker;
+	readonly checker: Checker;
 	// Names the copied part in a refusal, such as "notes.get payload".
 	readonly label: string;
+	readonly program: Program;
 	readonly refuse: (message: string) => void;
 }
 
 const LOCAL_DECLARATIONS = new Set([
-	ts.SyntaxKind.VariableDeclaration,
-	ts.SyntaxKind.FunctionDeclaration,
-	ts.SyntaxKind.ClassDeclaration,
-	ts.SyntaxKind.InterfaceDeclaration,
-	ts.SyntaxKind.TypeAliasDeclaration,
-	ts.SyntaxKind.EnumDeclaration,
-	ts.SyntaxKind.ModuleDeclaration,
-	ts.SyntaxKind.Parameter,
-	ts.SyntaxKind.BindingElement,
+	SyntaxKind.VariableDeclaration,
+	SyntaxKind.FunctionDeclaration,
+	SyntaxKind.ClassDeclaration,
+	SyntaxKind.InterfaceDeclaration,
+	SyntaxKind.TypeAliasDeclaration,
+	SyntaxKind.EnumDeclaration,
+	SyntaxKind.ModuleDeclaration,
+	SyntaxKind.Parameter,
+	SyntaxKind.BindingElement,
 ]);
 
-type ImportBinding = ts.ImportSpecifier | ts.ImportClause | ts.NamespaceImport;
+type ImportBinding = ImportSpecifier | ImportClause | NamespaceImport;
 
-function importBinding(declaration: ts.Declaration): ImportBinding | undefined {
-	return ts.isImportSpecifier(declaration) || ts.isImportClause(declaration) || ts.isNamespaceImport(declaration) ? declaration : undefined;
-}
-
-function clauseOf(binding: ImportBinding): ts.ImportClause {
-	if (ts.isImportClause(binding)) {
-		return binding;
-	}
-	return ts.isNamespaceImport(binding) ? binding.parent : binding.parent.parent;
+function importBinding(declaration: Declaration): ImportBinding | undefined {
+	return isImportSpecifier(declaration) || isImportClause(declaration) || isNamespaceImport(declaration) ? declaration : undefined;
 }
 
 function importedName(binding: ImportBinding): string {
-	if (ts.isImportClause(binding)) {
+	if (isImportClause(binding)) {
 		return "default";
 	}
-	return ts.isNamespaceImport(binding) ? "*" : (binding.propertyName ?? binding.name).text;
+	return isNamespaceImport(binding) ? "*" : (binding.propertyName ?? binding.name).text;
 }
 
 function importFact(copying: Copying, binding: ImportBinding, local: string): ImportFact | undefined {
-	const clause = clauseOf(binding);
-	const declaration = clause.parent;
-	if (!ts.isStringLiteral(declaration.moduleSpecifier)) {
+	const declaration = findAncestor(binding, isImportDeclaration);
+	if (declaration === undefined || !isStringLiteral(declaration.moduleSpecifier)) {
 		return undefined;
 	}
 	const specifier = declaration.moduleSpecifier.text;
@@ -55,16 +67,16 @@ function importFact(copying: Copying, binding: ImportBinding, local: string): Im
 		return undefined;
 	}
 	const name = importedName(binding);
-	const target = copying.checker.getSymbolAtLocation(declaration.moduleSpecifier)?.valueDeclaration?.getSourceFile().fileName;
-	const typeOnly = clause.isTypeOnly || (ts.isImportSpecifier(binding) && binding.isTypeOnly);
-	return { local, name, specifier, target, typeOnly, writtenIn: file };
+	const target = copying.program.getResolvedModuleFromModuleSpecifier(declaration.moduleSpecifier, file)?.resolvedFileName;
+	return { local, name, specifier, target, typeOnly: isTypeOnlyImportDeclaration(binding), writtenIn: file };
 }
 
-function referenceOf(copying: Copying, node: ts.Node, identifier: ts.Identifier): ImportFact | "local" | undefined {
-	const symbol = ts.isShorthandPropertyAssignment(identifier.parent)
-		? copying.checker.getShorthandAssignmentValueSymbol(identifier.parent)
-		: copying.checker.getSymbolAtLocation(identifier);
-	const declaration = symbol?.declarations?.[0];
+function referenceOf(copying: Copying, node: Node, identifier: Identifier): ImportFact | "local" | undefined {
+	const { checker } = copying;
+	const symbol = isShorthandPropertyAssignment(identifier.parent)
+		? checker.getShorthandAssignmentValueSymbol(identifier.parent)
+		: checker.getSymbolAtLocation(identifier);
+	const declaration = declarationsOf(symbol)[0];
 	if (declaration === undefined) {
 		return undefined;
 	}
@@ -78,24 +90,24 @@ function referenceOf(copying: Copying, node: ts.Node, identifier: ts.Identifier)
 }
 
 // The code as written, with each imported name kept as its import, so the generated file can import and rename it.
-export function copiedCode(copying: Copying, node: ts.Node): readonly CodePart[] {
+export function copiedCode(copying: Copying, node: Node): readonly CodePart[] {
 	const source = node.getSourceFile();
 	const parts: CodePart[] = [];
 	let position = node.getStart(source);
-	function visit(child: ts.Node) {
-		if (ts.isIdentifier(child)) {
+	function visit(child: Node) {
+		if (isIdentifier(child)) {
 			const reference = referenceOf(copying, node, child);
 			if (reference === "local") {
 				copying.refuse(
 					`${copying.label} uses ${child.text}, which is declared in ${source.fileName}; move it to a module the operation imports it from, such as the module's model file`,
 				);
 			} else if (reference !== undefined) {
-				const shorthand = ts.isShorthandPropertyAssignment(child.parent) ? `${child.text}: ` : "";
+				const shorthand = isShorthandPropertyAssignment(child.parent) ? `${child.text}: ` : "";
 				parts.push(source.text.slice(position, child.getStart(source)) + shorthand, reference);
 				position = child.end;
 			}
 		}
-		ts.forEachChild(child, visit);
+		child.forEachChild(visit);
 	}
 	visit(node);
 	parts.push(source.text.slice(position, node.end));

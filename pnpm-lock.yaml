@@ -864,9 +864,12 @@ importers:
       '@shivaedev/script':
         specifier: workspace:*
         version: link:../script
-      typescript:
-        specifier: catalog:compiler-api
-        version: '@typescript/typescript6@6.0.2'
+      '@shivaedev/service':
+        specifier: workspace:*
+        version: link:../service
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.1.2
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'
@@ -907,9 +910,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
-      '@typescript/native':
-        specifier: 'catalog:'
-        version: typescript@7.1.2
       effect:
         specifier: 'catalog:'
         version: 4.2.1

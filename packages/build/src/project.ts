@@ -1,11 +1,15 @@
 import { Effect, FileSystem, Path } from "effect";
-import { definesModule, readConfig } from "#adapters/typeScript.ts";
 import { BuildFailure } from "#BuildFailure.ts";
-import { generatorFingerprint, type Project } from "#inputs.ts";
+import { isClientModuleFile } from "#clientModules.ts";
+import type { ProjectConfig } from "#compiler/projectConfig.ts";
+import { Compiler } from "#compiler/service.ts";
+import { isServerPath, mayRegister } from "#registrations.ts";
 
-export interface ModuleFile {
-	readonly module: string;
-	readonly output: string;
+export interface Project {
+	readonly config: ProjectConfig;
+	readonly generated: string;
+	readonly root: string;
+	readonly sources: readonly string[];
 }
 
 // A bundler's root may be a folder inside the project, such as src/client, so the project is the nearest folder at or above it
@@ -24,33 +28,34 @@ export const projectFolder = Effect.fn("Build.projectFolder")(function* (directo
 	}
 });
 
-export const openProject = Effect.fn("Build.openProject")(function* (directory: string) {
-	const fs = yield* FileSystem.FileSystem;
+export const generatedFolder = Effect.fn("Build.generatedFolder")(function* (root: string) {
 	const path = yield* Path.Path;
-	const root = yield* fs.realPath(directory);
-	const config = yield* readConfig(path.join(root, "tsconfig.json"));
+	return `${path.join(root, "src", "generated")}${path.sep}`;
+});
+
+export const openProject = Effect.fn("Build.openProject")(function* (root: string) {
+	const path = yield* Path.Path;
+	const compiler = yield* Compiler;
+	const config = yield* compiler.projectConfig(root);
 	if (config.files.length === 0 && config.references.length > 0) {
 		return yield* new BuildFailure({
 			message: `${path.join(root, "tsconfig.json")} holds no files of its own, only references to other projects, so no module can be found; run from the package that holds the modules, or give that package a tsconfig.json that includes them`,
 		});
 	}
-	const project: Project = { config, generated: `${path.join(root, "src", "generated")}${path.sep}`, generator: yield* generatorFingerprint(), root };
+	const generated = yield* generatedFolder(root);
+	const project: Project = {
+		config,
+		generated,
+		root,
+		sources: config.files.filter((file) => !(file.startsWith(generated) || file.endsWith(".d.ts"))).sort(),
+	};
 	return project;
 });
 
-export function sourceFiles(project: Project): readonly string[] {
-	return project.config.files.filter((file) => !(file.startsWith(project.generated) || file.endsWith(".d.ts"))).sort();
-}
+const LISTED = /AppModule|clientModule|generated\/(?:client|server)\/modules|\b(?:module|group)\s*:/u;
 
-// Every file of the tsconfig that calls defineModule, so no list of modules needs keeping; each writes src/generated/<its path under src>.
-export const moduleFiles = Effect.fn("Build.moduleFiles")(function* (project: Project) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const sources = sourceFiles(project);
-	const modules = yield* Effect.filter(sources, (file) => Effect.map(fs.readFileString(file), (text) => definesModule(file, text)));
-	const source = path.join(project.root, "src");
-	return modules.map((module): ModuleFile & { readonly underSource: boolean } => {
-		const underSource = path.relative(source, module);
-		return { module, output: path.join(project.generated, underSource), underSource: !underSource.startsWith("..") };
-	});
-});
+// Whether a source may hold a module, a registration, a client module or an import of a list, told by its text and its path under
+// the project alone, so a run knows without the compiler which files can change what it writes.
+export function mayDecide(file: string, text: string): boolean {
+	return text.includes("defineModule") || (mayRegister(file) && (isServerPath(file) || isClientModuleFile(file) || LISTED.test(text)));
+}

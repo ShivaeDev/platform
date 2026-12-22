@@ -1,21 +1,19 @@
-import { Effect, FileSystem, Path } from "effect";
-import { clientModulesOf, registrationsOf } from "#adapters/typeScript.ts";
+import { Effect, Option, Path } from "effect";
 import { byText } from "#byText.ts";
+import { clientModulesIn } from "#clientModules.ts";
+import type { SourceTree } from "#compiler/sourceTrees.ts";
 import { emitList } from "#emitList.ts";
 import { importOf } from "#importOf.ts";
-import type { Project } from "#inputs.ts";
-import { sourceFiles } from "#project.ts";
+import { manifestsOf } from "#packageScope.ts";
+import type { Project } from "#project.ts";
 import type { RegistrationParts } from "#registrationParts.ts";
-import { type FileRegistrations, mayRegister } from "#registrations.ts";
-import type { ListOutcome } from "#report.ts";
-import { settle } from "#settle.ts";
+import { type FileRegistrations, mayRegister, registrationsIn } from "#registrations.ts";
 import { specifierFor } from "#specifiers.ts";
 
 export interface ListSource {
-	readonly find: (relative: string, text: string, parts: readonly string[]) => Omit<FileRegistrations, "file">;
+	readonly find: (relative: string, source: SourceTree["tree"], parts: readonly string[]) => Omit<FileRegistrations, "file">;
 	readonly holds: string;
 	readonly readsParts: boolean;
-	// The folder under src/generated the list is written to, and the one its importers name.
 	readonly side: "client" | "server";
 }
 
@@ -24,70 +22,67 @@ export interface ListEntry {
 	readonly name: string;
 }
 
+export interface ModuleList {
+	readonly content: Option.Option<string>;
+	readonly manifests: readonly string[];
+	readonly output: string;
+	readonly refusals: readonly string[];
+}
+
 export function inPathOrder(found: readonly FileRegistrations[]): readonly ListEntry[] {
 	return [...found]
 		.sort((left, right) => byText(left.file, right.file))
 		.flatMap(({ file, registrations }) => registrations.map((name) => ({ file, name })));
 }
 
-export const LIST_SOURCES: readonly ListSource[] = [
+const LIST_SOURCES: readonly ListSource[] = [
 	{
-		find: registrationsOf,
+		find: registrationsIn,
 		holds: "the server's module list, every exported registration written `satisfies AppModule` in path order",
 		readsParts: true,
 		side: "server",
 	},
 	{
-		find: clientModulesOf,
+		find: clientModulesIn,
 		holds: "the client's module list, every exported `clientModule(...)` outside server code in path order",
 		readsParts: false,
 		side: "client",
 	},
 ];
 
-export function listsSomething(relative: string, text: string, parts: readonly string[]): boolean {
-	return (
-		mayRegister(relative)
-		&& LIST_SOURCES.some((source) => {
-			const { registrations, refusals } = source.find(relative, text, parts);
-			return registrations.length + refusals.length > 0;
-		})
-	);
-}
-
-// Written from syntax alone, so it needs no program and no cache: every run reads the sources and writes the list again. A
-// project with nothing to list gets the list only when its sources import it, so a library that serves nothing carries none.
-export const moduleList = Effect.fn("Build.moduleList")(function* (project: Project, check: boolean, source: ListSource, parts: RegistrationParts) {
-	const fs = yield* FileSystem.FileSystem;
+// A project with nothing to list gets the list only when its sources import it, so a library that serves nothing carries none.
+const moduleList = Effect.fn("Build.moduleList")(function* (
+	{ generated, root }: Project,
+	source: ListSource,
+	parts: RegistrationParts,
+	trees: readonly SourceTree[],
+) {
 	const path = yield* Path.Path;
-	const importedAs = `generated/${source.side}/modules`;
-	const output = path.join(project.generated, source.side, "modules.ts");
-	const candidates = sourceFiles(project).filter((file) => mayRegister(path.relative(project.root, file)));
-	const read = yield* Effect.forEach(candidates, (file) =>
-		Effect.map(fs.readFileString(file), (text) => ({
-			file,
-			imports: text.includes(importedAs),
-			...source.find(path.relative(project.root, file), text, parts.names),
-		})),
-	);
-	const found = read.filter((each) => each.registrations.length + each.refusals.length > 0);
-	const inputs = read.filter((each) => each.imports || each.registrations.length + each.refusals.length > 0).map(({ file }) => file);
+	const output = path.join(generated, source.side, "modules.ts");
+	const found = trees
+		.map(({ file, tree }): FileRegistrations => ({ file, ...source.find(path.relative(root, file), tree, parts.names) }))
+		.filter((file) => file.registrations.length + file.refusals.length > 0);
 	const refusals = [
 		...(source.readsParts ? parts.unreadable : []),
-		...found.flatMap(({ file, refusals: refused }) => refused.map((refusal) => `${path.relative(project.root, file)}: ${refusal}`)),
+		...found.flatMap(({ file, refusals: refused }) => refused.map((refusal) => `${path.relative(root, file)}: ${refusal}`)),
 	];
-	const relative = path.relative(project.root, output);
+	const list: ModuleList = { content: Option.none(), manifests: yield* manifestsOf(found.map(({ file }) => file)), output, refusals };
 	if (refusals.length > 0) {
-		const outcomes: readonly ListOutcome[] = [{ output: relative, status: "refused" }];
-		return { inputs, outcomes, refusals };
+		return [list];
 	}
-	if (found.length === 0 && !read.some((each) => each.imports)) {
-		return { inputs, outcomes: [], refusals };
+	if (found.length === 0 && !trees.some(({ text }) => text.includes(`generated/${source.side}/modules`))) {
+		return [];
 	}
 	const items = yield* Effect.forEach(inPathOrder(found), ({ file, name }) =>
-		Effect.map(specifierFor(project.root, output, file), (specifier) => importOf(specifier ?? file, name)),
+		Effect.map(specifierFor(root, output, file), (specifier) => importOf(specifier ?? file, name)),
 	);
-	const content = emitList({ holds: source.holds, items, name: "modules" });
-	const outcomes: readonly ListOutcome[] = [{ output: relative, status: yield* settle(check, output, content) }];
-	return { inputs, outcomes, refusals };
+	return [{ ...list, content: Option.some(emitList({ holds: source.holds, items, name: "modules" })) }];
+});
+
+// Written from syntax alone, so it needs no program.
+export const moduleLists = Effect.fn("Build.moduleLists")(function* (project: Project, parts: RegistrationParts, trees: readonly SourceTree[]) {
+	const path = yield* Path.Path;
+	const candidates = trees.filter(({ file }) => mayRegister(path.relative(project.root, file)));
+	const lists = yield* Effect.forEach(LIST_SOURCES, (source) => moduleList(project, source, parts, candidates));
+	return lists.flat();
 });
