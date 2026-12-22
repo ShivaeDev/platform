@@ -57,6 +57,7 @@ export function personVerbs(world: World, person: Person) {
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
+		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),

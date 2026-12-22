@@ -82,6 +82,18 @@ notesApp.it(
 );
 
 notesApp.it(
+	"signed out on another device, her open page asks her to sign in within half a minute without her doing anything",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* alice.waits("30 seconds");
+
+		yield* alice.isAskedToSignIn();
+		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=%2Fnotes%2F1");
+	},
+);
+
+notesApp.it(
 	"a page for everybody shows a visitor what needs no session, and asks once who they are",
 	[visits("alice", "/help")],
 	function* ({ alice, theServer }) {
