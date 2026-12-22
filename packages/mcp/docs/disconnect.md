@@ -17,6 +17,4 @@ export const Disconnect = command("disconnect", {
 });
 ```
 
-The client's next call is refused, and it cannot renew its token. `list` gives the ids of a person's clients, and `revokeAllClients` ends them all. Banning or deleting a person ends theirs too.
-
-**A new password does not disconnect anybody.** After a break-in, the person also has to disconnect every client. Say so on the page where they reset it.
+The client's next call is refused, and it cannot renew its token. `list` gives the ids of a person's clients, and `revokeAllClients` ends them all. Setting a new password through the reset link, banning a person or deleting them ends theirs without any code of yours.
