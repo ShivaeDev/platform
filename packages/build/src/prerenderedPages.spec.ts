@@ -36,6 +36,18 @@ project.it(
 	},
 );
 
+project.it(
+	"a second vite build in the same process addresses the preview image from the PUBLIC_URL of that moment",
+	[marketingPages("https://example.com/app")],
+	function* ({ builds, movesTo, prerendered }) {
+		yield* builds();
+		yield* movesTo("https://moved.example");
+		yield* builds();
+
+		expect((yield* prerendered())["index.html"]).toContain('<meta content="https://moved.example/social.png" property="og:image"/>');
+	},
+);
+
 project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader()], function* ({ builds }) {
 	expect(yield* builds()).toStrictEqual({
 		failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),

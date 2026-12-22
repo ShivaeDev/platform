@@ -1,31 +1,18 @@
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import type { TestProjectConfiguration } from "vitest/config";
-import type { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
 import { TestSequencer } from "#ci/adapters/TestSequencer.ts";
 import { testPackages } from "#ci/testPackages.ts";
+import { namedProjects, sharedProjects, usesCommonConfig } from "#test/adapters/sharedProjects.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 export async function workspace() {
-	const projects: TestProjectConfiguration[] = [];
-	for (const { configFile, directory, name } of [
-		{ configFile: `${root}vitest.config.ts`, directory: `${root}script`, name: "orchestration" },
-		...testPackages(root),
-	]) {
-		const { default: config }: { default: { test?: ReturnType<typeof testProjects> } } = await import(pathToFileURL(configFile).href);
-		for (const project of config.test?.projects ?? []) {
-			if (typeof project !== "object" || project === null || !("test" in project) || typeof project.test?.name !== "string") {
-				throw new Error(`${configFile}: expected named inline test projects`);
-			}
-			projects.push({
-				...project,
-				extends: configFile,
-				root: directory,
-				test: {
-					...project.test,
-					name: `${name}:${project.test.name}`,
-				},
-			});
+	const packages = Map.groupBy(testPackages(root), ({ configFile }) => usesCommonConfig(root, configFile));
+	const sharing = [`${root}script`, ...(packages.get(true) ?? []).map(({ directory }) => directory)];
+	const projects: TestProjectConfiguration[] = await sharedProjects(root, sharing);
+	for (const { configFile, directory, name } of packages.get(false) ?? []) {
+		for (const project of await namedProjects(configFile)) {
+			projects.push({ ...project, root: directory, test: { ...project.test, name: `${name}:${project.test.name}` } });
 		}
 	}
 	return {
@@ -33,10 +20,10 @@ export async function workspace() {
 		root,
 		test: {
 			coverage: {
-				// The project filter makes every package a coverage root, and Vitest matches a file against these globs relative to its package.
+				// The project filter makes every package a coverage root, and Vitest matches a file against these globs relative to its project: a package, or the repository for the shared projects.
 				allowExternal: true,
 				exclude: ["**/*.d.ts", "**/*.test.*", "**/*.spec.*", "**/test-support/**"],
-				include: ["src/**/*.{ts,tsx}"],
+				include: ["src/**/*.{ts,tsx}", "{examples,packages}/*/src/**/*.{ts,tsx}"],
 				provider: "v8" as const,
 				reporter: ["lcov", "text-summary"],
 				reportOnFailure: true,

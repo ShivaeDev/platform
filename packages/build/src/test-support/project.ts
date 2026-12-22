@@ -122,6 +122,10 @@ export const project = storyKit({
 			}
 			return module.transformResult === null ? "invalidated" : "transformed";
 		}),
+		movesTo: (publicUrl: string) => {
+			story.tell(`the application moves to PUBLIC_URL ${publicUrl}`);
+			return Effect.sync(() => vi.stubEnv("PUBLIC_URL", publicUrl)).pipe(Effect.asVoid);
+		},
 		prerendered: Effect.fn("BuildStory.prerendered")(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
