@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/github` from 0.28.0 to 0.28.1.
+
 ## 0.14.1 - 2026-12-22
 
 ### Changed
