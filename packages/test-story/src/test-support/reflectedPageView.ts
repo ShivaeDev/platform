@@ -17,13 +17,8 @@ export function ReflectedPageView({ client }: { readonly client: PageClient }) {
 	const registry = useContext(RegistryContext);
 	const result = useAtomValue(client.api.reflected.title.query());
 	const [title, setTitle] = useState("");
-	function run(name: "touch" | "write") {
-		void Effect.runPromise(
-			AtomRegistry.getResult(
-				registry,
-				client.runtime.atom(name === "touch" ? client.api.reflected.touch.run() : client.api.reflected.write.run({ title })),
-			),
-		);
+	function save() {
+		void Effect.runPromise(AtomRegistry.getResult(registry, client.runtime.atom(client.api.reflected.write.run({ title }))));
 	}
 	return createElement(
 		"main",
@@ -34,7 +29,6 @@ export function ReflectedPageView({ client }: { readonly client: PageClient }) {
 			AsyncResult.getOrElse(result, () => "Loading"),
 		),
 		createElement("input", { onInput: (event) => setTitle(event.currentTarget.value), value: title }),
-		createElement("button", { onClick: () => run("write"), type: "button" }, "Save"),
-		createElement("button", { onClick: () => run("touch"), type: "button" }, "Touch"),
+		createElement("button", { onClick: save, type: "button" }, "Save"),
 	);
 }

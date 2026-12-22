@@ -30,11 +30,14 @@ async function signingInAccount(
 	return typeof subject === "string" || typeof subject === "number" ? { accountId: String(subject), providerId: provider.id } : undefined;
 }
 
-export const signInPolicyOptions = Effect.fnUntraced(function* <E>(
+export const signInPolicyOptions = Effect.fnUntraced(function* (
 	options: BetterAuthOptions,
-	gate: SignInGate<E>,
+	gate: SignInGate | undefined,
 	storage: () => Promise<PolicyStorage>,
 ) {
+	if (gate === undefined) {
+		return options;
+	}
 	const run = Effect.runPromiseWith(yield* Effect.context<never>());
 	const sessionBefore = options.databaseHooks?.session?.create?.before;
 	const before: SessionCreateBefore = async (session, endpoint) => {
@@ -70,6 +73,7 @@ export const signInPolicyOptions = Effect.fnUntraced(function* <E>(
 		return exit.value ? undefined : refused;
 	};
 	return {
+		...options,
 		databaseHooks: {
 			...options.databaseHooks,
 			session: { ...options.databaseHooks?.session, create: { ...options.databaseHooks?.session?.create, before } },

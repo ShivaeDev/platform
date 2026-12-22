@@ -60,16 +60,13 @@ export function persistence<TSchema extends Schema.Constraint>(
 		},
 		observe: (receive) => {
 			let stopped = false;
-			let changes = 0;
 			function changed(raw: string | null, loaded = false) {
-				if (stopped || !active()) {
-					return;
-				}
-				if (!loaded && revision.value === (raw ?? undefined)) {
+				const known = revision.value === (raw ?? undefined);
+				if (stopped || !active() || (known && !loaded)) {
 					return;
 				}
 				const parsed = read(raw);
-				if (parsed && receive(parsed.values)) {
+				if (parsed && receive(parsed.values, loaded && !known)) {
 					revision = { value: raw ?? undefined };
 				}
 			}
@@ -80,18 +77,8 @@ export function persistence<TSchema extends Schema.Constraint>(
 						return;
 					}
 					const storage = yield* operation(config.storage);
-					unsubscribe = yield* operation(() =>
-						storage.subscribe?.(config.key, (incoming) => {
-							changes += 1;
-							changed(incoming);
-						}),
-					);
-					const before = changes;
-					const captured = revision;
-					const raw = yield* operation(() => storage.getItem(config.key));
-					if (before === changes && captured === revision) {
-						changed(raw, true);
-					}
+					unsubscribe = yield* operation(() => storage.subscribe?.(config.key, (incoming) => changed(incoming)));
+					changed(yield* operation(() => storage.getItem(config.key)), true);
 				}).pipe(Effect.catchTag("DraftStorageUnavailable", () => Effect.void)),
 			);
 			return () => {

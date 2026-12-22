@@ -43,9 +43,9 @@ export const remoteStreamsSixteenBytes = heldBody("the remote streams 16 bytes o
 	"ijklmnop",
 ]);
 
-export function noContent(status: 204 | 205 | 304) {
+export function noContent(status: 204 | 205) {
 	return httpClient.trait("routes", `the remote answers /body with HTTP ${status} and no content`, ({ replies }) => {
-		replies.body = { headers: status === 304 ? { "content-length": "1000" } : {}, status };
+		replies.body = { status };
 	});
 }
 

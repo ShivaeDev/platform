@@ -30,9 +30,15 @@ liveClockApp(
 );
 
 fixtureClock.it(
-	"a Clock from the fixture's Layer governs sleeps and wakes the body when it advances",
+	"a Clock from the fixture's Layer governs the wrapper, the harness and the body, and wakes a sleep when it advances",
 	[],
-	function* ({ aSecondPasses, startsSleeping, wokeAt }) {
+	function* ({ aSecondPasses, clock, harnessClock, startsSleeping, wokeAt, wrapperClock }) {
+		yield* outcomes([
+			["wrapper's clock", () => wrapperClock(), [1000]],
+			["harness's clock", () => harnessClock(), 1000],
+			["body's clock", () => clock(), 1000],
+		]);
+
 		yield* startsSleeping();
 		expect(yield* wokeAt()).toBeUndefined();
 

@@ -7,11 +7,12 @@ import { Api } from "#test/app/api.ts";
 import type { Host } from "#test/app/host.ts";
 
 export function authRequest(host: Host, path: string, headers: Readonly<Record<string, string>>, body?: unknown) {
-	return Effect.promise(async () => {
+	return Effect.promise(async (signal) => {
 		const response = await fetch(`${host.baseUrl}/api/auth/${path}`, {
 			...(body === undefined ? {} : { body: JSON.stringify(body), method: "POST" }),
 			credentials: "omit",
 			headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
+			signal,
 		});
 		return { body: await response.text(), headers: response.headers, status: response.status };
 	});

@@ -25,7 +25,7 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/platform`](./packages/platform): The framework in one dependency: a code-free shell that depends on every runtime piece, for applications that import each piece by its own name.
 - [`@shivaedev/errors`](./packages/errors): The shared failure taxonomy, typed field rejections and redaction of sensitive values, safe in the browser.
 - [`@shivaedev/environment`](./packages/environment): One fail-closed answer to whether a process is a deployment: only `NODE_ENV=development` or `test` means development.
-- [`@shivaedev/http`](./packages/http): Bounded bodies, typed status failures with retry hints, paginated requests, Fetch API handlers and client addresses for Effect's HTTP client and server.
+- [`@shivaedev/http`](./packages/http): Bounded bodies, typed status failures with retry hints, Fetch API handlers and client addresses for Effect's HTTP client and server.
 - [`@shivaedev/webhooks`](./packages/webhooks): Signed webhook deliveries verified, deduplicated and recorded with their queued work in one transaction.
 - [`@shivaedev/identity`](./packages/identity): Request identity, session resolution, transport trust and permission checks, with an optional Better Auth adapter.
 - [`@shivaedev/server`](./packages/server): The application host: migrations, native RPC and static assets over Node HTTP, session checks, redacted diagnostics, trace export, development mode and a runtime for Promise callers.
@@ -96,7 +96,7 @@ Local setup starts or reuses one PostgreSQL service on `127.0.0.1:55432`. Setup 
 Run focused tests with `pnpm --filter @shivaedev/<package> test <paths>`. The shared pnpm configuration resolves workspace sources, so these commands work before any build. The `quality` and `shivaedev-skills` bins run their sources too: in the workspace each `bin` points at a `bin/source.ts` launcher, and `publishConfig.bin` packs the published bin at `dist/cli.js`. Add `--project slow` for `*.slow.spec.ts` files, which the default run skips. For example, after local setup:
 
 ```sh
-PLATFORM_SQL_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/platform_test_sql pnpm --filter @shivaedev/sql test src/repositoryCrud.spec.ts
+PLATFORM_SQL_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/platform_test_sql pnpm --filter @shivaedev/sql test src/namedRows.spec.ts
 ```
 
 CI runs each workspace test shard through [`@shivaedev/vitest-rerun`](./packages/vitest-rerun) with Vitest retries disabled. On pull requests and in the merge queue, the failed tests run once more in a fresh Vitest process; the shard fails if that rerun fails, and recovered tests appear in the job summary and in `.ci/flaky-tests.json`, where flaky-test tracking picks them up. A recovered test does not fail `verify`.

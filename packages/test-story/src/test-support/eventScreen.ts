@@ -101,4 +101,3 @@ export const pendingStream = eventScreen.trait("screen", "the application suppli
 export const noPending = eventScreen.trait("screen", "the application supplies no pending signal", (engine) => {
 	engine.mode = "none";
 });
-export const idle = eventScreen.trait("screen", "the application is idle", ({ pending }) => SubscriptionRef.set(pending, false));

@@ -17,7 +17,7 @@ function wording(permission: PushPermission): string {
 			return "No notifications yet";
 		case "on":
 			return told(permission.registration);
-		default:
+		case "unavailable":
 			return "No notifications here";
 	}
 }

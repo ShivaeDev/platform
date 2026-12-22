@@ -107,17 +107,24 @@ notesApp.it(
 	},
 );
 
-notesApp.it("a storage that answers late does not overwrite what she has typed since", [hasMilk, opens("alice", "/notes/1")], function* ({ alice }) {
-	yield* alice.types("Title", "Buy oat milk");
-	yield* alice.closesTheTab();
-	yield* alice.storageStalls();
-	yield* alice.opensTab("/notes/1");
-	yield* alice.types("Title", "Buy soy milk");
+notesApp.it(
+	"a storage that answers late gives back the rest of her draft and leaves what she has typed since",
+	[hasMilk, opens("alice", "/notes/1")],
+	function* ({ alice }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.types("Text", "2 litres");
+		yield* alice.closesTheTab();
+		yield* alice.storageStalls();
+		yield* alice.opensTab("/notes/1");
+		yield* alice.types("Title", "Buy soy milk");
 
-	yield* alice.storageAnswers();
+		yield* alice.storageAnswers();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy soy milk" });
 
-	expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy soy milk" });
-});
+		yield* alice.reloads();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy soy milk" });
+	},
+);
 
 notesApp.it(
 	"in a browser that blocks storage she can still write, save and sign out",

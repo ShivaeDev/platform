@@ -3,19 +3,6 @@ import { createPortal } from "react-dom";
 
 const AUTH_URL = "https://identity.test/authorize?client=screen";
 
-type NoticeState = "visible" | "hidden" | "removed";
-
-function Notice({ state }: { readonly state: NoticeState }) {
-	if (state === "removed") {
-		return null;
-	}
-	return (
-		<p className="notice" hidden={state === "hidden"}>
-			Working
-		</p>
-	);
-}
-
 function SavedAccount({ ready }: { readonly ready: boolean }) {
 	if (!ready) {
 		return null;
@@ -32,20 +19,11 @@ function SavedAccount({ ready }: { readonly ready: boolean }) {
 	);
 }
 
-function SecondReady({ duplicate }: { readonly duplicate: boolean }) {
-	if (!duplicate) {
-		return null;
-	}
-	return <p>Ready now</p>;
-}
-
 function PreferencesDialog({
-	disabled,
 	onClose,
 	onSave,
 	open,
 }: {
-	readonly disabled: boolean;
 	readonly onClose: () => void;
 	readonly onSave: (preferences: string) => void;
 	readonly open: boolean;
@@ -64,7 +42,7 @@ function PreferencesDialog({
 				}}
 			>
 				<input aria-label="City" name="city" />
-				<select aria-label="Plan" disabled={disabled} onChange={(event) => setPlan(event.currentTarget.value)} value={plan}>
+				<select aria-label="Plan" onChange={(event) => setPlan(event.currentTarget.value)} value={plan}>
 					<option value="free">Free</option>
 					<option value="team">Team</option>
 				</select>
@@ -79,21 +57,21 @@ function PreferencesDialog({
 	);
 }
 
-export function WaitPage({ duplicate = false, disabled = false }: { readonly duplicate?: boolean; readonly disabled?: boolean }) {
-	const [notice, setNotice] = useState<NoticeState>("visible");
+export function WaitPage() {
+	const [notice, setNotice] = useState(true);
 	const [ready, setReady] = useState(false);
 	const [open, setOpen] = useState(false);
 	const [saved, setSaved] = useState("Unsaved");
 	return (
 		<main>
-			<Notice state={notice} />
+			<p className="notice" hidden={!notice}>
+				Working
+			</p>
 			<p hidden>Ready now</p>
 			<SavedAccount ready={ready} />
-			<SecondReady duplicate={duplicate} />
-			<button onClick={() => setNotice("removed")} type="button">
-				Dismiss
-			</button>
-			<button onClick={() => setNotice("hidden")} type="button">
+			<p>Draft</p>
+			<p>Draft</p>
+			<button onClick={() => setNotice(false)} type="button">
 				Hide
 			</button>
 			<button onClick={() => setReady(true)} type="button">
@@ -114,7 +92,7 @@ export function WaitPage({ duplicate = false, disabled = false }: { readonly dup
 				Sign in
 			</button>
 			<output aria-label="Saved preferences">{saved}</output>
-			<PreferencesDialog disabled={disabled} onClose={() => setOpen(false)} onSave={setSaved} open={open} />
+			<PreferencesDialog onClose={() => setOpen(false)} onSave={setSaved} open={open} />
 		</main>
 	);
 }

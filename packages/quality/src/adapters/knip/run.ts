@@ -19,9 +19,14 @@ import type { RuleInputs } from "#rule.ts";
 
 const API = createRequire(import.meta.url).resolve("knip");
 const BIN = join(dirname(API), "..", "bin", "knip.js");
-// Initialize the loader in isolation, then evaluate application configs from their checkout.
+const PUBLISHED_TYPES = join(dirname(API), "typescript", "get-published-type-dependencies.js");
+// Initialize the loader in isolation, then evaluate application configs from their checkout. Knip also counts what a package's built declarations import as used, with no setting against it, so the hook empties that reader; written declarations are entries already.
 const LAUNCH = `
-const [api, entry, root] = process.argv.splice(1, 3);
+const [api, entry, root, publishedTypes] = process.argv.splice(1, 4);
+const source = "export const createPublishedTypeDependencyAnalyzer = () => () => [];";
+require("node:module").registerHooks({
+	load: (url, context, next) => (url === publishedTypes ? { format: "module", shortCircuit: true, source } : next(url, context)),
+});
 import(api).then(() => { process.chdir(root); return import(entry); })
 .catch(error => { console.error(error); process.exitCode = 1; });
 `;
@@ -55,6 +60,7 @@ export const runKnip = Effect.fn("Knip.runKnip")(function* (inputs: RuleInputs) 
 					pathToFileURL(API).href,
 					pathToFileURL(BIN).href,
 					inputs.root,
+					pathToFileURL(PUBLISHED_TYPES).href,
 					"--directory",
 					inputs.root,
 					"--config",

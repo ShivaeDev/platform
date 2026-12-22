@@ -39,31 +39,26 @@ function LoadingNotice({ hidden, indicator, ready }: { readonly hidden: boolean;
 	}
 }
 
-function SaveControl({ missing, onSave, ready }: { readonly missing: boolean; readonly onSave: () => void; readonly ready: boolean }) {
-	if (!ready || missing) {
+function SaveButton({ shown }: { readonly shown: boolean }) {
+	if (!shown) {
 		return null;
 	}
-	return (
-		<button onClick={onSave} type="button">
-			Save
-		</button>
-	);
+	return <button type="button">Save</button>;
 }
 
 export function LoadingPage({
-	onReady,
+	loads,
 	indicator,
-	hidden = false,
-	missing = false,
+	hidden,
+	missing,
 }: {
-	readonly onReady: (ready: () => void) => () => void;
-	readonly hidden?: boolean;
+	readonly loads: (ready: () => void) => () => void;
+	readonly hidden: boolean;
 	readonly indicator: LoadingIndicator;
-	readonly missing?: boolean;
+	readonly missing: boolean;
 }) {
 	const [ready, setReady] = useState(false);
-	const [saved, setSaved] = useState(false);
-	useEffect(() => onReady(() => setReady(true)), [onReady]);
+	useEffect(() => loads(() => setReady(true)), [loads]);
 	return (
 		<main aria-busy={(indicator === "root busy" && !ready) || undefined}>
 			<LoadingNotice hidden={hidden} indicator={indicator} ready={ready} />
@@ -72,9 +67,8 @@ export function LoadingPage({
 				<input />
 			</label>
 			<section className="controls">
-				<SaveControl missing={missing} onSave={() => setSaved(true)} ready={ready} />
+				<SaveButton shown={ready && !missing} />
 			</section>
-			<p>{saved ? "Saved" : "Unsaved"}</p>
 		</main>
 	);
 }

@@ -4,7 +4,6 @@ import { type ReadFailure, Rejected } from "@shivaedev/agent/failures.ts";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
 import { filterStatus } from "@shivaedev/http/filterStatus.ts";
-import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { opencodeFailure, unavailable } from "#failure.ts";
 import type { OpencodeRequest } from "#OpencodeRequest.ts";
 import { openSseBuffer } from "#openSseBuffer.ts";
@@ -77,9 +76,10 @@ export const makeOpencodeServer = Effect.fn("AgentOpencode.makeOpencodeServer")(
 			return send.pipe(
 				Effect.mapError((error) => (error._tag === "Rejected" || error._tag === "ProtocolFailure" ? error : unavailable(error))),
 				Effect.flatMap((response) => (response.status === 204 ? Effect.succeed(undefined) : boundedAnswer(response, route))),
-				withinExchangeBudget(Duration.seconds(CALL_PATIENCE_SECONDS), () =>
-					unavailable(`${route} got no answer within ${CALL_PATIENCE_SECONDS} seconds`),
-				),
+				Effect.timeoutOrElse({
+					duration: Duration.seconds(CALL_PATIENCE_SECONDS),
+					orElse: () => Effect.fail(unavailable(`${route} got no answer within ${CALL_PATIENCE_SECONDS} seconds`)),
+				}),
 			);
 		};
 	}

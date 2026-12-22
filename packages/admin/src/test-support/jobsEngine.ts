@@ -2,6 +2,7 @@ import { Context, Data, Deferred, Effect, Exit, Layer, Option, type Queue, Schem
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
@@ -57,7 +58,8 @@ export const jobsEngine = Effect.gen(function* () {
 		return 0;
 	};
 	const context = yield* Layer.build(
-		Layer.merge(
+		Layer.mergeAll(
+			PgBossInspection.layer,
 			Jobs.layer({
 				jobs: [Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : deliverOnRetry(id, job.id))), Sync, Private],
 			}),
@@ -69,7 +71,7 @@ export const jobsEngine = Effect.gen(function* () {
 				],
 			}),
 		).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url })),
+			Layer.provideMerge(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(
 				Layer.succeed(JobsClientFactory, (options) => {
 					const client = testing.clientFactory(options);
@@ -91,7 +93,7 @@ export const jobsEngine = Effect.gen(function* () {
 	const registration = adminPages(serveAdminPage(page, JobsWithRetry), serveAdminPage(FakeUsersPage, FakeUsers));
 	const host = yield* liveHost(
 		registration.group,
-		registration.handlers.pipe(Layer.provide(pgBossQueues(Jobs, ...queues)), Layer.provide(Layer.succeed(Jobs, jobs))),
+		registration.handlers.pipe(Layer.provide(pgBossQueues(Jobs, ...queues)), Layer.provide(Layer.succeedContext(context))),
 		{ protocol: "websocket" },
 	);
 	const rpc = yield* adminRpc(registration.group, host);
@@ -110,6 +112,7 @@ export const jobsEngine = Effect.gen(function* () {
 			}),
 		heldMail,
 		ids: new Map<string, string>(),
+		inspection: Context.get(context, PgBossInspection),
 		jobs,
 		names: new Map<string, string>(),
 		privateQueue: Private,
