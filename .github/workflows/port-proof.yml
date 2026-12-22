@@ -1,0 +1,33 @@
+name: Port proof
+on:
+  push:
+    branches: [ claude/garden-port-proof ]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leave a closed loopback connection on 55432
+        run: |
+          docker pull --quiet nginx:alpine
+          python3 - <<'PY'
+          import socket, time
+          server = socket.create_server(("127.0.0.1", 0))
+          client = socket.socket()
+          client.bind(("127.0.0.1", 55432))
+          client.connect(server.getsockname())
+          peer, _ = server.accept()
+          client.close(); time.sleep(0.2); peer.close(); time.sleep(0.2)
+          PY
+          ss --tcp --all --numeric 'sport = :55432'
+      - name: Reserve only, as today
+        run: |
+          sudo sysctl --write net.ipv4.ip_local_reserved_ports=55432
+          docker run --detach --name before --publish 127.0.0.1:55432:80 nginx:alpine && echo "BEFORE started" || echo "BEFORE refused"
+          docker rm --force before
+      - name: Close what holds it
+        run: |
+          sudo ss --kill --tcp --all --numeric --processes 'sport = :55432'
+          docker run --detach --name after --publish 127.0.0.1:55432:80 nginx:alpine && echo "AFTER started" || echo "AFTER refused"
