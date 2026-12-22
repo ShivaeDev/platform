@@ -1,6 +1,6 @@
 import { Effect, Fiber, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { readJwt } from "#test/providerKeys.ts";
 import type { PushEngine } from "#test/pushEngine.ts";
@@ -40,9 +40,9 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			Effect.sync(() =>
 				engine.fcm.requests
 					.filter(({ path }) => path.startsWith("/v1/projects/"))
-					.map(({ body, headers, path }) => {
+					.map(({ body, headers, path, status }) => {
 						const message = decodeJson(body.toString());
-						return { authorization: headers.authorization, message, path, sealed: Option.getOrUndefined(sealedOf(message))?.message.data.s };
+						return { authorization: headers.authorization, message, path, sealed: Option.getOrUndefined(sealedOf(message))?.message.data.s, status };
 					}),
 			),
 		oauthGrants: () =>
@@ -56,7 +56,6 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			),
 		providerToken: (authorization: string | undefined) =>
 			Effect.succeed(readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey)),
-		// pg-boss schedules a retry by the database's clock, not the story's, so the wait counts from the failed attempt's start.
 		retryWaits: () =>
 			Effect.gen(function* () {
 				const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);

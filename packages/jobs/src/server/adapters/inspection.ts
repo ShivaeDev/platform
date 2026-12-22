@@ -1,10 +1,9 @@
 import { Context, Effect } from "effect";
 import { activeJobs } from "#server/activeJobs.ts";
 import { getJob } from "#server/getJob.ts";
-import type { PgBossInspectionService } from "#server/inspection.ts";
 import { inspectionJobs } from "#server/inspectionJobs.ts";
-import { inspectionSnapshot } from "#server/inspectionSnapshot.ts";
 import { deadLetteredJobs, failedJobs } from "#server/jobListings.ts";
+import type { PgBossInspectionService } from "#server/PgBossInspection.ts";
 import { PgBossInspectionReads } from "#server/services/inspection/service.ts";
 import { PgBossOperations } from "#server/services/operations/service.ts";
 
@@ -23,6 +22,5 @@ export const inspection = Effect.fnUntraced(function* (): Effect.fn.Return<
 		failedJobs: (queue, options) => failedJobs(queue, options).pipe(Effect.provide(context)),
 		getJob: (queue, id) => getJob(queue, id).pipe(Effect.provide(context)),
 		jobs: (queue, options) => inspectionJobs(queue, options).pipe(Effect.provide(context)),
-		snapshot: (queues) => inspectionSnapshot(queues).pipe(Effect.provide(context)),
 	};
 });

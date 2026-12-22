@@ -1,13 +1,9 @@
-import { type Duration, Effect, type Tracer } from "effect";
+import { Effect, type Tracer } from "effect";
 import type { TestClock } from "effect/testing";
 import { testingController } from "#jobs/adapters/testingController.ts";
 
 export function makePgBossTesting(options: PgBossTestingOptions = {}) {
 	return testingController(options);
-}
-
-export interface PgBossTestingWaitOptions {
-	readonly within?: Duration.Input;
 }
 
 export const testRetryPolicy = Object.freeze({ retryBackoff: false, retryDelay: 0 });

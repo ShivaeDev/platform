@@ -13,12 +13,8 @@ export class Titles extends Context.Service<Titles, { readonly publish: (title: 
 	"@shivaedev/server/test/modules/Titles",
 ) {}
 
-export const Published = defineQueue({
-	name: "notes.publish",
-	schema: Schema.Struct({ title: Schema.String }),
-	worker: { pollingIntervalSeconds: 0.5 },
-});
-export const Indexed = defineQueue({ name: "tasks.index", schema: Published.schema, worker: { pollingIntervalSeconds: 0.5 } });
+export const Published = defineQueue({ name: "notes.publish", schema: Schema.Struct({ title: Schema.String }) });
+export const Indexed = defineQueue({ name: "tasks.index", schema: Published.schema });
 const NoteJobs = makePgBoss("test/modules/NoteJobs");
 const TaskJobs = makePgBoss("test/modules/TaskJobs");
 export const PublishingApi = RpcGroup.make(

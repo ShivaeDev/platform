@@ -15,7 +15,7 @@ const previous = running("previous", [Legacy, scheduled(Nightly, "succeeds")], {
 const stopped = stoppedAfterwards("previous");
 
 database.it(
-	"worker startup removes retired queues and keyed schedules while keeping their dead letters and registering current queues",
+	"startup removes retired queues and keyed schedules, keeps their dead letters, registers current queues, and can retire the same names again",
 	[previous, stopped],
 	function* ({ start, startup, storedQueue, storedSchedules }) {
 		yield* outcomes([
@@ -33,47 +33,30 @@ database.it(
 			["retired schedule queue", () => storedQueue("old-nightly"), "missing"],
 			["retired schedules", () => storedSchedules("old-nightly"), []],
 		]);
+
+		yield* start("current again", [Current], { retired: ["legacy", "old-nightly"] });
+		expect(yield* startup("current again")).toBe("started");
 	},
 );
 
 database.it(
-	"a later worker startup can retire the same absent names again",
+	"startup refuses to retire a current queue or its dead-letter queue before deleting any queue",
 	[previous, stopped],
-	function* ({ start, startup, stop, storedQueue, storedSchedules }) {
-		yield* start("first cleanup", [], { retired: ["legacy", "old-nightly"] });
-		yield* stop("first cleanup");
-		expect(yield* storedQueue("legacy")).toBe("missing");
-
-		yield* start("second cleanup", [], { retired: ["legacy", "old-nightly"] });
-
-		yield* outcomes([
-			["retired queue", () => storedQueue("legacy"), "missing"],
-			["retired schedule", () => storedSchedules("old-nightly"), []],
-			["second startup", () => startup("second cleanup"), "started"],
-		]);
-	},
-);
-
-for (const name of ["current", "current-dlq"]) {
-	database.it(
-		`startup refuses to retire ${name}, needed by a current registration, before deleting any queue`,
-		[previous, stopped],
-		function* ({ start, startup, storedQueue }) {
-			expect(yield* storedQueue("legacy")).toMatchObject({ name: "legacy" });
-
-			yield* start("conflicting", [Current], { retired: ["legacy", name] });
+	function* ({ start, startup, storedQueue }) {
+		for (const name of ["current", "current-dlq"]) {
+			yield* start(`retiring ${name}`, [Current], { retired: ["legacy", name] });
 
 			yield* outcomes([
 				[
-					"startup failure",
-					() => startup("conflicting"),
+					"startup",
+					() => startup(`retiring ${name}`),
 					expect.stringContaining("Retired queues must not be registered or used as dead-letter queues"),
 				],
 				["untouched legacy queue", () => storedQueue("legacy"), expect.objectContaining({ name: "legacy" })],
 			]);
-		},
-	);
-}
+		}
+	},
+);
 
 database.it(
 	"a cleanup-only runtime waits for its database release before retiring queues",

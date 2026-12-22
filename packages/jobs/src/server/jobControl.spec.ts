@@ -9,20 +9,18 @@ import { storedJob as stored } from "#test/runtime/storedJob.ts";
 const Control = defineQueue({ name: "control", schema: Schema.Struct({ id: Schema.NumberFromString }) });
 
 runtime.it(
-	"looking a job up by id answers its decoded payload with pg-boss's metadata",
+	"looking a job up by id answers its decoded payload with pg-boss's metadata, and nothing for an unknown id",
 	[storedJob(stored("control", "job-42", { id: "42" })), storedJob(stored("control", "job-43", { id: "43" })), running("app")],
 	function* ({ answered, ask }) {
 		yield* ask("app", "look up job-42", (jobs) => jobs.getJob(Control, "job-42"));
 
 		expect(yield* answered()).toStrictEqual({ ...stored("control", "job-42", { id: "42" }), data: { id: 42 }, signal: expect.any(AbortSignal) });
+
+		yield* ask("app", "look up a missing job", (jobs) => jobs.getJob(Control, "missing"));
+
+		expect(yield* answered()).toBe("nothing");
 	},
 );
-
-runtime.it("looking up an unknown job id answers nothing", [running("app")], function* ({ answered, ask }) {
-	yield* ask("app", "look up a missing job", (jobs) => jobs.getJob(Control, "missing"));
-
-	expect(yield* answered()).toBe("nothing");
-});
 
 runtime.it(
 	"looking up a job whose stored payload no longer decodes fails with a decode error",
@@ -34,23 +32,19 @@ runtime.it(
 	},
 );
 
-for (const state of ["active", "completed", "cancelled", "created"] as const) {
-	runtime.it(
-		`retrying a ${state} job leaves it unchanged`,
-		[storedJob(stored("control", "job-1", { id: "1" }, state)), running("app")],
-		function* ({ ask, clientCalls }) {
-			yield* ask("app", "retry job-1", (jobs) => jobs.retry(Control, "job-1"));
+const untouchable = ["active", "completed", "cancelled", "created"] as const;
 
-			expect(yield* clientCalls()).toStrictEqual(["start"]);
-		},
-	);
-}
+runtime.it(
+	"retrying a running, completed, cancelled or waiting job, or an unknown id, changes nothing",
+	[...untouchable.map((state) => storedJob(stored("control", `${state} job`, { id: "1" }, state))), running("app")],
+	function* ({ ask, clientCalls }) {
+		for (const job of [...untouchable.map((state) => `${state} job`), "missing"]) {
+			yield* ask("app", `retry ${job}`, (jobs) => jobs.retry(Control, job));
+		}
 
-runtime.it("retrying an unknown job id changes nothing", [running("app")], function* ({ ask, clientCalls }) {
-	yield* ask("app", "retry a missing job", (jobs) => jobs.retry(Control, "missing"));
-
-	expect(yield* clientCalls()).toStrictEqual(["start"]);
-});
+		expect(yield* clientCalls()).toStrictEqual(["start"]);
+	},
+);
 
 const capabilityless = clientFrom(() => scriptedClient({}), "the custom pg-boss client offers no job lookup, retry, update or database access");
 
@@ -67,14 +61,14 @@ const operations: ReadonlyArray<{
 	{ call: (jobs) => jobs.retry(Control, "job-1"), missing: "findJobs, retry and update", operation: "retry" },
 ];
 
-for (const { call, missing, operation } of operations) {
-	runtime.it(
-		`on a client without ${missing}, ${operation} fails with a typed ${operation} error naming what is missing`,
-		[capabilityless, running("app")],
-		function* ({ answered, ask }) {
+runtime.it(
+	"on a custom client without a capability, each operation that needs it fails with a typed error naming what is missing",
+	[capabilityless, running("app")],
+	function* ({ answered, ask }) {
+		for (const { call, missing, operation } of operations) {
 			yield* ask("app", operation, call);
 
 			expect(yield* answered()).toBe(`${operation} control failed with This pg-boss client does not support ${missing}`);
-		},
-	);
-}
+		}
+	},
+);

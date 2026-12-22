@@ -1,11 +1,11 @@
 import { DateTime, Schema } from "effect";
 import { defineQueue } from "#server/definition.ts";
 
-export const AccountSync = Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc });
+const AccountSync = Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc });
 
 type AccountSync = typeof AccountSync.Type;
 
-export const TURNED_ON_AT = "2026-03-01T09:30:00.000Z";
+const TURNED_ON_AT = "2026-03-01T09:30:00.000Z";
 
 const worker = { batchSize: 1, localConcurrency: 2 } as const;
 

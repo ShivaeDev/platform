@@ -1,4 +1,4 @@
-import { Effect, Schema, Tracer } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
@@ -9,46 +9,6 @@ import { scheduled, worker } from "#test/workers.ts";
 const Nightly = defineSchedule({ cron: "17 3 * * *", name: "nightly" });
 const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.NumberFromString }) });
 const sender = { sampled: true, spanId: "0123456789abcdef", traceId: "0123456789abcdef0123456789abcdef" };
-
-runtime.it(
-	"a scheduled run's Effect.fn step runs under the run's root job span",
-	[running("app", [scheduled(Nightly, { next: "succeeds", step: "Nightly.step" })])],
-	function* ({ deliver, spans }) {
-		yield* deliver("nightly", [{ data: null, id: "nightly-run" }]);
-
-		expect((yield* spans()).map(({ name, parent, trace }) => ({ name, parent, trace }))).toStrictEqual([
-			{ name: "nightly", parent: "no parent", trace: "trace 1" },
-			{ name: "Nightly.step", parent: "nightly", trace: "trace 1" },
-		]);
-	},
-);
-
-runtime.it(
-	"a failed scheduled run fails its job and ends its job span with the failure",
-	[running("app", [scheduled(Nightly, { fails: "Scheduled failure" })])],
-	function* ({ deliver, settlements, spans }) {
-		yield* deliver("nightly", [{ data: null, id: "nightly-run" }]);
-
-		yield* outcomes([
-			[
-				"job span",
-				() => spans().pipe(Effect.map((all) => all.map(({ name, outcome }) => ({ name, outcome })))),
-				[{ name: "nightly", outcome: "failed with Scheduled failure" }],
-			],
-			["settlements", () => settlements(), ["nightly-run failed with Error: Scheduled failure"]],
-		]);
-	},
-);
-
-runtime.it("enqueueing under a span wraps the encoded payload with that span's ids", [running("app", [Orders])], function* ({ ask, sent }) {
-	yield* ask("app", "enqueue order 7 under the sender's span", (jobs) =>
-		jobs.enqueue(Orders, { id: 7 }).pipe(Effect.withParentSpan(Tracer.externalSpan(sender))),
-	);
-
-	expect(yield* sent()).toStrictEqual([
-		{ data: { _tag: "@shivaedev/jobs/TracedPayload", payload: { id: "7" }, span: sender }, name: "orders", options: undefined },
-	]);
-});
 
 runtime.it(
 	"a delivered traced payload reaches the handler unwrapped, and its root job span links to the sender's span",

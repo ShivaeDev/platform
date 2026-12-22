@@ -5,7 +5,7 @@ import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
-import type { PgBossInspection } from "@shivaedev/jobs/server/inspection.ts";
+import type { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -22,7 +22,6 @@ export interface PushEngine {
 	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
 	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
 	environment: Record<string, string>;
-	failures: readonly { readonly failure: string }[];
 	readonly fcm: Effect.Success<ReturnType<typeof fakeHttpService>>;
 	readonly keys: ProviderKeys;
 	readonly logs: LogRecorder;

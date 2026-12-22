@@ -25,15 +25,15 @@ const configured = {
 	pollingIntervalSeconds: 1,
 };
 
-for (const registration of [
-	{ kind: "queue", worker: worker(defineQueue({ name: "custom", schema: Schema.Struct({}), worker: configured }), "succeeds") },
-	{ kind: "schedule", worker: scheduled(defineSchedule({ cron: "0 * * * *", name: "custom", worker: configured }), "succeeds") },
-]) {
-	runtime.it(`a ${registration.kind}'s explicit worker options reach pg-boss with job metadata forced on`, [], function* ({ start, workerOptions }) {
-		yield* start("app", [registration.worker]);
+runtime.it("a queue's and a schedule's explicit worker options reach pg-boss with job metadata forced on", [], function* ({ start, workerOptions }) {
+	yield* start("app", [
+		worker(defineQueue({ name: "orders", schema: Schema.Struct({}), worker: configured }), "succeeds"),
+		scheduled(defineSchedule({ cron: "0 * * * *", name: "hourly", worker: configured }), "succeeds"),
+	]);
 
-		expect(yield* workerOptions()).toStrictEqual([
-			{ name: "custom", options: { ...configured, includeMetadata: true, notifyPollingIntervalSeconds: 1 } },
-		]);
-	});
-}
+	const options = { ...configured, includeMetadata: true, notifyPollingIntervalSeconds: 1 };
+	expect(yield* workerOptions()).toStrictEqual([
+		{ name: "orders", options },
+		{ name: "hourly", options },
+	]);
+});
