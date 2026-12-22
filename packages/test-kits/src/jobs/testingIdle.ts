@@ -1,11 +1,14 @@
 import { type Context, Duration, Effect, Option, Schema } from "effect";
+import { deferralOf } from "@shivaedev/jobs/server/deferral.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
+import { StoryTell } from "@shivaedev/test-story/server/StoryTell.ts";
 import { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 
 export interface FailedJob {
 	readonly failure: string;
 	readonly id: string;
 	readonly queue: string;
+	readonly state: "failed" | "retry";
 }
 
 export interface WorkerSignals {
@@ -29,15 +32,34 @@ const storedJobs = Effect.fnUntraced(function* (queues: readonly string[]) {
 	const inspection = yield* PgBossInspection;
 	const stored = yield* Effect.forEach(queues, (queue) =>
 		Effect.map(inspection.storedJobs({ name: queue }), (jobs) =>
-			jobs.map(({ id, output, state }) => ({ failure: state === "active" ? undefined : failureText(output), id, queue, state })),
+			jobs.map((job) => ({
+				deferred: deferralOf(job) !== undefined,
+				failure: job.state === "active" ? undefined : failureText(job.output),
+				id: job.id,
+				queue,
+				retryCount: job.retryCount,
+				state: job.state,
+			})),
 		),
 	);
 	return stored.flat();
 });
 
-function failedJobs(queues: readonly string[]) {
-	return Effect.map(storedJobs(queues), (jobs) => jobs.filter(({ state }) => state === "failed"));
-}
+// A failure is news once: `reported` holds the attempts that an earlier wait of the same controller has returned or told.
+const newFailures = Effect.fnUntraced(function* (queues: readonly string[], reported: Set<string>) {
+	const tell = yield* StoryTell;
+	const found: FailedJob[] = [];
+	for (const { deferred, failure = "no failure recorded", id, queue, retryCount, state } of yield* storedJobs(queues)) {
+		const attempt = `${id} ${retryCount} ${state}`;
+		if (!((state === "failed" || (state === "retry" && !deferred)) && !reported.has(attempt))) {
+			continue;
+		}
+		reported.add(attempt);
+		tell(`a job in ${queue} ${state === "failed" ? "failed for good" : "failed and waits for its retry"}: ${failure}`);
+		found.push({ failure, id, queue, state });
+	}
+	return found;
+});
 
 const idle = Effect.fnUntraced(function* ({ changes, wakeWorkers }: WorkerSignals, queues: readonly string[]) {
 	const inspection = yield* PgBossInspection;
@@ -52,7 +74,6 @@ const idle = Effect.fnUntraced(function* ({ changes, wakeWorkers }: WorkerSignal
 	}
 });
 
-// A wait that never settles is a story bug, so its failure names every job that kept a queue from going idle.
 const gaveUp = Effect.fnUntraced(function* (queues: readonly string[]) {
 	const unfinished = (yield* storedJobs(queues))
 		.filter(({ state }) => !FINISHED.has(state))
@@ -64,15 +85,12 @@ const gaveUp = Effect.fnUntraced(function* (queues: readonly string[]) {
 	});
 });
 
-export function untilIdle(signals: WorkerSignals, queues: readonly string[]) {
-	return idle(signals, queues).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(queues) }));
-}
-
-export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (signals: WorkerSignals, queues: readonly string[]) {
+export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (
+	signals: WorkerSignals,
+	queues: readonly string[],
+	reported: Set<string>,
+) {
 	const named = queues.toSorted((left, right) => left.localeCompare(right));
-	const before = new Set((yield* failedJobs(named)).map(({ id }) => id));
-	yield* untilIdle(signals, named);
-	return (yield* failedJobs(named))
-		.filter(({ id }) => !before.has(id))
-		.map(({ failure, id, queue }): FailedJob => ({ failure: failure ?? "no failure recorded", id, queue }));
+	yield* idle(signals, named).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(named) }));
+	return yield* newFailures(named, reported);
 });

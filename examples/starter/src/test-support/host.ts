@@ -1,6 +1,7 @@
 import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -39,5 +40,22 @@ export const startWorker = Effect.fn("AppStory.startWorker")(function* (env: Rea
 			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
 		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
 	);
-	return { finishesJobs: () => jobs.runUntilIdle() };
+	return {
+		// A crashed job would otherwise look like a job that nobody enqueued.
+		finishesJobs: Effect.fn("AppStory.finishesJobs")(function* () {
+			const crashed = yield* jobs.runUntilIdle();
+			if (crashed.length > 0) {
+				return yield* Effect.die(new Error(crashed.map(({ failure, queue }) => `A job in ${queue} failed: ${failure}`).join("\n")));
+			}
+		}),
+	};
 });
+
+const production = ConfigProvider.fromUnknown({ "NODE_ENV": "production" });
+
+// Only a production worker sends its emails instead of logging them. Yield `inbox()` first, so that they arrive there.
+export function startMailingWorker() {
+	return startWorker({ "EMAIL_FROM": "Accounts <accounts@app.test>", "RESEND_API_KEY": "re_story" }).pipe(
+		Effect.provideService(ProcessConfigProvider, production),
+	);
+}
