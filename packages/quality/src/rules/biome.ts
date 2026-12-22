@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { fileExclusions } from "#biome/exceptionConfig.ts";
 import { biomeReport, type Diagnostic, FAILING } from "#biome/report.ts";
 import { PRESET, rootConfig } from "#biome/rootConfig.ts";
-import { needsScanner, SCANNER_RULES } from "#biome/scannerRules.ts";
+import { needsScanner, withoutScanner } from "#biome/scannerRules.ts";
 import { withoutEntryPointImports } from "#biome/withoutEntryPointImports.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { inAdapters, inTestSupport } from "#naming/unsafeFolders.ts";
@@ -61,14 +61,6 @@ const presetFinding = Effect.fn("Biome.presetFinding")(function* (inputs: Pick<R
 	return extendsPreset ? [] : [{ file: path, message: `Extend "${PRESET}" from the root Biome config.`, subject: "preset" }];
 });
 
-const WITHOUT_SCANNER: readonly ExceptionDeclaration[] = [...SCANNER_RULES].map(
-	(category): ExceptionDeclaration => ({
-		files: ["**"],
-		reason: "The scanner half checks the rules that need Biome's project scanner.",
-		rules: [`biome/${category}`],
-	}),
-);
-
 const PLUGGED = /\.[cm]?[jt]sx?$/u;
 
 function located(diagnostic: Diagnostic): string {
@@ -117,7 +109,7 @@ const bridge = defineRule({
 	check: ({ exceptions = [], nonEffectFolders, readText, root }) =>
 		Effect.gen(function* () {
 			const [preset, report] = yield* Effect.all(
-				[presetFinding({ readText }), biomeReport(root, ["check"], [...fileExclusions(exceptions), ...WITHOUT_SCANNER], ["."], nonEffectFolders)],
+				[presetFinding({ readText }), biomeReport(root, ["check"], [...fileExclusions(exceptions), ...withoutScanner], ["."], nonEffectFolders)],
 				{ concurrency: "unbounded" },
 			);
 			return [...preset, ...(yield* halfFindings({ exceptions, readText }, report.diagnostics, false))];

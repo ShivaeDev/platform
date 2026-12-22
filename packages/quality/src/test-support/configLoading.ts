@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
 import type { SetupFailure } from "#failure.ts";
+import { services } from "#services.ts";
 import { linkPackage } from "#testing/adapters/tree.ts";
 
 interface ConfigEngine {

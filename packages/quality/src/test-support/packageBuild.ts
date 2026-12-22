@@ -6,7 +6,7 @@ import process from "node:process";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface BuildEngine {

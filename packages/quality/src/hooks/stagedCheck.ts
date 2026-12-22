@@ -1,5 +1,6 @@
 import { Console, Effect, Path } from "effect";
 import { biomeReport } from "#biome/report.ts";
+import { withoutScanner } from "#biome/scannerRules.ts";
 import type { ResolvedConfig } from "#config/load.ts";
 import { readBaseline } from "#engine/baselineFile.ts";
 import { evaluate, type Outcome, passes } from "#engine/evaluate.ts";
@@ -32,9 +33,11 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 	const report =
 		staged.length === 0
 			? { diagnostics: [] }
-			: yield* withStagedContent(config.root, edited, biomeReport(config.root, BIOME, config.exceptions, staged, config.nonEffectFolders)).pipe(
-					Effect.mapError(failed),
-				);
+			: yield* withStagedContent(
+					config.root,
+					edited,
+					biomeReport(config.root, BIOME, [...config.exceptions, ...withoutScanner], staged, config.nonEffectFolders),
+				).pipe(Effect.mapError(failed));
 	const findings = yield* failingFindings({ readText: yield* manifestReader(config.root) }, report.diagnostics).pipe(Effect.mapError(failed));
 	const violations = findings.map((finding): Violation => ({ ...finding, level: "error", rule: `biome/${finding.subject ?? "internal"}` }));
 	const baseline = yield* readBaseline(config);

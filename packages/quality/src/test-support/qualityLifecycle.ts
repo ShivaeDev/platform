@@ -4,8 +4,9 @@ import { ConfigProvider, Console, type Context, Deferred, Effect, Fiber, FileSys
 import { ChildProcessSpawner } from "effect/process";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { exitCode, explained, services } from "#adapters/runMain.ts";
+import { exitCode, explained } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
+import { services } from "#services.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { capturing, type Output, qualityArgs } from "#testing/adapters/cli.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";

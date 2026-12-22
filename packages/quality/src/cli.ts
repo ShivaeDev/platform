@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { enableCompileCache } from "node:module";
 import process from "node:process";
-import { runWithHeapLimit } from "#adapters/runWithHeapLimit.ts";
-import { heapLimit, heapLimitReached } from "#cli/heapLimit.ts";
 
-runWithHeapLimit(heapLimit(process.argv.slice(2)), heapLimitReached, () => import("#cli/main.ts"));
+// Node keeps the compiled code of what loads after this call, so the next start is faster.
+enableCompileCache();
+const { start } = await import("#cli/start.ts");
+start(process.argv.slice(2));

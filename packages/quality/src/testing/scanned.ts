@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { configureRegistered } from "#adapters/rule.ts";
-import { services } from "#adapters/runMain.ts";
 import { collectInventory } from "#inventory/collect.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { setManifestFiles } from "#manifestInventory.ts";
 import type { Findings, Rule, RuleInputs } from "#rule.ts";
+import { services } from "#services.ts";
 import { typeScriptProgram } from "#typeScriptProgram.ts";
 
 const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];

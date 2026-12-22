@@ -1,13 +1,13 @@
 import { rmSync } from "node:fs";
 import { Deferred, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { loadConfig } from "#config/load.ts";
 import { resolveRules } from "#config/resolve.ts";
 import { validOrFail } from "#decoded.ts";
 import { childStarted } from "#engine/childStarted.ts";
 import { scan } from "#engine/session.ts";
 import { defineRule } from "#rule.ts";
+import { services } from "#services.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
 
 // The child check yields before it starts its child, as Biome and Knip do while they prepare, so an in-process rule run beside it would come first.

@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import ts from "typescript";
 import { syntaxOf } from "#adapters/biome/syntaxOf.ts";
-import { browserDiagnostic } from "#biome/browserDiagnostic.ts";
 import { pluginContract } from "#biome/pluginContract.ts";
 import type { Diagnostic } from "#biome/report.ts";
 import { nodeAt, offsetOf, type Syntax } from "#biome/syntax.ts";
@@ -76,21 +75,14 @@ export function recognizeDiagnostics(
 			|| diagnostic.location.path === undefined
 			|| !toolDefaults.has(resolve(root, diagnostic.location.path)),
 	);
-	return candidates.flatMap((diagnostic) => {
+	return candidates.filter((diagnostic) => {
 		const path = diagnostic.location.path;
-		if (path === undefined) {
-			return [diagnostic];
-		}
-		if (diagnostic.category === "lint/suspicious/useBaseline") {
-			const recognized = browserDiagnostic(diagnostic, resolve(root, path));
-			return recognized === undefined ? [] : [recognized];
-		}
-		if (!RECOGNIZED.has(diagnostic.category ?? "")) {
-			return [diagnostic];
+		if (path === undefined || !RECOGNIZED.has(diagnostic.category ?? "")) {
+			return true;
 		}
 		const file = resolve(root, path);
 		const syntax = sources.get(file) ?? syntaxOf(file);
 		sources.set(file, syntax);
-		return misclassified(diagnostic, syntax) ? [] : [diagnostic];
+		return !misclassified(diagnostic, syntax);
 	});
 }

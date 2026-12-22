@@ -1,3 +1,5 @@
+import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
+
 // Biome names a rule's domains only in `biome explain`, one rule per process, so the list is kept here and scannerDomains.heavy.spec.ts compares it with the installed Biome.
 export const SCANNER_RULES: ReadonlySet<string> = new Set([
 	"lint/complexity/useArrayFind",
@@ -49,3 +51,10 @@ export const SCANNER_RULES: ReadonlySet<string> = new Set([
 export function needsScanner(category: string | undefined): boolean {
 	return category !== undefined && SCANNER_RULES.has(category);
 }
+
+// One such rule left on makes Biome read the whole repository, also to check a single file.
+export const withoutScanner: readonly ExceptionDeclaration[] = [...SCANNER_RULES].map((category) => ({
+	files: ["**"],
+	reason: "The scanner half checks the rules that need Biome's project scanner.",
+	rules: [`biome/${category}`],
+}));

@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Cause, Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { withExceptionConfig } from "#biome/withExceptionConfig.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
+import { services } from "#services.ts";
 import { linkPackage } from "#testing/adapters/tree.ts";
 
 interface Seen {

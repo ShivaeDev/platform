@@ -6,8 +6,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { coverageArgs } from "#adapters/coverageArgs.ts";
-import { services } from "#adapters/runMain.ts";
 import { type TestProjectsOptions, testProjects } from "#adapters/testProjects.ts";
+import { services } from "#services.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 interface TestRun {
