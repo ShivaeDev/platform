@@ -1,7 +1,8 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { builtinName } from "#adapters/builtinName.ts";
-import { type ImportGraph, importGraph } from "#imports/graph.ts";
+import { ambientModules } from "#imports/ambientModules.ts";
+import { type ImportEdge, type ImportGraph, importGraph } from "#imports/graph.ts";
 import { isTooling } from "#imports/isTooling.ts";
 import { packageOf, type WorkspacePackage } from "#imports/workspace.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
@@ -73,10 +74,13 @@ function developmentImport(
 	return developmentFile(owner, path, isTestCode) || policy?.privateFiles.has(path);
 }
 
-function declares(policy: ManifestDependencies, target: string, development: boolean): boolean {
+function declares(policy: ManifestDependencies, target: string, development: boolean, bundled: boolean): boolean {
+	const types = `@types/${target.replace(/^@/u, "").replace("/", "__")}`;
 	return (
 		policy.shipped.has(target)
-		|| (development && policy.development.has(target))
+		|| policy.shipped.has(types)
+		|| policy.development.has(types)
+		|| ((development || bundled) && policy.development.has(target))
 		|| (policy.application && provider(policy.entryPoints, target, development, true) !== undefined)
 	);
 }
@@ -88,14 +92,15 @@ function undeclared(owner: WorkspacePackage, policy: ManifestDependencies | unde
 			? ""
 			: ` An application can instead add "${missing.name}" to ${missing.testOnly ? "devDependencies" : "dependencies"}, which brings it.`;
 	const scope = development
-		? " Tooling, test code and export-blocked bundle inputs may also use devDependencies."
+		? " devDependencies are enough for this import."
 		: " devDependencies are only available to tests, test support, tooling and export-blocked bundle inputs unreachable from runtime code.";
-	return `Imports workspace package "${target}" without declaring it in ${posix.join(owner.directory, "package.json")}. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import.${entryPoint}${scope}`;
+	return `Imports package "${target}" without declaring it in ${posix.join(owner.directory, "package.json")}. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import.${entryPoint}${scope}`;
 }
 
 export const importsManifest = defineRule({
 	check: Effect.fn("Imports.check")(function* (inputs) {
 		const graph = yield* importGraph(inputs);
+		const ambient = yield* ambientModules(inputs);
 		const testFile = yield* testCode(inputs);
 		const tooling = yield* developmentCode(inputs);
 		function isTestCode(path: string) {
@@ -117,23 +122,29 @@ export const importsManifest = defineRule({
 			),
 		);
 		const runtime = new Set([...policies.values()].flatMap((policy) => [...policy.runtime]));
-		const named = new Map(graph.packages.map((owner) => [owner.name, owner]));
+		function targetName({ specifier, to }: ImportEdge): string | undefined {
+			if (to.kind === "file") {
+				return packageOf(graph.packages, to.path)?.name;
+			}
+			const name = packageName(specifier);
+			return /^#|:/u.test(name) || ambient(specifier) ? undefined : name;
+		}
 		return graph.edges.flatMap((request) => {
 			const owner = packageOf(graph.packages, request.from) ?? root;
-			const target =
-				(request.to.kind === "file" ? packageOf(graph.packages, request.to.path) : undefined) ?? named.get(packageName(request.specifier));
-			if (owner === undefined || target === undefined || owner === target) {
+			const target = targetName(request);
+			if (owner === undefined || target === undefined || owner.name === target) {
 				return [];
 			}
 			const policy = policies.get(owner);
+			const bundled = policy?.private === true && !workspace.has(target);
 			const development = developmentImport(policy, owner, request.from, runtime, isTestCode) === true;
-			if (policy !== undefined && declares(policy, target.name, development)) {
+			if (policy !== undefined && declares(policy, target, development, bundled)) {
 				return [];
 			}
-			return [{ file: request.from, line: request.line, message: undeclared(owner, policy, target.name, development), subject: target.name }];
+			return [{ file: request.from, line: request.line, message: undeclared(owner, policy, target, development), subject: target }];
 		});
 	}),
 	description:
-		"Workspace imports follow the importing package's manifest; devDependencies are available only outside runtime code, including export-blocked bundle inputs, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code.",
+		"Imports of other packages follow the importing package's manifest; devDependencies are available only outside runtime code, including export-blocked bundle inputs, except that a private package may bundle an external package from them, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code.",
 	id: "imports/manifest",
 });

@@ -5,6 +5,7 @@ import type { Finding } from "#rule.ts";
 import { services } from "#services.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
+import { type AnnotatedFiles, withMarks, withoutMarks } from "#testing/annotatedFiles.ts";
 import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
 
 const writeAll = Effect.fn("RuleStory.writeAll")(function* (root: string, files: readonly SeedFile[]) {
@@ -37,6 +38,13 @@ function answered(engine: RuleEngine) {
 		return Effect.die(new Error("Run the gate before reading its answer"));
 	}
 	return Effect.succeed(engine.answer);
+}
+
+function shown(engine: RuleEngine) {
+	if (engine.shown === undefined) {
+		return Effect.die(new Error("Show an example with repositoryShows before reading its marks"));
+	}
+	return Effect.succeed(engine.shown);
 }
 
 function outcomeOf({ exitCode }: CommandResult): string {
@@ -82,6 +90,7 @@ export function makeRuleStory() {
 						.join("\n\n"),
 				),
 			locations: () => Effect.map(checked(engine), (findings) => findings.map(locationOf)),
+			marked: () => Effect.zipWith(shown(engine), checked(engine), withMarks),
 			messages: () => Effect.map(checked(engine), (findings) => findings.map((finding) => finding.message)),
 			removes: Effect.fn("RuleStory.removes")(function* (path: string) {
 				story.tell(`the author removes ${path}`);
@@ -111,6 +120,14 @@ export function makeRuleStory() {
 		);
 	}
 
+	function repositoryShows(example: AnnotatedFiles) {
+		const files = withoutMarks(example);
+		return ruleStory.trait("repository", `the repository shows ${pathsOf(files)}`, (engine) => {
+			engine.shown = example;
+			return writeAll(engine.root, files);
+		});
+	}
+
 	function qualityInstalled() {
 		return repositoryLinks("node_modules/@shivaedev/quality", packageRoot);
 	}
@@ -119,6 +136,7 @@ export function makeRuleStory() {
 		readonly qualityInstalled: typeof qualityInstalled;
 		readonly repositoryHas: typeof repositoryHas;
 		readonly repositoryLinks: typeof repositoryLinks;
-	} = { ...ruleStory, qualityInstalled, repositoryHas, repositoryLinks };
+		readonly repositoryShows: typeof repositoryShows;
+	} = { ...ruleStory, qualityInstalled, repositoryHas, repositoryLinks, repositoryShows };
 	return harness;
 }

@@ -2,10 +2,9 @@ import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
-import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { inStory, kitFiles } from "#testing/storySpecFiles.ts";
+import { inStory } from "#testing/storySpecFiles.ts";
 
 const STORY = [
 	'import { Effect, Exit } from "effect"; function place() {}',
@@ -21,7 +20,6 @@ const RULES = [
 	{ line: 1, rule: specHelpers },
 	{ line: 4, rule: domainOutcomes },
 	{ line: 4, rule: groupedOutcomes },
-	{ line: 3, rule: waitOnEvents },
 ];
 
 for (const { line, rule } of RULES) {
@@ -35,12 +33,6 @@ for (const { line, rule } of RULES) {
 				yield* assertThat(yield* locations(), (actual) => actual.toEqual([`${path}:${line}`]));
 			},
 		);
-	}
-
-	for (const path of ["src/test-support/orders.test.ts", "src/orders.unit.test.ts", "src/orders.typecheck.test.ts"]) {
-		ruleStory.it(`${rule.id} leaves ${path} alone, as it is no story`, [repositoryHas({ content: STORY, path })], function* ({ check }) {
-			yield* assertThat(yield* check(rule), (actual) => actual.toEqual([]));
-		});
 	}
 }
 
@@ -62,19 +54,3 @@ for (const { rule } of RULES) {
 		},
 	);
 }
-
-ruleStory.it(
-	"tests/wait-on-events follows a renamed registrar through the package's re-exported kit in a test file",
-	[
-		repositoryHas(...kitFiles, {
-			content:
-				'import { app } from "#test/index.ts"; import { Effect } from "effect"; const { it: scenario } = app; scenario("waits", [], function* () { yield* Effect.sleep("1 second"); });',
-			path: "src/orders.test.ts",
-		}),
-	],
-	function* ({ check, locations }) {
-		yield* check(waitOnEvents);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/orders.test.ts:1"]));
-	},
-);

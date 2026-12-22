@@ -22,14 +22,7 @@ process.exit(result.status ?? 1);
 `;
 }
 
-export function setupInstaller(
-	pnpm: string,
-	modules: string,
-	hoisted: string,
-	quality: string,
-	skills: string,
-	{ scriptsOnly = false, stubbedQualityExit }: { readonly scriptsOnly?: boolean; readonly stubbedQualityExit?: number | undefined } = {},
-) {
+export function setupInstaller(pnpm: string, modules: string, hoisted: string, quality: string, skills: string, stubbedQualityExit?: number) {
 	// pnpm rebuilds the seeded install before a package script, so it must keep the workspace Quality engine.
 	const qualityBin = sourceBin(quality, stubbedQualityExit);
 	const skillsBin = sourceBin(skills);
@@ -42,10 +35,6 @@ const command = args.join(" ");
 if (${stubbedQualityExit !== undefined} && (command === "run format" || command === "baseline prune")) {
   if (fs.existsSync(".git")) fs.appendFileSync(".git/quality-calls.log", "pnpm " + command + "\\n");
   process.exit(0);
-}
-if (${scriptsOnly} && args[0] === "run") {
-  if (args[1] === "format") process.exit(0);
-  if (args[1] === "setup") args.splice(0, args.length, "install");
 }
 if (args[0] === "install") {
   const qualityRoot = ${JSON.stringify(dirname(dirname(quality)))};
@@ -90,11 +79,6 @@ if (args[0] === "install") {
   }
   fs.writeFileSync("node_modules/.bin/quality", ${JSON.stringify(qualityBin)}, { mode: 0o755 });
   fs.writeFileSync("node_modules/.bin/shivaedev-skills", ${JSON.stringify(skillsBin)}, { mode: 0o755 });
-  if (${scriptsOnly}) {
-    const result = spawnSync(process.execPath, ["--conditions=@shivaedev/source", ${JSON.stringify(skills)}, "sync"], { stdio: "inherit" });
-    if (result.error) throw result.error;
-    process.exit(result.status ?? 1);
-  }
   process.exit(0);
 }
 const result = spawnSync(${JSON.stringify(pnpm)}, args, { stdio: "inherit" });

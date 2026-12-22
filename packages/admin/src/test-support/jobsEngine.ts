@@ -76,18 +76,23 @@ export const jobsEngine = Effect.gen(function* () {
 		yield* browser.seedCookies(host.team[person].cookies);
 		return browser;
 	});
+	function olderAppSends(queue: string, data: object) {
+		return Effect.promise(async () => {
+			const id = await boss.client?.send(queue, data, { retryLimit: 0 });
+			if (typeof id !== "string") {
+				throw new Error(`The jobs client sent nothing to ${queue}`);
+			}
+			return id;
+		});
+	}
 	const open: { page?: OpenPage } = {};
 	return {
 		deliveries,
-		failsInOlderApp: (data: object, output: object) =>
-			Effect.promise(async () => {
-				const id = await boss.client?.send(Sync.name, data, { retryLimit: 0 });
-				if (typeof id !== "string" || boss.client?.fail === undefined) {
-					throw new Error("The jobs client cannot send and fail a job");
-				}
-				await boss.client.fail(Sync.name, id, output);
-				return id;
-			}),
+		failsInOlderApp: Effect.fnUntraced(function* (data: object, output: object) {
+			const id = yield* olderAppSends(Sync.name, data);
+			yield* Effect.promise(async () => boss.client?.fail?.(Sync.name, id, output));
+			return id;
+		}),
 		heldMail,
 		ids: new Map<string, string>(),
 		inspection: Context.get(context, PgBossInspection),
@@ -100,6 +105,7 @@ export const jobsEngine = Effect.gen(function* () {
 			}),
 			restore: Effect.sync(proxy.online),
 		},
+		olderAppSends,
 		open,
 		scheduledRuns,
 		stopJobs: Scope.close(workers, Exit.void),

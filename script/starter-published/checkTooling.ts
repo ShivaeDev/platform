@@ -1,6 +1,7 @@
 import { Config, Effect, FileSystem, Path } from "effect";
 import { command, requireThat } from "#package-check/io.ts";
 import { phase } from "#starter-published/phase.ts";
+import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
 import { runStarter } from "#starter-published/run.ts";
 
 export const checkTooling = Effect.fn("Published.checkTooling")(function* (cwd: string, database: string) {
@@ -21,6 +22,7 @@ export const checkTooling = Effect.fn("Published.checkTooling")(function* (cwd: 
 		"TOOLING_PROBE_DIR": probe,
 	};
 	yield* phase("app ci with lock probes", runStarter(cwd, database, environment));
+	yield* requireStoriesRan(path.join(cwd, "test-results/tests.junit.xml"), "The generated app's PostgreSQL and HTTP stories must run without skips.");
 	for (const script of ["lint", "typecheck"]) {
 		yield* requireThat(yield* fs.exists(path.join(probe, `${script}.json`)), `Generated app: ${script} did not run the lock probe.`);
 	}

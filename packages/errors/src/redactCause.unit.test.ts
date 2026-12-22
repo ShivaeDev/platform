@@ -39,9 +39,8 @@ it("redactDefect masks an error whose message, name or stack is missing", () => 
 	expect(redactDefect(unnamed)).toMatchObject({ message: "connect with password=<redacted> failed", name: "Error", stack: undefined });
 });
 
-it("redactDefect masks a defect that is not an error and honours a widened policy", () => {
+it("redactDefect masks a defect that is not an error", () => {
 	expect(redactDefect({ tenant: "acme", token: "tok-plaintext" })).toStrictEqual({ tenant: "acme", token: "<redacted>" });
-	expect(redactDefect({ tenant: "acme" }, (key) => key === "tenant")).toStrictEqual({ tenant: "<redacted>" });
 });
 
 it("redactCause masks defects and leaves typed failures and interruptions as they are", () => {

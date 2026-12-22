@@ -52,7 +52,7 @@ ruleCases.it(
 		yield* check(serviceParameters);
 
 		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual([carries("tracedRegistry"), carries("namedClient"), carries("held"), carries("innerRegistry")]),
+			actual.toEqual([carries("tracedRegistry"), carries("namedClient"), carries("innerRegistry"), carries("held")]),
 		);
 	},
 );

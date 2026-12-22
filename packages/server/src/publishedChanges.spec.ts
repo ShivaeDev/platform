@@ -88,13 +88,16 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a release whose later migration fails stores and shows nothing of what it wrote, and the fixed release's note reaches alice's open page on the old host",
+	"a release whose later migration fails opens no app and neither stores nor shows what it wrote, and the fixed release's note reaches alice's open page on the old host",
 	[signedIn("alice"), wrote("alice", "Buy milk")],
-	function* ({ releases, shown, watches }) {
+	function* ({ openings, releases, shown, watches }) {
 		yield* watches("alice", "notes");
 
 		expect(yield* releases("broken")).toBe('Migration "4_unfinished" failed');
-		yield* outcomes([["after the broken release", () => shown("alice", "notes"), ["Buy milk"]]]);
+		yield* outcomes([
+			["shown after the broken release", () => shown("alice", "notes"), ["Buy milk"]],
+			["apps opened", () => openings(), 1],
+		]);
 
 		expect(yield* releases("fixed")).toBe("started");
 		yield* outcomes([["after the fixed release", () => shown("alice", "notes"), ["Buy milk", "Buy milk, Read the guide"]]]);

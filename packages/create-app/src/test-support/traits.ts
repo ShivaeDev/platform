@@ -1,10 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
-import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { application, type Flag } from "#test/application.ts";
-import { appScript } from "#test/environment.ts";
 import { generateApp } from "#test/generate.ts";
 import { templateSource } from "#test/templateSource.ts";
 
@@ -19,14 +17,6 @@ export const guessableEmail = application.trait(
 	"Git has no configured identity, but EMAIL=guessed@example.com would let it guess one",
 	(engine) => {
 		engine.environment.push("EMAIL=guessed@example.com");
-	},
-);
-
-export const linkedPackageScripts = application.trait(
-	"installation",
-	"package scripts start with linked workspace dependencies and synced skills",
-	(engine) => {
-		engine.options = { ...engine.options, linkedPackageScripts: true };
 	},
 );
 
@@ -95,47 +85,6 @@ export function generated(folder: string, ...flags: readonly Flag[]) {
 
 export const fullAppToCompare = application.trait("generated", "create-app full/my-app --no-git created a full app to compare with", (engine) =>
 	generateApp(engine, ["full/my-app", "--no-git"]),
-);
-
-export function generatedWithOwnDatabases(...flags: readonly Flag[]) {
-	const name = `app_${crypto.randomUUID().replaceAll("-", "")}`;
-	return application.trait(
-		"generated",
-		`create-app ${[name, ...flags].join(" ")} created the app, named uniquely so no other story shares its databases`,
-		(engine) => generateApp(engine, [name, ...flags]),
-	);
-}
-
-const DROP_DATABASES = `import { Effect, Redacted } from "effect";
-import { SqlClient } from "effect/sql";
-import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
-for (const value of [process.env.DATABASE_URL, process.env.TEST_DATABASE_URL]) {
-  const url = new URL(value);
-  const database = url.pathname.slice(1);
-  url.pathname = "/postgres";
-  await Effect.runPromise(Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql.unsafe('DROP DATABASE IF EXISTS "' + database + '" WITH (FORCE)');
-  }).pipe(Effect.provide(postgresLayer(Redacted.make(url.toString()))), Effect.scoped));
-}`;
-
-export const databasesPrepared = application.trait(
-	"app",
-	"the app ran pnpm db:setup to create its development and test databases, which the story drops when it ends",
-	function* (engine) {
-		const folder = join(engine.root, engine.app);
-		yield* Effect.addFinalizer(() =>
-			runCommand(
-				"env",
-				["-u", "DATABASE_URL", "-u", "TEST_DATABASE_URL", "node", "--env-file=.env.local", "--input-type=module", "-e", DROP_DATABASES],
-				{ cwd: folder },
-			).pipe(Effect.ignore),
-		);
-		const result = yield* appScript(folder, "db:setup");
-		if (result.exitCode !== 0) {
-			return yield* Effect.die(new Error(`pnpm db:setup failed:\n${result.stdout}${result.stderr}`));
-		}
-	},
 );
 
 export function appAdds(path: string, content: string) {

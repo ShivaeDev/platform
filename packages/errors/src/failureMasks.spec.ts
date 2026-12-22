@@ -9,6 +9,7 @@ failureMasks.it(
 		expect(yield* fails("order")).toStrictEqual({
 			_tag: "Declined",
 			amount: 0,
+			branch: { office: "North" },
 			codes: [],
 			contact: "<redacted>",
 			customer: { reference: "<redacted>" },
@@ -19,20 +20,29 @@ failureMasks.it(
 			notes: ["ring twice", { aside: "<redacted>" }],
 			phone: "<redacted>",
 			pickup: "<redacted>",
+			profile: { active: false, closed: null, kind: "person", manager: 0, seat: ["<redacted>"] },
 			recipient: { address: "<redacted>" },
+			refund: { _tag: "Some", value: { sum: 0, when: "tomorrow" } },
+			stop: ["the north gate", { contact: "<redacted>" }],
+			token: 0,
+			tree: { folders: [{ folders: [], title: "leaf" }], title: "root" },
 			visible: "The card was declined",
 		});
 	},
 );
 
 failureMasks.it(
-	"a failure or defect that is sensitive as a whole leaves nothing but the mask, and a stack goes with the sensitive message it repeats",
+	"a failure or defect that is sensitive as a whole leaves nothing but the mask, a stack goes with the sensitive message it repeats, and a record loses the values under secret names",
 	[],
 	function* ({ dies, fails }) {
 		yield* outcomes([
 			["a sensitive text", () => fails("whisper"), "<redacted>"],
 			["a place with a sensitive street, sent as one line", () => fails("locate"), "<redacted>"],
+			["a list of sensitive texts, whose length tells too", () => fails("guests"), []],
+			["a sensitive choice", () => fails("sealed"), "<redacted>"],
+			["a public object beside a sensitive text", () => fails("mixed"), { reason: "closed" }],
 			["a sensitive message above its stack", () => fails("crash"), { message: "<redacted>", stack: "<redacted>" }],
+			["a record with a key that names a secret", () => fails("tally"), { counts: { speed: 3, token: 0 } }],
 			["a sensitive defect", () => dies("whisper", "private words"), "<redacted>"],
 		]);
 	},
@@ -54,7 +64,7 @@ failureMasks.it(
 			],
 			[
 				"order's logs",
-				() => maskedInLogs("order", ["address", "contact", "phrase", "pickup", "visible"]),
+				() => maskedInLogs("order", ["address", "contact", "customer", "phrase", "pickup", "visible"]),
 				["address", "contact", "phrase", "pickup"],
 			],
 			["greet's failure", () => fails("greet"), { contact: "the front desk" }],
