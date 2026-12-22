@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { DEFAULT_OUTPUT_DIR } from "#defaults.ts";
 import { FlakyTests } from "#flakyTests.ts";
 import { decodeJsonReport, type JsonReport } from "#test/jsonReport.ts";
-import { ENVIRONMENT_SEEN, type EnvironmentReader, NODE_ENV_SEEN, RAN } from "#test/specFiles.ts";
+import { ENVIRONMENT_SEEN, type EnvironmentReader, RAN } from "#test/specFiles.ts";
 import { lastRun, listFiles, readFile, type Suite } from "#test/suite.ts";
 
 export interface Testcase {
@@ -110,7 +110,6 @@ export function reportReadouts(suite: Suite) {
 			Effect.sync(
 				() => /^ERROR: Coverage for (?<metric>\w+) .+ does not meet global threshold/mu.exec(lastRun(suite).output)?.groups?.metric ?? "none",
 			),
-		nodeEnvSeen: () => Effect.sync(() => readFile(suite, NODE_ENV_SEEN) ?? "no test ran"),
 		printedError: () => Effect.sync(() => /^vitest-rerun: (?<message>.+)$/mu.exec(lastRun(suite).output)?.groups?.message ?? "nothing"),
 		reportContents: (name: string) => Effect.sync(() => reportText(name)),
 		reports: (directory = DEFAULT_OUTPUT_DIR) => Effect.sync(() => listFiles(suite, directory).filter((path) => REPORT_FILE.test(path))),

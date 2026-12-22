@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 const vitest = JSON.stringify(fileURLToPath(import.meta.resolve("vitest")));
 
 export const RAN = "ran.txt";
-export const NODE_ENV_SEEN = "node-env.txt";
 export const ENVIRONMENT_SEEN = { config: "config-environment.json", "global setup": "global-setup-environment.json" } as const;
 export type EnvironmentReader = keyof typeof ENVIRONMENT_SEEN;
 export const FLAKY = "checkout > recovers only in a fresh process";
@@ -22,7 +21,7 @@ export interface SuiteConfig {
 }
 
 export function recordEnvironment(reader: EnvironmentReader): string {
-	const variables = JSON.stringify(["NODE_ENV", "TEST", "VITEST"]);
+	const variables = JSON.stringify(["NODE_COMPILE_CACHE", "NODE_ENV", "TEST", "VITEST"]);
 	return `writeFileSync(${JSON.stringify(ENVIRONMENT_SEEN[reader])}, JSON.stringify(Object.fromEntries(${variables}.map((name) => [name, process.env[name] ?? 'unset']))));`;
 }
 
