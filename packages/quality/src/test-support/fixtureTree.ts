@@ -14,9 +14,8 @@ const STORIES = {
 	fence:
 		"a game package whose play, run and words modules import the cms, simulation and vocabulary packages, beside game tests that make the same imports",
 	nested: "a game module that imports a cms test fixture with its own package.json",
-	pending: "a game module that imports a cms client its generator has not written yet",
 	resolution:
-		"src/main.ts, which imports through a tsconfig path, a package.json import, the @demo/shared workspace package, a JSON file and require",
+		"src/main.ts, which imports through a tsconfig path, a package.json import and the @demo/shared workspace package, and imports a JSON file, a stylesheet, an image with a query, a module on demand, a package that is not installed and a file that is missing",
 	typeCycle: "modules that import each other only through import type, export type and a type query",
 } as const;
 

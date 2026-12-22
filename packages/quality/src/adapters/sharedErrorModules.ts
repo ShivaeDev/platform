@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import ts from "typescript";
 import errorsPackage from "@shivaedev/errors/package.json" with { type: "json" };
+import { Compiler } from "#compiler/service.ts";
 import { exportTargets } from "#imports/packageExports.ts";
-import { type Project, projectsFor } from "#imports/projects.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import type { RuleInputs } from "#rule.ts";
 
@@ -40,32 +40,23 @@ function moduleSpecifiers(directory: string, exports: object): readonly string[]
 	return [...specifiers];
 }
 
-function resolveModules(specifiers: readonly string[], from: string, project: Project): readonly SharedErrorModule[] {
-	return specifiers.flatMap((specifier) => {
-		const resolved = ts.resolveModuleName(specifier, from, project.typesOptions, ts.sys, project.typesCache).resolvedModule;
-		return resolved !== undefined && /\.[cm]?tsx?$/u.test(resolved.resolvedFileName) ? [{ file: resolved.resolvedFileName, specifier }] : [];
-	});
-}
+const PACKAGE = `${errorsPackage.name}/package.json`;
 
 export const sharedErrorModules = Effect.fn("SharedErrors.sharedErrorModules")(function* (inputs: Pick<RuleInputs, "readText" | "root" | "sources">) {
-	const projectOf = projectsFor(inputs.root);
+	const compiler = yield* Compiler;
 	const manifests = new Map<string, string>();
-	for (const source of inputs.sources) {
-		const from = join(inputs.root, source.path);
-		const project = projectOf(from);
-		const resolved = ts.resolveModuleName(
-			`${errorsPackage.name}/package.json`,
-			from,
-			project.typesOptions,
-			ts.sys,
-			project.typesCache,
-		).resolvedModule;
-		if (resolved !== undefined) {
-			manifests.set(resolved.resolvedFileName, from);
+	const installed = yield* compiler.resolveModules(
+		inputs.root,
+		inputs.sources.map(({ path }) => ({ from: path, specifier: PACKAGE })),
+	);
+	for (const [index, { path }] of inputs.sources.entries()) {
+		const manifest = installed[index];
+		if (manifest !== undefined) {
+			manifests.set(manifest, path);
 		}
 	}
 	if (manifests.size === 0) {
-		manifests.set(createRequire(import.meta.url).resolve(`${errorsPackage.name}/package.json`), fileURLToPath(import.meta.url));
+		manifests.set(createRequire(import.meta.url).resolve(PACKAGE), relative(inputs.root, fileURLToPath(import.meta.url)));
 	}
 	const modules = new Map<string, SharedErrorModule>();
 	for (const [manifestPath, from] of manifests) {
@@ -74,8 +65,16 @@ export const sharedErrorModules = Effect.fn("SharedErrors.sharedErrorModules")(f
 		if (typeof exports !== "object" || exports === null || Array.isArray(exports)) {
 			continue;
 		}
-		for (const module of resolveModules(moduleSpecifiers(dirname(manifestPath), exports), from, projectOf(from))) {
-			modules.set(module.file, module);
+		const specifiers = moduleSpecifiers(dirname(manifestPath), exports);
+		const files = yield* compiler.resolveModules(
+			inputs.root,
+			specifiers.map((specifier) => ({ from, specifier })),
+		);
+		for (const [index, specifier] of specifiers.entries()) {
+			const file = files[index];
+			if (file !== undefined && /\.[cm]?tsx?$/u.test(file)) {
+				modules.set(file, { file, specifier });
+			}
 		}
 	}
 	return [...modules.values()];

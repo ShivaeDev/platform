@@ -100,8 +100,6 @@ export function importVerbs(engine: ImportEngine, tell: (line: string) => void) 
 			}),
 		sites: () => read((finding) => `${finding.file}:${finding.line ?? ""} ${finding.subject ?? ""}`),
 		subjects: () => read((finding) => finding.subject ?? ""),
-		unresolvedImports: () =>
-			Effect.sync(() => present(engine.graph, "Map the imports before reading them").unresolved.map((request) => request.specifier)),
 		workspaceMembers: () =>
 			Effect.gen(function* () {
 				tell("quality reads the workspace members");

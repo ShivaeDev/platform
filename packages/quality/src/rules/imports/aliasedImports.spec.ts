@@ -29,20 +29,14 @@ importStory.it(
 
 		yield* assertThat(yield* sites(), (actual) =>
 			actual.toEqual([
-				"packages/app/src/feature/described.js:1 ../lib/format.ts",
-				"packages/app/src/feature/documented.ts:1 ../lib/format.ts",
-				"packages/app/src/feature/escaped.ts:1 ../lib/format.ts",
-				"packages/app/src/feature/escaped.ts:2 ../lib/side.ts",
 				"packages/app/src/feature/forms.ts:1 ../lib/format.ts",
 				"packages/app/src/feature/forms.ts:2 ../lib/side.ts",
 				"packages/app/src/feature/forms.ts:3 ./local.ts",
 				"packages/app/src/feature/forms.ts:4 ./parts/deeper.ts",
 				"packages/app/src/feature/forms.ts:5 ../lib/format.ts",
 				"packages/app/src/feature/forms.ts:6 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:7 ../lib/side.ts",
+				"packages/app/src/feature/forms.ts:7 ../lib/format.ts",
 				"packages/app/src/feature/forms.ts:8 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:9 ../lib/format.ts",
-				"packages/app/src/feature/prose.ts:3 ../lib/format.ts",
 				"packages/app/src/kit-user.ts:1 ../../kit/src/button.ts",
 				"packages/app/src/lib/uses.ts:1 ./widgets",
 				"packages/app/src/lib/uses.ts:2 ../ghost.ts",

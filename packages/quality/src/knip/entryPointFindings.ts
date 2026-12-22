@@ -1,16 +1,14 @@
-import { join, posix } from "node:path";
+import { posix } from "node:path";
 import { Effect } from "effect";
-import { ambientModules } from "#imports/ambient.ts";
 import { importGraph } from "#imports/graph.ts";
 import { isTooling } from "#imports/isTooling.ts";
 import { packageNameOf } from "#imports/packageName.ts";
-import { projectsFor } from "#imports/projects.ts";
 import { packageOf } from "#imports/workspace.ts";
+import { ambientModules } from "#knip/ambientModules.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { entryPointsOf, isApplication, provider } from "#manifests/entryPoints.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { Findings, RuleInputs } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
 
 function importedPackage(specifier: string) {
 	return /^[.#/]/u.test(specifier) ? undefined : packageNameOf(specifier);
@@ -18,13 +16,7 @@ function importedPackage(specifier: string) {
 
 export const entryPointFindings = Effect.fn("Knip.entryPointFindings")(function* (inputs: RuleInputs, findings: Findings) {
 	const graph = yield* importGraph(inputs);
-	const projectOf = projectsFor(inputs.root);
-	const ambient = ambientModules(
-		inputs.sources.flatMap((file) => {
-			const syntax = parse(file);
-			return syntax === undefined ? [] : [{ path: join(inputs.root, file.path), syntax }];
-		}),
-	);
+	const ambient = yield* ambientModules(inputs);
 	const unusedFiles = new Set(findings.filter((finding) => finding.subject?.startsWith("files:")).map((finding) => finding.file));
 	const workspace = new Map(graph.packages.map(({ name, directory }) => [name, directory]));
 	const directories = [".", ...graph.packages.map(({ directory }) => directory)];
@@ -52,15 +44,12 @@ export const entryPointFindings = Effect.fn("Knip.entryPointFindings")(function*
 		const directory = owner(finding.file);
 		const entries = policies.get(directory) ?? [];
 		if (kind === "unlisted") {
-			return (
-				!ambient(name, projectOf(join(inputs.root, finding.file)).files)
-				&& provider(entries, name, development(directory, finding.file), true) === undefined
-			);
+			return !ambient(name) && provider(entries, name, development(directory, finding.file), true) === undefined;
 		}
 		if (kind !== "dependencies" && kind !== "devDependencies") {
 			return true;
 		}
-		return ![...graph.edges, ...graph.unresolved].some((edge) => {
+		return !graph.edges.some((edge) => {
 			if (unusedFiles.has(edge.from)) {
 				return false;
 			}
