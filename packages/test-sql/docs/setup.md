@@ -4,7 +4,9 @@ For someone who connects an application's own database setup to its tests. The [
 
 ## The application sets up its own database
 
-When the application has one function for its whole setup, pass it as `initialize` in place of `migrations`:
+An application that starts from an `AppDescription` needs nothing from this page: [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) runs its migrations and takes its column names.
+
+Any other setup that connects by itself goes into `initialize`, a function of the prepared database's URL, in place of `migrations`:
 
 ```ts
 const layer = makePostgresTestLayer({

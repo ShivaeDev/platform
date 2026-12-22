@@ -3,20 +3,19 @@ import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost, startWorker } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 const production = ConfigProvider.fromUnknown({ "NODE_ENV": "production" });
 
 export const passwordReset = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const mail = yield* inbox();
@@ -30,9 +29,7 @@ export const passwordReset = storyKit({
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	layer: postgres,
 	name: "password reset",
-	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		const screen = uiScreenVerbs(engine, story.tell);
