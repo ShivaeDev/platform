@@ -44,7 +44,6 @@ import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { httpStatus } from "#rules/stories/httpStatus.ts";
 import { importedChangeKeys } from "#rules/stories/importedChangeKeys.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
-import { queueReadouts } from "#rules/stories/queueReadouts.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
 import { storySetup } from "#rules/stories/setup.ts";
@@ -108,7 +107,6 @@ export const builtInRules = [
 	rawServers,
 	storyEngine,
 	queueSql,
-	queueReadouts,
 	importedChangeKeys,
 	authSql,
 	specHelpers,
