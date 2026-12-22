@@ -8,9 +8,9 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appHost } from "#appDatabase.ts";
 import type { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, ping, pingHandlers } from "#test/app-host/ping.ts";
+import { logWords } from "#test/app-host/traceVerbs.ts";
 
 interface MigrationHost {
-	readonly hostUrl: Redacted.Redacted;
 	readonly lifecycle: string[];
 	readonly migrations: { readonly components: SchemaComponent[]; readonly loader: ReturnType<typeof migrationLoader>; readonly table: string };
 	readonly table: string;
@@ -55,7 +55,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 				services,
 			};
 		}),
-		config: { applicationName: state.table, databaseUrl: state.hostUrl },
+		config: { applicationName: state.table, databaseUrl: state.url },
 		migrations: { ...state.migrations, mode: "wait", pollInterval: "10 millis", ...options },
 		postgresSettings: {},
 	});
@@ -89,14 +89,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 	return {
 		exit: Fiber.await(fiber),
 		fiber,
-		migrationLogs: () =>
-			recorder.logs
-				.map(({ annotations, level, message }): { annotations: typeof annotations; level: string; message: readonly unknown[] } => ({
-					annotations,
-					level,
-					message: Array.isArray(message) ? message : [message],
-				}))
-				.filter((entry) => entry.message.some((message) => typeof message === "string" && message.toLowerCase().includes("database migrations"))),
+		migrationLogs: () => recorder.logs.map(logWords).filter(({ message }) => message.toLowerCase().includes("database migrations")),
 		next,
 		ping: Effect.gen(function* () {
 			const context = yield* Effect.raceFirst(Deferred.await(ready), Fiber.join(fiber));
