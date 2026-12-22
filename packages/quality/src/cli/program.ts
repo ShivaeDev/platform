@@ -4,7 +4,7 @@ import { installDriver } from "#baseline/installDriver.ts";
 import { mergeBaseline } from "#baseline/merge.ts";
 import { parseCommand } from "#cli/args.ts";
 import { ci } from "#cli/ci.ts";
-import type { Invocation } from "#cli/invocation.ts";
+import type { Invocation } from "#cli/Invocation.ts";
 import { USAGE } from "#cli/usage.ts";
 import { SetupFailure } from "#failure.ts";
 import { GitEnvironment } from "#git/command.ts";

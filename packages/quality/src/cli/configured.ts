@@ -3,10 +3,10 @@ import type { Command } from "#cli/args.ts";
 import { writeBaseline } from "#cli/baseline.ts";
 import { fix } from "#cli/fix.ts";
 import { fixRule } from "#cli/fixRule.ts";
-import type { Invocation } from "#cli/invocation.ts";
+import type { Invocation } from "#cli/Invocation.ts";
 import { lint } from "#cli/lint.ts";
 import { pruneBaseline, tightenBaseline } from "#cli/shrink.ts";
-import { compilers } from "#compiler/compilers.ts";
+import { compilerLayers } from "#compiler/layers.ts";
 import { installHook } from "#hooks/install.ts";
 import { preCommitHook } from "#hooks/preCommit.ts";
 import { setupHook } from "#hooks/setup.ts";
@@ -35,5 +35,5 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 });
 
 export function configured(command: ConfiguredCommand, invocation: Invocation) {
-	return Effect.provide(runConfigured(command, invocation), compilers);
+	return Effect.provide(runConfigured(command, invocation), compilerLayers);
 }
