@@ -35,19 +35,18 @@ for (const [type, result] of [
 }
 
 exceptionStory.it(
-	"quality lint rejects a Biome exception whose only matching diagnostic Quality already recognizes as a generator test parameter",
+	"quality lint rejects a Biome exception whose only matching diagnostic Quality already accepts as an Effect module",
 	[
 		repositoryHas(
 			config(
 				JSON.stringify({
-					exceptions: [{ files: ["src/engine.test.ts"], reason: REASON, rules: ["biome/lint/style/noDoneCallback"] }],
+					exceptions: [{ files: ["src/items.ts"], reason: REASON, rules: ["biome/lint/suspicious/noShadowRestrictedNames"] }],
 					sources: ["src"],
 				}),
 			),
 			{
-				content:
-					'import { makeEffectIt } from "./entry.ts"; const it = makeEffectIt();\nit("reads the engine", function* (engine) { yield engine; });\n',
-				path: "src/engine.test.ts",
+				content: 'import { Array } from "effect";\n\nexport const items = Array;\n',
+				path: "src/items.ts",
 			},
 		),
 		biomeFormatted(),
@@ -58,7 +57,7 @@ exceptionStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["exit", () => outcome(), "rejected"],
-				["stale pair", () => stdout(), expect.stringContaining("biome/lint/style/noDoneCallback src/engine.test.ts matches no finding.")],
+				["stale pair", () => stdout(), expect.stringContaining("biome/lint/suspicious/noShadowRestrictedNames src/items.ts matches no finding.")],
 			]),
 		);
 	},

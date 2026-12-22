@@ -6,7 +6,7 @@ import { inTestSupport } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { failureFindings } from "#rules/effect/failureFindings.ts";
 import { parses } from "#rules/parse.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 function handlesFailures(file: SourceFile): boolean {
 	return parses(file) && /\b(?:catch|catchAll|catchCause|catchAllCause|retry|forever|option|orElseSucceed)\b/u.test(file.text);

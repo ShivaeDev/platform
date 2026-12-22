@@ -14,7 +14,7 @@ import { adapterPromise } from "#rules/effect/adapterPromise.ts";
 import { boundaryGuidance } from "#rules/effect/boundaryFindings.ts";
 import { libraryDeclared, thenable, unwrapped } from "#rules/effect/libraryPromise.ts";
 import { bridgedLibraryCall } from "#rules/effect/promiseBridge.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 function awaitedOrThen(node: CallExpression): boolean {
 	const outer = unwrapped(node);

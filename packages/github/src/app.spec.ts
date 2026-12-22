@@ -73,45 +73,12 @@ appGithub.it(
 );
 
 appGithub.it(
-	"a client for acme/widgets looks up its installation with an App JWT, exchanges a token for it and reads with installation token 1",
-	[],
-	function* ({ readRepositoryPull, requests }) {
-		yield* readRepositoryPull();
-
-		expect(yield* requests()).toStrictEqual([
-			"GET /repos/acme/widgets/installation 200 with an App JWT",
-			"POST /app/installations/7/access_tokens 201 with an App JWT",
-			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
-		]);
-	},
-);
-
-appGithub.it(
-	"a client for acme/widgets that exchanges installation token 2 at the refresh point does not look up its installation again",
-	[],
-	function* ({ readRepositoryPull, requests, timePasses }) {
-		yield* readRepositoryPull();
-		yield* timePasses("55 minutes");
-
-		yield* readRepositoryPull();
-
-		expect(yield* requests()).toStrictEqual([
-			"GET /repos/acme/widgets/installation 200 with an App JWT",
-			"POST /app/installations/7/access_tokens 201 with an App JWT",
-			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
-			"POST /app/installations/7/access_tokens 201 with an App JWT",
-			"GET /repos/acme/widgets/pulls/1 200 with installation token 2",
-		]);
-	},
-);
-
-appGithub.it(
-	"at 00:02:00 each App JWT is RS256, signed by the App's key, issued by App 123456 60 seconds back and expires nine minutes ahead",
+	"at 00:02:00 the App JWT is RS256, signed by the App's key, issued by App 123456 60 seconds back and expires nine minutes ahead",
 	[clockReadsTwoMinutes],
-	function* ({ appJwts, readRepositoryPull }) {
-		yield* readRepositoryPull();
+	function* ({ appJwts, readPull }) {
+		yield* readPull();
 
-		expect(yield* appJwts()).toStrictEqual([APP_JWT, APP_JWT]);
+		expect(yield* appJwts()).toStrictEqual([APP_JWT]);
 	},
 );
 

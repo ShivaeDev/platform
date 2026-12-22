@@ -1,5 +1,4 @@
 import { Context, Data, Effect, Layer } from "effect"
-import { type GenreTag, genreTags } from "@shivaedev/test-story/server/genreTags.ts"
 import { type Story, storyKit, type Trait } from "@shivaedev/test-story/server/storyKit.ts"
 
 interface Garden {
@@ -50,9 +49,6 @@ garden.it.fails("never sees the sun", [], function* () {
 
 // @ts-expect-error A trait names one of the kit's stages.
 garden.trait("harvested", "the garden is harvested", () => undefined)
-
-const tags: GenreTag[] = genreTags("garden", "pond")
-void tags
 
 const scoped = storyKit({
   around: effect => Effect.gen(function* () {

@@ -1,7 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
-import { genreTags } from "#server/genreTags.ts";
 
 const test = testProjects();
 for (const project of test.projects ?? []) {
@@ -13,5 +12,5 @@ for (const project of test.projects ?? []) {
 export default defineConfig({
 	resolve: { conditions: ["@shivaedev/source", "module", "browser", "development|production"] },
 	ssr: { resolve: { conditions: ["@shivaedev/source", "node", "development|production"] } },
-	test: { ...test, tags: genreTags("bakery", "mill") },
+	test,
 });

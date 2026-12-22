@@ -15,7 +15,7 @@ import { browserZone } from "#test/browserZone.ts";
 import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { type OpenPage, openPeoplePage } from "#test/openPeoplePage.tsx";
 import { alertOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
-import { isMember, type Member } from "#test/team.ts";
+import { type Member, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
 type Role = typeof Access.Role.Type;
@@ -47,6 +47,10 @@ const peopleEngine = Effect.fnUntraced(function* <TOptions extends BetterAuthOpt
 	return { ...host, browserOf, open: new Map<Member, OpenPage>(), roleNames, sql, visit };
 });
 type Engine = Effect.Success<ReturnType<typeof peopleEngine>>;
+
+function isMember(name: string): name is Member {
+	return Object.hasOwn(TEAM, name);
+}
 
 function pageOf(engine: Engine, person: Member) {
 	const page = engine.open.get(person);

@@ -129,8 +129,11 @@ export const github = storyKit({
 					take === undefined ? "the client lists every pull request" : `the client takes ${take} pull request from the list`,
 					Effect.gen(function* () {
 						const service = yield* GitHub;
-						const pages = yield* service.listPages("/repos/acme/widgets/pulls", PullRequest);
-						const items = Stream.flatMap(pages, (page) => Stream.fromIterable(page.items));
+						const pages = yield* service.list("/repos/acme/widgets/pulls");
+						const items = pages.pipe(
+							Stream.mapEffect((page) => page.decode(Schema.Array(PullRequest))),
+							Stream.flattenIterable,
+						);
 						return yield* Stream.runCollect(take === undefined ? items : Stream.take(items, take));
 					}),
 				),
@@ -166,11 +169,6 @@ export const github = storyKit({
 				attempt(
 					`the client reads pull request 1 as a diff within ${byteLimit} bytes`,
 					Effect.flatMap(GitHub, (service) => service.text("/repos/acme/widgets/pulls/1", "application/vnd.github.diff", byteLimit)),
-				),
-			readLogo: (byteLimit = 1024) =>
-				attempt(
-					`the client reads logo.png raw within ${byteLimit} bytes`,
-					Effect.flatMap(GitHub, (service) => service.bytes("/repos/acme/widgets/contents/logo.png", "application/vnd.github.raw", byteLimit)),
 				),
 			readPull: (number = 1) =>
 				attempt(

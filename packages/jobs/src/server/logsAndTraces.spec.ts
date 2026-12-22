@@ -1,0 +1,124 @@
+import { Schema } from "effect";
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { defineQueue } from "#server/definition.ts";
+import { database } from "#test/postgres/database.ts";
+import { enqueuedEarlier, enqueuedUntil, running } from "#test/postgres/traits.ts";
+import { type Attempt, worker, workerBy } from "#test/workers.ts";
+
+const Charges = defineQueue({
+	name: "charges",
+	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 0 },
+	schema: Schema.Struct({ id: Schema.Number }),
+});
+const Mistyped = defineQueue({ name: "charges", schema: Schema.Struct({ id: Schema.String }) });
+const attempts: Readonly<Record<number, readonly Attempt[]>> = {
+	1: [{ failsWith: { _tag: "ProviderRejected", status: 503, token: "provider-secret" } }],
+	2: [{ defers: "Provider busy", until: "now" }, "succeeds"],
+};
+const failedLine = {
+	annotations: { "job.attempt": 1, "job.outcome": "failed", "job.queue": "charges" },
+	level: "Error",
+	message: "Job attempt failed",
+} as const;
+
+database.it(
+	"a failed or undecodable attempt logs one error line with its job, attempt and masked failure, while one that waits or succeeds logs none",
+	[
+		running("app", [workerBy(Charges, ({ id }, attempt) => attempts[id]?.[attempt] ?? "succeeds")]),
+		enqueuedUntil(Charges, { id: 1 }, { as: "rejected charge" }, "failed"),
+		enqueuedUntil(Charges, { id: 2 }, { as: "deferred charge" }, "completed"),
+		enqueuedUntil(Mistyped, { id: "three" }, { as: "mistyped charge" }, "failed"),
+	],
+	function* ({ attemptCounts, recordedJobLog }) {
+		yield* outcomes([
+			["attempts", () => attemptCounts(Charges), { "deferred charge": 2, "rejected charge": 1 }],
+			["deferred charge", () => recordedJobLog("deferred charge"), []],
+			[
+				"mistyped charge",
+				() => recordedJobLog("mistyped charge"),
+				[
+					{
+						...failedLine,
+						annotations: { ...failedLine.annotations, "job.id": "mistyped charge" },
+						failure: { direction: "decode", queue: "charges" },
+					},
+				],
+			],
+			[
+				"rejected charge",
+				() => recordedJobLog("rejected charge"),
+				[
+					{
+						...failedLine,
+						annotations: { ...failedLine.annotations, "job.id": "rejected charge" },
+						failure: { _tag: "ProviderRejected", status: 503, token: "<redacted>" },
+					},
+				],
+			],
+		]);
+	},
+);
+
+const Traced = defineQueue({
+	name: "traced",
+	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
+	schema: Schema.Struct({ id: Schema.NumberFromString }),
+});
+const jobSpan = { events: [], links: ["request"], name: "traced", parent: "no parent" };
+const jobAttributes = { "job.id": "job 42", "job.name": "traced", "job.queue": "traced" };
+
+database.it(
+	"each attempt has a trace of its own that links to the request which sent the job, even after its sender stopped, and its logs carry the span",
+	[enqueuedEarlier(Traced, { id: 42 }, { as: "job 42", underSpan: "request" })],
+	function* ({ logContext, spans, start, untilJob }) {
+		yield* start("worker", [worker(Traced, { fails: "Retry this job" }, { next: { logs: "Handled the job" }, step: "Payment.capture" })], {
+			startsUnderLogAnnotations: { region: "eu" },
+		});
+		yield* untilJob("job 42", "completed");
+
+		yield* outcomes([
+			["log line", () => logContext("Handled the job"), { annotations: { region: "eu" }, span: "the Payment.capture span" }],
+			[
+				"spans",
+				() => spans(),
+				[
+					expect.objectContaining({ links: [], name: "request", parent: "no parent", trace: "trace 1" }),
+					expect.objectContaining({ links: [], name: "PgBossOperations.enqueue", parent: "request", trace: "trace 1" }),
+					{
+						...jobSpan,
+						attributes: expect.objectContaining({ ...jobAttributes, "job.attempt": 1, "job.retry_count": 0 }),
+						outcome: "failed with Retry this job",
+						trace: "trace 2",
+					},
+					{
+						...jobSpan,
+						attributes: expect.objectContaining({ ...jobAttributes, "job.attempt": 2, "job.retry_count": 1 }),
+						outcome: "succeeded",
+						trace: "trace 3",
+					},
+					expect.objectContaining({ name: "Payment.capture", outcome: "succeeded", parent: "traced", trace: "trace 3" }),
+				],
+			],
+		]);
+	},
+);
+
+database.it(
+	"a connection PostgreSQL drops is a debug line and the client goes on, while any other client error is an error line",
+	[running("app", [worker(Traced, "succeeds")])],
+	function* ({ clientReports, connectionDrops, enqueue, loggedClientErrors, untilClientErrors, untilJob }) {
+		yield* connectionDrops("app");
+		yield* untilClientErrors(1);
+		yield* clientReports("app", "background worker stopped: password=client-secret");
+		yield* untilClientErrors(2);
+
+		expect(yield* loggedClientErrors()).toStrictEqual([
+			"Debug: terminating connection due to administrator command",
+			"Error: background worker stopped: password=<redacted>",
+		]);
+
+		yield* enqueue("app", Traced, { id: 42 }, { as: "job 42" });
+		yield* untilJob("job 42", "completed");
+	},
+);

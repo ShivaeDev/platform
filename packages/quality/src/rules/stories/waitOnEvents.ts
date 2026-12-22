@@ -1,10 +1,23 @@
+import {
+	type CallExpression,
+	type Expression,
+	type Identifier,
+	isCallExpression,
+	isIdentifier,
+	isNewExpression,
+	isPropertyAccessExpression,
+	isWhileStatement,
+	isYieldExpression,
+	type Node,
+	type SourceFile,
+} from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
+import { bindsModule } from "#rules/stories/bindsModule.ts";
 import { eventConsumption, repeatedEventConsumption } from "#rules/stories/eventConsumption.ts";
 import { failingSleep } from "#rules/stories/failureDeadline.ts";
-import { bindsModule, type ImportBinding, importBindings } from "#rules/stories/importBindings.ts";
+import { type ImportBinding, importBindings } from "#rules/stories/importBindings.ts";
 import { realTime } from "#rules/stories/realTime.ts";
 import { storyWaitSources } from "#rules/stories/sources.ts";
 import { memberName, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
@@ -16,19 +29,19 @@ const VI_TIMING = /^(?:useFakeTimers|advanceTimers\w*|runAllTimers\w*|runOnlyPen
 const REPEATED_READS = new Set(["repeat", "repeatUntil", "repeatWhile"]);
 const CLOCK_CHANGES = new Set(["adjust", "setTime"]);
 
-function receiverOf(callee: ts.Expression): ts.Identifier | undefined {
-	const receiver = ts.isPropertyAccessExpression(callee) ? unwrapped(callee.expression) : undefined;
-	return receiver !== undefined && ts.isIdentifier(receiver) ? receiver : undefined;
+function receiverOf(callee: Expression): Identifier | undefined {
+	const receiver = isPropertyAccessExpression(callee) ? unwrapped(callee.expression) : undefined;
+	return receiver !== undefined && isIdentifier(receiver) ? receiver : undefined;
 }
 
-function vitestTiming(receiver: ts.Identifier, bindings: ReadonlyMap<string, ImportBinding>): boolean {
+function vitestTiming(receiver: Identifier, bindings: ReadonlyMap<string, ImportBinding>): boolean {
 	const binding = bindings.get(receiver.text);
 	return binding === undefined ? receiver.text === "vi" : bindsModule(binding, "vi", ["vitest", "@effect/vitest"]);
 }
 
-function timedWait(call: ts.CallExpression, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
+function timedWait(call: CallExpression, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
 	const callee = unwrapped(call.expression);
-	if (ts.isIdentifier(callee)) {
+	if (isIdentifier(callee)) {
 		const binding = bindings.get(callee.text);
 		return (binding?.module === "effect/Effect" && binding.imported === "sleep" && !failingSleep(call, bindings)) || realTime(call, bindings);
 	}
@@ -47,33 +60,30 @@ function timedWait(call: ts.CallExpression, bindings: ReadonlyMap<string, Import
 	);
 }
 
-function hasTimedCall(node: ts.Node, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
+function hasTimedCall(node: Node, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
 	return (
-		(ts.isCallExpression(node) && timedWait(node, bindings, support))
-		|| (ts.isNewExpression(node) && realTime(node, bindings))
-		|| ts.forEachChild(node, (child) => hasTimedCall(child, bindings, support)) === true
+		(isCallExpression(node) && timedWait(node, bindings, support))
+		|| (isNewExpression(node) && realTime(node, bindings))
+		|| node.forEachChild((child) => hasTimedCall(child, bindings, support)) === true
 	);
 }
 
-function readsInCondition(node: ts.Node): boolean {
-	return ts.isYieldExpression(node) || ts.forEachChild(node, readsInCondition) === true;
+function readsInCondition(node: Node): boolean {
+	return isYieldExpression(node) || node.forEachChild(readsInCondition) === true;
 }
 
-function timedWaits(source: ts.SourceFile, support: boolean): readonly ts.Node[] {
+function timedWaits(source: SourceFile, support: boolean): readonly Node[] {
 	const bindings = importBindings(source);
-	const found: ts.Node[] = [];
-	function visit(node: ts.Node): void {
+	const found: Node[] = [];
+	function visit(node: Node): void {
 		if (
-			(ts.isCallExpression(node) && timedWait(node, bindings, support))
-			|| (ts.isNewExpression(node) && realTime(node, bindings))
-			|| (ts.isWhileStatement(node)
-				&& readsInCondition(node.expression)
-				&& !eventConsumption(node, bindings)
-				&& !hasTimedCall(node, bindings, support))
+			(isCallExpression(node) && timedWait(node, bindings, support))
+			|| (isNewExpression(node) && realTime(node, bindings))
+			|| (isWhileStatement(node) && readsInCondition(node.expression) && !eventConsumption(node, bindings) && !hasTimedCall(node, bindings, support))
 		) {
 			found.push(node);
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	visit(source);
 	return found;
@@ -81,11 +91,10 @@ function timedWaits(source: ts.SourceFile, support: boolean): readonly ts.Node[]
 
 export const waitOnEvents = defineRule({
 	check: (inputs) =>
-		Effect.map(storyWaitSources(inputs), (sources) =>
-			sources.flatMap((file) => syntaxFindings(file, (source) => timedWaits(source, isTestSupport(file.path)), MESSAGE)),
+		Effect.flatMap(storyWaitSources(inputs), (sources) =>
+			syntaxFindings(sources, (source) => timedWaits(source, isTestSupport(source.fileName.slice(1))), MESSAGE),
 		),
 	description: "Stories and reachable test-support settle on the engine's own signals; controlled clock advances belong in kit verbs.",
 	id: "tests/wait-on-events",
-	needs: "story-program",
 	registrable: false,
 });

@@ -16,10 +16,10 @@ import { Effect } from "effect";
 import { findingAt } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { defineRule } from "#rule.ts";
+import { type ImportBindings, importBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
+import { nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 import { DEFINE_SERVICE, directServiceDefinitions, namesDefineService } from "#serviceAssemblySyntax.ts";
 import { inventoriedMethods, type ServiceAssemblyProblem, serviceDefinitionProblems } from "#serviceDefinitionProblems.ts";
-import { type ImportBindings, importBindings, NAMESPACE } from "#ts7/rules/stories/importBindings.ts";
-import { nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const INDIRECT = "Call the imported defineService directly in a top-level service declaration.";
 

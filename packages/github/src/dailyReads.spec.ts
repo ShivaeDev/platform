@@ -59,8 +59,6 @@ const reads: ReadonlyArray<readonly [RepositoryRead, unknown]> = [
 			state: "open",
 		},
 	],
-	["user", user],
-	["authenticated user", user],
 	["permission", { permission: "write", roleName: "maintain", user }],
 	["compare", { aheadBy: 1, behindBy: 0, commits: [commit], files: [file], status: "ahead", totalCommits: 1 }],
 	["commit", { ...commit, files: [file], stats: { additions: 2, deletions: 1, total: 3 } }],

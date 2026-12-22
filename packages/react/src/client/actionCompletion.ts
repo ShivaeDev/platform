@@ -36,27 +36,22 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 	const registry = useContext(RegistryContext);
 	const recheck = useSessionRecheck();
 	const feedback = useFeedback(runtime);
-	const latestRef = useRef({ options, recheck });
-	useInsertionEffect(() => {
-		latestRef.current = { options, recheck };
-	}, [options, recheck]);
+	const initialRef = useRef({ options, recheck });
 	const concurrent = options.concurrent;
 	const owner = useMemo(() => {
-		const lifetime = { active: false, registry };
+		// What a replaced command still answers is worded by the options it was last shown with, not by those of its successor.
+		const lifetime = { active: false, latest: initialRef.current, registry };
 		function rejected(cause: Cause.Cause<E>, input: TInput) {
 			return Effect.gen(function* () {
 				const error = Cause.findErrorOption(cause);
 				if (lifetime.active && Option.exists(error, isUnauthorized)) {
-					yield* Effect.sync(() => latestRef.current.recheck());
+					yield* Effect.sync(() => lifetime.latest.recheck());
 				}
 				yield* Effect.sync(() => {
-					if (lifetime.active) {
-						const { options: latest } = latestRef.current;
-						if (Option.isSome(error)) {
-							latest.onFailure?.(error.value, input);
-						}
-						feedback.failed(cause, input, latest);
+					if (lifetime.active && Option.isSome(error)) {
+						lifetime.latest.options.onFailure?.(error.value, input);
 					}
+					feedback.failed(cause, input, lifetime.latest.options);
 				});
 				return yield* Effect.failCause(cause);
 			});
@@ -64,9 +59,9 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		function completed(value: A, input: TInput) {
 			return Effect.sync(() => {
 				if (lifetime.active) {
-					latestRef.current.options.onSuccess?.(value, input);
-					feedback.succeeded(latestRef.current.options.notices?.onSuccess?.(value, input));
+					lifetime.latest.options.onSuccess?.(value, input);
 				}
+				feedback.succeeded(lifetime.latest.options.notices?.onSuccess?.(value, input));
 				return value;
 			});
 		}
@@ -84,6 +79,9 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		const atom = runtime === undefined ? native : runtime.fn(execute, { concurrent });
 		return { atom, lifetime };
 	}, [native, runtime, run, registry, concurrent, feedback]);
+	useInsertionEffect(() => {
+		owner.lifetime.latest = { options, recheck };
+	}, [owner, options, recheck]);
 	useInsertionEffect(() => {
 		owner.lifetime.active = true;
 		return () => {

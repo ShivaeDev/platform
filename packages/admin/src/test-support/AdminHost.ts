@@ -36,7 +36,6 @@ export type AppAuth<TOptions extends BetterAuthOptions> = AuthDeclaration<TOptio
 const SESSION_END = new Date("2100-01-01T12:00:00Z");
 const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
-// The application's own catch-all serves every document, as a single-page app's does; the host puts the admin guard in front of it.
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
 const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>) {

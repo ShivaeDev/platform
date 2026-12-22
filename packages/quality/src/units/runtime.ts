@@ -3,8 +3,8 @@ import { type Trail, walkFrom } from "#imports/fences/reach.ts";
 import type { ImportEdge } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import type { Finding } from "#rule.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { type ImportedName, nameOf, takenNames } from "#units/importedNames.ts";
 
 export const PURE_REPAIR = "Exercise the Effect behaviour through the package story kit, or test an existing pure API without the runner.";

@@ -1,23 +1,24 @@
-import ts from "typescript";
+import { type Expression, isBlock, isReturnStatement, type Node, type SignatureDeclaration } from "@typescript/native/ast";
+import { isFunctionLike } from "#compiler/nodes.ts";
 
-export function returnValues(declaration: ts.Signature["declaration"]): readonly (ts.Expression | undefined)[] {
+export function returnValues(declaration: SignatureDeclaration | undefined): readonly (Expression | undefined)[] {
 	const body = declaration !== undefined && "body" in declaration ? declaration.body : undefined;
 	if (body === undefined) {
 		return [];
 	}
-	if (!ts.isBlock(body)) {
+	if (!isBlock(body)) {
 		return [body];
 	}
-	const values: (ts.Expression | undefined)[] = [];
-	function visit(node: ts.Node): void {
-		if (ts.isFunctionLike(node)) {
+	const values: (Expression | undefined)[] = [];
+	function visit(node: Node): void {
+		if (isFunctionLike(node)) {
 			return;
 		}
-		if (ts.isReturnStatement(node)) {
+		if (isReturnStatement(node)) {
 			values.push(node.expression);
 			return;
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	visit(body);
 	return values;

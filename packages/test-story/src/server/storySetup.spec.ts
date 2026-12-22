@@ -114,21 +114,3 @@ storyRunner.it(
 bakery.it("names the test after the kit's genre", [], (_bakery, { task }) => {
 	expect(task.name).toBe("Bakery Story: names the test after the kit's genre");
 });
-
-const taggedTests: readonly (readonly [string, number | { readonly tags: string | string[] } | undefined, readonly string[]])[] = [
-	["no options", undefined, ["bakery-story"]],
-	["a timeout", SLOW, ["bakery-story"]],
-	["its own tag list", { tags: ["mill-story"] }, ["bakery-story", "mill-story"]],
-	["a single tag of its own", { tags: "mill-story" }, ["bakery-story", "mill-story"]],
-];
-
-for (const [given, options, tags] of taggedTests) {
-	bakery.it(
-		`a test given ${given} carries the tags ${tags.join(" and ")}`,
-		[],
-		(_bakery, { task }) => {
-			expect(task.tags).toStrictEqual(tags);
-		},
-		options,
-	);
-}

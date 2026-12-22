@@ -3,7 +3,6 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc } from "effect/rpc";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
 import { aliasRedirect } from "#aliasRedirect.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
 import { browserTraceRoute } from "#browserTraceRoute.ts";
@@ -15,6 +14,7 @@ import { hostHttpServices } from "#hostHttpServices.ts";
 import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOptions.ts";
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
 import { hostTransport } from "#hostTransport.ts";
+import { nodeHttpServer } from "#nodeHttpServer.ts";
 import { type HostSensitivePolicy, redactedHost } from "#redactedHost.ts";
 
 export function appHostHttp<
