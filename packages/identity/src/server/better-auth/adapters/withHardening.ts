@@ -1,6 +1,6 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } from "better-auth/api";
-import { servedAddresses } from "#server/better-auth/adapters/servedAddresses.ts";
+import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
 const emailChangePassword = {
 	hooks: {
