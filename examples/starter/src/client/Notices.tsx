@@ -14,12 +14,9 @@ function NoticeAction({ action }: { readonly action: Notice["action"] }) {
 }
 
 function NoticeCard(notice: Notice) {
-	const tone = notice.kind === "success" ? "bg-card" : "border-destructive/40 bg-destructive/10 text-destructive";
+	const tone = notice.kind === "success" ? "bg-card" : "border-destructive/40 bg-card text-destructive";
 	return (
-		<div
-			className={`mx-auto mb-2 flex w-full max-w-2xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm ${tone}`}
-			role={notice.kind === "success" ? "status" : "alert"}
-		>
+		<div className={`flex items-center gap-3 rounded-lg border p-3 text-sm shadow-sm ${tone}`} role={notice.kind === "success" ? "status" : "alert"}>
 			<p className="flex-1">{notice.message}</p>
 			<NoticeAction action={notice.action} />
 			<Button onClick={notice.dismiss} size="sm" variant="ghost">
@@ -31,5 +28,9 @@ function NoticeCard(notice: Notice) {
 
 // Every command's and save's failure notice, and the notice a visitor lands with, appears here on every page, marketing pages included, so the screens carry no failure wiring of their own.
 export function Notices({ children }: { readonly children: ReactNode }) {
-	return <NoticeHost render={NoticeCard}>{children}</NoticeHost>;
+	return (
+		<NoticeHost className="fixed inset-x-4 bottom-4 z-60 flex flex-col gap-2 sm:left-auto sm:w-96" render={NoticeCard}>
+			{children}
+		</NoticeHost>
+	);
 }
