@@ -11,7 +11,7 @@ import { ownSignIn, Roles } from "#test/notes-app/access.ts";
 import { Api } from "#test/notes-app/contracts.ts";
 import { handlers } from "#test/notes-app/handlers.ts";
 import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
-import { Ledger } from "#test/notes-app/ledger.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
 import { migrations } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 

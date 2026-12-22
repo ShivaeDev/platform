@@ -86,27 +86,26 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 			Effect.gen(function* () {
 				const seen: string[] = [];
 				shown.set(name, seen);
-				yield* Effect.acquireRelease(
-					Effect.sync(() =>
-						registry.subscribe(
-							view,
-							(result) => {
-								const words = shownWords(result);
-								if (words !== undefined && words !== seen.at(-1)) {
-									seen.push(words);
-								}
-							},
-							{ immediate: true },
-						),
-					),
-					(stop) => Effect.sync(stop),
-				);
+				yield* recordWords(registry, view, seen);
 				yield* until(AtomRegistry.toStream(registry, view), (result) => shownWords(result) !== undefined, { name: `${name} answered` });
 			}),
 	};
 });
 
 export type Page = Effect.Success<ReturnType<typeof openPage>>;
+
+function recordWords(registry: AtomRegistry.AtomRegistry, view: Atom.Atom<AsyncResult.AsyncResult<string, unknown>>, seen: string[]) {
+	function record(result: AsyncResult.AsyncResult<string, unknown>) {
+		const words = shownWords(result);
+		if (words !== undefined && words !== seen.at(-1)) {
+			seen.push(words);
+		}
+	}
+	return Effect.acquireRelease(
+		Effect.sync(() => registry.subscribe(view, record, { immediate: true })),
+		(stop) => Effect.sync(stop),
+	);
+}
 
 function shownWords(result: AsyncResult.AsyncResult<string, unknown>) {
 	if (AsyncResult.isInitial(result) || result.waiting) {

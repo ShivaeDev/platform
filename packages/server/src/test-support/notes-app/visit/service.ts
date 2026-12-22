@@ -1,5 +1,5 @@
 import { defineService } from "@shivaedev/service/defineService.ts";
-import { Ledger } from "#test/notes-app/ledger.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
 import { initialize } from "#test/notes-app/visit/initialize.ts";
 import { read } from "#test/notes-app/visit/read.ts";
 

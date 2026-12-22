@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { Ledger } from "#test/notes-app/ledger.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
 
 export const initialize = Effect.gen(function* () {
 	const viewer = yield* CurrentViewer;

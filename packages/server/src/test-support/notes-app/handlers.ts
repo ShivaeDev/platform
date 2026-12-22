@@ -5,7 +5,7 @@ import { Subject } from "@shivaedev/identity/subject.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { Accounts, Notes, Published, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
-import { Ledger } from "#test/notes-app/ledger.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
 import { List, lists, Note, notes } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 

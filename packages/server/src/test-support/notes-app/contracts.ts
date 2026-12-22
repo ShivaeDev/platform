@@ -9,7 +9,7 @@ import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser, MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
 import { actsForAccount, OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
-import { Ledger } from "#test/notes-app/ledger.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 
