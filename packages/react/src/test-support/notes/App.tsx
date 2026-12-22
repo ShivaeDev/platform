@@ -1,8 +1,9 @@
 import type { RouterHistory } from "@tanstack/react-router";
-import { Option } from "effect";
+import { type Layer, Option } from "effect";
 import { type ReactNode, useState } from "react";
+import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
-import type { ClientApp } from "#client/app.ts";
+import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { SessionRuntime } from "#client/authSession.ts";
 import { NoticeHost } from "#client/notices.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -14,6 +15,7 @@ import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";
 import { NoticeCard } from "#test/notes/NoticeCard.tsx";
 import { Shell } from "#test/notes/Shell.tsx";
+import { Splash } from "#test/notes/Splash.tsx";
 
 function NotFound() {
 	return <h1>There is no page here</h1>;
@@ -49,7 +51,14 @@ function ShellNotices({ children, parts, runtime }: NoticesProps) {
 	);
 }
 
-function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRuntime) {
+function Opening({ children, connection, parts }: Pick<NoticesProps, "children" | "parts"> & Pick<AppProps, "connection">) {
+	if (!parts.own.has("splash screen")) {
+		return children;
+	}
+	return <Splash connection={connection()}>{children}</Splash>;
+}
+
+function routing({ auth: { signOut }, connection, parts, runtime }: AppProps) {
 	return {
 		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
 		notFound: NotFound,
@@ -60,9 +69,11 @@ function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRunt
 		),
 		shell: ({ children }: { readonly children: ReactNode }) => (
 			<ShellNotices parts={parts} runtime={runtime}>
-				<Shell parts={parts} signOut={signOut}>
-					{children}
-				</Shell>
+				<Opening connection={connection} parts={parts}>
+					<Shell parts={parts} signOut={signOut}>
+						{children}
+					</Shell>
+				</Opening>
 			</ShellNotices>
 		),
 	};
@@ -71,14 +82,17 @@ function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRunt
 interface AppProps {
 	readonly app: ClientApp;
 	readonly auth: BrowserAuth;
+	readonly connection: () => AppConnection;
 	readonly history: RouterHistory;
 	readonly parts: AppParts;
+	readonly persist: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly runtime: SessionRuntime;
 }
 
-export function App({ app, auth, history, parts, runtime }: AppProps) {
+export function App(props: AppProps) {
+	const { app, auth, history, persist } = props;
 	useBrowserErrors();
-	const [routes] = useState(() => routing(auth, parts, runtime));
+	const [routes] = useState(() => routing(props));
 	const session = useQuery(auth.session.atom);
 	return (
 		<SessionApp
@@ -87,6 +101,7 @@ export function App({ app, auth, history, parts, runtime }: AppProps) {
 			auth={auth}
 			checking={<p role="status">Checking your session…</p>}
 			history={history}
+			persist={persist}
 			recheck={auth.session.refresh}
 			session={Option.getOrUndefined(session.data)}
 		/>

@@ -1,11 +1,14 @@
 import { Effect, Option } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { ScheduleDefinition } from "#server/definition.ts";
 import { PgBossNotFoundError, toPgBossError } from "#server/error.ts";
-import type { PgBossService } from "#server/service.ts";
+import { PgBoss } from "#server/PgBoss.ts";
 
-export function runScheduleNow(client: PgBossClient, schedule: Parameters<PgBossService["runScheduleNow"]>[0]) {
+export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(function* (
+	schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">,
+) {
+	const { client } = yield* PgBoss;
 	const key = schedule.scheduleOptions.key ?? "";
-	return Effect.tryPromise({
+	return yield* Effect.tryPromise({
 		catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("runScheduleNow", error, schedule.name)),
 		try: async () => {
 			const [registered] = await client.getSchedules(schedule.name, key);
@@ -15,4 +18,4 @@ export function runScheduleNow(client: PgBossClient, schedule: Parameters<PgBoss
 			return Option.fromNullishOr(await client.send(registered.name, registered.data, { ...registered.options, startAfter: 0 }));
 		},
 	});
-}
+});

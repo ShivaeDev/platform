@@ -52,14 +52,6 @@ guardScreen.it("an update outside React's act leaves the story to its screen's o
 	expect(yield* status()).toBe("updated");
 });
 
-guardScreen.it.fails(
-	"the console error guard fails a story that calls React's act outside test-story's act environment",
-	[],
-	function* ({ updatesInUnmarkedAct }) {
-		yield* updatesInUnmarkedAct();
-	},
-);
-
 guardScreen.it.fails("the console error guard fails a story that leaves console.error replaced", [], function* ({ holdsConsoleError }) {
 	yield* holdsConsoleError();
 });

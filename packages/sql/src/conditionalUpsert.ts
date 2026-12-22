@@ -7,7 +7,6 @@ import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { Comparisons, FindManyFilter } from "#repositoryFilter.ts";
-import type { UpsertAssignment } from "#upsertColumns.ts";
 import { makeUpsertDecoder, type UpsertRow, upsertReturning } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
@@ -74,7 +73,7 @@ export const makeConditionalUpsert = Effect.fnUntraced(function* (
 	const clause = yield* makeConflictClause(model, options);
 	return (
 		inputs: readonly unknown[],
-		settings: { readonly updateColumns: readonly UpsertAssignment[]; readonly updateWhere: Readonly<Record<string, unknown>> },
+		settings: { readonly updateColumns: readonly string[]; readonly updateWhere: Readonly<Record<string, unknown>> },
 	) =>
 		Effect.gen(function* () {
 			const statements = yield* Effect.forEach(inputs, (input) =>

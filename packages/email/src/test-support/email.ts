@@ -1,6 +1,8 @@
 import { Cause, Clock, Config, ConfigProvider, Duration, Effect, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
+import { decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -23,7 +25,7 @@ export const email = storyKit({
 		const mail = yield* inbox();
 		const producer = makePgBossTesting({ clock });
 		const producerContext = yield* Layer.build(
-			Emails.producerLayer.pipe(
+			Layer.merge(Emails.producerLayer, PgBossInspection.layer).pipe(
 				Layer.provide(pgBossLayer({ connectionString: database.url })),
 				Layer.provide(Layer.succeed(JobsClientFactory, producer.clientFactory)),
 			),
@@ -37,7 +39,6 @@ export const email = storyKit({
 		return {
 			database,
 			...worker,
-			id: "",
 			logs,
 			mail,
 			producerContext,
@@ -48,7 +49,7 @@ export const email = storyKit({
 	layer: postgres,
 	name: "transactional email over PostgreSQL and Resend HTTP",
 	runIf: testDatabase,
-	stages: ["provider"],
+	stages: ["mailer"],
 	verbs: (engine, story) => {
 		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.
 		const buildWorker = Effect.suspend(() =>
@@ -68,19 +69,18 @@ export const email = storyKit({
 				Effect.gen(function* () {
 					story.tell(`enqueue alice's ${kind} email from the web process`);
 					const id = yield* Emails.enqueue({ _tag: kind, url: Redacted.make(url) }).pipe(Effect.provideContext(engine.producerContext));
-					engine.id = Option.getOrThrow(id);
-					return engine.id;
+					return Option.getOrThrow(id);
 				}),
 			failedDiagnostics: () =>
 				Effect.gen(function* () {
-					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-					return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
-				}),
+					const inspection = yield* PgBossInspection;
+					return JSON.stringify(yield* Effect.flatMap(inspection.failedJobs(Emails.queue, { limit: 10 }), decodeJobs(Emails.queue)));
+				}).pipe(Effect.provideContext(engine.producerContext)),
 			failedOutputs: () =>
 				Effect.gen(function* () {
-					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-					return (yield* jobs.failedJobs(Emails.queue, { limit: 10 })).jobs.map(({ output }) => output);
-				}),
+					const { jobs } = yield* (yield* PgBossInspection).failedJobs(Emails.queue, { limit: 10 });
+					return Object.fromEntries(jobs.map(({ id, output }) => [id, output]));
+				}).pipe(Effect.provideContext(engine.producerContext)),
 			loggedFailures: () =>
 				Effect.sync(() =>
 					engine.logs.logs
@@ -90,38 +90,25 @@ export const email = storyKit({
 			logs: () => Effect.sync(() => JSON.stringify(engine.logs.logs.map(({ cause, message }) => [message, Cause.pretty(cause)]))),
 			nextEmail: () => engine.mail.nextEmail,
 			nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
-			providerRequests: () =>
-				Effect.sync(() =>
-					engine.mail.endpoint.requests.map(({ headers, status }) => ({
-						idempotencyKey: headers["idempotency-key"],
-						status,
-					})),
-				),
+			resendAnswers: (status: number, name: string, { retryAfter, times = 1 }: { readonly retryAfter?: string; readonly times?: number } = {}) => {
+				story.tell(`Resend will answer ${status} ${name} and quote the recipient and the link${times === 1 ? "" : `, ${times} times`}`);
+				const reply = {
+					body: { message: "alice@example.test https://app.test/confirm?token=secret-link", name, statusCode: status },
+					headers: retryAfter === undefined ? {} : { "retry-after": retryAfter },
+					status,
+				};
+				return Effect.forEach(Array.from({ length: times }), () => engine.mail.endpoint.scriptFault("send", { kind: "status", reply }), {
+					discard: true,
+				});
+			},
+			resendDropsTheConnection: () => {
+				story.tell("the next connection to Resend drops");
+				return engine.mail.endpoint.scriptFault("send", { kind: "drop" });
+			},
+			resendStatuses: (id: string) =>
+				Effect.sync(() => engine.mail.endpoint.requests.filter(({ headers }) => headers["idempotency-key"] === id).map(({ status }) => status)),
 			startWorker: () => {
 				story.tell("start the email worker");
-				return buildWorker;
-			},
-			storedRetryPlan: () =>
-				Effect.gen(function* () {
-					yield* engine.testing.runUntilIdle();
-					const [job] = yield* engine.testing.jobs(Emails.queue, { id: engine.id });
-					if (job?.state !== "retry") {
-						return yield* Effect.die(new Error(`The email waits for no retry: ${job?.state ?? "no job"}`));
-					}
-					return {
-						at: job.startAfter.toISOString(),
-						retryCount: job.retryCount,
-						secondsUntilRetry: (job.startAfter.getTime() - (yield* Clock.currentTimeMillis)) / 1000,
-					};
-				}),
-			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
-			timePasses: (duration: Duration.Input) => {
-				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass for the worker`);
-				return engine.testing.timePasses(duration);
-			},
-			untilIdle: () => engine.testing.runUntilIdle(),
-			workerStartup: () => {
-				story.tell("start the email worker and read how its startup ended");
 				return buildWorker.pipe(
 					Effect.as("started"),
 					Effect.catchIf(
@@ -130,6 +117,25 @@ export const email = storyKit({
 					),
 				);
 			},
+			storedRetryPlan: (id: string) =>
+				Effect.gen(function* () {
+					yield* engine.testing.runUntilIdle();
+					const [job] = yield* engine.testing.jobs(Emails.queue, { id });
+					if (job?.state !== "retry") {
+						return yield* Effect.die(new Error(`The email waits for no retry: ${job?.state ?? "no job"}`));
+					}
+					return {
+						at: job.startAfter.toISOString(),
+						retryCount: job.retryCount,
+						secondsUntilRetry: Math.round((job.startAfter.getTime() - (yield* Clock.currentTimeMillis)) / 1000),
+					};
+				}),
+			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
+			timePasses: (duration: Duration.Input) => {
+				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass for the worker`);
+				return engine.testing.timePasses(duration);
+			},
+			untilIdle: () => engine.testing.runUntilIdle(),
 		};
 	},
 });

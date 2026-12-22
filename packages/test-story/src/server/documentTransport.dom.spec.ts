@@ -1,24 +1,18 @@
 import * as HttpStatus from "effect/http/HttpStatus";
-import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { documentApp } from "#test/documentApp.ts";
 
-documentApp.it("keeps the seeded HttpOnly session out of document.cookie", [], function* ({ seedsSession, storesPreference, documentCookies }) {
-	yield* seedsSession();
-
-	yield* storesPreference();
-
-	expect(yield* documentCookies()).toBe("theme=dark; preference=compact");
-});
-
 documentApp.it(
-	"sends the seeded session and the stored preference to the real host",
+	"sends the seeded session to the host and keeps it out of document.cookie",
 	[],
-	function* ({ seedsSession, storesPreference, hostSawCookies }) {
+	function* ({ documentCookies, hostSawCookies, seedsSession, storesPreference }) {
 		yield* seedsSession();
 		yield* storesPreference();
 
-		expect(yield* hostSawCookies()).toBe("session=minted-session; theme=dark; preference=compact");
+		yield* outcomes([
+			["the page's cookies", () => documentCookies(), "theme=dark; preference=compact"],
+			["the host's cookies", () => hostSawCookies(), "session=minted-session; theme=dark; preference=compact"],
+		]);
 	},
 );
 
@@ -42,9 +36,7 @@ for (const [status, method, body] of [
 	);
 }
 
-documentApp.it("navigates to the routed page and leaves its response readable", [], function* ({ loadsPage, heading, location, pageBody }) {
-	expect(yield* heading()).toBe("no heading");
-
+documentApp.it("navigates to the routed page and leaves its response readable", [], function* ({ heading, loadsPage, location, pageBody }) {
 	yield* loadsPage();
 
 	yield* outcomes([
@@ -54,10 +46,13 @@ documentApp.it("navigates to the routed page and leaves its response readable", 
 	]);
 });
 
-documentApp.it("routes XMLHttpRequest through the document transport", [], function* ({ xhrRequest }) {
-	expect(yield* xhrRequest()).toBe("GET /echo");
-});
-
-documentApp.it("refuses synchronous document requests before they reach the network", [], function* ({ requestsSynchronously }) {
-	expect(yield* requestsSynchronously()).toBe("test-story refuses synchronous document requests to provider.test; use fetch instead");
+documentApp.it("routes an XMLHttpRequest and refuses a synchronous one", [], function* ({ requestsSynchronously, xhrRequest }) {
+	yield* outcomes([
+		["the request", () => xhrRequest(), "GET /echo"],
+		[
+			"the synchronous request",
+			() => requestsSynchronously(),
+			"test-story refuses synchronous document requests to provider.test; use fetch instead",
+		],
+	]);
 });

@@ -1,4 +1,4 @@
-import { Effect, Fiber } from "effect";
+import { Effect, Fiber, Option, Stream } from "effect";
 import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
 import { domFetch } from "#server/domFetch.ts";
@@ -12,7 +12,7 @@ export const fetchScreen = storyKit({
 		const requests = new Map(
 			["first", "second"].map((name) => [
 				name,
-				{ arrived: Promise.withResolvers<void>(), loaded: Promise.withResolvers<void>(), response: Promise.withResolvers<void>() },
+				{ answered: Promise.withResolvers<void>(), arrived: Promise.withResolvers<void>(), response: Promise.withResolvers<void>() },
 			]),
 		);
 		const url = yield* domHost(async (request, response) => {
@@ -34,7 +34,7 @@ export const fetchScreen = storyKit({
 		);
 		const fetch = domFetch(url);
 		const view = yield* render(
-			<FetchPage controller={new AbortController()} fetch={fetch} loaded={(name) => requests.get(name)?.loaded.resolve()} />,
+			<FetchPage answered={(name) => requests.get(name)?.answered.resolve()} controller={new AbortController()} fetch={fetch} />,
 		);
 		return { fetch, requests, view };
 	},
@@ -51,15 +51,16 @@ export const fetchScreen = storyKit({
 			return held;
 		}
 		return {
-			cancel: () => driver.click({ name: "Cancel first", role: "button" }),
+			cancel: () =>
+				driver.click({ name: "Cancel first", role: "button" }).pipe(Effect.andThen(Effect.promise(() => request("first").answered.promise))),
 			load: (name: string) =>
 				driver.click({ name: `Load ${name}`, role: "button" }).pipe(Effect.andThen(Effect.promise(() => request(name).arrived.promise))),
 			release: (name: string) =>
 				Effect.promise(async () => {
 					request(name).response.resolve();
-					await request(name).loaded.promise;
+					await request(name).answered.promise;
 				}),
-			settle: driver.settle,
+			requests: () => Stream.runHead(fetch.pending).pipe(Effect.map((busy) => (Option.getOrElse(busy, () => false) ? "requests pending" : "idle"))),
 			startsSettling: Effect.fnUntraced(function* () {
 				const fiber = yield* driver.settle().pipe(Effect.forkScoped({ startImmediately: true }));
 				return { finish: Fiber.join(fiber), state: () => Effect.sync(() => (fiber.pollUnsafe() === undefined ? "waiting" : "settled")) };

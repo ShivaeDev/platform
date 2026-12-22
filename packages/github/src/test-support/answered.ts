@@ -29,6 +29,7 @@ import {
 	GitHubTokenError,
 	GitHubTransportError,
 	GitHubWebhookSignatureError,
+	PaginationLinkError,
 } from "#errors.ts";
 
 const MEBIBYTE = 1024 * 1024;
@@ -69,6 +70,7 @@ const phrases = [
 	on(GitHubArtifactError, ({ stage, status }) => `artifact ${stage} answered HTTP ${status}`),
 	on(GitHubArtifactTooLarge, ({ limit }) => `archive over ${size(limit)}`),
 	on(GitHubWebhookSignatureError, () => "signature rejected"),
+	on(PaginationLinkError, ({ reason, url }) => `${reason} next link on ${new URL(url).pathname}`),
 	on(ResponseBodyTooLarge, ({ limit }) => `body over ${size(limit)}`),
 	on(RemoteUnauthorized, () => "unauthorized"),
 	on(RemoteForbidden, ({ bodyExcerpt }) => (bodyExcerpt === undefined ? "forbidden" : `forbidden: ${bodyExcerpt}`)),

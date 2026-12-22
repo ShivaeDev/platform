@@ -15,15 +15,18 @@ import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { JobsWithRetry } from "#JobsWithRetry.ts";
+import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import { adminPages } from "#server/adminPages.ts";
+import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
 import { HandoverPage } from "#test/HandoverPage.ts";
-import { postgresLayer } from "#test/jobsEngine.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
+import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
 import { TasksPage } from "#test/TasksPage.ts";
 import { type Member, TEAM } from "#test/team.ts";
@@ -38,7 +41,11 @@ const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
-const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>) {
+const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+	auth: AppAuth<TOptions>,
+	tasks: Ref.Ref<readonly string[]>,
+	queues: Layer.Layer<RegisteredQueues>,
+) {
 	yield* migrateBetterAuth(auth);
 	const mounted = yield* betterAuthMount(auth).pipe(
 		Effect.provide(memoryStore),
@@ -49,6 +56,7 @@ const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOpti
 		serveAdminPage(HandoverPage, Handover),
 		serveAdminPage(UsersPage, Users),
 		serveAdminPage(SessionsPage, Sessions),
+		serveAdminPage(JobsPageWithRetry, JobsWithRetry),
 	);
 	return {
 		admin,
@@ -61,18 +69,24 @@ const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOpti
 			accountDeletion(auth).pipe(Layer.provide(memoryStore)),
 			Layer.succeed(OpenTasks, tasks),
 			Notes.layer,
+			queues,
 		),
 		sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 	};
 });
 
-export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>) {
+const jobsPageUnused = Layer.mock(RegisteredQueues, {});
+
+export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+	auth: AppAuth<TOptions>,
+	queues: Layer.Layer<RegisteredQueues> = jobsPageUnused,
+) {
 	const database = yield* PostgresTestDatabase;
 	const tasks = yield* Ref.make<readonly string[]>([]);
 	const recorder = yield* logRecorder;
 	const services = yield* Layer.build(
 		appHost({
-			application: application(auth, tasks),
+			application: application(auth, tasks, queues),
 			config: { databaseUrl: database.url },
 			migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable }), lockTimeout: "5 seconds" },
 			postgresSettings: {},

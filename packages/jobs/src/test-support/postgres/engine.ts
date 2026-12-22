@@ -5,8 +5,9 @@ import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { registrationName } from "#server/adapters/register.ts";
 import type { JobRegistration } from "#server/definition.ts";
+import { PgBossInspection } from "#server/inspection/service.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
-import { makePgBoss, type PgBossOptions, type PgBossService, pgBossLayer } from "#server/service.ts";
+import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { type Observation, observed } from "#test/postgres/clientObservers.ts";
 import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
@@ -78,7 +79,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 			}),
 		),
 	);
-	const layer = Layer.provide(jobsLayer(engine, registered, options), clientLayer);
+	const layer = Layer.mergeAll(jobsLayer(engine, registered, options), PgBossInspection.layer).pipe(Layer.provide(clientLayer));
 
 	const built = yield* provided(engine, name, Layer.buildWithScope(layer, scope)).pipe(
 		Effect.annotateLogs(startsUnderLogAnnotations ?? {}),
@@ -96,11 +97,12 @@ export const startRuntime = Effect.fnUntraced(function* (
 		Effect.forEach(engine.work.gates.values(), ({ opened }) => Deferred.succeed(opened, undefined), { discard: true }),
 	);
 	if (testing !== undefined) {
-		yield* Scope.provide(announceJobChanges(engine, Context.get(built.value, Jobs)), scope);
+		yield* Scope.provide(announceJobChanges(engine).pipe(Effect.provide(built.value)), scope);
 	}
 	engine.startups.set(name, "started");
 	engine.runtimes.set(name, {
 		client,
+		inspection: Context.get(built.value, PgBossInspection),
 		jobs: Context.get(built.value, Jobs),
 		queues: registered.map(registrationName),
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
@@ -141,9 +143,8 @@ export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine) {
 });
 
 // Reads that wait for stored jobs run again on the work log's changes, so every committed job change is announced there too.
-const announceJobChanges = Effect.fnUntraced(function* (engine: DatabaseEngine, jobs: PgBossService) {
-	const inspection = yield* jobs.inspection();
-	const changes = yield* inspection.changes();
+const announceJobChanges = Effect.fnUntraced(function* (engine: DatabaseEngine) {
+	const changes = yield* (yield* PgBossInspection).changes();
 	let revision = yield* changes.revision;
 	yield* Effect.forkScoped(
 		Effect.gen(function* () {
