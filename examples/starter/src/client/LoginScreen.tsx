@@ -3,8 +3,9 @@ import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
 import type { AuthFailureCode } from "@shivaedev/identity/client/AuthFailureCode.ts";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { type ResultState, useAction } from "@shivaedev/react/client/resultState.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
@@ -26,7 +27,6 @@ export function LoginScreen({
 	const [credentials, setCredentials] = useState({ email: "", name: "", password: "" });
 	const action = useAction(auth.submit);
 	const submittedRef = useRef(false);
-	const failure = AsyncResult.error(action.result);
 	const authenticated = useEffectEvent(onAuthenticated);
 	useEffect(() => {
 		if (submittedRef.current && AsyncResult.isSuccess(action.result) && !action.pending) {
@@ -36,23 +36,6 @@ export function LoginScreen({
 	}, [action.result, action.pending]);
 	const submitLabel = mode === "sign-in" ? "Sign in" : "Create account";
 	const buttonLabel = action.pending ? "Please wait…" : submitLabel;
-	const nameField = mode === "sign-up" && (
-		<div className="space-y-2">
-			<label htmlFor={`${id}-name`}>Name</label>
-			<Input
-				autoComplete="name"
-				id={`${id}-name`}
-				onChange={(event) => setCredentials({ ...credentials, name: event.target.value })}
-				required
-				value={credentials.name}
-			/>
-		</div>
-	);
-	const failureMessage = !action.pending && Option.isSome(failure) && (
-		<p className="text-destructive" role="alert">
-			{authenticationMessage(failure.value.code)}
-		</p>
-	);
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
 			<h1 className="text-3xl font-semibold">{mode === "sign-in" ? "Sign in" : "Create an account"}</h1>
@@ -65,7 +48,7 @@ export function LoginScreen({
 					action.dispatch({ credentials, mode });
 				}}
 			>
-				{nameField}
+				<NameField mode={mode} name={credentials.name} onChange={(name) => setCredentials({ ...credentials, name })} />
 				<div className="space-y-2">
 					<label htmlFor={`${id}-email`}>Email</label>
 					<Input
@@ -89,7 +72,7 @@ export function LoginScreen({
 						value={credentials.password}
 					/>
 				</div>
-				{failureMessage}
+				<LoginFailure action={action} />
 				<Button disabled={action.pending} type="submit">
 					{buttonLabel}
 				</Button>
@@ -106,6 +89,31 @@ export function LoginScreen({
 				{mode === "sign-in" ? "Create an account" : "Use an existing account"}
 			</Button>
 		</main>
+	);
+}
+
+function NameField({ mode, name, onChange }: { readonly mode: LoginMode; readonly name: string; readonly onChange: (name: string) => void }) {
+	const id = useId();
+	if (mode === "sign-in") {
+		return null;
+	}
+	return (
+		<div className="space-y-2">
+			<label htmlFor={id}>Name</label>
+			<Input autoComplete="name" id={id} onChange={(event) => onChange(event.target.value)} required value={name} />
+		</div>
+	);
+}
+
+function LoginFailure({ action }: { readonly action: ResultState<unknown, AuthFailure> }) {
+	const failure = AsyncResult.error(action.result);
+	if (action.pending || Option.isNone(failure)) {
+		return null;
+	}
+	return (
+		<p className="text-destructive" role="alert">
+			{authenticationMessage(failure.value.code)}
+		</p>
 	);
 }
 

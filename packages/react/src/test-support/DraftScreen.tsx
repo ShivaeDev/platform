@@ -3,21 +3,32 @@ import { Option } from "effect";
 import { useContext } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useEditor } from "#client/editor.ts";
+import { Alert } from "#test/Alert.tsx";
 import { DraftFields, draftRuntime, type ScreenProps, type ViewEditor } from "#test/draftFields.ts";
 
 export function DraftScreen({ held, persistedDraft, query, save }: ScreenProps) {
 	held.registry = useContext(RegistryContext);
 	const editor = useEditor({ run: save, runtime: draftRuntime }, { fields: DraftFields, persistedDraft, query, values: (row) => row });
 	held.current = editor;
-	return editor.form ? <DraftInputs editor={editor} /> : null;
+	if (!editor.form) {
+		return null;
+	}
+	return <DraftInputs editor={editor} />;
 }
-export function DraftInputs({ editor }: { readonly editor: ViewEditor }) {
+
+export function ShownDraft({ visible, ...draft }: ScreenProps & { readonly visible: boolean }) {
+	if (!visible) {
+		return null;
+	}
+	return <DraftScreen {...draft} />;
+}
+
+function DraftInputs({ editor }: { readonly editor: ViewEditor }) {
 	if (!editor.form) {
 		throw new Error("Expected an editor form");
 	}
 	const name = useField(editor.form, "name");
 	const quantity = useField(editor.form, "quantity");
-	const alert = Option.isSome(editor.failure) ? <p role="alert">Save failed</p> : null;
 	const status = editor.dirty ? "Unsaved" : "Saved";
 	return (
 		<form
@@ -40,7 +51,7 @@ export function DraftInputs({ editor }: { readonly editor: ViewEditor }) {
 			<button onClick={() => editor.form?.revert()} type="button">
 				Revert
 			</button>
-			{alert}
+			<Alert message={Option.getOrUndefined(Option.as(editor.failure, "Save failed"))} />
 			<output data-saving={editor.saving}>{status}</output>
 		</form>
 	);

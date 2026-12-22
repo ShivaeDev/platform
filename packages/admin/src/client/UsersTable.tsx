@@ -87,7 +87,11 @@ function UserRow<TRole extends string>({
 		</tr>
 	);
 }
-function UserRows<TRole extends string>({ data, ...controls }: RoleControls<TRole> & { readonly data: UsersList }) {
+
+export function UsersTable<TRole extends string>({ data, ...controls }: RoleControls<TRole> & { readonly data: UsersList }) {
+	if (data.users.length === 0) {
+		return <p>No users.</p>;
+	}
 	return (
 		<div className="sm:overflow-x-auto sm:rounded-md sm:border">
 			<table className="block w-full text-left text-sm sm:table">
@@ -103,9 +107,6 @@ function UserRows<TRole extends string>({ data, ...controls }: RoleControls<TRol
 			</table>
 		</div>
 	);
-}
-export function UsersTable<TRole extends string>({ data, ...controls }: RoleControls<TRole> & { readonly data: UsersList }) {
-	return data.users.length === 0 ? <p>No users.</p> : <UserRows {...controls} data={data} />;
 }
 
 function UserHeaders({ canDeleteUsers }: { readonly canDeleteUsers: boolean }) {

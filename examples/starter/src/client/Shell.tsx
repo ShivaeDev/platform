@@ -18,23 +18,41 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 				? state.matches.some((match) => match.staticData.fullScreen === true)
 				: router.getMatchedRoutes(state.location.pathname)[0].some((route) => route.options.staticData?.fullScreen === true),
 	});
-	const loading = pending && <p role="status">Loading…</p>;
 	const modules = router.options.context?.modules ?? [];
 	const menu = Children.toArray(modules.map((module) => module.menu));
 	const overlays = Children.toArray(modules.map((module) => module.overlays));
 	const footer = Children.toArray(modules.map((module) => Children.toArray(module.footer)));
-	const navigation = !fullScreen && menu.length > 0 && <nav aria-label="Main">{menu}</nav>;
-	const footerContent = !fullScreen && footer.length > 0 && <footer>{footer}</footer>;
 	return (
 		<>
 			<div className="mx-auto w-full max-w-2xl px-4 pt-4 sm:px-6">
 				<ThemeToggle />
 			</div>
-			{navigation}
-			{loading}
+			<MainMenu fullScreen={fullScreen} menu={menu} />
+			<Loading pending={pending} />
 			{children}
 			{overlays}
-			{footerContent}
+			<Footer footer={footer} fullScreen={fullScreen} />
 		</>
 	);
+}
+
+function MainMenu({ fullScreen, menu }: { readonly fullScreen: boolean; readonly menu: readonly ReactNode[] }) {
+	if (fullScreen || menu.length === 0) {
+		return null;
+	}
+	return <nav aria-label="Main">{menu}</nav>;
+}
+
+function Loading({ pending }: { readonly pending: boolean }) {
+	if (!pending) {
+		return null;
+	}
+	return <p role="status">Loading…</p>;
+}
+
+function Footer({ footer, fullScreen }: { readonly footer: readonly ReactNode[]; readonly fullScreen: boolean }) {
+	if (fullScreen || footer.length === 0) {
+		return null;
+	}
+	return <footer>{footer}</footer>;
 }

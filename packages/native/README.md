@@ -734,11 +734,14 @@ export function PageUpdateBar() {
 			</button>
 		);
 	}
-	return update.status === "tooOld" ? (
-		<button onClick={() => take.dispatch()} type="button">
-			Update the app in the store
-		</button>
-	) : null;
+	if (update.status === "tooOld") {
+		return (
+			<button onClick={() => take.dispatch()} type="button">
+				Update the app in the store
+			</button>
+		);
+	}
+	return null;
 }
 ```
 

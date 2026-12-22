@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-packages:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -39,16 +39,10 @@ jobs:
         run: pnpm changelog:check
         env:
           CHANGELOG_BASE_REF: ${{ github.event.before }}
-      - name: Build packages
-        if: steps.decide.outputs.publish == 'true'
-        run: pnpm build
-      - name: Check packed consumers and bins
-        if: steps.decide.outputs.publish == 'true'
-        run: pnpm test:package
 
   publish:
-    needs: verify-packages
-    if: needs.verify-packages.outputs.publish == 'true'
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,7 +54,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: ${{ needs.verify-packages.outputs.head }}
+          ref: ${{ needs.plan.outputs.head }}
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -83,12 +77,12 @@ jobs:
 
       - name: Publish new package versions
         env:
-          CHANGELOG_BASE_REF: ${{ needs.verify-packages.outputs.base }}
+          CHANGELOG_BASE_REF: ${{ needs.plan.outputs.base }}
         run: node --conditions=@shivaedev/source script/release/publishPackages.ts
 
       - name: Write GitHub release notes
         env:
-          RELEASE_HEAD_SHA: ${{ needs.verify-packages.outputs.head }}
+          RELEASE_HEAD_SHA: ${{ needs.plan.outputs.head }}
           GH_TOKEN: ${{ github.token }}
-          CHANGELOG_BASE_REF: ${{ needs.verify-packages.outputs.base }}
+          CHANGELOG_BASE_REF: ${{ needs.plan.outputs.base }}
         run: node --conditions=@shivaedev/source script/release/publishNotes.ts

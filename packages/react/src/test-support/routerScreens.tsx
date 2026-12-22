@@ -64,12 +64,13 @@ export function RouterNotFound() {
 }
 
 export function SharedNotFound({ data }: NotFoundRouteProps) {
-	return isNotFound(data) ? (
+	if (!isNotFound(data)) {
+		return <h1>Page not found</h1>;
+	}
+	return (
 		<article>
 			<h1>{data.message}</h1>
 		</article>
-	) : (
-		<h1>Page not found</h1>
 	);
 }
 

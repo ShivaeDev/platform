@@ -1,8 +1,7 @@
-import { Option } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import type { LoadedQueryState } from "@shivaedev/react/client/useLoaderQuery.ts";
+import { ActionFailure } from "#client/ActionFailure.tsx";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
@@ -18,12 +17,8 @@ export function NotesScreen({
 }: {
 	readonly client: ContractClient<typeof Notes>;
 	readonly query: LoadedQueryState<(typeof Note.Type)[], unknown>;
-	readonly signOut?: AuthActions["signOut"];
+	readonly signOut: AuthActions["signOut"];
 }) {
-	const rows = query.data;
-	const signOutControl = signOut !== undefined && <SignOut action={signOut} />;
-	const emptyMessage = rows.length === 0 && <p className="text-muted-foreground text-sm">No notes yet. Add your first one above.</p>;
-	const table = rows.length > 0 && <NotesTable notes={rows} />;
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
 			<header className="space-y-2">
@@ -38,7 +33,7 @@ export function NotesScreen({
 						Your account
 					</a>
 				</div>
-				{signOutControl}
+				<SignOut action={signOut} />
 			</header>
 			<section aria-label="Add a note">
 				<Card>
@@ -54,23 +49,27 @@ export function NotesScreen({
 						Refresh
 					</Button>
 				</div>
-				{emptyMessage}
-				{table}
+				<SavedNotes notes={query.data} />
 			</section>
 		</main>
 	);
 }
 
+function SavedNotes({ notes }: { readonly notes: readonly (typeof Note.Type)[] }) {
+	if (notes.length === 0) {
+		return <p className="text-muted-foreground text-sm">No notes yet. Add your first one above.</p>;
+	}
+	return <NotesTable notes={notes} />;
+}
+
 function SignOut({ action }: { readonly action: AuthActions["signOut"] }) {
 	const state = useSignOut(action);
-	const failure = AsyncResult.error(state.result);
-	const signOutFailure = !state.pending && Option.isSome(failure) && <p role="alert">Could not sign out. Try again.</p>;
 	return (
 		<>
 			<Button disabled={state.pending} onClick={() => state.dispatch()} variant="outline">
 				{state.pending ? "Signing out…" : "Sign out"}
 			</Button>
-			{signOutFailure}
+			<ActionFailure action={state} message="Could not sign out. Try again." />
 		</>
 	);
 }

@@ -6,31 +6,25 @@ import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
 for (const directory of [".", "apps/site"]) {
 	const prefix = directory === "." ? "" : `${directory}/`;
-	for (const command of [["fix"], ["fix", "--rule", "react/jsx-conditionals"]]) {
-		repositoryStory.it(
-			`quality ${command.join(" ")} leaves skills synced in ${directory} intact and fixes authored JSX`,
-			[qualityInstalled(), syncedSkills(directory), repositoryHas({ content: SKILL_EXAMPLE, path: ".agents/skills/guide-local/View.tsx" })],
-			function* ({ outcome, reads, runs, skillsStatus }) {
-				yield* assertThat(yield* reads(".agents/skills/guide-local/View.tsx"), (actual) => actual.toBe(SKILL_EXAMPLE));
+	repositoryStory.it(
+		`quality fix leaves skills synced in ${directory} intact and fixes authored JSX`,
+		[qualityInstalled(), syncedSkills(directory), repositoryHas({ content: SKILL_EXAMPLE, path: ".agents/skills/guide-local/View.tsx" })],
+		function* ({ outcome, reads, runs, skillsStatus }) {
+			yield* assertThat(yield* reads(".agents/skills/guide-local/View.tsx"), (actual) => actual.toBe(SKILL_EXAMPLE));
 
-				yield* runs(...command);
+			yield* runs("fix");
 
-				yield* withMatchers((expect) =>
-					outcomes([
-						["shared JSX", () => reads(`${prefix}.agents/skills/guide/examples/View.tsx`), SKILL_EXAMPLE],
-						["shared manifest", () => reads(`${prefix}.agents/skills/guide/package.json`), SKILL_MANIFEST],
-						[
-							"local JSX",
-							() => reads(".agents/skills/guide-local/View.tsx"),
-							expect.stringContaining(command.length === 1 ? "</div>;" : "const qualityContent = ready && <b />;"),
-						],
-						["fix", () => outcome(), "passed"],
-						["skills check", () => skillsStatus(), "in sync"],
-					]),
-				);
-			},
-		);
-	}
+			yield* withMatchers((expect) =>
+				outcomes([
+					["shared JSX", () => reads(`${prefix}.agents/skills/guide/examples/View.tsx`), SKILL_EXAMPLE],
+					["shared manifest", () => reads(`${prefix}.agents/skills/guide/package.json`), SKILL_MANIFEST],
+					["local JSX", () => reads(".agents/skills/guide-local/View.tsx"), expect.stringContaining("</div>;")],
+					["fix", () => outcome(), "passed"],
+					["skills check", () => skillsStatus(), "in sync"],
+				]),
+			);
+		},
+	);
 }
 
 repositoryStory.it(

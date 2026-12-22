@@ -4,6 +4,7 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { Account } from "@shivaedev/identity/generated/Account.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
+import { FieldError } from "#client/FieldError.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
@@ -42,11 +43,6 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 			deleted();
 		}
 	}, [deletion.created]);
-	const passwordError = Boolean(password.error) && (
-		<p className="text-destructive text-sm" id={errorId} role="alert">
-			{password.error}
-		</p>
-	);
 	return (
 		<Dialog>
 			<DialogTrigger render={<Button variant="destructive" />}>Delete account</DialogTrigger>
@@ -75,7 +71,7 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 							value={password.value}
 						/>
 					</div>
-					{passwordError}
+					<FieldError error={password.error} id={errorId} />
 					<DialogFooter>
 						<Button disabled={deletion.saving} type="submit" variant="destructive">
 							{deletion.saving ? "Deleting…" : "Delete my account"}

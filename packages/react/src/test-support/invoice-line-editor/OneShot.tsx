@@ -30,17 +30,23 @@ export function InvoiceLineOneShot({
 	return <InvoiceLineForm editor={edit} failureMessage={conflict ? "This line changed. Reopen it to use the latest version." : "Could not save"} />;
 }
 
+function Completed({ line }: { readonly line: InvoiceLine | undefined }) {
+	if (line === undefined) {
+		return null;
+	}
+	return (
+		<output>
+			Completed {line.id}: {line.name} / {line.quantity} (version {line.version})
+		</output>
+	);
+}
+
 export function OneShotScreen({ opening, server }: { readonly opening: InvoiceLine; readonly server: ReturnType<typeof makeInvoiceLineServer> }) {
 	const [saved, setSaved] = useState<InvoiceLine>();
-	const completed = saved ? (
-		<output>
-			Completed {saved.id}: {saved.name} / {saved.quantity} (version {saved.version})
-		</output>
-	) : null;
 	return (
 		<>
 			<InvoiceLineOneShot onSaved={setSaved} opening={opening} server={server} />
-			{completed}
+			<Completed line={saved} />
 		</>
 	);
 }

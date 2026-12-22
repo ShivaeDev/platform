@@ -118,12 +118,6 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/noUnsafeReturn"],
 		},
 		{
-			"files": ["packages/quality/src/test-support/adoption.ts"],
-			"reason":
-				"The adoption story renders the component a fix rewrote, so the kit runs the transpiled source it just read from the seeded repository; no other loader evaluates a string of TSX output without writing a module.",
-			"rules": ["biome/lint/nursery/noImpliedEval"],
-		},
-		{
 			"files": ["packages/quality/src/testing/adapters/tree.ts"],
 			"reason":
 				"The list only collects seeded trees for removal and nothing reads it otherwise. A worker runs its files one after another, so a later file's cleanup removes only trees of stories that have ended.",

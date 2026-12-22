@@ -30,19 +30,14 @@ function Notes({ notes, reads }: { readonly notes: FirstSettledClient; readonly 
 		}
 	}, [reads]);
 	const { notes: api } = notes.client.api;
-	const first =
-		reads === "title and author" ? (
-			<>
-				<Answer name="title" query={api.title.query()} />
-				<Answer name="author" query={api.author.query()} />
-			</>
-		) : null;
-	const count = counting ? <Answer name="count" query={api.count.query()} /> : null;
+	const first = reads === "title and author" ? (["title", "author"] as const) : [];
+	const shown = counting ? [...first, "count" as const] : first;
 	return (
 		<article>
 			<p role="status">{settled ? "first results settled" : "waiting for first results"}</p>
-			{first}
-			{count}
+			{shown.map((name) => (
+				<Answer key={name} name={name} query={api[name].query()} />
+			))}
 			<button onClick={() => rename.dispatch()} type="button">
 				Rename
 			</button>

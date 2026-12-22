@@ -3,7 +3,6 @@ import { Option } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
-import { useCan } from "#adapters/permissionBoundary.ts";
 import { permissionGuard } from "#adapters/permissionGuard.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { authAction } from "#client/authAction.ts";
@@ -12,20 +11,7 @@ import type { QueryRouteRedirects } from "#queryRouteFailure.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 import { ReadNotes } from "#test/permission-routes/feature.ts";
 import type { Host } from "#test/permission-routes/host.ts";
-import { Login, PermissionRoutes, SignOutButton } from "#test/permission-routes/view.tsx";
-
-function Controls() {
-	const can = useCan();
-	const readNotes = can(ReadNotes) && <button type="button">Read notes</button>;
-	const readAnyNotes = can(ReadNotes.any) && <button type="button">Read anyone's notes</button>;
-	return (
-		<main>
-			<h1>Controls</h1>
-			{readNotes}
-			{readAnyNotes}
-		</main>
-	);
-}
+import { Controls, Login, PermissionRoutes, SignOutButton } from "#test/permission-routes/view.tsx";
 
 export function permissionApp(host: Host, registry: AtomRegistry.AtomRegistry, session: PermissionSession | undefined, initial: string) {
 	const auth = { current: session };

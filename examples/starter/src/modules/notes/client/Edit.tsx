@@ -5,6 +5,7 @@ import { useField } from "@shivaedev/form/react.ts";
 import type { Form } from "@shivaedev/form/shape.ts";
 import type { LoadedRow } from "@shivaedev/react/client/adapters/queryRoute.ts";
 import { useEditor } from "@shivaedev/react/client/editor.ts";
+import { FieldError } from "#client/FieldError.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
 import type { Notes } from "#generated/modules/notes/Notes.ts";
@@ -15,11 +16,6 @@ function Title<A, E, TRuntimeError>({ form }: { readonly form: Form<typeof NoteE
 	const title = useField(form, "title");
 	const titleId = useId();
 	const errorId = useId();
-	const titleError = Boolean(title.error) && (
-		<p className="text-destructive text-sm" id={errorId} role="alert">
-			{title.error}
-		</p>
-	);
 	return (
 		<div className="space-y-2">
 			<label className="block text-sm font-medium" htmlFor={titleId}>
@@ -33,7 +29,7 @@ function Title<A, E, TRuntimeError>({ form }: { readonly form: Form<typeof NoteE
 				onChange={(event) => title.onChange(event.target.value)}
 				value={title.value}
 			/>
-			{titleError}
+			<FieldError error={title.error} id={errorId} />
 		</div>
 	);
 }
