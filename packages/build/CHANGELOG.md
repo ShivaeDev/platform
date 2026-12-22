@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 - 2026-12-22
+
+### Changed
+
+- `shivaedev-build generate` no longer takes the machine-wide heavy lock, so it no longer waits behind another project's lint, tests or build, and neither does a `pnpm install` whose `prepare` script runs it.
+
+### Breaking
+
+- The `vite` peer moves from 8.4.1 to 8.4.3. Install `vite@8.4.3`.
+
 ## 0.21.0 - 2026-12-22
 
 ### Changed

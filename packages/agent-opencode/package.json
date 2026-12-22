@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/agent-opencode",
-	"version": "0.7.7",
+	"version": "0.7.8",
 	"description": "OpenCode integration for Effect applications",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/agent-opencode#readme",
 	"bugs": {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 - 2026-12-22
+
+### Breaking
+
+- The `@capgo/capacitor-updater` peer moves from 8.54.0 to 8.54.3. Install `@capgo/capacitor-updater@8.54.3`. Its native half reaches phones with your next store build.
+
 ## 0.11.0 - 2026-12-22
 
 ### Added
