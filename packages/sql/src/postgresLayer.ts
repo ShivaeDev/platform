@@ -2,7 +2,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import * as PgPool from "@effect/sql-pg/PgPool";
 import { Context, Effect, Layer, type Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { SqlClient } from "effect/sql";
+import { SqlClient, type SqlError } from "effect/sql";
 import { postgresStream } from "#adapters/postgresStream.ts";
 import type { SqlNameTransforms } from "#clientOptions.ts";
 import { databaseAddress } from "#databaseAddress.ts";
@@ -16,7 +16,10 @@ export interface PostgresOptions extends SqlNameTransforms {
 	readonly minConnections?: PgPool.Config["minConnections"];
 }
 
-export function postgresLayer(url: Redacted.Redacted<string>, options?: PostgresOptions) {
+// A package that provides this layer writes its services into its own declarations, where this name stands in for the driver it does not depend on.
+export type PostgresServices = PgClient.PgClient | PgPool.PgPool | Reactivity.Reactivity | SqlClient.SqlClient;
+
+export function postgresLayer(url: Redacted.Redacted<string>, options?: PostgresOptions): Layer.Layer<PostgresServices, SqlError.SqlError> {
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const address = databaseAddress(url);

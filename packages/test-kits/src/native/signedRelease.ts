@@ -24,10 +24,3 @@ export type ReleaseKey = Effect.Success<typeof releaseKey>;
 export function nativeSeal(archive: string) {
 	return { checksum: archive.repeat(8), sessionKey: `${"A".repeat(22)}==:${Buffer.from(archive.repeat(4)).toString("base64")}` };
 }
-
-// The same signature under other contents, as somebody between the phone and the host would send it.
-export function altered(token: string): string {
-	const [head = "", body = "", signature = ""] = token.split(".");
-	const claims = { ...JSON.parse(Buffer.from(body, "base64url").toString()), archive: "0".repeat(64) };
-	return [head, Buffer.from(JSON.stringify(claims)).toString("base64url"), signature].join(".");
-}

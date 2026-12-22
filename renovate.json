@@ -92,6 +92,13 @@
 			"updateNotScheduled": true
 		},
 		{
+			"description": "TypeScript's releases are trusted after two days instead of seven. pnpm can only skip its own wait for a package, so both workspace files exclude TypeScript and this rule does the waiting. The catalog names the package twice, as `typescript` and as the alias `@typescript/native`, so both move in one update.",
+			"groupName": "typescript",
+			"groupSlug": "typescript",
+			"matchPackageNames": ["typescript"],
+			"minimumReleaseAge": "2 days"
+		},
+		{
 			"allowedVersions": "24.x",
 			"description": "`@types/node` follows the minimum supported Node major in engines.node, not .node-version. Raise this limit only alongside the minimum engine and both catalogs. Use the same versioning for the npm and custom regex managers so both catalogs move in one pull request.",
 			"groupName": "node types",

@@ -33,7 +33,7 @@ github.it(
 	"an archive over the caller's 7-byte cap fails as too large before storage sends the rest",
 	[storageHoldsTail],
 	function* ({ downloadArchive }) {
-		expect(yield* downloadArchive(7)).toBe("archive over 7 bytes");
+		expect(yield* downloadArchive({ byteLimit: 7 })).toBe("archive over 7 bytes");
 	},
 );
 

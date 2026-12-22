@@ -4,8 +4,8 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - semver@6.3.1
 
-# Framework releases must be usable together as soon as they publish.
-minimumReleaseAgeExclude: [ "@shivaedev/*" ]
+# Framework releases must be usable together as soon as they publish, and the TypeScript pin may be two days old.
+minimumReleaseAgeExclude: [ "@shivaedev/*", typescript, "@typescript/typescript-*" ]
 
 # Applications depend on @shivaedev/platform alone; hoisting links the pieces it brings so they resolve by their own names.
 publicHoistPattern: [ "@shivaedev/*" ]
@@ -41,6 +41,6 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   tailwindcss: 4.3.5
-  typescript: 7.0.2
+  typescript: 7.1.2
   vite: 8.4.3
   vitest: 5.1.2

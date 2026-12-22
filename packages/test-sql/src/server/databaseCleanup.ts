@@ -28,7 +28,11 @@ export const databaseCleanup = Effect.fn("PostgresTest.databaseCleanup")(functio
 		}),
 	);
 	yield* Effect.addFinalizer(() => awaitCleanup);
-	const leftovers = yield* administer(url, (admin) => admin<{ datname: string }>`select datname from pg_database`, options);
+	const leftovers = yield* administer(
+		url,
+		(admin) => admin<{ datname: string }>`select datname from pg_database where pg_has_role(datdba, 'USAGE')`,
+		options,
+	);
 	for (const { datname } of leftovers) {
 		if (yield* abandonedDatabase(datname)) {
 			yield* drop(datname);

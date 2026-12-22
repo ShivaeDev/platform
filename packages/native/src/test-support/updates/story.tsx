@@ -1,6 +1,5 @@
 import { Effect, Layer } from "effect";
 import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
-import type { ScriptInstall } from "@shivaedev/test-kits/native/adapters/pageScript.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -139,28 +138,17 @@ export const pageUpdates = storyKit({
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
-			scriptInstalls: Effect.fnUntraced(function* (name: string, options: ScriptInstall) {
-				const seal = options.sealed ? "the seal that the host published" : "a seal of its own";
-				const label = typeof options.label === "string" ? options.label : `the version of ${options.label.of}`;
-				const then = options.starts === false ? "keeps it for later" : "starts it";
-				story.tell(`a script in the page hands the plugin ${name} as ${label}, with ${seal}, and ${then}`);
-				const result = yield* act(openOf(engine).updates.pageScriptInstalls(name, options));
-				if (result === "installed") {
-					story.tell("the phone loads the page that the script started");
-					yield* loadsStarted(engine);
-					yield* open(engine);
-				}
-				return result;
-			}),
+			scriptInstalls: (name: string) => {
+				story.tell(`a script in the page hands the plugin ${name} as the newest page, with a seal of its own`);
+				return act(openOf(engine).updates.pageScriptInstalls(name));
+			},
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),
 			tenSecondsPass: Effect.fnUntraced(function* () {
 				story.tell("ten seconds pass");
-				const rolledBack = yield* openOf(engine).updates.phoneWaitsForPage();
-				if (rolledBack) {
+				if (yield* openOf(engine).updates.phoneWaitsForPage()) {
 					story.tell("the phone rolls the page back and loads the one before it");
 					yield* reopen(engine);
 				}
-				return rolledBack;
 			}),
 			typed: () => Effect.sync(() => runningOf(engine).container.querySelector("input")?.value),
 			types: (text: string) =>
