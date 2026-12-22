@@ -5,7 +5,6 @@ import {
 	isCallExpression,
 	isIdentifier,
 	isNewExpression,
-	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isShorthandPropertyAssignment,
 	isVariableDeclaration,
@@ -16,10 +15,7 @@ import {
 import type { Checker } from "@typescript/native/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
-
-function unparenthesized(node: Expression): Expression {
-	return isParenthesizedExpression(node) ? unparenthesized(node.expression) : node;
-}
+import { unparenthesized } from "#ts7/rules/stories/syntax.ts";
 
 function enclosingFunction(node: Node): Node | undefined {
 	for (let parent = node.parent; parent !== undefined; parent = parent.parent) {

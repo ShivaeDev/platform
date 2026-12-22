@@ -1,19 +1,20 @@
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
-import { Effect, FileSystem, type PlatformError, Schema } from "effect";
-import ts from "typescript";
+import { type Context, Effect, FileSystem, type PlatformError, Schema } from "effect";
 import { cacheConfig } from "#biome/cacheConfig.ts";
 import { liftedPlugin } from "#biome/liftedPlugin.ts";
 import { nonEffectPlugins } from "#biome/nonEffectPlugins.ts";
+import { Compiler } from "#compiler/service.ts";
 
 const ObjectConfig = Schema.Record(Schema.String, Schema.Unknown);
 
-export function parseConfig(path: string, text: string) {
-	const parsed = ts.parseConfigFileTextToJson(path, text);
-	return parsed.error === undefined
-		? Schema.decodeUnknownEffect(ObjectConfig)(parsed.config)
-		: Effect.die(new Error(`Cannot load ${path}: ${ts.flattenDiagnosticMessageText(parsed.error.messageText, " ")}`));
-}
+export const parseConfig = Effect.fn("Biome.parseConfig")(function* (path: string, text: string) {
+	const compiler = yield* Compiler;
+	const parsed = yield* compiler.readJson(text);
+	return parsed._tag === "Parsed"
+		? yield* Schema.decodeUnknownEffect(ObjectConfig)(parsed.value)
+		: yield* Effect.die(new Error(`Cannot load ${path}: ${parsed.reason}.`));
+});
 
 function pluginPath(root: string, plugin: string, liftAdapters: boolean) {
 	const path = resolve(root, plugin);
@@ -27,7 +28,7 @@ const writeConfig = Effect.fn("Biome.writeConfig")(function* (
 	paths: Map<string, string>,
 	nonEffectFolders: readonly string[],
 	liftAdapters: boolean,
-): Effect.fn.Return<string, PlatformError.PlatformError | Schema.SchemaError, FileSystem.FileSystem> {
+): Effect.fn.Return<string, PlatformError.PlatformError | Schema.SchemaError, Context.Service.Identifier<typeof Compiler> | FileSystem.FileSystem> {
 	const existing = paths.get(original);
 	if (existing !== undefined) {
 		return existing;

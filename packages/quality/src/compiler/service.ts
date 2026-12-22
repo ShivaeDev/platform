@@ -4,6 +4,7 @@ import { genericMethod } from "@shivaedev/service/genericMethod.ts";
 import { initializeCompiler } from "#compiler/initialize.ts";
 import { moduleProgram } from "#compiler/moduleProgram.ts";
 import { packageProgram } from "#compiler/packageProgram.ts";
+import { readJson } from "#compiler/readJson.ts";
 import { resolveModules } from "#compiler/resolveModules.ts";
 import { sourceTrees } from "#compiler/sourceTrees.ts";
 
@@ -13,6 +14,7 @@ export const Compiler = defineService({
 	methods: (state) => ({
 		moduleProgram: moduleProgram(state),
 		packageProgram: packageProgram(state),
+		readJson: readJson(state),
 		resolveModules: resolveModules(state),
 		sourceTrees: genericMethod(sourceTrees(state)),
 	}),
