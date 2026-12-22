@@ -1,5 +1,4 @@
 import { Console, Effect } from "effect";
-import { cleanupMergeFiles } from "#baseline/cleanupMergeFiles.ts";
 import { installDriver } from "#baseline/installDriver.ts";
 import { mergeBaseline } from "#baseline/merge.ts";
 import { parseCommand } from "#cli/args.ts";
@@ -30,7 +29,6 @@ const dispatch = Effect.fn("Cli.dispatch")(function* (args: readonly string[], i
 		case "Ci":
 			return yield* ci(cwd, command.coverage);
 		case "BaselineMerge":
-			yield* cleanupMergeFiles(cwd, [command.base, command.ours, command.theirs]);
 			return yield* mergeBaseline(command.base, command.ours, command.theirs);
 		case "BaselineInstallDriver":
 			return yield* installDriver(cwd, launch);
