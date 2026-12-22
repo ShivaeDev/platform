@@ -5,7 +5,7 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
 import { CurrentViewer } from "#readPolicy.ts";
-import { Readings, reading } from "#test/notes/Readings.ts";
+import { listsReachable, reading } from "#test/notes/Readings.ts";
 import { Roster } from "#test/notes/Roster.ts";
 import { membershipRepository, memberships, noteRepository, notes } from "#test/notes/tables.ts";
 
@@ -91,9 +91,7 @@ const Wall = query("wall", {
 const Lists = query("lists", {
 	*run() {
 		const person = yield* caller;
-		if ((yield* Readings).broken.has("my lists")) {
-			return yield* new NotFound({ message: "Your lists are being moved" });
-		}
+		yield* listsReachable(person);
 		const joined = yield* (yield* membershipRepository).findMany({ ...byId, where: { person } });
 		const { findMany } = yield* noteRepository;
 		return yield* reading(
