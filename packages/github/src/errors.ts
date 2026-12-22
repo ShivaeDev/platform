@@ -43,6 +43,11 @@ export class GitHubTokenError extends Schema.TaggedError<GitHubTokenError>()("Gi
 	}
 }
 
+export class PaginationLinkError extends Schema.TaggedError<PaginationLinkError>()("PaginationLinkError", {
+	reason: Schema.Literals(["cross-origin", "invalid"]),
+	url: Schema.String,
+}) {}
+
 const AppFailure = Schema.Struct({
 	detail: Schema.optional(Schema.String),
 	reason: Schema.Literals(["encode", "transport", "status", "response"]),

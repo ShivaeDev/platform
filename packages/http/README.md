@@ -1,29 +1,25 @@
 # @shivaedev/http
 
-Bounded bodies, typed status failures, paginated requests and Fetch API handlers for Effect's HTTP client and server. Calls to outside APIs and native routes stay on `effect/http`, without unbounded reads, untyped status checks or client addresses an untrusted peer forged.
+Bounded bodies, typed status failures and Fetch API handlers for Effect's HTTP client and server. Calls to outside APIs and native routes stay on `effect/http`, without unbounded reads, untyped status checks or client addresses an untrusted peer forged.
 
 ## Why you want this
 
-A remote API that answers with a 2 GB body, a 429 or a `Link` header to page 2 is ordinary, and every integration ends up writing the same size checks, status mapping and pagination loop. This package writes them once: responses become typed failures you can match on, and no body is read past the limit you set.
+A remote API that answers with a 2 GB body or a 429 is ordinary, and every integration ends up writing the same size checks and status mapping. This package writes them once: responses become typed failures you can match on, and no body is read past the limit you set.
 
 ```ts
-import { Effect, Schema, Stream } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { Effect, Schema } from "effect";
+import { HttpClient } from "effect/http";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { filterStatus } from "@shivaedev/http/filterStatus.ts";
-import { paginate } from "@shivaedev/http/paginate.ts";
 
 const items = Effect.gen(function* () {
 	const client = filterStatus(yield* HttpClient.HttpClient);
-	return yield* paginate(client, HttpClientRequest.get("https://api.example/items")).pipe(
-		Stream.mapEffect((response) => readBoundedJson(response, 64 * 1024, Schema.Array(Schema.String))),
-		Stream.runCollect,
-		Effect.map((pages) => pages.flat()),
-	);
+	const response = yield* client.get("https://api.example/items");
+	return yield* readBoundedJson(response, 64 * 1024, Schema.Array(Schema.String));
 });
 ```
 
-`items` collects every page, fails with `RemoteRateLimited` when the API throttles, and never reads more than 64 KiB per page.
+`items` fails with `RemoteRateLimited` when the API throttles, and never reads more than 64 KiB.
 
 ## Using it
 
@@ -107,11 +103,9 @@ const refreshed = yield* tokens
 
 All three calls share the status check, the time budget, the `ApiClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A cached read's request log and spans use the context the client was built in; an uncached call's use its caller's.
 
-Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, or `circuit-open` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin and path, dropping userinfo, query and fragment and showing each path segment that looks like an id, such as one with a digit, as `:id`. Native HTTP spans redact query values too.
 
-A client whose paths name people or their records by id, such as `/orders/12345/items`, sets `privatePath: true`. Its request log, its status failures and its span then show the path as `/REDACTED`, after the outside origin when the request names it, and keep the method and the host. The span records the response status and whether the exchange failed on a status or in transport, never a failure's message, and a status failure's `bodyExcerpt` loses the path and each segment `maskedPath` takes for an id, wherever they stand whole and also in decoded form, since outside APIs often repeat them in their error bodies; words such as `orders` stay, while a segment with a digit, such as `v1`, counts as an id. An excerpt that reads as JSON is scrubbed as JSON, so a numeric id goes even when the excerpt's re-serialised number is rounded; any other excerpt is scrubbed as text, so the scrubbed excerpt is for reading and need not be valid JSON. The error body is parsed from the excerpt, scrubbed in its keys, its strings and any number equal to a numeric id, and only then decoded through `errorSchema`; when the scrubbed body no longer decodes, the failure keeps its typed `ApiClientError` without `errorBody`. The span carries the trace context to the outside API and follows Effect's own client switches: `References.TracerEnabled`, `Tracer.DisablePropagation` and `HttpClient.TracerDisabledWhen` turn it and the trace headers off, and `HttpClient.TracerPropagationEnabled` only the headers, as they do for any client.
-
-An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange with `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts`, the combinator the client uses: it fails with `onTimeout()` when the exchange, its body included, outlasts `duration`. `DEFAULT_EXCHANGE_BUDGET` from the same module is the client's thirty-second default, for an integration whose API answers in seconds.
+An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange, its body included, with Effect's `Effect.timeoutOrElse`. `DEFAULT_EXCHANGE_BUDGET` from `defaults.ts` is the client's thirty-second default, for an integration whose API answers in seconds.
 
 ### Guarding a flaky outside API with a circuit breaker
 
@@ -144,9 +138,7 @@ const movieSource = Layer.effect(
 ).pipe(Layer.provide(breaker));
 ```
 
-The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole exchange, including the body and its time budget: a timed-out exchange and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400, and a `read` answered with 404 count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected call fails with reason `circuit-open` and sends no request. With `onStoreError: "fail"`, a call whose breaker store cannot be reached fails with `circuit-store`. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
-
-For a native client you call directly, use Effect's `HttpClient.withCircuitBreaker` on the native client and `filterStatus` on top: `filterStatus(HttpClient.withCircuitBreaker(client, { breaker }))`. The breaker then classifies the native responses with `HttpClient.circuitBreakerClassifier`. Put the other way round, the breaker sees only the typed status failures of `filterStatus`, which the native classifier ignores, so the circuit never opens on a 503.
+The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole exchange, including the body and its time budget: a timed-out exchange and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400, and a `read` answered with 404 count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected call fails with reason `circuit-open` and sends no request. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
 
 `optionalField(schema)` from `optionalField.ts` makes a Struct field optional and treats a field's decoding failure as an absent key. Valid values still decode normally. Use it for unreliable outside fields; required fields elsewhere in the payload still fail decoding.
 
@@ -156,11 +148,9 @@ The excerpt is the remote's own explanation, read from the error response only, 
 
 `checkStatus(response, options?)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus(client, options?)` delegates to it. Both take the API client's `errorSchema`: a status failure whose excerpt decodes through it also carries `errorBody`, typed `unknown` on the error, with the same limits as on the API client. `excerptBytes` raises or lowers the 2048-byte excerpt for an API whose explanations run longer, such as a validation error tree; the same reading rules apply at that size. `url` replaces the request's origin and path that a status failure records, so a caller whose path holds a credential can record a label without it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
 
-`paginate(client, request)` follows quoted or unquoted `rel=next`, including headers with multiple links and relations, resolves relative links and stops at the last page. Taking one page sends one request. A next link on another origin fails with `PaginationLinkError` before that request is sent. Pagination disables automatic fetch redirects with `redirect: "error"`, preserving other fetch options from the current Effect context: a redirect fails through the native client's error channel before sending custom headers to its destination. Use direct page URLs and a client without redirect-following middleware. Links are parsed with Effect's `Headers.parseLink`.
-
 `readBoundedBody(response, limit)` returns bytes; `readBoundedText` decodes UTF-8, and `readBoundedJson(response, limit, schema)` decodes JSON through the supplied Schema. The limit counts bytes exposed by the native client's `response.stream`, including decompressed bytes with `FetchHttpClient`. The reader does no decompression of its own. Responses with `Content-Encoding` are limited during streaming, without comparing their wire `Content-Length` to the limit. For unencoded responses, an oversized `Content-Length` fails before reading the body. Crossing the stream-byte limit fails with `ResponseBodyTooLarge`, carrying `limit`.
 
-HEAD responses and statuses 204, 205 and 304 read as empty bytes or text, regardless of metadata lengths. JSON decoding still rejects empty input.
+A response without a body, such as an HTTP 204, reads as empty bytes or text. JSON decoding still rejects empty input.
 
 ### Reading request bodies on a native route
 

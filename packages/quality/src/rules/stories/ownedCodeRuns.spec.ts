@@ -1,6 +1,5 @@
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
-import { withMarks, withoutMarks } from "#test/annotated.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
@@ -105,10 +104,10 @@ vi.mock("../orders.ts"); // reported
 
 ruleStory.it(
 	"a test fakes only adapters, outside libraries and the platform, and runs the modules and services its repository owns",
-	[repositoryHas(...withoutMarks(SHOP))],
-	function* ({ check }) {
-		const findings = yield* check(adapterOnlyFakes);
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(adapterOnlyFakes);
 
-		yield* assertThat(withMarks(SHOP, findings), (actual) => actual.toEqual(SHOP));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

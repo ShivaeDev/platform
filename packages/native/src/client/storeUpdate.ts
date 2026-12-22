@@ -25,11 +25,7 @@ export function offerStoreUpdates(update: Effect.Effect<void, StoreUpdateFailed>
 	return Effect.acquireRelease(
 		Effect.sync(() => {
 			take = update;
-			return (next: StoreUpdate) => {
-				if (take === update) {
-					shown.set(next);
-				}
-			};
+			return shown.set;
 		}),
 		() =>
 			Effect.sync(() => {

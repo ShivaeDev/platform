@@ -28,30 +28,37 @@ outcomeTable.it(
 			["a Set inside a matcher", () => collections(), expect.objectContaining({ tags: new Set(["counted"]) })],
 			["a Map inside a matcher", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 2]])])],
 			["a value that refers to itself", () => loop(), looped],
+			["an empty object", {}, {}],
 		]);
 	},
 );
 
-outcomeTable.it("finds a difference inside a Set, a Map or a value that refers to itself", [], function* ({ collections, loop }) {
-	const looped = yield* loop();
+outcomeTable.it(
+	"finds a difference inside a Set, a Map or a value that refers to itself, and a list for an object",
+	[],
+	function* ({ collections, loop }) {
+		const looped = yield* loop();
+		const list: unknown = ["counted"];
 
-	yield* outcomes([
-		[
-			"Set",
-			() => refusal(outcomes([["tags", () => collections(), expect.objectContaining({ tags: new Set(["other"]) })]])),
-			expect.stringMatching(MISMATCH),
-		],
-		[
-			"Map",
-			() =>
-				refusal(
-					outcomes([["readings", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 1]])])]]),
-				),
-			expect.stringMatching(MISMATCH),
-		],
-		["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
-	]);
-});
+		yield* outcomes([
+			[
+				"Set",
+				() => refusal(outcomes([["tags", () => collections(), expect.objectContaining({ tags: new Set(["other"]) })]])),
+				expect.stringMatching(MISMATCH),
+			],
+			[
+				"Map",
+				() =>
+					refusal(
+						outcomes([["readings", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 1]])])]]),
+					),
+				expect.stringMatching(MISMATCH),
+			],
+			["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
+			["list", () => refusal(outcomes([["list", list, { length: 1 }]])), expect.stringMatching(MISMATCH)],
+		]);
+	},
+);
 
 storyRunner.it(
 	"shows only the wrong rows, with their labels, at the line of the outcomes call",
@@ -86,6 +93,11 @@ storyRunner.it(
 				"at least a bound",
 				() => changedRows("Outcome Table Story: atLeast mismatch"),
 				['-     "counter reading": atLeast(2),', '+     "counter reading": 1,'],
+			],
+			[
+				"an empty object where something was seen",
+				() => changedRows("Outcome Table Story: an empty object where something was seen"),
+				['-       "counter": {},', '+       "counter": {', '+         "reading": {', '+           "value": 1,', '+         "status": "ready",'],
 			],
 			["fields that match", () => diff("Outcome Table Story: nested partial mismatch"), expect.not.stringContaining('"status"')],
 			[

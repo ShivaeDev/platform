@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Config, Effect, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
+import { PEER_IP_HEADER } from "#server/better-auth/setClientAddress.ts";
 import { type TrustedOriginsOptions, trustedOrigins } from "#server/trustedOrigins.ts";
 
 export const mountSettings = Effect.fnUntraced(function* (

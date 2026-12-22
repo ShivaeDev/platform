@@ -68,6 +68,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 			})),
 		{ concurrency: "unbounded" },
 	);
+	const listed = new Set(inputs.files);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
 	const reached = new Set([...builds.entries, ...(yield* mockEntries(inputs)), ...(yield* programs(inputs.sources))]);
 	const directories = new Map(packages.map(({ directory, name }) => [name, directory]));
@@ -83,6 +84,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		const scriptEntries = sources.filter((path) => scripted.has(posix.join(directory, path)));
 		const started = sources.filter((path) => reached.has(posix.join(directory, path)));
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
+		const listedBins = bins.filter((path) => listed.has(posix.join(directory, path)));
 		const binaries = sources.filter(
 			(path) => bins.includes(path) || bins.includes(path.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)tsx?$/u, ".$<mode>js")),
 		);
@@ -108,7 +110,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...publicFiles,
 					...configs,
 					...migrations,
-					...bins,
+					...listedBins,
 					...binaries,
 					...scriptEntries,
 					...started,

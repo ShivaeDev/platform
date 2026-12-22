@@ -1,6 +1,8 @@
 import { Cause, Clock, Config, ConfigProvider, Duration, Effect, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
+import { decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -23,7 +25,7 @@ export const email = storyKit({
 		const mail = yield* inbox();
 		const producer = makePgBossTesting({ clock });
 		const producerContext = yield* Layer.build(
-			Emails.producerLayer.pipe(
+			Layer.merge(Emails.producerLayer, PgBossInspection.layer).pipe(
 				Layer.provide(pgBossLayer({ connectionString: database.url })),
 				Layer.provide(Layer.succeed(JobsClientFactory, producer.clientFactory)),
 			),
@@ -73,14 +75,14 @@ export const email = storyKit({
 				}),
 			failedDiagnostics: () =>
 				Effect.gen(function* () {
-					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-					return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
-				}),
+					const inspection = yield* PgBossInspection;
+					return JSON.stringify(yield* Effect.flatMap(inspection.failedJobs(Emails.queue, { limit: 10 }), decodeJobs(Emails.queue)));
+				}).pipe(Effect.provideContext(engine.producerContext)),
 			failedOutputs: () =>
 				Effect.gen(function* () {
-					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-					return (yield* jobs.failedJobs(Emails.queue, { limit: 10 })).jobs.map(({ output }) => output);
-				}),
+					const { jobs } = yield* (yield* PgBossInspection).failedJobs(Emails.queue, { limit: 10 });
+					return jobs.map(({ output }) => output);
+				}).pipe(Effect.provideContext(engine.producerContext)),
 			loggedFailures: () =>
 				Effect.sync(() =>
 					engine.logs.logs

@@ -5,6 +5,7 @@ import type { Bound } from "@shivaedev/contract/Bound.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 import type { JobState } from "@shivaedev/jobs/server/job.ts";
+import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { Jobs } from "#Jobs.ts";
 import { JobsWithRetry } from "#JobsWithRetry.ts";
@@ -31,11 +32,11 @@ const queues = pgBossQueues(
 	{ name: "mail", schema: Payload },
 	{ name: "sync", schema: Schema.Struct({ count: Schema.NumberFromString }) },
 );
-expectTypeOf<Layer.Services<typeof queues>>().toEqualTypeOf<"test/AdminJobs" | DecodePayload>();
+expectTypeOf<Layer.Services<typeof queues>>().toEqualTypeOf<"test/AdminJobs" | PgBoss | DecodePayload>();
 expectTypeOf<Layer.Error<typeof queues>>().toEqualTypeOf<never>();
-expectTypeOf<
-	Layer.Services<ReturnType<typeof pgBossQueues<readonly [{ readonly name: "scheduled" }], "test/AdminJobs">>>
->().toEqualTypeOf<"test/AdminJobs">();
+expectTypeOf<Layer.Services<ReturnType<typeof pgBossQueues<readonly [{ readonly name: "scheduled" }], "test/AdminJobs">>>>().toEqualTypeOf<
+	"test/AdminJobs" | PgBoss
+>();
 
 const registration = serveAdminPage(JobsPage, Jobs);
 expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();

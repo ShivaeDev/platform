@@ -1,8 +1,9 @@
 import { type Cause, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
-import { cookieSessionResponse, hasSessionCookie, sessionHeaders } from "#server/better-auth/adapters/bearerSessions.ts";
+import { cookieSessionResponse } from "#server/better-auth/adapters/cookieSessionResponse.ts";
 import type { HookRefusal } from "#server/better-auth/adapters/hookRuntime.ts";
+import { hasSessionCookie, sessionHeaders } from "#server/better-auth/bearerSessions.ts";
 import { sessionPermissions } from "#server/better-auth/sessionPermissions.ts";
 
 export interface MountedAuth {
@@ -10,19 +11,17 @@ export interface MountedAuth {
 	readonly handler: (request: Request) => Promise<Response>;
 }
 export interface MountRouteOptions {
-	readonly basePath?: string | undefined;
-	readonly ipv6Subnet?: number | undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly roles?: RoleSet | undefined;
 	readonly runRequest?: (<A>(request: (signal: AbortSignal) => Promise<A>) => Effect.Effect<A, Cause.UnknownError | HookRefusal>) | undefined;
 }
-function replacesSession(request: Request, reply: Response, native: boolean, basePath: string) {
+function replacesSession(request: Request, reply: Response, native: boolean) {
 	return (
 		native
 		&& reply.ok
 		&& reply.headers.has("set-auth-token")
 		&& request.headers.has("authorization")
-		&& new URL(request.url).pathname.startsWith(`${basePath}/sign-in/`)
+		&& new URL(request.url).pathname.startsWith("/api/auth/sign-in/")
 	);
 }
 async function providerResponse(auth: MountedAuth, web: Request, options: MountRouteOptions) {
@@ -35,9 +34,8 @@ async function providerResponse(auth: MountedAuth, web: Request, options: MountR
 	const native = options.nativeOrigins.includes(web.headers.get("origin") ?? "") && !hasSessionCookie(web.headers, cookieName);
 	const request = new Request(web, { headers });
 	const reply = await auth.handler(request);
-	const basePath = options.basePath ?? "/api/auth";
-	if (replacesSession(request, reply, native, basePath)) {
-		const revoked = await auth.handler(new Request(new URL(`${basePath}/sign-out`, web.url), { body: "{}", headers, method: "POST" }));
+	if (replacesSession(request, reply, native)) {
+		const revoked = await auth.handler(new Request(new URL("/api/auth/sign-out", web.url), { body: "{}", headers, method: "POST" }));
 		await revoked.body?.cancel();
 		if (!revoked.ok) {
 			throw new Error("Session replacement failed");
@@ -46,7 +44,7 @@ async function providerResponse(auth: MountedAuth, web: Request, options: MountR
 	return native ? reply : cookieSessionResponse(reply);
 }
 export const response = Effect.fnUntraced(function* (auth: MountedAuth, web: Request, options: MountRouteOptions) {
-	const sessionRequest = options.roles !== undefined && new URL(web.url).pathname === `${options.basePath ?? "/api/auth"}/get-session`;
+	const sessionRequest = options.roles !== undefined && new URL(web.url).pathname === "/api/auth/get-session";
 	const runRequest = options.runRequest ?? Effect.tryPromise;
 	const reply = yield* runRequest((signal) => providerResponse(auth, new Request(web, { signal }), options)).pipe(
 		Effect.catchTag("HookRefusal", ({ code, message }) =>

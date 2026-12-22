@@ -114,6 +114,13 @@ readApis.it("the request log records the source and path without query text", []
 	]);
 });
 
+readApis.it("the request log shows an order's id in the path as :id", [], function* ({ readOrder, recordedLogs, remoteUrl }) {
+	yield* readOrder("food", "order-4711");
+
+	const url = `${yield* remoteUrl()}/orders/:id`;
+	expect(yield* recordedLogs()).toMatchObject([{ annotations: { method: "GET", source: "food", url } }]);
+});
+
 readApis.it("native HTTP tracing redacts the search query value", [], function* ({ read, recordedSpans }) {
 	yield* read();
 

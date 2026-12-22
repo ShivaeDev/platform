@@ -4,11 +4,12 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { script } from "#test/callers.ts";
 import { DIFF } from "#test/fakeGitHub.ts";
 import { enterprise, github } from "#test/github.ts";
-import { answers, checkRuns } from "#test/traits.ts";
+import { answers, checkRuns, listLeadsElsewhere } from "#test/traits.ts";
 
 const ONE = { number: 1, title: "Pull request 1" };
 const PULL = "/repos/acme/widgets/pulls/1";
-const PULLS = "GET /repos/acme/widgets/pulls";
+const PULLS_PATH = "/repos/acme/widgets/pulls";
+const PULLS = `GET ${PULLS_PATH}`;
 const WITH_TOKEN = "with alice's token 1";
 
 github.it("a pull request arrives decoded, and unchanged it is not downloaded again", [], function* ({ callsSent, read }) {
@@ -155,6 +156,14 @@ github.it(
 		]);
 	},
 );
+
+github.it("a list never leaves GitHub's own origin, by a link or by a redirect", [listLeadsElsewhere], function* ({ call, callsSent }) {
+	yield* outcomes([
+		["linked elsewhere", () => call("list"), `cross-origin next link on ${PULLS_PATH}`],
+		["redirected elsewhere", () => call("list"), `transport failure at ${PULLS_PATH}`],
+		["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`, `${PULLS} 302 ${WITH_TOKEN}`]],
+	]);
+});
 
 const names = ["lint", "test", "build", "docs"].map((name) => ({ name }));
 const fiveRuns = checkRuns("five check runs, the second without a name", [names[0], {}, ...names.slice(1)]);

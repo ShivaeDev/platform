@@ -1,7 +1,6 @@
 import { posix } from "node:path";
 import { Effect, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
-import { packageTests } from "#naming/packageTests.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
@@ -69,31 +68,24 @@ function environmentMessage(file: string, name: TestName, usesDom: boolean): str
 
 interface Tests {
 	readonly siblings: ReadonlySet<string>;
-	readonly sourcePath: (path: string) => string | undefined;
 	readonly usingDom: ReadonlySet<string>;
 }
 
-function findingsOf({ path }: SourceFile, { siblings, sourcePath, usingDom }: Tests): readonly Finding[] {
+function findingsOf({ path }: SourceFile, { siblings, usingDom }: Tests): readonly Finding[] {
 	const name = testName(path);
 	if (name === undefined) {
 		return [];
 	}
 	const file = posix.basename(path);
-	const messages = [
-		suffixMessage(file, name),
-		placeMessage(file, { ...name, folder: posix.dirname(sourcePath(path) ?? path) }, siblings),
-		environmentMessage(file, name, usingDom.has(path)),
-	];
+	const messages = [suffixMessage(file, name), placeMessage(file, name, siblings), environmentMessage(file, name, usingDom.has(path))];
 	return messages.flatMap((message) => (message === undefined ? [] : [{ file: path, message }]));
 }
 
 export const testsFollow = defineRule({
-	check: Effect.fn("Tests.check")(function* (inputs) {
-		const { files, options, sources } = inputs;
-		const trees = yield* packageTests(inputs);
+	check: Effect.fn("Tests.check")(function* ({ files, options, sources }) {
 		const suites = gitignoreGlobs(globPatterns(options.suites));
 		const tests = sources.filter(({ path }) => testName(path) !== undefined && !PathFilter.excludes(suites, path));
-		const known = { siblings: siblingsIn(files), sourcePath: trees.sourcePath, usingDom: yield* domUsers(tests) };
+		const known = { siblings: siblingsIn(files), usingDom: yield* domUsers(tests) };
 		return tests.flatMap((test) => findingsOf(test, known));
 	}),
 	description:

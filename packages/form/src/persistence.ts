@@ -29,7 +29,7 @@ export interface StoredValues<TValues> {
 
 export interface Persistence<TValues> {
 	readonly clear: (revision?: string) => void;
-	readonly observe: (receive: (values: StoredValues<TValues> | undefined) => boolean) => () => void;
+	readonly observe: (receive: (values: StoredValues<TValues> | undefined, late: boolean) => boolean) => () => void;
 	readonly revision: () => () => string | undefined;
 	readonly write: (baseline: TValues, values: TValues, edited: readonly string[], sameInput?: boolean) => void;
 }

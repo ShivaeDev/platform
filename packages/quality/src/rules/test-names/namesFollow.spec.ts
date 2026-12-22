@@ -1,6 +1,5 @@
 import { testsFollow } from "#rules/test-names/follow.ts";
-import { withMarks, withoutMarks } from "#test/annotated.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const RENDERS = 'import { render } from "@testing-library/react";\n';
@@ -33,15 +32,14 @@ const SHOP = {
 	"src/cart/prices.postgres.test.ts": `// reported: ".postgres" is not a test environment. // reported: prices.test.ts sits beside prices.ts`,
 	"src/cart/totals.test.ts":
 		'// reported: "totals.test.ts" follows no file: totals.test.ts sits beside totals.ts in the same folder. A test that covers the folder as a whole is a <behaviour>.spec.ts',
-	"test/cart/cart.test.ts": "",
 };
 
 ruleStory.it(
 	"a test is named after the file or the behaviour it covers and says where it runs, except in a suite the config declares",
-	[repositoryHas(...withoutMarks(SHOP))],
-	function* ({ check }) {
-		const findings = yield* check(testsFollow, { suites: [{ glob: "e2e/", reason: "This suite covers the whole shop." }] });
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(testsFollow, { suites: [{ glob: "e2e/", reason: "This suite covers the whole shop." }] });
 
-		yield* assertThat(withMarks(SHOP, findings), (actual) => actual.toEqual(SHOP));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

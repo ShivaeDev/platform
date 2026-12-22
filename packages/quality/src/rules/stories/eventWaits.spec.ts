@@ -1,6 +1,5 @@
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
-import { withMarks, withoutMarks } from "#test/annotated.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const POLLED_STORY = `import { expect, vi } from "vitest";
@@ -144,10 +143,10 @@ export const started = Effect.sleep("1 second"); // reported
 
 ruleStory.it(
 	"a story and the test support it runs wait for the engine's own events, never for time to pass",
-	[repositoryHas(...withoutMarks(SHOP))],
-	function* ({ check }) {
-		const findings = yield* check(waitOnEvents);
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(waitOnEvents);
 
-		yield* assertThat(withMarks(SHOP, findings), (actual) => actual.toEqual(SHOP));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

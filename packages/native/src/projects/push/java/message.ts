@@ -22,7 +22,7 @@ final class PushMessage {
         id = message.getString("i");
         route = message.optString("r", null);
         set = message.optString("c", null);
-        tag = message.optString("k", id);
+        tag = id;
         title = message.getString("t");
     }
 }

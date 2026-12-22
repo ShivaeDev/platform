@@ -35,7 +35,7 @@ export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResp
 	}
 	const now = yield* DateTime.now;
 	const bodyExcerpt = yield* readBodyExcerpt(response, options.excerptBytes ?? BODY_EXCERPT_BYTES);
-	const decoded = bodyExcerpt === undefined ? Option.none() : errorBody(options.errorSchema).decode(bodyExcerpt, undefined);
+	const decoded = bodyExcerpt === undefined ? Option.none() : errorBody(options.errorSchema).decode(bodyExcerpt);
 	const fields = {
 		method: request.method,
 		status,

@@ -103,15 +103,6 @@ export const listRun: Effect.Effect<readonly RunNotes.Note[], SqlError, Services
 type CreateTags = keyof typeof RunNotes.Create.rejections;
 export const automaticTags: [CreateTags, Automatic] extends [Automatic, CreateTags] ? true : false = true;
 export const RunContract = contract("runNotes", { commands: [RunNotes.Create, RunNotes.Import], queries: [RunNotes.Get, RunNotes.List] });
-export const RunDerived = query("derived", {
-	payload: { scope: Schema.String },
-	reads: () => [],
-	*run({ scope }) {
-		const { id } = yield* RunNotes.SessionUser;
-		return `${id}: ${scope}`;
-	},
-	serverReads: ({ scope }) => Effect.succeed([RunNotes.runNotes.item(scope.length)]),
-});
 export const RunEveryNote = query("everyNote", {
 	readPolicy: permissionReadPolicy({ name: "notes.read" }, (_permission, viewer) => Effect.succeed(Option.isSome(viewer))),
 	reads: () => [],
@@ -198,6 +189,20 @@ export const ImportNotes = defineModule({
 		}),
 	],
 	wire: { importTitle: { rejections: {}, success: Schema.String }, owned: { rejections: {}, success: Schema.String } },
+});
+export const ClaimNotes = defineModule({
+	name: "claimNotes",
+	operations: [
+		command("claimTitle", {
+			payload: RunNotes.NoteId,
+			*run({ id }) {
+				const title = yield* (yield* RunNotes.NoteSource).title(id);
+				const taken = new RunNotes.TitleTaken({ field: "title", message: "You already have a note with that title" });
+				return yield* Effect.fail(Object.assign(taken, { cause: { title } }));
+			},
+		}),
+	],
+	wire: { claimTitle: { rejections: { TitleTaken: RunNotes.TitleTaken }, success: Schema.Never } },
 });
 type Requirements<TLayer> = TLayer extends Layer.Layer<infer _A, infer _E, infer R> ? R : never;
 type Exactly<TActual, TExpected> = [TActual, TExpected] extends [TExpected, TActual] ? true : false;

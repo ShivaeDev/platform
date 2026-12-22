@@ -8,7 +8,7 @@ const long = violation({ count: 262, file: "src/big.ts", rule: "structure/max-li
 describe("adopt", () => {
 	it("never records a finding that counts no violations", () => {
 		const within = violation({ count: 0, file: "src/a.ts", rule: "local/new" });
-		expect(adopt(undefined, [], [within], known)).toStrictEqual({ _tag: "Adopted", added: 0, entries: [], replaced: 0 });
+		expect(adopt([], [], [within], known)).toStrictEqual({ added: 0, entries: [], replaced: 0 });
 	});
 });
 

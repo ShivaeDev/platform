@@ -2,7 +2,6 @@ import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { makeFilter } from "#repositoryFilter.ts";
-import type { UpsertAssignment } from "#upsertColumns.ts";
 
 export const makeConflictClause = Effect.fnUntraced(function* (
 	model: Model.Any,
@@ -32,29 +31,14 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 			}
 		});
 	}
-	function assignment(entry: UpsertAssignment) {
-		const column = typeof entry === "string" ? entry : entry.column;
-		const incoming = sql`excluded.${sql(column)}`;
-		const stored = sql`${sql(options.tableName)}.${sql(column)}`;
-		let value = incoming;
-		if (typeof entry !== "string") {
-			value = entry.mode === "add" ? sql`${stored} + ${incoming}` : sql`coalesce(${incoming}, ${stored})`;
-		}
-		return sql`${sql(column)} = ${value}`;
+	function assignment(column: string) {
+		return sql`${sql(column)} = excluded.${sql(column)}`;
 	}
-	function clause(
-		encoded: Readonly<Record<string, unknown>>,
-		updateColumns?: readonly UpsertAssignment[],
-		updateWhere?: Readonly<Record<string, unknown>>,
-	) {
+	function clause(encoded: Readonly<Record<string, unknown>>, updateColumns?: readonly string[], updateWhere?: Readonly<Record<string, unknown>>) {
 		return Effect.gen(function* () {
 			yield* validateColumns(encoded, conflictColumns);
 			if (updateColumns !== undefined) {
-				yield* validateColumns(
-					encoded,
-					updateColumns.map((entry) => (typeof entry === "string" ? entry : entry.column)),
-					[...idColumns, ...conflictColumns, ...immutable],
-				);
+				yield* validateColumns(encoded, updateColumns, [...idColumns, ...conflictColumns, ...immutable]);
 			}
 			const conflict = sql.csv(conflictColumns.map((column) => sql`${sql(column)}`));
 			const action = updateColumns === undefined ? sql`do nothing` : sql`do update set ${sql.csv(updateColumns.map(assignment))}`;

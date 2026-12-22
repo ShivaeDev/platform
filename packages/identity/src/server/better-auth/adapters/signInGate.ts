@@ -1,12 +1,10 @@
-import { Cache, type Config, Duration, Effect, Exit } from "effect";
+import { type Config, Effect } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { ProviderAccountValue } from "#identity.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
-export interface SignInPolicy<E = never, R = never> {
-	readonly accounts?: Config.Config<readonly ProviderAccountValue[]> | undefined;
-	readonly recheckInterval?: Duration.Input | undefined;
-	readonly rule?: ((account: ProviderAccountValue) => Effect.Effect<boolean, E, R>) | undefined;
+export interface SignInPolicy {
+	readonly accounts: Config.Config<readonly ProviderAccountValue[]>;
 }
 
 export interface PolicyStorage {
@@ -24,48 +22,24 @@ export interface PolicyStorage {
 	};
 }
 
-export interface SignInGate<E> {
-	readonly active: boolean;
-	readonly admits: (candidates: readonly ProviderAccountValue[]) => Effect.Effect<boolean, E | Config.ConfigError>;
-	readonly admitsUser: (storage: PolicyStorage, userId: string) => Effect.Effect<boolean, E | Config.ConfigError | AuthUnavailable>;
+export interface SignInGate {
+	readonly admits: (candidates: readonly ProviderAccountValue[]) => Effect.Effect<boolean, Config.ConfigError>;
+	readonly admitsUser: (storage: PolicyStorage, userId: string) => Effect.Effect<boolean, Config.ConfigError | AuthUnavailable>;
 }
-
-const RULE_CACHE_CAPACITY = 10_000;
 
 export function fromStorage<A>(read: () => Promise<A>) {
 	return Effect.tryPromise(read).pipe(Effect.catch((error) => providerFailure(error.cause)));
 }
 
-function sameAccount(left: ProviderAccountValue, right: ProviderAccountValue) {
-	return left.providerId === right.providerId && left.accountId === right.accountId;
-}
-
-export const signInGate = Effect.fnUntraced(function* <E, R>(policy: SignInPolicy<E, R>): Effect.fn.Return<SignInGate<E>, never, R> {
-	const { accounts, rule } = policy;
-	const recheckInterval = Duration.fromInputUnsafe(policy.recheckInterval ?? "5 minutes");
-	const verdicts =
-		rule === undefined
-			? undefined
-			: yield* Cache.makeWith(rule, {
-					capacity: RULE_CACHE_CAPACITY,
-					timeToLive: (exit) => (Exit.isSuccess(exit) ? recheckInterval : Duration.zero),
-				});
-	const checkRule = Duration.isZero(recheckInterval) ? Cache.refresh : Cache.get;
+export function signInGate({ accounts }: SignInPolicy): SignInGate {
 	const admits = Effect.fnUntraced(function* (candidates: readonly ProviderAccountValue[]) {
-		const allowed = accounts === undefined ? undefined : yield* accounts;
-		const listed = allowed === undefined ? candidates : candidates.filter((candidate) => allowed.some((entry) => sameAccount(entry, candidate)));
-		if (verdicts === undefined) {
-			return listed.length > 0;
-		}
-		for (const { accountId, providerId } of listed) {
-			if (yield* checkRule(verdicts, { accountId, providerId })) {
-				return true;
-			}
-		}
-		return false;
+		const allowed = yield* accounts;
+		return candidates.some(({ accountId, providerId }) => allowed.some((entry) => entry.providerId === providerId && entry.accountId === accountId));
 	});
-	const admitsUser = Effect.fnUntraced(function* (storage: PolicyStorage, userId: string) {
-		return yield* admits(yield* fromStorage(() => storage.internalAdapter.findAccounts(userId)));
-	});
-	return { active: accounts !== undefined || rule !== undefined, admits, admitsUser };
-});
+	return {
+		admits,
+		admitsUser: Effect.fnUntraced(function* (storage: PolicyStorage, userId: string) {
+			return yield* admits(yield* fromStorage(() => storage.internalAdapter.findAccounts(userId)));
+		}),
+	};
+}

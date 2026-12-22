@@ -1,5 +1,5 @@
-import { Duration, Effect, Option, Schema } from "effect";
-import { PgBossInspection, type PgBossInspectionService } from "@shivaedev/jobs/server/PgBossInspection.ts";
+import { type Context, Duration, Effect, Option, Schema } from "effect";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 
 export interface FailedJob {
@@ -9,7 +9,7 @@ export interface FailedJob {
 }
 
 export interface WorkerSignals {
-	readonly changes: Effect.Success<ReturnType<PgBossInspectionService["changes"]>>;
+	readonly changes: Effect.Success<ReturnType<Context.Service.Shape<typeof PgBossInspection>["changes"]>>;
 	readonly wakeWorkers: () => void;
 }
 
