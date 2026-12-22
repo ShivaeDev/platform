@@ -28,6 +28,19 @@ database.it(
 	},
 );
 
+const PatientOrders = defineQueue({ name: "orders", schema: Empty });
+
+database.it(
+	"a queue that sets no retries tries a job ten times with doubling waits, also when an earlier deploy stored fewer",
+	[running("first deploy", [Orders]), stoppedAfterwards("first deploy")],
+	function* ({ adminSends, start, storedJobs }) {
+		yield* start("second deploy", [PatientOrders]);
+		yield* adminSends("orders", {}, { as: "new order" });
+
+		expect(yield* storedJobs("orders")).toStrictEqual([expect.objectContaining({ job: "new order", retryBackoff: true, retryLimit: 9 })]);
+	},
+);
+
 const OrdersSchedule = defineSchedule({ cron: "17 3 * * *", name: "orders" });
 const Cleanup = defineSchedule({ cron: "17 3 * * *", name: "cleanup" });
 const refused = [
