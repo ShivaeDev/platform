@@ -28,7 +28,6 @@ interface OpenStream {
 	readonly updates: Queue.Queue<string>;
 }
 
-// The answer that a story expects from each stream that followsEverything opened.
 export function everyStream(words: string) {
 	return {
 		"a stream over HTTP": words,
@@ -47,7 +46,6 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 		const found = streams.get(name);
 		return found === undefined ? Effect.die(`No stream named ${name} is open`) : Effect.succeed(found);
 	}
-	// A stream that ended instead of delivering fails the story with its ending, where a bare take would wait forever.
 	function delivered({ ending, updates }: OpenStream) {
 		return Effect.raceFirst(
 			Queue.take(updates),
@@ -106,6 +104,7 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 		followsGreeting: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("greeting", rpc)),
 		followsNote: (caller: Caller) => Effect.flatMap(socket(caller), (rpc) => follow("note", rpc)),
 		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(`${name} over socket`), delivered),
+		openConnections: () => Effect.sync(() => checks),
 		recheckPasses: () => {
 			tell("thirty seconds pass, and the host checks every open session again");
 			return passes(RECHECK);

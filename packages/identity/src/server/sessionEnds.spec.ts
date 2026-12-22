@@ -37,13 +37,13 @@ app.it(
 app.it(
 	"one session lookup per connection checks all the streams alice has open on it",
 	[alice],
-	function* ({ followsEverything, recheckPasses, sessionLookups }) {
+	function* ({ followsEverything, openConnections, recheckPasses, sessionLookups }) {
 		yield* followsEverything(page);
 		const before = yield* sessionLookups();
 
 		yield* recheckPasses();
 
-		expect((yield* sessionLookups()) - before).toBe(2);
+		expect((yield* sessionLookups()) - before).toBe(yield* openConnections());
 	},
 );
 

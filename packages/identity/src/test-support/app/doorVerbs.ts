@@ -9,7 +9,6 @@ import { CURRENT_PASSWORD } from "#test/passwords.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
 
-// What a signed-in client asks to send: its credential, its body and the two account preference headers.
 export const REQUESTED_HEADERS = "authorization, content-type, x-platform-account-locale, x-platform-account-timezone";
 
 interface Answered {
@@ -142,7 +141,6 @@ export function doorVerbs(host: Host, { headersOf, named, remember, words }: Cal
 	};
 	return {
 		...doors,
-		// One page tries each door with the credentials of one member, so a story compares every answer at once.
 		everyDoor: (origin: string, name: string) =>
 			Effect.gen(function* () {
 				const bearer = { bearer: name, from: origin };

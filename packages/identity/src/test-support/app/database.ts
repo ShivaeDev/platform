@@ -23,7 +23,6 @@ export const appOptions = {
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
-// Every story clones this migrated template, so only a story about migrations pays for running them.
 export const migratedApp = makePostgresTestLayer({
 	fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: appOptions }).pipe(
 		Effect.andThen(
