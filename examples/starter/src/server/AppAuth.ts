@@ -9,7 +9,6 @@ export const AppAuth = defineAuth({
 	options: {
 		advanced: { database: { validateSchema: true } },
 		emailAndPassword: { enabled: true },
-		session: { cookieCache: { enabled: false } },
 		user: { changeEmail: { enabled: true } },
 	},
 	roles: AppAccess,

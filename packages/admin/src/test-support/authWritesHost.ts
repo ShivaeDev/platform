@@ -31,7 +31,6 @@ const auth = defineAuth({
 	options: {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
-		session: { cookieCache: { enabled: false } },
 	},
 	roles: Access,
 });

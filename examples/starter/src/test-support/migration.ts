@@ -62,7 +62,6 @@ export const legacyUser = migration.trait("schema", "alice has a user before rol
 			advanced: { database: { validateSchema: true } },
 			emailAndPassword: { enabled: true },
 			plugins: [testUtils()],
-			session: { cookieCache: { enabled: false } },
 		},
 	}).pipe(
 		Effect.provide(memoryStore),

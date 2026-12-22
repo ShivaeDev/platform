@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { providerOnly, signedInProviderUser, withoutPreset } from "#test/better-auth/providerOnly.ts";
+import { providerOnly, withoutPreset } from "#test/better-auth/providerOnly.ts";
 
 const closedEndpoints = [
 	["/sign-in/email", "POST"],
@@ -46,7 +46,7 @@ const credentials = [
 ];
 
 providerOnly.it(
-	"provider-only GitHub sign-in keeps credentials and cache cookies out while running account hooks",
+	"provider-only GitHub sign-in keeps credentials and account cookies out while running account hooks",
 	[],
 	function* ({ accountHookCalls, browserCookieNames, session, signIn, storedProviderAccounts }) {
 		yield* signIn();
@@ -64,17 +64,5 @@ providerOnly.it(
 			["returning account credentials", () => storedProviderAccounts(), credentials],
 			["returning account hooks", () => accountHookCalls(), ["create", "update"]],
 		]);
-	},
-);
-
-providerOnly.it(
-	"after the stored session expires, GitHub's signed-in browser has no cached session",
-	[signedInProviderUser],
-	function* ({ expireSessions, session }) {
-		expect(yield* session()).toBe("Alice");
-
-		yield* expireSessions();
-
-		expect(yield* session()).toBe("signed out");
 	},
 );

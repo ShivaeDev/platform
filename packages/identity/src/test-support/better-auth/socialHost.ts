@@ -34,7 +34,6 @@ export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discove
 				],
 			}),
 		],
-		session: { cookieCache: { enabled: false } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => {

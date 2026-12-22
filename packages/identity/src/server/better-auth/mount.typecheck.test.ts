@@ -1,7 +1,6 @@
-import type { BetterAuthOptions } from "better-auth";
 import type { Effect } from "effect";
 import { expectTypeOf } from "vitest";
-import { defineAuth } from "#server/better-auth/define.ts";
+import { type DeclaredOptions, defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { TestRoles } from "#test/auth/permissions.ts";
 
@@ -17,10 +16,16 @@ export const declaredOrigins = defineAuth({ options: { trustedOrigins: ["https:/
 // @ts-expect-error Better Auth's trusted origins come from the mount's browser origin policy.
 export const inlineOrigins = betterAuthMount({ options: { trustedOrigins: ["https://app.example.test"] } });
 
+// @ts-expect-error Sessions live in the application's PostgreSQL alone.
+export const secondStore = defineAuth({ options: { secondaryStorage: { delete: () => undefined, get: () => null, set: () => undefined } } });
+
+// @ts-expect-error A cached session would outlive its revocation.
+export const cachedSessions = defineAuth({ options: { session: { cookieCache: { enabled: false } } } });
+
 // @ts-expect-error A predicate would admit origins Better Auth never hears of, so the mount takes the allow list it shares.
 export const predicateOrigins = betterAuthMount({ options: {} }, { origin: () => true });
 
-export function appAuth<const TOptions extends Omit<BetterAuthOptions, "secret" | "trustedOrigins">>(options: TOptions) {
+export function appAuth<const TOptions extends DeclaredOptions>(options: TOptions) {
 	return betterAuthMount(defineAuth({ options }));
 }
 

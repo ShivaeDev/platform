@@ -2,9 +2,12 @@ import type { BetterAuthOptions } from "better-auth";
 import type { AccessPolicy, RoleSet } from "@shivaedev/access/roleSet.ts";
 
 // The secret comes from BETTER_AUTH_SECRET, and the trusted origins from the mount's browser origin policy, so neither is declared here.
+// Sessions live in the application's PostgreSQL alone, so a revoked one is refused at its next request. Better Auth keeps its cookie cache off unless an option turns it on.
 interface MountManaged {
-	readonly secret?: undefined;
-	readonly trustedOrigins?: undefined;
+	readonly secondaryStorage?: never;
+	readonly secret?: never;
+	readonly session?: { readonly cookieCache?: never };
+	readonly trustedOrigins?: never;
 }
 
 export type AuthDeclaration<TOptions extends BetterAuthOptions = BetterAuthOptions> = {
@@ -12,9 +15,11 @@ export type AuthDeclaration<TOptions extends BetterAuthOptions = BetterAuthOptio
 	readonly options: TOptions & MountManaged;
 } & ({ readonly defaultRole?: undefined; readonly roles?: undefined } | { readonly defaultRole: string; readonly roles: RoleSet });
 
-type DeclaredOptions = Omit<BetterAuthOptions, "secret" | "trustedOrigins">;
+export type DeclaredOptions = Omit<BetterAuthOptions, keyof MountManaged> & {
+	readonly session?: Omit<NonNullable<BetterAuthOptions["session"]>, "cookieCache">;
+};
 
-// defineAuth returns the options exactly as declared, without the `secret?: undefined` and `trustedOrigins?: undefined` its parameter adds: Better Auth infers `Auth<never>` from options that carry it, so a spread of the declared options would type the mounted instance as never.
+// defineAuth returns the options exactly as declared, without the refused keys its parameter adds: Better Auth infers `Auth<never>` from options that carry them, so a spread of the declared options would type the mounted instance as never.
 export interface DefinedAuth<TOptions extends BetterAuthOptions = DeclaredOptions> {
 	readonly defaultRole?: undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
@@ -31,7 +36,7 @@ export interface RoleAuthDeclaration<TRole extends string, TOptions extends Bett
 
 export interface AuthSchemaDeclaration {
 	readonly defaultRole?: string | undefined;
-	readonly options: Omit<BetterAuthOptions, "database">;
+	readonly options: Omit<BetterAuthOptions, "database" | "secondaryStorage">;
 }
 
 export function storedRole(auth: AuthSchemaDeclaration) {

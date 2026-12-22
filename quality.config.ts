@@ -117,12 +117,6 @@ export default defineConfig({
 			"rules": ["biome/lint/correctness/noEmptyPattern"],
 		},
 		{
-			"files": ["packages/identity/src/server/better-auth/adapters/evictCachedAccount.ts"],
-			"reason":
-				"The eviction mirrors Better Auth's own `expiresIn || 604800` session default, so a zero lifetime falls back to the same week Better Auth uses.",
-			"rules": ["biome/lint/nursery/useNullishCoalescing"],
-		},
-		{
 			"files": ["packages/contract/src/test-support/fixtures/invalid/runReturnsAny.ts"],
 			"reason":
 				"This fixture must return JSON.parse's any from a command's run, because the compiler fixture spec proves contract's types reject exactly that return.",

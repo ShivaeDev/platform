@@ -29,7 +29,7 @@ export function makeAuth(options: {
 }) {
 	const client = createAuthClient({ "baseURL": options.baseUrl, ...("fetchOptions" in options ? { fetchOptions: options.fetchOptions } : {}) });
 	const session = authSession(
-		readSession((signal) => client.getSession({ fetchOptions: { signal }, query: { disableCookieCache: true } })),
+		readSession((signal) => client.getSession({ fetchOptions: { signal } })),
 		{ remember: deviceStorage, runtime: options.runtime },
 	);
 	const actions: AuthActions = {
