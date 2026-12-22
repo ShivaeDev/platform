@@ -35,6 +35,20 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
    ```
 
+   The Users page can also delete people. The host needs to know how, which [`server/account/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/account/registration.ts) tells it. The same registration lets people delete their own account:
+
+   ```ts
+   import { Account } from "@shivaedev/identity/Account.ts";
+   import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
+   import type { AppModule } from "@shivaedev/server/AppModule.ts";
+   import { AppAuth } from "#server/AppAuth.ts";
+
+   export const accountRegistration = {
+   	module: Account,
+   	services: accountDeletion(AppAuth),
+   } satisfies AppModule;
+   ```
+
 3. Give each page its screen in `client/admin/screens.tsx`. Somebody who ends their own session is signed out here too:
 
    ```tsx
