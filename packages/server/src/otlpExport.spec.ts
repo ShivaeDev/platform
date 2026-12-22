@@ -141,12 +141,12 @@ host.it(
 for (const { env, message, setting } of [
 	{
 		env: { "OTEL_EXPORTER_OTLP_ENDPOINT": "localhost:4318" },
-		message: 'OTEL_EXPORTER_OTLP_ENDPOINT holds "localhost:4318"; it needs an http or https URL',
+		message: "OTEL_EXPORTER_OTLP_ENDPOINT needs an http or https URL",
 		setting: "an endpoint without http://",
 	},
 	{
 		env: { "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1", "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc" },
-		message: 'OTEL_EXPORTER_OTLP_PROTOCOL holds "grpc"; it needs "http/protobuf" | "http/json"',
+		message: 'OTEL_EXPORTER_OTLP_PROTOCOL needs "http/protobuf" | "http/json"',
 		setting: "the grpc protocol",
 	},
 ]) {

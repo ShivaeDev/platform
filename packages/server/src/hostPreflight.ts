@@ -24,6 +24,6 @@ export function hostPreflight<TServices, TError, TRequirements, TSensitiveError,
 		Layer.empty,
 		...(startup === undefined
 			? []
-			: [Layer.unwrap(Effect.map(sensitive, (policy) => readableSettings(startup.pipe(Layer.provide(redactingDiagnostics(policy))), policy)))]),
+			: [Layer.unwrap(Effect.map(sensitive, (policy) => startup.pipe(Layer.provide(redactingDiagnostics(policy)), readableSettings)))]),
 	);
 }

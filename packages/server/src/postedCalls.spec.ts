@@ -54,7 +54,7 @@ notesApp.it(
 	function* ({ countsFromNow, openings, startsWith }) {
 		const proxy = { "TRUSTED_PROXY": "10.0.0.1" };
 		const missing = expect.stringMatching(/Set TRUSTED_PROXY.*peer IP addresses or CIDR ranges\./u);
-		const addresses = "a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges";
+		const unreadable = "TRUSTED_PROXY needs a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges";
 		yield* countsFromNow();
 		yield* outcomes([
 			["nothing set", () => startsWith({}), "listens on 127.0.0.1"],
@@ -64,8 +64,8 @@ notesApp.it(
 			["services opened by those four", () => openings(), 4],
 			["HOST without a proxy", () => startsWith({ "HOST": "0.0.0.0" }), missing],
 			["config without a proxy", () => startsWith({}, "0.0.0.0"), missing],
-			["a proxy by its name", () => startsWith({ "TRUSTED_PROXY": "proxy.example" }), `TRUSTED_PROXY holds "proxy.example"; it needs ${addresses}`],
-			["an empty proxy", () => startsWith({ "TRUSTED_PROXY": "" }), `TRUSTED_PROXY holds ""; it needs ${addresses}`],
+			["a proxy by its name", () => startsWith({ "TRUSTED_PROXY": "proxy.example" }), unreadable],
+			["an empty proxy", () => startsWith({ "TRUSTED_PROXY": "" }), unreadable],
 			["services opened by a refused start", () => openings(), 4],
 		]);
 	},

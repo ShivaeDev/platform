@@ -24,7 +24,7 @@ export function redactedHost<TRpcs extends Rpc.Any, A, E, R>(
 				Layer.provide(redactingDiagnostics(sensitive)),
 				Layer.provide(otlpTracing),
 				Layer.provide(Layer.succeed(RedactionPolicy, sensitive)),
-				(built) => readableSettings(built, sensitive),
+				readableSettings,
 			),
 		),
 	);

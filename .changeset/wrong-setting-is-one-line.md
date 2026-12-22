@@ -5,7 +5,7 @@
 
 ### Added
 
-- `@shivaedev/server`: A missing or malformed setting stops the host, the worker and the migration with one line in the log in place of a stack, such as `DATABASE_URL is not set` or `MAX_BODY_SIZE holds "10MB"; it needs a finite number`. The value of a secret stays out of the line. The start needs no change: `NodeRuntime.runMain` prints the new `WrongSetting` failure this way.
+- `@shivaedev/server`: A missing or malformed setting stops the host, the worker and the migration with one line in the log in place of a stack, such as `DATABASE_URL is not set` or `MAX_BODY_SIZE needs a finite number`. The line never holds the value. The start needs no change: `NodeRuntime.runMain` prints the new `WrongSetting` failure this way.
 - `@shivaedev/jobs`: `pgBossLayer` reads `DATABASE_URL` when `connectionString` is left out, as `appHost`, `workerHost` and `appDatabase` already do. An app may delete its own `Config.Redacted("DATABASE_URL")` reads in `applicationHost.ts`, `applicationWorker.ts` and `migrateDatabase.ts`, so that the readable line also covers a missing database URL.
 
 ### Breaking
