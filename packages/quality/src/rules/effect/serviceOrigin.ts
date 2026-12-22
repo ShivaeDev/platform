@@ -24,7 +24,7 @@ import {
 import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsOf, declaredAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 
 const origins = new WeakMap<Checker, Map<TypeScriptSymbol, boolean>>();
 

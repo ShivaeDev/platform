@@ -8,9 +8,6 @@ export function runScheduleNow(client: PgBossClient, schedule: Parameters<PgBoss
 	return Effect.tryPromise({
 		catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("runScheduleNow", error, schedule.name)),
 		try: async () => {
-			if (client.getSchedules === undefined) {
-				throw new TypeError("This pg-boss client does not support getSchedules");
-			}
 			const [registered] = await client.getSchedules(schedule.name, key);
 			if (registered === undefined) {
 				throw new PgBossNotFoundError({ key, operation: "runScheduleNow", queue: schedule.name });

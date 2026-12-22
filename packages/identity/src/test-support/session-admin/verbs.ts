@@ -1,5 +1,7 @@
 import { DateTime, Effect, Fiber, Option, Queue, Stream } from "effect";
+import * as TestClock from "effect/testing/TestClock";
 import { answered, decodedErrorWords } from "@shivaedev/test-story/server/answers.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { SessionList, SessionListInput } from "#signedInSessions.ts";
 import { type Accounts, type Actor, type Device, deviceOf, headersOf, personOf } from "#test/session-admin/fixtures.ts";
 import type { SessionAdminHost } from "#test/session-admin/host.ts";
@@ -76,6 +78,10 @@ export function sessionAdminVerbs(engine: { accounts: Accounts; host: SessionAdm
 				}
 				return Option.getOrThrowWith(page.next, () => new Error("The sessions page has no next cursor"));
 			}),
+		recheckPasses: () => {
+			story.tell("thirty seconds pass, and the host checks every open session again");
+			return untilTimer("30 seconds").pipe(Effect.andThen(TestClock.adjust("30 seconds")));
+		},
 		request: (actor: Actor) => {
 			story.tell(`${actor} requests their protected profile`);
 			return host.client(headersOf(accounts, actor)).pipe(

@@ -1,6 +1,6 @@
 import { countOf } from "#baseline/compare.ts";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy, isSplit, keyOf, levelOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { covers, groupBy, isSplit, keyOf, levelOf, type RuleIndex, unknownRules, type Violation } from "#engine/violation.ts";
 
 export type Adoption =
 	| { readonly _tag: "Refused"; readonly reasons: readonly string[] }
@@ -43,21 +43,13 @@ function deepGrowth(before: BaselineEntry, now: BaselineEntry): number {
 	return before.deep === undefined || now.deep === undefined ? 0 : Math.min(now.deep - before.deep, now.count - before.count);
 }
 
-function refusal(id: string, index: RuleIndex): readonly string[] {
-	const level = levelOf(index, id);
-	if (level === undefined) {
-		return [`${id}: no built-in or local rule has this id.`];
-	}
-	return [];
-}
-
 export function adopt(
 	existing: readonly BaselineEntry[] | undefined,
 	rules: readonly string[],
 	violations: readonly Violation[],
 	index: RuleIndex,
 ): Adoption {
-	const reasons = rules.flatMap((id) => refusal(id, index));
+	const reasons = unknownRules(index, rules);
 	if (reasons.length > 0) {
 		return { _tag: "Refused", reasons };
 	}

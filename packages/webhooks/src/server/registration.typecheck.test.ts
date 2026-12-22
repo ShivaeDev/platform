@@ -3,15 +3,19 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import { expectTypeOf } from "vitest";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import type { EnqueueOptions } from "@shivaedev/jobs/server/enqueueOptions.ts";
-import type { WorkerOptions } from "@shivaedev/jobs/server/workerOptions.ts";
+import type { WorkerOptions } from "@shivaedev/jobs/server/WorkerOptions.ts";
 import { githubSource } from "#server/github.ts";
 import { enqueueWebhookJobs, type WebhookDelivery, webhookEvent, webhookJob } from "#server/registration.ts";
 import { webhookRoute } from "#server/route.ts";
 import type { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
 import type { WebhookPayloadError } from "#server/WebhookPayloadError.ts";
 import { issueQueue, Jobs } from "#test/fixture.ts";
-import { SenderCheckFailed, SenderPreferences } from "#test/senderCheck.ts";
 
+class SenderCheckFailed extends Data.TaggedError("SenderCheckFailed") {}
+class SenderPreferences extends Context.Service<
+	SenderPreferences,
+	{ readonly allows: (sender: string, at: number) => Effect.Effect<boolean, SenderCheckFailed> }
+>()("@shivaedev/webhooks/test/SenderPreferences") {}
 class OtherService extends Context.Service<OtherService, number>()("@shivaedev/webhooks/test/OtherService") {}
 class OtherFailure extends Data.TaggedError("OtherFailure") {}
 
@@ -21,14 +25,14 @@ const pure = webhookEvent(Payload, (payload) => [webhookJob(issueQueue, payload)
 webhookJob<typeof issueQueue.name, typeof issueQueue.schema>(issueQueue, { number: 42 });
 const metadata = webhookEvent(Payload, (payload, delivery) => {
 	expectTypeOf(delivery).toEqualTypeOf<WebhookDelivery>();
-	const options: EnqueueOptions = { id: delivery.id, priority: 1, retryLimit: 3 };
+	const options: EnqueueOptions = { id: delivery.id, retryLimit: 3, startAfter: 1 };
 	return [webhookJob(issueQueue, payload, options)];
 });
 expectTypeOf<Effect.Services<ReturnType<typeof metadata.decode>>>().toEqualTypeOf<never>();
 const keyed = defineQueue({ key: ["number"], name: "keyed", queue: { policy: "singleton" }, schema: Payload });
-webhookJob(keyed, { number: 42 }, { id: "chosen-id", priority: 1 });
+webhookJob(keyed, { number: 42 }, { id: "chosen-id", startAfter: 1 });
 const identified = defineQueue({ id: ["number"], name: "identified", schema: Payload });
-webhookJob(identified, { number: 42 }, { priority: 1 });
+webhookJob(identified, { number: 42 }, { startAfter: 1 });
 // @ts-expect-error The queue definition owns its deterministic id, as in jobs.enqueue.
 webhookJob(identified, { number: 42 }, { id: "override" });
 const conflicting: EnqueueOptions = { id: "override" };
@@ -37,7 +41,7 @@ webhookJob(identified, { number: 42 }, conflicting);
 // @ts-expect-error The queue definition owns its singleton key, as in jobs.enqueue.
 webhookJob(keyed, { number: 42 }, { singletonKey: "override" });
 // @ts-expect-error Enqueue options must not weaken the queue's payload type.
-webhookJob(issueQueue, { number: "42" }, { priority: 1 });
+webhookJob(issueQueue, { number: "42" }, { startAfter: 1 });
 const enqueued = enqueueWebhookJobs([webhookJob(issueQueue, { number: 42 })]);
 expectTypeOf<Effect.Services<typeof enqueued>>().toEqualTypeOf<WebhookEnqueue>();
 const checked = webhookEvent(Payload, (payload) =>

@@ -6,7 +6,7 @@ import { database } from "#test/postgres/database.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { admin, runningIn, type StartOptions, startRuntime } from "#test/postgres/engine.ts";
 import { passTime } from "#test/postgres/timeVerbs.ts";
-import { type Enqueue, enqueueAs, idOf } from "#test/postgres/verbs.ts";
+import { type Enqueue, enqueueAs, failAsAnOlderWriter, idOf } from "#test/postgres/verbs.ts";
 import { waitingVerbs } from "#test/postgres/waitingVerbs.ts";
 import type { Registration } from "#test/workers.ts";
 
@@ -56,11 +56,9 @@ export function enqueued<const TPayload extends StoryPayload>(
 }
 
 export function failedByAnOlderWriter(as: string, output: object) {
-	return database.trait("jobs", `an older pg-boss writer failed ${as} with its own failure output`, function* (engine) {
-		const client = yield* admin(engine);
-		const { id, queue } = idOf(engine, as);
-		yield* Effect.promise(() => client.fail(queue.name, id, output));
-	});
+	return database.trait("jobs", `an older pg-boss writer failed ${as} with its own failure output`, (engine) =>
+		failAsAnOlderWriter(engine, as, output),
+	);
 }
 
 export function enqueuedUntil<const TPayload extends StoryPayload>(
@@ -109,16 +107,6 @@ export function storedTogether<const TPayload extends StoryPayload>(
 			engine.jobs.set(row.as, { id, queue });
 		}
 	});
-}
-
-export function clientStoppedUnderneath(name: string, queue: string) {
-	return database.trait("afterwards", `the pg-boss client under ${name} has stopped on its own`, (engine) =>
-		Effect.promise(async () => {
-			const client = runningIn(engine, name).client;
-			await client.offWork(queue);
-			await client.stop();
-		}),
-	);
 }
 
 export function deletedOutside(...queues: readonly string[]) {
@@ -179,11 +167,16 @@ export function deferred(queue: Pick<QueueDefinition, "name">, count: number, na
 	);
 }
 
-export function deletedJob(as: string) {
-	return database.trait("jobs", `an operator deleted ${as} through pg-boss directly`, function* (engine) {
-		const client = yield* admin(engine);
-		const { id, queue } = idOf(engine, as);
-		yield* Effect.promise(() => client.deleteJob(queue.name, id));
+export function deferredDaily(queue: Pick<QueueDefinition, "name">, days: number, name: string) {
+	return database.trait("jobs", `${name} deferred the ${queue.name} job to the next day, ${days} days in a row`, function* (engine) {
+		const { untilAttempts, untilDeferred } = waitingVerbs(engine, () => undefined);
+		for (let day = 1; day <= days; day += 1) {
+			yield* untilAttempts(queue, day);
+			yield* untilDeferred(name, queue, 1);
+			if (day < days) {
+				yield* passTime(engine, "1 day");
+			}
+		}
 	});
 }
 
@@ -198,6 +191,17 @@ export function claimTimedOut(as: string) {
 		}
 		yield* passTime(engine, claim.expireInSeconds * 1000 + 1);
 		yield* Effect.promise(() => client.supervise(queue.name));
+	});
+}
+
+export function claimedByVanishedWorker(as: string) {
+	return database.trait("jobs", `a worker process claimed ${as} and vanished without a word`, function* (engine) {
+		const client = yield* admin(engine);
+		const { id, queue } = idOf(engine, as);
+		const [claim] = yield* Effect.promise(() => client.fetch(queue.name));
+		if (claim?.id !== id) {
+			return yield* Effect.die(new Error(`${as} was not available to claim`));
+		}
 	});
 }
 

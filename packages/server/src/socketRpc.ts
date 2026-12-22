@@ -37,7 +37,7 @@ export function socketRpc(
 				return yield* bearerSocketRpc(handler);
 			}
 			yield* resolveSession(Headers.empty, "$connect");
-			const session = yield* makeSocketSession((yield* SessionPolicy).streamRevalidationInterval ?? "30 seconds");
+			const session = yield* makeSocketSession();
 			return yield* Effect.provideService(handler, SocketSession, session);
 		}
 		return yield* handler;

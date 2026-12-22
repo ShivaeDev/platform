@@ -3,6 +3,7 @@ import { Deferred, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
+import * as TestClock from "effect/testing/TestClock";
 import { authenticateSocket } from "@shivaedev/contract/socketAuthentication.ts";
 import { Api } from "#test/local-owner/api.ts";
 
@@ -29,7 +30,8 @@ export const socketClient = Effect.fnUntraced(function* (url: string, token: str
 		Layer.provide(webSocketConstructor),
 	);
 	const protocol = RpcClient.layerProtocolSocket().pipe(Layer.provide([authenticated, RpcSerialization.layerNdjson]));
-	const services = yield* Layer.build(protocol);
+	// The client's socket pings on its own clock, so a story that moves the host's time leaves the connection alive.
+	const services = yield* TestClock.withLive(Layer.build(protocol));
 	const client = yield* RpcClient.make(Api).pipe(Effect.provideContext(services));
 	return { client, closed: Deferred.await(closed) };
 });

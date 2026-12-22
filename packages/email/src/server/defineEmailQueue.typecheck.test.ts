@@ -2,7 +2,7 @@ import { Effect, Layer, Redacted, Schema } from "effect";
 import { expectTypeOf } from "vitest";
 import type { QueueOptions } from "@shivaedev/jobs/server/queueOptions.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import type { WorkerOptions } from "@shivaedev/jobs/server/workerOptions.ts";
+import type { WorkerOptions } from "@shivaedev/jobs/server/WorkerOptions.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 
 const Message = Schema.Union([
@@ -20,7 +20,7 @@ function render(message: typeof Message.Type) {
 }
 const Confirmations = defineEmailQueue(Message, render, { name: "confirmations" });
 expectTypeOf(Confirmations.queue.workerOptions).toEqualTypeOf<WorkerOptions>();
-expectTypeOf(Confirmations.queue.queueOptions).toEqualTypeOf<Omit<QueueOptions, "maxDeferrals">>();
+expectTypeOf(Confirmations.queue.queueOptions).toEqualTypeOf<QueueOptions>();
 const Named = defineEmailQueue(Message, render, { name: "auth-emails" });
 const client = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") });
 const namedProducer = Named.producerLayer.pipe(Layer.provide(client));

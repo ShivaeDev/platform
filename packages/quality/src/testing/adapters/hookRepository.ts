@@ -59,7 +59,7 @@ function manifest(fields: Readonly<Record<string, unknown>>): string {
 	return `${JSON.stringify(sortPackageJson({ exports: SOURCE_EXPORTS, type: "module", ...fields }), null, "\t")}\n`;
 }
 
-function withBin(root: string): void {
+export function linkBin(root: string): void {
 	writes(root, "node_modules/.bin/quality", BIN);
 	chmodSync(join(root, "node_modules/.bin/quality"), 0o755);
 }
@@ -89,7 +89,7 @@ export const hookRepository = Effect.fn("QualityTesting.hookRepository")(functio
 		})),
 		[{ content: "node_modules/\n", path: ".gitignore" }],
 	);
-	withBin(join(root, folder));
+	linkBin(join(root, folder));
 	linkPackage(join(root, folder));
 	yield* formatTree(join(root, folder));
 	yield* git(root, "init", "--quiet");
@@ -102,13 +102,6 @@ export function withScripts(root: string, scripts: Readonly<Record<string, strin
 	return root;
 }
 
-export const withQualityAt = Effect.fn("QualityTesting.withQualityAt")(function* (repository: HookRepository, path: string) {
-	writes(repository.root, path, 'import "@shivaedev/quality/cli.ts";\n');
-	writes(repository.root, "package.json", manifest({ bin: { quality: `./${path}` }, devDependencies: { "@shivaedev/quality": "0.0.0" } }));
-	yield* formatTree(repository.root);
-	return join(repository.root, path);
-});
-
 export const withBareWorktree = Effect.fn("QualityTesting.withBareWorktree")(function* (repository: HookRepository, name: string, at?: string) {
 	const root = at ?? seedTree([]);
 	yield* git(repository.root, "worktree", "add", "--quiet", "-b", name, root);
@@ -117,7 +110,7 @@ export const withBareWorktree = Effect.fn("QualityTesting.withBareWorktree")(fun
 
 export const withWorktree = Effect.fn("QualityTesting.withWorktree")(function* (repository: HookRepository, name: string, at?: string) {
 	const root = yield* withBareWorktree(repository, name, at);
-	withBin(join(root, repository.folder));
+	linkBin(join(root, repository.folder));
 	linkPackage(join(root, repository.folder));
 	return root;
 });

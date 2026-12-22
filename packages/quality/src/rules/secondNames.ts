@@ -28,8 +28,8 @@ import {
 import { isExported } from "#compiler/nodes.ts";
 import { importOrigins, originOf } from "#rules/importOrigins.ts";
 import { registersAppModule } from "#rules/registersAppModule.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { singleReturn } from "#ts7/rules/stories/singleReturn.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
+import { singleReturn } from "#rules/stories/singleReturn.ts";
 
 function forwarding(node: FunctionLikeDeclaration, origins: ReadonlyMap<string, string>): string | undefined {
 	if (node.body === undefined || node.asteriskToken !== undefined || node.modifiers?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword)) {

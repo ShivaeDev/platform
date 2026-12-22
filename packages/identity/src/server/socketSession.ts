@@ -1,4 +1,4 @@
-import { Context, type Duration, Effect, Option, Schedule, type Scope } from "effect";
+import { Context, Effect, Option, Schedule, type Scope } from "effect";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { AuthUnavailable, Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { socketMonitor } from "#server/adapters/socketMonitor.ts";
@@ -15,18 +15,19 @@ export class SocketSession extends Context.Service<
 	}
 >()("@shivaedev/identity/SocketSession") {}
 
+const REVALIDATION_INTERVAL = "30 seconds";
+
 // The first check runs one interval after start, and the repeat only ends on a failed check, so success is typed never for the races it joins.
-function everyInterval<E, R>(check: Effect.Effect<void, E, R>, interval: Duration.Input) {
-	return Effect.repeat(check, Schedule.spaced(interval)).pipe(Effect.delay(interval), Effect.andThen(Effect.never));
+function everyInterval<E, R>(check: Effect.Effect<void, E, R>) {
+	return Effect.repeat(check, Schedule.spaced(REVALIDATION_INTERVAL)).pipe(Effect.delay(REVALIDATION_INTERVAL), Effect.andThen(Effect.never));
 }
 
-export const makeSocketSession = Effect.fnUntraced(function* (interval: Duration.Input) {
+export const makeSocketSession = Effect.fnUntraced(function* () {
 	const pending = new Map<object, Lookup>();
 	const checks = new Set<Effect.Effect<void>>();
-	yield* everyInterval(
-		Effect.suspend(() => Effect.forEach([...checks], (check) => check, { concurrency: "unbounded", discard: true })),
-		interval,
-	).pipe(Effect.forkScoped);
+	yield* everyInterval(Effect.suspend(() => Effect.forEach([...checks], (check) => check, { concurrency: "unbounded", discard: true }))).pipe(
+		Effect.forkScoped,
+	);
 	return SocketSession.of({
 		lookup: (key, lookup) =>
 			Effect.gen(function* () {
@@ -41,11 +42,11 @@ export const makeSocketSession = Effect.fnUntraced(function* (interval: Duration
 	});
 });
 
-export function revalidateSession<E, R>(check: Effect.Effect<void, E, R>, interval: Duration.Input) {
+export function revalidateSession<E, R>(check: Effect.Effect<void, E, R>) {
 	return Effect.flatMap(
 		Effect.serviceOption(SocketSession),
 		Option.match({
-			onNone: () => everyInterval(check, interval),
+			onNone: () => everyInterval(check),
 			onSome: (socket) => Effect.scoped(socket.monitor(check)),
 		}),
 	);

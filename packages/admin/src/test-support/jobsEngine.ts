@@ -16,9 +16,9 @@ import { adminPages } from "#server/adminPages.ts";
 import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { adminRpc } from "#test/adminRpc.ts";
 import { FakeUsers } from "#test/FakeUsers.ts";
+import { FakeUsersPage } from "#test/FakeUsersPage.ts";
 import { jobsClient } from "#test/jobsClient.ts";
 import { Mail, Private, queues, Sync } from "#test/jobsPages.ts";
-import { Users } from "#test/pages.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
 export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
@@ -69,7 +69,7 @@ export const jobsEngine = Effect.gen(function* () {
 				],
 			}),
 		).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url, supervise: false })),
+			Layer.provide(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(
 				Layer.succeed(JobsClientFactory, (options) => {
 					const client = testing.clientFactory(options);
@@ -88,7 +88,7 @@ export const jobsEngine = Effect.gen(function* () {
 	const jobs = Context.get(context, Jobs);
 	const beforeRegistration = readCount();
 	const page = JobsPageWithRetry;
-	const registration = adminPages(serveAdminPage(page, JobsWithRetry), serveAdminPage(Users, FakeUsers));
+	const registration = adminPages(serveAdminPage(page, JobsWithRetry), serveAdminPage(FakeUsersPage, FakeUsers));
 	const host = yield* liveHost(
 		registration.group,
 		registration.handlers.pipe(Layer.provide(pgBossQueues(Jobs, ...queues)), Layer.provide(Layer.succeed(Jobs, jobs))),

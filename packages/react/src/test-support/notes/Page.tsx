@@ -4,10 +4,14 @@ import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
+import { Chart } from "#test/notes/Chart.tsx";
 import { ClearText } from "#test/notes/ClearText.tsx";
 import type { Notes } from "#test/notes/Notes.ts";
+import { SameNotebook } from "#test/notes/SameNotebook.tsx";
 import { SaveStatus } from "#test/notes/SaveStatus.tsx";
 import { TextField } from "#test/notes/TextField.tsx";
+
+const WORDS = { NoteLocked: "message", NoteSyncing: "message" } as const;
 
 type NotesClient = ContractClient<typeof Notes>;
 
@@ -19,7 +23,7 @@ interface NotePageProps {
 
 export function NotePage({ draft, note, notes }: NotePageProps) {
 	const { id } = note.loaded;
-	const editor = useEditor(notes.save, { ...note, fixed: { id }, persistedDraft: draft });
+	const editor = useEditor(notes.save, { ...note, failures: WORDS, fixed: { id }, persistedDraft: draft });
 	return (
 		<main>
 			<h1>{editor.query.data.title}</h1>
@@ -40,11 +44,12 @@ export function NotePage({ draft, note, notes }: NotePageProps) {
 			<button onClick={editor.query.refresh} type="button">
 				Refresh
 			</button>
+			<Chart text={editor.query.data.text} />
 			<ClearText note={editor.query.data} notes={notes} />
-			<Link to="/">All notes</Link>
 			<Link params={{ noteId: String(id + 1) }} to="/notes/$noteId">
 				Next note
 			</Link>
+			<SameNotebook note={editor.query.data} notes={notes} />
 		</main>
 	);
 }

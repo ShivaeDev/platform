@@ -6,7 +6,7 @@ import { fixRule } from "#cli/fixRule.ts";
 import type { Invocation } from "#cli/Invocation.ts";
 import { lint } from "#cli/lint.ts";
 import { pruneBaseline, tightenBaseline } from "#cli/shrink.ts";
-import { compilerLayers } from "#compiler/layers.ts";
+import { Compiler } from "#compiler/service.ts";
 import { installHook } from "#hooks/install.ts";
 import { preCommitHook } from "#hooks/preCommit.ts";
 import { setupHook } from "#hooks/setup.ts";
@@ -18,13 +18,13 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 		case "Setup":
 			return yield* setupHook({ config: command.config, cwd, launch });
 		case "Lint":
-			return yield* lint(cwd, command.config, command.set);
+			return yield* lint(cwd, command.config, command.set, command.rules);
 		case "Fix":
 			return yield* command.rules.length === 0 ? fix(cwd, command.config) : fixRule(cwd, command.config, command.rules);
 		case "BaselineWrite":
 			return yield* writeBaseline(cwd, command.config, command.rules);
 		case "BaselinePrune":
-			return yield* pruneBaseline(cwd, command.config, command.against);
+			return yield* pruneBaseline(cwd, command.config);
 		case "BaselineTighten":
 			return yield* tightenBaseline(cwd, command.config, command.staged);
 		case "HooksInstall":
@@ -35,5 +35,5 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 });
 
 export function configured(command: ConfiguredCommand, invocation: Invocation) {
-	return Effect.provide(runConfigured(command, invocation), compilerLayers);
+	return Effect.provide(runConfigured(command, invocation), Compiler.layer);
 }

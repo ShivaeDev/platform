@@ -11,15 +11,14 @@ class PayloadRejected extends Data.TaggedError("PayloadRejected")<{
 }> {}
 
 const Payload = Schema.Struct({ issue: Schema.Struct({ number: Schema.Number }) });
+const Titled = Schema.Struct({ title: Schema.String });
 
 export const mappingFailures = {
 	"body_limit_failure": webhookEvent(Payload, () => Effect.fail(new RequestBodyTooLarge({ limit: 256 }))),
 	"frozen_failure": webhookEvent(Payload, () => Effect.fail(Object.freeze(new MappingUnavailable()))),
-	"payload_defect": webhookEvent(Schema.Struct({ title: Schema.String }), ({ title }) => Effect.die(new Error(title))),
-	"payload_failure": webhookEvent(Schema.Struct({ title: Schema.String }), ({ title }) =>
-		Effect.fail(new PayloadRejected({ cause: new Error(title), message: title, title })),
-	),
-	"payload_string_failure": webhookEvent(Schema.Struct({ title: Schema.String }), ({ title }) => Effect.fail(title)),
+	"payload_defect": webhookEvent(Titled, ({ title }) => Effect.die(new Error(title))),
+	"payload_failure": webhookEvent(Titled, ({ title }) => Effect.fail(new PayloadRejected({ cause: new Error(title), message: title, title }))),
+	"payload_string_failure": webhookEvent(Titled, ({ title }) => Effect.fail(title)),
 	"schema_failure": webhookEvent(Payload, () => Schema.decodeUnknownEffect(Schema.Array(Schema.Number))(["unavailable"]).pipe(Effect.as([]))),
 	"unauthorized_failure": webhookEvent(Payload, () => Effect.fail(new WebhookUnauthorized())),
 };

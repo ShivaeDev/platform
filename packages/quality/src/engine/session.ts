@@ -3,6 +3,7 @@ import { loadConfig, type ResolvedConfig } from "#config/load.ts";
 import { type BaselineFile, readBaseline } from "#engine/baselineFile.ts";
 import { generateFirst } from "#engine/generateFirst.ts";
 import { installedDependencies } from "#engine/installedDependencies.ts";
+import { ofNamedRules, withNamedRules } from "#engine/namedRules.ts";
 import { runRules } from "#engine/runRules.ts";
 import type { Violation } from "#engine/violation.ts";
 import { biomeExceptions } from "#exceptions/biomeFindings.ts";
@@ -13,7 +14,6 @@ import { collectInventory, type Inventory } from "#inventory/collect.ts";
 import { setManifestFiles } from "#manifestInventory.ts";
 import { manifestReader } from "#manifestReader.ts";
 import type { RuleServices } from "#rule.ts";
-import { typeScriptProgram } from "#typeScriptProgram.ts";
 
 export interface Session {
 	readonly baseline: BaselineFile;
@@ -47,7 +47,6 @@ export const scan = Effect.fn("Engine.scan")(function* (
 		readText,
 		root: config.root,
 		sources: inventory.sources,
-		typeScript: yield* typeScriptProgram(config.root, inventory.sources),
 	};
 	const { kept, stale } = yield* setup(biomeExceptions(yield* runRules(config.active, inputs, config.skippedHalves), inputs, config.skippedHalves));
 	return { inventory, staleRegistry: stale, violations: kept };
@@ -73,11 +72,14 @@ export const openSession = Effect.fn("Engine.openSession")(function* (
 	cwd: string,
 	configPath: string | undefined,
 	set: RunSet = "full",
+	rules: readonly string[] = [],
 ): Effect.fn.Return<Session, SetupFailure, RuleServices> {
-	const config = selected(yield* loadConfig(cwd, configPath), set);
+	const loaded = yield* loadConfig(cwd, configPath);
+	const config = selected(rules.length === 0 ? loaded : yield* withNamedRules(loaded, rules), set);
 	yield* installedDependencies(config.root);
 	const baseline = yield* readBaseline(config);
 	yield* generateFirst(config.root);
 	const scanned = yield* scan(config);
-	return { ...scanned, baseline, config, registry: registryEntries(config.exceptions) };
+	const session = { ...scanned, baseline, config, registry: registryEntries(config.exceptions) };
+	return rules.length === 0 ? session : ofNamedRules(session, rules);
 });

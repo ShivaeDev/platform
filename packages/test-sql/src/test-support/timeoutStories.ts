@@ -1,17 +1,14 @@
 import { timeoutApp } from "#test/timeoutApp.ts";
 
 timeoutApp.it(
-	"hangs past its timeout with a job worker running",
+	"hangs past its timeout",
 	[],
-	function* ({ database, writeItem, items, hang }, context) {
-		yield* writeItem("before timeout");
-		context.task.meta.timeout = { database: database(), role: "the hanging story", wrote: yield* items() };
+	function* ({ hang }) {
 		yield* hang();
 	},
-	10_000,
+	5000,
 );
 
-timeoutApp.it("writes through its job worker after the hanging story", [], function* ({ closedBeforeSetup, database, writeItem, items }, context) {
-	yield* writeItem("after timeout");
-	context.task.meta.timeout = { closedBeforeSetup: closedBeforeSetup(), database: database(), role: "the next story", wrote: yield* items() };
+timeoutApp.it("starts after the hanging story", [], function* ({ previousStory }, context) {
+	context.task.meta.previousStory = yield* previousStory();
 });

@@ -68,17 +68,7 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 		indexes: (schema: string, pattern: string) =>
 			sql<IndexRow>`SELECT indexrelid::regclass::text AS index, indrelid::regclass::text AS table, indisvalid AS valid
 				FROM pg_index JOIN pg_class ON pg_class.oid = indexrelid JOIN pg_namespace ON pg_namespace.oid = relnamespace
-				WHERE nspname = ${schema} AND relname ~ ${pattern} ORDER BY indexrelid::regclass::text`.withoutTransform.pipe(
-				Effect.map((rows) =>
-					rows
-						.map(({ index, table, valid }) => ({
-							index: index.replace(/\.j[a-f0-9]+_/u, ".partition_"),
-							table: table.replace(/\.j[a-f0-9]+$/u, ".partition"),
-							valid,
-						}))
-						.sort((left, right) => left.index.localeCompare(right.index)),
-				),
-			),
+				WHERE nspname = ${schema} AND relname ~ ${pattern} ORDER BY indexrelid::regclass::text`.withoutTransform,
 		installationFinishes: () =>
 			Effect.suspend(() =>
 				state.installation === undefined ? Effect.die(new Error("No schema installation started")) : Fiber.join(state.installation),
@@ -98,21 +88,12 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 			tell("the open snapshot ends");
 			return Effect.suspend(() => state.snapshot ?? Effect.die(new Error("No snapshot is held")));
 		},
-		schemaVersion: (schema: string) =>
-			sql<{ version: number }>`SELECT version FROM ${sql(schema)}.version`.withoutTransform.pipe(
-				Effect.map(([row]) => row?.version ?? "missing"),
-				Effect.orElseSucceed(() => "missing"),
-			),
 		startInstallingSchema: (schema: string) => {
 			tell(`the jobs schema starts installing into ${schema}`);
 			return Effect.gen(function* () {
 				state.installation = yield* answer(state.engine, provided(pgBossSchema({ schema }).apply)).pipe(Effect.forkScoped);
 			});
 		},
-		storedRows: (schema: string, table: "instance" | "queue" | "schedule") =>
-			sql<{ count: number }>`SELECT count(*)::int AS count FROM ${sql(schema)}.${sql(table)}`.withoutTransform.pipe(
-				Effect.map(([row]) => row?.count ?? 0),
-			),
 	};
 }
 

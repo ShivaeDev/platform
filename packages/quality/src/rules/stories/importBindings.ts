@@ -1,40 +1,52 @@
-import ts from "typescript";
+import {
+	type Expression,
+	type ImportDeclaration,
+	isIdentifier,
+	isImportDeclaration,
+	isNamespaceImport,
+	isPropertyAccessExpression,
+	isStringLiteral,
+	type SourceFile,
+} from "@typescript/native/ast";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 export interface ImportBinding {
 	readonly imported: string;
 	readonly module: string;
 }
 
-const NAMESPACE = "*";
+export type ImportBindings = ReadonlyMap<string, ImportBinding>;
 
-export function importBindings(source: ts.SourceFile): ReadonlyMap<string, ImportBinding> {
-	const bindings = new Map<string, ImportBinding>();
-	for (const statement of source.statements) {
-		if (!(ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier))) {
-			continue;
-		}
-		const module = statement.moduleSpecifier.text;
-		const clause = statement.importClause;
-		if (clause?.name !== undefined) {
-			bindings.set(clause.name.text, { imported: "default", module });
-		}
-		const named = clause?.namedBindings;
-		if (named !== undefined && ts.isNamespaceImport(named)) {
-			bindings.set(named.name.text, { imported: NAMESPACE, module });
-		} else if (named !== undefined) {
-			for (const element of named.elements) {
-				bindings.set(element.name.text, { imported: (element.propertyName ?? element.name).text, module });
-			}
-		}
+export const NAMESPACE = "*";
+
+function bindingsOf({ importClause, moduleSpecifier }: ImportDeclaration): ReadonlyArray<readonly [string, ImportBinding]> {
+	if (importClause === undefined || !isStringLiteral(moduleSpecifier)) {
+		return [];
 	}
-	return bindings;
+	const module = moduleSpecifier.text;
+	const { name, namedBindings } = importClause;
+	const named: ReadonlyArray<readonly [string, ImportBinding]> =
+		namedBindings === undefined || isNamespaceImport(namedBindings)
+			? []
+			: namedBindings.elements.map((element) => [element.name.text, { imported: (element.propertyName ?? element.name).text, module }]);
+	return [
+		...(name === undefined ? [] : [[name.text, { imported: "default", module }] as const]),
+		...(namedBindings !== undefined && isNamespaceImport(namedBindings)
+			? [[namedBindings.name.text, { imported: NAMESPACE, module }] as const]
+			: named),
+	];
 }
 
-export function bindsModule(binding: ImportBinding | undefined, name: string, modules: readonly string[]): boolean {
-	return (
-		binding !== undefined
-		&& (binding.imported === NAMESPACE
-			? modules.some((module) => binding.module === `${module}/${name}`)
-			: binding.imported === name && modules.includes(binding.module))
-	);
+export function importBindings(source: SourceFile): ImportBindings {
+	return new Map(source.statements.filter(isImportDeclaration).flatMap(bindingsOf));
+}
+
+// What a name, or a member of a namespace, was imported as.
+export function importedValue(node: Expression, bindings: ImportBindings): ImportBinding | undefined {
+	const value = unwrapped(node);
+	if (isIdentifier(value)) {
+		return bindings.get(value.text);
+	}
+	const namespace = isPropertyAccessExpression(value) && isIdentifier(value.expression) ? bindings.get(value.expression.text) : undefined;
+	return isPropertyAccessExpression(value) && namespace?.imported === NAMESPACE ? { imported: value.name.text, module: namespace.module } : undefined;
 }

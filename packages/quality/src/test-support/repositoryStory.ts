@@ -4,14 +4,17 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
-import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { closedReaderRun } from "#test/closedReaderRun.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
+import { linkBin } from "#testing/adapters/hookRepository.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
-import { DEFAULT_FILES, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;
+	environment: Readonly<Record<string, string>>;
 	readonly root: string;
 }
 
@@ -32,7 +35,7 @@ function pathsOf(files: readonly SeedFile[]): string {
 export const repositoryStory = storyKit({
 	create: () =>
 		Effect.acquireRelease(
-			Effect.sync((): RepositoryEngine => ({ answer: undefined, root: mkdtempSync(join(tmpdir(), "quality-repository-")) })),
+			Effect.sync((): RepositoryEngine => ({ answer: undefined, environment: {}, root: mkdtempSync(join(tmpdir(), "quality-repository-")) })),
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
 	inspect: ({ answer }) => ({ answer }),
@@ -67,6 +70,11 @@ export const repositoryStory = storyKit({
 					Effect.catchTag("CommandFailed", (failure) => Effect.succeed({ refusedBy: failure.command, report: failure.stderr })),
 				);
 			}),
+		pipesToClosedReader: (...args: readonly string[]) =>
+			Effect.gen(function* () {
+				story.tell(`the author pipes quality ${args.join(" ")} into a reader that has already exited`);
+				engine.answer = answerOf(yield* closedReaderRun(engine.root, args));
+			}),
 		reads: (path: string) => Effect.sync(() => (existsSync(join(engine.root, path)) ? readFileSync(join(engine.root, path), "utf8") : undefined)),
 		removes: (path: string) =>
 			Effect.sync(() => {
@@ -85,12 +93,25 @@ export function qualityInstalled() {
 	return repositoryStory.trait("repository", "Quality is installed with its Biome preset and a .gitignore for node_modules", (engine) => {
 		writeAll(engine.root, INSTALLED);
 		linkPackage(engine.root);
+		linkBin(engine.root);
 	});
 }
 
 export function effectInstalled() {
 	return repositoryStory.trait("repository", "Effect is installed beside Quality, so the config can import it", (engine) => {
 		linkEffect(engine.root);
+	});
+}
+
+export function compilerInstalled() {
+	return repositoryStory.trait("repository", "the repository declares TypeScript 7 as @typescript/native, as Quality does", (engine) => {
+		linkCompiler(engine.root);
+	});
+}
+
+export function environmentSets(environment: Readonly<Record<string, string>>) {
+	return repositoryStory.trait("repository", `the environment sets ${JSON.stringify(environment)}`, (engine) => {
+		engine.environment = environment;
 	});
 }
 

@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
 import {
 	declares,
@@ -81,23 +82,15 @@ releases.it(
 );
 
 releases.it(
-	"a release for iOS refuses a project that sync --host made and a build number that App Store Connect has, and goes out once both are put right",
+	"a release for iOS refuses a build number that App Store Connect has, and with the next one goes out although the project was made for development",
 	[],
 	function* ({ builds, releases: release, runs }) {
 		yield* runs("sync", "ios", "--host", "http://localhost:3000");
 
-		const printed = yield* release("ios", { build: 7 });
-
-		expect(printed.split("\n")).toStrictEqual([
-			HEADING,
-			expect.stringContaining(
-				"Run shivaedev-native sync ios; the project was made for development. The app talks to http://localhost:3000 and is for development only.",
-			),
-			expect.stringContaining("Choose --build 8 or higher; App Store Connect already has build 7"),
+		yield* outcomes([
+			["used build", () => release("ios", { build: 7 }), `${HEADING}\n- Choose --build 8 or higher; App Store Connect already has build 7`],
+			["builds", () => builds(), []],
 		]);
-		expect(yield* builds()).toStrictEqual([]);
-
-		yield* runs("sync", "ios");
 
 		expect(yield* release("ios")).toContain("App Store Connect took build 8 (1.2.0) of app.acme.notes");
 	},

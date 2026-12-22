@@ -7,8 +7,11 @@ const ANDROID = "/.well-known/assetlinks.json";
 const APPLE = "/.well-known/apple-app-site-association";
 const SITE_STATEMENT = { relation: ["delegate_permission/common.get_login_creds"], target: { namespace: "web", site: "https://notes.example.com" } };
 
-notesHost.it("lets the site and the Android app share saved logins and the app open none of the site's links", [associated()], function* ({ file }) {
-	expect(yield* file(ANDROID)).toStrictEqual({
+notesHost.it("lets the site and both apps share saved logins, and the apps open none of the site's links", [associated()], function* ({ file }) {
+	const android = yield* file(ANDROID);
+	const ios = yield* file(APPLE);
+
+	expect(android).toStrictEqual({
 		json: [
 			SITE_STATEMENT,
 			{
@@ -18,32 +21,30 @@ notesHost.it("lets the site and the Android app share saved logins and the app o
 		],
 		type: "application/json",
 	});
-});
-
-notesHost.it("lets the iOS app use the site's saved logins and open none of its links", [associated()], function* ({ file }) {
-	expect(yield* file(APPLE)).toStrictEqual({ json: { webcredentials: { apps: ["ABCDE12345.com.example.notes"] } }, type: "application/json" });
+	expect(ios).toStrictEqual({ json: { webcredentials: { apps: ["ABCDE12345.com.example.notes"] } }, type: "application/json" });
 });
 
 notesHost.it(
-	"lets the Android app also open the site's links once the app declares some",
+	"lets both apps also open exactly the links that the app declares",
 	[associated({ links: ["/join/*", "/reset-password"] })],
 	function* ({ file }) {
-		expect(yield* file(ANDROID)).toMatchObject({
-			json: [SITE_STATEMENT, { relation: ["delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"] }],
-		});
-	},
-);
-
-notesHost.it(
-	"lets the iOS app also open exactly the links it declares",
-	[associated({ links: ["/join/*", "/reset-password"] })],
-	function* ({ file }) {
-		expect(yield* file(APPLE)).toMatchObject({
-			json: {
-				applinks: { details: [{ "appIDs": ["ABCDE12345.com.example.notes"], components: [{ "/": "/join/*" }, { "/": "/reset-password" }] }] },
-				webcredentials: { apps: ["ABCDE12345.com.example.notes"] },
-			},
-		});
+		yield* outcomes([
+			[
+				"Android file",
+				() => file(ANDROID),
+				{ json: [SITE_STATEMENT, { relation: ["delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"] }] },
+			],
+			[
+				"iOS file",
+				() => file(APPLE),
+				{
+					json: {
+						applinks: { details: [{ "appIDs": ["ABCDE12345.com.example.notes"], components: [{ "/": "/join/*" }, { "/": "/reset-password" }] }] },
+						webcredentials: { apps: ["ABCDE12345.com.example.notes"] },
+					},
+				},
+			],
+		]);
 	},
 );
 

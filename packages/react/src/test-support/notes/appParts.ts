@@ -1,0 +1,22 @@
+import type { RootOptions } from "react-dom/client";
+
+type Breakable = "failure screen" | "menu" | "notice host";
+
+// What an app may bring of its own, and what of it is broken right now.
+export interface AppParts {
+	readonly broken: Set<Breakable>;
+	onCaughtError?: RootOptions["onCaughtError"];
+	readonly own: Set<
+		"error screen" | "failure screen" | "note count in the menu" | "notebooks in the menu" | "notice host in the shell" | "remembered session"
+	>;
+}
+
+export function appParts(): AppParts {
+	return { broken: new Set(), own: new Set() };
+}
+
+export function breaks({ broken }: AppParts, part: Breakable): void {
+	if (broken.has(part)) {
+		throw new Error(`The ${part} is broken`);
+	}
+}

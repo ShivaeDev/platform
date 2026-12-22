@@ -32,6 +32,11 @@ export function linkEffect(root: string): void {
 	symlinkSync(join(packageRoot, "node_modules", "effect"), join(root, "node_modules", "effect"), "dir");
 }
 
+export function linkCompiler(root: string): void {
+	mkdirSync(join(root, "node_modules", "@typescript"), { recursive: true });
+	symlinkSync(join(packageRoot, "node_modules", "@typescript", "native"), join(root, "node_modules", "@typescript", "native"), "dir");
+}
+
 export const DEFAULT_FILES: readonly SeedFile[] = [
 	{ content: "node_modules/\n", path: ".gitignore" },
 	{ content: '{ "extends": ["@shivaedev/quality/biome/preset.json"] }\n', path: "biome.json" },

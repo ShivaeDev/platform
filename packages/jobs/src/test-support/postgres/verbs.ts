@@ -15,9 +15,8 @@ import type { Registration } from "#test/workers.ts";
 
 type Tell = (line: string) => void;
 
-export interface Enqueue extends SendOptions {
+export interface Enqueue extends Omit<SendOptions, "id"> {
 	readonly as: string;
-	readonly sameIdAs?: string;
 	readonly underSpan?: string;
 }
 
@@ -44,14 +43,12 @@ export const enqueueAs = Effect.fnUntraced(function* <const TPayload extends Sto
 	name: string,
 	queue: QueueDefinition<string, TPayload>,
 	payload: Schema.Schema.Type<TPayload>,
-	{ as, sameIdAs, singletonKey, underSpan, ...options }: Enqueue,
+	{ as, underSpan, ...options }: Enqueue,
 ) {
 	// Submission order needs distinct millisecond timestamps even while the story clock is stopped.
 	yield* passTime(engine, 1);
 	const jobs = runningIn(engine, name).jobs;
-	const id = sameIdAs === undefined ? options.id : idOf(engine, sameIdAs).id;
-	const sendOptions = { ...options, ...(id === undefined ? {} : { id }) };
-	const sending = enqueuePayload(jobs, queue, payload, { ...sendOptions, ...(singletonKey === undefined ? {} : { singletonKey }) });
+	const sending = enqueuePayload(jobs, queue, payload, options);
 	const send = Effect.map(sending, (sent) => {
 		if (Option.isSome(sent)) {
 			engine.labels.set(sent.value, as);
@@ -83,6 +80,12 @@ export function lookup(engine: DatabaseEngine, as: string) {
 		return runtime.jobs.getJob(job.queue, job.id);
 	});
 }
+
+export const failAsAnOlderWriter = Effect.fnUntraced(function* (engine: DatabaseEngine, as: string, output: object) {
+	const client = yield* admin(engine);
+	const { id, queue } = idOf(engine, as);
+	yield* Effect.promise(() => client.fail(queue.name, id, output));
+});
 
 export const deadLetterSources = Effect.fnUntraced(function* (engine: DatabaseEngine, queue: string) {
 	const client = yield* admin(engine);
@@ -147,6 +150,10 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			);
 			return transact(body).pipe(Effect.provideService(SqlClient.SqlClient, engine.sql), Effect.ignore);
 		},
+		failsAsAnOlderWriter: (as: string, output: object) => {
+			tell(`an older pg-boss writer fails ${as} with its own failure output`);
+			return failAsAnOlderWriter(engine, as, output);
+		},
 		monitorPasses: (...queues: readonly string[]) => {
 			tell(`a pg-boss monitor pass refreshes ${queues.join(" and ")}`);
 			return Effect.flatMap(admin(engine), (client) =>
@@ -169,6 +176,7 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			return startRuntime(engine, name, jobs, options);
 		},
 		startup: (name: string) => Effect.sync(() => engine.startups.get(name) ?? "never started"),
+		startupMessage: (name: string) => Effect.sync(() => engine.startupMessages.get(name) ?? "never failed"),
 		stop: (name: string) => {
 			tell(`${name} stops`);
 			return Effect.suspend(() => runningIn(engine, name).stop).pipe(Effect.tap(() => Effect.sync(() => engine.runtimes.delete(name))));

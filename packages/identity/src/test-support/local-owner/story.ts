@@ -10,7 +10,7 @@ import { machineTokenMigration } from "#server/machineTokenMigration.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { Access, owner } from "#test/local-owner/api.ts";
 import { httpClient, socketClient } from "#test/local-owner/clients.ts";
-import { type OwnerHost, ownerHost, REVALIDATION_INTERVAL } from "#test/local-owner/host.ts";
+import { type OwnerHost, ownerHost } from "#test/local-owner/host.ts";
 import { testDatabase } from "#test/postgres.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
 
@@ -131,9 +131,9 @@ export const ownerStory = storyKit({
 					story.tell("another loopback host starts with a fresh owner credential over the same PostgreSQL database");
 					current = yield* ownerHost(nativeOrigins);
 				}),
-			revalidationIntervalPasses: () => {
-				story.tell("one socket revalidation interval passes");
-				return untilTimer(REVALIDATION_INTERVAL).pipe(Effect.andThen(passes(REVALIDATION_INTERVAL, closed())), Effect.asVoid);
+			recheckPasses: () => {
+				story.tell("thirty seconds pass, and the host checks every open session again");
+				return untilTimer("30 seconds").pipe(Effect.andThen(passes("30 seconds", closed())), Effect.asVoid);
 			},
 			revoke: () => {
 				story.tell("the owner revokes the machine token in PostgreSQL");

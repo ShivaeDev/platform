@@ -1,6 +1,9 @@
+import { isNotFound } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
+import type { AppParts } from "#test/notes/appParts.ts";
 import type { Person } from "#test/notes/people.ts";
-import type { Note } from "#test/notes/Store.ts";
+import type { Note, StoreCall } from "#test/notes/Store.ts";
 import { notesApp } from "#test/notes/story.ts";
 
 type NewNote = Pick<Note, "text" | "title">;
@@ -42,4 +45,64 @@ export function opens(person: Person, path: string) {
 		yield* browser.signIn(person);
 		yield* browser.open(path);
 	});
+}
+
+export function visits(person: Person, path: string) {
+	return notesApp.trait("screen", `${person} is signed out and opens ${path}`, function* ({ browserOf }) {
+		yield* (yield* browserOf(person)).open(path);
+	});
+}
+
+export function isAdmin(person: Person) {
+	return notesApp.trait("server", `${person} is an admin`, ({ host }) => Effect.sync(() => host.people.makesAdmin(person, true)));
+}
+
+export function opensTheInstalledApp(person: Person) {
+	return notesApp.trait("screen", `${person} opens the app installed on their phone`, function* ({ installs }) {
+		yield* (yield* installs(person)).open("/");
+	});
+}
+
+function messageOf(error: unknown) {
+	if (isNotFound(error)) {
+		return "not found";
+	}
+	return error instanceof Error ? error.message : String(error);
+}
+
+// React hands what a page throws to the boundary that shows it. Only a story that says which error it means may have one.
+export function pagesFailWith(...messages: readonly string[]) {
+	return notesApp.trait("server", `a page fails with ${messages.join(" or ")}`, function* ({ parts }) {
+		parts.onCaughtError = yield* expectCaughtError((error) => messages.includes(messageOf(error)));
+	});
+}
+
+export function isDownFor(call: StoreCall) {
+	return notesApp.trait("server", `the server does not answer ${call}`, ({ host }) => host.faults.breaks(call));
+}
+
+export function appHas(part: Parameters<AppParts["own"]["add"]>[0]) {
+	return notesApp.trait("server", `the app has ${part} of its own`, ({ parts }) => Effect.sync(() => parts.own.add(part)));
+}
+
+export function appHasBroken(part: Parameters<AppParts["broken"]["add"]>[0]) {
+	return notesApp.trait("server", `the app's ${part} is broken`, ({ parts }) => Effect.sync(() => parts.broken.add(part)));
+}
+
+export function cannotCountFreeSpace(person: Person, message: string) {
+	return notesApp.trait("browser", `${person}'s browser fails to count its free space with ${message}`, () =>
+		Effect.asVoid(
+			Effect.acquireRelease(
+				Effect.sync(() => {
+					const before = Object.getOwnPropertyDescriptor(navigator, "storage");
+					Object.defineProperty(navigator, "storage", { configurable: true, value: { estimate: () => Promise.reject(new Error(message)) } });
+					return before;
+				}),
+				(before) =>
+					Effect.sync(() =>
+						before === undefined ? Reflect.deleteProperty(navigator, "storage") : Object.defineProperty(navigator, "storage", before),
+					),
+			),
+		),
+	);
 }

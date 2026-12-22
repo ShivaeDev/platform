@@ -1,45 +1,50 @@
 import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
-import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
+import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { registrationName } from "#server/adapters/register.ts";
+import type { JobRegistration } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossOptions, type PgBossService, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
-import { observeStops, pauseChangeNotifications, pauseCompletion, refuseRetryLimits, sortBatches } from "#test/postgres/clientObservers.ts";
+import { type Observation, observed } from "#test/postgres/clientObservers.ts";
+import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
-import { ApplicationLog, Jobs, notifyWork, type Registration, registrations, untilWork } from "#test/workers.ts";
+import { Jobs, notifyWork, type Registration, registrations, untilWork } from "#test/workers.ts";
 
-export type StartOptions = PgBossOptions & {
-	readonly retired?: readonly string[];
-	readonly queueNames?: readonly string[];
-	readonly controller?: "production retries" | "test retries" | "none";
-	readonly finalizesInParallel?: true;
-	readonly handsBatchesOver?: "by priority";
-	readonly pausesCompletionAt?: string;
-	readonly changeNotificationsWaitFor?: string;
-	readonly retryLimitWritesFailWith?: string;
-	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
-};
+const MoreJobs = makePgBoss("@test/MoreJobs");
+
+export type StartOptions = Omit<PgBossOptions, "connectionString"> &
+	Observation & {
+		readonly retired?: readonly string[];
+		readonly queueNames?: readonly string[];
+		readonly controller?: "none";
+		readonly finalizesInParallel?: true;
+		readonly moreWorkers?: readonly Registration[];
+		readonly sslMode?: "require";
+		readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
+	};
 
 export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effect: Effect.Effect<A, E, R>) {
 	const release = engine.release;
 	const logged = underRuntime(runtime, effect).pipe(
 		Effect.provide(engine.logs.layer),
 		Effect.provideService(References.MinimumLogLevel, "Debug"),
-		Effect.provide(Layer.succeed(ApplicationLog, (line) => engine.timeline.push({ line, loggedBefore: engine.logs.logs.length }))),
 		Effect.withTracer(engine.trace.tracer),
 	);
 	return release === undefined ? logged : Effect.provideService(logged, WorkerRelease, release.service);
 }
 
-export function testingFor(controller: StartOptions["controller"]) {
-	if (controller === "none") {
-		return undefined;
-	}
-	return makePgBossTesting(controller === "test retries" ? { retryPolicy: testRetryPolicy } : {});
+function jobsLayer(
+	engine: DatabaseEngine,
+	jobs: readonly JobRegistration<Context.Service.Identifier<typeof Jobs>>[],
+	{ moreWorkers, queueNames, retired }: StartOptions,
+) {
+	const service = queueNames === undefined ? Jobs : makePgBoss(Jobs.key, queueNames);
+	const layer = service.layer({ jobs, ...(retired === undefined ? {} : { retired }) });
+	return moreWorkers === undefined ? layer : Layer.provideMerge(MoreJobs.layer({ jobs: registrations(engine.work, moreWorkers) }), layer);
 }
 
 export const startRuntime = Effect.fnUntraced(function* (
@@ -49,48 +54,31 @@ export const startRuntime = Effect.fnUntraced(function* (
 	options: StartOptions = {},
 ) {
 	const {
-		retired,
-		queueNames,
+		retired: _retired,
+		queueNames: _queueNames,
 		controller,
 		finalizesInParallel,
-		handsBatchesOver,
-		pausesCompletionAt,
-		changeNotificationsWaitFor,
-		retryLimitWritesFailWith,
+		moreWorkers: _moreWorkers,
+		sslMode,
 		startsUnderLogAnnotations,
+		handsBatchesOver,
 		...layerOptions
 	} = options;
 	const story = yield* Scope.Scope;
 	const scope = yield* Scope.fork(story, finalizesInParallel === true ? "parallel" : "sequential");
-	const testing = testingFor(controller);
+	const testing = controller === "none" ? undefined : makePgBossTesting({});
 	const factory = testing?.clientFactory ?? (yield* JobsClientFactory);
 	let client: PgBossClient | undefined;
 	const registered = registrations(engine.work, jobs);
-	const clientLayer = pgBossLayer({ connectionString: engine.url, ...layerOptions }).pipe(
+	const clientLayer = pgBossLayer({ connectionString: connectionStringFor(engine.url, name, sslMode), ...layerOptions }).pipe(
 		Layer.provide(
 			Layer.succeed(JobsClientFactory, (construct) => {
-				const created = observeStops(engine, factory({ ...construct, clock: engine.clock }));
-				client = handsBatchesOver === undefined ? created : sortBatches(created);
-				if (changeNotificationsWaitFor !== undefined) {
-					pauseChangeNotifications(engine, client, changeNotificationsWaitFor);
-				}
-				if (pausesCompletionAt !== undefined) {
-					pauseCompletion(engine, client, pausesCompletionAt);
-				}
-				if (retryLimitWritesFailWith !== undefined) {
-					refuseRetryLimits(client, retryLimitWritesFailWith);
-				}
+				client = observed(engine, factory({ ...construct, clock: engine.clock }), { handsBatchesOver });
 				return client;
 			}),
 		),
 	);
-	const service = queueNames === undefined ? Jobs : makePgBoss(Jobs.key, queueNames);
-	const layer = service
-		.layer({
-			jobs: registered,
-			...(retired === undefined ? {} : { retired }),
-		})
-		.pipe(Layer.provide(clientLayer));
+	const layer = Layer.provide(jobsLayer(engine, registered, options), clientLayer);
 
 	const built = yield* provided(engine, name, Layer.buildWithScope(layer, scope)).pipe(
 		Effect.annotateLogs(startsUnderLogAnnotations ?? {}),
@@ -98,6 +86,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 	);
 	if (Exit.isFailure(built) || client === undefined) {
 		const error = Exit.isFailure(built) ? Option.getOrUndefined(Cause.findErrorOption(built.cause)) : undefined;
+		engine.startupMessages.set(name, error === undefined ? "died" : String(error));
 		engine.startups.set(name, error === undefined ? "died" : failureOf(error));
 		return;
 	}
@@ -135,16 +124,15 @@ export function anyRuntime(engine: DatabaseEngine): Runtime {
 	return found;
 }
 
-export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine, schema = "pgboss") {
-	const existing = engine.admins.get(schema);
-	if (existing !== undefined) {
-		return existing;
+export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine) {
+	if (engine.admin !== undefined) {
+		return engine.admin;
 	}
-	const client = new PgBoss({ clock: engine.clock, connectionString: Redacted.value(engine.url), schedule: false, schema, supervise: false });
+	const client = new PgBoss({ clock: engine.clock, connectionString: Redacted.value(engine.url), schedule: false, supervise: false });
 	client.on("error", (error) =>
 		Effect.runSync(underRuntime("administrator", Effect.logError(error.message)).pipe(Effect.provide(engine.logs.layer))),
 	);
-	engine.admins.set(schema, client);
+	engine.admin = client;
 	yield* Effect.acquireRelease(
 		Effect.promise(() => client.start()),
 		() => Effect.promise(() => client.stop()),

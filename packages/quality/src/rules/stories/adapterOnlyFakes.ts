@@ -1,7 +1,6 @@
+import { isCallExpression, isStringLiteralLikeNode, type Node, SyntaxKind } from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
 import { fakeApi, fakeReferences } from "#imports/fakeReferences.ts";
-import { importGraph } from "#imports/graph.ts";
 import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
@@ -19,32 +18,31 @@ function message(target: string): string {
 
 export const adapterOnlyFakes = defineRule({
 	check: Effect.fn("Stories.check")(function* (inputs) {
-		const graph = yield* importGraph(inputs);
-		const program = storyProgram(inputs, graph);
-		const references = fakeReferences(program, inputs.root);
+		const { checker, trees } = yield* storyProgram(inputs);
+		const references = fakeReferences(checker, new Set(inputs.sources.map((file) => file.path)));
 		const mocks: { readonly from: string; readonly line: number; readonly specifier: string }[] = [];
 		const findings: Finding[] = [];
 		for (const file of inputs.sources.filter((candidate) => isTestCode(candidate.path))) {
-			const source = references.source(file.path);
+			const source = trees.get(file.path);
 			if (source === undefined) {
 				continue;
 			}
 			const syntax = source;
-			function line(node: ts.Node): number {
+			function line(node: Node): number {
 				return syntax.getLineAndCharacterOfPosition(node.getStart(syntax)).line + 1;
 			}
-			function visit(node: ts.Node): void {
-				if (ts.isCallExpression(node) && ["vi.mock", "vi.doMock"].includes(fakeApi(references.reference(node.expression)) ?? "")) {
+			function visit(node: Node): void {
+				if (isCallExpression(node) && ["vi.mock", "vi.doMock"].includes(fakeApi(references.reference(node.expression)) ?? "")) {
 					const argument = node.arguments[0];
 					const name =
-						argument !== undefined && ts.isCallExpression(argument) && argument.expression.kind === ts.SyntaxKind.ImportKeyword
+						argument !== undefined && isCallExpression(argument) && argument.expression.kind === SyntaxKind.ImportKeyword
 							? argument.arguments[0]
 							: argument;
-					if (name !== undefined && ts.isStringLiteralLike(name)) {
+					if (name !== undefined && isStringLiteralLikeNode(name)) {
 						mocks.push({ from: file.path, line: line(node), specifier: name.text });
 					}
 				}
-				ts.forEachChild(node, visit);
+				node.forEachChild(visit);
 			}
 			visit(source);
 			for (const node of fakeReplacements(source, references)) {
@@ -65,6 +63,5 @@ export const adapterOnlyFakes = defineRule({
 	}),
 	description: "Tests fake only adapters, outside libraries and platform globals; owned modules and services run for real.",
 	id: "tests/adapter-only-fakes",
-	needs: "story-program",
 	registrable: false,
 });

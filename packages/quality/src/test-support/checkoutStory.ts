@@ -12,7 +12,6 @@ function emptyCheckout(): CheckoutEngine {
 		commit: undefined,
 		environment: {},
 		layout: { configless: false, folder: "", scripts: {} },
-		ownQuality: undefined,
 		repository: undefined,
 		root: "",
 		worktrees: new Map(),

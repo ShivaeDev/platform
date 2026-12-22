@@ -67,8 +67,7 @@
 		"@vitest/coverage-v8": "catalog:",
 		"browserslist": "catalog:",
 		"knip": "catalog:",
-		"sort-package-json": "catalog:",
-		"typescript": "catalog:compiler-api"
+		"sort-package-json": "catalog:"
 	},
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",

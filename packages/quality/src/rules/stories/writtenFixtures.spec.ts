@@ -1,66 +1,43 @@
-import { storySetup } from "#rules/stories/setup.ts";
+import { specHelpers } from "#rules/stories/specHelpers.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const TEST = "src/cart/cart.test.ts";
+const WRITING = {
+	content: `import fs, { existsSync, mkdtempSync, promises, readFileSync, writeFileSync as write } from "node:fs";
+import * as files from "fs/promises";
+import { writeFileSync } from "./disk.ts";
+const root = mkdtempSync("cart"); // reported
+write("a.json", "{}"); // reported
+fs.mkdirSync(root, { recursive: true }); // reported
+await fs.promises.appendFile("c.txt", "x"); // reported
+await promises.symlink("a", "b"); // reported
+await files.cp("a", "b"); // reported
+readFileSync("a.json");
+existsSync("a.json");
+writeFileSync("a.json");
+`,
+	path: "src/cart/cart.unit.test.ts",
+};
 
-const STORY_KIT =
-	"Name the setup in domain words as traits of the repository's story kit in test-support/, so the test reads as a story: see https://github.com/ShivaeDev/platform/tree/main/packages/quality#story-tests.";
+ruleStory.it(
+	"tests/spec-helpers reports every way a test writes a fixture file with node:fs, and accepts reads, other modules, source and test-support",
+	[
+		repositoryHas(
+			WRITING,
+			{ content: WRITING.content, path: "src/cart/cart.ts" },
+			{ content: WRITING.content, path: "src/test-support/cart.ts" },
+			{ content: "export function writeFileSync() {}", path: "src/cart/disk.ts" },
+		),
+	],
+	function* ({ check, locations, messages }) {
+		yield* check(specHelpers);
 
-for (const write of [
-	"appendFile",
-	"appendFileSync",
-	"copyFile",
-	"copyFileSync",
-	"cp",
-	"cpSync",
-	"mkdir",
-	"mkdirSync",
-	"mkdtemp",
-	"mkdtempSync",
-	"symlink",
-	"symlinkSync",
-	"writeFile",
-	"writeFileSync",
-] as const) {
-	ruleStory.it(
-		`tests/story-setup reports a test that calls ${write} from fs as writing a fixture`,
-		[repositoryHas({ content: `import { ${write} } from "fs";\n${write}("a");\n`, path: TEST })],
-		function* ({ check }) {
-			const findings = yield* check(storySetup);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([{ file: TEST, line: 2, message: `Writes a fixture with ${write}. ${STORY_KIT}`, subject: write }]),
-			);
-		},
-	);
-}
-
-for (const [route, imports, call, write] of [
-	["a renamed import", 'import { writeFileSync as write } from "node:fs";', 'write("a.json", "{}");', "writeFileSync"],
-	["a default import", 'import fs from "node:fs";', "fs.mkdirSync(root, { recursive: true });", "mkdirSync"],
-	["the imported promises namespace", 'import { promises as fsp } from "node:fs";', 'await fsp.writeFile("b.json", "{}");', "writeFile"],
-	["a namespace import of fs/promises", 'import * as files from "fs/promises";', 'await files.cp("a", "b");', "cp"],
-	["the promises member of a default import", 'import fs from "node:fs";', 'await fs.promises.appendFile("c.txt", "x");', "appendFile"],
-] as const) {
-	ruleStory.it(
-		`tests/story-setup reports ${write} called through ${route} as writing a fixture`,
-		[repositoryHas({ content: `${imports}\n${call}\n`, path: TEST })],
-		function* ({ check }) {
-			const findings = yield* check(storySetup);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([{ file: TEST, line: 2, message: `Writes a fixture with ${write}. ${STORY_KIT}`, subject: write }]),
-			);
-		},
-	);
-}
-
-for (const [lookalike, content] of [
-	["reads from node:fs", 'import { readFileSync, existsSync } from "node:fs";\nreadFileSync("a.json");\nexistsSync("a.json");\n'],
-	["a writeFileSync of another module", 'import { writeFileSync } from "./disk.ts";\nwriteFileSync("a.json");\n'],
-] as const) {
-	ruleStory.it(`tests/story-setup leaves ${lookalike} alone`, [repositoryHas({ content, path: TEST })], function* ({ check }) {
-		yield* assertThat(yield* check(storySetup), (actual) => actual.toEqual([]));
-	});
-}
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(WRITING)));
+		yield* assertThat(new Set(yield* messages()), (actual) =>
+			actual.toEqual(
+				new Set(["Writes a fixture file in a test. Name what the file stands for as a trait of the story kit in test-support/, and write it there."]),
+			),
+		);
+	},
+);

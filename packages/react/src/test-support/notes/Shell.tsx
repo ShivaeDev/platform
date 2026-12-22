@@ -1,33 +1,54 @@
-import { useRouter } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useSignOut } from "#client/adapters/useSignOut.ts";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { type ReactNode, Suspense } from "react";
+import { can } from "#can.ts";
+import type { ModuleParts } from "#client/module.ts";
+import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
+import { Connection } from "#test/notes/Connection.tsx";
+import { NoteCount } from "#test/notes/Count.tsx";
+import { ReadEverything } from "#test/notes/people.ts";
+import { SignOut } from "#test/notes/SignOut.tsx";
 
-function SignOut({ action }: { readonly action: BrowserAuth["signOut"] }) {
-	const signOut = useSignOut(action);
-	return (
-		<button onClick={() => signOut.dispatch()} type="button">
-			Sign out
-		</button>
-	);
+interface ShellProps {
+	readonly children: ReactNode;
+	readonly parts: AppParts;
+	readonly signOut: BrowserAuth["signOut"];
 }
 
-function Menu({ signOut }: { readonly signOut: BrowserAuth["signOut"] }) {
-	const signedIn = useRouter().options.context.session() !== null;
-	if (!signedIn) {
+function EverythingLink({ allowed }: { readonly allowed: boolean }) {
+	if (!allowed) {
+		return null;
+	}
+	return <Link to="/everything">Everybody's notes</Link>;
+}
+
+function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
+	const { pathname } = useLocation();
+	breaks(parts, "menu");
+	const { modules, session } = useRouter().options.context;
+	const extras: readonly ModuleParts[] = modules;
+	const viewer = session();
+	if (viewer === null) {
 		return null;
 	}
 	return (
-		<nav aria-label="Account">
+		<nav aria-label="Account" data-page={pathname}>
+			<Link to="/">All notes</Link>
+			<Link to="/notebooks">Notebooks</Link>
+			<Link to="/account">Your account</Link>
+			<EverythingLink allowed={can(viewer, ReadEverything)} />
+			<Suspense>{extras.map(({ menu }) => menu)}</Suspense>
+			<NoteCount />
 			<SignOut action={signOut} />
+			<Connection />
 		</nav>
 	);
 }
 
-export function Shell({ children, signOut }: { readonly children: ReactNode; readonly signOut: BrowserAuth["signOut"] }) {
+export function Shell({ children, parts, signOut }: ShellProps) {
 	return (
 		<>
-			<Menu signOut={signOut} />
+			<Menu parts={parts} signOut={signOut} />
 			{children}
 		</>
 	);

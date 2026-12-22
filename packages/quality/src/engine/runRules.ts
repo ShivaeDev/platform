@@ -7,8 +7,6 @@ import type { SetupFailure } from "#failure.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import type { RuleInputs, RuleServices } from "#rule.ts";
 import { PACKAGE_CHECKS, withPackageWalk } from "#rules/packageFindings.ts";
-import { withSharedTrees } from "#rules/parse.ts";
-import { withStoryProgram } from "#storyProgram.ts";
 
 type RuleRun = Effect.Effect<readonly Violation[], SetupFailure, RuleServices>;
 
@@ -21,10 +19,6 @@ const launched = Effect.fn("Engine.launched")(function* (child: RuleRun) {
 	const fiber = yield* Effect.forkChild(Effect.provideService(child, ChildStarted, Deferred.succeed(running, undefined).pipe(Effect.asVoid)));
 	return { fiber, started: Effect.raceFirst(Deferred.await(running), Fiber.await(fiber)) };
 });
-
-function readsStories(rule: ActiveRule): boolean {
-	return rule.needs === "story-program";
-}
 
 // A full run checks a rule's deep half as a run of its own in the deep tier; only that half reads the package walk, from the type-checked tier, which starts after the walk, so it may also build programs of its own.
 function runsOf(rule: ActiveRule, skippedHalves: ReadonlySet<string>): readonly ActiveRule[] {
@@ -45,7 +39,6 @@ function checksTypes(rule: ActiveRule): boolean {
 }
 
 // Rules share one Node thread, so only the Biome and Knip child processes run beside the other rules, started first because synchronous rules would starve their preparation; a check that never reports its child as started finishes first. Each type-checker program, the package walk's included, is built alone.
-// The rules that read the story program, which spans every source, run one after another so the run drops it after the last of them. Every rule after the type-checking ones shares one tree per source; the trees are created only once those programs are gone, so they never sit on top of one.
 function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 	function run(rule: ActiveRule): RuleRun {
 		return runRule(rule, inputs, inputs.configFile ?? "quality.config.ts");
@@ -54,14 +47,12 @@ function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 		return Effect.map(Effect.all(runs), (found) => found.flat());
 	}
 	const walked = rules.filter(readsWalk);
-	const inThread = rules.filter((rule) => !(waitsForWalk(rule) || spawnsChild(rule) || readsStories(rule)));
+	const inThread = rules.filter((rule) => !(waitsForWalk(rule) || spawnsChild(rule)));
 	function tiered(typed: boolean): readonly RuleRun[] {
 		const ordered = [...inThread.filter((rule) => rule.depth === "fast"), ...inThread.filter((rule) => rule.depth === "deep")];
 		return ordered.filter((rule) => checksTypes(rule) === typed).map(run);
 	}
-	const stories = rules.filter(readsStories).map(run);
-	const told = stories.length === 0 ? [] : [withStoryProgram(inputs, inOrder(stories))];
-	const thread = [...tiered(true), withSharedTrees(inputs, inOrder([...tiered(false), ...told]))];
+	const thread = [...tiered(true), ...tiered(false)];
 	function lanes(steps: readonly RuleRun[]): RuleRun {
 		return Effect.gen(function* () {
 			const children = yield* Effect.forEach(rules.filter(spawnsChild).map(run), launched);

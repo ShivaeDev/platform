@@ -19,22 +19,13 @@ const FAILURES = [
 		"android",
 		"gradle",
 		{
-			stderr: `See https://docs.gradle.org/userguide/gradle_daemon.html#sec:jvm for more.\nkeystore opened with ${KEYSTORE_PASSWORD}\nP.java:4: error: incompatible types\n`,
+			stderr: `See https://docs.gradle.org/userguide/gradle_daemon.html#sec:jvm for more.\nkeystore opened with ${KEYSTORE_PASSWORD}\n#if canImport(UIKit)\nvalue of optional type 'String?' is unused\nP.java:4: error: incompatible types\n`,
 		},
 		"\nP.java:4: error: incompatible types\n",
 		CERTAIN,
 	],
 	["android", "POST bundles", 503, "Google Play answered 503", CERTAIN],
 	["android", "POST commit", 503, "Google Play answered 503", UNKNOWN],
-	[
-		"ios",
-		"-exportArchive",
-		{
-			stderr: "#if canImport(UIKit)\nvalue of optional type 'String?' is unused\nerror: exportArchive No profiles for 'app.acme.notes' were found\n",
-		},
-		"\nerror: exportArchive No profiles for 'app.acme.notes' were found\n",
-		CERTAIN_IOS,
-	],
 	[
 		"ios",
 		"altool",

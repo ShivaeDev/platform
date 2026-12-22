@@ -1,35 +1,31 @@
 import { expect } from "vitest";
-import { limit } from "#test/makeLimiter.ts";
 import { memory } from "#test/memory.ts";
 
-memory.it("admits calls up to the per-key limit", [], function* ({ burst }) {
-	const admitted = yield* burst(limit.per, limit);
+memory.it("admits calls up to the per-key limit", [], function* ({ useUpWindow }) {
+	const admitted = yield* useUpWindow();
 
 	expect(admitted).toStrictEqual(["admitted", "admitted"]);
 });
 
-memory.it("refuses excess calls with TooManyRequests and the window's retry time", [], function* ({ attempt, now }) {
+memory.it("refuses excess calls with TooManyRequests and the window's retry time", [], function* ({ attempt, now, useUpWindow }) {
 	const started = yield* now();
-	yield* attempt();
-	yield* attempt();
+	yield* useUpWindow();
 
 	const refused = yield* attempt();
 
 	expect(refused).toStrictEqual({ key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 });
 });
 
-memory.it("admits another key while alice's window is full", [], function* ({ attempt }) {
-	yield* attempt();
-	yield* attempt();
+memory.it("admits another key while alice's window is full", [], function* ({ attemptAs, useUpWindow }) {
+	yield* useUpWindow();
 
-	const bob = yield* attempt({ ...limit, key: "notes:bob" });
+	const bob = yield* attemptAs("notes:bob");
 
 	expect(bob).toBe("admitted");
 });
 
-memory.it("refuses before expiry and admits at the window boundary on TestClock", [], function* ({ attempt, passTime }) {
-	yield* attempt();
-	yield* attempt();
+memory.it("refuses before expiry and admits at the window boundary on TestClock", [], function* ({ attempt, passTime, useUpWindow }) {
+	yield* useUpWindow();
 	yield* passTime("59999 millis");
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
 
@@ -38,23 +34,23 @@ memory.it("refuses before expiry and admits at the window boundary on TestClock"
 	expect(yield* attempt()).toBe("admitted");
 });
 
-for (const [name, options] of [
+for (const [name, policy] of [
 	["zero count", { per: 0 }],
 	["fractional count", { per: 1.5 }],
 	["zero window", { window: 0 }],
 	["infinite window", { window: Number.POSITIVE_INFINITY }],
 ] as const) {
-	memory.it(`rejects a policy with a ${name}`, [], function* ({ invalid }) {
-		const result = yield* invalid({ ...limit, ...options });
+	memory.it(`rejects a policy with a ${name}`, [], function* ({ limitTo }) {
+		const result = yield* limitTo(policy);
 
 		expect(result).toBe("invalid limit");
 	});
 }
 
-memory.it("concurrent memory calls share one remaining admission", [], function* ({ burst, now }) {
+memory.it("concurrent memory calls share one remaining admission", [], function* ({ now, raceForLastCall }) {
 	const started = yield* now();
 
-	const results = yield* burst(2, { ...limit, per: 1 });
+	const results = yield* raceForLastCall();
 
 	expect(results).toStrictEqual(expect.arrayContaining(["admitted", { key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 }]));
 });

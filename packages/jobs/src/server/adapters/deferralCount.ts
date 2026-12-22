@@ -11,9 +11,6 @@ export const deferralCount = Effect.fnUntraced(function* (client: PgBossClient, 
 	return yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("settle", error, job.name),
 		try: async () => {
-			if (client.getDb === undefined) {
-				throw new TypeError("This pg-boss client does not support getDb for deferral counts");
-			}
 			const { rows } = await client.getDb().executeSql(
 				`SELECT COALESCE((
 					SELECT deferred.count FROM ${quoted}.effect_job_deferral AS deferred

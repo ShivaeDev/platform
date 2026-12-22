@@ -7,9 +7,9 @@ class Mail extends Context.Service<Mail, { send(id: number): Effect.Effect<void>
 
 const Queue = defineQueue({
   name: "mail",
-  queue: { policy: "standard", partition: true, heartbeatSeconds: 10, warningQueueSize: 100 },
+  queue: { policy: "standard", expireInSeconds: 60, retryLimit: 2 },
   schema: Schema.Struct({ id: Schema.NumberFromString }),
-  worker: { batchSize: 2, localConcurrency: 5, pollingIntervalSeconds: 1 },
+  worker: { batchSize: 2, localConcurrency: 5 },
 })
 // @ts-expect-error Durable payloads must be object schemas.
 defineQueue({ name: "primitive", schema: Schema.String })

@@ -10,12 +10,8 @@ const TURNED_ON_AT = "2026-03-01T09:30:00.000Z";
 const worker = { batchSize: 1, localConcurrency: 2 } as const;
 
 // Each keyed policy gets its own queue name, so a story's policy is visible in its stored jobs.
-export function accountSyncQueue(policy: "short" | "stately" | "exclusive" | "key_strict_fifo") {
+export function accountSyncQueue(policy: "stately" | "exclusive") {
 	return defineQueue({ key: ["account"], name: `account-sync-${policy}`, queue: { policy }, schema: AccountSync, worker });
-}
-
-export function turnedOnSyncQueue() {
-	return defineQueue({ key: ["account", "turnedOnAt"], name: "turned-on-sync", queue: { policy: "stately" }, schema: AccountSync, worker });
 }
 
 export function sync(account: string, at: DateTime.Utc = DateTime.makeUnsafe(TURNED_ON_AT)): AccountSync {

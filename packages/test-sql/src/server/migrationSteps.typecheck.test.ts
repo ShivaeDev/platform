@@ -4,7 +4,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
 import { migrationSteps } from "#server/migrationSteps.ts";
 import { MigrationStepsDependency as Dependency } from "#test/migration-steps-dependency/service.ts";
-import { migrations } from "#test/migrationSteps.ts";
+import { migrations } from "#test/migrations.ts";
 
 const steps = migrationSteps({
 	...migrations,
