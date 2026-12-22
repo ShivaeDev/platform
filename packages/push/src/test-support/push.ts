@@ -4,8 +4,8 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -126,7 +126,7 @@ export const push = storyKit({
 		});
 		const started = Effect.suspend(() => (engine.worker === undefined ? buildWorker : Effect.void));
 		const failedJobs = Effect.gen(function* () {
-			const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);
+			const jobs = yield* (yield* PgBossInspection).storedJobs(pushDeliveries);
 			return jobs.filter(({ state }) => state === "failed");
 		}).pipe(Effect.provideContext(engine.producer));
 		const deliver = Effect.andThen(

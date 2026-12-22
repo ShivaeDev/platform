@@ -5,7 +5,7 @@ import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
-import type { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
+import type { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";

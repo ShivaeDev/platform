@@ -1,15 +1,16 @@
-import { PubSub, Schema } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import { Effect, PubSub, Schema } from "effect";
+import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import { MAX_DEFERRALS, STATELY_DEFERRAL_POLICY } from "#server/deferral.ts";
-import type { JobAttempt } from "#server/engine.ts";
+import { toPgBossError } from "#server/error.ts";
+import type { JobAttempt } from "#server/job.ts";
 import { localInspectionChanges } from "#server/localInspectionChanges.ts";
+import { PgBoss } from "#server/PgBoss.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
 const Settlement = Schema.Struct({ claimed: Schema.Boolean, deferred: Schema.Boolean });
 
-export async function settleDeferral(client: PgBossClient, schema: string, job: JobAttempt, at: string, reason: string) {
+async function settle(db: ClientDatabase, schema: string, job: JobAttempt, at: string, reason: string) {
 	const quoted = quotedSchema(schema);
-	const db = client.getDb();
 	// Native failure settlement deletes and reinserts jobs, so a cascading job foreign key would erase the counter.
 	const { rows } = await db.executeSql(
 		`WITH claimed AS MATERIALIZED (
@@ -58,3 +59,16 @@ export async function settleDeferral(client: PgBossClient, schema: string, job: 
 	}
 	return settled;
 }
+
+export const settleDeferral = Effect.fnUntraced(function* (job: JobAttempt, at: string, reason: string) {
+	const { client, schema } = yield* PgBoss;
+	const settled = yield* Effect.tryPromise({
+		catch: (error) => toPgBossError("settle", error, job.name),
+		try: () => settle(client.getDb(), schema, job, at, reason),
+	});
+	if (!settled.claimed || settled.deferred) {
+		// Native batch settlement must not match a sibling's new claim at the unchanged retry count.
+		job.retryCount = Number.MAX_SAFE_INTEGER;
+	}
+	return settled;
+});

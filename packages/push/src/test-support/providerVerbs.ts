@@ -1,6 +1,6 @@
 import { Effect, Fiber, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
-import { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { readJwt } from "#test/providerKeys.ts";
 import type { PushEngine } from "#test/pushEngine.ts";
@@ -58,7 +58,7 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			Effect.succeed(readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey)),
 		retryWaits: () =>
 			Effect.gen(function* () {
-				const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);
+				const jobs = yield* (yield* PgBossInspection).storedJobs(pushDeliveries);
 				return jobs.flatMap(({ startAfter, startedOn, state }) =>
 					state === "retry" && startedOn !== null ? [Math.round((startAfter.getTime() - startedOn.getTime()) / 1000)] : [],
 				);

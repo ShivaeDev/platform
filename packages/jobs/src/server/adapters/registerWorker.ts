@@ -1,13 +1,12 @@
 import { Effect, Fiber, Logger, Scope } from "effect";
 import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { jobEngine } from "#server/adapters/jobEngine.ts";
 import { batchHandler } from "#server/batchHandler.ts";
 import type { StopOptions } from "#server/clientOptions.ts";
 import { deferrableAttempt } from "#server/deferrableAttempt.ts";
-import { JobEngine } from "#server/engine.ts";
 import { toPgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
+import { PgBoss } from "#server/PgBoss.ts";
 import { traceJob } from "#server/tracing.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
@@ -25,9 +24,8 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	const maskedLoggers = new Set([...(yield* Logger.CurrentLoggers)].map((logger) => redactingLogger(logger)));
 	const workerScope = yield* Scope.fork(scope);
 	const fibers = yield* Scope.fork(workerScope);
-	const engine = jobEngine(client, schema);
 	function runJob(job: WorkerJob<unknown>, deadline: number) {
-		return traceJob(deferrableAttempt(run(job, deadline), job).pipe(Effect.provideService(JobEngine, engine)), job, name);
+		return traceJob(deferrableAttempt(run(job, deadline), job).pipe(Effect.provideService(PgBoss, { client, schema, stop })), job, name);
 	}
 	const handle = batchHandler(client, name, schema, runJob);
 	const id = yield* Effect.tryPromise({

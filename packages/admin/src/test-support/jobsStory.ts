@@ -1,4 +1,4 @@
-import { Deferred, Effect, Option, Queue, Redacted, Ref, Schema } from "effect";
+import { Deferred, Effect, Option, Queue, Redacted, Ref } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Access } from "#test/Access.ts";
@@ -176,7 +176,7 @@ export function mailFails(...ids: readonly number[]) {
 			// Distinct delivery instants keep chronological paging independent of UUID ordering.
 			yield* engine.testing.timePasses("1 millis");
 		}
-		const copies = yield* engine.jobs.deadLetteredJobs(Mail, { limit: 100 });
+		const copies = yield* engine.inspection.deadLetteredJobs(Mail, { limit: 100 });
 		nameCopies(engine, copies.jobs, (source) => `the dead-letter copy of ${source}`);
 	});
 }
@@ -218,11 +218,11 @@ export const invalidMailFails = jobsStory.trait(
 export const scheduledRunFails = jobsStory.trait("jobs", "the scheduled run was triggered, failed and moved to scheduled-dlq", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
 	yield* engine.testing.runUntilIdle();
-	const { jobs } = yield* engine.jobs.failedJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
+	const { jobs } = yield* engine.inspection.failedJobs(Scheduled, { limit: 10 });
 	for (const run of jobs) {
 		named(engine, run.id, "the scheduled run");
 	}
-	const copies = yield* engine.jobs.deadLetteredJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
+	const copies = yield* engine.inspection.deadLetteredJobs(Scheduled, { limit: 10 });
 	nameCopies(engine, copies.jobs, () => "the scheduled run's dead-letter copy");
 });
 
