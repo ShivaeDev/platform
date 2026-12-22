@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { clientConnection } from "#server/clientConnection.ts";
 import type { docker as runDocker } from "#server/docker.ts";
 import { LocalPostgresError } from "#server/LocalPostgresError.ts";
 import { PostgresCommandError } from "#server/PostgresCommandError.ts";
@@ -24,10 +23,10 @@ export const sqlInContainer = Effect.fn("LocalPostgres.sqlInContainer")(function
 			message: "The shared PostgreSQL image differs from the pinned baseline. Upgrade explicitly, preserving data.",
 		});
 	}
-	const { url: inside, options: settings } = yield* Effect.fromResult(clientConnection(url, options));
+	const inside = new URL(url);
 	inside.hostname = "127.0.0.1";
 	inside.port = "5432";
-	return yield* docker(["exec", "--env", "PGPASSWORD", id, "psql", ...args, "--dbname", inside.toString()], settings);
+	return yield* docker(["exec", "--env", "PGPASSWORD", id, "psql", ...args, "--dbname", inside.toString()], options);
 });
 
 export const startContainer = Effect.fn("LocalPostgres.startContainer")(function* (docker: Docker) {

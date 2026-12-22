@@ -57,13 +57,13 @@ const run = Effect.fn("NativeStory.run")(function* ([tool = "", ...args]: readon
 	return exitCode === 0 ? stdout : yield* Effect.die(new Error(stderr));
 });
 
-// Compiles the generated decoder alone, as the phone's own compiler does, and has it open the message.
-export const openedBy = Effect.fn("NativeStory.openedBy")(function* (root: string, decoder: Decoder, key: string, sealed: string) {
+// Compiles the generated decoder alone, as the phone's own compiler does, and answers what it makes of a message.
+export const decoderOf = Effect.fn("NativeStory.decoderOf")(function* (root: string, decoder: Decoder) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const { compile, file, main, run: opens } = DECODERS[decoder];
 	const folder = yield* fs.makeTempDirectoryScoped({ prefix: "native-decoder-" });
 	yield* writeFiles(folder, { ...main, [path.basename(file)]: yield* fs.readFile(path.join(root, file)) });
 	yield* run(compile, folder);
-	return yield* run([...opens, key, sealed], folder);
-}, Effect.scoped);
+	return (key: string, sealed: string) => run([...opens, key, sealed], folder);
+});
