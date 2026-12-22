@@ -5,7 +5,6 @@ import { form } from "@shivaedev/form/form.ts";
 import { useField, useSubmit } from "@shivaedev/form/react.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
-import { useUnsavedWork } from "#client/useUnsavedWork.ts";
 
 const WORDS = {
 	downloading: { button: undefined, text: "Getting the new version" },
@@ -61,24 +60,11 @@ function NoteForm() {
 	);
 }
 
-// The app keeps this text itself, so it has to say that it is unsaved.
-function InviteCode() {
-	const [code, setCode] = useState("");
-	useUnsavedWork(code !== "");
-	return (
-		<label>
-			Invite code
-			<input onChange={({ target }) => setCode(target.value)} value={code} />
-		</label>
-	);
-}
-
 // One screen of the notes app, the same on the web and on a phone, where a person writes a note.
 export function DraftScreen() {
 	return (
 		<main>
 			<NoteForm />
-			<InviteCode />
 			<UpdateBar />
 		</main>
 	);

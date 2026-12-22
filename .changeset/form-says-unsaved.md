@@ -6,4 +6,7 @@
 ### Added
 
 - `@shivaedev/form`: A form on the screen says by itself that it holds unsaved changes. `unsavedWork` from `@shivaedev/form/unsavedWork.ts` is `true` while any form of the page does.
-- `@shivaedev/native`: A page update waits while a form on the screen holds unsaved changes, without a call by the app. Delete `useUnsavedWork(form.dirty)`; the hook stays for text that no form holds. A form counts also when a condition hid it from `useUnsavedWork`, such as in a closed dialog that stays in the page, so discard its text when the dialog closes.
+
+### Breaking
+
+- `@shivaedev/native`: `useUnsavedWork` is gone. A page update waits by itself while a form on the screen holds unsaved changes. Delete `useUnsavedWork(form.dirty)`, and move text that you keep in `useState` into a form. A form in a closed dialog that stays in the page counts too, so discard its text when the dialog closes. An app that called the hook while a command runs disables its restart button for that time instead.

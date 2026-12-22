@@ -147,9 +147,9 @@ export const pageUpdates = storyKit({
 				}
 			}),
 			typed: () => Effect.sync(() => runningOf(engine).container.querySelector("input")?.value),
-			types: (text: string, label: "Invite code" | "Note" = "Note") =>
+			types: (text: string) =>
 				driver(engine, story.tell)
-					.enter({ label }, text)
+					.enter({ label: "Note" }, text)
 					.pipe(Effect.andThen(settles(engine))),
 		};
 	},
