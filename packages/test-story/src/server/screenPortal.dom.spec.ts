@@ -1,13 +1,26 @@
-import { expect } from "@effect/vitest";
+import { outcomes } from "#server/outcomes.ts";
+import { refusalOf } from "#test/attempt.ts";
 import { portalScreen } from "#test/portalScreen.tsx";
 
-portalScreen.it("settling at the app root waits for delayed content in a body portal sheet", [], function* ({ click, deliver, startSettling, text }) {
-	expect(text({ name: "News sheet", role: "dialog" })).toBe("Ready");
+const SHEET = { name: "News sheet", role: "dialog" } as const;
 
-	yield* click({ name: "Load news", role: "button" });
-	const settled = yield* startSettling();
-	yield* deliver("Today's news");
-	yield* settled;
+portalScreen.it(
+	"settling and dialog reach a sheet that the page renders outside its own root",
+	[],
+	function* ({ click, deliver, dialog, startSettling }) {
+		yield* click({ name: "Load news", role: "button" });
+		const settled = yield* startSettling();
+		yield* deliver("Today's news");
+		yield* settled;
 
-	expect(text({ name: "News sheet", role: "dialog" })).toBe("Today's news");
-});
+		yield* outcomes([
+			["the sheet by name", () => dialog(SHEET).text("p"), "Today's news"],
+			["the sheet by selector", () => dialog('[aria-label="News sheet"]').text(), "Today's news"],
+			[
+				"a dialog that is not open",
+				() => refusalOf(() => dialog({ name: "Preferences", role: "dialog" }).text()),
+				'threw: The screen has 0 dialogs for dialog named "Preferences".',
+			],
+		]);
+	},
+);

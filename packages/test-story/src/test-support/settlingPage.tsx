@@ -55,15 +55,8 @@ export const settlingPage = storyKit({
 		return {
 			...screen,
 			attachment: () => Effect.sync(() => screen.text("[data-attachment]")),
-			drafts: () => Effect.sync(() => [...document.querySelectorAll("input")].map((input) => input.value)),
 			finishPreview: () => Deferred.succeed(app.preview, undefined).pipe(Effect.andThen(Deferred.await(app.previewed))),
 			preview: () => Effect.sync(() => screen.text("[data-preview]")),
-			save: (title: string) =>
-				Effect.gen(function* () {
-					yield* screen.enter("input", title);
-					yield* screen.click({ name: "Save", role: "button" });
-					yield* screen.within("output").findText(title);
-				}),
 			startAttachment: (prepare = false) =>
 				Effect.gen(function* () {
 					const hold = yield* files.hold("attachment");

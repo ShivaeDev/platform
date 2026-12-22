@@ -3,7 +3,6 @@ import { Cause, Effect, Option } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useInsertionEffect, useMemo, useRef } from "react";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { useStableRun } from "#client/adapters/useStableRun.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresOption } from "#client/failures.ts";
 import type { NoticeDescriptor, NoticeFeedback } from "#client/notices.ts";
@@ -32,7 +31,6 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 	// The operation object may be written inline, so its `run` and `runtime`, not the object, are the action's identity.
 	const { native, run, runtime } =
 		"runtime" in source ? { native: undefined, run: source.run, runtime: source.runtime } : { native: source, run: undefined, runtime: undefined };
-	useStableRun(run);
 	const registry = useContext(RegistryContext);
 	const recheck = useSessionRecheck();
 	const feedback = useFeedback(runtime);

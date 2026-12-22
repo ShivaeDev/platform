@@ -55,6 +55,13 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 				return connection;
 			},
 		} satisfies ClientApp,
+		connection: () => {
+			const made = SubscriptionRef.getUnsafe(latest);
+			if (made === undefined) {
+				throw new Error("The app has not connected yet");
+			}
+			return made.connection;
+		},
 		connectionStatus: Effect.flatMap(SubscriptionRef.get(latest), (made) =>
 			made === undefined ? Effect.succeed("live") : Effect.map(clientActivity(made.connection).current, (state) => state.connectionStatus),
 		),

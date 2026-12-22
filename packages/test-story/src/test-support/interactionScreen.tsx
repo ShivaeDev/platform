@@ -8,12 +8,16 @@ export const interactionScreen = storyKit({
 	clock: "test",
 	*create() {
 		const view = yield* render(<InteractionPage />);
-		return { view };
+		const events: string[] = [];
+		for (const type of ["focusin", "input", "change"]) {
+			view.container.addEventListener(type, () => events.push(type));
+		}
+		return { events, view };
 	},
 	inspect: ({ view }) => view.container.innerHTML,
 	name: "screen interactions",
 	stages: [],
-	verbs: ({ view }, story) => {
+	verbs: ({ events, view }, story) => {
 		const lines: string[] = [];
 		const driver = screenDriver({
 			act: reactAct,
@@ -34,6 +38,7 @@ export const interactionScreen = storyKit({
 				story.tell("React replaces the screen while a verb still holds its previous scope");
 				return view.render(<p>Screen closed</p>);
 			},
+			fieldEvents: () => events.splice(0),
 			narration: () => [...lines],
 			previousScreen: previous,
 		};

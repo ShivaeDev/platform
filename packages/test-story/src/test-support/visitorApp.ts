@@ -68,6 +68,20 @@ export const visitorApp = storyKit({
 				yield* client.follow(upstream);
 			}
 		}),
+		pageReplacesFetch: () => {
+			story.tell("a page replaces the global fetch with its own");
+			return Effect.acquireRelease(
+				Effect.sync(() => {
+					const previous = globalThis.fetch;
+					globalThis.fetch = () => Promise.reject(new Error("The visitor sent its request through the page"));
+					return previous;
+				}),
+				(previous) =>
+					Effect.sync(() => {
+						globalThis.fetch = previous;
+					}),
+			);
+		},
 		timePasses: (seconds: number) => {
 			story.tell(`${seconds} seconds pass`);
 			return TestClock.adjust(seconds * 1000);

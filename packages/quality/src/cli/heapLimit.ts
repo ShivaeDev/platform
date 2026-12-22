@@ -21,7 +21,15 @@ export const heapLimit = Effect.fn("Cli.heapLimit")(function* (args: readonly st
 		case "BaselineWrite":
 		case "Fix":
 			return LIMITS.full;
-		default:
+		case "BaselineInstallDriver":
+		case "BaselineMerge":
+		case "Ci":
+		case "Help":
+		case "HooksInstall":
+		case "HooksPreCommit":
+		case "HooksStatus":
+		case "HooksUninstall":
+		case "Setup":
 			return undefined;
 	}
 });
