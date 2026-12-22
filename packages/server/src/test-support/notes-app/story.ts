@@ -118,6 +118,14 @@ export const notesApp = storyKit({
 					app.ledger.length = 0;
 					app.members.lookups.length = 0;
 				}),
+			downloads: (device: string) => {
+				story.tell(`${device} downloads their notes`);
+				return answered(
+					Effect.flatMap(page(device), ({ call }) => call((client) => Stream.runCollect(client("notes.download", undefined)))).pipe(
+						Effect.map((texts) => texts.join(", ")),
+					),
+				);
+			},
 			ended: (device: string, question: Question, of?: string) =>
 				Effect.flatMap(page(device), (opened) => opened.untilEnded(named(question, of), live(opened, question, asked(device, of)))),
 			notesRead: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("were read"))),
@@ -225,7 +233,7 @@ export const notesApp = storyKit({
 				story.tell(`${coach} stops being ${client}'s coach`);
 				return SqlClient.SqlClient.use((sql) => sql`delete from coaching_assignments where coach = ${coach} and client = ${client}`);
 			},
-			visitConnection: (device: string) => Effect.map(page(device), ({ connection }) => connection()),
+			visitConnection: (device: string) => Effect.flatMap(page(device), ({ connection, sync }) => Effect.andThen(sync, Effect.sync(connection))),
 			visitTogether: (devices: readonly string[], door: Door) => {
 				story.tell(`${devices.join(" and ")} visit at the same moment by ${door}`);
 				return Effect.forEach(

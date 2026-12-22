@@ -10,7 +10,7 @@ notesApp.it(
 
 		yield* outcomes([
 			["alice asks again", () => reads("alice", "visit"), "alice visits alice as alice"],
-			["her page's live connection", () => visitConnection("alice"), "live"],
+			["her open page, which hears the host over the same socket", () => visitConnection("alice"), "live"],
 			["a visitor", () => reads("a visitor", "visit"), "failed with unauthorized"],
 		]);
 	},

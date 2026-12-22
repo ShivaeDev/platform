@@ -1,4 +1,4 @@
-import { Deferred, Effect, Layer, Ref } from "effect";
+import { Deferred, Effect, Layer, Ref, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { Subject } from "@shivaedev/identity/subject.ts";
@@ -34,13 +34,21 @@ const written = Layer.unwrap(
 	Effect.gen(function* () {
 		const listRepository = yield* makeRepository(List, { collection: lists, conflictColumns: ["id"] });
 		const noteRepository = yield* makeRepository(Note, { collection: notes });
-		return Notes.application.toLayer({
+		return rpcHandlers(Notes.application, {
 			"notes.all": () =>
 				Effect.gen(function* () {
 					const rows = yield* noteRepository.findMany({ orderBy: { direction: "asc", field: "id" } });
 					const visit = yield* visitService.use((current) => current.read());
 					return `${visit.role} ${(yield* SessionUser).role ?? ""}: ${rows.map(({ text }) => text).join(", ")}`;
 				}).pipe(Effect.orDie),
+			"notes.download": () =>
+				Stream.unwrap(
+					Effect.map(
+						Effect.all([Identity, SqlClient.SqlClient]),
+						([{ id }, sql]) =>
+							sql<{ text: string }>`select n.text from notes n join lists l on n."listId" = l.id where l.owner = ${id} order by n.id`.stream,
+					),
+				).pipe(Stream.map(({ text }) => text)),
 			"notes.own": readOwn,
 			"notes.write": ({ list, text }) =>
 				Effect.gen(function* () {

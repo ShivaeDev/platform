@@ -2,7 +2,7 @@ import { Effect, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
-import { command, query } from "@shivaedev/contract/operation.ts";
+import { command, query, stream } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
@@ -49,6 +49,7 @@ export const Notes = contract("notes", {
 			success: Schema.String,
 		}),
 	],
+	streams: [stream("download", { reads: () => [], success: Schema.String })],
 }).middleware(AuthenticatedUser);
 
 export const Visits = contract("visits", {

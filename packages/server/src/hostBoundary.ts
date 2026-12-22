@@ -18,12 +18,10 @@ function answering(rpc: Rpc.AnyWithProps) {
 
 function bounded(handler: Rpc.Handler<string>["handler"], rpc: Rpc.AnyWithProps) {
 	const answer = answering(rpc);
-	const streaming = RpcSchema.isStreamSchema(rpc.successSchema);
 	return (...args: Parameters<Rpc.Handler<string>["handler"]>) => {
 		const constructed = Result.try(() => handler(...args));
 		if (Result.isFailure(constructed)) {
-			const failure = answer(Effect.die(constructed.failure));
-			return streaming ? Stream.fromEffect(failure) : failure;
+			return answer(Effect.die(constructed.failure));
 		}
 		return Rpc.wrapMap(constructed.success, (result) =>
 			Effect.isEffect(result) ? answer(result) : Stream.catchCause(result, (cause) => Stream.fromEffect(answer(Effect.failCause(cause)))),

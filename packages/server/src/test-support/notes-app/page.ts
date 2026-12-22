@@ -70,6 +70,8 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		socket: { webSocketConstructor },
 	};
 	const made = makeClient(contracts, { ...doors[door], registry, runtime: Atom.context(), url: `${url}/rpc` });
+	const visiting = Atom.map(made.api.visits[LiveConnection].status, ({ connection }) => connection);
+	yield* Effect.sync(() => registry.mount(visiting));
 	const { identity } = made.api.theme[LiveConnection];
 	if (identity !== undefined) {
 		registry.set(identity, device ?? "nobody");
@@ -83,7 +85,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		closed: Deferred.await(closed),
-		connection: () => registry.get(made.api.visits[LiveConnection].status).connection,
+		connection: () => registry.get(visiting),
 		reopened: Effect.map(Deferred.await(reopened), () => sockets[1] ?? 0),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],
