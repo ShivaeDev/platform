@@ -63,7 +63,7 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 				// Registered first, this runs after the kit's own finalizers, so the next story or test file loads against a fresh window.
 				yield* Effect.addFinalizer(() => freshDocument);
 				if (outbound !== undefined) {
-					yield* routeOutbound(outbound, { passthrough: definition.outboundPassthrough === true });
+					yield* routeOutbound(outbound);
 				}
 				const story = definition.around?.(effect) ?? effect;
 				return yield* inDom() ? guardConsoleErrors(story) : story;

@@ -14,7 +14,6 @@ storyRunner.it(
 					["Contained DOM Story: refuses host fetch even when the host catches it", "unrouted-host.test"],
 					["Contained DOM Story: refuses document fetch even when the document catches it", "unrouted-document.test"],
 					["Contained DOM Story: refuses an unrouted redirect destination", "unrouted-redirect.test"],
-					["Network Enabled DOM Story: refuses Node-only network passthrough", "unrouted-opt-in.test"],
 				] as const
 			).map(
 				([name, host]) =>
