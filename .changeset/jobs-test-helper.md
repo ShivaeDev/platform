@@ -16,7 +16,7 @@
   - `fetchesPass`, `checkBatchWindow`, `schemaVersion` and `checkSchemaVersion`: delete the call.
 - `makePgBossTesting(...).trigger` answers the `Option` of a job id that the jobs service answers.
 - `PgBossTestingError` and `PgBossTestingWaitOptions` are gone. The controls fail with the errors of `@shivaedev/jobs/server/error.ts`, and `runUntilIdle` and `timePasses` also with `PgBossWaitError`.
-- `PgBossInspection` of `@shivaedev/jobs` loses `snapshot`, `queue` and `schemaVersion`, and the types `SnapshotQueue` and `UnfinishedJob`. Only the test controls read them. Use `jobs(queue)` for stored jobs and `health(queues)` for counts.
+- `PgBossInspection` moves to `@shivaedev/jobs/server/PgBossInspection.ts`, the file named after it, from `server/inspection.ts`. It loses `snapshot`, `queue` and `schemaVersion`, and the types `SnapshotQueue` and `UnfinishedJob`. Only the test controls read them. Use `jobs(queue)` for stored jobs and `health(queues)` for counts.
 
 ### Changed
 

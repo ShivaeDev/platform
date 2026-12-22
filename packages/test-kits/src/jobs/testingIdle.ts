@@ -1,7 +1,7 @@
 import { Duration, Effect, Option, Schema } from "effect";
 import type { PgBossError } from "@shivaedev/jobs/server/error.ts";
-import type { PgBossInspectionService } from "@shivaedev/jobs/server/inspection.ts";
-import { PgBossWaitError } from "#jobs/error.ts";
+import type { PgBossInspectionService } from "@shivaedev/jobs/server/PgBossInspection.ts";
+import { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 
 export interface FailedJob {
 	readonly failure: string;
@@ -68,7 +68,6 @@ export function untilIdle(runtime: TestingRuntime, queues: readonly string[]): E
 	return idle(runtime, queues).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(runtime, queues) }));
 }
 
-// Only jobs that failed during this run are returned, so a story sees what its own action left behind.
 export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (
 	runtime: TestingRuntime,
 	queues: readonly string[] = [...runtime.queues],

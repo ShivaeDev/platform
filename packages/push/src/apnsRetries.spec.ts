@@ -87,17 +87,18 @@ push.it(
 push.it(
 	"APNs answering 429 defers the delivery by a minute",
 	[providers],
-	function* ({ apnsAnswersNext, apnsRequests, deliver, register, send, timePasses }) {
+	function* ({ apnsAnswersNext, apnsRequests, deliver, register, registeredToken, send, timePasses }) {
 		yield* register("alice", "alice's iPhone");
 		yield* apnsAnswersNext(429, "TooManyRequests");
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 
 		yield* deliver();
 		yield* timePasses("59 seconds");
-		expect(yield* apnsRequests("sandbox")).toHaveLength(1);
+		const path = `/3/device/${yield* registeredToken("alice's iPhone")}`;
+		expect((yield* apnsRequests("sandbox")).map((request) => request.path)).toStrictEqual([path]);
 
 		yield* timePasses("1 second");
-		expect(yield* apnsRequests("sandbox")).toHaveLength(2);
+		expect((yield* apnsRequests("sandbox")).map((request) => request.path)).toStrictEqual([path, path]);
 	},
 );
 

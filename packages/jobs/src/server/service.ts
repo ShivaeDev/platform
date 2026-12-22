@@ -7,10 +7,10 @@ import type { JobPayloadSchema, JobRegistration, QueueDefinition, RegistrationRe
 import type { QueueEnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
 import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob, QueueCounts } from "#server/health.ts";
-import type { PgBossInspectionService } from "#server/inspection.ts";
 import type { Job } from "#server/job.ts";
 import { ClientEngine } from "#server/lifecycle.ts";
 import { PgBoss } from "#server/PgBoss.ts";
+import type { PgBossInspectionService } from "#server/PgBossInspection.ts";
 
 export interface PgBossService {
 	readonly activeJobs: (

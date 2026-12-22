@@ -26,8 +26,10 @@ mailApp.it(
 		yield* sendMail("Ada");
 		yield* untilMailIsIdle();
 
-		expect(yield* inbox()).toStrictEqual(["Ada"]);
-		expect(yield* reports()).toStrictEqual([]);
+		yield* outcomes([
+			["inbox", () => inbox(), ["Ada"]],
+			["reports", () => reports(), []],
+		]);
 
 		yield* moveClock("16 minutes");
 		yield* untilIdle();

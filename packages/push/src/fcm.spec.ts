@@ -152,10 +152,10 @@ for (const status of [429, 503]) {
 
 			yield* deliver();
 			yield* timePasses("299 seconds");
-			expect(yield* fcmMessages()).toHaveLength(1);
+			expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([status]);
 
 			yield* timePasses("1 second");
-			expect(yield* fcmMessages()).toHaveLength(2);
+			expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([status, 200]);
 		},
 	);
 }
@@ -170,10 +170,10 @@ push.it(
 
 		yield* deliver();
 		yield* timePasses("59 seconds");
-		expect(yield* fcmMessages()).toHaveLength(1);
+		expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([429]);
 
 		yield* timePasses("1 second");
-		expect(yield* fcmMessages()).toHaveLength(2);
+		expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([429, 200]);
 	},
 );
 

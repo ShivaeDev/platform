@@ -3,9 +3,9 @@ import { expectTypeOf } from "vitest";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue, type JobContext } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
-import { PgBossInspection } from "#server/inspection.ts";
 import type { Job } from "#server/job.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
+import { PgBossInspection } from "#server/PgBossInspection.ts";
 import { makePgBoss, type PgBossDefinition, pgBossLayer } from "#server/service.ts";
 
 class HandlerDependency extends Context.Service<HandlerDependency, number>()("@shivaedev/jobs/test/HandlerDependency") {}

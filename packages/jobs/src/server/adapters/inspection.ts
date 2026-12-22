@@ -1,9 +1,9 @@
 import { Context, Effect } from "effect";
 import { activeJobs } from "#server/activeJobs.ts";
 import { getJob } from "#server/getJob.ts";
-import type { PgBossInspectionService } from "#server/inspection.ts";
 import { inspectionJobs } from "#server/inspectionJobs.ts";
 import { deadLetteredJobs, failedJobs } from "#server/jobListings.ts";
+import type { PgBossInspectionService } from "#server/PgBossInspection.ts";
 import { PgBossInspectionReads } from "#server/services/inspection/service.ts";
 import { PgBossOperations } from "#server/services/operations/service.ts";
 
