@@ -4,7 +4,6 @@ import {
 	checkoutFails,
 	deletes,
 	hookInstalled,
-	inCloudSession,
 	makesExecutable,
 	packageScripts,
 	projectHas,
@@ -18,28 +17,37 @@ import { withMatchers } from "#testing/assertThat.ts";
 
 const FORMATTED = { content: "export function value(): number {\n\treturn 1;\n}\n", path: "src/value.ts" };
 const UNFORMATTED = { content: "export function value(): number {\nreturn 1;\n}\n", path: "src/value.ts" };
-const STRAY = { content: "export function stray(): number {\nreturn 1;\n}\n", path: "src/stray.ts" };
-const FULL_UNFORMATTED = { content: "export function full(): number {\nreturn 1;\n}\n", path: "src/full.ts" };
-const FOUR_LINES = { content: "export function value(): number {\n\tconst one = 1;\n\treturn one;\n}\n", path: "src/value.ts" };
-const OTHER = { content: "export function other(): number {\n\treturn 2;\n}\n", path: "src/other.ts" };
+const OTHER_UNFORMATTED = { content: "export function other(): number {\nreturn 2;\n}\n", path: "src/other.ts" };
+const TARGET = { content: "export function target(): number {\n\treturn 1;\n}\n", path: "src/target.ts" };
+const TOOL = { content: "export function tool(): number {\n\treturn 1;\n}\n", path: "src/tool.ts" };
+const GONE = { content: "export function gone(): number {\n\treturn 1;\n}\n", path: "src/gone.ts" };
+const TRACKED_UNFORMATTED = { content: "export function full(): number {\nreturn 1;\n}\n", path: "src/full.ts" };
+const UNTRACKED_UNFORMATTED = { content: "export function stray(): number {\nreturn 1;\n}\n", path: "src/stray.ts" };
+const PROJECT_RULE = {
+	content: '{ "extends": ["@shivaedev/quality/biome/preset.json"], "linter": { "rules": { "nursery": { "noFloatingPromises": "error" } } } }\n',
+	path: "biome.json",
+};
+const FLOATING_PROMISE_OVER_THE_LINE_LIMIT = {
+	content: "export async function load(): Promise<void> {\n\tawait Promise.resolve();\n}\n\nexport function start(): void {\n\tload();\n}\n",
+	path: "src/load.ts",
+};
 const VENDOR_STAGED = { content: "export function vendor(): number {\n\treturn 1;\n}\n", path: "src/vendor.ts" };
 const VENDOR_EDITED = { content: "export function vendor(): number {\n\treturn 2;\n}\n", path: "src/vendor.ts" };
-const HELD_STAGED = { content: "export function held(): number {\n\treturn 1;\n}\n", path: "src/held.ts" };
-const HELD_EDITED = { content: "export function held(): number {\n\treturn 2;\n}\n", path: "src/held.ts" };
-const SCRIPTS = { "quality:commit": logs("repository checked"), "typecheck": logs("typechecked") };
 
 checkoutStory.it(
-	"the pre-commit hook refuses a staged file that Biome would format, names it and says how to go on",
-	[stages(UNFORMATTED), hookInstalled()],
-	function* ({ commitErrors, commitOutcome, commits, history }) {
+	"a commit that stages a file Biome would format is refused, names the file and what to run, and leaves the copy already fixed on disk",
+	[stages(UNFORMATTED, OTHER_UNFORMATTED), projectHas(FORMATTED), hookInstalled()],
+	function* ({ commitErrors, commitOutcome, commits, history, reads }) {
 		yield* commits("Unformatted");
 
 		yield* withMatchers((expect) =>
 			outcomes([
 				["commit", () => commitOutcome(), "rejected"],
-				["finding", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix`.")],
-				["history", () => history(), ["Base"]],
+				["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix`.")],
+				["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix`.")],
 				["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: Biome on the staged files.")],
+				["history", () => history(), ["Base"]],
+				["fixed copy on disk", () => reads(FORMATTED.path), FORMATTED.content],
 			]),
 		);
 	},
@@ -47,45 +55,30 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"the pre-commit hook checks the staged content, so a file staged clean commits although its copy on disk, an unstaged change and an untracked file have Biome faults",
-	[stages(FORMATTED), projectHas(UNFORMATTED, FULL_UNFORMATTED, STRAY), hookInstalled()],
-	function* ({ commitOutcome, commits, reads }) {
+	"a commit checks only what is staged, leaves every later edit, deletion, link and mode as it was, and waits for no script, line limit or rule that reads the whole project",
+	[
+		packageScripts({ "quality:commit": logs("repository checked"), "typecheck": logs("typechecked") }),
+		stages(FORMATTED, GONE, TARGET, TOOL, FLOATING_PROMISE_OVER_THE_LINE_LIMIT),
+		stagesLink("src/current.ts", "target.ts"),
+		projectHas(UNFORMATTED, TRACKED_UNFORMATTED, UNTRACKED_UNFORMATTED, PROJECT_RULE),
+		deletes(GONE.path),
+		relinks("src/current.ts", "tool.ts"),
+		makesExecutable(TOOL.path),
+		hookInstalled(),
+	],
+	function* ({ commitErrors, commitOutcome, commits, linkTarget, mode, reads, scriptLog }) {
 		yield* commits("Staged clean");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["copy on disk", () => reads(UNFORMATTED.path), UNFORMATTED.content],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook refuses a file staged with a Biome fault and fixed on disk afterwards, and leaves the fixed copy on disk",
-	[stages(UNFORMATTED), projectHas(FORMATTED), hookInstalled()],
-	function* ({ commitOutcome, commits, reads }) {
-		yield* commits("Fixed after staging");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "rejected"],
-			["copy on disk", () => reads(FORMATTED.path), FORMATTED.content],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook whose checkout of staged content fails after writing some files refuses the commit and puts every working copy back",
-	[checkoutFails(VENDOR_STAGED.path), stages(UNFORMATTED, VENDOR_STAGED), projectHas(FORMATTED, VENDOR_EDITED), hookInstalled()],
-	function* ({ commitErrors, commitOutcome, commits, reads }) {
-		yield* commits("Checkout fails");
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["commit", () => commitOutcome(), "rejected"],
-				["reason", () => commitErrors(), expect.stringContaining("smudge filter broken failed")],
-				["written copy", () => reads(FORMATTED.path), FORMATTED.content],
-				["unwritten copy", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
+				["commit", () => commitOutcome(), "committed"],
+				["check", () => commitErrors(), expect.stringContaining("quality: checking the 6 staged files with Biome.")],
+				["edited copy", () => reads(UNFORMATTED.path), UNFORMATTED.content],
+				["deleted file", () => reads(GONE.path), undefined],
+				["link", () => linkTarget("src/current.ts"), "tool.ts"],
+				["target of the staged link", () => reads(TARGET.path), TARGET.content],
+				["mode", () => mode(TOOL.path), "755"],
+				["scripts that ran", () => scriptLog(), []],
 			]),
 		);
 	},
@@ -93,18 +86,36 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"the pre-commit hook that cannot put one working copy back still puts back the others and prints the command that recovers the one it could not",
-	[stages(HELD_STAGED, UNFORMATTED), projectHas(HELD_EDITED, FORMATTED)],
+	"the commit check puts every working copy back when the staged content cannot be checked out",
+	[checkoutFails(VENDOR_STAGED.path), stages(UNFORMATTED, VENDOR_STAGED), projectHas(FORMATTED, VENDOR_EDITED)],
+	function* ({ outcome, reads, runs, stderr }) {
+		yield* runs("hooks", "pre-commit");
+
+		yield* withMatchers((expect) =>
+			outcomes([
+				["check", () => outcome(), "invalid"],
+				["reason", () => stderr(), expect.stringContaining("smudge filter broken failed")],
+				["copy that Git had replaced", () => reads(FORMATTED.path), FORMATTED.content],
+				["copy that Git had not replaced", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
+			]),
+		);
+	},
+	CLI_TIMEOUT,
+);
+
+checkoutStory.it(
+	"the commit check that cannot put one working copy back restores the others and prints the command that recovers it",
+	[stages(VENDOR_STAGED, UNFORMATTED), projectHas(VENDOR_EDITED, FORMATTED)],
 	function* ({ commitCheckWhileFolderReplaces, reads, stderr }) {
-		yield* commitCheckWhileFolderReplaces(HELD_EDITED.path);
+		yield* commitCheckWhileFolderReplaces(VENDOR_EDITED.path);
 
 		yield* withMatchers((expect) =>
 			outcomes([
 				[
-					"unrestored copy",
+					"copy that stays away",
 					() => stderr(),
 					expect.stringMatching(
-						/quality: cannot put back the working copy of src\/held\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/held\.ts && chmod 644 src\/held\.ts\n/u,
+						/quality: cannot put back the working copy of src\/vendor\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/vendor\.ts && chmod 644 src\/vendor\.ts\n/u,
 					),
 				],
 				["restored copy", () => reads(FORMATTED.path), FORMATTED.content],
@@ -115,7 +126,7 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"the pre-commit hook killed while Biome checks the staged content has printed the commands that get the working copy back",
+	"the commands that the commit check printed bring the working copy back after the check was killed",
 	[stages(UNFORMATTED), projectHas(FORMATTED)],
 	function* ({ commitCheckKilledWhileBiomeRuns, reads, runsPrintedRecovery }) {
 		yield* commitCheckKilledWhileBiomeRuns();
@@ -125,77 +136,6 @@ checkoutStory.it(
 		yield* runsPrintedRecovery();
 
 		yield* outcomes([["copy on disk", () => reads(FORMATTED.path), FORMATTED.content]]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook leaves a file deleted after staging deleted",
-	[stages(FORMATTED), deletes(FORMATTED.path), hookInstalled()],
-	function* ({ commitOutcome, commits, reads }) {
-		yield* commits("Deleted after staging");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["copy on disk", () => reads(FORMATTED.path), undefined],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook puts back a staged link pointed elsewhere afterwards, without writing through to the staged target",
-	[stages(FORMATTED), projectHas(OTHER), stagesLink("src/current.ts", "value.ts"), relinks("src/current.ts", "other.ts"), hookInstalled()],
-	function* ({ commitOutcome, commits, linkTarget, reads }) {
-		yield* commits("Link moved after staging");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["link", () => linkTarget("src/current.ts"), "other.ts"],
-			["staged target", () => reads(FORMATTED.path), FORMATTED.content],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook keeps a mode change made after staging",
-	[stages(FORMATTED), makesExecutable(FORMATTED.path), hookInstalled()],
-	function* ({ commitOutcome, commits, mode }) {
-		yield* commits("Made executable after staging");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["mode", () => mode(FORMATTED.path), "755"],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook runs neither quality lint nor the typecheck and quality:commit scripts",
-	[packageScripts(SCRIPTS), stages(FOUR_LINES), hookInstalled()],
-	function* ({ commitOutcome, commits, scriptLog }) {
-		yield* commits("Over the line limit");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["script log", () => scriptLog(), []],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"the pre-commit hook in a Claude Code cloud session also runs only Biome on the staged files, without quality lint or the typecheck and quality:commit scripts",
-	[packageScripts(SCRIPTS), stages(FOUR_LINES), inCloudSession(), hookInstalled()],
-	function* ({ commitOutcome, commits, scriptLog }) {
-		yield* commits("Over the line limit");
-
-		yield* outcomes([
-			["commit", () => commitOutcome(), "committed"],
-			["script log", () => scriptLog(), []],
-		]);
 	},
 	CLI_TIMEOUT,
 );

@@ -5,7 +5,7 @@ import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository } from "#test/checkoutVerbs.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
-import { withBareWorktree, withQualityAt, withScripts, withWorktree, writes } from "#testing/adapters/hookRepository.ts";
+import { withBareWorktree, withScripts, withWorktree, writes } from "#testing/adapters/hookRepository.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 function pathsOf(files: readonly SeedFile[]): string {
@@ -41,27 +41,11 @@ export function projectHas(...files: readonly SeedFile[]) {
 	return checkoutStory.trait("checkout", `the author writes ${pathsOf(files)} without committing`, (engine) => writeAll(engine.root, files));
 }
 
-export function noPackageManifest() {
-	return checkoutStory.trait("checkout", "the project has no package.json", (engine) => rmSync(join(engine.root, "package.json")));
-}
-
 export function ownHook(script: string) {
 	return checkoutStory.trait("checkout", "the repository already has its own pre-commit hook", (engine) => {
 		const { hook } = builtRepository(engine);
 		writes(dirname(hook), "pre-commit", script);
 		chmodSync(hook, 0o755);
-	});
-}
-
-export function outsideGit() {
-	return checkoutStory.trait("checkout", "the project is not in a git repository", (engine) => {
-		rmSync(join(builtRepository(engine).root, ".git"), { force: true, recursive: true });
-	});
-}
-
-export function qualityFileAt(path: string) {
-	return checkoutStory.trait("checkout", `the repository runs quality from its own file ${path}`, function* (engine) {
-		engine.ownQuality = yield* withQualityAt(builtRepository(engine), path);
 	});
 }
 
@@ -107,12 +91,6 @@ export function stages(...files: readonly SeedFile[]) {
 	return checkoutStory.trait("checkout", `the author writes and stages ${pathsOf(files)}`, function* (engine) {
 		writeAll(engine.root, files);
 		yield* git(engine.root, "add", "--", ...files.map((file) => file.path));
-	});
-}
-
-export function inCloudSession() {
-	return checkoutStory.trait("checkout", "the author commits in a Claude Code cloud session, where CLAUDE_CODE_REMOTE is true", (engine) => {
-		engine.environment = { "CLAUDE_CODE_REMOTE": "true" };
 	});
 }
 

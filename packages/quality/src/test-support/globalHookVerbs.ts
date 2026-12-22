@@ -21,7 +21,6 @@ export function globalHookVerbs(engine: CheckoutEngine, tell: (line: string) => 
 				const log = join(homeOf(engine), "hooks.log");
 				return existsSync(log) ? readFileSync(log, "utf8").trimEnd().split("\n") : [];
 			}),
-		localHooksPath: () => Effect.map(gitAs("config", "--local", "--get", "core.hooksPath"), ({ stdout }) => stdout.trim()),
 		pushes: () =>
 			Effect.gen(function* () {
 				tell("the author pushes the branch");

@@ -1,22 +1,16 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Deferred, Effect } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
 import { services } from "#services.ts";
-import { crashBiome } from "#test/crashBiome.ts";
 import { git } from "#testing/adapters/git.ts";
 import { defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface CacheEngine {
-	crash: string | undefined;
 	results: readonly BiomeRun[];
 	readonly root: string;
-}
-
-function cachedFiles(root: string): readonly string[] {
-	return readdirSync(join(root, "node_modules", ".cache", "quality", "biome")).toSorted();
 }
 
 const parallelChecks = Effect.fn("BiomeCache.parallelChecks")(function* (root: string) {
@@ -54,33 +48,14 @@ export const biomeCacheStory = storyKit({
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
 		const root = defaultTree();
 		yield* git(root, "init", "--quiet");
-		const engine: CacheEngine = { crash: undefined, results: [], root };
+		const engine: CacheEngine = { results: [], root };
 		return engine;
 	},
 	layer: services,
 	name: "Biome config cache",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
-		cache: () =>
-			Effect.sync(() =>
-				cachedFiles(engine.root).map((file) => [
-					file,
-					statSync(join(engine.root, "node_modules/.cache/quality/biome", file)).ino,
-					readFileSync(join(engine.root, "node_modules/.cache/quality/biome", file), "utf8"),
-				]),
-			),
-		crashes: Effect.fn("BiomeCache.crashes")(function* () {
-			story.tell("the Quality process is killed with SIGKILL after starting Biome");
-			engine.crash = yield* crashBiome(engine.root);
-		}),
-		crashSignal: () => Effect.sync(() => engine.crash),
-		repositoryFiles: () =>
-			Effect.map(git(engine.root, "ls-files", "--others", "--exclude-standard"), (listed) => listed.trim().split("\n").toSorted()),
 		results: () => Effect.sync(() => engine.results),
-		runs: Effect.fn("BiomeCache.runs")(function* () {
-			story.tell("Quality checks src/value.ts with Biome");
-			engine.results = [yield* runBiome(engine.root, ["check", "src/value.ts"])];
-		}),
 		runsInParallel: Effect.fn("BiomeCache.runsInParallel")(function* () {
 			story.tell("two Quality runs check different files with different exceptions at the same time");
 			engine.results = yield* parallelChecks(engine.root);

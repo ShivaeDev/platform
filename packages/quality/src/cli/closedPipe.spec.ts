@@ -1,8 +1,8 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { qualityLifecycle } from "#test/qualityLifecycle.ts";
+import { repositoryStory } from "#test/repositoryStory.ts";
 
-qualityLifecycle.it(
-	"quality --help piped into a reader that has already exited ends as passed without an error",
+repositoryStory.it(
+	"quality piped into a command that has already exited, such as head, passes without an error",
 	[],
 	function* ({ outcome, pipesToClosedReader, stderr }) {
 		yield* pipesToClosedReader("--help");
