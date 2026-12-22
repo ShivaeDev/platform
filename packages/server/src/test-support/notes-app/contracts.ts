@@ -1,5 +1,4 @@
 import { Effect, Option, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query, stream } from "@shivaedev/contract/operation.ts";
@@ -35,11 +34,6 @@ export const Notes = contract("notes", {
 			payload: { owner: Schema.String },
 			readPolicy: ownNotes,
 			reads: ({ owner }) => [lists.bucket.owner(owner)],
-			serverReads: ({ owner }) =>
-				SqlClient.SqlClient.use((sql) => sql<{ id: string }>`select id from lists where owner = ${owner}`).pipe(
-					Effect.map((rows) => rows.map(({ id }) => notes.bucket.listId(id))),
-					Effect.orDie,
-				),
 			success: Schema.String,
 		}),
 		query("all", {

@@ -38,11 +38,7 @@ const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGr
 			Effect.gen(function* () {
 				const requestServices = Layer.fresh((yield* RequestServicesLayer).requestLayer);
 				const resolved = yield* resolveChanges(rpc, queries);
-				const subscription = {
-					...resolved,
-					authorized: Effect.provide(resolved.authorized, requestServices),
-					...(resolved.readScopes === undefined ? {} : { readScopes: Effect.provide(resolved.readScopes, requestServices) }),
-				};
+				const subscription = { ...resolved, authorized: Effect.provide(resolved.authorized, requestServices) };
 				const viewer = yield* CurrentViewer;
 				const refresh = refreshSession(viewer, rpc._tag);
 				const rerun = rerunQuery(group, options);
