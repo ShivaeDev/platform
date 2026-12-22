@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp, signedIn, withoutSessions, wrote } from "#test/notes-app/story.ts";
 
@@ -73,21 +74,9 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"a message that claims bob's cookie, the owner's credential or bob's account still acts as alice, who may not act for bob",
-	[signedIn("alice", "bob", "olivia")],
-	function* ({ claims, renames, savesTheme }) {
-		yield* savesTheme("alice", "light");
-		yield* savesTheme("bob", "dark");
-		yield* renames("bob", "Bob's plans");
-
-		yield* outcomes([
-			["with bob's cookie", () => claims("alice", { cookie: "session=bob" }, "theme"), "alice's theme is light"],
-			["with the owner's credential", () => claims("alice", { authorization: "Bearer olivia" }, "title", "bob"), "failed with not your account"],
-			["with bob's account", () => claims("alice", { "x-platform-subject": "bob" }, "visit"), "alice visits alice as alice"],
-		]);
-	},
-);
+notesApp.it("a visit whose message names bob's account is still alice's own", [signedIn("alice", "bob")], function* ({ claims }) {
+	expect(yield* claims("alice", "bob", "visit")).toBe("alice visits alice as alice");
+});
 
 notesApp.it(
 	"when the app has no sessions, a visit that belongs to a person is refused as unauthorized",

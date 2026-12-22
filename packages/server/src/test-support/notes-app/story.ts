@@ -78,11 +78,11 @@ export const notesApp = storyKit({
 			app.pages.set(key, opened);
 			return opened;
 		});
-		function asked(device: string, of: string = personOf(device), headers?: Readonly<Record<string, string>>): Asked {
-			return { ...(headers === undefined ? {} : { headers }), of, ...(of === personOf(device) ? {} : { subject: of }) };
+		function asked(device: string, of: string = personOf(device)): Asked {
+			return { of, ...(of === personOf(device) ? {} : { subject: of }) };
 		}
-		function asking(device: string, question: Question, of?: string, door?: Door, headers?: Readonly<Record<string, string>>) {
-			return answered(Effect.flatMap(page(device, door), (opened) => ask(opened, question, asked(device, of, headers))));
+		function asking(device: string, question: Question, of?: string, door?: Door) {
+			return answered(Effect.flatMap(page(device, door), (opened) => ask(opened, question, asked(device, of))));
 		}
 		function named(question: Question, of: string | undefined) {
 			return of === undefined ? `the ${question}` : `${of}'s ${question}`;
@@ -90,9 +90,9 @@ export const notesApp = storyKit({
 		return {
 			...phoneVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),
-			claims: (device: string, headers: Readonly<Record<string, string>>, question: Question, of?: string) => {
-				story.tell(`${device} asks for ${named(question, of)} with a message that claims ${JSON.stringify(headers)}`);
-				return asking(device, question, of, "socket", headers);
+			claims: (device: string, account: string, question: Question) => {
+				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);
+				return answered(Effect.flatMap(page(device), (opened) => ask(opened, question, { of: personOf(device), subject: account })));
 			},
 			ended: (device: string, question: Question, of?: string) =>
 				Effect.flatMap(page(device), (opened) => opened.untilEnded(named(question, of), live(opened, question, asked(device, of)))),

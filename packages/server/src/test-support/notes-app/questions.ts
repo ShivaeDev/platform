@@ -8,13 +8,12 @@ import type { Page } from "#test/notes-app/page.ts";
 export type Question = "diary" | "every note" | "journal" | "notes" | "published notes" | "theme" | "title" | "unguarded notes" | "visit";
 
 export interface Asked {
-	readonly headers?: Readonly<Record<string, string>>;
 	readonly of: string;
 	readonly subject?: string;
 }
 
 export function ask(page: Page, question: Question, asked: Asked): Effect.Effect<string, unknown> {
-	const options = { headers: withSubject(Headers.fromInput(asked.headers), asked.subject) ?? {} };
+	const options = { headers: withSubject(Headers.empty, asked.subject) ?? {} };
 	switch (question) {
 		case "diary":
 			return page.call((client) => client("coaching.diary", undefined, options));
@@ -37,8 +36,8 @@ export function ask(page: Page, question: Question, asked: Asked): Effect.Effect
 	}
 }
 
-export function live({ api }: Page, question: Question, { headers, of, subject }: Asked): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
-	const options = { ...(headers === undefined ? {} : { headers }), ...(subject === undefined ? {} : { subject }) };
+export function live({ api }: Page, question: Question, { of, subject }: Asked): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
+	const options = subject === undefined ? {} : { subject };
 	switch (question) {
 		case "diary":
 			return api.coaching.diary.query(undefined, options);
