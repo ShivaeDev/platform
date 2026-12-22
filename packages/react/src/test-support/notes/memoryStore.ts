@@ -1,7 +1,8 @@
-import { Effect, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { ItemRepeated, Note, NoteStore, notes, type Owned, TitleTaken } from "#test/notes/Store.ts";
 
@@ -12,7 +13,7 @@ function capitalized(title: string) {
 }
 
 // Notes in the host's memory. Reads and writes name the same keys a SQL repository would, so open screens hear of each write.
-export const memoryStore = Effect.gen(function* () {
+const memoryStore = Effect.gen(function* () {
 	const reactivity = yield* Reactivity.Reactivity;
 	const stored = new Map<number, Owned<Note>>();
 	let added = 0;
@@ -79,3 +80,5 @@ export const memoryStore = Effect.gen(function* () {
 		}),
 	});
 });
+
+export const notesInMemory = Layer.effect(NoteStore, memoryStore).pipe(Layer.provideMerge(liveServerLayer), Layer.provideMerge(Reactivity.layer));

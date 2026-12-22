@@ -17,6 +17,7 @@ export interface AppParts {
 		| "splash screen"
 		| "stored notes"
 		| "warm list"
+		| "word of a new version"
 	>;
 }
 

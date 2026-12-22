@@ -10,6 +10,7 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
+import { deployUpdate } from "#client/deployUpdate.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
@@ -53,12 +54,16 @@ const openTab = Effect.fnUntraced(function* (
 			onDisconnect: SubscriptionRef.set(connected, false),
 		}),
 	);
+	factory.addGlobalLayer(host.spans.layer);
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
 	const marketed = parts.own.has("marketing pages");
 	const modules = [accountModule(auth, parts), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
-	const routes = routing({ auth, parts, runtime });
+	const update = parts.own.has("word of a new version")
+		? deployUpdate({ ...socket, loadedVersion: host.build(), reload: () => globalThis.location.reload(), runtime: factory })
+		: undefined;
+	const routes = routing({ auth, parts, runtime, update });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
@@ -125,20 +130,23 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 	const open = Effect.fnUntraced(function* (path: string) {
 		tabs.push(yield* openTab(device, setting, state, path));
 	});
+	function connectionBecomes(status: ConnectionStatus) {
+		connection.lost = status !== "live";
+		return Effect.forEach(tabs, (shown) => shown.becomes(status), { discard: true });
+	}
 	return {
+		becomes: connectionBecomes,
 		close,
 		comesOnline: Effect.suspend(() => {
-			connection.lost = false;
 			device.line.online();
 			return Effect.andThen(
 				Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event("online")))),
-				Effect.forEach(tabs, ({ becomes }) => becomes("live"), { discard: true }),
+				connectionBecomes("live"),
 			);
 		}),
 		goesOffline: Effect.suspend(() => {
-			connection.lost = true;
 			void device.line.disconnect();
-			return Effect.forEach(tabs, ({ becomes }) => becomes("reconnecting"), { discard: true });
+			return connectionBecomes("reconnecting");
 		}),
 		isOffline: () => connection.lost,
 		kept: state.kept.users,
