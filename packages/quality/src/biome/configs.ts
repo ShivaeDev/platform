@@ -1,11 +1,11 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { resolvePackage } from "#biome/resolvePackage.ts";
-import type { FilesystemFailure } from "#inventory/filesystem.ts";
-import type { ManifestFailure } from "#manifestInventory.ts";
+import type { Json, JsonText } from "#compiler/readJson.ts";
+import { Compiler } from "#compiler/service.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 import { type Declaration, decodeShipped, PRESET_DECLARATIONS } from "#rules/suppressions/biome/declarations.ts";
-import { itemsOf, type Json, member, type Parsed, parseJsonc, textOf } from "#rules/suppressions/biome/json.ts";
+import { itemsOf, member, textOf } from "#rules/suppressions/biome/json.ts";
 
 export interface Preset {
 	readonly declared: readonly Declaration[];
@@ -42,28 +42,24 @@ function directoryOf(path: string): string {
 	return posix.dirname(path) === "." ? "" : posix.dirname(path);
 }
 
-const read = Effect.fn("Biome.read")(function* (readText: ReadText, path: string): Effect.fn.Return<Parsed, FilesystemFailure> {
+const read = Effect.fn("Biome.read")(function* (readText: ReadText, path: string) {
+	const compiler = yield* Compiler;
 	const text = yield* readText(path);
-	return text === undefined ? { _tag: "Unreadable", reason: "the file does not exist" } : parseJsonc(path, text);
+	return text === undefined ? ({ _tag: "Unreadable", reason: "the file does not exist" } satisfies JsonText) : yield* compiler.readJson(text);
 });
 
 function problem(file: string, message: string, line?: number): Loaded {
 	return { layers: [], problems: [{ file, line, message }] };
 }
 
-const local = Effect.fn("Biome.local")(function* (readText: ReadText, path: string): Effect.fn.Return<Loaded, FilesystemFailure> {
+const local = Effect.fn("Biome.local")(function* (readText: ReadText, path: string) {
 	const parsed = yield* read(readText, path);
 	return parsed._tag === "Parsed"
 		? { layers: [{ json: parsed.json, path, preset: undefined }], problems: [] }
 		: problem(path, `Cannot read this Biome config: ${parsed.reason}.`);
 });
 
-const fromPackage = Effect.fn("Biome.fromPackage")(function* (
-	readText: ReadText,
-	from: string,
-	entry: Json,
-	specifier: string,
-): Effect.fn.Return<Loaded, FilesystemFailure | ManifestFailure> {
+const fromPackage = Effect.fn("Biome.fromPackage")(function* (readText: ReadText, from: string, entry: Json, specifier: string) {
 	const target = yield* resolvePackage(readText, specifier);
 	if (target === undefined) {
 		return problem(from, `Cannot resolve the Biome config "${specifier}" from node_modules.`, entry.line);
@@ -81,11 +77,7 @@ const fromPackage = Effect.fn("Biome.fromPackage")(function* (
 	return { layers: [{ json: parsed.json, path: target, preset }], problems: [] };
 });
 
-const extended = Effect.fn("Biome.extended")(function* (
-	readText: ReadText,
-	from: string,
-	entry: Json,
-): Effect.fn.Return<Loaded, FilesystemFailure | ManifestFailure> {
+const extended = Effect.fn("Biome.extended")(function* (readText: ReadText, from: string, entry: Json) {
 	const specifier = textOf(entry);
 	if (specifier === undefined || specifier === "//") {
 		return { layers: [], problems: [] };
@@ -101,10 +93,7 @@ function extendsOf(json: Json): readonly Json[] {
 	return itemsOf(member(json, "extends"));
 }
 
-const chainOf = Effect.fn("Biome.chainOf")(function* (
-	readText: ReadText,
-	path: string,
-): Effect.fn.Return<Loaded, FilesystemFailure | ManifestFailure> {
+const chainOf = Effect.fn("Biome.chainOf")(function* (readText: ReadText, path: string) {
 	const own = yield* local(readText, path);
 	const [layer] = own.layers;
 	if (layer === undefined) {
@@ -127,10 +116,7 @@ export interface BiomeConfigs {
 	readonly root: string;
 }
 
-export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({
-	files,
-	readText,
-}: RuleInputs): Effect.fn.Return<BiomeConfigs, FilesystemFailure | ManifestFailure> {
+export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({ files, readText }: RuleInputs) {
 	const root = yield* rootConfigPath(readText);
 	const rootChain = root === undefined ? { layers: [], problems: [] } : yield* chainOf(readText, root);
 	const loaded = new Set(rootChain.layers.map((layer) => layer.path));
@@ -143,5 +129,5 @@ export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({
 		chains: all.filter((chain) => chain.layers.length > 0).map(({ base, layers }) => ({ base, layers })),
 		problems: all.flatMap((chain) => chain.problems),
 		root: root ?? "biome.json",
-	};
+	} satisfies BiomeConfigs;
 });

@@ -17,6 +17,7 @@ export interface CliRun {
 	readonly exited: Effect.Effect<number | null>;
 	readonly nextPoll: Effect.Effect<number>;
 	readonly pid: number;
+	readonly printsOrExits: (line: string) => Effect.Effect<void>;
 	readonly release: Effect.Effect<void>;
 	readonly settled: Effect.Effect<void>;
 	readonly state: () => string;
@@ -36,6 +37,7 @@ export const startCli = Effect.fn("LockStory.startCli")(function* (args: readonl
 	});
 	const nextPoll = yield* Deferred.make<number>();
 	const settled = yield* Deferred.make<void>();
+	const awaitedLines = new Map<string, Deferred.Deferred<void>>();
 	let status: number | null | undefined;
 	let stdout = "";
 	let stderr = "";
@@ -48,6 +50,11 @@ export const startCli = Effect.fn("LockStory.startCli")(function* (args: readonl
 		}
 		return stderr.includes("heavy-process lock: waiting for") ? "waiting" : "starting";
 	}
+	const checkLines = Effect.suspend(() =>
+		Effect.forEach(awaitedLines, ([line, printed]) => (stdout.includes(`${line}\n`) ? Deferred.succeed(printed, undefined) : Effect.void), {
+			discard: true,
+		}),
+	);
 	const check = Effect.suspend(() =>
 		state() !== "starting" && (state() !== "waiting" || Deferred.isDoneUnsafe(nextPoll)) ? Deferred.succeed(settled, undefined) : Effect.void,
 	);
@@ -57,7 +64,7 @@ export const startCli = Effect.fn("LockStory.startCli")(function* (args: readonl
 				Stream.runForEach(lines, (line) =>
 					Effect.andThen(
 						Effect.sync(() => append(`${line}\n`)),
-						check,
+						Effect.andThen(check, checkLines),
 					),
 				),
 			),
@@ -93,6 +100,13 @@ export const startCli = Effect.fn("LockStory.startCli")(function* (args: readonl
 		exited: Fiber.join(exit),
 		nextPoll: Deferred.await(nextPoll),
 		pid: child.pid,
+		printsOrExits: (line: string) =>
+			Effect.gen(function* () {
+				const printed = yield* Deferred.make<void>();
+				awaitedLines.set(line, printed);
+				yield* checkLines;
+				yield* Effect.raceFirst(Deferred.await(printed), Effect.asVoid(Fiber.join(exit)));
+			}),
 		release: Effect.asVoid(Queue.offer(input, "\n")),
 		settled: Deferred.await(settled),
 		state,
