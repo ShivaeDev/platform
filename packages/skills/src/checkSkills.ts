@@ -1,4 +1,4 @@
-import { Console, Effect, Option, Path } from "effect";
+import { Console, Effect, FileSystem, Option, Path } from "effect";
 import { hashSkill } from "#hashSkill.ts";
 import type { Installed } from "#installed.ts";
 import { BIN, MANIFEST, PACKAGE, SELECTION_FIELD, skillPaths } from "#layout.ts";
@@ -14,20 +14,14 @@ function selectionProblems(selection: readonly string[], listed: readonly string
 }
 
 const copyProblems = Effect.fn("Skills.copyProblems")(function* (repo: string, manifest: Manifest) {
+	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const problems: string[] = [];
 	for (const [name, expected] of Object.entries(manifest.skills)) {
 		const { copy } = yield* skillPaths(repo, name);
-		const actual = yield* hashSkill(copy).pipe(
-			Effect.map(Option.some),
-			Effect.catchIf(
-				(error) => error.reason._tag === "NotFound",
-				() => Effect.succeed(Option.none()),
-			),
-		);
-		if (Option.isNone(actual)) {
+		if (!(yield* fs.exists(copy))) {
 			problems.push(`${path.relative(repo, copy)} is missing.`);
-		} else if (actual.value !== expected) {
+		} else if ((yield* hashSkill(copy)) !== expected) {
 			problems.push(`${path.relative(repo, copy)} differs from what ${BIN} synced. Shared skills change in ${PACKAGE}, not in the copy.`);
 		}
 	}

@@ -35,6 +35,5 @@ export const writeManifest = Effect.fn("Skills.writeManifest")(function* (repo: 
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const skills = Object.fromEntries(Object.entries(manifest.skills).sort(([a], [b]) => a.localeCompare(b)));
-	yield* fs.makeDirectory(path.dirname(path.join(repo, MANIFEST)), { recursive: true });
 	yield* fs.writeFileString(path.join(repo, MANIFEST), `${JSON.stringify({ skills, version: manifest.version }, null, "\t")}\n`);
 });

@@ -1,30 +1,32 @@
 import { Console, Effect, FileSystem, Option, Path } from "effect";
 import { hashSkill } from "#hashSkill.ts";
 import type { Installed } from "#installed.ts";
-import { BIN, CLAUDE_SKILLS, MANIFEST, PACKAGE, SELECTION_FIELD, skillPaths } from "#layout.ts";
+import { AGENTS_SKILLS, BIN, CLAUDE_SKILLS, MANIFEST, PACKAGE, SELECTION_FIELD, skillPaths } from "#layout.ts";
 import { readManifest, writeManifest } from "#manifest.ts";
 import { readSelection } from "#readSelection.ts";
-import { refuseAliasedDirectories } from "#refuseAliasedDirectories.ts";
 import { SkillsError } from "#SkillsError.ts";
 
-const isPresent = Effect.fn("Skills.isPresent")(function* (file: string) {
+const makeSkillFolders = Effect.fn("Skills.makeSkillFolders")(function* (repo: string) {
 	const fs = yield* FileSystem.FileSystem;
-	return yield* fs.lstat(file).pipe(
-		Effect.as(true),
-		Effect.catchIf(
-			(error) => error.reason._tag === "NotFound",
-			() => Effect.succeed(false),
-		),
-	);
+	const path = yield* Path.Path;
+	const folders = [path.join(repo, AGENTS_SKILLS), path.join(repo, CLAUDE_SKILLS)];
+	yield* Effect.forEach(folders, (folder) => fs.makeDirectory(folder, { recursive: true }));
+	const [copies, links] = yield* Effect.forEach(folders, (folder) => fs.realPath(folder));
+	if (copies === links) {
+		return yield* new SkillsError({
+			message: `${AGENTS_SKILLS} and ${CLAUDE_SKILLS} resolve to the same directory. Use separate directories, then sync again.`,
+		});
+	}
 });
 
 const refuseUnlisted = Effect.fn("Skills.refuseUnlisted")(function* (repo: string, names: readonly string[]) {
+	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const taken: string[] = [];
 	for (const name of names) {
 		const { copy, link } = yield* skillPaths(repo, name);
 		for (const file of [copy, link]) {
-			if (yield* isPresent(file)) {
+			if (yield* fs.exists(file)) {
 				taken.push(path.relative(repo, file));
 			}
 		}
@@ -48,10 +50,8 @@ const copySkill = Effect.fn("Skills.copySkill")(function* (repo: string, install
 	const path = yield* Path.Path;
 	const { copy, link, linkTarget } = yield* skillPaths(repo, name);
 	yield* removeSkill(repo, name);
-	yield* fs.makeDirectory(path.dirname(copy), { recursive: true });
 	yield* fs.copy(path.join(installed.root, "skills", name), copy);
 	yield* fs.symlink(linkTarget, link);
-	return yield* hashSkill(copy);
 });
 
 export const syncSkills = Effect.fn("Skills.syncSkills")(function* (repo: string, installed: Installed) {
@@ -62,21 +62,21 @@ export const syncSkills = Effect.fn("Skills.syncSkills")(function* (repo: string
 			message: `${PACKAGE} ${installed.version} has no skill named ${unknown.join(", ")}. It ships: ${installed.skills.join(", ")}.`,
 		});
 	}
-	yield* refuseAliasedDirectories(repo);
+	yield* makeSkillFolders(repo);
 	const listed = Option.match(yield* readManifest(repo), { onNone: (): readonly string[] => [], onSome: (manifest) => Object.keys(manifest.skills) });
 	yield* refuseUnlisted(
 		repo,
 		selection.filter((name) => !listed.includes(name)),
 	);
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	// Claim new names before copying so a partial copy can be replaced on the next sync.
-	yield* writeManifest(repo, { skills: Object.fromEntries([...listed, ...selection].map((name) => [name, ""])), version: installed.version });
-	yield* fs.makeDirectory(path.join(repo, CLAUDE_SKILLS), { recursive: true });
 	const deselected = listed.filter((name) => !selection.includes(name));
 	yield* Effect.forEach(deselected, (name) => removeSkill(repo, name));
-	const hashes = yield* Effect.forEach(selection, (name) => Effect.map(copySkill(repo, installed, name), (hash) => [name, hash] as const));
+	const path = yield* Path.Path;
+	const hashes = yield* Effect.forEach(selection, (name) =>
+		Effect.map(hashSkill(path.join(installed.root, "skills", name)), (hash) => [name, hash] as const),
+	);
+	// Listed before they are copied, so a sync that stopped halfway can run again over its own copies.
 	yield* writeManifest(repo, { skills: Object.fromEntries(hashes), version: installed.version });
+	yield* Effect.forEach(selection, (name) => copySkill(repo, installed, name));
 	yield* Console.log(`Synced ${selection.length === 0 ? "no skills" : selection.join(", ")} from ${PACKAGE} ${installed.version}.`);
 	if (deselected.length > 0) {
 		yield* Console.log(`Removed ${deselected.join(", ")}.`);
