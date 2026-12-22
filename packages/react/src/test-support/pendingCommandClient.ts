@@ -1,11 +1,11 @@
 import { Deferred, Effect, Exit, Schema } from "effect";
 import { collection } from "@shivaedev/changes/keys.ts";
-import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { layerLiveMemoryProtocol } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
-import { settledBeside } from "#test/settledBeside.ts";
+import { signalBeside } from "#test/signalBeside.ts";
 
 export class ToggleRejected extends Schema.TaggedError<ToggleRejected>()("ToggleRejected", { reason: Schema.String }) {}
 const items = collection("items", Schema.Number);
@@ -64,14 +64,14 @@ export function pendingCommandClient(ids: readonly number[] = [1]) {
 		},
 	);
 	const api = connection.api.items;
-	const settled = settledBeside(() => ({
+	const activity = signalBeside(clientActivity(connection), () => ({
 		awaitingReruns: Deferred.isDoneUnsafe(list.served) && Deferred.isDoneUnsafe(count.served) ? 0 : accepted,
 		commands: 0,
 	}));
 	const listed = api.list.query();
 	const counted = api.count.query();
 	return {
-		activity: activityScreenSignal(clientActivity(connection), settled),
+		activity,
 		command: api.toggle,
 		commands: commandFor,
 		count: counted,

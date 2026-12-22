@@ -51,7 +51,7 @@ export const moduleConnections = storyKit({
 			/>,
 		);
 		const run = Effect.runPromiseWith(yield* Effect.context());
-		return { activity: connected.activity(), events, host, opened, run, screen, view };
+		return { activity: connected.activity, events, host, opened, run, screen, view };
 	},
 	inspect: ({ view }) => ({ html: view.container.innerHTML }),
 	name: "client module screen under a session app",

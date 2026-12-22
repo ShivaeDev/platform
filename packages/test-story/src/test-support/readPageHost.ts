@@ -138,6 +138,7 @@ export const readPageHost = Effect.gen(function* () {
 			Effect.runSync(Deferred.succeed(writeGate, undefined));
 			writeGate = undefined;
 		},
+		retitle: (title: string) => titles.set(1, title),
 		url: `http://127.0.0.1:${server.address.port}/rpc`,
 		writing,
 	};

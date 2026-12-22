@@ -2,7 +2,7 @@ import { type AnyRouter, createMemoryHistory, type RouterHistory } from "@tansta
 import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
-import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -31,9 +31,9 @@ function opened(state: State) {
 	return { connection: state.connection, container: state.view.container };
 }
 
-function driver(state: State, screen: Screen, settledWhen?: typeof isClientIdle) {
+function driver(state: State, screen: Screen) {
 	const { connection, container } = opened(state);
-	return screen.driver(container, activityScreenSignal(clientActivity(connection), settledWhen));
+	return screen.driver(container, activityScreenSignal(clientActivity(connection)));
 }
 
 function routeLoaded(router: AnyRouter) {
@@ -47,26 +47,22 @@ function routeLoaded(router: AnyRouter) {
 
 type Settling = ReturnType<ReturnType<typeof driver>["settle"]>;
 
-function settle(state: State, screen: Screen, settledWhen?: typeof isClientIdle): Effect.Effect<void, Effect.Error<Settling>> {
-	return Effect.suspend(() => driver(state, screen, settledWhen).settle()).pipe(
+function settle(state: State, screen: Screen): Effect.Effect<void, Effect.Error<Settling>> {
+	return Effect.suspend(() => driver(state, screen).settle()).pipe(
 		Effect.andThen(
 			Effect.suspend(() => {
 				const { router } = state;
 				if (router === undefined || (router.state.status === "idle" && !router.state.isLoading)) {
 					return Effect.void;
 				}
-				return screen.act("the route finishes loading", () => routeLoaded(router)).pipe(Effect.andThen(settle(state, screen, settledWhen)));
+				return screen.act("the route finishes loading", () => routeLoaded(router)).pipe(Effect.andThen(settle(state, screen)));
 			}),
 		),
 	);
 }
 
-function settled(state: State, screen: Screen, action: () => Effect.Effect<unknown>, settledWhen?: typeof isClientIdle) {
-	return Effect.suspend(action).pipe(Effect.andThen(settle(state, screen, settledWhen)));
-}
-
-function pressAndAwaitRead(state: State, screen: Screen, button: "Refresh" | "Retry") {
-	return settled(state, screen, () => driver(state, screen).click({ name: button, role: "button" }), isClientIdle);
+function settled(state: State, screen: Screen, action: () => Effect.Effect<unknown>) {
+	return Effect.suspend(action).pipe(Effect.andThen(settle(state, screen)));
 }
 
 function secondPasses(screen: Screen, which: string) {
@@ -89,14 +85,10 @@ export const reportApps = storyKit(
 		},
 		(state, screen) => ({
 			browserResumes: (event: "online" | "visibilitychange") =>
-				settled(
-					state,
-					screen,
-					() =>
-						screen.act(event === "online" ? "the browser comes back online" : "the page becomes visible again", () => {
-							window.dispatchEvent(new Event(event));
-						}),
-					isClientIdle,
+				settled(state, screen, () =>
+					screen.act(event === "online" ? "the browser comes back online" : "the page becomes visible again", () => {
+						window.dispatchEvent(new Event(event));
+					}),
 				),
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ label: "Title" }, title)),
 			failedAs: () => Effect.sync(() => opened(state).container.querySelector("[data-failed]")?.getAttribute("data-failed") ?? "no failure screen"),
@@ -104,15 +96,15 @@ export const reportApps = storyKit(
 			noticeActions: () => Effect.sync(() => texts(state, "[data-notice] > button")),
 			// A notice's own paragraph holds its words; the buttons beside it are the host's.
 			notices: () => Effect.sync(() => texts(state, "[data-notice] > p")),
-			pressRefresh: () => pressAndAwaitRead(state, screen, "Refresh"),
-			pressRetry: () => pressAndAwaitRead(state, screen, "Retry"),
+			pressRefresh: () => settled(state, screen, () => driver(state, screen).click({ name: "Refresh", role: "button" })),
+			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			reads: () => Effect.sync(() => timesWords(state.backend.reads)),
 			retryOffered: () => Effect.sync(() => texts(state, "button").includes("Retry")),
 			screenFailure: () => Effect.sync(() => texts(state, "[role='alert']:not([data-notice])")),
 			secondsPass: (seconds: number) =>
 				Effect.forEach(
 					Array.from({ length: seconds }, (_, second) => second + 1),
-					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`), isClientIdle),
+					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`)),
 					{ discard: true },
 				),
 			serverAnswers: (...answers: readonly Answer[]) =>

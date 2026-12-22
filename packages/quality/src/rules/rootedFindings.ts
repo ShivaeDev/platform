@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { DeclarationFiles } from "#declaration-files/service.ts";
 import type { RuleInputs } from "#rule.ts";
-import type { PackageCheck } from "#rules/packageFindings.ts";
+import type { PackageCheck } from "#rules/programFindings.ts";
 import { sourcesProgram } from "#typeScriptProgram.ts";
 
 // The program is rooted at only the files the check reads, and TypeScript loads what they import. Its declarations are parsed into a registry of its own, released with the program when the rule is done.

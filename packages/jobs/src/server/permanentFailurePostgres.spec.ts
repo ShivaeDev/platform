@@ -11,7 +11,6 @@ const Letters = defineQueue({
 	name: "letters",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 3 },
 	schema: Schema.Struct({}),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const refusesOnce = running("app", [worker(Letters, { failsWith: new PermanentFailure({ reason: "No such address" }) }, "succeeds")]);
@@ -37,11 +36,10 @@ database.it(
 database.it(
 	"retrying a permanently failed job runs it again and takes it off the failed listing",
 	[refusesOnce, enqueuedUntil(Letters, {}, { as: "the letter" }, "failed")],
-	function* ({ attempts, listedNames, pollNow, retry, untilJob }) {
+	function* ({ attempts, listedNames, retry, untilJob }) {
 		expect(yield* listedNames("app", "failed", Letters)).toStrictEqual(["the letter"]);
 
 		yield* retry("app", "the letter");
-		yield* pollNow("app", Letters);
 		yield* untilJob("the letter", "completed");
 
 		yield* outcomes([

@@ -9,7 +9,6 @@ const Daily = defineSchedule({
 	cron: "17 3 * * *",
 	name: "daily-cleanup",
 	schedule: { key: "daily", startAfter: 86_400 },
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const Weekly = defineSchedule({ cron: "23 9 * * 1", name: "weekly-report", schedule: { tz: "Europe/Berlin" } });
 const DailyQueue = defineQueue({ name: Daily.name, schema: Schema.Struct({ id: Schema.Number }) });

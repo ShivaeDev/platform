@@ -5,7 +5,6 @@ import { noteQueue } from "#modules/notes/queue.ts";
 export const CountWords = defineQueue({
 	...noteQueue,
 	queue: { expireInSeconds: 60 },
-	worker: { pollingIntervalSeconds: 1 },
 });
 
 export const NoteJobs = makePgBoss("app/NoteJobs", [noteQueue.name]);

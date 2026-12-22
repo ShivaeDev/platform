@@ -74,7 +74,7 @@ void definition;
 defineQueue({
 	key: [],
 	name: "options",
-	queue: { heartbeatSeconds: 10, notify: true, partition: true, policy: "singleton", retryDelayMax: 30, warningQueueSize: 100 },
+	queue: { heartbeatSeconds: 10, partition: true, policy: "singleton", retryDelayMax: 30, warningQueueSize: 100 },
 	schema: Schema.Struct({}),
 });
 // @ts-expect-error The definition owns its name.

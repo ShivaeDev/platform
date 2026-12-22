@@ -16,7 +16,6 @@ for (const { counts, retryLimit, state } of cases) {
 		name: "control",
 		queue: { retryBackoff: false, retryDelay: 3600, retryLimit },
 		schema: Schema.Struct({ id: Schema.NumberFromString }),
-		worker: { pollingIntervalSeconds: 0.5 },
 	});
 	const given = [
 		running("app", [worker(queue, { fails: "Try again" }, "succeeds")]),

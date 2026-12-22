@@ -3,7 +3,7 @@ import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { createRoot } from "react-dom/client";
-import { activityScreenSignal, type ClientActivity, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, type ClientActivity, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { sessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import { RouterProvider } from "@shivaedev/react/RouterProvider.ts";
@@ -64,7 +64,6 @@ export function notesMemberScreens(baseUrl: string) {
 				throw new Error(`No client for ${member.name}`);
 			}
 			const driver = screenDriver({ act: reactAct, activity: activityScreenSignal(activity), root: member.root, tell });
-			const idle = screenDriver({ act: reactAct, activity: activityScreenSignal(activity, isClientIdle), root: member.root, tell });
 			return {
 				addsNote: (title: string) =>
 					Effect.gen(function* () {
@@ -72,7 +71,7 @@ export function notesMemberScreens(baseUrl: string) {
 						yield* driver.click({ name: "Add note", role: "button" });
 						yield* driver.find({ name: title, role: "link" });
 					}),
-				refreshes: () => Effect.andThen(driver.click({ name: "Refresh", role: "button" }), idle.settle()),
+				refreshes: () => Effect.andThen(driver.click({ name: "Refresh", role: "button" }), driver.settle()),
 				savedNotes: () =>
 					Effect.andThen(
 						driver.find({ label: "New note" }),

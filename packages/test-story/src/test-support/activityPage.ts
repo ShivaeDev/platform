@@ -1,6 +1,6 @@
 import { Deferred, Effect, Fiber, Queue, Stream } from "effect";
 import { createElement } from "react";
-import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { reactAct } from "#client/reactAct.ts";
 import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
@@ -28,16 +28,8 @@ export const activityPage = storyKit({
 		const activity = clientActivity(client);
 		const pending = activityScreenSignal(activity);
 		const driver = screenDriver({ act: reactAct, activity: pending, root: view.container, tell: story.tell });
-		const idle = activityScreenSignal(activity, isClientIdle);
-		function startWaiting(signal: typeof pending) {
-			return Effect.gen(function* () {
-				const observing = yield* Deferred.make<void>();
-				const observed = Object.assign(signal.pipe(Stream.tap(() => Deferred.succeed(observing, undefined))), { current: signal.current });
-				const settling = screenDriver({ act: reactAct, pending: observed, root: view.container, tell: story.tell });
-				const fiber = yield* settling.settle().pipe(Effect.forkScoped({ startImmediately: true }));
-				yield* Effect.raceFirst(Deferred.await(observing), Fiber.join(fiber));
-				return { finish: Fiber.join(fiber), state: Effect.sync(() => (fiber.pollUnsafe() === undefined ? "waiting" : "settled")) };
-			});
+		function titleShown() {
+			return Effect.sync(() => driver.text("output"));
 		}
 		return {
 			...driver,
@@ -51,20 +43,29 @@ export const activityPage = storyKit({
 			releaseRefresh: () => Effect.sync(host.releaseRead),
 			releaseSave: () => Effect.sync(host.releaseWrite),
 			releaseSecondPage: () => Deferred.succeed(host.held, "hint"),
+			retitledUnannounced: (title: string) => {
+				story.tell(`the page is retitled ${JSON.stringify(title)} on the server, and no live update announces it`);
+				return Effect.sync(() => host.retitle(title));
+			},
 			saved: () => Effect.sync(() => driver.text("[data-saved]")),
 			saveStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.writing)))),
 			secondTitle: () => Effect.sync(() => driver.text("[data-second]")),
-			shown: () =>
-				screenDriver({ act: reactAct, activity: idle, root: view.container, tell: story.tell })
-					.settle()
-					.pipe(Effect.andThen(Effect.sync(() => driver.text("output")))),
+			shown: () => Effect.andThen(driver.settle(), titleShown()),
 			startRead: () =>
 				Effect.gen(function* () {
 					const fiber = yield* raw["page.get"]({ id: 1 }).pipe(Effect.forkScoped({ startImmediately: true }));
 					return { cancel: Fiber.interrupt(fiber), result: Fiber.join(fiber) };
 				}),
-			startSettling: () => startWaiting(pending),
-			startWaitingForRefresh: () => startWaiting(idle),
+			startSettling: () =>
+				Effect.gen(function* () {
+					const observing = yield* Deferred.make<void>();
+					const observed = Object.assign(pending.pipe(Stream.tap(() => Deferred.succeed(observing, undefined))), { current: pending.current });
+					const settling = screenDriver({ act: reactAct, pending: observed, root: view.container, tell: story.tell });
+					const fiber = yield* settling.settle().pipe(Effect.forkScoped({ startImmediately: true }));
+					yield* Effect.raceFirst(Deferred.await(observing), Fiber.join(fiber));
+					return { finish: Fiber.join(fiber), state: Effect.sync(() => (fiber.pollUnsafe() === undefined ? "waiting" : "settled")) };
+				}),
+			title: titleShown,
 			writeElsewhere: (title: string) => writer["page.write"]({ id: 1, title }),
 		};
 	},

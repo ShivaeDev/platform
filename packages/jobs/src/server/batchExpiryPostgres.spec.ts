@@ -11,7 +11,7 @@ const Expiring = defineQueue({
 	name: "batch-expiry",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { batchSize: 4, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 4 },
 });
 
 const batch = storedTogether(
@@ -72,9 +72,8 @@ const Hourly = defineSchedule({ cron: "0 * * * *", name: "hourly", queue: { expi
 database.it(
 	"a scheduled run that outlives its expiry is interrupted, failed by pg-boss and listed with pg-boss's timeout as an Error",
 	[running("app", [scheduled(Hourly, "hangs")])],
-	function* ({ adminSends, interruptions, listedOutputs, storedJobs, timePasses, untilAttempts, untilSettled, pollNow }) {
+	function* ({ adminSends, interruptions, listedOutputs, storedJobs, timePasses, untilAttempts, untilSettled }) {
 		yield* adminSends("hourly", null, { as: "hourly run" });
-		yield* pollNow("app", Hourly);
 		yield* untilAttempts(Hourly, 1);
 		yield* timePasses("1 second");
 		yield* timePasses("500 millis");

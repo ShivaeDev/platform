@@ -10,7 +10,6 @@ const Stuck = defineQueue({
 	name: "stuck",
 	queue: { expireInSeconds: 60, policy: "standard", retryLimit: 2 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const expiringAfterOneSecond = controlled((testing) => testing.expireIn(Stuck, "1 second"), "expire stuck attempts after one second");
@@ -18,11 +17,10 @@ const expiringAfterOneSecond = controlled((testing) => testing.expireIn(Stuck, "
 database.it(
 	"an attempt stuck past the controller's expiry is interrupted and its retry completes",
 	[running("app", [worker(Stuck, "hangs", "succeeds")], { controller: "test retries" }), expiringAfterOneSecond],
-	function* ({ enqueue, interruptions, job, timePasses, untilAttempts, untilJob, pollNow }) {
+	function* ({ enqueue, interruptions, job, timePasses, untilAttempts, untilJob }) {
 		expect(yield* interruptions(Stuck)).toStrictEqual([]);
 
 		yield* enqueue("app", Stuck, { id: 7 }, { as: "job" });
-		yield* pollNow("app", Stuck);
 		yield* untilAttempts(Stuck, 1);
 		yield* timePasses("1 second");
 		yield* timePasses("500 millis");
@@ -38,11 +36,10 @@ database.it(
 database.it(
 	"an attempt stuck through every retry is dead-lettered with pg-boss's handler timeout",
 	[running("app", [worker(Stuck, "hangs")], { controller: "test retries" }), expiringAfterOneSecond],
-	function* ({ deadLettered, enqueue, interruptions, job, timePasses, untilAttempts, untilDeadLettered, pollNow }) {
+	function* ({ deadLettered, enqueue, interruptions, job, timePasses, untilAttempts, untilDeadLettered }) {
 		expect(yield* deadLettered(Stuck)).toStrictEqual([]);
 
 		yield* enqueue("app", Stuck, { id: 8 }, { as: "job", retryLimit: 1 });
-		yield* pollNow("app", Stuck);
 		yield* untilAttempts(Stuck, 1);
 		yield* timePasses("1 second");
 		yield* timePasses("500 millis");

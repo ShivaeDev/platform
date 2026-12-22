@@ -10,7 +10,6 @@ const Settled = defineQueue({
 	name: "settlement",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];

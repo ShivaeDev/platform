@@ -5,14 +5,13 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { boundNotes, connections, type Screen } from "#modules/notes/test-support/screenState.ts";
-import { settleQuery } from "#modules/notes/test-support/settleQuery.ts";
 import { screenView } from "#test-support/screenState.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
 
 export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 	function driver() {
 		const { activity, sync } = connections(engine);
-		return screenDriver({ act: reactAct, activity: activity(), root: screenView(engine).container, sync, tell });
+		return screenDriver({ act: reactAct, activity, root: screenView(engine).container, sync, tell });
 	}
 	return {
 		cachedTitle: () =>
@@ -41,7 +40,6 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 				: driver()
 						.settle()
 						.pipe(Effect.andThen(settleScreen(engine, tell))),
-		settleQuery: () => settleQuery(engine),
 		startWordCount: (count: number) =>
 			Effect.promise(async () => {
 				tell(`the worker finishes counting ${count} words while the server read is held`);

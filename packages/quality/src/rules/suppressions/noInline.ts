@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
-import { type SourceComment, scanComments } from "#rules/comments/scan.ts";
+import { commentsIn, type SourceComment } from "#rules/comments/scan.ts";
 import { suppressionIn } from "#rules/suppressions/in.ts";
 import { STYLESHEET, stylesheetComments } from "#rules/suppressions/stylesheetComments.ts";
 
@@ -39,7 +39,8 @@ function allowed(site: Site): boolean {
 export const noInline = defineRule({
 	check: Effect.fn("NoInline.check")(function* (inputs) {
 		const stylesheets = yield* stylesheetSites(inputs);
-		return [...inputs.sources.flatMap((file) => sitesIn(file.path, scanComments(file))), ...stylesheets].filter((site) => !allowed(site));
+		const commented = yield* commentsIn(inputs.sources);
+		return [...commented.flatMap(([file, comments]) => sitesIn(file.path, comments)), ...stylesheets].filter((site) => !allowed(site));
 	}),
 	description:
 		"A suppression silences a check at one site instead of fixing the cause. Repair the code that fails the check and remove the suppression. A type test asserts a compile error with @ts-expect-error in a *.typecheck.test.ts or *.typecheck.spec.ts file.",

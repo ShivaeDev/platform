@@ -7,8 +7,6 @@ import { requestTracingLayer } from "#server/tracing.ts";
 import { Crashes, Handlers, SECRETS } from "#test/rpc/defectFixture.ts";
 import { recorder } from "#test/rpc/harness.ts";
 
-type Kind = "an object defect" | "an error defect";
-
 function described(defect: unknown) {
 	if (defect instanceof Error) {
 		return { cause: defect.cause, error: defect.name, message: defect.message, ...Object.fromEntries(Object.entries(defect)) };
@@ -46,11 +44,11 @@ export const redaction = storyKit({
 			return state.spans.filter((span) => span.kind === "server" && span.name === "Crash");
 		}
 		return {
-			crash: (kind: Kind) =>
+			crash: () =>
 				Effect.gen(function* () {
-					story.tell(`a handler dies with ${kind} that carries secrets`);
+					story.tell("a handler dies with an error that carries secrets");
 					const client = yield* RpcTest.makeClient(Crashes);
-					state.exits.push(yield* Effect.exit(client.Crash({ kind })));
+					state.exits.push(yield* Effect.exit(client.Crash()));
 				}).pipe(
 					Effect.provide(Layer.mergeAll(Handlers, requestTracingLayer(), state.layer, ErrorReporter.layer([recordedReporter(state.reported)]))),
 					Effect.scoped,

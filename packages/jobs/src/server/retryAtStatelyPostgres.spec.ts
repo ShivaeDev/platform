@@ -11,7 +11,7 @@ for (const partition of [false, true]) {
 		name: "stately",
 		queue: { partition, policy: "stately", retryLimit: 0 },
 		schema: Schema.Struct({ value: Schema.Number }),
-		worker: { batchSize: 1, localConcurrency: 2, pollingIntervalSeconds: 0.5 },
+		worker: { batchSize: 1, localConcurrency: 2 },
 	});
 	const storage = partition ? "a partitioned" : "an unpartitioned";
 	const siblings = running("app", [worker(Stately, { defers: "Quota", until: "tomorrow" }, { waitsFor: "resumed" })]);
@@ -26,9 +26,8 @@ for (const partition of [false, true]) {
 	database.it(
 		`stately siblings for one key on ${storage} queue both defer without spending a retry`,
 		[siblings, enqueued(Stately, { value: 1 }, { as: "first sibling", singletonKey: "shared-account" }), deferred(Stately, 1)],
-		function* ({ deadLettered, deferrals, enqueue, loggedClientErrors, storedJobs, untilDeferred, pollNow }) {
+		function* ({ deadLettered, deferrals, enqueue, loggedClientErrors, storedJobs, untilDeferred }) {
 			yield* enqueue("app", Stately, { value: 2 }, { as: "second sibling", singletonKey: "shared-account" });
-			yield* pollNow("app", Stately);
 			yield* untilDeferred("app", Stately, 2);
 
 			yield* outcomes([

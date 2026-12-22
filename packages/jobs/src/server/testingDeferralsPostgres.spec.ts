@@ -9,7 +9,6 @@ const Reports = defineQueue({
 	name: "reports",
 	queue: { retryBackoff: false, retryDelay: 3600, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it(

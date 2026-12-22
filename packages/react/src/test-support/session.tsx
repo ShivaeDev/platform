@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { clientActivity, isClientSettled } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { Editor } from "#test/order-example/Editor.tsx";
@@ -40,7 +40,7 @@ export function shell(url: string, view: Rendered) {
 	}
 	function pending() {
 		const text = view.container.textContent ?? "";
-		const working = connected !== undefined && !isClientSettled(Effect.runSync(clientActivity(connected.connection).current));
+		const working = connected !== undefined && Effect.runSync(activityScreenSignal(clientActivity(connected.connection)).current).pending;
 		return working || text.includes("Loading order…") || text.includes("Saving…");
 	}
 	return { close: view.unmount, container: view.container, pending, rechecks, registries, show };

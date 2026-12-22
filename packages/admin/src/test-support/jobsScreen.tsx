@@ -1,6 +1,6 @@
 import { Deferred, Effect, Option } from "effect";
 import { TestClock } from "effect/testing";
-import { activityScreenSignal, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal } from "@shivaedev/contract/clientActivity.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
@@ -15,8 +15,8 @@ import { queues as declarations, Mail } from "#test/jobsPages.ts";
 import { type JobsScreenEngine, jobsReadouts, screenOf } from "#test/jobsScreenReadouts.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
-function driverFor(engine: JobsScreenEngine, tell: (line: string) => void, settled?: typeof isClientIdle) {
-	return screenDriver({ act: reactAct, activity: activityScreenSignal(engine.activity, settled), root: () => screenOf(engine), tell });
+function driverFor(engine: JobsScreenEngine, tell: (line: string) => void) {
+	return screenDriver({ act: reactAct, activity: activityScreenSignal(engine.activity), root: () => screenOf(engine), tell });
 }
 
 // The reopened subscriptions push over the socket after the clock step, so the step and the wait for their pushes share one act.
@@ -56,12 +56,12 @@ export const jobsScreen = storyKit({
 				story.tell("the host accepts the held reconnection and the live retry's second delay of two seconds passes");
 				return Effect.andThen(
 					inScreenAct((clock) => engine.host.accept.pipe(Effect.andThen(clock.adjust("2 seconds")), Effect.andThen(engine.sync))),
-					driverFor(engine, story.tell, isClientIdle).settle(),
+					driver.settle(),
 				);
 			},
 			refresh: (section: "Jobs health" | "Queue counts" | "Job detail" | "Job list") => {
 				const target = section === "Job list" ? '[role="tabpanel"]' : `section[aria-label="${section}"]`;
-				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driverFor(engine, story.tell, isClientIdle).settle());
+				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());
 			},
 			refreshWhileReconnecting: (section: "Job list") => {
 				story.tell(`refresh the ${section} while its connection is lost`);

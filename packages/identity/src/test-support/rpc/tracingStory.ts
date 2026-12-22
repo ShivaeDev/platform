@@ -1,6 +1,7 @@
-import { Cause, Effect, Exit, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { Headers } from "effect/http";
 import { Rpc, type RpcClient, RpcMessage, RpcTest } from "effect/rpc";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { RequestTracing } from "#middleware.ts";
 import { type RequestTracingOptions, requestTracingLayer } from "#server/tracing.ts";
@@ -16,16 +17,14 @@ const openTracing = Effect.fnUntraced(function* (options: RequestTracingOptions,
 
 const cancelRequest = Effect.fnUntraced(function* () {
 	const middleware = yield* RequestTracing;
-	return yield* Effect.exit(
-		middleware(Effect.interrupt, {
-			client: new Rpc.ServerClient(1),
-			headers: Headers.empty,
-			payload: { password: "cancelled-secret" },
-			remoteParentSpan: undefined,
-			requestId: RpcMessage.RequestId(1),
-			rpc: Rpc.make("Cancelled"),
-		}),
-	);
+	return yield* middleware(Effect.interrupt, {
+		client: new Rpc.ServerClient(1),
+		headers: Headers.empty,
+		payload: undefined,
+		remoteParentSpan: undefined,
+		requestId: RpcMessage.RequestId(1),
+		rpc: Rpc.make("Cancelled"),
+	});
 });
 
 const GENERATED_ID = /^[0-9a-f]{32}$/u;
@@ -41,8 +40,7 @@ export const tracing = storyKit({
 		const connection: { current?: Effect.Success<ReturnType<typeof openTracing>> } = {};
 		const options: RequestTracingOptions = {};
 		const generated: string[] = [];
-		const rejected: { error?: unknown } = {};
-		return { ...(yield* recorder), connection, generated, options, rejected };
+		return { ...(yield* recorder), connection, generated, options };
 	},
 	inspect: ({ logs }) => ({ annotations: logs.map((log) => log.annotations) }),
 	name: "RPC tracing",
@@ -64,48 +62,49 @@ export const tracing = storyKit({
 			}
 			return `generated id ${state.generated.indexOf(requestId) + 1}`;
 		}
-		function failureLogs() {
-			return annotationsOf(state.logs, "RPC failure");
-		}
-		function defectLogs() {
-			return annotationsOf(state.logs, "RPC defect");
-		}
 		return {
 			cancel: () => {
-				story.tell("the caller cancels a request whose payload carries a password");
-				return call(cancelRequest).pipe(
-					Effect.map((exit) => (Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : `ended: ${String(exit)}`)),
-				);
+				story.tell("the caller cancels a request");
+				return answered(call(cancelRequest));
 			},
 			crash: () => {
 				story.tell("the caller sends the registration with secrets to an operation that dies");
-				return call((client) => Effect.exit(client.Crash(registration))).pipe(Effect.asVoid);
+				return answered(call((client) => client.Crash(registration)));
 			},
 			defectLogs: () =>
-				Effect.sync(() => defectLogs().map((annotations) => ({ method: annotations["rpc.method"], payload: annotations["rpc.payload"] }))),
-			echo: (requestId?: string, header = "x-request-id") => {
+				Effect.sync(() =>
+					annotationsOf(state.logs, "RPC defect").map((annotations) => ({ method: annotations["rpc.method"], payload: annotations["rpc.payload"] })),
+				),
+			echo: (requestId?: string) => {
 				story.tell(
-					requestId === undefined ? "the caller sends a request without a request id" : `the caller sends ${header}: ${JSON.stringify(requestId)}`,
+					requestId === undefined
+						? "the caller sends a request without a request id"
+						: `the caller sends the request id ${JSON.stringify(requestId.slice(0, 40))}`,
 				);
-				return call((client) => client.Echo(undefined, { headers: requestId === undefined ? {} : { [header]: requestId } })).pipe(
+				return call((client) => client.Echo(undefined, { headers: requestId === undefined ? {} : { "x-request-id": requestId } })).pipe(
 					Effect.map((seen) => labelled(seen, requestId)),
 				);
 			},
 			echoLogs: () => Effect.sync(() => annotationsOf(state.logs, "echo")),
 			externalRejection: () => {
 				story.tell("the caller invokes an operation that rejects with a plain string from an external service");
-				return call((client) => Effect.flip(client.ExternalRejection()));
+				return answered(call((client) => client.ExternalRejection()));
 			},
-			failureLogPayloads: () => Effect.sync(() => failureLogs().map((annotations) => annotations["rpc.payload"])),
 			failureLogs: () =>
-				Effect.sync(() => failureLogs().map((annotations) => ({ failure: annotations["rpc.failure"], method: annotations["rpc.method"] }))),
+				Effect.sync(() =>
+					annotationsOf(state.logs, "RPC failure").map((annotations) => ({
+						failure: annotations["rpc.failure"],
+						method: annotations["rpc.method"],
+						payload: annotations["rpc.payload"],
+					})),
+				),
 			register: () => {
 				story.tell("the caller registers alice with an email that is already registered, sending secrets in the payload");
-				return Effect.gen(function* () {
-					state.rejected.error = yield* call((client) => Effect.flip(client.Register(registration)));
-				});
+				return answered(
+					call((client) => client.Register(registration)),
+					(error) => rejectionAnswer(error),
+				);
 			},
-			rejection: () => Effect.sync(() => rejectionAnswer(state.rejected.error)),
 			secretsInLogs: () =>
 				Effect.sync(() => {
 					const serialized = JSON.stringify(state.logs.map((log) => log.annotations));

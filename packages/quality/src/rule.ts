@@ -2,6 +2,7 @@ import type { Context, Effect, FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import type ts from "typescript";
 import { configureWith, noOptions, type RuleCheckResult, ruleConfiguration } from "#adapters/rule.ts";
+import type { Compiler } from "#compiler/service.ts";
 import type { DeclarationFiles } from "#declaration-files/service.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
@@ -55,7 +56,7 @@ export interface RuleContext<TOptions> extends RuleInputs {
 }
 
 export type RuleServices =
-	ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof DeclarationFiles> | FileSystem.FileSystem | Path.Path;
+	ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof Compiler | typeof DeclarationFiles> | FileSystem.FileSystem | Path.Path;
 
 export type RuleCheck<TServices = RuleServices> = (
 	inputs: Omit<RuleInputs, "typeScript"> & Partial<Pick<RuleInputs, "typeScript">>,

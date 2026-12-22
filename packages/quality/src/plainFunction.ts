@@ -1,19 +1,25 @@
-import ts from "typescript";
+import {
+	isArrowFunction,
+	isCallExpression,
+	isFunctionDeclaration,
+	isFunctionExpression,
+	isMethodDeclaration,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
 import { wrapsEffectFunction } from "#frameworkCallback.ts";
 
-function effectBody(checker: ts.TypeChecker, node: ts.Node): boolean {
-	if ((ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.asteriskToken !== undefined) {
+function effectBody(checker: Checker, node: Node): boolean {
+	if ((isFunctionDeclaration(node) || isFunctionExpression(node) || isMethodDeclaration(node)) && node.asteriskToken !== undefined) {
 		return true;
 	}
 	return (
-		(ts.isArrowFunction(node) || ts.isFunctionExpression(node))
-		&& ts.isCallExpression(node.parent)
-		&& wrapsEffectFunction(checker, node.parent.expression)
+		(isArrowFunction(node) || isFunctionExpression(node)) && isCallExpression(node.parent) && wrapsEffectFunction(checker, node.parent.expression)
 	);
 }
 
-export function plainFunction(checker: ts.TypeChecker, fn: ts.Node): boolean {
-	for (let node: ts.Node | undefined = fn; node !== undefined; node = node.parent) {
+export function plainFunction(checker: Checker, fn: Node): boolean {
+	for (let node: Node | undefined = fn; node !== undefined; node = node.parent) {
 		if (effectBody(checker, node)) {
 			return false;
 		}

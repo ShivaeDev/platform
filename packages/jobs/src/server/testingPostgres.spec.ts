@@ -11,7 +11,6 @@ const Checked = defineQueue({
 	name: "checked",
 	queue: { expireInSeconds: 60, retryLimit: 2 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const Other = defineQueue({ name: "other", schema: Checked.schema });
 
@@ -105,11 +104,10 @@ const expiringOnThird = [
 database.it(
 	"a job the controller expires on its third claim fails with pg-boss's timeout without running a third time",
 	expiringOnThird,
-	function* ({ attempts, deadLettered, enqueue, job, untilDeadLettered, pollNow }) {
+	function* ({ attempts, deadLettered, enqueue, job, untilDeadLettered }) {
 		expect(yield* attempts(Checked)).toStrictEqual([]);
 
 		yield* enqueue("app", Checked, { id: 7 }, { as: "job" });
-		yield* pollNow("app", Checked);
 		yield* untilDeadLettered(Checked, 1);
 
 		yield* outcomes([
@@ -126,11 +124,10 @@ database.it(
 		running("app", [worker(Checked, "succeeds")], { controller: "test retries" }),
 		controlled((testing) => testing.expireAfter(Checked, 3), "expire the third checked attempt"),
 	],
-	function* ({ attempts, enqueue, job, untilJob, pollNow }) {
+	function* ({ attempts, enqueue, job, untilJob }) {
 		expect(yield* attempts(Checked)).toStrictEqual([]);
 
 		yield* enqueue("app", Checked, { id: 9 }, { as: "job" });
-		yield* pollNow("app", Checked);
 		yield* untilJob("job", "completed");
 
 		yield* outcomes([

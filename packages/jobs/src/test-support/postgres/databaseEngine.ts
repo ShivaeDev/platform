@@ -15,7 +15,6 @@ export interface Runtime {
 	readonly client: PgBossClient;
 	readonly jobs: PgBossService;
 	readonly queues: readonly string[];
-	readonly startedAt: number;
 	readonly stop: Effect.Effect<void>;
 	readonly testing: PgBossTesting | undefined;
 	readonly worked: readonly string[];
@@ -48,7 +47,6 @@ export interface DatabaseEngine {
 	readonly changeWatches: Map<string, Fiber.Fiber<number>>;
 	readonly clock: WatchedPgBossClock;
 	readonly controllers: PgBossTesting[];
-	readonly enqueuedAt: Map<string, number>;
 	readonly fetchWatches: Map<string, Fiber.Fiber<unknown, unknown>>;
 	readonly idleReads: ("after the busy work went on" | "while work was busy")[];
 	readonly idleWaits: Map<string, Fiber.Fiber<unknown, unknown>>;
@@ -100,7 +98,6 @@ export function databaseEngine(
 		changeWatches: new Map(),
 		clock: new WatchedPgBossClock(now, work),
 		controllers: [],
-		enqueuedAt: new Map(),
 		fetchWatches: new Map(),
 		idleReads: [],
 		idleWaits: new Map(),

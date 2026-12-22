@@ -1,5 +1,16 @@
 import { relative } from "node:path";
-import ts from "typescript";
+import {
+	isObjectLiteralExpression,
+	isParameterDeclaration,
+	isPropertyAssignment,
+	type ParameterDeclaration,
+	type SignatureDeclaration,
+	type SourceFile,
+} from "@typescript/native/ast";
+import { type Checker, type Signature, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { propertyOf, typeOf } from "#compiler/symbols.ts";
 import { declarationTagParameter } from "#declarationTagParameter.ts";
 import { foreignResources } from "#foreignResources.ts";
 import { frameworkCallback, parameterSite } from "#frameworkCallback.ts";
@@ -10,44 +21,43 @@ import { reactComponent, reactPropParameters } from "#reactComponent.ts";
 import type { Finding } from "#rule.ts";
 import { layerConstructor } from "#rules/effect/layerConstructor.ts";
 import { publicFunctions } from "#rules/effect/publicFunctions.ts";
-import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
+import { publicProperties } from "#rules/effect/publicProperties.ts";
+import type { serviceTypes } from "#ts7/rules/effect/serviceTypes.ts";
 
-function publicDeclaration(declaration: ts.Declaration, local: ReadonlySet<ts.SourceFile>): boolean {
-	if (!local.has(declaration.getSourceFile()) || ts.getCombinedModifierFlags(declaration) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) {
-		return false;
-	}
-	return !((ts.isMethodDeclaration(declaration) || ts.isPropertyDeclaration(declaration)) && ts.isPrivateIdentifier(declaration.name));
-}
-
-function implementationParameter(checker: ts.TypeChecker, parameter: ts.ParameterDeclaration, services: ReturnType<typeof serviceTypes>): boolean {
+function implementationParameter(checker: Checker, parameter: ParameterDeclaration, services: ReturnType<typeof serviceTypes>): boolean {
 	const fn = parameter.parent;
-	const property = ts.isPropertyAssignment(fn.parent) ? fn.parent : fn;
+	const property = isPropertyAssignment(fn.parent) ? fn.parent : fn;
 	const object = property.parent;
-	return ts.isObjectLiteralExpression(object) && services.implementation(checker.getTypeAtLocation(object));
+	return isObjectLiteralExpression(object) && services.implementation(checker.getTypeAtLocation(object));
 }
 
 export function serviceFindings(
 	root: string,
-	sources: readonly ts.SourceFile[],
-	checker: ts.TypeChecker,
+	sources: readonly SourceFile[],
+	compiled: PackageProgram,
 	services: ReturnType<typeof serviceTypes>,
 ): readonly Finding[] {
-	const resource = foreignResources(checker, sources);
-	const owned = ownedServiceParameters(checker, sources);
+	const { checker } = compiled;
+	const resource = foreignResources(compiled, sources);
+	const owned = ownedServiceParameters(compiled, sources);
 	const props = reactPropParameters(checker, sources);
 	const declarationTag = declarationTagParameter(checker, services.carries);
-	const findings = new Map<ts.ParameterDeclaration, Finding>();
-	const visited = new Set<ts.Type>();
-	const activeSignatures = new Set<NonNullable<ts.Signature["declaration"]>>();
+	const findings = new Map<ParameterDeclaration, Finding>();
+	const visited = new Set<Type>();
+	const activeSignatures = new Set<SignatureDeclaration>();
 	const local = new Set(sources);
-	function parameterFinding(symbol: ts.Symbol, signature?: ts.Signature): void {
-		const type = checker.getTypeOfSymbol(symbol);
+	function constructsLayer(signature: Signature): boolean {
+		const declaration = signatureDeclaration(signature);
+		return declaration !== undefined && layerConstructor(checker, declaration);
+	}
+	function parameterFinding(symbol: TypeScriptSymbol, signature?: Signature): void {
+		const type = typeOf(checker, symbol);
 		if (!services.carries(type)) {
 			return;
 		}
-		for (const parameter of symbol.declarations ?? []) {
+		for (const parameter of declarationsOf(symbol)) {
 			if (
-				!(ts.isParameter(parameter) && local.has(parameter.getSourceFile()))
+				!(isParameterDeclaration(parameter) && local.has(parameter.getSourceFile()))
 				|| implementationParameter(checker, parameter, services)
 				|| resource(parameter)
 				|| owned(parameter)
@@ -58,8 +68,8 @@ export function serviceFindings(
 				|| props.has(parameter)
 				|| (signature !== undefined
 					&& (checker.getTypePredicateOfSignature(signature) !== undefined
-						|| (signature.declaration !== undefined && layerConstructor(checker, signature.declaration))
-						|| signature.getReturnType().getProperty("~effect/Layer") !== undefined))
+						|| constructsLayer(signature)
+						|| propertyOf(signature.getReturnType(), "~effect/Layer") !== undefined))
 			) {
 				continue;
 			}
@@ -73,8 +83,8 @@ export function serviceFindings(
 			});
 		}
 	}
-	function signatureFinding(signature: ts.Signature): void {
-		const declaration = signature.declaration;
+	function signatureFinding(signature: Signature): void {
+		const declaration = signatureDeclaration(signature);
 		if (
 			declaration === undefined
 			|| !local.has(declaration.getSourceFile())
@@ -84,10 +94,10 @@ export function serviceFindings(
 			return;
 		}
 		const result = signature.getReturnType();
-		if (result.getProperty("~effect/Layer") !== undefined) {
+		if (propertyOf(result, "~effect/Layer") !== undefined) {
 			return;
 		}
-		for (const parameter of signature.parameters) {
+		for (const parameter of signature.getParameters()) {
 			parameterFinding(parameter);
 		}
 		if (activeSignatures.has(declaration)) {
@@ -97,32 +107,30 @@ export function serviceFindings(
 		surface(result);
 		activeSignatures.delete(declaration);
 	}
-	function members(type: ts.Type): void {
-		if (type.isUnionOrIntersection()) {
-			for (const part of type.types) {
+	function members(type: Type): void {
+		if (isUnionOrIntersection(type)) {
+			for (const part of type.getTypes()) {
 				surface(part);
 			}
 		}
 		for (const index of checker.getIndexInfosOfType(type)) {
-			surface(index.type);
+			surface(index.valueType);
 		}
 		for (const signature of type.getConstructSignatures()) {
 			surface(signature.getReturnType());
 		}
-		for (const property of type
-			.getProperties()
-			.filter((candidate) => (candidate.declarations ?? []).some((declaration) => publicDeclaration(declaration, local)))) {
-			surface(checker.getTypeOfSymbol(property));
+		for (const property of publicProperties(type, local)) {
+			surface(typeOf(checker, property));
 		}
 	}
-	function surface(type: ts.Type): void {
-		if (visited.has(type) || !(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection | ts.TypeFlags.Union))) {
+	function surface(type: Type): void {
+		if (visited.has(type) || !(type.flags & (TypeFlags.Object | TypeFlags.Intersection | TypeFlags.Union))) {
 			return;
 		}
 		visited.add(type);
 		const signatures = type.getCallSignatures();
-		const constructsLayer = signatures.some((signature) => signature.declaration !== undefined && layerConstructor(checker, signature.declaration));
-		if (services.computation(type) || (!constructsLayer && services.implementation(type))) {
+		const returnsLayer = signatures.some(constructsLayer);
+		if (services.computation(type) || (!returnsLayer && services.implementation(type))) {
 			return;
 		}
 		members(type);
@@ -132,7 +140,7 @@ export function serviceFindings(
 	}
 	publicFunctions(sources, checker, surface);
 	localFunctions(sources, checker, (signature) => {
-		for (const parameter of signature.parameters) {
+		for (const parameter of signature.getParameters()) {
 			parameterFinding(parameter, signature);
 		}
 	});

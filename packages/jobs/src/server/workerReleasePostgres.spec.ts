@@ -8,9 +8,9 @@ import { enqueued, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Payload = Schema.Struct({ id: Schema.Number });
-const First = defineQueue({ name: "release-first", schema: Payload, worker: { pollingIntervalSeconds: 0.5 } });
-const Second = defineQueue({ name: "release-second", schema: Payload, worker: { pollingIntervalSeconds: 0.5 } });
-const Third = defineQueue({ name: "another-layer", schema: Payload, worker: { pollingIntervalSeconds: 0.5 } });
+const First = defineQueue({ name: "release-first", schema: Payload });
+const Second = defineQueue({ name: "release-second", schema: Payload });
+const Third = defineQueue({ name: "another-layer", schema: Payload });
 
 const thisDeployment = releaseHeld("this deployment");
 const sibling = running("sibling", [worker(Third, "succeeds")]);

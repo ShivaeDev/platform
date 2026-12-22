@@ -51,7 +51,7 @@ export const screenConnections = storyKit({
 	name: "app screens that connect inside a session",
 	stages: [],
 	verbs: ({ connected, otherViewer, root, shownSession, stored }, story) => {
-		const driver = screenDriver({ activity: connected.activity(), root, sync: connected.sync, tell: story.tell });
+		const driver = screenDriver({ activity: connected.activity, root, sync: connected.sync, tell: story.tell });
 		return {
 			comesBack: (event: "online" | "visibilitychange") => {
 				story.tell(`the person comes back to the page, which hears ${event}`);

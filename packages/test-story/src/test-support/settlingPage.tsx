@@ -1,5 +1,5 @@
 import { Deferred, Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect";
-import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { reactAct } from "#client/reactAct.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
@@ -43,7 +43,7 @@ export const settlingPage = storyKit({
 	stages: ["host"],
 	verbs: ({ files, host, raw, transport, view }, story) => {
 		const { app } = view;
-		const activity = activityScreenSignal(clientActivity(app.client), isClientIdle);
+		const activity = activityScreenSignal(clientActivity(app.client));
 		const screen = screenDriver({
 			act: reactAct,
 			activity,
