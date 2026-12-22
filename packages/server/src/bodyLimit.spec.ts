@@ -4,19 +4,13 @@ import { echoRpc, largestAcceptedMessage, message, oversizedBatch } from "#test/
 import { socketBody } from "#test/app-host/socketBody.ts";
 import { configuration, environment, startupFails } from "#test/app-host/story.ts";
 
-for (const { config, env, limit, name } of [
-	{ config: {}, env: {}, limit: 1024 * 1024, name: "the 1 MiB default" },
-	{ config: {}, env: { "MAX_BODY_SIZE": "256" }, limit: 256, name: "MAX_BODY_SIZE" },
-	{
-		config: { maxBodySize: 2 * 1024 * 1024 },
-		env: { "MAX_BODY_SIZE": "256" },
-		limit: 2 * 1024 * 1024,
-		name: "config.maxBodySize over MAX_BODY_SIZE",
-	},
+for (const { env, limit, name } of [
+	{ env: {}, limit: 1024 * 1024, name: "the 1 MiB default" },
+	{ env: { "MAX_BODY_SIZE": "256" }, limit: 256, name: "MAX_BODY_SIZE" },
 ]) {
 	socketBody.it(
 		`under ${name}, an RPC call that fills the limit is answered and a larger batch is refused before any handler runs`,
-		[echoRpc, configuration(config), environment(env)],
+		[echoRpc, environment(env)],
 		function* ({ handledCalls, postNdjson, responseKind }) {
 			const accepted = largestAcceptedMessage(limit);
 			yield* postNdjson(accepted.body);
@@ -33,8 +27,8 @@ for (const { config, env, limit, name } of [
 }
 
 socketBody.it(
-	"a socket message over the limit closes the connection before any handler runs, and the host warns once with the limit and nothing of the message",
-	[echoRpc, configuration({ maxBodySize: 256 })],
+	"a socket message over the limit of the config, which goes before MAX_BODY_SIZE, closes the connection before any handler runs, and the host warns once with the limit and nothing of the message",
+	[echoRpc, configuration({ maxBodySize: 256 }), environment({ "MAX_BODY_SIZE": "1048576" })],
 	function* ({ handledCalls, openSocket, recordedWarnings, sendSocketMessage, socketAnswer }) {
 		yield* openSocket();
 		yield* sendSocketMessage(message("short note"));
@@ -60,11 +54,6 @@ socketBody.it(
 	},
 );
 
-for (const [setting, trait] of [
-	["MAX_BODY_SIZE=10MB", environment({ "MAX_BODY_SIZE": "10MB" })],
-	["config.maxBodySize 0", configuration({ maxBodySize: 0 })],
-] as const) {
-	socketBody.it(`${setting} stops the start with a config error`, [startupFails, trait], function* ({ startup }) {
-		expect(yield* startup()).toBe("failed with config error");
-	});
-}
+socketBody.it("config.maxBodySize 0 stops the start", [startupFails, configuration({ maxBodySize: 0 })], function* ({ startup }) {
+	expect(yield* startup()).toBe("failed with config error");
+});

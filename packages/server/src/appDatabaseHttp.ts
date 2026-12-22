@@ -4,7 +4,7 @@ import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
 import type { appDatabase } from "#appDatabase.ts";
 import type { AppHttpHostOptions } from "#appHost.ts";
 import { appHostHttp, servedHost } from "#appHostHttp.ts";
-import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOptions.ts";
+import type { HostOptions, HostRouteRequirements, HostSessions } from "#hostOptions.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 import { redactedHost } from "#redactedHost.ts";
 
@@ -37,7 +37,7 @@ export function migratedHost<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy<TSessions> & {
+		HostSessions<TSessions> & {
 			readonly migrations: MigrationOptions<TMigrations, TMigrationError>;
 		},
 	database: ReturnType<typeof appDatabase<TMigrations, TMigrationError>>,

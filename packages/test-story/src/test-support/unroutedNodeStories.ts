@@ -1,10 +1,8 @@
-import { containedNode } from "#test/outboundNetwork.ts";
+import { Effect } from "effect";
+import { storyKit } from "#server/storyKit.ts";
 
-containedNode.it("handles an unrouted provider request", [], function* ({ requestsProvider }) {
-	yield* requestsProvider();
-});
+const app = storyKit({ clock: "test", create: () => ({}), name: "app without fakes", stages: [], verbs: () => ({}) });
 
-containedNode.it("handles an unrouted provider after a passthrough registration", [], function* ({ allowsPassthrough, requestsProvider }) {
-	yield* allowsPassthrough();
-	yield* requestsProvider();
+app.it("calls a provider without a fake", [], function* () {
+	yield* Effect.promise(() => fetch("https://api.example.com/user").catch(() => undefined));
 });

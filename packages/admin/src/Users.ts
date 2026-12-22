@@ -4,6 +4,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AssignRoles, DeleteUsers } from "@shivaedev/identity/roles.ts";
+import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { UserListInput, userKeys } from "@shivaedev/identity/users.ts";
 import { adminUsersWire } from "#generated/Users.ts";
 import { UsersPermission } from "#permissions.ts";
@@ -19,6 +20,7 @@ const ListUsers = query("list", {
 			...(yield* listUsers(input)),
 			canChangeRoles: hasPermission(user.permissions, AssignRoles),
 			canDeleteUsers: hasPermission(user.permissions, DeleteUsers),
+			roles: yield* (yield* UserDirectory).roles(),
 			viewerId: user.id,
 		};
 		return list;

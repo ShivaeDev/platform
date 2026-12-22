@@ -30,7 +30,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 		Result: Schema.Struct({ role: access.Role }),
 	});
 	const readNames = SqlSchema.findAll({
-		execute: (ids) => sql`select id, ${sql(user.name)} as name from ${sql(user.table)} where id in ${sql.in(ids)} order by id`,
+		execute: (ids) => sql`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)} order by id`,
 		Request: Schema.Array(Schema.String),
 		Result: AccountName,
 	});
@@ -54,10 +54,11 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
-		names: (ids: readonly string[]) => (ids.length === 0 ? Effect.succeed([]) : readNames(ids).pipe(Effect.mapError(unavailable))),
+		names: (ids: readonly string[]) => readNames(ids).pipe(Effect.mapError(unavailable)),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
 			const found = yield* readRole(id).pipe(Effect.mapError(unavailable));
 			return Option.isSome(found) ? found.value.role : yield* new NotFound({ message: "This user no longer exists." });
 		}),
+		roles: () => Effect.succeed(access.Role.literals),
 	};
 });

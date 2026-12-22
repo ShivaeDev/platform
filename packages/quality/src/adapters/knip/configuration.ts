@@ -6,10 +6,12 @@ import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { isToolConfig } from "#isToolConfig.ts";
 import { capacitorPlugin } from "#knip/capacitorPlugin.ts";
 import { KNIP_ISSUES } from "#knip/findings.ts";
+import { importPaths } from "#knip/importPaths.ts";
 import { mockEntries } from "#knip/mockEntries.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { companionDependencies } from "#manifests/companionDependencies.ts";
 import { deliveredDependencies } from "#manifests/deliveredDependencies.ts";
+import { lockedCommands } from "#manifests/lockedCommands.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import type { ReachableBuilds } from "#reachableBuilds.ts";
 import type { RuleInputs } from "#rule.ts";
@@ -26,23 +28,6 @@ export function declaredEntries(inputs: RuleInputs): readonly string[] {
 		}
 		return matches;
 	});
-}
-
-function importPaths(imports: Readonly<Record<string, unknown>>) {
-	return Object.fromEntries(
-		Object.entries(imports).flatMap(([name, target]) => {
-			let selected = target;
-			if (typeof target === "object" && target !== null) {
-				if ("@shivaedev/source" in target) {
-					selected = target["@shivaedev/source"];
-				} else if ("source" in target) {
-					selected = target.source;
-				}
-			}
-			const paths = exportTargets(selected).filter((path) => path.startsWith("./"));
-			return paths.length === 0 ? [] : [[name, paths]];
-		}),
-	);
 }
 
 function externalDependencies(manifest: PackageManifest, externals: ReadonlySet<string>): readonly string[] {
@@ -77,10 +62,11 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		Effect.fnUntraced(function* ({ directory, manifest }) {
 			const owned = inputs.sources.filter(({ path }) => (packageOf(packages, path)?.directory ?? ".") === directory);
 			const needed = yield* companionDependencies(inputs, { directory, manifest, sources: owned }, directories);
-			return { directory, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
+			const locked = yield* lockedCommands(inputs, directory, manifest, directories);
+			return { directory, locked, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
 		}),
 	);
-	const workspaces = members.map(({ directory, manifest, needed, sources }) => {
+	const workspaces = members.map(({ directory, locked, manifest, needed, sources }) => {
 		const scriptEntries = sources.filter((path) => scripted.has(posix.join(directory, path)));
 		const started = sources.filter((path) => reached.has(posix.join(directory, path)));
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
@@ -123,6 +109,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...externalDependencies(manifest, builds.externals.get(directory === "." ? "" : directory) ?? new Set()),
 					...deliveredDependencies(manifest, sources),
 					...needed,
+					...locked,
 				],
 				paths: importPaths(manifest.imports ?? {}),
 				project: [...sources, ...followed, ...styles, ...workspaceEntries],

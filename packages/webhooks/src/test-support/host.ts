@@ -106,10 +106,7 @@ function hostLayer(state: InboxState) {
 					const sql = yield* SqlClient.SqlClient;
 					const testing = makePgBossTesting({ clock });
 					state.testing = testing;
-					const clientLayer = pgBossLayer({
-						connectionString: url,
-						migrate: false,
-					}).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
+					const clientLayer = pgBossLayer({ connectionString: url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
 					const jobs = Jobs.layer({
 						jobs: [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name)), retention],
 					}).pipe(Layer.provide(clientLayer));

@@ -52,14 +52,14 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	function selected(input: unknown, columns: readonly string[], returning: boolean) {
 		return Effect.gen(function* () {
 			const row = yield* record(input);
-			const Request = yield* selectedUpdate(model, columns, idColumns, row);
+			const { Request, values } = yield* selectedUpdate(model, columns, idColumns, row);
 			return yield* returning
 				? SqlSchema.findOne({
 						execute: update,
 						Request,
 						Result: model,
-					})(row)
-				: SqlSchema.void({ execute: update, Request })(row);
+					})(values)
+				: SqlSchema.void({ execute: update, Request })(values);
 		});
 	}
 	const idColumn = idColumns[0] ?? "";

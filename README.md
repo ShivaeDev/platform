@@ -42,7 +42,6 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/access`](./packages/access): Browser-safe role declarations and permission checks.
 - [`@shivaedev/admin`](./packages/admin): Explicit admin page contracts and a protected native Effect RPC registry.
 - [`@shivaedev/github`](./packages/github): Typed GitHub REST and GraphQL requests, conditional reads and resource budgets.
-- [`@shivaedev/pr-watch`](./packages/pr-watch): One REST watcher for pull request transitions across a repository.
 - [`@shivaedev/create-app`](./packages/create-app): Creates and installs an application from the maintained starter and merges later starter releases into it.
 - [`@shivaedev/deploy`](./packages/deploy): Composable Railway web and worker services with overridable migration, proxy and draining defaults.
 - [`@shivaedev/releases`](./packages/releases): Explicit changesets and reproducible workspace releases.
@@ -91,7 +90,7 @@ Local setup starts or reuses one PostgreSQL service on `127.0.0.1:55432`. Setup 
 
 `pnpm test` and CI select the package variables through the shared PostgreSQL test-environment module in `script/lib`, using these defaults. Each variable can override its own connection settings while retaining its package-specific database name. Individual package test commands accept those variables directly; use the corresponding local URL above to run PostgreSQL coverage.
 
-Run focused tests with `pnpm --filter @shivaedev/<package> test <paths>`. The shared pnpm configuration resolves workspace sources, so these commands work before any build. The `quality` and `shivaedev-skills` bins run their sources too: in the workspace each `bin` points at a `bin/source.ts` launcher, and `publishConfig.bin` packs the published bin at `dist/cli.js`. Add `--project slow` for `*.slow.spec.ts` files, which the default run skips. For example, after local setup:
+Run focused tests with `pnpm --filter @shivaedev/<package> test <paths>`. The shared pnpm configuration resolves workspace sources, so these commands work before any build. The bins that scripts here call, such as `quality`, `heavy-lock` and `vitest-rerun`, run their sources too: in the workspace each `bin` points at a `bin/source.ts` launcher, and `publishConfig.bin` packs the published bin at `dist/cli.js`. Add `--project slow` for `*.slow.spec.ts` files, which the default run skips. For example, after local setup:
 
 ```sh
 PLATFORM_SQL_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/platform_test_sql pnpm --filter @shivaedev/sql test src/namedRows.spec.ts

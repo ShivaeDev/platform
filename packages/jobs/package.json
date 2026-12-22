@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/jobs",
-	"version": "0.58.0",
+	"version": "0.59.0",
 	"description": "Effect-native jobs and lifecycle management for pg-boss",
 	"keywords": [
 		"effect"
@@ -40,7 +40,8 @@
 		"!src/**/*.spec.ts",
 		"!src/**/test-support",
 		"CHANGELOG.md",
-		"README.md"
+		"README.md",
+		"docs"
 	],
 	"scripts": {
 		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && tsc --project tsconfig.build.json",

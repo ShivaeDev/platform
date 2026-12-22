@@ -47,18 +47,18 @@ app.it(
 );
 
 app.it(
-	"signing in again ends Alice's old bearer and its open subscription, while the new bearer reads her profile",
+	"signing in again ends Alice's old bearer, and its open subscription at the next change, while the new bearer reads her profile",
 	[passwordMember("alice")],
-	function* ({ followsNote, profile, recheckPasses, signsInAgain, streamEndings }) {
+	function* ({ announceChange, followsNote, profile, signsInAgain, streamEndings }) {
 		yield* followsNote({ bearer: "alice" });
 
 		yield* signsInAgain("alice");
-		yield* recheckPasses();
+		yield* announceChange();
 
 		yield* outcomes([
 			["old bearer", () => profile({ bearer: "alice" }), UNAUTHORIZED],
 			["new bearer", () => profile({ bearer: "alice's new session" }), "alice's profile"],
-			["subscription", () => streamEndings(), { "note over socket": UNAUTHORIZED }],
+			["subscription", () => streamEndings(), { note: UNAUTHORIZED }],
 		]);
 	},
 );

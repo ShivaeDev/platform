@@ -76,16 +76,16 @@ export function repositoryVerbs({ state }: Engine, { withClient }: Acting, tell:
 			withClient("the client removes the labels of issue 6", (client) =>
 				client.write("DELETE", `${REPOSITORY}/issues/6/labels`).pipe(Effect.flatMap((response) => response.decode(Schema.Undefined))),
 			),
-		report: (body: string, { asApp = false }: { readonly asApp?: boolean } = {}) =>
+		report: (body: string) =>
 			withClient(`the client reports "${body}" on pull request 1`, (client) =>
 				client
 					.upsertStickyComment({
+						appId: credentials.appId,
 						body,
 						marker: "coverage",
 						number: 1,
 						owner: "acme",
 						repo: "widgets",
-						...(asApp ? { appId: credentials.appId } : {}),
 					})
 					.pipe(Effect.map(({ id }) => `comment ${id}`)),
 			),

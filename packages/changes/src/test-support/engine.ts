@@ -7,7 +7,7 @@ type Configured = ChannelOptions<Change, Current, string>;
 
 export type Options = { -readonly [TOption in keyof Configured]?: Configured[TOption] };
 
-export type TransactionEnding = "rejected" | "died" | "interrupted" | "commit failed";
+export type TransactionEnding = "rejected" | "interrupted" | "commit failed";
 
 export const COMMIT_REFUSED = "the database refused the commit";
 

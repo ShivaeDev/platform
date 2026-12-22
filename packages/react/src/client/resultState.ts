@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
@@ -8,9 +8,9 @@ import { type ActionOptions, type OperationActionOptions, useActionSource } from
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
-import { useActionResult } from "#client/useActionResult.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
 import { usePermissionFailure } from "#client/usePermissionFailure.ts";
+import { useRefreshFailures } from "#client/useRefreshFailures.ts";
 import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export interface ResultState<A, E> {
@@ -20,9 +20,9 @@ export interface ResultState<A, E> {
 	readonly refreshing: boolean;
 	readonly result: AsyncResult.AsyncResult<A, E>;
 }
-function state<A, E>(result: AsyncResult.AsyncResult<A, E>, data = AsyncResult.value(result)): ResultState<A, E> {
+function state<A, E>(result: AsyncResult.AsyncResult<A, E>, data: Option.Option<A>, cause: Option.Option<Cause.Cause<E>>): ResultState<A, E> {
 	return {
-		cause: AsyncResult.cause(result),
+		cause,
 		data,
 		pending: result.waiting,
 		refreshing: result.waiting && Option.isSome(data),
@@ -55,6 +55,12 @@ interface HeldQuery<A, E> {
 	readonly result: AsyncResult.AsyncResult<A, E>;
 }
 export function useQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, options: QueryOptions = {}): QueryState<A, E> {
+	return useQueryState(atom, options);
+}
+interface ShownQuery extends QueryOptions, Pick<FailureChoices, "failures"> {
+	readonly loaded?: boolean;
+}
+export function useQueryState<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, options: ShownQuery): QueryState<A, E> {
 	const result = useAtomValue(atom);
 	const registry = useContext(RegistryContext);
 	const keepPreviousData = options.keepPreviousData === true;
@@ -69,14 +75,19 @@ export function useQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, o
 	}
 	useRecheckOnUnauthorized(result);
 	const refresh = useAtomRefresh(atom);
-	usePermissionFailure(AsyncResult.cause(result));
+	const failed = AsyncResult.cause(result);
+	usePermissionFailure(failed);
+	const shown = Option.isSome(data) || options.loaded === true;
+	useRefreshFailures(failed, refresh, options.failures, shown);
+	const denied = Option.exists(failed, (each) => Option.exists(Cause.findErrorOption(each), Predicate.isTagged("QueryReadDenied")));
+	const cause = shown && !denied ? Option.none() : failed;
 	return {
-		...state(result, data),
-		denied: Option.exists(AsyncResult.cause(result), (cause) => Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied"))),
+		...state(result, data, cause),
+		denied,
 		refresh,
-		refusal: Option.flatMap(AsyncResult.cause(result), (cause) =>
+		refusal: Option.flatMap(cause, (reason) =>
 			Option.filter(
-				Cause.findErrorOption(cause),
+				Cause.findErrorOption(reason),
 				(error): error is Exclude<E, { readonly _tag: "RpcClientError" }> => !Predicate.isTagged(error, "RpcClientError"),
 			),
 		),
@@ -105,9 +116,9 @@ export function useActionState<TInput, A, E, R, TRuntimeError>(
 	source: Atom.AtomResultFn<TInput, A, E> | BoundOperation<TInput, A, E, R, TRuntimeError>,
 	options: ActionOptions<TInput, A, E, R> & FailureChoices = {},
 ): ActionState<TInput, A, E | TRuntimeError> {
-	const atom = useActionSource(source, options);
-	const result = useActionResult(atom);
+	const { atom, dispatch } = useActionSource(source, options);
+	const result = useAtomValue(atom);
 	useFinishedWork(atom);
 	useRecheckOnUnauthorized(result);
-	return { ...state(result), dispatch: useAtomSet(atom) };
+	return { ...state(result, AsyncResult.value(result), AsyncResult.cause(result)), dispatch };
 }

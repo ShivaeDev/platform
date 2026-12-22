@@ -4,7 +4,7 @@ import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
-import { type JobsEntry, type JobsPayload, jobsQueue } from "#jobs/entry.ts";
+import { type JobsEntry, type JobsPayload, jobsQueue, registeredQueue } from "#jobs/entry.ts";
 import { JobsNotFailed } from "#jobs/NotFailed.ts";
 import { JobsPayloadInvalid, JobsQueueUnregistered, JobsUnavailable } from "#jobs/schemas.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
@@ -68,6 +68,7 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 					read(queue, (definition) => Effect.flatMap(inspection.failedJobs(definition, options), decodeJobs(definition))),
 				getJob: (queue, id) => read(queue, (definition) => Effect.flatMap(inspection.getJob(definition, id), decodeJob(definition))),
 				health: () => jobsFailures(inspection.health(queues)),
+				queues: () => Effect.succeed(queues.map(registeredQueue)),
 				retry: (queue, id) =>
 					Effect.gen(function* () {
 						const definition = yield* registered(queue);

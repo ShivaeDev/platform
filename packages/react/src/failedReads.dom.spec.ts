@@ -95,6 +95,41 @@ notesApp.it(
 );
 
 notesApp.it(
+	"when nothing on her page can be read again, it all stays, one notice says so, and its Retry brings everything up to date",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.fails("read", "Outage");
+		yield* theServer.stopsAnswering("list");
+		yield* alice.losesTheConnection();
+		yield* alice.getsBackOnline();
+		yield* outcomes([
+			["editor", () => alice.editor(), milk],
+			["notices", () => alice.noticesInFull(), [[OUTAGE, "Retry"]]],
+			["same notebook", () => alice.region("Same notebook"), "Call mum"],
+		]);
+
+		yield* theServer.answersAgain();
+		yield* alice.presses("Retry");
+
+		yield* outcomes([["notices", () => alice.notices(), []]]);
+	},
+);
+
+notesApp.it(
+	"an app's own words stand wherever a list is still on its way or cannot be read",
+	[appHas("look for its lists"), milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("list");
+		yield* alice.reloads();
+		expect(yield* alice.region("Same notebook")).toBe("Fetching your notes…");
+
+		yield* theServer.stopsAnswering("list");
+		yield* alice.reloads();
+		expect(yield* alice.region("Same notebook")).toBe(`Sorry! ${OUTAGE} Try again`);
+	},
+);
+
+notesApp.it(
 	"an app's own failure screen stands in for every page, under that page's title",
 	[appHas("failure screen"), pagesFailWith(OUTAGE), isDownFor("list"), notes, opens("alice", "/")],
 	function* ({ alice, theServer }) {

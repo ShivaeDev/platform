@@ -7,11 +7,12 @@ import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPr
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
+import { disconnectOnReset } from "#server/better-auth/adapters/disconnectOnReset.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
-import { passwordResetOptions } from "#server/better-auth/adapters/passwordResetOptions.ts";
+import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
@@ -25,7 +26,6 @@ import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
-import type { BetterAuthPasswordReset } from "#server/better-auth/PasswordReset.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
@@ -37,7 +37,6 @@ export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
-	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
 	readonly origin?: TrustedOriginsOptions | undefined;
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
 	readonly signIn?: SignInPolicy | undefined;
@@ -64,7 +63,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const runtime = yield* hookRuntime<R>();
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
-	const reset = passwordResetOptions(preferences, mount.onPasswordReset, runtime);
+	const reset = disconnectOnReset(preferences, (): Promise<GrantStorage> => auth.$context);
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);

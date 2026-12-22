@@ -1,20 +1,20 @@
 import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Fiber } from "effect";
+import { Effect, Fiber, type Scope } from "effect";
 import { TestClock } from "effect/testing";
-import { createRoot, type Root } from "react-dom/client";
-import type { FakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
+import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { updates } from "#client/parts/updates.ts";
 import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
+import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
-import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import type { NotesClient, Removals } from "#test/updates/removals.ts";
 import type { reportReceiver } from "#test/updates/reportReceiver.ts";
 
 const FIRST_LIMIT = "3 seconds";
@@ -40,9 +40,8 @@ export interface UpdatesStory {
 	readonly blankPages: Set<string>;
 	readonly flickeringPages: Set<string>;
 	host?: Host;
-	phone?: FakePhone;
-	running?: ScreenRun | undefined;
-	screen?: Root;
+	phone?: InstalledPhone;
+	readonly removals: Removals;
 	silent: boolean;
 	takesReports: boolean;
 	updates?: Updates;
@@ -55,115 +54,70 @@ export function openOf({ host, phone, updates: given }: UpdatesStory) {
 	return { host, phone, updates: given };
 }
 
-export function runningOf({ running }: UpdatesStory) {
-	if (running === undefined) {
-		throw new Error("The screen is not open; give the story an installed or web trait");
-	}
-	return running;
-}
-
-export function showScreen(container: HTMLElement) {
-	const root = createRoot(container);
-	root.render(
-		<RegistryProvider>
-			<DraftScreen />
-		</RegistryProvider>,
-	);
-	return root;
-}
-
-export function driver(story: UpdatesStory, tell: (line: string) => void) {
-	const { phone, running, updates: given } = story;
-	return screenDriver({
-		act: reactAct,
-		pending: given?.pending ?? (() => false),
-		root: running?.container ?? document.body,
-		tell,
-		transport: phone?.pending,
-	});
+export function driver({ phone }: UpdatesStory, tell: (line: string) => void) {
+	return phone?.driver(tell) ?? browserScreen(tell);
 }
 
 export const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
 	yield* driver(story, () => undefined).settle();
 });
 
-// The page has stood long enough to count as started, and has asked the host. A flickering page takes back what it drew at once.
-const starts = Effect.fnUntraced(function* (story: UpdatesStory) {
-	if (story.flickeringPages.has(openOf(story).updates.running())) {
-		yield* settles(story);
-		yield* act(Effect.sync(() => story.screen?.render(null)));
-	}
-	for (const second of ["1 second", "1 second", "1 second"] as const) {
-		yield* settles(story);
-		yield* act(TestClock.adjust(second));
-	}
-	yield* settles(story);
-});
-
-export const close = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { running } = story;
-	story.running = undefined;
-	if (running !== undefined) {
-		yield* closeRun(running);
-	}
-});
-
-const load = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { phone, updates: given } = openOf(story);
-	const opening = yield* Effect.forkChild(
-		openRun(
-			(container) =>
-				startNative(
-					given.app,
-					() => {
-						story.screen = story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container);
-						return story.screen;
-					},
-					{ updates },
-				),
-			phone.layer,
-		),
+// A blank page draws nothing, and a flickering one takes back what it drew before a second has passed.
+const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, container: HTMLElement, client: NotesClient) {
+	const root = createRoot(container);
+	yield* startNative(
+		app,
+		() =>
+			story.blankPages.has(running())
+				? undefined
+				: root.render(
+						<RegistryProvider>
+							<DraftScreen client={client} />
+						</RegistryProvider>,
+					),
+		{ updates },
 	);
-	if (story.silent) {
-		yield* untilTimer(FIRST_LIMIT);
-		yield* TestClock.adjust(FIRST_LIMIT);
+	if (story.flickeringPages.has(running())) {
+		yield* Effect.forkScoped(
+			Effect.delay(
+				Effect.sync(() => flushSync(() => root.render(null))),
+				"500 millis",
+			),
+		);
 	}
-	story.running = yield* Fiber.join(opening);
+	return root;
+});
+
+export const install = Effect.fnUntraced(function* (story: UpdatesStory, given: Updates, host: Host, system: PhoneSystem) {
+	const phone = yield* installedPhone({
+		app: given.app,
+		client: () => Effect.succeed(story.removals.watched),
+		host: host.url,
+		login: LOGIN,
+		start: (container, client) => starts(story, given, container, client),
+		system,
+		updates: given,
+	});
+	story.host = host;
+	story.phone = phone;
+	story.updates = given;
+	yield* waitsForUpdater(story, phone.opens());
+});
+
+// A silent updater holds up each start for as long as the app waits for its first answer.
+export const waitsForUpdater = Effect.fnUntraced(function* <E>({ silent }: UpdatesStory, opening: Effect.Effect<void, E, Scope.Scope>) {
+	if (!silent) {
+		return yield* opening;
+	}
+	const waiting = yield* Effect.forkChild(opening);
+	yield* untilTimer(FIRST_LIMIT);
+	yield* TestClock.adjust(FIRST_LIMIT);
+	return yield* Fiber.join(waiting);
 });
 
 export function restartCount({ updates: given }: UpdatesStory) {
 	return given?.restarts().length ?? 0;
 }
-
-export const loadsStarted = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { phone, updates: given } = openOf(story);
-	yield* close(story);
-	yield* given.loadsStartedPage();
-	yield* phone.reloadsPage();
-});
-
-export const open = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const before = restartCount(story);
-	yield* load(story);
-	if (restartCount(story) > before) {
-		yield* loadsStarted(story);
-		yield* load(story);
-	}
-	yield* starts(story);
-});
-
-// The app starts again in the same WebView, with its history and the mark of the link that launched it.
-export const reload = Effect.fnUntraced(function* (story: UpdatesStory) {
-	yield* close(story);
-	yield* openOf(story).phone.reloadsPage();
-	yield* open(story);
-});
-
-export const reopen = Effect.fnUntraced(function* (story: UpdatesStory, link?: string) {
-	yield* close(story);
-	yield* openOf(story).phone.closesAndReopens(link);
-	yield* open(story);
-});
 
 export function routeShown() {
 	const { hash, pathname, search } = window.location;

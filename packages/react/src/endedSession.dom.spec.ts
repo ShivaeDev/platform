@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, note, opens, visits } from "#test/notes/traits.ts";
+import { has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const milkIsOpen = notesApp.traits(hasMilk, opens("alice", "/notes/1"));
@@ -82,14 +82,26 @@ notesApp.it(
 );
 
 notesApp.it(
-	"signed out on another device, her open page asks her to sign in within half a minute without her doing anything",
+	"signed out on another device, her open page asks her to sign in at the next change to her notes without her doing anything",
 	[milkIsOpen],
-	function* ({ alice, theServer }) {
+	function* ({ alice, alicesPhone, theServer }) {
 		yield* theServer.endsTheSessionsOf("alice");
-		yield* alice.waits("30 seconds");
+		yield* alicesPhone.saves(1, { text: "2 litres" });
 
 		yield* alice.isAskedToSignIn();
 		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=%2Fnotes%2F1");
+	},
+);
+
+notesApp.it(
+	"signed out elsewhere while the app on her phone is open, she is asked to sign in once a deploy has cut its connection",
+	[hasMilk, opensTheInstalledApp("alice")],
+	function* ({ alice, theServer }) {
+		yield* theServer.endsTheSessionsOf("alice");
+
+		yield* theServer.deploys("second");
+
+		expect(yield* alice.page()).toBe("Sign in");
 	},
 );
 
@@ -102,6 +114,19 @@ notesApp.it(
 			["checks", () => theServer.timesAsked("session"), 1],
 			["text", () => alice.text(), "How it worksSign in to see your notes."],
 		]);
+	},
+);
+
+notesApp.it(
+	"a visitor who comes back while the app cannot ask who they are keeps the page they had",
+	[visits("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+
+		yield* alice.comesBack();
+		yield* alice.waits("2 seconds");
+
+		expect(yield* alice.page()).toBe("Sign in");
 	},
 );
 
@@ -144,7 +169,7 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
-			["page", () => alice.page(), "Checking your session…"],
+			["page", () => alice.page(), "We cannot check who you are right now."],
 		]);
 
 		yield* theServer.answersAgain();

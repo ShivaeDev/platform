@@ -3,7 +3,7 @@ import type { Rpc } from "effect/rpc";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDatabaseOptions, DatabaseConfig } from "#appDatabase.ts";
 import type { AppHttpHostOptions } from "#appHost.ts";
-import type { HostCoreOptions, HostPolicy, HostRouteRequirements, HostRoutes } from "#hostOptions.ts";
+import type { HostCoreOptions, HostRouteRequirements, HostRoutes, HostSessions } from "#hostOptions.ts";
 import type { HostPreflight } from "#hostPreflight.ts";
 
 export type AppHostInput<
@@ -65,7 +65,7 @@ export type AppHostInput<
 				TRequestRequirements
 		  > &
 				HostRoutes<TRouteError, TRouteRequirements> &
-				HostPolicy<TSessions> &
+				HostSessions<TSessions> &
 				(AppDatabaseOptions<TMigrations, TMigrationError> | { readonly migrations?: undefined }) & { readonly application?: never })
 	);
 
@@ -102,46 +102,9 @@ export type AppHostOptions<
 		TRequestRequirements
 	> &
 	HostRoutes<TRouteError, TRouteRequirements> &
-	HostPolicy & {
+	HostSessions & {
 		readonly migrations: AppDatabaseOptions<TMigrations, TMigrationError>["migrations"];
 		readonly postgresSettings: AppDatabaseOptions["postgresSettings"];
 		readonly config?: AppDatabaseOptions["config"];
 		readonly policy?: undefined;
-	};
-
-export type AppLocalHostOptions<
-	TRpcs extends Rpc.Any = never,
-	THandlers = never,
-	THandlerError = never,
-	THandlerRequirements = never,
-	TServices = never,
-	TServiceError = never,
-	TServiceRequirements = never,
-	TMigrations = never,
-	TPreflight = never,
-	TPreflightError = never,
-	TPreflightRequirements = never,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TMigrationError = never,
-	TRequestServices = never,
-	TRequestRequirements = never,
-> = HostPreflight<TPreflight, TPreflightError, TPreflightRequirements> &
-	HostCoreOptions<
-		TRpcs,
-		THandlers,
-		THandlerError,
-		THandlerRequirements,
-		TServices,
-		TServiceError,
-		TServiceRequirements,
-		TRequestServices,
-		TRequestRequirements
-	> &
-	HostRoutes<TRouteError, TRouteRequirements> & {
-		readonly migrations: AppDatabaseOptions<TMigrations, TMigrationError>["migrations"];
-		readonly postgresSettings: AppDatabaseOptions["postgresSettings"];
-		readonly config?: AppDatabaseOptions["config"];
-		readonly policy: "loopback";
-		readonly sessions?: never;
 	};

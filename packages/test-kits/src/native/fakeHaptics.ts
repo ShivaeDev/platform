@@ -2,7 +2,7 @@ import { ImpactStyle } from "@capacitor/haptics";
 import { Effect, Layer } from "effect";
 import { HapticsPlugin } from "@shivaedev/native/client/parts/HapticsPlugin.ts";
 
-// The phone's haptics. Give it to fakePhone as one of its parts. Like the plugin, it taps heavily when it is given no style.
+// The phone's haptics. Give it to installedPhone as one of its parts. Like the plugin, it taps heavily when it is given no style.
 export function fakeHaptics() {
 	const taps: ImpactStyle[] = [];
 	let broken = false;

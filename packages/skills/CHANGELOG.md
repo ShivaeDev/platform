@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.10 - 2026-12-22
+
+### Changed
+
+- The story-testing skill says when the stories of a spec file share one host and one database.
+- The race that `story-testing` shows is the current story of `@shivaedev/sql`.
+
 ## 0.10.9 - 2026-12-22
 
 ### Changed

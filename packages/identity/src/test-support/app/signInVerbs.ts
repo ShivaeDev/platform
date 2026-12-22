@@ -1,11 +1,12 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Duration, Effect, Predicate, Schema } from "effect";
+import { ConfigProvider, Duration, Effect, Predicate, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { SqlClient } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { type Callers, requestHeaders, traceOf } from "#test/app/callers.ts";
@@ -176,15 +177,13 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				tell(`${name} asks for a password reset`);
 				yield* authRequest(host, "request-password-reset", { origin: host.baseUrl }, { email: emailOf(name) });
 			}),
-		resetPassword: (name: string, members: readonly string[]) =>
+		resetPassword: (name: string) =>
 			Effect.gen(function* () {
-				tell(`${name} resets the password in a request that names ${members.join(", ")} as members`);
-				const token = state.resets.tokens.get(name) ?? "no token arrived";
-				const headers = { origin: host.baseUrl, [MEMBER_HEADER]: members.join(",") };
-				const { body, status } = yield* authRequest(host, "reset-password", headers, { newPassword: NEW_PASSWORD, token });
+				tell(`${name} sets a new password`);
+				const token = state.resetTokens.get(name) ?? "no token arrived";
+				const { body, status } = yield* authRequest(host, "reset-password", { origin: host.baseUrl }, { newPassword: NEW_PASSWORD, token });
 				return answerWords(status, body, "changed");
 			}),
-		resetSteps: () => Effect.sync(() => [...state.resets.steps]),
 		revokesUnlisted: () => {
 			tell("the app ends the sessions of everyone the list leaves out");
 			return answered(host.revokeUnadmitted);
@@ -222,6 +221,7 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				tell(`the app starts with ${JSON.stringify({ env, ...change })}`);
 				const settings = { ...state.settings, ...change, env: { ...state.settings.env, ...env } };
 				return yield* startHost(settings).pipe(
+					Effect.provideService(ProcessConfigProvider, ConfigProvider.fromEnvRecord({ "NODE_ENV": "test", ...env })),
 					Effect.as("started"),
 					Effect.catch((error) =>
 						Effect.succeed(typeof error === "string" ? error : `${errorWords(error)}: ${error.message.replaceAll(/\s+/gu, " ")}`),

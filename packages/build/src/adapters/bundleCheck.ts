@@ -17,7 +17,7 @@ function nameOf(name: ExportName): string {
 
 const QUERY_AND_COMMAND: readonly string[] = ["query", "command"];
 
-function takenBy(statement: Statement): readonly string[] {
+export function takenBy(statement: Statement): readonly string[] {
 	switch (statement.type) {
 		case "ImportDeclaration":
 			return statement.specifiers.flatMap((specifier) => {

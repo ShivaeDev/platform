@@ -5,7 +5,6 @@ export const boundary = Effect.fn("AccountClock.boundary")((day: string, timeZon
 		DateTime.toUtc(
 			DateTime.makeZonedUnsafe(`${day}T00:00:00.000Z`, {
 				adjustForTimeZone: true,
-				disambiguation: "compatible",
 				timeZone,
 			}).pipe(DateTime.setParts({ hour: Math.floor(minutes / 60), minute: minutes % 60 })),
 		),

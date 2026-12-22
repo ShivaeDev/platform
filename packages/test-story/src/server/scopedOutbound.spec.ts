@@ -26,23 +26,9 @@ scopedOutbound.it("a shared host goes to the newest provider, then back to the o
 	expect(yield* replyFrom("shared.test")).toBe("first");
 });
 
-dispatchers.it(
-	"routes through both of Node's dispatcher slots and restores both when the scope fails",
-	[],
-	function* ({ endsRouting, opensRouting, sends, sent }) {
-		yield* opensRouting();
-		yield* sends("https://github.com");
-		yield* sends("https://example.com");
-		yield* endsRouting();
-		yield* sends("https://github.com");
-
-		expect(yield* sent()).toStrictEqual([
-			"slot 1 sent http://127.0.0.1:4321",
-			"slot 1 sent https://example.com",
-			"slot 1 sent https://github.com",
-			"slot 2 sent http://127.0.0.1:4321",
-			"slot 2 sent https://example.com",
-			"slot 2 sent https://github.com",
-		]);
-	},
-);
+dispatchers.it("routes the requests of Node's own fetch and of an older Undici in the app's dependencies", [], function* ({ answerTo }) {
+	yield* outcomes([
+		["this Node version", () => answerTo("fetch of this Node version", "https://github.com/user"), '"ada"'],
+		["an older Undici", () => answerTo("fetch of an older Undici", "https://github.com/user"), '"ada"'],
+	]);
+});

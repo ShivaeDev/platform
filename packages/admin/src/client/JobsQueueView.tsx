@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import { JobsMetrics } from "#client/JobsMetrics.tsx";
@@ -54,35 +53,5 @@ export function JobsQueueView({ label, ...jobs }: QueueJobs & { readonly label?:
 				<JobsOfKind {...jobs} kind={kind} />
 			</div>
 		</>
-	);
-}
-
-export function JobsQueuePicker({
-	queues,
-	select,
-	value,
-}: {
-	readonly queues: readonly (string | QueueDisplay)[];
-	readonly select: (queue: string) => void;
-	readonly value: string;
-}) {
-	return (
-		<label className="flex min-w-0 flex-col gap-2 text-sm sm:max-w-sm">
-			Queue
-			<select
-				className="bg-background h-10 w-full max-w-full min-w-0 rounded-md border px-3"
-				onChange={(event) => select(event.target.value)}
-				value={value}
-			>
-				{queues.map((queue) => {
-					const { name, label } = typeof queue === "string" ? { name: queue } : queue;
-					return (
-						<option key={name} value={name}>
-							{label ?? name}
-						</option>
-					);
-				})}
-			</select>
-		</label>
 	);
 }

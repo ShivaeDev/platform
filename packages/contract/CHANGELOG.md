@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.72.0 - 2026-12-22
+
+### Added
+
+- `runningCommands` from `@shivaedev/contract/runningCommands.ts` is `true` while a command of any client on the page has no answer yet.
+
+### Fixed
+
+- An operation that fails with `Object.assign(new TitleTaken(...), { cause })` matches its generated file. The compiler no longer keeps asking for `pnpm generate`.
+
+### Breaking
+
+- The client activity has no `firstSettled` and no `rendered`, and `@shivaedev/contract/warmQueries.ts` is gone. Remove `firstSettled` from an activity state that a test writes by hand. The `warm` list of `SessionBoundary` works as before.
+- `query` takes no `serverReads`, and `QueryServerReads.ts` is gone. A live query without `reads` already listens on what its repository and `readSql` reads filter by. When a handler learns its keys from a native `sql` read, record them in `run` before the statement that uses them: `yield* recordRead(keys)` from `@shivaedev/changes/readRecorder.ts`. A failure of that lookup is then a failure of `run`.
+- `queryKeys.ts` is gone. The host resolves and checks a subscription's queries itself.
+
 ## 0.71.0 - 2026-12-22
 
 ### Changed
