@@ -2,9 +2,12 @@ import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { databaseOf } from "#test/app-host/state.ts";
+import { PUBLIC_URL } from "#test/notes-app/host.ts";
 import { coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
 import { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
+import { siteFiles } from "#test/notes-app/siteFiles.ts";
+import { siteRoutes } from "#test/notes-app/siteRoutes.ts";
 import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 
@@ -83,6 +86,48 @@ export const throughProxy = notesApp.trait("configured", "the app reaches its da
 export function trustsProxy(addresses: string) {
 	return notesApp.trait("configured", `the app trusts a proxy at ${addresses}`, ({ env }) => {
 		env.TRUSTED_PROXY = addresses;
+	});
+}
+
+export const servesSite = notesApp.trait(
+	"configured",
+	`the app serves its pages, an export and its old API at ${PUBLIC_URL}, which notes.example leads to`,
+	function* (app) {
+		app.env.PUBLIC_URL = PUBLIC_URL;
+		app.site = {
+			aliasHosts: ["notes.example.", "www.notes.example"],
+			assets: { root: yield* siteFiles(true), spa: true },
+			routes: siteRoutes(app.ledger, app.upload, "/old-api"),
+		};
+	},
+);
+
+export const servesPagesUnderApp = notesApp.trait(
+	"configured",
+	"the app serves pages under /app, with a shell of its own and no prerendered pages, and its calls at /calls beside its old API at /rpc",
+	function* (app) {
+		app.site = {
+			assets: { index: "shell.page", mimeTypes: { page: "text/html" }, prefix: "/app", root: yield* siteFiles(false), spa: true },
+			routes: siteRoutes(app.ledger, app.upload, "/rpc"),
+			rpcPath: "/calls",
+		};
+	},
+);
+
+export const servesOldApiOnly = notesApp.trait("configured", "the app serves its old API at /rpc and no calls yet", (app) => {
+	app.site = { routes: siteRoutes(app.ledger, app.upload, "/rpc") };
+	app.without = "calls";
+});
+
+export function bodyLimit(bytes: number) {
+	return notesApp.trait("configured", `the app takes bodies of ${bytes} bytes at most`, ({ env }) => {
+		env.MAX_BODY_SIZE = String(bytes);
+	});
+}
+
+export function clientIpHeader(name: string) {
+	return notesApp.trait("configured", `the app's proxy names the visitor in ${name}`, ({ env }) => {
+		env.AUTH_CLIENT_IP_HEADER = name;
 	});
 }
 

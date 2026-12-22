@@ -1,4 +1,4 @@
-import { Effect, Option, Stream } from "effect";
+import { Deferred, Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -8,7 +8,16 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
 import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
-import { hostWithoutDatabase, hostWithoutSessions, type Members, type Modules, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
+import {
+	hostWithoutCalls,
+	hostWithoutDatabase,
+	hostWithoutSessions,
+	type Members,
+	type Modules,
+	notesHost,
+	type Site,
+	UNLISTED_HOSTNAME,
+} from "#test/notes-app/host.ts";
 import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
@@ -17,6 +26,8 @@ import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
+import type { Upload } from "#test/notes-app/siteRoutes.ts";
+import { siteVerbs } from "#test/notes-app/siteVerbs.ts";
 import { stagedVerbs } from "#test/notes-app/stagedVerbs.ts";
 import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { untilPublicationGivesUp } from "#test/notes-app/untilPublicationGivesUp.ts";
@@ -33,8 +44,10 @@ export interface NotesApp {
 	readonly onSecondHost: Set<string>;
 	readonly pages: Map<string, Page>;
 	readonly second: HostState;
+	site: Site;
 	readonly unlisted: Set<string>;
-	without: "nothing" | "sessions" | "a database";
+	readonly upload: Upload;
+	without: "nothing" | "sessions" | "a database" | "calls";
 }
 
 // PostgreSQL announces at most 8,000 bytes at once, so a theme with this name is saved but cannot be announced.
@@ -49,7 +62,8 @@ const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 		Object.assign(host.env, app.env);
 		host.build = {
 			"a database": hostWithoutDatabase(app.members, app.ledger),
-			nothing: notesHost(app.modules, app.members, app.ledger),
+			calls: hostWithoutCalls(app.members, app.site),
+			nothing: notesHost(app.modules, app.members, app.ledger, {}, app.site),
 			sessions: hostWithoutSessions,
 		}[app.without];
 		yield* start(host);
@@ -71,7 +85,9 @@ export const notesApp = storyKit({
 			onSecondHost: new Set(),
 			pages: new Map(),
 			second: { ...(yield* emptyHost), database },
+			site: {},
 			unlisted: new Set(),
+			upload: { abandoned: yield* Deferred.make<void>(), started: yield* Deferred.make<void>() },
 			without: "nothing",
 		};
 		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie));
@@ -111,6 +127,7 @@ export const notesApp = storyKit({
 			...doorVerbs(app, story.tell),
 			...hostVerbs(app, story.tell),
 			...phoneVerbs(app.first, story.tell),
+			...siteVerbs(app.first, app.upload, story.tell),
 			...stagedVerbs(app, story.tell),
 			...upgradeVerbs(app.first, story.tell),
 			claims: (device: string, account: string, question: Question) => {
@@ -230,6 +247,12 @@ export const notesApp = storyKit({
 				story.tell("the session store goes down");
 				return Effect.sync(() => {
 					app.members.store = "down";
+				});
+			},
+			storeGoesSilent: () => {
+				story.tell("the session store no longer answers");
+				return Effect.sync(() => {
+					app.members.store = "silent";
 				});
 			},
 			themeSaves: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("saved a theme"))),

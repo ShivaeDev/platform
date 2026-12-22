@@ -2,7 +2,7 @@ import { request } from "node:http";
 import { Effect } from "effect";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import type { HostState } from "#test/app-host/state.ts";
-import { notesHost } from "#test/notes-app/host.ts";
+import { notesHost, PUBLIC_URL, type Site } from "#test/notes-app/host.ts";
 import { startupOf } from "#test/notes-app/startupOf.ts";
 import type { NotesApp } from "#test/notes-app/story.ts";
 
@@ -22,6 +22,19 @@ function posted({ url }: HostState, headers: Headers) {
 	});
 }
 
+function attempted(app: NotesApp, env: Readonly<Record<string, string>>, site: Site, host?: string) {
+	return Effect.suspend(() => {
+		app.second.bootFailure = undefined;
+		app.second.build = notesHost(app.modules, app.members, app.ledger, {}, site);
+		app.second.config = { port: 0, ...(host === undefined ? {} : { host }) };
+		app.second.env = env;
+		return start(app.second).pipe(
+			Effect.match({ onFailure: () => startupOf(app.second), onSuccess: () => `listens on ${app.second.bindAddress}` }),
+			Effect.ensuring(close(app.second).pipe(Effect.orDie)),
+		);
+	});
+}
+
 export function doorVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
 		posts: (device: string, headers: Headers) => {
@@ -30,16 +43,11 @@ export function doorVerbs(app: NotesApp, tell: (line: string) => void) {
 		},
 		startsWith: (env: Readonly<Record<string, string>>, host?: string) => {
 			tell(`a second host starts with ${JSON.stringify(env)}${host === undefined ? "" : ` and its own config naming ${host}`}`);
-			return Effect.suspend(() => {
-				app.second.bootFailure = undefined;
-				app.second.build = notesHost(app.modules, app.members, app.ledger);
-				app.second.config = { port: 0, ...(host === undefined ? {} : { host }) };
-				app.second.env = env;
-				return start(app.second).pipe(
-					Effect.match({ onFailure: () => startupOf(app.second), onSuccess: () => `listens on ${app.second.bindAddress}` }),
-					Effect.ensuring(close(app.second).pipe(Effect.orDie)),
-				);
-			});
+			return attempted(app, env, {}, host);
+		},
+		startsWithAlias: (alias: string) => {
+			tell(`a second host starts with the alias host ${alias}`);
+			return attempted(app, { "PUBLIC_URL": PUBLIC_URL }, { aliasHosts: [alias] });
 		},
 	};
 }
