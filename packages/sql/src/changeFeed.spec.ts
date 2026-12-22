@@ -126,7 +126,7 @@ changeFeed.it(
 changeFeed.it(
 	"a write without a transaction reaches every process at once",
 	[feedListens(), readersOf("row 1", "list 10", "list 20", UNSENDABLE)],
-	function* ({ announce, heard, listenerLog, sent, writerSaves }) {
+	function* ({ announce, errorsLogged, heard, sent, writerSaves }) {
 		yield* writerSaves(1, "shared");
 		yield* outcomes([
 			["heard", () => heard(), ["row 1", "list 10"]],
@@ -143,7 +143,7 @@ changeFeed.it(
 		yield* outcomes([
 			["a key that cannot be sent is still heard here", () => heard(), [UNSENDABLE]],
 			["sent", () => sent(), []],
-			["logged", () => listenerLog(), [expect.stringContaining("exceeds the NOTIFY payload limit")]],
+			["logged", () => errorsLogged(), [expect.stringContaining("exceeds the NOTIFY payload limit")]],
 		]);
 	},
 );
@@ -192,26 +192,15 @@ changeFeed.it(
 	},
 );
 
-changeFeed.it(
-	"when keys are lost, every process reads everything again",
-	[feedListens()],
-	function* ({ anotherHostSends, heard, publishCommand, recoverCommand, sent }) {
-		yield* outcomes([
-			[
-				"a command whose keys cannot travel",
-				() => publishCommand([{}]),
-				expect.stringContaining("PostgreSQL invalidation keys must be strings or finite numbers"),
-			],
-			["sent", () => sent(), []],
-			["its recovery", () => recoverCommand(), undefined],
-			["sent to every process", () => sent(), [['{"_tag":"Resync"}']]],
-			["heard here at once and with the others", () => heard(), ["everything", "everything"]],
-		]);
+changeFeed.it("a message that cannot be read makes every reader read again", [feedListens()], function* ({ anotherHostSends, heard }) {
+	yield* anotherHostSends('[{"id":1}]');
 
-		yield* anotherHostSends('[{"id":1}]');
-		expect(yield* heard()).toStrictEqual(["everything"]);
-	},
-);
+	expect(yield* heard()).toStrictEqual(["everything"]);
+});
+
+changeFeed.it("a feed whose first LISTEN fails does not start", [], function* ({ startFeedListeningOn }) {
+	expect(yield* startFeedListeningOn("")).toBe("failed with a SQL syntax error (SQLSTATE 42601)");
+});
 
 changeFeed.it("the coverage check holds a raw writer to the changes it declares", [feedListens()], function* ({ checkCoverage, sent, storedRows }) {
 	yield* outcomes([
