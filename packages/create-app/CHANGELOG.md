@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.57.0 - 2026-12-22
+
+### Changed
+
+- a new app declares its queues once, on the server, and has no `src/admin/foundation.ts`. The notes example goes with its folder.
+- A new app has no `tooling/` folder. Its scripts call `heavy-lock -- vitest-rerun`, `heavy-lock -- tsc --noEmit` and `heavy-lock -- sh -c '…'` directly. An existing app can do the same and delete its `tooling/heavy.ts` and `tooling/test.ts`.
+- the screen of a generated resource says why its list could not be read and offers Retry, where it showed "Loading…" for ever.
+
+### Fixed
+
+- In a new app, the text of a red button, badge or notice is readable in the dark theme and under the pointer. Before, a red button on a dark card reached a contrast of 3.8:1 where 4.5:1 is the minimum. An existing app sets `--destructive: light-dark(#991b1b, #fca5a5)` in its `main.css`.
+- An app with a resource from `create-app resource` can delete accounts and export their data again. Before, deleting an account answered "Something went wrong. Try again." and the app's own `pnpm ready` failed. In an app that already has such a resource, import `owner` from `@shivaedev/sql/owner.ts` in the resource's `server/Repository.ts` and change its field to `userId: owner(bucket(Schema.String))`.
+
 ## 0.56.0 - 2026-12-22
 
 ### Changed

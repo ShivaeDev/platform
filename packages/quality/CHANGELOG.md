@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.107.0 - 2026-12-22
+
+### Added
+
+- `tests/grouped-outcomes` reports a list of rows that runs through a second story or is crossed with a second list. Act once per row and check every observer in one story with `outcomes`.
+- `imports/manifest` also judges npm packages. Runtime code of a published package cannot import an npm package that only its `devDependencies` name.
+- `makeRuleStory` tests a custom rule with one example project: `repositoryShows` takes files whose reported lines end in `// reported`, and `marked()` returns them with the marks that the rule earned.
+- `tests/story-specs` reports a `.typecheck` file that wraps its checks in `it`, `test` or `describe`. Vitest never runs these files, so the wrapper does nothing. Write the statements at the top level of the file.
+- `tests/story-specs` lets a `.unit` test import the parts of `effect/http` that only describe a request or a response, such as `Headers`, `HttpServerRequest` and `UrlParams`. Modules that send, serve or store, such as `HttpClient` and `HttpRouter`, are still reported.
+
+### Changed
+
+- more findings name the repair. A re-exported import, an acronym in capitals, a skipped test and a CSS feature that browsers lack say what to write. The rules for Effect code, unused files, account tables, admin pages, documented paths and content names say which setting or import to use.
+- the messages of `code/unused`, `effect/adapter-bridges`, `effect/adapter-imports`, `effect/boundary`, `effect/failure-honesty` and `effect/service-parameters` no longer suggest recording the finding in the baseline.
+- `boundaries/auth-sql` reports triggers and other statements on Better Auth tables that it missed before.
+- The story, SQL and HTTP status rules recognize code by the names that Effect, Vitest and Node give it, such as `Exit.isFailure`, `expect` and `createServer`. They no longer follow renamed imports, element access such as `error["status"]`, reversed comparisons such as `404 === error.status`, SQL that is joined from several strings, or a `node:https` server.
+- `tests/wait-on-events` and `tests/adapter-only-fakes` recognize calls by the names Effect and Vitest give them, such as `Effect.sleep` and `vi.mock`. They no longer look for `vi.doMock`, `withImplementation`, `scheduler.wait`, `process.hrtime` or renamed imports of `vi`, `Effect` and `Layer`.
+- `effect/service-model` reads the types that a service's initializer returns instead of every service the package can see, so it finishes in a fraction of the time.
+- `quality baseline write --rule <id>` runs only the named rules.
+- `effect/service-parameters` decides from the type written at the parameter instead of collecting every service that the package can reach, so it takes a few seconds in the largest repositories. It now also reports a parameter written `typeof Store.Service` where it used to miss it. It no longer reports plain data that a `Context.Reference` or a schema describes, objects of Layers, parameters without a written type, or shapes that are declared in another file than their service. Remove baseline entries that no longer match with `quality baseline tighten`.
+
+### Fixed
+
+- `code/unused` no longer reports a package whose command a script runs behind `heavy-lock`.
+- A test configured by `testProjects()` or `appTestConfig()` now fails when an Effect error has another `message` or `cause` than expected, or when a `Redacted` holds another value. Before, `toEqual`, `toStrictEqual`, `toMatchObject` and `outcomes` found two such values equal, because Vitest compares what can be iterated by its enumerable fields, and an Effect error can be iterated. Some of your tests may turn red after this update. Each of them expected a value that your code never gave: correct the expectation, or the code when the expectation was right. An expected error without a `cause` still matches one that has a cause. A Vitest config that builds its projects without `testProjects()` gets the comparison when each project lists `fileURLToPath(import.meta.resolve("@shivaedev/quality/equalityTesters.ts"))` in its `setupFiles`.
+- `quality lint` gives the same report whether or not a package is built. Biome no longer takes types from build output that git ignores, and `code/unused` no longer counts a dependency as used because a built `bin` or a built declaration file imports it. A leftover `dist` therefore no longer hides an unused dependency or makes `quality baseline prune` remove a valid entry.
+
+### Breaking
+
+- `imports/runtime` accepts `RouterProvider` from `@tanstack/react-router`. Remove the exceptions you made for it.
+- `imports/manifest` alone reports an undeclared dependency. The preset no longer turns on Biome's `noUndeclaredDependencies`, and `code/unused` no longer reports knip's `unlisted`. Move an exception or a baseline entry for either to `imports/manifest`.
+- `boundaries/imported-change-keys` reports `reactivity.invalidate(["orders"])` and the other announcements by the names of the calls, also where the dependencies are not installed. Import the owner's collection declaration and use its keys.
+- `tests/wait-on-events` reports a sleep that ends in `Effect.fail` or `Effect.die`. Bound the wait with `Effect.timeout` or `Effect.timeoutOrElse` instead.
+- A `test/` folder beside `src/` is no longer an accepted home for tests. Move a test beside the file it covers and a helper into `test-support/`, and declare a folder of tests that cover several packages in the `suites` option of `tests/follow` and `tests/colocated`.
+- The modules of `@shivaedev/quality/testing` that only Quality's own tests used are gone: `adapters/hookPath.ts`, `adapters/hookRepository.ts`, `adapters/linkWorkspace.ts`, `adapters/qualityTree.ts`, `adapters/writePackageExports.ts`, `packageExports.ts` and `storySpecFiles.ts`. Seed files with `seedTree` or `defaultTree` from `adapters/tree.ts`, or with the traits of `makeRuleStory`.
+- `findingsIn` is gone from `@shivaedev/quality/testing/scanned.ts`. Check a rule with `check` of `makeRuleStory`, or with `check` of `ruleChecks` in a kit of your own.
+- `branchOff` is gone from `@shivaedev/quality/testing/adapters/git.ts`. Call `git` and `commitAll` from the same module.
+- `CLI_EXIT` is gone from `@shivaedev/quality/testing/adapters/cli.ts`. The command exits with 0 when it passes, 1 when it rejects and 2 when it cannot run.
+- `ownsParameters.ts` in `@shivaedev/quality/rules/effect` and the type `RuntimeDeclarationProblem` in `@shivaedev/quality/imports/runtime.ts` are gone. Nothing replaces them.
+
 ## 0.106.0 - 2026-12-22
 
 ### Added
