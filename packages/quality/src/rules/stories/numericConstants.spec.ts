@@ -3,6 +3,15 @@ import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
+	"package.json": '{ "workspaces": ["packages/*"] }',
+	"packages/test-story/package.json": '{ "name": "@shivaedev/test-story" }',
+	"packages/test-story/src/telling.spec.ts": `import { expect } from "vitest";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
+storyKit({}).it("tells", [], function* ({ lines }) {
+	expect(lines).toHaveLength(2);
+});
+`,
 	"src/parcels.unit.test.ts": `import { expect, it } from "vitest";
 import { parcels } from "#parcels.ts";
 
@@ -26,6 +35,21 @@ orders.it("ships", [], function* ({ exitCode, response, run, shipped, total }) {
 	expect(run.exitCode).not.toBe(2);
 	expect(exitCode).toBe(1);
 });
+`,
+	"src/shop.slow.test.ts": `import { expect } from "vitest";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
+storyKit({}).it("opens", [], function* ({ customers }) {
+	expect(customers).toHaveLength(2); // reported
+});
+`,
+	"src/test-support/opening.ts": `import { expect } from "vitest";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
+export const opens = () =>
+	storyKit({}).it("opens", [], function* ({ customers }) {
+		expect(customers).toHaveLength(2);
+	});
 `,
 };
 
