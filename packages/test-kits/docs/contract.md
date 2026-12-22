@@ -26,6 +26,27 @@ const driver = screenDriver({ act: reactAct, activity: watched.activity, root: (
 
 `settle()` then waits for the story's commands and for the live queries that show them, and `sync()` for a write that somebody else made. Stop the host before you close the database: a live query that is still reading when the screen closes reports nothing.
 
+## Hold the reply to a named call
+
+`heldReplies(protocol)` from `@shivaedev/test-kits/contract/heldReplies.ts` wraps the protocol of a client. It shows what a person sees between the save on the host and the reply: a button that stays busy, a draft that waits, a screen without the news.
+
+```ts
+import { heldReplies } from "@shivaedev/test-kits/contract/heldReplies.ts";
+
+const network = yield* heldReplies(layerLiveMemoryProtocol(contracts, handlers));
+const watched = yield* connectionActivity(clientApp(modules, { protocol: network.protocol }), network.activity);
+
+const reply = yield* network.holds("board.write");
+// The person saves.
+yield* reply.arrives;
+// The host has saved it, and the screen does not know. Everything else passes.
+yield* reply.delivers;
+```
+
+- Name the call as the contract does. A query's name holds its result, and `"board.$changes"` holds the live updates of the contract. After `delivers` for updates, call `sync()`: they arrive one after the other.
+- Pass `network.activity` as shown, or as the driver's `activity` for one client: `network.activity(client)`. `settle()` then waits for all work except the held reply.
+- Over a real socket, give it `socketProtocol({ url, headers, bearerToken, identity, webSocketConstructor })` from `@shivaedev/contract/socketProtocol.ts`.
+
 ## Watch the changes themselves
 
 `watchHints(stream)` from `@shivaedev/test-kits/contract/testing.ts` listens to one `$changes` stream, waits for its first result and keeps every delivery.

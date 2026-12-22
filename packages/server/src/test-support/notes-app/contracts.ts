@@ -5,7 +5,7 @@ import { command, query, stream } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser, RequestTracing } from "@shivaedev/identity/middleware.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
 import { OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
@@ -25,7 +25,9 @@ export const Theme = contract("theme", {
 	],
 	keyScope: "session",
 	queries: [query("current", { payload: {}, readPolicy: signedIn, reads: () => [settings.item("theme")], success: Schema.String })],
-}).middleware(OwnSignIn);
+})
+	.middleware(RequestTracing)
+	.middleware(OwnSignIn);
 
 export const Notes = contract("notes", {
 	commands: [command("write", { invalidates: ({ list }) => [notes.bucket.listId(list)], payload: { list: Schema.String, text: Schema.String } })],

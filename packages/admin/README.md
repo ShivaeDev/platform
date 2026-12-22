@@ -184,7 +184,7 @@ Schedule definitions from `defineSchedule` can be passed beside queues. For a wo
 
 Health reads the declared queues in declaration order, including schedules registered by a separate worker service, and totals only those queues. It has the same refresh timing as jobs health. Unregistered names, including dead-letter queue names passed directly, fail with `JobsQueueUnregistered`. Stored rows that cannot be read become `JobsPayloadInvalid`; jobs operation failures become `JobsUnavailable`, carrying the operation name. These declared failures do not expose the original database error.
 
-The `Jobs` module declares no commands, and its bound client has no retry operation. Serving the page performs no jobs read, and a failed jobs request leaves other pages available.
+Serving the page performs no jobs read, and a failed jobs request leaves other pages available.
 
 #### Mount the Jobs view
 
@@ -200,33 +200,33 @@ const { jobs } = client.api;
 <JobsView api={jobs} queues={[Mail]} />;
 ```
 
-For a retry-enabled page, pass `retry={client.runtime.fn(jobs.retry.run)}`. The view offers retry on failed originals; the server also requires `jobs.retry`. Omit both action props for a read-only view. Mount the view as the Jobs page's screen, so `adminApp` guards it with `JobsPage.route.permission`.
+Mount the view as the Jobs page's screen, so `adminApp` guards it with `JobsPage.route.permission`. A viewer whose session also grants `RetryJobs` (`jobs.retry`) sees **Retry job** on a failed original. Everyone else who may read the page sees no such button, and the server refuses the request. The view reads the session from the nearest `PermissionBoundary`, which `SessionApp` provides, and shows no buttons without one.
 
 Queue and schedule labels replace internal names in the queue picker and selected queue heading. A queue's `subject` columns select fields from its masked inspection payload; numbers display as decoded values, and missing fields display `—`. A job whose payload no longer fits the queue's Schema says so in place of these columns. Native `Redacted` fields and sensitive keys remain masked. Failed and dead-lettered jobs use the same subject columns, with dead-letter copies under their source queue's tab rather than separate queue choices. String-only queue lists remain supported and show internal names without subject columns. `defineQueue` checks subject field names against its payload Schema; browser-safe declarations can use `SubjectColumn<typeof PayloadSchema>` from `@shivaedev/jobs/display.ts` to check columns before sharing them with the server.
 
-## Declare retry explicitly
+### Retry a failed job
 
-Use `JobsPageWithRetry` from `@shivaedev/admin/jobs/PageWithRetry.ts` and its module `JobsWithRetry` from `@shivaedev/admin/JobsWithRetry.ts` when administrators should be able to retry failed original jobs:
+Grant `RetryJobs` from `@shivaedev/admin/permissions.ts` to each role whose people may retry jobs and run schedules:
 
 ```ts
-import { JobsWithRetry } from "@shivaedev/admin/JobsWithRetry.ts";
-import { JobsPageWithRetry } from "@shivaedev/admin/jobs/PageWithRetry.ts";
+import { role } from "@shivaedev/access/role.ts";
+import { ReadJobs, RetryJobs } from "@shivaedev/admin/permissions.ts";
 
-const jobs = serveAdminPage(JobsPageWithRetry, JobsWithRetry);
+export const Operator = role("operator", [ReadJobs, RetryJobs]);
 ```
 
-This variant adds `admin.jobs.retry`, taking `{ queue, id }` and returning void. It requires `ReadJobs` (`jobs.read`) through the page middleware and `RetryJobs` (`jobs.retry`) from `@shivaedev/admin/permissions.ts` in the operation. A caller with only `jobs.read` receives `Forbidden` and the job stays failed. The operation uses the jobs package's existing retry for a failed job in a declared queue. Missing jobs and jobs in other states fail with `JobsNotFailed` from `@shivaedev/admin/jobs/NotFailed.ts`; unregistered queue names, including dead-letter queues, fail with `JobsQueueUnregistered`. A dead-letter copy's id cannot retry its original. A failed job whose payload no longer fits the queue's Schema can be retried too; the worker refuses it again until the code reads that payload.
+The page's `admin.jobs.retry` takes `{ queue, id }` and returns void. It requires `ReadJobs` (`jobs.read`) through the page middleware and `RetryJobs` (`jobs.retry`) from `@shivaedev/admin/permissions.ts` in the operation. A caller with only `jobs.read` receives `Forbidden` and the job stays failed. The operation uses the jobs package's existing retry for a failed job in a declared queue. Missing jobs and jobs in other states fail with `JobsNotFailed` from `@shivaedev/admin/jobs/NotFailed.ts`; unregistered queue names, including dead-letter queues, fail with `JobsQueueUnregistered`. A dead-letter copy's id cannot retry its original. A failed job whose payload no longer fits the queue's Schema can be retried too; the worker refuses it again until the code reads that payload.
 
 A successful bound retry invalidates health, the affected queue's counts, its running, failed and dead-lettered listings, and the original job's detail. Health retains the runtime monitor's refresh timing.
 
 ### Run a schedule now
 
-The retry-enabled page also exposes `admin.jobs.runScheduleNow`, taking `{ queue }` and returning `Option<string>` with the enqueued run ID. Declare a schedule as `{ name, label?, scheduleOptions?: { key? } }` without a payload Schema, or pass its `defineSchedule` definition. The operation calls the jobs service's `runScheduleNow` and requires the same `ReadJobs` and `RetryJobs` permissions as retry. It rejects queues and schedules not passed to `pgBossQueues` with `JobsQueueUnregistered`. The schedule's normal handler processes the run and its timetable stays unchanged.
+The page's `admin.jobs.runScheduleNow` takes `{ queue }` and returns `Option<string>` with the enqueued run ID. Declare a schedule as `{ name, label?, scheduleOptions?: { key? } }` without a payload Schema, or pass its `defineSchedule` definition. The operation calls the jobs service's `runScheduleNow` and requires the same `ReadJobs` and `RetryJobs` permissions as retry. It rejects queues and schedules not passed to `pgBossQueues` with `JobsQueueUnregistered`. The schedule's normal handler processes the run and its timetable stays unchanged.
 
-Pass the schedule declarations and bound action to show **Run now** for a selected schedule:
+Pass the schedule declarations to show **Run now** for a selected schedule to a viewer whose session grants `RetryJobs`:
 
 ```tsx
-<JobsView api={jobs} queues={[Mail, Cleanup]} schedules={[Cleanup]} runScheduleNow={client.runtime.fn(jobs.runScheduleNow.run)} />;
+<JobsView api={jobs} queues={[Mail, Cleanup]} schedules={[Cleanup]} />;
 ```
 
 ### Built-in Users page

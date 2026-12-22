@@ -11,7 +11,7 @@ import {
 import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { accessTokenVerifier, type JwksSource } from "#adapters/accessTokenVerifier.ts";
+import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
 
 export function mcpProvider({ scopes = ["mcp"], ...options }: OauthResourceOptions): ReturnType<typeof betterAuthOauthProvider> {
 	return betterAuthOauthProvider({ ...options, scopes });
@@ -19,14 +19,10 @@ export function mcpProvider({ scopes = ["mcp"], ...options }: OauthResourceOptio
 
 export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: {
 	readonly mounted: {
-		readonly auth: {
-			readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string; readonly "jwks_uri"?: string }> };
-		};
-		readonly sessions: { readonly origin: OriginPolicy };
+		readonly auth: SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
+		readonly sessions: { readonly origin: OriginPolicy; readonly roles?: RoleSet };
 	};
 	readonly resource: string;
-	readonly jwks?: JwksSource;
-	readonly roles?: RoleSet;
 }) {
 	const config = yield* Effect.tryPromise({
 		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth provider configuration failed" }), { cause }),
@@ -35,11 +31,12 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 	const grants = yield* OauthGrants;
 	const { mounted, resource } = options;
 	const { auth } = mounted;
+	const { origin, roles } = mounted.sessions;
 	const url = new URL(resource);
 	const metadataPath = `/.well-known/oauth-protected-resource${url.pathname}` as const;
 	const resourceMetadataUrl = new URL(metadataPath, url).href;
 	const authorizationMetadataPath = `/.well-known/oauth-authorization-server${new URL(config.issuer).pathname.replace(/\/$/u, "")}` as const;
-	const verify = accessTokenVerifier(options.jwks ?? config.jwks_uri ?? new URL("/api/auth/jwks", url).href, resource, config.issuer);
+	const verify = accessTokenVerifier(auth, resource, config.issuer);
 	const authenticate = Effect.fn("Mcp.authenticate")(function* (authorization: string | undefined) {
 		const token = /^Bearer (?<token>.+)$/iu.exec(authorization ?? "")?.groups?.token;
 		if (token === undefined) {
@@ -53,9 +50,9 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 		return Option.filter(grant, (live) => live.scopes.includes("mcp")).pipe(Option.map(({ user }) => ({ user })));
 	});
 	const sessions = Layer.succeed(SessionPolicy, {
-		// The OAuth endpoints admit the same browser origins as the application's cookie sessions.
-		origin: mounted.sessions.origin,
-		...(options.roles === undefined ? {} : { roles: options.roles }),
+		// An AI client acts with the grants its person has in the browser, and the OAuth endpoints admit the same browser origins.
+		origin,
+		...(roles === undefined ? {} : { roles }),
 		provider: {
 			get: (headers) => (headers.cookie === undefined ? authenticate(headers.authorization) : Effect.succeed(Option.none())),
 		},

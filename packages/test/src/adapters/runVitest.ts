@@ -59,4 +59,3 @@ export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, r
 }
 
 export type VitestRunResult = Effect.Success<ReturnType<typeof runVitest>>;
-export type VitestTest = VitestRunResult["tests"][number];
