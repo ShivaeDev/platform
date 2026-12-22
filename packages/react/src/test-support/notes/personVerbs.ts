@@ -47,8 +47,8 @@ export function personVerbs(world: World, person: Person) {
 			),
 		disabledButtons: () => sees((_, container) => [...container.querySelectorAll("button:disabled")].map((button) => button.textContent)),
 		dismisses: (message: string) =>
-			Effect.flatMap(tab, ({ driver, view }) => {
-				const cards = [...view.container.querySelectorAll<HTMLElement>("[data-notice]")];
+			Effect.flatMap(tab, ({ driver, noticesIn }) => {
+				const cards = [...(noticesIn()?.querySelectorAll<HTMLElement>("[data-notice]") ?? [])];
 				const card = cards.find((notice) => notice.querySelector("p")?.textContent === message);
 				return card === undefined
 					? Effect.die(new Error(`No notice says "${message}"`))
@@ -89,10 +89,11 @@ export function personVerbs(world: World, person: Person) {
 			})),
 		notesOnTheDevice: () =>
 			Effect.map(browser, ({ kept }) => Object.fromEntries([...kept].map(([user, results]) => [user, titlesIn([...results.values()])]))),
-		notices: () => sees((_, container) => [...container.querySelectorAll("[data-notice] > p")].map((notice) => notice.textContent)),
+		notices: () =>
+			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll("[data-notice] > p") ?? [])].map((notice) => notice.textContent)),
 		noticesInFull: () =>
-			sees((_, container) =>
-				[...container.querySelectorAll("[data-notice]")].map((card) =>
+			Effect.map(tab, ({ noticesIn }) =>
+				[...(noticesIn()?.querySelectorAll("[data-notice]") ?? [])].map((card) =>
 					[...card.children].map(({ textContent }) => textContent).filter((text) => text !== "Dismiss" && text !== ""),
 				),
 			),
