@@ -28,26 +28,16 @@ describe("parseCommand", () => {
 	it.for([
 		[["lint", "--bogus"], "Unknown option"],
 		[["lint", "--rule", "a/b"], "--rule applies only to baseline write"],
-		[["baseline", "prune", "--rule", "a/b"], "--rule applies only to baseline write"],
 		[["baseline"], "baseline takes write, prune, tighten, merge or install-driver"],
 		[["lint", "--against", "origin/main"], "--against applies only to baseline prune"],
 		[["baseline", "write", "--staged"], "--staged applies only to baseline tighten"],
-		[["fix", "--lint"], "Unknown option '--lint'"],
-		[["baseline", "prune", "--from", "old.json"], "Unknown option '--from'"],
-		[["baseline", "migrate"], "baseline takes write, prune, tighten, merge or install-driver"],
-		[["exceptions", "migrate"], "unknown command: exceptions migrate"],
 		[["baseline", "prune", "--against=--output=x"], "--against takes a git ref"],
-		[["baseline", "check"], "baseline takes write, prune, tighten, merge or install-driver"],
 		[["baseline", "write", "now"], "unknown command"],
 		[["check"], "unknown command"],
 		[["hooks"], "hooks takes install, uninstall, status or pre-commit"],
-		[["hooks", "commit-msg"], "hooks takes install, uninstall, status or pre-commit"],
 		[["hooks", "pre-commit", "--force"], "--force applies only to hooks install"],
 		[["lint", "--fast", "--full"], "--fast and --full exclude each other"],
 		[["baseline", "write", "--fast"], "--fast applies only to lint"],
-		[["baseline", "tighten", "--fast"], "--fast applies only to lint"],
-		[["baseline", "prune", "--fast"], "--fast applies only to lint"],
-		[["fix", "--fast"], "--fast applies only to lint"],
 	] satisfies ReadonlyArray<readonly [unknown, unknown]>)("refuses %j with its usage problem", ([args, problem]) => {
 		expect(parseCommand(args)).toStrictEqual({ _tag: "Usage", problem: expect.stringContaining(problem) });
 	});

@@ -102,13 +102,6 @@ export function withScripts(root: string, scripts: Readonly<Record<string, strin
 	return root;
 }
 
-export const withQualityAt = Effect.fn("QualityTesting.withQualityAt")(function* (repository: HookRepository, path: string) {
-	writes(repository.root, path, 'import "@shivaedev/quality/cli.ts";\n');
-	writes(repository.root, "package.json", manifest({ bin: { quality: `./${path}` }, devDependencies: { "@shivaedev/quality": "0.0.0" } }));
-	yield* formatTree(repository.root);
-	return join(repository.root, path);
-});
-
 export const withBareWorktree = Effect.fn("QualityTesting.withBareWorktree")(function* (repository: HookRepository, name: string, at?: string) {
 	const root = at ?? seedTree([]);
 	yield* git(repository.root, "worktree", "add", "--quiet", "-b", name, root);

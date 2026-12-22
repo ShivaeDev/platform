@@ -38,14 +38,12 @@ export const captureMigrationSteps = Effect.fnUntraced(function* <R, E = never>(
 	return {
 		migrateTo: (name: string | number) => {
 			const match = /^(?<id>\d+)(?:_(?<label>.+))?$/u.exec(String(name))?.groups;
-			const matches =
-				match === undefined ? [] : resolved.filter(([id, label]) => id === Number(match.id) && (match.label === undefined || label === match.label));
-			const [target] = matches;
+			const target =
+				match === undefined
+					? undefined
+					: resolved.find(([id, label]) => id === Number(match.id) && (match.label === undefined || label === match.label));
 			if (target === undefined) {
 				return invalid(`Migration "${name}" is not in the loader.`);
-			}
-			if (matches.length > 1) {
-				return invalid(`Migration "${name}" is ambiguous in the loader.`);
 			}
 			return run(
 				{

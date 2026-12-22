@@ -2693,9 +2693,6 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
-      '@shivaedev/jobs':
-        specifier: workspace:*
-        version: link:../jobs
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -2705,9 +2702,6 @@ importers:
       '@shivaedev/test':
         specifier: workspace:*
         version: link:../test
-      '@shivaedev/test-kits':
-        specifier: workspace:*
-        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -2717,9 +2711,6 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.1
-      pg-boss:
-        specifier: 'catalog:'
-        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

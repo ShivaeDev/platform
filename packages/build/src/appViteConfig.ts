@@ -1,8 +1,8 @@
 import { defaultClientConditions, type PluginOption } from "vite";
-import { type BuildPluginOptions, buildPlugin } from "#adapters/vitePlugin.ts";
+import { buildPlugin } from "#adapters/buildPlugin.ts";
 import { vitePort } from "#adapters/vitePort.ts";
 
-export interface AppViteOptions extends BuildPluginOptions {
+export interface AppViteOptions {
 	readonly webPort?: number;
 }
 
@@ -10,11 +10,11 @@ export function appViteConfig(
 	plugins: PluginOption[],
 	conditions: string[] = [],
 	proxyPaths: string[] = [],
-	{ webPort = 5173, ...build }: AppViteOptions = {},
+	{ webPort = 5173 }: AppViteOptions = {},
 ) {
 	const apiPort = vitePort("PORT", 3000);
 	return {
-		plugins: [...plugins, ...buildPlugin(build)],
+		plugins: [...plugins, ...buildPlugin()],
 		resolve: { conditions: [...conditions, ...defaultClientConditions] },
 		server: {
 			// A plugin may not load any module, not only a file, from outside the allowed paths.

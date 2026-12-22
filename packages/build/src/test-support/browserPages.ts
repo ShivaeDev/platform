@@ -1,0 +1,55 @@
+export function pageLoading(script: string): string {
+	return `<!doctype html>
+<html>
+	<body>
+		<script type="module" src="${script}"></script>
+	</body>
+</html>
+`;
+}
+
+function entry(name: string) {
+	return `export const entry = "the ${name} entry";\n`;
+}
+
+export const DEPENDENCY_ENTRIES = ["the browser entry", "the module entry", "the default entry"];
+
+// Everything a page may import: its generated client, Platform's own client code, a contract that lists only streams, a workspace
+// package and a dependency with separate browser and module entries.
+export const BROWSER_PAGE: Readonly<Record<string, string>> = {
+	"index.html": pageLoading("/src/client.ts"),
+	"node_modules/entry-fixture/browser.js": entry("browser"),
+	"node_modules/entry-fixture/default.js": entry("default"),
+	"node_modules/entry-fixture/module.js": entry("module"),
+	// Written as text, because a package's export conditions match in the order they are written and default comes last.
+	"node_modules/entry-fixture/package.json": `{
+	"name": "entry-fixture",
+	"type": "module",
+	"exports": {
+		".": { "browser": "./browser.js", "default": "./default.js" },
+		"./module": { "module": "./module.js", "default": "./default.js" }
+	}
+}
+`,
+	"packages/billing/package.json": `{ "name": "@fixture/billing", "type": "module", "exports": { "./*.ts": "./src/*.ts" } }
+`,
+	"packages/billing/src/total.ts": `export function total(amounts: readonly number[]): number {
+	return amounts.reduce((sum, amount) => sum + amount, 0);
+}
+`,
+	"src/client.ts": `import { entry as browserOrDefault } from "entry-fixture";
+import { entry as moduleOrDefault } from "entry-fixture/module";
+import { total } from "@fixture/billing/total.ts";
+import { deployUpdate } from "@shivaedev/react/client/deployUpdate.ts";
+import { Notes } from "#generated/modules/notes/notes.ts";
+import { Ticks } from "#modules/ticks/contract.ts";
+
+console.log(browserOrDefault, moduleOrDefault, total([1, 2]), deployUpdate, Notes, Ticks);
+`,
+	"src/modules/ticks/contract.ts": `import { Schema } from "effect";
+import { contract } from "@shivaedev/contract/contract.ts";
+import { stream } from "@shivaedev/contract/operation.ts";
+
+export const Ticks = contract("ticks", { streams: [stream("watch", { reads: () => [], success: Schema.String })] });
+`,
+};
