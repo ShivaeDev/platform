@@ -56,10 +56,6 @@ export const pendingSignal = waitScreen.trait("screen", "the screen reports no p
 	state.reportsPending = true;
 });
 
-export const duplicateText = waitScreen.trait("screen", "two visible readouts can have the same text", ({ view }) =>
-	view.render(<WaitPage duplicate />),
-);
-
 export const openDialog = waitScreen.trait("screen", "Preferences is open in a portal", ({ view }) =>
 	screenDriver({
 		act: async (action) => {
@@ -69,5 +65,3 @@ export const openDialog = waitScreen.trait("screen", "Preferences is open in a p
 		tell: () => undefined,
 	}).click({ name: "Preferences", role: "button" }),
 );
-
-export const disabledSelect = waitScreen.trait("screen", "the plan select is disabled", ({ view }) => view.render(<WaitPage disabled />));

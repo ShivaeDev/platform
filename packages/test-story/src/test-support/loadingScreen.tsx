@@ -1,94 +1,57 @@
 import { Clock, Effect } from "effect";
-import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { screenDriver } from "#server/screenDriver.ts";
+import { type ScreenDriver, screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { refusal } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { type LoadingIndicator, LoadingPage } from "#test/LoadingPage.tsx";
 
-interface State {
-	clock: Effect.Success<typeof drivenClock>;
-	delay: number;
-	hidden: boolean;
-	indicator: LoadingIndicator;
-	missing: boolean;
-	view?: Rendered;
+interface Loading {
+	readonly delay?: number;
+	readonly hidden?: boolean;
+	readonly indicator: LoadingIndicator;
+	readonly missing?: boolean;
+	readonly scope?: string;
+	readonly timeout?: number;
 }
 
-function readyAfter(state: State) {
-	return (ready: () => void) => {
-		const fiber = Effect.runFork(
-			Effect.sleep(state.delay).pipe(
-				Effect.andThen(
-					Effect.sync(() => {
-						reactAct(ready);
-					}),
-				),
-				Effect.provideService(Clock.Clock, state.clock.boundary),
-			),
-		);
-		return () => fiber.interruptUnsafe();
-	};
-}
+const SAVE = { name: "Save", role: "button" } as const;
+const SEARCH = { name: "Search", role: "textbox" } as const;
 
 export const loadingScreen = storyKit({
-	after: {
-		*screen(state) {
-			state.view = yield* render(<LoadingPage {...state} onReady={readyAfter(state)} />);
-		},
-	},
 	clock: "test",
-	create: () => Effect.map(drivenClock, (clock): State => ({ clock, delay: 5000, hidden: false, indicator: "none", missing: false })),
-	inspect: ({ view }) => ({ screen: view?.container.ownerDocument.body.innerHTML }),
+	create: () => ({}),
 	name: "loading screen",
-	stages: ["screen"],
-	verbs: (state, story) => {
-		const view = state.view;
-		if (view === undefined) {
-			throw new Error("The loading screen is not open");
-		}
-		const root = view.container.firstElementChild;
-		if (!(root instanceof HTMLElement)) {
-			throw new Error("The loading screen has no root");
-		}
-		const driver = screenDriver({ act: reactAct, root, tell: story.tell });
-		let elapsed = 0;
-		function timed<A>(action: Effect.Effect<A>) {
-			return Effect.gen(function* () {
-				const started = state.clock.boundary.currentTimeMillisUnsafe();
-				const result = yield* state.clock.drive(action);
-				elapsed = state.clock.boundary.currentTimeMillisUnsafe() - started;
-				return result;
-			});
+	stages: [],
+	verbs: (_engine, story) => {
+		function timed(wait: (driver: ScreenDriver<unknown>, loading: Loading) => Effect.Effect<unknown, unknown>) {
+			return Effect.fnUntraced(function* (loading: Loading) {
+				const { delay = 5000, hidden = false, indicator, missing = false, scope } = loading;
+				story.tell(`the screen shows ${indicator}${hidden ? ", hidden" : ""}, and loads for ${delay} ms`);
+				const clock = yield* drivenClock;
+				function readyAfter(ready: () => void) {
+					const fiber = Effect.runFork(
+						Effect.sleep(delay).pipe(Effect.andThen(Effect.sync(() => reactAct(ready))), Effect.provideService(Clock.Clock, clock.boundary)),
+					);
+					return () => fiber.interruptUnsafe();
+				}
+				const view = yield* render(<LoadingPage hidden={hidden} indicator={indicator} loads={readyAfter} missing={missing} />);
+				const root = view.container.firstElementChild;
+				if (!(root instanceof HTMLElement)) {
+					throw new Error("The loading screen has no root");
+				}
+				const driver = screenDriver({ act: reactAct, root, tell: story.tell });
+				const started = clock.boundary.currentTimeMillisUnsafe();
+				const result = yield* clock.drive(refusal(wait(scope === undefined ? driver : driver.within(scope), loading)));
+				return `${result} after ${clock.boundary.currentTimeMillisUnsafe() - started} ms`;
+			}, Effect.scoped);
 		}
 		return {
-			clickSave: () => timed(driver.find({ name: "Save", role: "button" }).pipe(Effect.andThen(driver.click({ name: "Save", role: "button" })))),
-			elapsed: () => Effect.sync(() => elapsed),
-			find: (options?: { readonly timeout?: number }) => timed(refusal(driver.find({ name: "Save", role: "button" }, options))),
-			findScoped: () => timed(refusal(driver.within(".controls").find({ name: "Save", role: "button" }))),
-			findSearchByRole: () => timed(refusal(driver.find({ name: "Search", role: "textbox" }))),
-			findText: () => timed(refusal(driver.findText("Save"))),
-			searchByRoleGone: () => timed(refusal(driver.gone({ name: "Search", role: "textbox" }))),
-			text: () => driver.text(),
+			findsSave: timed((driver, { timeout }) => driver.find(SAVE, timeout === undefined ? {} : { timeout })),
+			findsSaveText: timed((driver) => driver.findText("Save")),
+			findsSearchByRole: timed((driver) => driver.find(SEARCH)),
+			losesSearchByRole: timed((driver) => driver.gone(SEARCH)),
 		};
 	},
-});
-
-export function loading(indicator: LoadingIndicator) {
-	return loadingScreen.trait("screen", `the screen shows ${indicator}`, (state) => {
-		state.indicator = indicator;
-	});
-}
-
-export const hiddenLoading = loadingScreen.trait("screen", "the loading indicator is hidden", (state) => {
-	state.hidden = true;
-});
-
-export const stuckLoading = loadingScreen.trait("screen", "loading never finishes within the longer budget", (state) => {
-	state.delay = 60_000;
-});
-
-export const missingSave = loadingScreen.trait("screen", "loading ends without a Save button", (state) => {
-	state.missing = true;
 });
