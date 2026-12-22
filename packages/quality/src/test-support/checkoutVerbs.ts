@@ -5,10 +5,10 @@ import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { globalHookVerbs } from "#test/globalHookVerbs.ts";
 import { heldCheck } from "#test/heldCheck.ts";
+import { hookPath } from "#test/hookPath.ts";
+import { checksLog, commits, type HookRepository, hookText } from "#test/hookRepository.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git, isolatedEnvironment } from "#testing/adapters/git.ts";
-import { hookPath } from "#testing/adapters/hookPath.ts";
-import { checksLog, commits, type HookRepository, hookText } from "#testing/adapters/hookRepository.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 export type CommitOutcome = "committed" | "rejected";

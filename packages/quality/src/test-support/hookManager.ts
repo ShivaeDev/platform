@@ -2,8 +2,8 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository, folderOf } from "#test/checkoutVerbs.ts";
+import { writes } from "#test/hookRepository.ts";
 import { git } from "#testing/adapters/git.ts";
-import { writes } from "#testing/adapters/hookRepository.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 // The guard keeps the story honest: should git ever hand the hook GIT_WORK_TREE too, the commit fails instead of passing for another reason.
