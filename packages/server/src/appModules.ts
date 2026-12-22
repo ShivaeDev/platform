@@ -1,8 +1,7 @@
 import { Effect, Layer } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { Migrator } from "effect/sql";
-import type { AdminPage } from "@shivaedev/admin/page.ts";
-import { type AdminDocuments, adminPages } from "@shivaedev/admin/server/adminPages.ts";
+import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import type { ServedAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
@@ -66,7 +65,6 @@ export function appModules<const TModules extends readonly AppModule[]>(
 			Layer.Services<Layers<TModules, "workers">>
 		>;
 		readonly queues: readonly Queues<TModules>[];
-		readonly admin: { readonly documents: AdminDocuments<Served<TModules>>; readonly pages: readonly ModuleField<Served<TModules>, "page">[] };
 		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | ModuleField<Served<TModules>, "group">>>;
 		readonly handlers: Layer.Layer<Layer.Success<Handlers<TModules>>, Layer.Error<Handlers<TModules>>, Layer.Services<Handlers<TModules>>>;
 		readonly requestServices: Layer.Layer<
@@ -93,7 +91,6 @@ export function appModules(
 	{
 		readonly workers: ModuleLayer;
 		readonly queues: readonly { readonly name: string }[];
-		readonly admin: { readonly documents: AdminDocuments<ServedAdminPage>; readonly pages: readonly AdminPage[] };
 		readonly group: RpcGroup.Any;
 		readonly handlers: ModuleLayer;
 		readonly migrations: MigrationOptions<unknown, unknown>;
@@ -112,7 +109,6 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	const ports = Layer.merge(defaults, (yield* ModuleReplacements).layer);
 	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
 	return {
-		admin: { documents: admin.documents, pages: admin.pages },
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
 		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(Layer.provideMerge(wording)),
 		migrations: {

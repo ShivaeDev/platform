@@ -14,7 +14,6 @@ import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import { UsersView } from "#client/UsersView.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { SessionsPage } from "#sessions/Page.ts";
-import { Access } from "#test/Access.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { homeModule } from "#test/homeModule.tsx";
@@ -25,10 +24,10 @@ import { UsersPage } from "#users/Page.ts";
 export interface Browser {
 	readonly protocol: Layer.Layer<RpcClient.Protocol>;
 	readonly roleNames: Readonly<Record<string, string>>;
+	readonly session: RegisteredSession | null;
 	readonly sessionId: string;
 	readonly signOut: Effect.Effect<void>;
 	readonly tell: (line: string) => void;
-	readonly user: { readonly id: string; readonly role: typeof Access.Role.Type };
 }
 
 function adminScreens({ roleNames, sessionId }: Browser, signOut: Atom.AtomResultFn<void, void>) {
@@ -51,9 +50,8 @@ function adminScreens({ roleNames, sessionId }: Browser, signOut: Atom.AtomResul
 	});
 }
 
-export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: `/admin/${"jobs" | "sessions" | "users"}`) {
-	const { user } = browser;
-	const session = Atom.make<RegisteredSession | null>({ user: { id: user.id, permissions: Access.grants(user.role) } });
+export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: string) {
+	const session = Atom.make(browser.session);
 	// The app forgets its session once the server has ended it, which shows the signed-out pages.
 	const signOut = Atom.fn<void>()((_, get) => Effect.tap(browser.signOut, () => Effect.sync(() => get.set(session, null))));
 	const screens = adminScreens(browser, signOut);
@@ -73,7 +71,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const history = createMemoryHistory({ initialEntries: [path] });
-	const { container } = yield* render(<PeopleApp app={tracked.app} history={history} session={session} signOut={signOut} />);
+	const { container, registry } = yield* render(<PeopleApp app={tracked.app} history={history} session={session} signOut={signOut} />);
 	const driver = screenDriver({
 		act: reactAct,
 		activity: tracked.activity,
@@ -82,7 +80,15 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		tell: browser.tell,
 	});
 	yield* driver.settle();
-	return { container, driver, reconnected: Queue.take(connections), sync: tracked.sync };
+	return {
+		address: () => history.location.href,
+		container,
+		driver,
+		learnsSession: (current: RegisteredSession | null) =>
+			Effect.promise(() => reactAct(async () => registry.set(session, current))).pipe(Effect.andThen(driver.settle())),
+		reconnected: Queue.take(connections),
+		sync: tracked.sync,
+	};
 });
 
 export type OpenPage = Effect.Success<ReturnType<typeof openAdminPage>>;

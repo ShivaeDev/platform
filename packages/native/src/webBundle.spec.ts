@@ -3,8 +3,6 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PART_PLUGINS } from "#test/notesApp.ts";
 import { webBundle, withParts } from "#test/webBundle.ts";
 
-const EVERY_APP = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
-
 webBundle.it(
 	"the web build of an app with every part holds no Capacitor code, no part and no phone entry, and the safe-area rules that its screens share with the phone",
 	[withParts("haptics", "push", "storeUpdates", "tabBar", "updates")],
@@ -21,25 +19,18 @@ webBundle.it(
 );
 
 webBundle.it(
-	"the phone's build of an app without parts holds the phone entry, what every app needs and the safe-area rules, and no part that its screens could use",
-	[],
+	"the phone's build holds the phone entry, what every app needs, the safe-area rules and the code of the declared part, and no other part that its screens could use",
+	[withParts("haptics")],
 	function* ({ builds, filesWith, phoneCode }) {
 		expect(yield* builds("native")).toBe("built");
 
 		yield* outcomes([
-			["phone code", () => phoneCode("native"), EVERY_APP],
+			["phone code", () => phoneCode("native"), ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
 			["phone entry", () => filesWith("native", "Notes on a phone"), 1],
 			["safe-area rules", () => filesWith("native", "--safe-top"), 1],
 		]);
 	},
 );
-
-webBundle.it("a part adds its own code to the phone's build and that of no other part", [withParts("haptics")], function* ({ builds, phoneCode }) {
-	yield* outcomes([
-		["build", () => builds("native"), "built"],
-		["phone code", () => phoneCode("native"), ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
-	]);
-});
 
 webBundle.it(
 	"Quality accepts every package that sync asks for, and reports the plugins once the app starts none of their parts",

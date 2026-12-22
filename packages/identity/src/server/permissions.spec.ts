@@ -1,4 +1,3 @@
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { signedInAs, withoutRole } from "#test/app/memberTraits.ts";
@@ -11,39 +10,26 @@ const FORBIDDEN_PAGE = "HTTP 403";
 const NO_ROLE = "Stored user role is missing. Generate and apply an auth migration with defaultRole, then use assignRole for administrators.";
 const REFUSED = {
 	books: FORBIDDEN,
-	frontPage: FORBIDDEN_PAGE,
 	notes: FORBIDDEN,
-	notesPage: FORBIDDEN_PAGE,
 	sessions: FORBIDDEN,
 	shredder: FORBIDDEN,
 };
 const UNAVAILABLE = "failed with auth unavailable";
-const UNAVAILABLE_PAGE = "HTTP 503";
 
 app.it(
 	"each member opens the doors that the role's permissions name, a stranger opens none, and no refused handler runs",
 	[signedInAs({ alice: "member", bob: "guest", carol: "accountant", owner: "owner" })],
 	function* ({ openedDoors, opensEveryDoor }) {
 		yield* outcomes([
-			[
-				"alice, a member",
-				() => opensEveryDoor({ cookie: "alice" }),
-				{ ...REFUSED, frontPage: "the front page for alice", notes: "the notes for alice", notesPage: "the notes page by GET for alice" },
-			],
+			["alice, a member", () => opensEveryDoor({ cookie: "alice" }), { ...REFUSED, notes: "the notes for alice" }],
 			["bob, a guest", () => opensEveryDoor({ cookie: "bob" }), REFUSED],
-			[
-				"carol, an accountant",
-				() => opensEveryDoor({ cookie: "carol" }),
-				{ ...REFUSED, books: "the books for carol", frontPage: "the front page for carol" },
-			],
+			["carol, an accountant", () => opensEveryDoor({ cookie: "carol" }), { ...REFUSED, books: "the books for carol" }],
 			[
 				"the owner",
 				() => opensEveryDoor({ cookie: "owner" }),
 				{
 					books: "the books for owner",
-					frontPage: "the front page for owner",
 					notes: "the notes for owner",
-					notesPage: "the notes page by GET for owner",
 					sessions: "listed",
 					shredder: "the shredder for owner",
 				},
@@ -53,9 +39,7 @@ app.it(
 				() => opensEveryDoor({}),
 				{
 					books: "failed with unauthorized",
-					frontPage: "HTTP 401",
 					notes: "failed with unauthorized",
-					notesPage: "HTTP 401",
 					sessions: "failed with unauthorized",
 					shredder: "failed with unauthorized",
 				},
@@ -63,40 +47,8 @@ app.it(
 			[
 				"the handlers that ran",
 				() => openedDoors(),
-				[
-					"the front page: alice",
-					"the notes: alice",
-					"the notes page by GET: alice",
-					"the books: carol",
-					"the front page: carol",
-					"the books: owner",
-					"the front page: owner",
-					"the notes: owner",
-					"the notes page by GET: owner",
-					"the shredder: owner",
-				],
+				["the notes: alice", "the books: carol", "the books: owner", "the notes: owner", "the shredder: owner"],
 			],
-		]);
-	},
-);
-
-app.it(
-	"the owner's post from another site never reaches the notes page, and a page that refuses the owner itself answers in its own words",
-	[signedInAs({ owner: "owner" })],
-	function* ({ openedDoors, opensLockedNote, postsNote }) {
-		yield* outcomes([
-			[
-				"from the app",
-				() => postsNote({ cookie: "owner", from: "the app" }),
-				{ body: "the notes page by POST for owner", status: HttpStatus.fromLiteral("Created") },
-			],
-			["from another site", () => postsNote({ cookie: "owner", from: "https://refused.example" }), { status: HttpStatus.fromLiteral("Forbidden") }],
-			[
-				"a locked note",
-				() => opensLockedNote({ cookie: "owner" }),
-				{ body: "This note is locked", status: HttpStatus.fromLiteral("UnprocessableEntity") },
-			],
-			["the handlers that ran", () => openedDoors(), ["the notes page by POST: owner"]],
 		]);
 	},
 );
@@ -172,9 +124,7 @@ app.it(
 				() => opensEveryDoor({ cookie: "owner" }),
 				{
 					books: UNAVAILABLE,
-					frontPage: UNAVAILABLE_PAGE,
 					notes: UNAVAILABLE,
-					notesPage: UNAVAILABLE_PAGE,
 					sessions: UNAVAILABLE,
 					shredder: UNAVAILABLE,
 				},
@@ -189,18 +139,14 @@ app.it(
 	[signedInAs({ alice: "member", dana: "retired" }), withoutRole("alice")],
 	function* ({ clientSession, loggedReasons, openedDoors, opensEveryDoor, people, roleOf, warnings }) {
 		yield* outcomes([
-			[
-				"dana, whose role is retired",
-				() => opensEveryDoor({ cookie: "dana" }),
-				{ books: BROKEN, frontPage: BROKEN_PAGE, notes: BROKEN, notesPage: BROKEN_PAGE, sessions: BROKEN, shredder: BROKEN },
-			],
+			["dana, whose role is retired", () => opensEveryDoor({ cookie: "dana" }), { books: BROKEN, notes: BROKEN, sessions: BROKEN, shredder: BROKEN }],
 			["dana's page", () => clientSession({ cookie: "dana" }), BROKEN_PAGE],
 			["alice, who has no role", () => opensEveryDoor({ cookie: "alice" }), REFUSED],
 			["alice's page", () => clientSession({ cookie: "alice" }), FORBIDDEN_PAGE],
 			["the people list", () => people(), UNAVAILABLE],
 			["dana's role in it", () => roleOf("dana"), UNAVAILABLE],
 			["what broke", () => loggedReasons(), ["Stored user role is not declared by the application: retired"]],
-			["the warnings", () => warnings(), Array.from({ length: 7 }, () => NO_ROLE)],
+			["the warnings", () => warnings(), Array.from({ length: 5 }, () => NO_ROLE)],
 			["the handlers that ran", () => openedDoors(), []],
 		]);
 	},

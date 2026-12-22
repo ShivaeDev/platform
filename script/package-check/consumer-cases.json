@@ -7,7 +7,6 @@
 				"./jobs/Page.ts",
 				"./users/Page.ts",
 				"./sessions/Page.ts",
-				"./server/adminDocuments.ts",
 				"./server/adminPages.ts",
 				"./server/serveAdminPage.ts"
 			],

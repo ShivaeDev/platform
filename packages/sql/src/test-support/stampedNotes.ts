@@ -11,6 +11,7 @@ class StampedNote extends Model.Class<StampedNote>("StampedNote")({
 	body: Schema.optionalKey(Schema.String),
 	createdAt: Model.DateTimeInsertFromDate,
 	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
+	status: Schema.String.pipe(Schema.withConstructorDefault(Effect.succeed("open"))),
 	title: Schema.String,
 	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
@@ -21,7 +22,7 @@ const stampedEngine = Effect.fnUntraced(function* () {
 	yield* ownTable(
 		sql,
 		table,
-		sql`id integer generated always as identity primary key, title text not null unique, body text not null default '', "createdAt" timestamptz not null, "updatedAt" timestamptz not null`,
+		sql`id integer generated always as identity primary key, title text not null unique, body text not null default '', status text not null, "createdAt" timestamptz not null, "updatedAt" timestamptz not null`,
 	);
 	return { notes: yield* makeRepository(StampedNote, { conflictColumns: ["title"], idColumn: "id", spanPrefix: "StampedNote", tableName: table }) };
 });
@@ -29,7 +30,13 @@ const stampedEngine = Effect.fnUntraced(function* () {
 type StampedEngine = Effect.Success<ReturnType<typeof stampedEngine>>;
 
 function noteStamps(row: StampedNote) {
-	return { body: row.body, createdAt: DateTime.formatIso(row.createdAt), title: row.title, updatedAt: DateTime.formatIso(row.updatedAt) };
+	return {
+		body: row.body,
+		createdAt: DateTime.formatIso(row.createdAt),
+		status: row.status,
+		title: row.title,
+		updatedAt: DateTime.formatIso(row.updatedAt),
+	};
 }
 
 function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
@@ -38,6 +45,11 @@ function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 			Effect.suspend(() => {
 				tell(`the clock reads ${iso}`);
 				return TestClock.setTime(Date.parse(iso));
+			}),
+		finish: (id: number) =>
+			Effect.suspend(() => {
+				tell(`only the status of note ${id} is updated to "done"`);
+				return Effect.orDie(notes.updateVoid({ id, status: "done" }, { columns: ["status"] }));
 			}),
 		insertNote: (title: string) =>
 			Effect.suspend(() => {
@@ -59,6 +71,16 @@ function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 			Effect.suspend(() => {
 				tell(`note ${id} is updated to title "${title}" without updatedAt`);
 				return Effect.orDie(notes.update({ id, title }));
+			}),
+		retitleOnly: (id: number, title: string) =>
+			Effect.suspend(() => {
+				tell(`note ${id} is read, and only its title is updated to "${title}"`);
+				return Effect.orDie(Effect.flatMap(notes.findById(id), (note) => notes.update({ ...note, title }, { columns: ["title"] })));
+			}),
+		retitleUpdatedAt: (id: number, title: string, iso: string) =>
+			Effect.suspend(() => {
+				tell(`only the title of note ${id} is updated to "${title}", with ${iso} as its update time`);
+				return Effect.orDie(notes.update({ id, title, updatedAt: DateTime.makeUnsafe(iso) }, { columns: ["title", "updatedAt"] }));
 			}),
 		upsertNote: (title: string, body: string, updateColumns: readonly ["body", ...("body" | "updatedAt")[]]) =>
 			Effect.suspend(() => {

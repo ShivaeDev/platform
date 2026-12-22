@@ -53,13 +53,11 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 
 type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
 	? unknown
-	: [Layer.Services<LayerPart<Part<ModulesOf<TApp>, "admin">, "documents">>] extends [never]
-		? [Rpcs<TApp>] extends [never]
+	: [Rpcs<TApp>] extends [never]
+		? unknown
+		: TWeb extends { readonly policy: "loopback" }
 			? unknown
-			: TWeb extends { readonly policy: "loopback" }
-				? unknown
-				: { readonly "Modules with RPCs need sessions, or the loopback policy": never }
-		: { readonly "Modules with admin pages need sessions": never };
+			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
 // A description without jobs would leave its modules' workers out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">>] extends [never]
@@ -122,7 +120,6 @@ function webOptions(
 		return {
 			...shared,
 			...served,
-			admin: { documents: modules?.admin.documents ?? Layer.empty },
 			handlers: Layer.merge(served.handlers, authenticatedUserLayer()),
 			sessions,
 		};

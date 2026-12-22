@@ -1,7 +1,5 @@
 import type { Effect, Layer } from "effect";
-import type { HttpRouter } from "effect/http";
 import type { RpcGroup } from "effect/rpc";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import type { ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
@@ -31,7 +29,6 @@ export interface DescribedJobs {
 }
 
 export interface DescribedModules {
-	readonly admin: { readonly documents: Layer.Layer<never, never, HttpRouter.HttpRouter | SessionPolicy> };
 	readonly group: RpcGroup.Any;
 	readonly handlers: ModuleLayer;
 	readonly migrations: Pick<MigrationOptions<unknown, unknown>, "components" | "loader">;

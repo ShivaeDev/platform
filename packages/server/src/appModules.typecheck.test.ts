@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
-import type { HttpRouter } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, type SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
@@ -10,7 +9,6 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { applicationServices } from "#applicationServices.ts";
@@ -194,18 +192,9 @@ const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectD
 const bareReadings = { migrations: { loader: Migrator.fromRecord({}) }, module: Readings } satisfies AppModule;
 const withoutRpcs = appModules([usageReport, reminders, bareReadings, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
 
-expectTypeOf<Effect.Success<typeof withoutRpcs>["admin"]["pages"][number]["route"]["path"]>().toEqualTypeOf<"/admin/usage">();
 expectTypeOf<Effect.Success<typeof withoutRpcs>["queues"][number]["name"]>().toEqualTypeOf<string>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["workers"]>>().toEqualTypeOf<Port>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["services"]>>().toEqualTypeOf<never>();
-
-const withoutAdmin = appModules([module]);
-
-expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["admin"]["documents"]>>().toEqualTypeOf<HttpRouter.HttpRouter | SessionPolicy>();
-expectTypeOf<Layer.Services<Effect.Success<typeof withoutAdmin>["admin"]["documents"]>>().toEqualTypeOf<never>();
-expectTypeOf(webHost({ database: {}, modules: withoutAdmin }, loopback)).not.toBeAny();
-// @ts-expect-error A loopback host has no session policy for the guard on the admin pages' documents.
-expectTypeOf(webHost({ database: {}, jobs, modules: withoutRpcs }, loopback)).not.toBeAny();
 
 // @ts-expect-error A group without handlers would serve RPCs nothing answers.
 expectTypeOf({ group, name: "example" } satisfies AppModule).not.toBeAny();
