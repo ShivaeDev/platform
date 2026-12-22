@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { allowed, mintedSession, signInPolicy, withProviderAccounts } from "#test/sign-in-policy/story.ts";
@@ -11,7 +10,7 @@ signInPolicy.it(
 
 		yield* outcomes([
 			["account lookups", () => accountLookups(), 0],
-			["alice's request", () => Effect.succeed(answer), "ok"],
+			["alice's request", answer, "ok"],
 		]);
 	},
 );

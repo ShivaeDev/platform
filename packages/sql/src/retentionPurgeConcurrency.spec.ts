@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { allRows } from "#allRows.ts";
@@ -19,7 +18,7 @@ pausingPurges.it(
 		const skipped = yield* competingPurge({ batchSize: 2, maxRows: 5, pause: 0, where: allRows });
 
 		yield* outcomes([
-			["rows removed by the competing run", () => Effect.succeed(skipped), 0],
+			["rows removed by the competing run", skipped, 0],
 			["remaining rows after the competing run", () => remaining(), BACKLOG_ROWS - cappedRun.batchSize],
 		]);
 		yield* passTime(999);
@@ -59,7 +58,7 @@ pausingPurges.it(
 		const removed = yield* purge({ batchSize: 5, maxRows: 5, pause: 0, where: allRows });
 
 		yield* outcomes([
-			["rows removed by the next run", () => Effect.succeed(removed), INTERRUPTED_ROWS - interruptedRun.batchSize],
+			["rows removed by the next run", removed, INTERRUPTED_ROWS - interruptedRun.batchSize],
 			["remaining rows", () => remaining(), 0],
 			[
 				"published hints",

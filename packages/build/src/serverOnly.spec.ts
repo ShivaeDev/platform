@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { successOf } from "#test/generatedText.ts";
 import { generatedOnce, generator, publicShapeProject, serverOnlyProject } from "#test/generator.ts";
@@ -27,16 +26,12 @@ generator.it(
 		const outcome = yield* generates();
 
 		yield* outcomes([
-			["generate", () => Effect.succeed(outcome.result), "failed"],
+			["generate", outcome.result, "failed"],
 			...Object.entries(REFUSALS).map(
 				([operation, message]) =>
-					[
-						operation,
-						() => Effect.succeed(outcome.problems.find((problem) => problem.startsWith(`accounts.${operation}:`)) ?? "no message"),
-						message,
-					] as const,
+					[operation, outcome.problems.find((problem) => problem.startsWith(`accounts.${operation}:`)) ?? "no message", message] as const,
 			),
-			["messages", () => Effect.succeed(outcome.problems.length), Object.keys(REFUSALS).length],
+			["messages", outcome.problems.length, Object.keys(REFUSALS).length],
 			["generated file", () => generatedFile(ACCOUNTS), "missing"],
 		]);
 	},
@@ -51,15 +46,11 @@ generator.it(
 		yield* outcomes([
 			[
 				"holder's success",
-				() => Effect.succeed(successOf(text, "holder")),
+				successOf(text, "holder"),
 				"Schema.Struct({ id: Schema.mutableKey(Schema.Number), owner: Schema.mutableKey(Schema.String) })",
 			],
-			["generated file mentions the digest", () => Effect.succeed(text.includes("digest")), false],
-			[
-				"signIn's payload",
-				() => Effect.succeed(text.includes("signIn: { owner: Schema.String, password: Schema.RedactedFromValue(Schema.String) }")),
-				true,
-			],
+			["generated file mentions the digest", text.includes("digest"), false],
+			["signIn's payload", text.includes("signIn: { owner: Schema.String, password: Schema.RedactedFromValue(Schema.String) }"), true],
 		]);
 	},
 );

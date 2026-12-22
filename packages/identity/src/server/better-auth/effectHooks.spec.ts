@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { atLeast } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -23,11 +22,7 @@ effectHooks.it(
 		const response = yield* signIn("alice");
 
 		yield* outcomes([
-			[
-				"sign-in refusal",
-				() => Effect.succeed(response),
-				{ code: "SESSION_NOTICE_FAILED", message: "The session notice could not be sent", status: 403 },
-			],
+			["sign-in refusal", response, { code: "SESSION_NOTICE_FAILED", message: "The session notice could not be sent", status: 403 }],
 			["stored sessions", () => storedSessions(), ["alice@hooks.test"]],
 		]);
 	},
@@ -40,7 +35,7 @@ effectHooks.it(
 		const response = yield* signIn("bob");
 
 		yield* outcomes([
-			["refusal", () => Effect.succeed(response), { code: "MEMBERS_ONLY", message: "Membership is required", status: 403 }],
+			["refusal", response, { code: "MEMBERS_ONLY", message: "Membership is required", status: 403 }],
 			["stored sessions", () => storedSessions(), []],
 		]);
 	},
@@ -50,7 +45,7 @@ effectHooks.it("the application's Effect reads the request service to admit alic
 	const response = yield* signIn("alice");
 
 	yield* outcomes([
-		["sign-in", () => Effect.succeed(response), { status: 200 }],
+		["sign-in", response, { status: 200 }],
 		["session", () => session(), { email: "alice@hooks.test", name: "alice" }],
 	]);
 });
@@ -77,7 +72,7 @@ effectHooks.it(
 
 		const logs = yield* hookLogs();
 		yield* outcomes([
-			["hook logs", () => Effect.succeed(logs), [{ requestId: "application-sign-in", traceId: expect.stringMatching(/^[a-f\d]{32}$/u) }]],
+			["hook logs", logs, [{ requestId: "application-sign-in", traceId: expect.stringMatching(/^[a-f\d]{32}$/u) }]],
 			["hook spans", () => hookSpans(), [{ ancestors: ["Http.fetchRoute", "POST"], traceId: logs[0]?.traceId ?? "" }]],
 		]);
 	},
@@ -110,7 +105,7 @@ effectHooks.it(
 		const response = yield* signUp("alice");
 
 		yield* outcomes([
-			["sign-up", () => Effect.succeed(response), { status: 200 }],
+			["sign-up", response, { status: 200 }],
 			["session", () => session(), { email: "alice@hooks.test", name: "native alice admitted" }],
 			["recorded user creations", () => userCreations(), [["Application user created", "native alice admitted"]]],
 		]);
@@ -124,7 +119,7 @@ effectHooks.it(
 		const response = yield* signIn("alice");
 
 		yield* outcomes([
-			["policy refusal", () => Effect.succeed(response), { code: "sign_in_refused", message: "This account may not sign in", status: 403 }],
+			["policy refusal", response, { code: "sign_in_refused", message: "This account may not sign in", status: 403 }],
 			["session", () => session(), "signed out"],
 		]);
 	},
@@ -147,7 +142,7 @@ effectHooks.it(
 		const response = yield* signIn("alice");
 
 		yield* outcomes([
-			["refused sign-in", () => Effect.succeed(response.status), atLeast(400)],
+			["refused sign-in", response.status, atLeast(400)],
 			["stored sessions", () => storedSessions(), []],
 			["admission logs", () => hookLogs(), []],
 		]);

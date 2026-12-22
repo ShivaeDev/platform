@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { aliceAssignsRoles } from "#test/account-deletion/aliceAssignsRoles.ts";
 import { accountDeletion } from "#test/account-deletion/story.ts";
@@ -12,7 +11,7 @@ accountDeletion.it(
 		const answer = yield* deleteAccount("bob");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), REFUSED],
+			["answer", answer, REFUSED],
 			["bob's session", () => sessionCheck("bob"), "signed in"],
 			["bob signs in with his password", () => signIn("bob"), "signed in"],
 			["stored notes", storedNotes, ["alice's note", "bob's note"]],

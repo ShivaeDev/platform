@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { operationRunStory } from "#test/operationRunStory.ts";
@@ -9,7 +8,7 @@ operationRunStory.it("an import yields create's run, which stores the imported t
 	const answer = yield* importNote(1);
 
 	yield* outcomes([
-		["import answer", () => Effect.succeed(answer), "imported Groceries"],
+		["import answer", answer, "imported Groceries"],
 		["stored notes", () => storedTitles(), ["alice: Groceries"]],
 	]);
 });
@@ -18,7 +17,7 @@ operationRunStory.it("a field rejection raised in create's run fails the import 
 	const answer = yield* importNote(2);
 
 	yield* outcomes([
-		["import answer", () => Effect.succeed(answer), "failed with title taken: That title is reserved"],
+		["import answer", answer, "failed with title taken: That title is reserved"],
 		["stored notes", () => storedTitles(), []],
 	]);
 });

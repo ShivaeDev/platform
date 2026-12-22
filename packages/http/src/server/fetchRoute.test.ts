@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bodyLimit, fetchRoutes, hostTrusts } from "#test/fetch-route/story.ts";
@@ -14,7 +13,7 @@ fetchRoutes.it("without a body limit, a POST is answered 413 before the handler 
 	const answer = yield* post("hello");
 
 	yield* outcomes([
-		["answer", () => Effect.succeed(answer), "status 413"],
+		["answer", answer, "status 413"],
 		["handled calls", handledCalls, []],
 	]);
 });

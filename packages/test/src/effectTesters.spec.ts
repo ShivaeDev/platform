@@ -9,7 +9,7 @@ const GENERATOR_STORY = "it.effect runs a generator body on the test clock from 
 it.effect(GENERATOR_STORY, function* ({ task }) {
 	yield* outcomes([
 		["body's clock", () => clockReading, "the test clock at 0 ms"],
-		["test the body was given", () => Effect.succeed(task.name), GENERATOR_STORY],
+		["test the body was given", task.name, GENERATOR_STORY],
 	]);
 });
 

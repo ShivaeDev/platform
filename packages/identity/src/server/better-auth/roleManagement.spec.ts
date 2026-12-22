@@ -15,7 +15,7 @@ for (const actor of ["alice", "bob", "visitor"] as const) {
 				const status = yield* requestRoleEndpoint(actor, endpoint);
 
 				yield* outcomes([
-					["closed endpoint", () => Effect.succeed(status), HttpStatus.fromLiteral("NotFound")],
+					["closed endpoint", status, HttpStatus.fromLiteral("NotFound")],
 					["roles on the users page", () => rolesOnUsersPage(), { alice: "admin", bob: "user" }],
 				]);
 			},
@@ -44,7 +44,7 @@ roleManagement.it("assignRole refuses to remove the last role assigner and prese
 
 	yield* outcomes([
 		["alice's session role", () => sessionRole("alice"), "admin"],
-		["assignment refusal", () => Effect.succeed(answer), "last role assigner"],
+		["assignment refusal", answer, "last role assigner"],
 	]);
 });
 
@@ -54,7 +54,7 @@ roleManagement.it("concurrent operator assignments leave one role assigner", [],
 	const answers = yield* Effect.all([seedRole("alice", "user"), seedRole("bob", "user")], { concurrency: "unbounded" });
 
 	yield* outcomes([
-		["assignment answers", () => Effect.succeed(answers.sort()), ["assigned", "last role assigner"]],
+		["assignment answers", answers.sort(), ["assigned", "last role assigner"]],
 		[
 			"remaining role assigner",
 			() =>

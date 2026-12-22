@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminSetup, aliceSignedInWithGitHub } from "#test-support/admin/setup.ts";
@@ -25,7 +24,7 @@ adminSetup.it(
 
 		yield* appStarts();
 		yield* outcomes([
-			["bootstrap", () => Effect.succeed(bootstrap), "completed"],
+			["bootstrap", bootstrap, "completed"],
 			["sign-in", () => signsIn("first-admin@app.test", "first-admin-password-123"), "signed in"],
 			[
 				"signed-in account",
@@ -51,7 +50,7 @@ adminSetup.it(
 
 		yield* appStarts();
 		yield* outcomes([
-			["second run", () => Effect.succeed(again), "completed"],
+			["second run", again, "completed"],
 			["sign-in with the first password", () => signsIn("first-admin@app.test", "first-admin-password-123"), "signed in"],
 			["signed-in account", () => signedInAccount(), { email: "first-admin@app.test", role: "owner" }],
 		]);

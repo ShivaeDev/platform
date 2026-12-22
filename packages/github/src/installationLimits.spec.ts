@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { limitsNextExchange, limitsNextRead, manyInstallations } from "#test/manyInstallations.ts";
@@ -13,8 +12,8 @@ manyInstallations.it(
 		const other = yield* readRepositories(8);
 
 		yield* outcomes([
-			["installation 7 remains limited", () => Effect.succeed(limited), "rate limited on core until 00:02:00"],
-			["installation 8 repositories", () => Effect.succeed(other), { repositories: [{ id: 8, name: "repository-8" }] }],
+			["installation 7 remains limited", limited, "rate limited on core until 00:02:00"],
+			["installation 8 repositories", other, { repositories: [{ id: 8, name: "repository-8" }] }],
 			["requests reaching GitHub", () => repositoryRequests(), [{ status: 429 }, { status: 200 }]],
 			[
 				"token exchanges",
@@ -38,8 +37,8 @@ manyInstallations.it(
 		const other = yield* readRepositories(8);
 
 		yield* outcomes([
-			["installation 7 remains limited", () => Effect.succeed(limited), "rate limited on core until 00:02:00"],
-			["installation 8 repositories", () => Effect.succeed(other), { repositories: [{ id: 8, name: "repository-8" }] }],
+			["installation 7 remains limited", limited, "rate limited on core until 00:02:00"],
+			["installation 8 repositories", other, { repositories: [{ id: 8, name: "repository-8" }] }],
 			[
 				"token exchanges reaching GitHub",
 				() => tokenExchanges(),

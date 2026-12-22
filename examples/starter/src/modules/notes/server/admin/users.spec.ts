@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminAccount, adminHost } from "#modules/notes/test-support/admin/host.ts";
@@ -39,7 +38,7 @@ for (const role of ["admin", "owner"] as const) {
 			const change = yield* changesRole("olivia", "reader", role);
 
 			yield* outcomes([
-				["olivia's change", () => Effect.succeed(change), "changed"],
+				["olivia's change", change, "changed"],
 				["reader's users page", () => users("reader"), { users: expect.arrayContaining([{ email: "reader@app.test", role }]) }],
 			]);
 		},
@@ -83,7 +82,7 @@ adminHost.it(
 		const demotion = yield* changesRole("operator", "olivia", "user");
 
 		yield* outcomes([
-			["operator's change", () => Effect.succeed(demotion), "permission denied"],
+			["operator's change", demotion, "permission denied"],
 			["users", () => users("olivia"), { users: expect.arrayContaining([{ email: "olivia@app.test", role: "owner" }]) }],
 		]);
 	},
@@ -99,7 +98,7 @@ for (const [name, accounts, refused] of refusedReaders) {
 		const page = yield* users(name);
 
 		yield* outcomes([
-			["users page", () => Effect.succeed(page), refused],
+			["users page", page, refused],
 			["role change", () => changesRole(name, "a deleted account", "admin"), refused],
 		]);
 	});

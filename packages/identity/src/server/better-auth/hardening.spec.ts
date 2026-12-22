@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -106,7 +105,7 @@ for (const retain of [false, true]) {
 
 			yield* outcomes([
 				["alice's existing session", () => sessionEmail(), retain ? "alice@example.test" : "signed out"],
-				["reset response", () => Effect.succeed(status), HttpStatus.fromLiteral("OK")],
+				["reset response", status, HttpStatus.fromLiteral("OK")],
 			]);
 		},
 	);

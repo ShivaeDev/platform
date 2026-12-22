@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Redacted } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { demoSeedStory } from "#test/demo-seed/story.ts";
@@ -62,7 +62,7 @@ for (const target of [
 		const answer = yield* run(target);
 
 		yield* outcomes([
-			["seed refusal", () => Effect.succeed(answer), "Demo seeding requires a local PostgreSQL database URL"],
+			["seed refusal", answer, "Demo seeding requires a local PostgreSQL database URL"],
 			["stored users", () => storedUsers(), []],
 			["application runs", () => runs(), []],
 		]);

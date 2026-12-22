@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { generatedFileAt, generator, linkToItselfAt, notesProject } from "#test/generator.ts";
@@ -15,8 +14,8 @@ generator.it(
 		const first = yield* heldGenerateContinues("the first generate");
 
 		yield* outcomes([
-			["the second generate", () => Effect.succeed(second), { problems: [], result: "succeeded" }],
-			["the first generate", () => Effect.succeed(first), { problems: [], result: "succeeded" }],
+			["the second generate", second, { problems: [], result: "succeeded" }],
+			["the first generate", first, { problems: [], result: "succeeded" }],
 			["src/generated", () => everythingUnder("src/generated"), ["modules", "modules/notes", "modules/notes/notes.ts"]],
 			[
 				"the cache",
@@ -53,8 +52,8 @@ for (const before of ["reading", "removing"] as const) {
 			const first = yield* heldGenerateContinues("the first generate");
 
 			yield* outcomes([
-				["the second generate", () => Effect.succeed(second), { files: { [GONE]: "removed" }, problems: [], result: "succeeded" }],
-				["the first generate", () => Effect.succeed(first), { problems: [], result: "succeeded" }],
+				["the second generate", second, { files: { [GONE]: "removed" }, problems: [], result: "succeeded" }],
+				["the first generate", first, { problems: [], result: "succeeded" }],
 				["the orphan", () => generatedFile(GONE), "missing"],
 			]);
 		},

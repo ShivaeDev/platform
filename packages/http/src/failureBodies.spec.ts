@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -29,7 +28,7 @@ httpClient.it(
 		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, `${"a ".repeat(1023).trim()}…`],
 		]);
 	},
@@ -61,7 +60,7 @@ httpClient.it(
 		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},
@@ -74,7 +73,7 @@ httpClient.it(
 		const result = yield* postUntilExcerptDeadline();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},
@@ -87,7 +86,7 @@ httpClient.it(
 		const result = yield* post();
 
 		yield* outcomes([
-			["failure", () => Effect.succeed(result), "HTTP 400"],
+			["failure", result, "HTTP 400"],
 			["failure excerpt", failureExcerpt, "no excerpt"],
 		]);
 	},

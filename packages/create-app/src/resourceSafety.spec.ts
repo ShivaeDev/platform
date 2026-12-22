@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { application } from "#test/application.ts";
@@ -11,7 +10,7 @@ application.it(
 		const answer = yield* addResourceOutsideApp("bookmarks");
 
 		yield* outcomes([
-			["command answer", () => Effect.succeed(answer), "create-app: Run create-app resource from a generated app (.create-app.json is missing)."],
+			["command answer", answer, "create-app: Run create-app resource from a generated app (.create-app.json is missing)."],
 			["module files", () => workspaceHas("src/modules/bookmarks"), false],
 		]);
 	},
