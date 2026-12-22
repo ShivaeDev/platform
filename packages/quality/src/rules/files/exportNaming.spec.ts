@@ -52,7 +52,7 @@ const NAMED = {
 
 const MISNAMED = {
 	".railway/helpers.ts": ["export default function infrastructure() {}", '"helpers" does not name its export infrastructure.'],
-	".railway/nested/railway.ts": ["export default function infrastructure() {}", '"railway" repeats its folder ".railway".'],
+	".railway/nested/railway.ts": ["export default function railway() {}", '"railway" repeats its folder ".railway".'],
 	"packages/app/src/Helpers.ts": [
 		"export function list() {} export function count() {}",
 		'"Helpers" exports several things, so it is a topic file named in camelCase, such as helpers.ts.',
