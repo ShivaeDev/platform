@@ -7,7 +7,6 @@
 ### Added
 
 - `@shivaedev/quality`: The Biome preset turns on `noConditionalExpect`, `noJasmineGlobals`, `noOuterScopeInIsolatedFunctions`, `noTailwindRawColors`, `noUnresolvedDefaultImport`, `noUselessReExportAll` and `useMathTrunc`. An `expect` that runs only under a condition is a finding, because such a test can pass without checking anything. A Tailwind class with a raw palette color is a finding; use a color token of the app's theme instead. An application with many raw colors records them with `quality baseline write` and lowers the count over time.
-- `@shivaedev/quality`: `code/unused` reports an entry of a catalog in `pnpm-workspace.yaml` that no package references.
 
 ### Changed
 
