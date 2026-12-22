@@ -43,15 +43,11 @@ export const remoteStreamsSixteenBytes = heldBody("the remote streams 16 bytes o
 	"ijklmnop",
 ]);
 
-export function noContent(status: 204 | 205 | 304 = 204) {
+export function noContent(status: 204 | 205 | 304) {
 	return httpClient.trait("routes", `the remote answers /body with HTTP ${status} and no content`, ({ replies }) => {
 		replies.body = { headers: status === 304 ? { "content-length": "1000" } : {}, status };
 	});
 }
-
-export const emptyBody = httpClient.trait("routes", "the remote sends a zero-length /body", ({ replies }) => {
-	replies.body = { body: new Uint8Array(), headers: { "content-length": "0" } };
-});
 
 export function compressedBody(text: string) {
 	return httpClient.trait("routes", `the remote sends /body as gzip of ${text.length} decoded bytes`, ({ replies }) => {

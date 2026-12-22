@@ -1,6 +1,8 @@
-import { bundlerModules, bundlerSources } from "#bundlerSources.ts";
+import { Effect } from "effect";
+import { buildModules } from "#buildModules.ts";
 import { bundlerTargets } from "#bundlerTargets.ts";
-import type { ImportGraph } from "#imports/graph.ts";
+import { Compiler } from "#compiler/service.ts";
+import { importGraph } from "#imports/graph.ts";
 import type { PackageLayout } from "#naming/packageLayout.ts";
 import type { RuleInputs } from "#rule.ts";
 import { spawnedEntries } from "#spawnedEntries.ts";
@@ -15,28 +17,15 @@ function scriptsByPackage(layout: PackageLayout): ReadonlyMap<string, readonly s
 	return scripts;
 }
 
-function reachable(roots: readonly string[], imports: ReadonlyMap<string, readonly string[]>): ReadonlySet<string> {
-	const visited = new Set<string>();
-	const pending = [...roots];
-	while (pending.length > 0) {
-		const path = pending.pop();
-		if (path === undefined || visited.has(path)) {
-			continue;
+function reachable(roots: readonly string[], importsOf: (path: string) => readonly string[]): ReadonlySet<string> {
+	// A Set visits what is added while it is read, so the imports of imports follow.
+	const visited = new Set(roots);
+	for (const path of visited) {
+		for (const imported of importsOf(path)) {
+			visited.add(imported);
 		}
-		visited.add(path);
-		pending.push(...(imports.get(path) ?? []));
 	}
 	return visited;
-}
-
-function importsOf(graph: ImportGraph): ReadonlyMap<string, readonly string[]> {
-	const imports = new Map<string, string[]>();
-	for (const edge of graph.edges) {
-		if (!edge.type && edge.to.kind === "file") {
-			imports.set(edge.from, [...(imports.get(edge.from) ?? []), edge.to.path]);
-		}
-	}
-	return imports;
 }
 
 export interface ReachableBuilds {
@@ -44,26 +33,24 @@ export interface ReachableBuilds {
 	readonly externals: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-export function reachableBuilds(inputs: RuleInputs, graph: ImportGraph, layout: PackageLayout): ReachableBuilds {
-	const imports = importsOf(graph);
-	const sources = new Map(inputs.sources.map((source) => [source.path, source]));
-	const syntax = bundlerSources(inputs.sources, graph);
-	const modules = bundlerModules(syntax, inputs.sources, graph);
+export const reachableBuilds = Effect.fn("Builds.reachableBuilds")(function* (inputs: RuleInputs, layout: PackageLayout) {
+	const compiler = yield* Compiler;
+	const trees = new Map([...(yield* compiler.sourceTrees(inputs.sources))].map(([{ path }, tree]) => [path, tree]));
+	const modules = buildModules(trees, yield* importGraph(inputs));
 	const entries = new Set<string>();
 	const externals = new Map<string, ReadonlySet<string>>();
 	for (const [directory, scripts] of scriptsByPackage(layout)) {
-		const targets = [...reachable(scripts, imports)].flatMap((path) => {
-			const source = sources.get(path);
-			if (source === undefined) {
-				return [];
-			}
-			const bundled = syntax.has(path) ? bundlerTargets(source, inputs.root, directory, syntax, modules) : { entries: [], externals: [] };
-			return [{ entries: [...bundled.entries, ...spawnedEntries(source, inputs.root, directory)], externals: bundled.externals }];
+		// The compiler names every file from the repository's root, so a build runs in its package's folder below it.
+		const cwd = `/${directory}`;
+		const targets = [...reachable(scripts, modules.importsOf)].flatMap((path) => {
+			const tree = trees.get(path);
+			const bundled = modules.building.has(path) && tree !== undefined ? bundlerTargets(tree, cwd, modules) : { entries: [], externals: [] };
+			return tree === undefined ? [] : [{ entries: [...bundled.entries, ...spawnedEntries(tree, cwd)], externals: bundled.externals }];
 		});
-		for (const entry of targets.flatMap((target) => target.entries).filter((target) => sources.has(target))) {
+		for (const entry of targets.flatMap((target) => target.entries.map((path) => path.slice(1))).filter((path) => trees.has(path))) {
 			entries.add(entry);
 		}
 		externals.set(directory, new Set(targets.flatMap((target) => target.externals)));
 	}
-	return { entries, externals };
-}
+	return { entries, externals } satisfies ReachableBuilds;
+});

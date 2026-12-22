@@ -1,32 +1,38 @@
 import { posix } from "node:path";
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Expression,
+	isArrayLiteralExpression,
+	isArrowFunction,
+	isCallExpression,
+	isFunctionExpression,
+	isObjectLiteralExpression,
+	isPropertyAccessExpression,
+	type Node,
+	type ObjectLiteralExpression,
+	type SignatureDeclaration,
+	type SourceFile as Tree,
+} from "@typescript/native/ast";
 import { buildEntryPaths } from "#buildEntryPaths.ts";
 import { type BuildBindings, buildEntryValue, buildOption } from "#buildEntryValue.ts";
 import { buildArguments, buildHelper } from "#buildHelper.ts";
+import type { BuildModules } from "#buildModules.ts";
 import { bundlerExternals } from "#bundlerExternals.ts";
-import { importedCall } from "#importedCall.ts";
+import { isFunctionLike } from "#compiler/nodes.ts";
+import { importedName } from "#importedName.ts";
 import { mappedBuildBindings } from "#mappedBuildBindings.ts";
-import type { SourceFile } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
 
 const ESBUILD = new Set(["build", "buildSync", "context"]);
 
-function callbackBody(node: ts.Node): ts.ConciseBody | undefined {
-	return (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && ts.isCallExpression(node.parent) && node.parent.arguments.includes(node)
-		? node.body
-		: undefined;
-}
-
-function entryOption(call: ts.CallExpression): string | undefined {
-	const expression = call.expression;
-	if (ts.isPropertyAccessExpression(expression) && expression.expression.getText() === "Bun" && expression.name.text === "build") {
+function entryOption(callee: Expression): string | undefined {
+	if (isPropertyAccessExpression(callee) && callee.expression.getText() === "Bun" && callee.name.text === "build") {
 		return "entrypoints";
 	}
-	const imported = importedCall(call);
-	if (imported?.module === "rolldown" && ["build", "watch"].includes(imported.name)) {
+	const bundler = importedName(callee);
+	if (bundler?.module === "rolldown" && ["build", "watch"].includes(bundler.imported)) {
 		return "input";
 	}
-	return imported?.module === "esbuild" && ESBUILD.has(imported.name) ? "entryPoints" : undefined;
+	return bundler?.module === "esbuild" && ESBUILD.has(bundler.imported) ? "entryPoints" : undefined;
 }
 
 export interface BundlerTargets {
@@ -36,78 +42,65 @@ export interface BundlerTargets {
 
 interface BuildConfig {
 	readonly option: string;
-	readonly options: ts.ObjectLiteralExpression;
+	readonly options: ObjectLiteralExpression;
 }
 
-function buildConfigs(call: ts.CallExpression, bindings: BuildBindings): readonly BuildConfig[] {
-	const option = entryOption(call);
+function buildConfigs(call: CallExpression, bindings: BuildBindings): readonly BuildConfig[] {
+	const option = entryOption(call.expression);
 	const [argument] = call.arguments;
-	const value = argument === undefined ? undefined : buildEntryValue(argument, new Set(), bindings);
+	const value = argument === undefined ? undefined : buildEntryValue(argument, bindings);
 	if (option === undefined || value === undefined) {
 		return [];
 	}
-	const configs = option === "input" && ts.isArrayLiteralExpression(value) ? value.elements : [value];
+	const configs = option === "input" && isArrayLiteralExpression(value) ? value.elements : [value];
 	return configs.flatMap((config) => {
-		const options = buildEntryValue(config, new Set(), bindings);
-		return ts.isObjectLiteralExpression(options) ? [{ option, options }] : [];
+		const options = buildEntryValue(config, bindings);
+		return isObjectLiteralExpression(options) ? [{ option, options }] : [];
 	});
 }
 
-function configuredEntries(
-	options: ts.ObjectLiteralExpression,
-	option: string,
-	cwd: string,
-	root: string,
-	bindings: BuildBindings,
-): readonly string[] {
+function configuredEntries({ option, options }: BuildConfig, cwd: string, bindings: BuildBindings): readonly string[] {
 	const directory = buildOption(options, "absWorkingDir");
-	const working = directory === undefined ? cwd : buildEntryPaths(directory, cwd, root, new Set(), bindings)[0];
-	if (working === undefined) {
-		return [];
-	}
-	const entries = buildOption(options, option);
-	return entries === undefined ? [] : buildEntryPaths(entries, cwd, root, new Set(), bindings).map((path) => posix.resolve(cwd, working, path));
+	const working = directory === undefined ? cwd : buildEntryPaths(directory, cwd, bindings)[0];
+	const entries = working === undefined ? undefined : buildOption(options, option);
+	return entries === undefined || working === undefined
+		? []
+		: buildEntryPaths(entries, cwd, bindings).map((path) => posix.resolve(cwd, working, path));
 }
 
-export function bundlerTargets(
-	file: SourceFile,
-	root: string,
-	directory: string,
-	sources: ReadonlyMap<string, ts.SourceFile> = new Map(),
-	modules: ReadonlyMap<string, ts.SourceFile> = sources,
-): BundlerTargets {
-	const source = sources.get(file.path) ?? parse(file);
-	if (source === undefined) {
-		return { entries: [], externals: [] };
-	}
+export function bundlerTargets(tree: Tree, cwd: string, modules: BuildModules): BundlerTargets {
 	const entries: string[] = [];
 	const externals: string[] = [];
-	function visit(node: ts.Node, bindings: BuildBindings, active: ReadonlySet<ts.Node>): void {
-		if (ts.isFunctionLike(node)) {
-			const body = callbackBody(node);
-			if (body !== undefined) {
-				for (const mapped of mappedBuildBindings(node, bindings, sources)) {
-					visit(body, mapped, active);
-				}
+	// A function runs where it is called, so only a callback is read where it stands.
+	function visitCallback(node: SignatureDeclaration, bindings: BuildBindings, active: ReadonlySet<Node>): void {
+		const { parent } = node;
+		if ((isArrowFunction(node) || isFunctionExpression(node)) && isCallExpression(parent) && parent.arguments.includes(node)) {
+			for (const mapped of mappedBuildBindings(node, bindings, modules)) {
+				visit(node.body, mapped, active);
 			}
+		}
+	}
+	function visitCall(node: CallExpression, bindings: BuildBindings, active: ReadonlySet<Node>): void {
+		for (const config of buildConfigs(node, bindings)) {
+			entries.push(...configuredEntries(config, cwd, bindings));
+			externals.push(...bundlerExternals(config.options, bindings, modules));
+		}
+		const helper = buildHelper(node, modules, bindings);
+		if (helper?.body !== undefined && !active.has(helper)) {
+			entries.push(helper.getSourceFile().fileName);
+			visit(helper.body, buildArguments(helper, node, bindings), new Set([...active, helper]));
+		}
+	}
+	function visit(node: Node, bindings: BuildBindings, active: ReadonlySet<Node>): void {
+		if (isFunctionLike(node)) {
+			visitCallback(node, bindings, active);
 			return;
 		}
-		if (ts.isCallExpression(node)) {
-			const configs = buildConfigs(node, bindings);
-			entries.push(
-				...configs.flatMap(({ option, options }) =>
-					configuredEntries(options, option, posix.join(root, directory), root, bindings).map((path) => posix.relative(root, path)),
-				),
-			);
-			externals.push(...configs.flatMap(({ options }) => bundlerExternals(options, bindings, modules)));
-			const helper = buildHelper(node, sources, bindings);
-			if (helper?.body !== undefined && !active.has(helper)) {
-				entries.push(posix.relative(root, posix.resolve(root, helper.getSourceFile().fileName)));
-				visit(helper.body, buildArguments(helper, node, bindings), new Set([...active, helper]));
-			}
+		if (isCallExpression(node)) {
+			visitCall(node, bindings, active);
 		}
-		ts.forEachChild(node, (child) => visit(child, bindings, active));
+		node.forEachChild((child) => visit(child, bindings, active));
 	}
-	visit(source, new Map(), new Set());
+	visit(tree, new Map(), new Set());
 	return { entries, externals };
 }

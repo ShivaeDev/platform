@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { answerWord } from "#test/postgres-example/hintWords.ts";
+import { answerWord } from "#test/postgres-example/answerWord.ts";
 import { privateClient } from "#test/postgres-example/privateClient.ts";
 import { type ProcessEngine, process } from "#test/postgres-example/processEngine.ts";
 import { startProcess } from "#test/postgres-example/startProcess.ts";

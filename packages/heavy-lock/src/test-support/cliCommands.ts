@@ -16,31 +16,26 @@ function shell(script: string): CommandLine {
 	return ["/bin/sh", "-c", `echo running; ${script}`];
 }
 
+const WRAPPED_BUILD = [process.execPath, ...CLI_ARGUMENTS, "--", "/bin/sh", "-c", "exit 0"];
+
 export const commands = {
-	blocksRelease: shell('rm "$HEAVY_PROCESS_LOCK"; mkdir "$HEAVY_PROCESS_LOCK"'),
+	callsWrappedBuild: [
+		...shell('"$@" && printf "holder id=%s\\nlock=%s\\n" "$HEAVY_PROCESS_LOCK_ID" "$(cat "$HEAVY_PROCESS_LOCK")"'),
+		"ready",
+		...WRAPPED_BUILD,
+	] satisfies CommandLine,
 	exitsWith: (code: number) => shell(`exit ${code}`),
 	holdsUntilReleased: shell("read line"),
-	killsItselfWith: (signal: NodeJS.Signals) => shell(`kill -${signal.slice(3)} $$`),
-	nestedRunOf: (command: CommandLine): CommandLine => [process.execPath, ...CLI_ARGUMENTS, "--", ...command],
-	printsToStderr: (line: string) => shell(`echo '${line}' >&2`),
-	reportsArguments: (...args: readonly string[]): CommandLine => [...shell('printf "%s\\n" "$@"'), "check", ...args],
-	reportsHolderId: shell(
-		'printf "holder id=%s\\nlock=%s\\nlock path=%s\\n" "$HEAVY_PROCESS_LOCK_ID" "$(cat "$HEAVY_PROCESS_LOCK" 2>/dev/null)" "$HEAVY_PROCESS_LOCK"',
-	),
-	reportsProcessGroup: shell('if [ "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" ]; then echo "leads its process group"; fi'),
-	trapsAndExits: (signal: NodeJS.Signals, code: number): CommandLine => [
-		"/bin/sh",
-		"-c",
-		`trap 'exit ${code}' ${signal.slice(3)}; echo running; read line; exit 1`,
-	],
-	// The shell leader ignores the signal and stays alive, so only the group signal, not exit-time cleanup, reaches its descendant.
+	killsItself: shell("kill -KILL $$"),
+	reportsArguments: (...args: readonly string[]): CommandLine => [...shell('printf "%s\\n" "$@"; echo compiling >&2; exit 3'), "check", ...args],
+	// The shell leader ignores the signals and stays alive, so only the group signal, not exit-time cleanup, reaches its descendant.
 	// An asynchronous command reads /dev/null, so descriptor 4 hands it the leader's standard input.
-	withSignalAcknowledgingDescendant: (signal: NodeJS.Signals): CommandLine => [
+	withDescendantExitingOnInterrupt: (code: number): CommandLine => [
 		"/bin/sh",
 		"-c",
-		`trap '' ${signal.slice(3)}; exec 4<&0; "$0" "$1" "$2" <&4 4<&- & wait $!`,
+		`trap '' HUP TERM INT; exec 4<&0; "$0" "$1" "$2" <&4 4<&- & wait $!`,
 		process.execPath,
-		fileURLToPath(new URL("./signalDescendant.ts", import.meta.url)),
-		signal,
+		fileURLToPath(import.meta.resolve("#test/signalDescendant.ts")),
+		String(code),
 	],
 };

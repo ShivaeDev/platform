@@ -45,10 +45,8 @@ export interface LoadedEditor<TFields extends Fields, TRow, TQueryError, TSaveEr
 }
 type Derived<TFields> = [TFields] extends [never] ? true : false;
 interface Held {
-	readonly fields: Schema.Struct<Fields>;
 	readonly form: Form<Fields, unknown, unknown, unknown>;
 	readonly query: Atom.Atom<unknown>;
-	readonly runtime: Atom.AtomRuntime<unknown, unknown>;
 	readonly values: (row: unknown) => Encoded<Fields>;
 }
 // The command's success must be a row the form can read back, so `values` (or the derived values) reads both the query's row and the saved result.
@@ -117,10 +115,9 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 	);
 	const { query, row } = useEditorQuery(config);
 	const [held, hold] = useState<Held | undefined>(undefined);
-	let current = held?.query === config.query && held.fields === fields && held.runtime === runtime ? held : undefined;
+	let current = held?.query === config.query ? held : undefined;
 	if (current === undefined && Option.isSome(row)) {
 		current = {
-			fields,
 			form: submission({
 				...config,
 				...callbacks,
@@ -129,7 +126,6 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 				savedValues: config.values,
 			}).form,
 			query: config.query,
-			runtime,
 			values: config.values,
 		};
 		hold(current);
