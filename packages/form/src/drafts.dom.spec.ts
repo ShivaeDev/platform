@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { keepsDrafts, nextWriteIsSlow, orders } from "#test/order/story.tsx";
+import { keepsDrafts, nextWriteIsSlow, nobodySignedIn, orders } from "#test/order/story.tsx";
 
 orders.it(
 	"a draft comes back after a reload, with the server's newer values in the fields she left alone, and discarding goes back to the server's",
@@ -119,17 +119,72 @@ orders.it(
 );
 
 orders.it(
+	"signing out removes a draft of an earlier page load, also when no form has read it since",
+	[keepsDrafts],
+	function* ({ opensAnotherPage, signsOut, storedDraft, types }) {
+		yield* types("Name", "Grace");
+		yield* opensAnotherPage();
+		expect(yield* storedDraft()).toContain("Grace");
+
+		yield* signsOut();
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it(
+	"a draft older than seven days goes with the next page load, whether or not its form opens again",
+	[keepsDrafts],
+	function* ({ opensAnotherPage, storedDraft, types, waits }) {
+		yield* types("Name", "Grace");
+		yield* waits("6 days");
+		yield* opensAnotherPage();
+		expect(yield* storedDraft()).toContain("Grace");
+
+		yield* waits("2 days");
+		yield* opensAnotherPage();
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it(
+	"signing out while the storage still works on a write leaves nothing behind",
+	[keepsDrafts, nextWriteIsSlow],
+	function* ({ signsOut, storageCatchesUp, storedDraft, types }) {
+		yield* types("Name", "Grace");
+		yield* signsOut();
+
+		yield* storageCatchesUp(1);
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it("a form that is used while nobody is signed in stores nothing", [keepsDrafts, nobodySignedIn], function* ({ fields, storedDraft, types }) {
+	yield* types("Name", "Grace");
+
+	yield* outcomes([
+		["fields", () => fields(), { Name: "Grace" }],
+		["stored draft", () => storedDraft(), undefined],
+	]);
+});
+
+orders.it(
 	"signing out leaves alone what the next person has typed since she closed her form",
 	[keepsDrafts],
 	function* ({ closes, signsOut, storedDraft, types, typesInAnotherForm }) {
 		yield* types("Name", "Grace");
 		yield* closes();
 		yield* typesInAnotherForm("bob", "Bob");
-		expect(yield* storedDraft()).toContain("Bob");
+		expect(yield* storedDraft()).toMatch(/Grace[\s\S]*Bob/u);
 
 		yield* signsOut();
 
-		expect(yield* storedDraft()).toContain("Bob");
+		yield* outcomes([
+			["the next person's draft", () => storedDraft(), expect.stringContaining("Bob")],
+			["hers", () => storedDraft(), expect.not.stringContaining("Grace")],
+		]);
 	},
 );
 
@@ -177,7 +232,7 @@ orders.it(
 		yield* types("Name", "Grace");
 		yield* types("Name", "Grace Hopper");
 
-		yield* storageCatchesUp();
+		yield* storageCatchesUp(2);
 
 		expect(yield* storedDraft()).toContain("Grace Hopper");
 	},

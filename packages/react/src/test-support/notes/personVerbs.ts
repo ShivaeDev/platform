@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
@@ -96,6 +97,12 @@ export function personVerbs(world: World, person: Person) {
 					[...card.children].map(({ textContent }) => textContent).filter((text) => text !== "Dismiss" && text !== ""),
 				),
 			),
+		opensSignedInOn: Effect.fnUntraced(function* (owner: Person, path: string) {
+			const shared = yield* world.browserOf(owner);
+			world.browsers.set(person, shared);
+			yield* shared.signIn(person);
+			yield* shared.open(path);
+		}),
 		opensTab: (path: string) => Effect.flatMap(browser, (open) => open.open(path)),
 		page: () => sees((_, container) => container.querySelector("h1")?.textContent ?? container.textContent),
 		pageFails: (message: string) =>
@@ -119,7 +126,7 @@ export function personVerbs(world: World, person: Person) {
 			Effect.flatMap(browser, ({ storage }) =>
 				Effect.andThen(
 					storage.open,
-					acts(() => Effect.void),
+					acts(() => Effect.promise(() => reactAct(async () => setImmediate()))),
 				),
 			),
 		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
