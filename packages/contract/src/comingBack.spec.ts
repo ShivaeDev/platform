@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { waysBack } from "#test/notes/device.ts";
+import { waysBack } from "#test/notes/openDevice.ts";
 import { notesApp, wrote } from "#test/notes/story.ts";
 
 const wroteOne = wrote("alice", "One");

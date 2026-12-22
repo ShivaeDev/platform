@@ -16,8 +16,8 @@ import { socketIdentity } from "#rpcClient.ts";
 import { screenSync } from "#screenSync.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
-import { openDevice } from "#test/notes/device.ts";
 import { Notes } from "#test/notes/Notes.ts";
+import { openDevice } from "#test/notes/openDevice.ts";
 import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
 
 export type Door = "post" | "socket";

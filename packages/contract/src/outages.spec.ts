@@ -33,9 +33,9 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* theServer.listsFail("cannot be reached");
 		yield* alice.opens("my notes", "my lists");
-		expect(yield* alice.writes("Buy milk")).toBe("done");
-		expect(yield* alice.writes("Order the cake")).toBe("done");
 		yield* outcomes([
+			["her first note", () => alice.writes("Buy milk"), "done"],
+			["her second note", () => alice.writes("Order the cake"), "done"],
 			["her notes", () => alice.sees("my notes"), "Buy milk, Order the cake"],
 			["her lists", () => alice.sees("my lists"), OUTAGE],
 			["the command", () => alice.commandStates(), ["sent", "accepted", "reflected"]],

@@ -1,6 +1,6 @@
 import { type Duration, Effect, type Scope } from "effect";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import type { WayBack } from "#test/notes/device.ts";
+import type { WayBack } from "#test/notes/openDevice.ts";
 import type { Page } from "#test/notes/page.ts";
 import { passes } from "#test/notes/passes.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
