@@ -21,8 +21,7 @@ import { openDesk } from "#test/Desk.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { archiveTools, audiences, Roles } from "#test/tools.ts";
 
-// Nothing serves the public address, so the app would shut everybody out if it fetched anything of its own from there.
-const PUBLIC_URL = "https://mcp.story.test";
+const UNSERVED_PUBLIC_URL = "https://mcp.story.test";
 
 export type Outage = "the signing keys cannot be read" | "the list of admitted accounts cannot be read";
 
@@ -33,15 +32,15 @@ export const startHost = Effect.fnUntraced(function* () {
 	const state: { readonly admitted: Set<string>; outage: Outage | undefined } = { admitted: new Set(Object.keys(TEAM)), outage: undefined };
 	const port = Number(new URL(yield* Effect.scoped(loopbackServer(createServer()))).port);
 	const baseUrl = `http://127.0.0.1:${port}`;
-	const resource = `${PUBLIC_URL}/mcp`;
+	const resource = `${UNSERVED_PUBLIC_URL}/mcp`;
 	const options = {
 		advanced: { disableOriginCheck: false },
-		"baseURL": { allowedHosts: ["127.0.0.1:*", new URL(PUBLIC_URL).host], fallback: PUBLIC_URL },
+		"baseURL": { allowedHosts: ["127.0.0.1:*", new URL(UNSERVED_PUBLIC_URL).host], fallback: UNSERVED_PUBLIC_URL },
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [
 			admin(),
-			jwt({ jwt: { issuer: `${PUBLIC_URL}/identity/tenant` } }),
+			jwt({ jwt: { issuer: `${UNSERVED_PUBLIC_URL}/identity/tenant` } }),
 			mcpProvider({
 				allowDynamicClientRegistration: true,
 				allowUnauthenticatedClientRegistration: true,
@@ -125,7 +124,7 @@ export const startHost = Effect.fnUntraced(function* () {
 		desk,
 		grants,
 		logs: recorder.logs,
-		publicUrl: PUBLIC_URL,
+		publicUrl: UNSERVED_PUBLIC_URL,
 		resource,
 		state,
 		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob") }),

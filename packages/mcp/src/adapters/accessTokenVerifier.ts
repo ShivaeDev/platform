@@ -59,7 +59,6 @@ const refuse = Effect.fnUntraced(function* (cause: unknown) {
 	return Option.none();
 });
 
-// The auth instance that signs the tokens runs in this process, so its keys never travel over HTTP; Better Auth caches them under it.
 export function accessTokenVerifier(auth: SigningAuth, audience: string, issuer: string) {
 	return (token: string) =>
 		Effect.tryPromise(() =>
