@@ -1,4 +1,4 @@
-import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, type Scope } from "effect";
+import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, Redacted, type Scope } from "effect";
 import { FetchHttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -11,12 +11,14 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
+import { migrateApp } from "#migrateApp.ts";
 import { indexingModule, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
 import { MemberCardsApi, memberCardsModule } from "#test/modules/memberCards.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { spanAttribute } from "#test/spanAttribute.ts";
+import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 interface State {
@@ -35,22 +37,25 @@ export const moduleWorkers = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state) {
 			const database = yield* PostgresTestDatabase;
-			const modules = yield* appModules([publishingModule, indexingModule, memberCardsModule], {
-				replacements: state.replaced ? Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) : Layer.empty,
-			});
-			const jobs = pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
-				Layer.provide(Layer.succeed(JobsClientFactory, state.testing.clientFactory)),
+			const settings = ConfigProvider.layer(
+				ConfigProvider.fromEnv({ env: { ...state.env, "DATABASE_URL": Redacted.value(database.url), "PORT": "0" } }),
 			);
-			const services = modules.services.pipe(Layer.provideMerge(jobs));
-			const hostServices = modules.services.pipe(
-				Layer.provide(
-					pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
-						Layer.provide(Layer.succeed(JobsClientFactory, state.sender.clientFactory)),
-					),
-				),
-			);
-			const config = { databaseUrl: database.url, port: 0 };
-			const host = yield* Layer.build(appHost({ postgresSettings: {}, ...modules, config, policy: "loopback", services: hostServices }));
+			function describedFor({ clientFactory }: ReturnType<typeof makePgBossTesting>) {
+				return {
+					database: { settings: {} },
+					jobs: {
+						client: pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
+							Layer.provide(Layer.succeed(JobsClientFactory, clientFactory)),
+						),
+						runIn: "worker",
+					},
+					modules: appModules([publishingModule, indexingModule, memberCardsModule]),
+					...(state.replaced ? { replacements: Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) } : {}),
+					...(state.sensitiveKeys === undefined ? {} : { sensitiveKeys: state.sensitiveKeys }),
+				} as const satisfies AppDescription;
+			}
+			yield* migrateApp(describedFor(state.testing)).pipe(Effect.provide(settings));
+			const host = yield* Layer.build(webHost(describedFor(state.sender), Effect.succeed({ policy: "loopback" })).pipe(Layer.provide(settings)));
 			const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(host));
 			if (!NetAddress.isInetAddress(server.address)) {
 				return yield* Effect.die("Expected TCP address");
@@ -59,11 +64,8 @@ export const moduleWorkers = storyKit({
 			const reporter = ErrorReporter.make(({ cause }) => {
 				state.reported.push(cause);
 			});
-			const workerConfig = { ...config, ...(state.sensitiveKeys === undefined ? {} : { sensitiveKeys: state.sensitiveKeys }) };
 			yield* Layer.build(
-				workerHost({ postgresSettings: {}, ...modules, config: workerConfig, migrations: { ...modules.migrations, mode: "check" }, services }).pipe(
-					Layer.provide([state.workerLogs.layer, ErrorReporter.layer([reporter]), ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env }))]),
-				),
+				workerHost(describedFor(state.testing)).pipe(Layer.provide([state.workerLogs.layer, ErrorReporter.layer([reporter]), settings])),
 			);
 		}),
 	},
@@ -152,7 +154,7 @@ export const replacedPublisher = moduleWorkers.trait("configured", "the applicat
 });
 
 export function sensitiveKeys(...keys: readonly string[]) {
-	return moduleWorkers.trait("configured", `the worker host lists ${keys.join(", ")} in config.sensitiveKeys`, (state) => {
+	return moduleWorkers.trait("configured", `the app lists ${keys.join(", ")} in sensitiveKeys`, (state) => {
 		state.sensitiveKeys = keys;
 	});
 }

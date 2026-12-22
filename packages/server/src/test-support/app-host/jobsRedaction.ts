@@ -18,7 +18,7 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 import { Names, nameHandlers, takeName } from "#test/app-host/takenNames.ts";

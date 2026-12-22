@@ -5,7 +5,8 @@ import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import type { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, ping, pingHandlers } from "#test/app-host/ping.ts";
 import { logWords } from "#test/app-host/traceVerbs.ts";
@@ -35,26 +36,25 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 			: makePgBoss("@test/MigrationJobs")
 					.layer({ jobs: [] })
 					.pipe(Layer.provide(pgBossLayer({ connectionString: state.url, migrate: false, schema: `${state.table}_jobs` })));
-	const host = appHost({
-		application: Effect.gen(function* () {
+	const host = Layer.unwrap(
+		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			yield* sql`select ready from ${sql(state.table)}`;
 			yield* Effect.acquireRelease(
 				Effect.sync(() => state.lifecycle.push("started")),
 				() => Effect.sync(() => state.lifecycle.push("closed")),
 			);
-			return {
-				config: { port: 0 },
-				group: Ping,
-				handlers: pingHandlers,
-				policy: "loopback" as const,
-				services,
-			};
+			return appHost({ config: { port: 0 }, group: Ping, handlers: pingHandlers, policy: "loopback", services });
 		}),
-		config: { applicationName: state.table, databaseUrl: state.url },
-		migrations: { ...state.migrations, mode: "wait", pollInterval: "10 millis", ...options },
-		postgresSettings: {},
-	});
+	).pipe(
+		Layer.provideMerge(
+			appDatabase({
+				config: { applicationName: state.table, databaseUrl: state.url },
+				migrations: { ...state.migrations, mode: "wait", pollInterval: "10 millis", ...options },
+				postgresSettings: {},
+			}),
+		),
+	);
 	const ready = yield* Deferred.make<Context.Context<Layer.Success<typeof host>>>();
 	const fiber = yield* Effect.gen(function* () {
 		yield* Deferred.succeed(ready, yield* Layer.build(host));

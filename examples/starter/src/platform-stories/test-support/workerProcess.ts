@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing";
 import { start } from "@shivaedev/server/adapters/start.ts";
 import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
-import { testApp } from "#test-support/testApp.ts";
+import { testApp } from "#test-support/app.ts";
 
 const PassTime = Schema.fromJsonString(Schema.Struct({ poll: Schema.Boolean, seconds: Schema.Number }));
 

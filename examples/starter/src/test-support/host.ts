@@ -8,7 +8,7 @@ import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterA
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { web } from "#server/web.ts";
-import { environment, testApp } from "#test-support/testApp.ts";
+import { environment, testApp } from "#test-support/app.ts";
 
 export const startHost = Effect.fn("AppStory.startHost")(function* (options: { readonly replacements?: Layer.Layer<never> } = {}) {
 	const database = yield* PostgresTestDatabase;

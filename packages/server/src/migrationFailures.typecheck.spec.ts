@@ -1,9 +1,11 @@
-import { Data, Effect, type Layer, Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { Data, Effect, Layer } from "effect";
 import { Migrator } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import { appDatabase, appHost } from "#appDatabase.ts";
-import { rpcHandlers } from "#rpcHandlers.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appModules } from "#appModules.ts";
+import { migrateApp } from "#migrateApp.ts";
+import { webHost } from "#webHost.ts";
+import { workerHost } from "#workerHost.ts";
 
 class ComponentUnavailable extends Data.TaggedError("ComponentUnavailable")<{ readonly message: string }> {}
 
@@ -12,12 +14,17 @@ const migrations = {
 	components: [{ apply: unavailable, name: "storage", pending: unavailable }],
 	loader: Migrator.fromRecord({}),
 };
-const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
-const handlers = rpcHandlers(group, { read: () => Effect.succeed("ready") });
+const app = {
+	database: { settings: {} },
+	jobs: { client: Layer.empty, runIn: "worker" },
+	modules: appModules([{ migrations, name: "storage" }]),
+} as const;
 const database = appDatabase({ migrations, postgresSettings: {} });
-const host = appHost({ group, handlers, migrations, policy: "loopback", postgresSettings: {} });
-const deferred = appHost({ application: Effect.succeed({ group, handlers, policy: "loopback" as const }), migrations, postgresSettings: {} });
+const web = webHost(app, Effect.succeed({}));
+const worker = workerHost(app);
+const migration = migrateApp(app);
 
 expectTypeOf<Extract<Layer.Error<typeof database>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();
-expectTypeOf<Extract<Layer.Error<typeof host>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();
-expectTypeOf<Extract<Layer.Error<typeof deferred>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();
+expectTypeOf<Extract<Layer.Error<typeof web>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();
+expectTypeOf<Extract<Layer.Error<typeof worker>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();
+expectTypeOf<Extract<Effect.Error<typeof migration>, ComponentUnavailable>>().toEqualTypeOf<ComponentUnavailable>();

@@ -1,17 +1,21 @@
-import { Layer } from "effect";
+import { Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import type { AppHostOptions } from "#AppHostInput.ts";
-import { type AppDatabaseOptions, appDatabase, appHost } from "#appDatabase.ts";
+import type { AppDescription } from "#AppDescription.ts";
+import { type AppDatabaseOptions, appDatabase } from "#appDatabase.ts";
+import { migrateApp } from "#migrateApp.ts";
+import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 const omitted = { migrations: { loader: Migrator.fromRecord({}) } };
 // @ts-expect-error Database construction requires a server-settings declaration.
 appDatabase(omitted);
-// @ts-expect-error Database-backed HTTP hosts require a server-settings declaration.
-appHost({ ...omitted, policy: "loopback" });
-// @ts-expect-error Worker hosts require a server-settings declaration.
-workerHost({ ...omitted, services: Layer.empty, workers: Layer.empty });
 expectTypeOf(omitted).not.toExtend<AppDatabaseOptions>();
-expectTypeOf<Pick<AppHostOptions, "postgresSettings">>().toEqualTypeOf<Pick<AppDatabaseOptions, "postgresSettings">>();
 expectTypeOf({ ...omitted, postgresSettings: {} }).toExtend<AppDatabaseOptions>();
+expectTypeOf({ database: {} }).not.toExtend<AppDescription>();
+// @ts-expect-error A web host requires a server-settings declaration.
+webHost({ database: {} }, Effect.succeed({}));
+// @ts-expect-error A worker host requires a server-settings declaration.
+workerHost({ database: {} });
+// @ts-expect-error A migration requires a server-settings declaration.
+migrateApp({ database: {} });

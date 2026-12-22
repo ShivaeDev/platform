@@ -4,7 +4,7 @@ import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { app } from "#server/app.ts";
-import { environment } from "#test-support/testApp.ts";
+import { environment } from "#test-support/app.ts";
 
 export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 

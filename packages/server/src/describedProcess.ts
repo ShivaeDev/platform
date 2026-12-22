@@ -3,18 +3,19 @@ import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
-import type { MigrationOptions } from "#MigrationOptions.ts";
 
 type AnyEffect = Effect.Effect<unknown, unknown, unknown>;
 export type Part<T, TKey extends PropertyKey> = T extends unknown ? (TKey extends keyof T ? Exclude<T[TKey], undefined> : never) : never;
 export type LayerPart<T, TKey extends PropertyKey> = Extract<Part<T, TKey>, Layer.Any>;
 export type ModulesOf<TApp> = Effect.Success<Extract<Part<TApp, "modules">, AnyEffect>>;
 
-type Migrated<TApp> =
-	Part<ModulesOf<TApp>, "migrations"> extends Pick<MigrationOptions<infer R, infer E>, "components" | "loader">
-		? ReturnType<typeof appDatabase<R, E>>
-		: ReturnType<typeof appDatabase>;
-export type DescribedDatabaseLayer<TApp> = [ModulesOf<TApp>] extends [never] ? ReturnType<typeof appDatabase> : Migrated<TApp>;
+type Migrations<TApp> = Part<ModulesOf<TApp>, "migrations">;
+type Components<TApp> = Part<Migrations<TApp>, "components"> extends readonly (infer TComponent)[] ? TComponent : never;
+type ComponentSteps<TApp> = Extract<Part<Components<TApp>, "apply" | "pending">, AnyEffect>;
+type Loader<TApp> = Extract<Part<Migrations<TApp>, "loader">, AnyEffect>;
+export type DescribedDatabaseLayer<TApp> = ReturnType<
+	typeof appDatabase<Effect.Services<Loader<TApp> | ComponentSteps<TApp>>, Effect.Error<ComponentSteps<TApp>>>
+>;
 export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
 
 // What each step of a process can use from the steps before it, in the order in which describedServices builds them.

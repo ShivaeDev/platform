@@ -10,10 +10,10 @@ import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { liveNotes } from "#platform-stories/test-support/liveNotes.ts";
 import { startWorkerProcess } from "#platform-stories/test-support/startWorkerProcess.ts";
 import { app } from "#server/app.ts";
+import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
-import { environment } from "#test-support/testApp.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
 	const { url } = yield* PostgresTestDatabase;

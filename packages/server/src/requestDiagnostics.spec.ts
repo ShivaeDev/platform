@@ -25,13 +25,12 @@ notesApp.it(
 				[
 					"Server.hostTransport",
 					"Server.prerenderedPages",
-					"Sql.advisoryXactLock",
 					"Sql.applyPostgresSettings",
+					"Sql.assertPostgresMigrations",
 					"Sql.listenForChanges",
 					"Sql.makePostgresClient",
-					"Sql.migratePostgres",
+					"Sql.pendingPostgresMigrations",
 					"Sql.postgresStream",
-					"Sql.transact",
 				],
 			],
 		]);

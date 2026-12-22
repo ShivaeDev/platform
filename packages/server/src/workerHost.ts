@@ -1,8 +1,8 @@
 import { Effect, Layer } from "effect";
 import type { AppDescription, DescribedJobs } from "#AppDescription.ts";
 import { announcedRelease } from "#appRelease.ts";
-import type { ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#DescribedProcess.ts";
 import { describedDatabase } from "#describedDatabase.ts";
+import type { ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";

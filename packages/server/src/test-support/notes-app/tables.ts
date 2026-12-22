@@ -16,7 +16,7 @@ export const migrations = {
 		"001_notes": SqlClient.SqlClient.use((sql) =>
 			Effect.gen(function* () {
 				yield* sql`create table lists (id text primary key, owner text not null)`;
-				yield* sql`create table notes (id text primary key, "listId" text not null references lists, text text not null)`;
+				yield* sql`create table notes (id text primary key, list_id text not null references lists, text text not null)`;
 				yield* sql`create table themes (owner text primary key, theme text not null)`;
 			}),
 		),

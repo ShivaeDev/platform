@@ -7,7 +7,6 @@ import type { ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
-// What the processes of one application share: its web server, its worker and its migration command each take this one description.
 export interface AppDescription {
 	readonly database: DescribedDatabase;
 	readonly jobs?: DescribedJobs;
@@ -31,7 +30,6 @@ export interface DescribedJobs {
 	readonly services?: ModuleLayer;
 }
 
-// What appModules composes, without the types that a description infers from its own modules.
 export interface DescribedModules {
 	readonly admin: { readonly documents: Layer.Layer<never, never, HttpRouter.HttpRouter | SessionPolicy> };
 	readonly group: RpcGroup.Any;

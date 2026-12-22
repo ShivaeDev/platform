@@ -6,14 +6,15 @@ import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import { servedHost } from "#appHostHttp.ts";
 import { announcedRelease } from "#appRelease.ts";
-import type { LayerPart, ModulesOf, Part, ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#DescribedProcess.ts";
 import { describedDatabase } from "#describedDatabase.ts";
+import type { LayerPart, ModulesOf, Part, ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
 import type { HostRouteRequirements } from "#hostOptions.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
+import { hostTransport } from "#hostTransport.ts";
 import { redactedHost } from "#redactedHost.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
@@ -50,12 +51,15 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 	| RunningServices<RunsJobs<TApp>>
 >;
 
-// A caller's identity decides every answer, so an RPC group needs sessions or the choice to serve this computer only.
-type Guarded<TApp, TWeb> = [Rpcs<TApp>] extends [never]
+type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
 	? unknown
-	: TWeb extends { readonly sessions: Layer.Any } | { readonly policy: "loopback" }
-		? unknown
-		: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
+	: [Layer.Services<LayerPart<Part<ModulesOf<TApp>, "admin">, "documents">>] extends [never]
+		? [Rpcs<TApp>] extends [never]
+			? unknown
+			: TWeb extends { readonly policy: "loopback" }
+				? unknown
+				: { readonly "Modules with RPCs need sessions, or the loopback policy": never }
+		: { readonly "Modules with admin pages need sessions": never };
 // A description without jobs would leave its modules' workers out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">>] extends [never]
@@ -72,6 +76,8 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 	return redactedHost(masked, (sensitive) =>
 		Layer.unwrap(
 			Effect.gen(function* () {
+				// The web options need the opened services, so an address or a proxy setting that refuses the start is read here first.
+				yield* hostTransport({});
 				const release = yield* announcedRelease;
 				const modules = yield* describedModules(app);
 				if (app.jobs?.runIn === "worker") {

@@ -1,19 +1,6 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Layer } from "effect";
-import { Migrator } from "effect/sql";
-import { appHost } from "#appDatabase.ts";
-import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import { preflight } from "#test/deployed/preflight.ts";
+import { Effect } from "effect";
+import { start } from "#adapters/start.ts";
+import { description } from "#test/deployed/description.ts";
+import { webHost } from "#webHost.ts";
 
-NodeRuntime.runMain(
-	Layer.launch(
-		appHost({
-			group: Ping,
-			handlers: pingHandlers,
-			migrations: { loader: Migrator.fromRecord({}) },
-			policy: "loopback",
-			postgresSettings: {},
-			preflight,
-		}),
-	),
-);
+start(webHost(description, Effect.succeed({ policy: "loopback" })));

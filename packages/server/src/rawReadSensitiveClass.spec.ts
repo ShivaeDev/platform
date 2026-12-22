@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector } from "#test/defined-modules/applicationForm.ts";
+import { collector } from "#test/defined-modules/hostTraits.ts";
 import { definedModulesHost } from "#test/defined-modules/story.ts";
 
 definedModulesHost.it(
