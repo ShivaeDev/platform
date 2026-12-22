@@ -2,22 +2,17 @@ import {
 	type Expression,
 	isAsExpression,
 	isIdentifier,
-	isImportDeclaration,
-	isNamedImports,
-	isNamespaceImport,
 	isObjectLiteralExpression,
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isSatisfiesExpression,
-	isStringLiteral,
 	isTypeReferenceNode,
-	type NamedImportBindings,
 	type ObjectLiteralExpression,
 	type SourceFile,
-	type Statement,
 	type TypeNode,
 } from "@typescript/native/ast";
 import { type ExportedVariable, exportedVariables, exportsAnything } from "#exportedVariables.ts";
+import { type ImportedNames, importedNames } from "#importedNames.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";
 
 const APP_MODULE = "@shivaedev/server/AppModule.ts";
@@ -28,31 +23,7 @@ export interface FileRegistrations {
 	readonly registrations: readonly string[];
 }
 
-interface AppModuleNames {
-	readonly named: ReadonlySet<string>;
-	readonly namespaces: ReadonlySet<string>;
-}
-
-function appModuleImport(statement: Statement): NamedImportBindings | undefined {
-	return isImportDeclaration(statement) && isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === APP_MODULE
-		? statement.importClause?.namedBindings
-		: undefined;
-}
-
-function appModuleNames(source: SourceFile): AppModuleNames {
-	const bindings = source.statements.flatMap((statement) => appModuleImport(statement) ?? []);
-	return {
-		named: new Set(
-			bindings
-				.flatMap((binding) => (isNamedImports(binding) ? binding.elements : []))
-				.filter((element) => (element.propertyName ?? element.name).text === "AppModule")
-				.map((element) => element.name.text),
-		),
-		namespaces: new Set(bindings.flatMap((binding) => (isNamespaceImport(binding) ? [binding.name.text] : []))),
-	};
-}
-
-function namesAppModule(type: TypeNode | undefined, names: AppModuleNames): boolean {
+function namesAppModule(type: TypeNode | undefined, names: ImportedNames): boolean {
 	if (type === undefined || !isTypeReferenceNode(type)) {
 		return false;
 	}
@@ -98,7 +69,7 @@ type Found = { readonly refusal: string } | { readonly registration: string };
 
 interface Reading {
 	readonly inServerCode: boolean;
-	readonly names: AppModuleNames;
+	readonly names: ImportedNames;
 	readonly parts: readonly string[];
 }
 
@@ -141,7 +112,7 @@ export function isModuleRegistrationFile(file: string): boolean {
 }
 
 export function registrationsIn(file: string, source: SourceFile, parts: readonly string[]): Omit<FileRegistrations, "file"> {
-	const reading: Reading = { inServerCode: isServerPath(file), names: appModuleNames(source), parts };
+	const reading: Reading = { inServerCode: isServerPath(file), names: importedNames(source, APP_MODULE, "AppModule"), parts };
 	const found = exportedVariables(source).flatMap((exported) => foundIn(exported, reading));
 	const refusals = found.flatMap((each) => ("refusal" in each ? [each.refusal] : []));
 	const registrations = found.flatMap((each) => ("registration" in each ? [each.registration] : []));
@@ -156,8 +127,7 @@ export function registrationsIn(file: string, source: SourceFile, parts: readonl
 	};
 }
 
-// Test files and
-// kits may build registrations of their own, which the server's list must never serve.
+// Test files and kits may build registrations of their own, which the server's list must never serve.
 export function mayRegister(file: string): boolean {
 	return !(/[\\/]test-support[\\/]/u.test(file) || /\.(?:test|spec)\.tsx?$/u.test(file));
 }

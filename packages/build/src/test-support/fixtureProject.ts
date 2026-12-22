@@ -3,6 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path, type PlatformError } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { compilerTimings, TIMINGS_FOLDER } from "#test/compilerTimings.ts";
 
 const PACKAGE = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -124,13 +125,11 @@ export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: stri
 	return code === 0 && output === "" ? "compiles cleanly" : output;
 });
 
-// TypeScript writes one timing file for each compiler process it ran, when that process is closed.
 export const fromSource = Effect.fn("BuildStory.fromSource")(function* (root: string, args: readonly string[]) {
-	const fs = yield* FileSystem.FileSystem;
-	const timings = yield* fs.makeTempDirectoryScoped({ prefix: "compiler-timings-" });
+	const { compilersEnded, folder } = yield* compilerTimings();
 	const command = ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args];
-	const { code, stderr, stdout } = yield* runIn(root, process.execPath, command, { "TS_API_TIMING_DIR": timings });
-	return { code, compilers: (yield* fs.readDirectory(timings)).length, printed: stdout.split("\n"), problems: stderr.split("\n") };
+	const { code, stderr, stdout } = yield* runIn(root, process.execPath, command, { [TIMINGS_FOLDER]: folder });
+	return { code, compilers: yield* compilersEnded, printed: stdout.split("\n"), problems: stderr.split("\n") };
 });
 
 interface VitestReport {

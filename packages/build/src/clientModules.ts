@@ -2,43 +2,18 @@ import {
 	type Expression,
 	isCallExpression,
 	isIdentifier,
-	isImportDeclaration,
-	isNamedImports,
-	isNamespaceImport,
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isSatisfiesExpression,
-	isStringLiteral,
 	type SourceFile,
 } from "@typescript/native/ast";
 import { type ExportedVariable, exportedVariables, exportsAnything } from "#exportedVariables.ts";
+import { type ImportedNames, importedNames } from "#importedNames.ts";
 import { type FileRegistrations, isServerPath } from "#registrations.ts";
 
 const CLIENT_MODULE = "@shivaedev/react/client/module.ts";
 
-interface ClientModuleNames {
-	readonly named: ReadonlySet<string>;
-	readonly namespaces: ReadonlySet<string>;
-}
-
-function clientModuleNames(source: SourceFile): ClientModuleNames {
-	const bindings = source.statements.flatMap((statement) =>
-		isImportDeclaration(statement) && isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === CLIENT_MODULE
-			? (statement.importClause?.namedBindings ?? [])
-			: [],
-	);
-	return {
-		named: new Set(
-			bindings
-				.flatMap((binding) => (isNamedImports(binding) ? binding.elements : []))
-				.filter((element) => (element.propertyName ?? element.name).text === "clientModule")
-				.map((element) => element.name.text),
-		),
-		namespaces: new Set(bindings.flatMap((binding) => (isNamespaceImport(binding) ? [binding.name.text] : []))),
-	};
-}
-
-function callsClientModule(expression: Expression | undefined, names: ClientModuleNames): boolean {
+function callsClientModule(expression: Expression | undefined, names: ImportedNames): boolean {
 	if (expression === undefined) {
 		return false;
 	}
@@ -62,7 +37,7 @@ export function isClientModuleFile(file: string): boolean {
 }
 
 export function clientModulesIn(file: string, source: SourceFile): Omit<FileRegistrations, "file"> {
-	const names = clientModuleNames(source);
+	const names = importedNames(source, CLIENT_MODULE, "clientModule");
 	const found = exportedVariables(source)
 		.filter(({ variable }: ExportedVariable) => callsClientModule(variable.initializer, names))
 		.map(({ name }) => name);
