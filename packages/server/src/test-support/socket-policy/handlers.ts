@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -36,15 +37,15 @@ export const handlers = Layer.unwrap(
 				}),
 			"socketNotes.save": (input) => noteRepository.upsert(input, { updateColumns: ["listId", "title"] }).pipe(Effect.asVoid, Effect.orDie),
 			"socketNotes.timeline": ({ owner }) =>
-				SqlClient.SqlClient.use(
-					(sql) =>
-						sql<{
-							title: string;
-						}>`select n.title from socket_notes n join socket_lists l on n."listId" = l.id where l.owner = ${owner} order by n.id`,
-				).pipe(
-					Effect.map((rows) => rows.map(({ title }) => title)),
-					Effect.orDie,
-				),
+				Effect.gen(function* () {
+					const sql = yield* SqlClient.SqlClient;
+					const owned = yield* sql<{ id: number }>`select id from socket_lists where owner = ${owner}`;
+					yield* recordRead(owned.map(({ id }) => notes.bucket.listId(id)));
+					const rows = yield* sql<{
+						title: string;
+					}>`select n.title from socket_notes n join socket_lists l on n."listId" = l.id where l.owner = ${owner} order by n.id`;
+					return rows.map(({ title }) => title);
+				}).pipe(Effect.orDie),
 		});
 	}),
 ).pipe(Layer.provideMerge(authenticatedUserLayer()));

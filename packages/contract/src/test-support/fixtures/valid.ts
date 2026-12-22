@@ -103,15 +103,6 @@ export const listRun: Effect.Effect<readonly RunNotes.Note[], SqlError, Services
 type CreateTags = keyof typeof RunNotes.Create.rejections;
 export const automaticTags: [CreateTags, Automatic] extends [Automatic, CreateTags] ? true : false = true;
 export const RunContract = contract("runNotes", { commands: [RunNotes.Create, RunNotes.Import], queries: [RunNotes.Get, RunNotes.List] });
-export const RunDerived = query("derived", {
-	payload: { scope: Schema.String },
-	reads: () => [],
-	*run({ scope }) {
-		const { id } = yield* RunNotes.SessionUser;
-		return `${id}: ${scope}`;
-	},
-	serverReads: ({ scope }) => Effect.succeed([RunNotes.runNotes.item(scope.length)]),
-});
 export const RunEveryNote = query("everyNote", {
 	readPolicy: permissionReadPolicy({ name: "notes.read" }, (_permission, viewer) => Effect.succeed(Option.isSome(viewer))),
 	reads: () => [],

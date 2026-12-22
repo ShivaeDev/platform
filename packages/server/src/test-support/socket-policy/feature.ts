@@ -1,6 +1,5 @@
 import { Effect, Option, Schema } from "effect";
 import { Model } from "effect/schema";
-import { SqlClient } from "effect/sql";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -35,11 +34,6 @@ export const Api = contract("socketNotes", {
 			payload: { owner: Schema.String },
 			readPolicy: ({ owner }, viewer) => Effect.succeed(Option.exists(viewer, ({ id }) => id === owner)),
 			reads: ({ owner }) => [lists.bucket.owner(owner)],
-			serverReads: ({ owner }) =>
-				SqlClient.SqlClient.use((sql) => sql<{ id: number }>`select id from socket_lists where owner = ${owner}`).pipe(
-					Effect.map((rows) => rows.map(({ id }) => notes.bucket.listId(id))),
-					Effect.orDie,
-				),
 			success: Schema.Array(Schema.String),
 		}),
 		query("all", {
