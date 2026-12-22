@@ -1,7 +1,7 @@
 import { type Cause, Context, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { makeRepository, type OptimisticConcurrencyError } from "#repository.ts";
 
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/sql/versioned/Prefix") {}
@@ -119,6 +119,4 @@ const program = Effect.gen(function* () {
 	owned.update({ ...input, ownerId: "owner" }, { onMissing: "fail" });
 });
 
-it("repository type contracts compile", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();

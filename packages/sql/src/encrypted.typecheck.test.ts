@@ -2,7 +2,7 @@ import { Effect, Redacted, Schema } from "effect";
 import type { Aead, SecureRandom } from "effect/crypto";
 import { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import type { ColumnKey } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeRepository } from "#repository.ts";
@@ -37,7 +37,5 @@ const program = Effect.gen(function* () {
 	connections.select({ where: { token } });
 });
 
-it("building a repository of an encrypted field loads the column key without failing on it, its writes need the key, Aead and SecureRandom, its reads the key and Aead, and no filter names it", () => {
-	expectTypeOf<Effect.Error<ColumnKey["Service"]>>().toEqualTypeOf<never>();
-	expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient | ColumnKey>>();
-});
+expectTypeOf<Effect.Error<ColumnKey["Service"]>>().toEqualTypeOf<never>();
+expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, never, SqlClient.SqlClient | ColumnKey>>();

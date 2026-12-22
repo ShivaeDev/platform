@@ -9,13 +9,13 @@ export const settingsEngine = Effect.fnUntraced(function* () {
 	const database = yield* PostgresTestDatabase;
 	const sql = yield* SqlClient.SqlClient;
 	const state: {
-		databaseUrl: Redacted.Redacted<string>;
 		env: Record<string, string>;
 		settings: PostgresSettings;
+		readonly url: Redacted.Redacted<string>;
 	} = {
-		databaseUrl: database.url,
 		env: {},
 		settings: {},
+		url: database.url,
 	};
 	const migrations = { loader: Migrator.fromRecord({}) };
 	const recorder = yield* logRecorder;
@@ -25,9 +25,9 @@ export const settingsEngine = Effect.fnUntraced(function* () {
 	return {
 		read,
 		recorder,
-		start: Effect.fnUntraced(function* () {
+		start: Effect.fnUntraced(function* (databaseUrl: Redacted.Redacted<string>) {
 			const context = yield* Layer.build(
-				appDatabase({ config: { databaseUrl: state.databaseUrl }, migrations, postgresSettings: state.settings }).pipe(
+				appDatabase({ config: { databaseUrl }, migrations, postgresSettings: state.settings }).pipe(
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env }))),
 					Layer.provide(recorder.layer),
 				),

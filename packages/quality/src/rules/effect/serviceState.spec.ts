@@ -19,6 +19,10 @@ for (const [name, initialize] of [
 	["a scalar config service", "Effect.gen(function* () { return yield* Prefix; })"],
 	["configuration", "Effect.gen(function* () { return yield* Settings; })"],
 	["a pure closure over config", "Effect.gen(function* () { const settings = yield* Settings; return { endpoint: () => settings.endpoint }; })"],
+	[
+		"a closure over a service without a declared shape",
+		"Effect.gen(function* () { const ledger = yield* Ledger; return { read: () => ledger.read() }; })",
+	],
 	["a closure over a repository", "Effect.gen(function* () { const store = yield* Store; return { read: () => store.read() }; })"],
 ] as const) {
 	ruleCases.it(`service model rejects initializer state containing ${name}`, [repository.has(...modelFiles(initialize))], function* ({ check }) {

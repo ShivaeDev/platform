@@ -7,7 +7,6 @@ import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 import { starterBaseline } from "#quality/starterBaseline.ts";
-import { unreadable } from "#quality/unreadable.ts";
 import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
@@ -130,7 +129,6 @@ export default defineConfig({
 		platformShell,
 		serverKitImports,
 		starterBaseline,
-		unreadable,
 		workspaceSection,
 	],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],

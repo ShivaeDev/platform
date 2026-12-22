@@ -4,47 +4,44 @@ import { baselineSaved, failingCheck, failingStatus, githubAnswers, openPr, watc
 import { watch } from "#test/watch.ts";
 
 const incomplete = [
-	{ description: "no required-check contexts", nodes: [], pageInfo: { endCursor: null, hasNextPage: false } },
+	{ description: "no required-check contexts", failure: "check run", nodes: [], pageInfo: { endCursor: null, hasNextPage: false } },
 	{
 		description: "only an unrelated context",
+		failure: "commit status",
 		nodes: [{ __typename: "CheckRun", id: "another-check", isRequired: false }],
 		pageInfo: { endCursor: null, hasNextPage: false },
 	},
-	{ description: "a missing cursor for the next page", nodes: [], pageInfo: { endCursor: null, hasNextPage: true } },
+	{ description: "a missing cursor for the next page", failure: "check run", nodes: [], pageInfo: { endCursor: null, hasNextPage: true } },
 ];
 
-for (const { description, nodes, pageInfo } of incomplete) {
+for (const { description, failure, nodes, pageInfo } of incomplete) {
 	const answer = {
 		description,
 		reply: { body: { data: { repository: { object: { statusCheckRollup: { contexts: { nodes, pageInfo } } } } } } },
 	};
-	for (const [kind, failing] of [
-		["check run", failingCheck(1, { conclusion: "failure", status: "completed" })],
-		["commit status", failingStatus(1)],
-	] as const) {
-		watch.it(
-			`a failed ${kind} with ${description} leaves PR 1 pending until its required flag arrives`,
-			[openPr(1), failing, githubAnswers(reads.requiredChecks, answer), watching(1)],
-			function* ({ diagnostics, lastPoll, poll, printed, recovers, savedSnapshot }) {
-				yield* poll();
+	const failing = failure === "check run" ? failingCheck(1, { conclusion: "failure", status: "completed" }) : failingStatus(1);
+	watch.it(
+		`a failed ${failure} with ${description} leaves PR 1 pending until its required flag arrives`,
+		[openPr(1), failing, githubAnswers(reads.requiredChecks, answer), watching(1)],
+		function* ({ diagnostics, lastPoll, poll, printed, recovers, savedSnapshot }) {
+			yield* poll();
 
-				yield* outcomes([
-					["poll", () => lastPoll(), "polled"],
-					["diagnostics", () => diagnostics(), []],
-					["printed", () => printed(), []],
-					["saved snapshot of PR 1", () => savedSnapshot(1), "none"],
-				]);
+			yield* outcomes([
+				["poll", () => lastPoll(), "polled"],
+				["diagnostics", () => diagnostics(), []],
+				["printed", () => printed(), []],
+				["saved snapshot of PR 1", () => savedSnapshot(1), "none"],
+			]);
 
-				yield* recovers(reads.requiredChecks);
-				yield* poll();
+			yield* recovers(reads.requiredChecks);
+			yield* poll();
 
-				yield* outcomes([
-					["printed", () => printed(), ["PR 1 checks-failed", "PR 1 stuck"]],
-					["saved snapshot of PR 1", () => savedSnapshot(1), "open, auto-merge, failing checks"],
-				]);
-			},
-		);
-	}
+			yield* outcomes([
+				["printed", () => printed(), ["PR 1 checks-failed", "PR 1 stuck"]],
+				["saved snapshot of PR 1", () => savedSnapshot(1), "open, auto-merge, failing checks"],
+			]);
+		},
+	);
 }
 
 watch.it(

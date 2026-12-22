@@ -1,6 +1,6 @@
 import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { makeRepository } from "#repository.ts";
 import { PullRequest, pull, syncOptions } from "#test/pullRequests.ts";
 import type { UpsertRow } from "#upsertResult.ts";
@@ -38,6 +38,4 @@ const program = Effect.gen(function* () {
 	const written = encoded.upsert({ id: 1, title: "New" }, { updateColumns: ["title"], updateWhere: { title: "Old" } });
 	expectTypeOf<Effect.Services<typeof written>>().toEqualTypeOf<Prefix>();
 });
-it("conditional upserts type incoming columns, decoded literals, outcomes and codec services", () => {
-	expectTypeOf(program).toExtend<Effect.Effect<void, never, unknown>>();
-});
+expectTypeOf(program).toExtend<Effect.Effect<void, never, unknown>>();

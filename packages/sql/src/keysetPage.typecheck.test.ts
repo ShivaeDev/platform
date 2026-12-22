@@ -1,7 +1,7 @@
 import { Context, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { type KeysetPage, keysetPage } from "#keysetPage.ts";
 
 class Decoder extends Context.Service<Decoder, string>()("@shivaedev/sql/KeysetDecoder") {}
@@ -38,6 +38,4 @@ const program = Effect.gen(function* () {
 	keysetPage({ ...options, tieBreaker: { ...options.tieBreaker, value: () => null } });
 });
 
-it("keyset pages retain caller row, cursor, error and service types", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();
