@@ -12,17 +12,8 @@ export const purges = storyKit({
 	verbs: (engine, story) => purgeVerbs(engine, story.tell),
 });
 
-export const pausingPurges = storyKit({
-	...onPostgres,
-	clock: "test",
-	create: purgeEngine,
-	name: "PostgreSQL throttled retention purges",
-	stages: ["rows", "constraints", "locks"],
-	verbs: (engine, story) => purgeVerbs(engine, story.tell),
-});
-
-export function storedRows(kit: typeof purges | typeof pausingPurges, count: number) {
-	return kit.trait(
+export function storedRows(count: number) {
+	return purges.trait(
 		"rows",
 		`${count} rows already exist (bulk SQL fixture bypasses per-row change recording)`,
 		({ sql, table }) => sql`insert into ${sql(table)} select generate_series(1, ${count}::int)`,

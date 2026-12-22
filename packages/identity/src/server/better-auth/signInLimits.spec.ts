@@ -1,29 +1,66 @@
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { signInLimits } from "#test/better-auth/signInLimits.ts";
+import { limitStorageIsGone, proxyNamesVisitors, sharedLimits, twoSignInsPerMinute } from "#test/app/signInTraits.ts";
+import { app, passwordMember } from "#test/app/story.ts";
 
-signInLimits.it("alice's sign-ins on two PostgreSQL hosts consume one budget while bob keeps his own", [], function* ({ signIn }) {
-	yield* outcomes([
-		["alice's first attempt", () => signIn("first"), { status: HttpStatus.fromLiteral("Unauthorized") }],
-		["alice's second attempt", () => signIn("second"), { status: HttpStatus.fromLiteral("Unauthorized") }],
-	]);
+const LIMITED = "HTTP 429";
+const people = passwordMember("alice", "bob");
 
-	yield* outcomes([
-		[
-			"alice on the first host",
-			() => signIn("first"),
-			{ retryAfter: expect.stringMatching(/^\d+$/u), status: HttpStatus.fromLiteral("TooManyRequests") },
-		],
-		["alice on the second host", () => signIn("second"), { status: HttpStatus.fromLiteral("TooManyRequests") }],
-		["bob on the second host", () => signIn("second", "bob"), { status: HttpStatus.fromLiteral("Unauthorized") }],
-	]);
-});
+app.it(
+	"behind the proxy each visitor has their own sign-ins per minute, and no forged address buys more or reaches the session",
+	[proxyNamesVisitors, twoSignInsPerMinute, people],
+	function* ({ addressSources, diagnosticMentions, hostStops, passwordSignIn, sessionAddresses }) {
+		const alice = { "x-real-ip": "203.0.113.10" };
+		yield* outcomes([
+			["alice", () => passwordSignIn("alice", { from: { ...alice, "x-forwarded-for": "198.51.100.1" } }), "signed in"],
+			["alice again", () => passwordSignIn("alice", { from: { ...alice, "x-forwarded-for": "198.51.100.2" } }), "signed in"],
+			["alice once more", () => passwordSignIn("alice", { from: { ...alice, "x-forwarded-for": "198.51.100.3" } }), LIMITED],
+			["bob", () => passwordSignIn("bob", { from: { "x-real-ip": "203.0.113.20" } }), "signed in"],
+			["sessions", () => sessionAddresses(), ["alice at 203.0.113.10", "alice at 203.0.113.10", "bob at 203.0.113.20"]],
+		]);
+		yield* hostStops();
+		yield* outcomes([
+			["what the traces say of the address", () => addressSources(), Array.from({ length: 4 }, () => "auth.rate_limit.address_source: forwarded")],
+			["addresses in logs and traces", () => diagnosticMentions("203.0.113"), []],
+		]);
+	},
+);
 
-signInLimits.it("a sign-in is unavailable when the host's PostgreSQL rate-limit store fails", [], function* ({ signIn, storageUnavailable }) {
-	expect((yield* signIn("first")).status).toBe(HttpStatus.fromLiteral("Unauthorized"));
+app.it(
+	"whoever connects without the proxy is counted and stored under the address of the connection, whatever the headers say",
+	[twoSignInsPerMinute, people],
+	function* ({ addressSources, hostStops, passwordSignIn, sessionAddresses }) {
+		yield* outcomes([
+			["alice", () => passwordSignIn("alice", { from: { "x-forwarded-for": "198.51.100.1", "x-platform-client-ip": "198.51.100.1" } }), "signed in"],
+			["alice again", () => passwordSignIn("alice", { from: { "x-platform-client-ip": "198.51.100.2", "x-real-ip": "198.51.100.2" } }), "signed in"],
+			["alice once more", () => passwordSignIn("alice", { from: { "x-forwarded-for": "198.51.100.3" } }), LIMITED],
+			["sessions", () => sessionAddresses(), ["alice at 127.0.0.1", "alice at 127.0.0.1"]],
+		]);
+		yield* hostStops();
+		expect(yield* addressSources()).toStrictEqual(Array.from({ length: 3 }, () => "auth.rate_limit.address_source: peer"));
+	},
+);
 
-	yield* storageUnavailable();
+app.it(
+	"two servers that keep their limits in PostgreSQL count alice's sign-ins together, and bob has his own",
+	[proxyNamesVisitors, twoSignInsPerMinute, ...sharedLimits, people],
+	function* ({ passwordSignIn }) {
+		const alice = { from: { "x-real-ip": "203.0.113.10" } };
+		const second = { on: "the second server" } as const;
+		yield* outcomes([
+			["alice", () => passwordSignIn("alice", alice), "signed in"],
+			["alice on the second server", () => passwordSignIn("alice", { ...alice, ...second }), "signed in"],
+			["alice again", () => passwordSignIn("alice", alice), LIMITED],
+			["alice again on the second server", () => passwordSignIn("alice", { ...alice, ...second }), LIMITED],
+			["bob on the second server", () => passwordSignIn("bob", { from: { "x-real-ip": "203.0.113.20" }, ...second }), "signed in"],
+		]);
+	},
+);
 
-	expect((yield* signIn("second")).status).toBe(HttpStatus.fromLiteral("ServiceUnavailable"));
-});
+app.it(
+	"when the storage of the limits is gone, nobody may guess passwords without a limit: sign-in is unavailable",
+	[twoSignInsPerMinute, ...sharedLimits, limitStorageIsGone, people],
+	function* ({ passwordSignIn }) {
+		expect(yield* passwordSignIn("alice")).toBe("HTTP 503");
+	},
+);

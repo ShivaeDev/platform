@@ -11,6 +11,9 @@ export interface WorkerJob<T = unknown> {
 	retryCount: number;
 	signal: AbortSignal;
 }
+
+export type JobAttempt = Pick<WorkerJob, "id" | "name" | "retryCount">;
+
 export interface Job<T = unknown> extends WorkerJob<T> {
 	blocked: boolean;
 	blocking: boolean;

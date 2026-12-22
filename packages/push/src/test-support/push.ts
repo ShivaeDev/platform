@@ -5,7 +5,6 @@ import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -42,10 +41,7 @@ export const push = storyKit({
 			Layer.provide(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory)),
 		);
 		const producer = yield* Layer.build(
-			Layer.mergeAll(Notes.producerLayer, PushDevices.layer, PgBossInspection.layer).pipe(
-				Layer.provide(producerJobs),
-				Layer.provide(Layer.succeedContext(sql)),
-			),
+			Layer.mergeAll(Notes.producerLayer, PushDevices.layer).pipe(Layer.provide(producerJobs), Layer.provide(Layer.succeedContext(sql))),
 		);
 		const handled: NoteAnswer[] = [];
 		const answers = { failures: 0, handled };
@@ -117,9 +113,7 @@ export const push = storyKit({
 					)
 				: Effect.void,
 		);
-		const deliveries = Effect.gen(function* () {
-			return yield* (yield* PgBossInspection).jobs(pushDeliveries);
-		}).pipe(Effect.provideContext(engine.producer));
+		const deliveries = Effect.suspend(() => engine.testing.jobs(pushDeliveries));
 		const deliver = Effect.andThen(
 			started,
 			Effect.suspend(() => engine.testing.runUntilIdle()),

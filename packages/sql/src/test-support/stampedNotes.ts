@@ -5,10 +5,9 @@ import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
-import { attempt } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
-export class StampedNote extends Model.Class<StampedNote>("StampedNote")({
+class StampedNote extends Model.Class<StampedNote>("StampedNote")({
 	body: Schema.optionalKey(Schema.String),
 	createdAt: Model.DateTimeInsertFromDate,
 	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
@@ -33,14 +32,6 @@ function noteStamps(row: StampedNote) {
 	return { body: row.body, createdAt: DateTime.formatIso(row.createdAt), title: row.title, updatedAt: DateTime.formatIso(row.updatedAt) };
 }
 
-function stamps(row: StampedNote | string) {
-	return typeof row === "string" ? row : noteStamps(row);
-}
-
-function upserted(result: { readonly inserted: boolean; readonly row: StampedNote } | string) {
-	return typeof result === "string" ? result : { inserted: result.inserted, ...noteStamps(result.row) };
-}
-
 function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 	return {
 		clockAt: (iso: string) =>
@@ -51,30 +42,28 @@ function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 		insertNote: (title: string) =>
 			Effect.suspend(() => {
 				tell(`note "${title}" is inserted without createdAt or updatedAt`);
-				return Effect.map(attempt(notes.insert({ title })), stamps);
+				return Effect.orDie(notes.insert({ title }));
 			}),
 		insertNoteCreatedAt: (title: string, iso: string) =>
 			Effect.suspend(() => {
 				tell(`note "${title}" is inserted with createdAt overridden to ${iso}`);
-				return Effect.map(attempt(notes.insert({ createdAt: Model.Override(DateTime.makeUnsafe(iso)), title })), stamps);
+				return Effect.orDie(notes.insert({ createdAt: Model.Override(DateTime.makeUnsafe(iso)), title }));
 			}),
 		insertNotes: (...titles: readonly string[]) =>
 			Effect.suspend(() => {
 				tell(`notes ${titles.map((title) => `"${title}"`).join(" and ")} are inserted together without createdAt or updatedAt`);
-				return Effect.map(attempt(notes.insertMany(titles.map((title) => ({ title })))), (rows) =>
-					typeof rows === "string" ? rows : rows.map(stamps),
-				);
+				return Effect.orDie(notes.insertMany(titles.map((title) => ({ title }))));
 			}),
-		note: (id: number) => Effect.map(attempt(notes.findById(id)), stamps),
+		notes: () => Effect.map(notes.findMany({ orderBy: { direction: "asc", field: "id" } }), (rows) => rows.map(noteStamps)),
 		retitle: (id: number, title: string) =>
 			Effect.suspend(() => {
 				tell(`note ${id} is updated to title "${title}" without updatedAt`);
-				return Effect.map(attempt(notes.update({ id, title })), stamps);
+				return Effect.orDie(notes.update({ id, title }));
 			}),
 		upsertNote: (title: string, body: string, updateColumns: readonly ["body", ...("body" | "updatedAt")[]]) =>
 			Effect.suspend(() => {
 				tell(`note "${title}" is upserted with body "${body}" without createdAt or updatedAt, updating ${updateColumns.join(" and ")} on conflict`);
-				return Effect.map(attempt(notes.upsert({ body, title }, { updateColumns })), upserted);
+				return Effect.orDie(notes.upsert({ body, title }, { updateColumns }));
 			}),
 	};
 }
@@ -87,8 +76,8 @@ export const stampedNotes = storyKit({
 	verbs: (engine, story) => stampedVerbs(engine, story.tell),
 });
 
-export function noteStored(title: string, iso: string) {
-	return stampedNotes.trait("rows", `note 1 "${title}" was inserted while the clock read ${iso}`, ({ notes }) =>
-		Effect.andThen(TestClock.setTime(Date.parse(iso)), notes.insertVoid({ title })),
+export function notesStored(iso: string, ...titles: readonly string[]) {
+	return stampedNotes.trait("rows", `the notes ${titles.join(", ")} were inserted in this order while the clock read ${iso}`, ({ notes }) =>
+		Effect.andThen(TestClock.setTime(Date.parse(iso)), notes.insertMany(titles.map((title) => ({ title })))),
 	);
 }
