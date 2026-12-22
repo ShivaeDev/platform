@@ -1,13 +1,12 @@
-import { Effect, Option, Schema } from "effect";
+import { Array, Effect, type Option, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { type InsertMany, makeInsertMany } from "#batchWrites.ts";
-import { type ConditionalUpsert, type ConditionalUpsertMany, makeConditionalUpsert } from "#conditionalUpsert.ts";
-import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
-import { makeUpsertDecoder, upsertReturning } from "#upsertResult.ts";
+import type { UpsertFilter } from "#UpsertFilter.ts";
+import type { UpsertRow } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
 export type InsertColumn<TModel extends Model.Any> = Extract<keyof TModel["insert"]["Type"] & keyof TModel["fields"], string>;
@@ -19,17 +18,38 @@ type UpdateColumn<TModel extends Model.Any, TExcluded extends PropertyKey> = Exc
 interface UpdateOptions<TModel extends Model.Any, TExcluded extends PropertyKey> {
 	readonly updateColumns: readonly [UpdateColumn<TModel, TExcluded>, ...UpdateColumn<TModel, TExcluded>[]];
 }
+type WriteServices<TModel extends Model.Any> = TModel["insert"]["EncodingServices"] | TModel["DecodingServices"];
+type FilterServices<TModel extends Model.Any> = TModel["fields"][keyof TModel["fields"]]["EncodingServices"];
 export interface ConflictWrites<TModel extends Model.Any, TExcluded extends PropertyKey> {
 	readonly insertManyOrIgnore: InsertMany<TModel>;
 	readonly insertOrIgnore: (
 		input: WriteInput<TModel["insert"]>,
-	) => Effect.Effect<Option.Option<TModel["Type"]>, SqlError | Schema.SchemaError, TModel["insert"]["EncodingServices"] | TModel["DecodingServices"]>;
-	readonly upsert: ConditionalUpsert<TModel, UpdateOptions<TModel, TExcluded>, TModel["insert"]["EncodingServices"] | TModel["DecodingServices"]>;
-	readonly upsertMany: ConditionalUpsertMany<
-		TModel,
-		UpdateOptions<TModel, TExcluded>,
-		TModel["insert"]["EncodingServices"] | TModel["DecodingServices"]
-	>;
+	) => Effect.Effect<Option.Option<TModel["Type"]>, SqlError | Schema.SchemaError, WriteServices<TModel>>;
+	readonly upsert: {
+		(
+			input: WriteInput<TModel["insert"]>,
+			options: UpdateOptions<TModel, TExcluded> & { readonly updateWhere: UpsertFilter<TModel> },
+		): Effect.Effect<Option.Option<UpsertRow<TModel["Type"]>>, SqlError | Schema.SchemaError, WriteServices<TModel> | FilterServices<TModel>>;
+		(
+			input: WriteInput<TModel["insert"]>,
+			options: UpdateOptions<TModel, TExcluded> & { readonly updateWhere?: never },
+		): Effect.Effect<UpsertRow<TModel["Type"]>, SqlError | Schema.SchemaError, WriteServices<TModel>>;
+	};
+	readonly upsertMany: {
+		(
+			inputs: readonly WriteInput<TModel["insert"]>[],
+			options: UpdateOptions<TModel, TExcluded> & { readonly updateWhere: UpsertFilter<TModel> },
+		): Effect.Effect<UpsertRow<TModel["Type"]>[], SqlError | Schema.SchemaError, WriteServices<TModel> | FilterServices<TModel>>;
+		(
+			inputs: readonly WriteInput<TModel["insert"]>[],
+			options: UpdateOptions<TModel, TExcluded> & { readonly updateWhere?: never },
+		): Effect.Effect<UpsertRow<TModel["Type"]>[], SqlError | Schema.SchemaError, WriteServices<TModel>>;
+	};
+}
+
+interface UpsertSettings {
+	readonly updateColumns: readonly string[];
+	readonly updateWhere?: Readonly<Record<string, unknown>>;
 }
 
 export const makeConflictWrites = Effect.fnUntraced(function* (
@@ -43,46 +63,22 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 	},
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const { tableName, spanPrefix } = options;
-	const returning = yield* upsertReturning();
-	const encode = encodeGenerated(model.insert);
-	const decode = Schema.decodeUnknownEffect(model);
-	const decodeUpsert = makeUpsertDecoder(model);
-	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
-	const conditional = yield* makeConditionalUpsert(model, options);
 	const clause = yield* makeConflictClause(model, options);
-	function statement(input: unknown, updateColumns?: readonly string[]) {
-		return Effect.gen(function* () {
-			const encoded = yield* record(yield* encode(input));
-			const suffix = yield* clause(encoded, updateColumns);
-			return sql`insert into ${sql(tableName)} ${sql.insert(encoded)} ${suffix} returning ${options.changes.returning(updateColumns === undefined ? sql`*` : returning)}`;
-		});
+	function upsertAll(operation: string, inputs: readonly unknown[], { updateColumns, updateWhere }: UpsertSettings) {
+		return Effect.flatMap(
+			makeInsertMany(model, options, operation, (row) => clause(row, updateColumns, updateWhere), true),
+			(upsertMany) => upsertMany(inputs),
+		).pipe(Effect.provideService(SqlClient.SqlClient, sql));
 	}
+	const insertOrIgnore = yield* makeInsertMany(model, options, "insertOrIgnore", (row) => clause(row));
 	return {
 		insertManyOrIgnore: yield* makeInsertMany(model, options, "insertManyOrIgnore", (row) => clause(row)),
-		insertOrIgnore: (input: unknown) =>
-			Effect.gen(function* () {
-				const rows = yield* yield* statement(input);
-				yield* options.changes.record(rows);
-				return rows.length === 0 ? Option.none() : Option.some(yield* decode(rows[0]));
-			}).pipe(options.changes.write, Effect.withSpan(`${spanPrefix}.insertOrIgnore`)),
-		upsert: (input: unknown, settings: { readonly updateColumns: readonly string[]; readonly updateWhere?: Readonly<Record<string, unknown>> }) =>
-			settings.updateWhere === undefined
-				? Effect.gen(function* () {
-						const rows = yield* yield* statement(input, settings.updateColumns);
-						yield* options.changes.record(rows);
-						return yield* decodeUpsert(rows[0]);
-					}).pipe(options.changes.write, Effect.withSpan(`${spanPrefix}.upsert`))
-				: conditional([input], { ...settings, updateWhere: settings.updateWhere }).pipe(Effect.map((results) => results[0])),
-		upsertMany: (
-			inputs: readonly unknown[],
-			settings: { readonly updateColumns: readonly string[]; readonly updateWhere?: Readonly<Record<string, unknown>> },
-		) =>
-			settings.updateWhere === undefined
-				? Effect.flatMap(
-						makeInsertMany(model, options, "upsertMany", (row) => clause(row, settings.updateColumns), true),
-						(insertMany) => insertMany(inputs),
-					).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-				: conditional(inputs, { ...settings, updateWhere: settings.updateWhere }),
+		insertOrIgnore: (input: unknown) => Effect.map(insertOrIgnore([input]), Array.head),
+		upsert: (input: unknown, settings: UpsertSettings) =>
+			Effect.flatMap(upsertAll("upsert", [input], settings), (rows) => {
+				const written = Array.head(rows);
+				return settings.updateWhere === undefined ? Effect.orDie(Effect.fromOption(written)) : Effect.succeed(written);
+			}),
+		upsertMany: (inputs: readonly unknown[], settings: UpsertSettings) => upsertAll("upsertMany", inputs, settings),
 	};
 });

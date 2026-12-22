@@ -1,28 +1,28 @@
-import { type Expression, isAccessExpression, isCallExpression, isIdentifier, type Node } from "@typescript/native/ast";
+import { type Expression, isCallExpression, isPropertyAccessExpression, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { defineRule } from "#rule.ts";
 import { storySources } from "#rules/stories/sources.ts";
-import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
+import { memberName, nodesWhere, numericValue, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	'Passes a number to toBe or toHaveLength. Assert the observed items, or give the number a name that comes from the story\'s inputs or the product. For HTTP statuses, import * as HttpStatus from "effect/http/HttpStatus" and use HttpStatus.fromLiteral("NotFound"), for example.';
 
-// The `exitCode` of `expect(run.exitCode).not.toBe(2)`.
-function exitCodeSubject(matcher: Expression): boolean {
-	let node = unwrapped(matcher);
-	while (isAccessExpression(node)) {
-		node = unwrapped(node.expression);
+// The `run.exitCode` of `expect(run.exitCode).not.toBe(2)`.
+function subjectOf(matcher: Expression): Expression | undefined {
+	if (isPropertyAccessExpression(matcher)) {
+		return subjectOf(matcher.expression);
 	}
-	const subject = isCallExpression(node) ? node.arguments[0] : undefined;
-	return subject !== undefined && (isIdentifier(subject) ? subject.text : memberName(subject)) === "exitCode";
+	return isCallExpression(matcher) ? matcher.arguments[0] : undefined;
 }
 
 function numericAssertion(node: Node): boolean {
+	const [expected] = isCallExpression(node) ? node.arguments : [];
 	return (
 		isCallExpression(node)
+		&& expected !== undefined
 		&& ["toBe", "toHaveLength"].includes(memberName(node.expression) ?? "")
-		&& node.arguments.some((argument) => (numericValue(argument) ?? 0) !== 0)
-		&& !exitCodeSubject(node.expression)
+		&& (numericValue(expected) ?? 0) !== 0
+		&& !/\bexitCode$/u.test(subjectOf(node.expression)?.getText() ?? "")
 	);
 }
 
