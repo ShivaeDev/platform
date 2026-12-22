@@ -1,7 +1,9 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 for (const [expression, bridge] of [
 	["value as unknown as Target", "unknown"],
@@ -12,9 +14,9 @@ for (const [expression, bridge] of [
 	["<Target>(value as any)", "any"],
 	["(<unknown>value) as Target", "unknown"],
 ] as const) {
-	ruleStory.it(
+	ruleCases.it(
 		`suppressions/no-double-cast reports ${expression} as a cast through ${bridge}, at its line`,
-		[repositoryHas({ content: `declare const value: string;\nexport const a = ${expression};\n`, path: "src/a.ts" })],
+		[repository.has({ content: `declare const value: string;\nexport const a = ${expression};\n`, path: "src/a.ts" })],
 		function* ({ check, locations, messages }) {
 			yield* check(noDoubleCast);
 
@@ -26,10 +28,10 @@ for (const [expression, bridge] of [
 	);
 }
 
-ruleStory.it(
+ruleCases.it(
 	"suppressions/no-double-cast reports each double cast of a chain at the line it starts",
 	[
-		repositoryHas({
+		repository.has({
 			content: "declare const value: string;\nexport const a = (\n\tvalue as unknown as First\n) as unknown as Second;\n",
 			path: "src/a.ts",
 		}),
@@ -48,9 +50,9 @@ for (const expression of [
 	"value as Wide as Narrow",
 	"(value as unknown) satisfies unknown",
 ]) {
-	ruleStory.it(
+	ruleCases.it(
 		`suppressions/no-double-cast accepts ${expression}`,
-		[repositoryHas({ content: `declare const value: string;\nexport const a = ${expression};\n`, path: "src/a.ts" })],
+		[repository.has({ content: `declare const value: string;\nexport const a = ${expression};\n`, path: "src/a.ts" })],
 		function* ({ check }) {
 			yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
 		},

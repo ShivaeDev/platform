@@ -38,7 +38,9 @@ export function signalVerbs(engine: Effect.Success<ReturnType<typeof startedQual
 		outcome: () => Effect.sync(() => (engine.state.status === 130 ? "interrupted" : `exited ${engine.state.status}`)),
 		receives: Effect.fn("StartedQuality.receives")(function* (signal: "SIGINT" | "SIGTERM") {
 			tell(`the quality executable receives ${signal}`);
-			yield* engine.child.signal(signal);
+			// The executable passes the signal on to the process it starts under a heap limit. A signal to the process group would reach that one
+			// twice, and the second would kill it while it exits.
+			process.kill(engine.child.pid, signal);
 			engine.state.status = yield* Fiber.join(engine.exited);
 			yield* Effect.forEach(engine.readers, Fiber.join);
 		}),

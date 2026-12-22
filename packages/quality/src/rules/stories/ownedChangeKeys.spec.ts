@@ -2,9 +2,9 @@ import { expect } from "@effect/vitest";
 import { importedChangeKeys } from "#rules/stories/importedChangeKeys.ts";
 import { changeKeyConsumer, changeKeysResolve, orderKeys } from "#test/changeKeys.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 
-const packages = [effectResolves(), changeKeysResolve()];
+const repository = ruleCases.repository(effectResolves(), changeKeysResolve());
 
 const LITERAL_KEYS = [
 	{ code: 'commit(["orders"]);', name: "a SQL announcement array" },
@@ -39,11 +39,10 @@ const LITERAL_KEYS = [
 	{ code: 'commit(true ? ["orders"] : [orders.name]);', name: "a conditional key" },
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"boundaries/imported-change-keys reports literal keys across announcement, invalidation and encoder forms with their repair and location",
 	[
-		...packages,
-		repositoryHas(
+		repository.has(
 			orderKeys,
 			...LITERAL_KEYS.map(({ code }, index) => ({ ...changeKeyConsumer(code), path: `src/literal-${String(index).padStart(2, "0")}.ts` })),
 		),
@@ -84,11 +83,10 @@ const OWNED_KEYS = [
 	{ code: 'function action(commit: (keys: unknown) => void) { commit(["orders"]); }', name: "a shadowed API name" },
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"boundaries/imported-change-keys accepts owned declarations, opaque keys, record IDs and unrelated APIs",
 	[
-		...packages,
-		repositoryHas(
+		repository.has(
 			orderKeys,
 			...OWNED_KEYS.map(({ code }, index) => ({ ...changeKeyConsumer(code), path: `src/owned-${String(index).padStart(2, "0")}.ts` })),
 		),

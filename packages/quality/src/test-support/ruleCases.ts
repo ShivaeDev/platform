@@ -2,14 +2,12 @@ import { rmSync } from "node:fs";
 import { Effect, FileSystem, Path } from "effect";
 import { afterAll } from "vitest";
 import { storyKit, type Trait } from "@shivaedev/test-story/server/storyKit.ts";
-import { configureRegistered } from "#adapters/rule.ts";
 import { services } from "#adapters/runMain.ts";
 import type { Findings, Rule, RuleServices } from "#rule.ts";
 import { repositoryHas } from "#test/ruleStory.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
-import type { RuleEngine } from "#testing/ruleChecks.ts";
+import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
 import { locationOf } from "#testing/ruleStory.ts";
-import { scanned } from "#testing/scanned.ts";
 
 type RepositoryTrait = Trait<RuleEngine, "repository", FileSystem.FileSystem | Path.Path>;
 
@@ -20,10 +18,14 @@ interface CaseEngine {
 	findings: Findings | undefined;
 }
 
+function engineAt(root: string): RuleEngine {
+	return { answer: undefined, failure: undefined, findings: undefined, root };
+}
+
 const applyAll = Effect.fn("RuleCases.applyAll")(function* (root: string, given: readonly RepositoryTrait[]) {
 	const fs = yield* FileSystem.FileSystem;
 	yield* fs.makeDirectory(root, { recursive: true });
-	const engine: RuleEngine = { answer: undefined, failure: undefined, findings: undefined, root };
+	const engine = engineAt(root);
 	for (const part of given.flatMap((each) => each.parts)) {
 		yield* part.apply(engine);
 	}
@@ -92,12 +94,7 @@ function repository(...given: readonly RepositoryTrait[]) {
 		if (known !== undefined) {
 			return known;
 		}
-		const configured = yield* Effect.orDie(configureRegistered(rule, options));
-		if (configured._tag === "Invalid") {
-			return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
-		}
-		const directory = yield* seededRoot();
-		const findings = yield* configured.check(yield* scanned(directory));
+		const findings = yield* ruleChecks(engineAt(yield* seededRoot()), () => undefined).check(rule, options);
 		checks.set(key, findings);
 		return findings;
 	});
@@ -109,7 +106,11 @@ function repository(...given: readonly RepositoryTrait[]) {
 		const lines = caseGiven.flatMap((each) => each.parts.map((part) => part.line)).join("; ");
 		const caseFindings: CaseFindings = (rule, options) =>
 			Effect.map(allFindings(rule, options), (findings) =>
-				findings.flatMap((finding) => (finding.file.startsWith(prefix) ? [{ ...finding, file: finding.file.slice(prefix.length) }] : [])),
+				findings.flatMap((finding) =>
+					finding.file.startsWith(prefix)
+						? [{ ...finding, file: finding.file.slice(prefix.length), message: finding.message.replaceAll(prefix, "") }]
+						: [],
+				),
 			);
 		return kit.trait("repository", `the shared repository's ${folder} folder holds: ${lines}`, (engine) => {
 			engine.case = caseFindings;
@@ -119,6 +120,8 @@ function repository(...given: readonly RepositoryTrait[]) {
 	return {
 		case: seededCase,
 		has: (...files: readonly SeedFile[]) => seededCase(repositoryHas(...files)),
+		// A file without an import or export is a script, and all scripts of one program share their top-level names.
+		module: (content: string, path = "src/value.ts") => seededCase(repositoryHas({ content: `${content}\nexport {};`, path })),
 	};
 }
 

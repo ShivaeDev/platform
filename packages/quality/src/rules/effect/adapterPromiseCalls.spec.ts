@@ -1,8 +1,9 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { adapterPromiseAt, effectResolves, usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const ADAPTER = {
 	content: [
@@ -26,11 +27,10 @@ const LIBRARY = [
 	},
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary reports a call in core code to an adapters/ function that returns a Promise: returned, started and forgotten, bridged in core, a Promise or nothing, and through a callback type the adapter declares",
 	[
-		effectResolves(),
-		repositoryHas(ADAPTER, {
+		repository.has(ADAPTER, {
 			content: [
 				'import { Effect } from "effect";',
 				'import { type Act, load, peek } from "./adapters/remote.ts";',
@@ -55,14 +55,12 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts adapters/ Promises returned to a library or adapter callback that asks for one, a union that is not only a Promise, a factory, a function passed along, an Effect and calls from adapters/ and test-support/",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			...LIBRARY,
 			ADAPTER,
 			{
@@ -86,5 +84,4 @@ ruleStory.it(
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([]));
 	},
-	CLI_TIMEOUT,
 );

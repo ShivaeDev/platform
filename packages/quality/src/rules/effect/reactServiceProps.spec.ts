@@ -1,20 +1,24 @@
 import { expect } from "@effect/vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, repositoryLinks, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryLinks } from "#test/ruleStory.ts";
 import { packageRoot } from "#testing/adapters/tree.ts";
+
+const repository = ruleCases.repository(
+	effectResolves(),
+	repositoryLinks("node_modules/@types/react", `${packageRoot}/../react/node_modules/@types/react`),
+);
 
 for (const render of [
 	"export function Provider({ connection }: Props): ReactNode { return createElement(RegistryContext.Provider, { value: connection.registry }); }",
 	"export const Provider = ({ connection }: Props) => <RegistryContext.Provider value={connection.registry} />;",
 	"export const Provider = ({ connection }: Props) => connection.active ? <RegistryContext.Provider value={connection.registry} /> : null;",
 ]) {
-	ruleStory.it(
+	ruleCases.it(
 		"service parameters accepts module-level React connection props beside an Effect body that takes the registry or the props",
 		[
-			effectResolves(),
-			repositoryLinks("node_modules/@types/react", `${packageRoot}/../react/node_modules/@types/react`),
-			repositoryHas({
+			repository.has({
 				content: `import { createContext, createElement, type ReactNode } from "react";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";

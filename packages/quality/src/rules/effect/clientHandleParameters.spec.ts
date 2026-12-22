@@ -1,7 +1,9 @@
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const CLIENT_IMPORTS = [
 	'import * as AtomRegistry from "effect/reactivity/AtomRegistry";',
@@ -9,11 +11,10 @@ const CLIENT_IMPORTS = [
 	'import type { Rpc } from "effect/rpc";',
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters accepts registries and RPC clients held by plain functions, including ones that build Effects for later",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			serviceModule(
 				"src/client.ts",
 				...CLIENT_IMPORTS,
@@ -33,11 +34,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters reports a registry or RPC client taken by an Effect body or carried beside another service",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			serviceModule(
 				"src/client.ts",
 				...CLIENT_IMPORTS,

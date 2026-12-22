@@ -1,18 +1,19 @@
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const RPC_IMPORTS = [
 	'import type { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";',
 	"interface Group { middleware: (middleware: RpcMiddleware.AnyService) => Group }",
 ];
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters accepts tags that a function only hands to middleware declarations or Context.pick",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			serviceModule(
 				"src/declarations.ts",
 				...RPC_IMPORTS,
@@ -38,11 +39,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters accepts a presence check on an optional tag that is otherwise only declared",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			serviceModule(
 				"src/presence.ts",
 				...RPC_IMPORTS,
@@ -57,11 +57,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/service-parameters reports a tag that is yielded, called, stored, returned, never declared or handed to anything but a declaration, also after a presence check",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			serviceModule(
 				"src/declarations.ts",
 				...RPC_IMPORTS,
