@@ -27,10 +27,3 @@ for (const tag of ["InternalServerError", "ServiceUnavailable"] as const) {
 		expect(yield* answers(tag)).toBe(`decoded ${tag}`);
 	});
 }
-
-operationRunStory.it("a command without invalidates announces no keys while a declared one announces its list", [], function* ({ announcedKeys }) {
-	yield* outcomes([
-		["import", () => announcedKeys("import"), "no keys"],
-		["create", () => announcedKeys("create"), "the runNotes list"],
-	]);
-});

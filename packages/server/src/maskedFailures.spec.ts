@@ -31,19 +31,26 @@ host.it(
 );
 
 host.it(
-	"a native RPC that cannot carry InternalServerError answers its handler's defect with an encode failure that carries none of the defect's message, and the host reports the defect and the encode failure",
+	"a defect in a call that cannot carry an internal error tells its caller nothing of it, and is logged once with its password masked and reported",
 	[maskedFailures],
-	function* ({ answerMentions, callRpc, reportedErrors }) {
+	function* ({ answerMentions, callRpc, logMentions, reportedErrors, rpcLogs }) {
 		yield* callRpc("nativeDefect", null);
 
 		yield* outcomes([
-			["leaked into the answer", () => answerMentions("ledger"), []],
+			["leaked into the answer", () => answerMentions("ledger", "hidden-"), []],
 			["answered", () => answerMentions("Failed to encode response"), ["Failed to encode response"]],
+			["log", () => rpcLogs("nativeDefect"), [{ level: "Error", message: "RPC defect" }]],
+			[
+				"what the log says",
+				() => logMentions("The ledger is out of balance, password=<redacted>"),
+				["The ledger is out of balance, password=<redacted>"],
+			],
+			["leaked into the log", () => logMentions("hidden-"), []],
 			[
 				"reported",
 				() =>
 					Effect.map(reportedErrors(), (errors) => errors.map((error) => (error instanceof Error ? error.message : String(error)).split("\n")[0])),
-				["The ledger is out of balance", 'Failed to encode response for RPC "nativeDefect": Expected never'],
+				["The ledger is out of balance, password=<redacted>", 'Failed to encode response for RPC "nativeDefect": Expected never'],
 			],
 		]);
 	},
