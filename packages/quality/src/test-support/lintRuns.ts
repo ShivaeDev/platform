@@ -83,8 +83,8 @@ export const lintRunStory = storyKit({
 			return yield* fs.readFileString(paths.join(engine.root, path));
 		}),
 		report: () => Effect.map(answered(engine), (answer) => answer.stdout + answer.stderr),
-		reportsRule: (rule: string) =>
-			Effect.map(answered(engine), (answer) => answer.stdout.split("\n\n").some((section) => section.startsWith(`error ${rule} (`))),
+		reported: (findings: readonly string[]) =>
+			Effect.map(answered(engine), (answer) => findings.filter((finding) => answer.stdout.includes(finding))),
 		spanCount: (name: string) =>
 			Effect.map(
 				Effect.flatMap(recorded(engine), (spans) => spans.names()),
@@ -113,17 +113,6 @@ export function debtRecorded() {
 		Effect.flatMap(runQualityWith(engine.root, {}, "baseline", "write"), (run) =>
 			run.exitCode === 0 ? Effect.void : Effect.die(new Error(`quality baseline write failed:\n${run.stdout}${run.stderr}`)),
 		),
-	);
-}
-
-export function deepSharesDropped() {
-	return lintRunStory.trait("repository", "every baseline entry is rewritten without its deep field, as an older Quality wrote it", (engine) =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			const shard = path.join(engine.root, "packages/alpha/quality-baseline.jsonl");
-			yield* fs.writeFileString(shard, (yield* fs.readFileString(shard)).replaceAll(/,"deep":\d+/gu, ""));
-		}),
 	);
 }
 

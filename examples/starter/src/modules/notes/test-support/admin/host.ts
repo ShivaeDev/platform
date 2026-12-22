@@ -65,23 +65,6 @@ export const adminHost = storyKit({
 			).client;
 		});
 		return {
-			callsAuthAdmin: (name: string, operation: "create-user" | "set-role" | "update-user", target: string) =>
-				Effect.promise(async () => {
-					story.tell(`${name} calls Better Auth's own admin ${operation} endpoint for ${target}`);
-					const userId = engine.userIds.get(target) ?? "missing";
-					const bodies = {
-						"create-user": { email: `${target}@app.test`, name: target, role: "owner" },
-						"set-role": { role: "user", userId },
-						"update-user": { data: { role: "user" }, userId },
-					};
-					const response = await fetch(`${engine.host.baseUrl}/api/auth/admin/${operation}`, {
-						body: JSON.stringify(bodies[operation]),
-						headers: { "content-type": "application/json", cookie: engine.cookies.get(name) ?? "", origin: engine.host.origin },
-						method: "POST",
-					});
-					await response.text();
-					return response.status;
-				}),
 			changesRole: Effect.fn("AdminStory.changesRole")(function* (name: string, target: string, role: "admin" | "owner" | "user") {
 				story.tell(`${name} makes ${target} ${role === "admin" ? "an" : "a"} ${role}`);
 				const admin = yield* adminOf(name);
