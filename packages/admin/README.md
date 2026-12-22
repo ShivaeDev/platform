@@ -266,7 +266,7 @@ const changeRole = client.runtime.fn(users.changeRole.run);
 
 Applications can call `listUsers(input)`, `changeUserRole(input)` and `deleteUser(input)` from `@shivaedev/admin/server/users.ts` on the server. Each requires `UserDirectory` from the Effect environment, and `deleteUser` also `AccountDeletion`. These enforce their respective domain permissions using `SessionUser`. Identity resolves the caller's stored role through the session policy.
 
-Keep Better Auth cookie caching disabled so requests see current permissions. Route role writes through `UserDirectory.assignRole` to retain the final-assigner policy. Keep Better Auth's `/admin/set-role`, `/admin/update-user` and `/admin/create-user` browser endpoints disabled because they write roles outside that policy. Better Auth's server-side APIs stay available for trusted code such as a bootstrap command.
+Route role writes through `UserDirectory.assignRole` to retain the final-assigner policy. Keep Better Auth's `/admin/set-role`, `/admin/update-user` and `/admin/create-user` browser endpoints disabled because they write roles outside that policy. Better Auth's server-side APIs stay available for trusted code such as a bootstrap command.
 
 ### Built-in Sessions page
 

@@ -1,10 +1,8 @@
 import { Effect, Schema } from "effect";
-import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storedProviderAccounts } from "@shivaedev/test-kits/identity/adapters/providerAccounts.ts";
 import { fakeOauthProvider } from "@shivaedev/test-kits/identity/oauth.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { providerOnlyHost } from "#test/better-auth/providerOnlyHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -41,7 +39,7 @@ export const providerOnly = storyKit({
 	layer: postgres,
 	name: "provider-only auth mount",
 	runIf: testDatabase,
-	stages: ["configured", "account"],
+	stages: ["configured"],
 	verbs: (engine, story) => ({
 		accountHookCalls: () => Effect.sync(() => [...host(engine).accountHooks]),
 		browserCookieNames: () => Effect.sync(() => engine.cookie.split("; ").map((cookie) => cookie.split("=")[0])),
@@ -59,12 +57,6 @@ export const providerOnly = storyKit({
 					? await response.json()
 					: await response.text();
 				return { body: responseBody, status: response.status };
-			}),
-		expireSessions: () =>
-			Effect.gen(function* () {
-				story.tell("the stored sessions expire");
-				const storage = yield* authTestDatabase;
-				yield* storage.expireSessions();
 			}),
 		listUsers: () =>
 			Effect.promise(async () => {
@@ -105,13 +97,4 @@ export const providerOnly = storyKit({
 
 export const withoutPreset = providerOnly.trait("configured", "the app does not select a preset", (engine) => {
 	engine.preset = false;
-});
-
-export const signedInProviderUser = providerOnly.trait("account", "Alice already has a GitHub session", function* (engine) {
-	const { headers } = yield* signedInUser(host(engine).auth, {
-		email: "alice@social.test",
-		name: "Alice",
-		providerAccounts: [{ accountId: "123", providerId: "github" }],
-	});
-	engine.cookie = headers.get("cookie") ?? "";
 });

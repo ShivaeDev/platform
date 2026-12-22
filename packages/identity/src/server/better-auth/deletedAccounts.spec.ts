@@ -3,6 +3,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
+	alsoOnPhone,
 	bookmarkOfAliceNote,
 	handOverFails,
 	handOverGivesProjects,
@@ -31,16 +32,20 @@ accountDeletion.it(
 );
 
 accountDeletion.it(
-	"after alice deletes her account her session check answers signed out and her next protected request is refused",
-	[],
+	"when alice deletes her account on her laptop, her next request there and on her phone is refused and her session check answers signed out, while bob stays signed in",
+	[alsoOnPhone],
 	function* ({ deleteAccount, request, sessionCheck }) {
-		expect(yield* request("alice")).toBe("alice");
+		yield* outcomes([
+			["alice's laptop before", () => request("alice"), "alice"],
+			["alice's phone before", () => request("alice", "phone"), "alice"],
+		]);
 
 		yield* deleteAccount("alice");
 
 		yield* outcomes([
+			["alice's laptop", () => request("alice"), "failed with unauthorized"],
+			["alice's phone", () => request("alice", "phone"), "failed with unauthorized"],
 			["alice's session check", () => sessionCheck("alice"), "signed out"],
-			["alice's protected request", () => request("alice"), "failed with unauthorized"],
 			["bob's session check", () => sessionCheck("bob"), "signed in"],
 		]);
 	},

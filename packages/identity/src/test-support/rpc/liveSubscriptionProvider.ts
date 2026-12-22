@@ -17,7 +17,6 @@ export const liveSubscriptionProvider = Effect.gen(function* () {
 		"baseURL": ORIGIN,
 		database: yield* betterAuthDatabase(),
 		plugins: [testUtils()],
-		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "reader", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "reader", options, roles: DocumentRoles }).pipe(

@@ -50,9 +50,7 @@ export function mountedSessions<E>(
 	}
 	const lookup = Effect.fnUntraced(function* (headers: Headers) {
 		const found = yield* authCall(async () =>
-			Schema.decodeUnknownSync(AuthSession)(
-				await api("getSession")({ asResponse: false, headers, query: { disableCookieCache: true }, returnHeaders: false }),
-			),
+			Schema.decodeUnknownSync(AuthSession)(await api("getSession")({ asResponse: false, headers, returnHeaders: false })),
 		).pipe(Effect.catch((error) => providerFailure(error.cause)));
 		if (found === null || found.session.expiresAt.getTime() <= (yield* Clock.currentTimeMillis)) {
 			return Option.none();

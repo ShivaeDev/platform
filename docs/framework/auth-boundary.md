@@ -41,7 +41,7 @@ Better Auth's hooks refuse a sign-in before it creates a user or session. A remo
 
 ## Application decisions
 
-Immediate revocation is a property of database-backed sessions with Better Auth's cookie cache disabled, as in the starter; a cookie cache or secondary storage may delay when a revoked session stops working, and no test covers that delay.
+Sessions live in the application's PostgreSQL and nowhere else: identity's auth declaration refuses Better Auth's `secondaryStorage` and its session cookie cache at compile time, so a revoked session is refused at its next request.
 
 The middleware reads the Origin policy the Better Auth mount carries, which Better Auth's own CSRF checks share, and its `missing` option requires a decision about missing headers; see [Origin policy](./request-context.md#origin-policy). Browser deployment still needs explicit credential and cookie settings, a CSRF review and CORS behavior where applicable. Native clients and server-to-server callers need a deliberate authentication policy; allowing a missing Origin unconditionally would erase the browser boundary.
 

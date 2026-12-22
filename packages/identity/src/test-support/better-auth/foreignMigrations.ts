@@ -33,7 +33,7 @@ export const foreignMigrations = storyKit({
 			logger: { disabled: true },
 			plugins: [testUtils()],
 			secret: "foreign-migrations-story-secret-at-least-32-characters",
-			session: { cookieCache: { enabled: false }, modelName: "Session" },
+			session: { modelName: "Session" },
 			user: { modelName: "User" },
 			verification: { modelName: "Verification" },
 		};

@@ -35,7 +35,6 @@ export const mintedSessions = storyKit({
 				password: { hash: () => Promise.reject(new Error("A session precondition must not hash passwords")) },
 			},
 			logger: { disabled: true },
-			session: { cookieCache: { enabled: false } },
 			socialProviders: { github: { clientId: "minted-client", clientSecret: "minted-secret" } },
 		};
 		const auth = defineAuth({ defaultRole: "user", options, roles: TestRoles });
