@@ -112,16 +112,6 @@ export const accountDeletion = storyKit({
 		}
 		return {
 			announcedKeys: () => Effect.sync(() => engine.announced.map((key) => String(key).replace(/:(?<id>.+)$/u, (_, id: string) => `:${nameOf(id)}`))),
-			changeEmail: (name: Person, password: string) => {
-				story.tell(`${name} asks Better Auth's /change-email route for a new address, confirming it with ${JSON.stringify(password)}`);
-				return host()
-					.fetch("/api/auth/change-email", {
-						body: JSON.stringify({ newEmail: `${name}-new@deletion.test`, password }),
-						headers: { "content-type": "application/json", cookie: person(name).headers.get("cookie") ?? "", origin: ORIGIN },
-						method: "POST",
-					})
-					.pipe(Effect.map(({ status }) => status));
-			},
 			deleteAccount: (name: Person, password = CURRENT_PASSWORD) => {
 				story.tell(
 					`${name} asks to delete her account, confirming it with ${password === CURRENT_PASSWORD ? "her password" : JSON.stringify(password)}`,
