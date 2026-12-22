@@ -1,33 +1,23 @@
 import { useState } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { JobList } from "#client/JobList.tsx";
+import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import { JobsMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
-import type { JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
+import type { JobListKind } from "#client/JobTable.tsx";
 import { RunningList } from "#client/RunningList.tsx";
 
-export function JobsQueueView({
-	api,
-	label,
-	queue,
-	retry,
-	subject,
-}: {
-	readonly api: JobsViewClient;
-	readonly label?: string | undefined;
-	readonly queue: string;
-	readonly retry: RetryJob | undefined;
-	readonly subject?: QueueDisplay["subject"];
-}) {
-	const [kind, setKind] = useState<"failed" | "deadLettered" | "running">("failed");
+function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind | "running" }) {
+	if (kind === "running") {
+		return <RunningList api={jobs.api} queue={jobs.queue} />;
+	}
+	return <JobList {...jobs} key={kind} kind={kind} />;
+}
+
+export function JobsQueueView({ label, ...jobs }: QueueJobs & { readonly label?: string | undefined }) {
+	const { api, queue } = jobs;
+	const [kind, setKind] = useState<JobListKind | "running">("failed");
 	const counts = useQuery(api.counts.query({ queue }));
-	const list =
-		kind === "running" ? (
-			<RunningList api={api} queue={queue} />
-		) : (
-			<JobList api={api} key={kind} kind={kind} queue={queue} retry={retry} subject={subject} />
-		);
 	return (
 		<>
 			<section aria-label="Queue counts" className="space-y-4">
@@ -61,7 +51,7 @@ export function JobsQueueView({
 				))}
 			</div>
 			<div aria-labelledby={`jobs-${kind}-tab`} id={`jobs-${kind}-panel`} role="tabpanel">
-				{list}
+				<JobsOfKind {...jobs} kind={kind} />
 			</div>
 		</>
 	);

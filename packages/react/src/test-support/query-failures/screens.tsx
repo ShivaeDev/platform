@@ -89,12 +89,12 @@ export function ReportEditor({
 	);
 }
 
-function RetryButton({ retry }: { readonly retry: () => void }) {
-	function handleRetry() {
-		retry();
+function RetryButton({ retry }: { readonly retry: FailureLayout["retry"] | undefined }) {
+	if (retry === undefined) {
+		return null;
 	}
 	return (
-		<button onClick={handleRetry} type="button">
+		<button onClick={() => retry()} type="button">
 			Retry
 		</button>
 	);
@@ -102,13 +102,12 @@ function RetryButton({ retry }: { readonly retry: () => void }) {
 
 // An application's own screen for every route that could not load.
 export function OwnFailureScreen({ error, heading, message, retry }: FailureLayout) {
-	const action = retry === undefined ? null : <RetryButton retry={retry} />;
 	const failed = Predicate.isTagged(error, "ReportArchived") ? "archived" : "unreadable";
 	return (
 		<section data-failed={failed}>
 			<h1>{heading ?? "This page"} could not load</h1>
 			<p role="alert">{message}</p>
-			{action}
+			<RetryButton retry={retry} />
 		</section>
 	);
 }

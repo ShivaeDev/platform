@@ -9,19 +9,26 @@ import { useQuery } from "#client/resultState.ts";
 type Update = ReturnType<typeof deployUpdate>;
 type Read = Atom.Atom<AsyncResult.AsyncResult<string, unknown>>;
 
-export function Panel({ update, read }: { readonly update: Update; readonly read: Read }) {
+function ReloadButton({ update }: { readonly update: Update }) {
 	const state = useAtomValue(update.state);
-	const query = useQuery(read);
-	const reload = state.available ? (
+	if (!state.available) {
+		return null;
+	}
+	return (
 		<button onClick={update.reload} type="button">
 			Reload application
 		</button>
-	) : null;
+	);
+}
+
+export function Panel({ update, read }: { readonly update: Update; readonly read: Read }) {
+	const state = useAtomValue(update.state);
+	const query = useQuery(read);
 	return (
 		<>
 			<p>{Option.getOrUndefined(query.data)}</p>
 			<output data-available={state.available}>{state.version ?? "Waiting for host"}</output>
-			{reload}
+			<ReloadButton update={update} />
 		</>
 	);
 }

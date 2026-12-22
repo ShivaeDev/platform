@@ -19,7 +19,8 @@ function useSettingsEditor(client: ReturnType<typeof makeClient>) {
 		query: client.query,
 	});
 }
-function Fields({ form }: { readonly form: NonNullable<ReturnType<typeof useSettingsEditor>["form"]> }) {
+type SettingsForm = ReturnType<typeof useSettingsEditor>["form"];
+function Fields({ form }: { readonly form: NonNullable<SettingsForm> }) {
 	const errorId = useId();
 	const title = useField(form, "title");
 	const pageSize = useField(form, "pageSize");
@@ -45,13 +46,18 @@ function Fields({ form }: { readonly form: NonNullable<ReturnType<typeof useSett
 		</fieldset>
 	);
 }
+function LoadedFields({ form }: { readonly form: SettingsForm }) {
+	if (form === undefined) {
+		return null;
+	}
+	return <Fields form={form} />;
+}
 export function Editor({ client }: { readonly client: ReturnType<typeof makeClient> }) {
 	const editor = useSettingsEditor(client);
 	const row = Option.getOrUndefined(editor.query.data);
 	const draftStatus = editor.dirty ? "Unsaved changes" : "Saved";
 	const status = editor.saving ? "Saving" : draftStatus;
 	const shown = row !== undefined && `${row.title} / ${row.pageSize}`;
-	const fields = editor.form !== undefined && <Fields form={editor.form} />;
 	return (
 		<form
 			onSubmit={(event) => {
@@ -60,7 +66,7 @@ export function Editor({ client }: { readonly client: ReturnType<typeof makeClie
 			}}
 		>
 			<output>{shown}</output>
-			{fields}
+			<LoadedFields form={editor.form} />
 			<button disabled={!editor.form || editor.saving} type="submit">
 				Save
 			</button>

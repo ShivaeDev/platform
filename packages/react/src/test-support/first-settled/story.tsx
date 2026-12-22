@@ -1,5 +1,4 @@
 import { Deferred, Effect, type Layer } from "effect";
-import { StrictMode } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -9,6 +8,7 @@ import type { FirstRoute, Provider } from "#test/first-settled/routed.tsx";
 import { SignedOutRoutes } from "#test/first-settled/SignedOutRoutes.tsx";
 import { type FirstReads, View } from "#test/first-settled/View.tsx";
 import type { Screen } from "#test/Screen.ts";
+import { StrictScreen } from "#test/StrictScreen.tsx";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
 
@@ -40,10 +40,11 @@ function show(state: State, screen: Screen, user: User, line: string) {
 		state.clients.set(session, client);
 		return client;
 	}
-	const view = (
-		<View connect={connect} persist={state.persist} reads={state.reads} routed={state.routed} session={user} warmCount={state.warmCount} />
+	const node = (
+		<StrictScreen strict={state.routed?.strict === true}>
+			<View connect={connect} persist={state.persist} reads={state.reads} routed={state.routed} session={user} warmCount={state.warmCount} />
+		</StrictScreen>
 	);
-	const node = state.routed?.strict === true ? <StrictMode>{view}</StrictMode> : view;
 	return Effect.gen(function* () {
 		// StrictMode replays effects for a tree that mounts into an open root, so a strict screen opens empty first.
 		if (state.view === undefined && state.routed?.strict === true) {

@@ -28,11 +28,11 @@ export function ConfigurationView(props: ConfigurationProps) {
 			return values;
 		});
 	}
-	return props.kind === "create" ? (
-		<CreateView config={config} held={held} revision={revision} runtime={props.runtime} save={save} />
-	) : (
-		<EditorView config={config} held={held} revision={revision} runtime={props.runtime} save={save} />
-	);
+	const view = { config, held, revision, runtime: props.runtime, save };
+	if (props.kind === "create") {
+		return <CreateView {...view} />;
+	}
+	return <EditorView {...view} />;
 }
 interface ViewProps {
 	readonly config: Pick<ConfigurationProps, "fields"> & {

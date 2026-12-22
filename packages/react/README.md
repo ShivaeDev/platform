@@ -260,18 +260,21 @@ A route whose loader fails with anything the router does not already route elsew
 ```tsx
 import type { FailureLayout } from "@shivaedev/react/client/QueryView.ts";
 
+function RetryButton({ retry, retrying }: { readonly retry: FailureLayout["retry"] | undefined; readonly retrying: boolean }) {
+	if (retry === undefined) return null;
+	return (
+		<button disabled={retrying} onClick={retry} type="button">
+			Retry
+		</button>
+	);
+}
+
 function LoadFailure({ heading, message, retry, retrying }: FailureLayout) {
-	const action =
-		retry === undefined ? null : (
-			<button disabled={retrying} onClick={retry} type="button">
-				Retry
-			</button>
-		);
 	return (
 		<main>
 			<h1>{heading ?? "This page"} could not load</h1>
 			<p role="alert">{message}</p>
-			{action}
+			<RetryButton retry={retry} retrying={retrying} />
 		</main>
 	);
 }
@@ -434,7 +437,8 @@ const update = deployUpdate({
 
 function UpdateNotice() {
 	const state = useAtomValue(update.state);
-	return state.available ? <button onClick={update.reload}>Reload application</button> : null;
+	if (!state.available) return null;
+	return <button onClick={update.reload}>Reload application</button>;
 }
 ```
 
@@ -450,18 +454,28 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { UnexpectedFailure } from "@shivaedev/react/client/unexpectedFailure.ts";
 import { NoticeHost, type Notice } from "@shivaedev/react/client/notices.ts";
 
+function NoticeAction({ action }: { readonly action: Notice["action"] }) {
+	if (action === undefined) return null;
+	const outcome = AsyncResult.match(action.result, {
+		onFailure: (failure) => Cause.pretty(failure.cause),
+		onInitial: () => "",
+		onSuccess: () => "Undo completed",
+	});
+	return (
+		<>
+			<button disabled={action.pending} onClick={action.run}>
+				{action.label}
+			</button>
+			<output>{outcome}</output>
+		</>
+	);
+}
+
 function renderNotice(notice: Notice) {
-	const action = notice.action;
 	return (
 		<article role="status">
 			<p>{notice.message}</p>
-			{action && (
-				<button disabled={action.pending} onClick={action.run}>
-					{action.label}
-				</button>
-			)}
-			{action && AsyncResult.isSuccess(action.result) && <p>Undo completed</p>}
-			{action && AsyncResult.isFailure(action.result) && <p>{Cause.pretty(action.result.cause)}</p>}
+			<NoticeAction action={notice.action} />
 			<button onClick={notice.dismiss}>Dismiss</button>
 		</article>
 	);
@@ -495,7 +509,7 @@ The hooks accept native atoms directly. This complete component module shows que
 ```tsx
 import { RegistryProvider } from "@effect/atom-react";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
-import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { type ResultState, useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { Effect, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -503,6 +517,12 @@ const report = Atom.make(Effect.succeed({ id: 1, title: "Quarterly report" }));
 const rename = Atom.fn<string>()((title) =>
 	title.trim() === "" ? Effect.fail("Title required" as const) : Effect.succeed({ id: 1, title: title.trim() }),
 );
+
+function RenameOutcome({ action }: { readonly action: ResultState<{ readonly title: string }, string> }) {
+	if (Option.isSome(action.cause)) return <p role="alert">Could not rename</p>;
+	if (Option.isSome(action.data)) return <output>{action.data.value.title}</output>;
+	return null;
+}
 
 function Report() {
 	const query = useQuery(report);
@@ -514,8 +534,7 @@ function Report() {
 			<button disabled={action.pending} onClick={() => action.dispatch("Annual report")}>
 				Rename
 			</button>
-			{Option.isSome(action.data) && <output>{action.data.value.title}</output>}
-			{Option.isSome(action.cause) && <p role="alert">Could not rename</p>}
+			<RenameOutcome action={action} />
 		</section>
 	);
 }
@@ -569,6 +588,11 @@ const InvoiceLineFields = Schema.Struct({
 });
 type Fields = typeof InvoiceLineFields.fields;
 
+function FieldError({ message }: { readonly message: string | undefined }) {
+	if (message === undefined) return null;
+	return <p role="alert">{message}</p>;
+}
+
 function Inputs<A, E, ER>({ form }: { readonly form: Form<Fields, A, E, ER> }) {
 	const name = useField(form, "name");
 	const quantity = useField(form, "quantity");
@@ -578,23 +602,25 @@ function Inputs<A, E, ER>({ form }: { readonly form: Form<Fields, A, E, ER> }) {
 				Name
 				<input name="name" value={name.value} onBlur={name.onBlur} onChange={(event) => name.onChange(event.target.value)} />
 			</label>
-			{name.error && <p role="alert">{name.error}</p>}
+			<FieldError message={name.error} />
 			<label>
 				Quantity
 				<input name="quantity" value={quantity.value} onBlur={quantity.onBlur} onChange={(event) => quantity.onChange(event.target.value)} />
 			</label>
-			{quantity.error && <p role="alert">{quantity.error}</p>}
+			<FieldError message={quantity.error} />
 		</>
 	);
 }
 
 export function InvoiceLineEditor({ id }: { readonly id: number }) {
 	const editor = useEditor(api.save, { query: api.get.query({ id }), fields: InvoiceLineFields, fixed: { id } });
+	const status = editor.saving ? "Saving" : editor.dirty ? "Unsaved" : "Saved";
 	return (
 		<QueryView
 			query={editor.query}
-			content={() =>
-				editor.form && (
+			content={() => {
+				if (editor.form === undefined) return null;
+				return (
 					<form
 						onSubmit={(event) => {
 							event.preventDefault();
@@ -611,12 +637,17 @@ export function InvoiceLineEditor({ id }: { readonly id: number }) {
 						<button type="button" onClick={editor.revert}>
 							Revert
 						</button>
-						<p>{editor.saving ? "Saving" : editor.dirty ? "Unsaved" : "Saved"}</p>
+						<p>{status}</p>
 					</form>
-				)
-			}
+				);
+			}}
 		/>
 	);
+}
+
+function CreatedLine({ line }: { readonly line: Option.Option<{ readonly name: string }> }) {
+	if (Option.isNone(line)) return null;
+	return <output>Created {line.value.name}</output>;
 }
 
 export function InvoiceLineCreate() {
@@ -632,7 +663,7 @@ export function InvoiceLineCreate() {
 			<button type="submit" disabled={create.saving}>
 				Create
 			</button>
-			{Option.isSome(create.created) && <output>Created {create.created.value.name}</output>}
+			<CreatedLine line={create.created} />
 		</form>
 	);
 }
@@ -997,7 +1028,8 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 
 function Controls() {
 	const can = useCan();
-	return can(ReadNotes) ? <button type="button">Read notes</button> : null;
+	if (!can(ReadNotes)) return null;
+	return <button type="button">Read notes</button>;
 }
 ```
 
@@ -1012,15 +1044,19 @@ function Controls() {
 ```tsx
 const signIn = authAction(authCall((credentials: { email: string; password: string }, signal) => authClient.signIn.email(credentials, { signal })));
 
+function SignInFailure({ failed }: { readonly failed: boolean }) {
+	if (!failed) return null;
+	return <p role="alert">Sign-in failed</p>;
+}
+
 function SignInButton({ email, password }: { email: string; password: string }) {
 	const action = useAction(signIn);
-	const failure = AsyncResult.error(action.result);
 	return (
 		<>
 			<button disabled={action.pending} onClick={() => action.dispatch({ email, password })}>
 				{action.pending ? "Signing in…" : "Sign in"}
 			</button>
-			{Option.isSome(failure) && <p role="alert">Sign-in failed</p>}
+			<SignInFailure failed={Option.isSome(AsyncResult.error(action.result))} />
 		</>
 	);
 }
@@ -1031,7 +1067,7 @@ The example uses `authAction`, identity's `authCall`, `useAction`, `effect/react
 Use `authSession` from `@shivaedev/react/client/authSession.ts` to wrap identity's session Effect. It returns a native `atom` for `useQuery` and a `refresh` Effect that refreshes that same atom and waits through its loading state. Identity's session Effect, `authSession` from `@shivaedev/identity/client/adapters/authSession.ts`, exposes typed `user.permissions` alongside the provider's existing session and user fields, decoded with the `PermissionSession` schema from `@shivaedev/identity/PermissionSession.ts`, so applications do not decode `get-session` themselves. Missing grants stay optional; malformed grants fail with `AuthUnavailable`. Identity's reader must return a nullable session with a `user` object. Pass `{ remember: browserSessionMemory }` as the second argument to start a returning person's app from the last verified session while the check runs; see [identity's remembered session](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#start-from-the-last-verified-session) for what it keeps and what it means. With `remember`, the session also has `signOut(request)`, which wipes the memory when the sign-out request succeeds. Supply Better Auth's public `getSession` call:
 
 ```tsx
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
@@ -1045,9 +1081,10 @@ const rename = Atom.fn<string>()((name) => updateUser(name).pipe(Effect.andThen(
 function Account() {
 	const query = useQuery(session.atom);
 	const action = useAction(rename);
+	const name = Option.map(query.data, (current) => current?.user.name ?? "Signed out");
 	return (
 		<section aria-busy={query.pending}>
-			{Option.isSome(query.data) && <p>{query.data.value?.user.name ?? "Signed out"}</p>}
+			<p>{Option.getOrNull(name)}</p>
 			<button disabled={action.pending} onClick={() => action.dispatch("Alicia")}>
 				{action.pending ? "Saving…" : "Change name"}
 			</button>

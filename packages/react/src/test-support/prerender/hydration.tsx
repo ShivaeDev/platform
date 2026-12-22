@@ -12,22 +12,18 @@ import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
 import { prerenderPages } from "#client/prerender.ts";
 import { auth } from "#test/prerender/auth.ts";
-import { HydrateHost, type SessionAnswer } from "#test/prerender/HydrateHost.tsx";
+import { Host, type HostState } from "#test/prerender/Host.tsx";
 import { appModule, marketingModule } from "#test/prerender/modules.tsx";
-import { RememberedHost } from "#test/prerender/RememberedHost.tsx";
-import { providerSession, type RememberedClient, rememberedClient } from "#test/remembered-session/client.ts";
+import { providerSession, rememberedClient } from "#test/remembered-session/client.ts";
 import { sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { workspaceShellModule } from "#test/session-app/modules.tsx";
 import { Notices } from "#test/session-app/screens.tsx";
 
-interface State {
-	readonly check: SessionAnswer;
-	readonly client: RememberedClient;
+interface State extends HostState {
 	container?: HTMLElement;
 	readonly frames: string[];
 	history?: RouterHistory;
 	readonly problems: string[];
-	remembered: boolean;
 	root?: Root;
 	serverHeading?: Element | null;
 	shellFails: boolean;
@@ -193,11 +189,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	);
 	const element = (
 		<RegistryContext.Provider value={registry}>
-			{state.remembered ? (
-				<RememberedHost app={app} client={state.client} history={history} session={state.client.session()} />
-			) : (
-				<HydrateHost app={app} check={state.check} history={history} />
-			)}
+			<Host app={app} history={history} state={state} />
 		</RegistryContext.Provider>
 	);
 	function onRecoverableError(error: unknown) {

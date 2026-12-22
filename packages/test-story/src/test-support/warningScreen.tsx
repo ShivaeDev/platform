@@ -5,7 +5,7 @@ import { prerender } from "react-dom/static";
 import { captureReactWarnings, type Rendered, render } from "#client/adapters/react.ts";
 import { inServerRender } from "#server/domDocument.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
+import { FailureBoundary, GuardedScreen } from "#test/failureBoundary.tsx";
 import { ThemedScreen, ThemeName } from "#test/ThemedScreen.tsx";
 
 const prerenderedThemedScreen = Effect.promise(async () => {
@@ -46,7 +46,7 @@ export const warningScreen = storyKit({
 				open(
 					`render a screen that throws ${failure.name}: ${failure.message} inside a catch boundary`,
 					<FailureBoundary>
-						<BrokenScreen failure={failure} />
+						<GuardedScreen failure={failure} />
 					</FailureBoundary>,
 					{ onCaughtError: warnings.onCaughtError },
 				),

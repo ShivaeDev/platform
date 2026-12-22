@@ -3,9 +3,11 @@ import { Effect } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ReactNode } from "react";
-import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
+import type { Permission } from "@shivaedev/access/permission.ts";
+import { PermissionBoundary, useCan } from "#adapters/permissionBoundary.ts";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
 import type { permissionApp } from "#test/permission-routes/app.tsx";
+import { ReadNotes } from "#test/permission-routes/feature.ts";
 
 type App = ReturnType<typeof permissionApp>;
 type Router = App["router"];
@@ -56,4 +58,22 @@ export function SignOutButton({ action }: { readonly action: Atom.AtomResultFn<v
 export function PermissionRoutes({ children }: { readonly children: ReactNode }) {
 	const router = useRouter<Router>();
 	return <PermissionBoundary session={router.options.context?.auth.current}>{children}</PermissionBoundary>;
+}
+
+function PermittedButton({ label, permission }: { readonly label: string; readonly permission: Permission }) {
+	const can = useCan();
+	if (!can(permission)) {
+		return null;
+	}
+	return <button type="button">{label}</button>;
+}
+
+export function Controls() {
+	return (
+		<main>
+			<h1>Controls</h1>
+			<PermittedButton label="Read notes" permission={ReadNotes} />
+			<PermittedButton label="Read anyone's notes" permission={ReadNotes.any} />
+		</main>
+	);
 }

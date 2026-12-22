@@ -4,8 +4,9 @@
 
 ```ts
 const editor = useEditor(api.save, { query: api.get.query({ id }), fields: InvoiceLineFields, fixed: { id } });
-if (editor.form === undefined) return editor.query.pending ? <Loading /> : <LoadFailed retry={editor.query.refresh} />;
-return <InvoiceLineForm form={editor.form} save={editor.save} saving={editor.saving} />;
+if (editor.form !== undefined) return <InvoiceLineForm form={editor.form} save={editor.save} saving={editor.saving} />;
+if (editor.query.pending) return <Loading />;
+return <LoadFailed retry={editor.query.refresh} />;
 ```
 
 `InvoiceLineFields` holds the quantity as text; without it the fields would be the command's payload fields minus `fixed`. The editor fills the inputs by encoding each row with those fields, and every save sends `{ ...fixed, ...values }`. `fixed` and the fields must cover the payload exactly, or the call does not compile and the error names the key. Inside `InvoiceLineForm`, `useField(form, "name")` from `@shivaedev/form/react.ts` supplies value, change, blur and message.

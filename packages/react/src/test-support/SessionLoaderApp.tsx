@@ -79,7 +79,17 @@ function DirectApp({ session }: { readonly session: LoaderSession }) {
 		</>
 	);
 }
-export function SessionLoaderApp({ session, mode }: { readonly session: LoaderSession; readonly mode: "route" | "direct" }) {
+interface LoaderAppProps {
+	readonly mode: "route" | "direct";
+	readonly session: LoaderSession;
+}
+function LoaderApp({ mode, session }: LoaderAppProps) {
+	if (mode === "route") {
+		return <RouteApp session={session} />;
+	}
+	return <DirectApp session={session} />;
+}
+export function SessionLoaderApp({ session, mode }: LoaderAppProps) {
 	const [active, setActive] = useState(session.session);
 	return (
 		<SessionBoundary
@@ -98,7 +108,7 @@ export function SessionLoaderApp({ session, mode }: { readonly session: LoaderSe
 					<button onClick={() => setActive(session.session)} type="button">
 						Apply session
 					</button>
-					{mode === "route" ? <RouteApp session={session} /> : <DirectApp session={session} />}
+					<LoaderApp mode={mode} session={session} />
 				</>
 			)}
 		</SessionBoundary>

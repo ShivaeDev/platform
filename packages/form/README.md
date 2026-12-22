@@ -110,6 +110,11 @@ import { useDirty, useField, useSubmit } from "@shivaedev/form/react.ts";
 const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
 const fields = Schema.Struct({ name: Schema.NonEmptyString, quantity: Quantity });
 
+function FieldError({ message }: { readonly message: string | undefined }) {
+	if (message === undefined) return null;
+	return <p role="alert">{message}</p>;
+}
+
 function OrderEditor() {
 	const [order] = useState(() =>
 		form(fields, {
@@ -121,6 +126,7 @@ function OrderEditor() {
 	const quantity = useField(order, "quantity");
 	const submit = useSubmit(order);
 	const dirty = useDirty(order);
+	const status = submit.submitting ? "Saving…" : dirty ? "Unsaved changes" : "Saved";
 
 	return (
 		<form
@@ -132,16 +138,16 @@ function OrderEditor() {
 			<label>
 				Name <input value={name.value} onBlur={name.onBlur} onChange={(event) => name.onChange(event.target.value)} />
 			</label>
-			{name.error && <p role="alert">{name.error}</p>}
+			<FieldError message={name.error} />
 			<label>
 				Quantity <input value={quantity.value} onBlur={quantity.onBlur} onChange={(event) => quantity.onChange(event.target.value)} />
 			</label>
-			{quantity.error && <p role="alert">{quantity.error}</p>}
+			<FieldError message={quantity.error} />
 			<button disabled={submit.submitting}>Save</button>
 			<button type="button" onClick={order.revert}>
 				Revert
 			</button>
-			<p role="status">{submit.submitting ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}</p>
+			<p role="status">{status}</p>
 		</form>
 	);
 }

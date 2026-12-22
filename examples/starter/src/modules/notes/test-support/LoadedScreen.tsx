@@ -12,8 +12,8 @@ export function LoadedScreen({
 }: {
 	readonly client: ContractClient<typeof Notes>;
 	readonly loaded: (typeof Note.Type)[];
-	readonly signOut: AuthActions["signOut"] | undefined;
+	readonly signOut: AuthActions["signOut"];
 }) {
 	const query = useLoaderQuery(client.list.query(), loaded);
-	return <NotesScreen client={client} query={query} {...(signOut === undefined ? {} : { signOut })} />;
+	return <NotesScreen client={client} query={query} signOut={signOut} />;
 }

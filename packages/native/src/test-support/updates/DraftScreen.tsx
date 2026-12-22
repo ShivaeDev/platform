@@ -6,14 +6,17 @@ import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
 import { useUnsavedWork } from "#client/useUnsavedWork.ts";
 
 const WORDS = {
-	downloading: { text: "Getting the new version" },
+	downloading: { button: undefined, text: "Getting the new version" },
 	none: undefined,
 	ready: { button: "Restart", text: "The new version is ready" },
 	tooOld: { button: "Open the store", text: "This app is too old" },
 } as const;
 
-function Step({ button }: { readonly button: string }) {
+function Step({ button }: { readonly button: string | undefined }) {
 	const { cause, dispatch } = useAction(takePageUpdate);
+	if (button === undefined) {
+		return null;
+	}
 	return (
 		<>
 			<button onClick={() => dispatch()} type="button">
@@ -31,11 +34,10 @@ function UpdateBar() {
 		return null;
 	}
 	const text = update.status === "ready" && update.unsaved ? "The new version waits until you save" : words.text;
-	const step = "button" in words ? <Step button={words.button} /> : null;
 	return (
 		<aside>
 			<p>{text}</p>
-			{step}
+			<Step button={words.button} />
 		</aside>
 	);
 }

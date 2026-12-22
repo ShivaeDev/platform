@@ -4,7 +4,7 @@ import type { RootOptions } from "react-dom/client";
 import { act, type Rendered, render } from "#client/adapters/react.ts";
 import { expectCaughtError } from "#server/consoleErrorGuard.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
+import { FailureBoundary, GuardedScreen } from "#test/failureBoundary.tsx";
 import { StatusScreen } from "#test/StatusScreen.tsx";
 
 export class ScreenFailure extends Error {}
@@ -28,7 +28,9 @@ export const guardScreen = storyKit({
 			Effect.gen(function* () {
 				story.tell(failure === null ? "open a screen without a failure" : `open a screen that throws ${failure.name}: ${failure.message}`);
 				const view = yield* render(
-					<FailureBoundary warning={warning}>{failure ? <BrokenScreen failure={failure} /> : <h1>Screen ready</h1>}</FailureBoundary>,
+					<FailureBoundary warning={warning}>
+						<GuardedScreen failure={failure} />
+					</FailureBoundary>,
 					options,
 				);
 				state.roots.push(view);

@@ -5,9 +5,10 @@ import type { sessionsHost } from "#test/sessionsHost.ts";
 
 export function SessionsScreenApp({ engine }: { readonly engine: Effect.Success<ReturnType<typeof sessionsHost>> }) {
 	const [signedOut, signOut] = useState(false);
-	return signedOut ? (
-		<p>Signed out</p>
-	) : (
+	if (signedOut) {
+		return <p>Signed out</p>;
+	}
+	return (
 		<SessionsView
 			currentSessionId={engine.viewerId()}
 			list={engine.api.list.query}
