@@ -41,7 +41,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 	const authorizationMetadataPath = `/.well-known/oauth-authorization-server${new URL(config.issuer).pathname.replace(/\/$/u, "")}` as const;
 	const verify = accessTokenVerifier(options.jwks ?? config.jwks_uri ?? new URL("/api/auth/jwks", url).href, resource, config.issuer);
 	const authenticate = Effect.fn("Mcp.authenticate")(function* (authorization: string | undefined) {
-		const token = authorization?.match(/^Bearer (?<token>.+)$/iu)?.groups?.token;
+		const token = /^Bearer (?<token>.+)$/iu.exec(authorization ?? "")?.groups?.token;
 		if (token === undefined) {
 			return Option.none();
 		}

@@ -1,7 +1,6 @@
 import type { parseArgs } from "node:util";
 
 export const OPTIONS = {
-	against: { type: "string" },
 	config: { type: "string" },
 	coverage: { type: "boolean" },
 	fast: { type: "boolean" },
@@ -16,11 +15,11 @@ export type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allo
 
 type Option = Exclude<keyof Values, "config" | "help">;
 
-const COMMAND_OPTIONS: readonly Option[] = ["against", "coverage", "fast", "force", "full", "rule", "staged"];
+const COMMAND_OPTIONS: readonly Option[] = ["coverage", "fast", "force", "full", "rule", "staged"];
 
 export const ACCEPTS: Readonly<Record<string, readonly Option[]>> = {
 	"baseline install-driver": [],
-	"baseline prune": ["against"],
+	"baseline prune": [],
 	"baseline tighten": ["staged"],
 	"baseline write": ["rule"],
 	ci: ["coverage"],
