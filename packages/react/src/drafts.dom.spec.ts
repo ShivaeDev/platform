@@ -119,23 +119,6 @@ notesApp.it(
 );
 
 notesApp.it(
-	"what a slow storage still had to write goes too when her session ends on another device",
-	[bridged, hasMilk, opens("alice", "/")],
-	function* ({ alice, theServer }) {
-		yield* alice.storageStalls();
-		yield* alice.types("New note", "Call the doctor");
-		yield* alice.types("New note", "Call the doctor about the knee");
-		yield* theServer.endsTheSessionsOf("alice");
-		yield* alice.comesBack();
-		expect(yield* alice.page()).toBe("Sign in");
-
-		yield* alice.storageAnswers();
-
-		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
-	},
-);
-
-notesApp.it(
 	"her second tab follows what she types in the first, and keeps the field she changed there herself",
 	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice }) {

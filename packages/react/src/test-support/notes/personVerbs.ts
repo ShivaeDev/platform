@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers/promises";
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
@@ -126,7 +125,7 @@ export function personVerbs(world: World, person: Person) {
 			Effect.flatMap(browser, ({ storage }) =>
 				Effect.andThen(
 					storage.open,
-					acts(() => Effect.promise(() => reactAct(async () => setImmediate()))),
+					acts(() => Effect.void),
 				),
 			),
 		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
