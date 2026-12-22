@@ -14,7 +14,6 @@ export const createProvider = Effect.fnUntraced(function* () {
 		"baseURL": ORIGIN,
 		database,
 		plugins: [testUtils()],
-		session: { cookieCache: { enabled: false } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const { auth, sessions } = yield* betterAuthMount({ options }).pipe(

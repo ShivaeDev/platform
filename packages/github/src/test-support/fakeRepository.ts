@@ -15,16 +15,16 @@ export const fakeRepository = Effect.gen(function* () {
 	const clock = yield* Clock.Clock;
 	const writes = pullRequestWrites();
 	const readReplies = new Map<string, FakeHttpReply>();
-	const state: { budgets: { core: Budget; search: Budget }; pageReplies: Map<number, FakeHttpReply>; pullRequests: number } = {
-		budgets: { core: { limit: 5000, remaining: 4990, reset: 3600 }, search: { limit: 30, remaining: 30, reset: 60 } },
+	const state: { pageReplies: Map<number, FakeHttpReply>; pullRequests: number; searchBudget: Budget } = {
 		pageReplies: new Map(),
 		pullRequests: 5,
+		searchBudget: { limit: 30, remaining: 30, reset: 60 },
 	};
 	function now() {
 		return clock.currentTimeMillisUnsafe() / 1000;
 	}
 	function core(reply: FakeHttpReply): FakeHttpReply {
-		return { ...reply, headers: { ...budgetHeaders("core", state.budgets.core), ...reply.headers } };
+		return { ...reply, headers: { ...budgetHeaders("core", { limit: 5000, remaining: 4990, reset: 3600 }), ...reply.headers } };
 	}
 	function pullRequest(number: number) {
 		return { number, state: "open", title: `Pull request ${number}` };
@@ -57,12 +57,12 @@ export const fakeRepository = Effect.gen(function* () {
 			: core({ body: numbers.map(pullRequest), headers: { ...next, "ETag": etag } });
 	}
 	function search(): FakeHttpReply {
-		const budget = state.budgets.search;
+		const budget = state.searchBudget;
 		if (budget.remaining === 0 && now() >= budget.reset) {
-			state.budgets.search = { ...budget, remaining: budget.limit, reset: now() + 60 };
+			state.searchBudget = { ...budget, remaining: budget.limit, reset: now() + 60 };
 		}
-		const headers = budgetHeaders("search", state.budgets.search);
-		return state.budgets.search.remaining === 0
+		const headers = budgetHeaders("search", state.searchBudget);
+		return state.searchBudget.remaining === 0
 			? { body: { message: "API rate limit exceeded for user ID 1." }, headers, status: HttpStatus.fromLiteral("Forbidden") }
 			: { body: { "total_count": 3 }, headers };
 	}
@@ -71,10 +71,6 @@ export const fakeRepository = Effect.gen(function* () {
 		routes: {
 			...writes.routes,
 			...archive.routes,
-			codeSearch: {
-				path: "/search/code",
-				reply: () => ({ body: { "total_count": 1 }, headers: budgetHeaders("code_search", { limit: 10, remaining: 9, reset: 60 }) }),
-			},
 			contents: {
 				path: "/repos/acme/widgets/contents/:file",
 				reply: (request) =>

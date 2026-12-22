@@ -37,7 +37,7 @@ function size(bytes: number) {
 	return bytes >= MEBIBYTE && bytes % MEBIBYTE === 0 ? `${bytes / MEBIBYTE} MiB` : `${bytes} bytes`;
 }
 
-export function clockTime(instant: DateTime.DateTime) {
+function clockTime(instant: DateTime.DateTime) {
 	return DateTime.formatIso(instant).slice(11, 19);
 }
 

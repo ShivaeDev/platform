@@ -40,7 +40,6 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		disabledPaths: ["/update-user"],
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access })

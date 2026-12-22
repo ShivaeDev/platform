@@ -36,7 +36,6 @@ export const providerOnlyHost = Effect.fnUntraced(function* (disabledPaths: stri
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), magicLink({ sendMagicLink: async () => undefined }), testUtils()],
-		session: { cookieCache: { enabled: true } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());

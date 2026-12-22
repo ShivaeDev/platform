@@ -58,6 +58,5 @@ export function providerOnlyOptions<TOptions extends BetterAuthOptions>(options:
 		},
 		disabledPaths: [...(options.disabledPaths ?? []), ...closedPaths],
 		emailAndPassword: { ...options.emailAndPassword, enabled: false },
-		session: { ...options.session, cookieCache: { ...options.session?.cookieCache, enabled: false } },
 	};
 }

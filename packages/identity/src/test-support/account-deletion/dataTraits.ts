@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { removedCredential, storedVerification } from "#server/better-auth/test-support/accountDeletion.ts";
 import { accountDeletion, emailOf } from "#test/account-deletion/story.ts";
 
@@ -37,6 +38,15 @@ export const requiredReviewAuthor = accountDeletion.trait(
 		yield* sql`insert into reviews (author_id) values (${engine.people.get("alice")?.id ?? ""})`;
 	},
 );
+
+export const alsoOnPhone = accountDeletion.trait("data", "alice is also signed in on her phone", function* ({ host, people, phones }) {
+	const alice = people.get("alice");
+	if (host === undefined || alice === undefined) {
+		return yield* Effect.die("The account deletion host has not started");
+	}
+	const { headers } = yield* signInAgain(host.auth, alice.id);
+	phones.set("alice", headers);
+});
 
 export const passwordless = accountDeletion.trait("data", "alice signs in through a provider only and has no password", function* (engine) {
 	yield* removedCredential(engine.people.get("alice")?.id ?? "");

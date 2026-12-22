@@ -247,7 +247,7 @@ Identity owns the browser origin declaration; there is no separate host CORS all
 
 CORS does not change cookie attributes. HTTPS sibling subdomains on the same registrable domain are usually same-site and can keep the existing SameSite setting. A frontend on another registrable domain is cross-site: the app must configure Better Auth's `advanced.defaultCookieAttributes` with `{ sameSite: "none", secure: true }` and serve the API over HTTPS for its cookie to accompany cross-site requests. Browser third-party-cookie restrictions still apply.
 
-The mount's provider reads Better Auth's session with the cookie cache bypassed. No session becomes a missing session, and identity also rejects a session at or after its `session.expiresAt`, using Effect’s current clock. A failed lookup is logged in redacted form and fails with the generic `AuthUnavailable` message. It remains a failure even on an RPC with optional authentication.
+The mount's provider reads each request's session from PostgreSQL. No session becomes a missing session, and identity also rejects a session at or after its `session.expiresAt`, using Effect’s current clock. A failed lookup is logged in redacted form and fails with the generic `AuthUnavailable` message. It remains a failure even on an RPC with optional authentication.
 
 ### Local owners and machine callers
 
@@ -291,7 +291,7 @@ import { Member } from "#roles/Member.ts";
 
 export const AppAuth = defineAuth({
 	defaultRole: Member.name,
-	options: { emailAndPassword: { enabled: true }, session: { cookieCache: { enabled: false } } },
+	options: { emailAndPassword: { enabled: true } },
 	roles: AppAccess,
 });
 ```
@@ -354,7 +354,7 @@ Provide `memoryStore` once around the host Layer with `Layer.provide(memoryStore
 
 Run this Effect in the host's scope; the application SQL Layer manages its connections. A rejected auth handler returns HTTP 503 with `Authentication is temporarily unavailable`.
 
-The mount reads the secret only from `Config.Redacted("BETTER_AUTH_SECRET")`, and the declaration's options refuse `secret` and `trustedOrigins` at compile time; a story supplies the secret through the `ConfigProvider` it gives the mount, and trusted origins come from the mount's `origin` policy. A function generic over the declaration's options constrains them to `Omit<BetterAuthOptions, "secret" | "trustedOrigins">`, as in `appAuth<const TOptions extends Omit<BetterAuthOptions, "secret" | "trustedOrigins">>(options: TOptions)`, because a wide `BetterAuthOptions` may carry either and does not compile. `defineAuth` returns the options as declared, with neither key, so `{ ...AppAuth.options, basePath: "/auth" }` mounts with the spread options' types. The configured public origin supplies the default base URL, trusted origin and HTTPS secure-cookie setting. `publicOrigin` requires `PUBLIC_URL` in a deployment, so the mount, and `provisionAdmin` with it, fails at startup with a configuration error naming `PUBLIC_URL` when a deployment leaves it unset. In a development or test process without `PUBLIC_URL`, `baseURL.allowedHosts` defaults to `["127.0.0.1:*", "localhost:*"]` over HTTP and Better Auth trusts `http://127.0.0.1:*` and `http://localhost:*`, accepting both loopback names on any port through a development proxy. An explicit `baseURL` (including `baseURL.allowedHosts`) replaces its default; the trusted origins always add the `origin` policy's list to the host's own.
+The mount reads the secret only from `Config.Redacted("BETTER_AUTH_SECRET")`, and the declaration's options refuse `secret` and `trustedOrigins` at compile time; a story supplies the secret through the `ConfigProvider` it gives the mount, and trusted origins come from the mount's `origin` policy. The options refuse `secondaryStorage` and `session.cookieCache` too: sessions live in the application's PostgreSQL and nowhere else, so a revoked session is refused at its next request. A function generic over the declaration's options constrains them to `DeclaredOptions` from `@shivaedev/identity/server/better-auth/define.ts`, as in `appAuth<const TOptions extends DeclaredOptions>(options: TOptions)`, because a wide `BetterAuthOptions` may carry a refused key and does not compile. `defineAuth` returns the options as declared, with none of these keys, so `{ ...AppAuth.options, basePath: "/auth" }` mounts with the spread options' types. The configured public origin supplies the default base URL, trusted origin and HTTPS secure-cookie setting. `publicOrigin` requires `PUBLIC_URL` in a deployment, so the mount, and `provisionAdmin` with it, fails at startup with a configuration error naming `PUBLIC_URL` when a deployment leaves it unset. In a development or test process without `PUBLIC_URL`, `baseURL.allowedHosts` defaults to `["127.0.0.1:*", "localhost:*"]` over HTTP and Better Auth trusts `http://127.0.0.1:*` and `http://localhost:*`, accepting both loopback names on any port through a development proxy. An explicit `baseURL` (including `baseURL.allowedHosts`) replaces its default; the trusted origins always add the `origin` policy's list to the host's own.
 
 `AUTH_RATE_LIMIT_ENABLED` is a Config boolean that defaults to true and takes precedence over `options.rateLimit.enabled`. Buckets belong to the host-provided `Store` from `@shivaedev/rate-limit/Store.ts`. Better Auth chooses the rules and client-IP keys; the mount prefixes keys with `identity:auth:` and always uses that Store, overriding Better Auth's `storage` and `customStorage` options. Memory budgets are shared by mounts using the same store and reset when a new host builds a fresh memory store. PostgreSQL budgets are shared across hosts using the same database; include `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` in the application's numbered migrations and provide `postgresStore` from `@shivaedev/rate-limit/adapters/postgresStore.ts`. Both stores start each window at the first admitted request; refused attempts leave the window unchanged. A refusal returns HTTP 429 with the remaining time rounded up to whole seconds in `X-Retry-After`; a store failure returns HTTP 503.
 
@@ -530,7 +530,7 @@ Grant `ManageSessions` (`sessions.manage`) from `sessionPermissions.ts` to the r
 
 `identity.sessions.list({ limit, cursor? })` returns `{ sessions, next }`, where `next` is an `Option` containing the next cursor. Limits are 1–100. Pass the returned cursor unchanged to read the next page; removing an earlier session does not shift later pages. Only unexpired sessions appear, ordered by last activity descending, then session id descending. Each session has `id`, `user: { id, name, email }`, and native Effect UTC `startedAt`, `lastActivityAt` and `expiresAt` values. Last activity is the provider's stored session `updatedAt`, so its precision follows the application's Better Auth session-refresh policy. Pages read current storage rather than a frozen snapshot.
 
-`identity.sessions.revoke({ id })` deletes just that session and returns `NotFound` when the id is unknown. Its next protected request is unauthorized, and its open live subscriptions end at the configured session revalidation interval. Other sessions for the same user continue working. This uses database-backed sessions and the same storage-removal and revalidation path as `revokeUnadmitted`; secondary session storage is outside this SQL administration path.
+`identity.sessions.revoke({ id })` deletes just that session and returns `NotFound` when the id is unknown. Its next protected request is unauthorized, and its open live subscriptions end at the configured session revalidation interval. Other sessions for the same user continue working. It shares its storage-removal and revalidation path with `revokeUnadmitted`.
 
 ### Bundled native clients
 
@@ -593,7 +593,7 @@ const client = makeClient(contracts, { registry });
 
 The plugin sends every auth request with `credentials: "omit"` and the stored credential as `Authorization: Bearer <credential>`, stores the `set-auth-token` header of a sign-in answer, and clears the credential when sign-out succeeds or a `get-session` check answers signed out. An answer changes the stored credential only when its request carried the credential stored at the moment it answers, so a session check sent before sign-in that answers signed out after it leaves the new credential in place. A check that carried no credential clears nothing, so a login stays stored when a locked phone could not read it. The application never reads or writes the token itself. Browser responses keep HttpOnly cookies and omit the plugin's token header and JSON token fields. Clients without a bundled Origin receive cookie responses.
 
-Native sign-out revokes the stored session. Signing in again while sending the current bearer replaces it and revokes the old session after successful sign-in. Streams keep their original request headers, so the old session ends with `Unauthorized` on the next revalidation; it never adopts the replacement. Keep cookie caching disabled for database-backed revocation and choose `streamRevalidationInterval` for the required delivery window.
+Native sign-out revokes the stored session. Signing in again while sending the current bearer replaces it and revokes the old session after successful sign-in. Streams keep their original request headers, so the old session ends with `Unauthorized` on the next revalidation; it never adopts the replacement. Choose `streamRevalidationInterval` for the required delivery window.
 
 Use `nativeOrigins` for bundled clients so their transport remains credential-free; other declared origins follow the sibling browser policy above.
 
@@ -610,7 +610,7 @@ const AppAuth = defineAuth({ defaultRole: Member.name, options: { socialProvider
 const mounted = yield* betterAuthMount(AppAuth, { preset: "provider-only" });
 ```
 
-The preset disables email/password sign-in and sign-up, password reset and change requests, password verification, email change and verification, magic-link sign-in and verification, and every Better Auth admin HTTP endpoint. Closed endpoints answer HTTP 404 even when the admin or magic-link plugin is installed. It strips access, refresh and ID tokens from account creates and updates, disables account cookies and turns off the session cookie cache, including when the supplied Better Auth options enable it. It preserves application hooks and disabled paths. Existing stored credentials are not deleted at startup.
+The preset disables email/password sign-in and sign-up, password reset and change requests, password verification, email change and verification, magic-link sign-in and verification, and every Better Auth admin HTTP endpoint. Closed endpoints answer HTTP 404 even when the admin or magic-link plugin is installed. It strips access, refresh and ID tokens from account creates and updates and disables account cookies, including when the supplied Better Auth options enable them. It preserves application hooks and disabled paths. Existing stored credentials are not deleted at startup.
 
 Without a preset, the mount keeps the application's existing sign-in configuration.
 
@@ -774,7 +774,7 @@ const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: ["https://app
 const sessions = Layer.succeed(SessionPolicy, mounted.sessions);
 ```
 
-For another session provider, put `roles: Access` alongside `provider` and `origin` in the host's existing `sessions` policy. The provider must read the current stored role on every invocation. `betterAuthMount`'s returned provider and its existing `/api/auth/get-session` endpoint bypass the cookie cache. That endpoint adds `user.permissions`, an array of `{ name, strength }` grants, and the request-local `SessionUser` exposes the same decoded role and grants. A missing or null stored role refuses access with `Forbidden` (HTTP 403 at the session endpoint) and logs the fix: generate and apply a frozen migration with `defaultRole`, then use `assignRole` for administrators. An undeclared non-null stored role fails as a defect naming that role. RPC request tracing logs it as a defect; `/api/auth/get-session` returns HTTP 500. Correct the stored role or restore its application declaration. Provider outages remain `AuthUnavailable`.
+For another session provider, put `roles: Access` alongside `provider` and `origin` in the host's existing `sessions` policy. The provider must read the current stored role on every invocation. `betterAuthMount`'s `/api/auth/get-session` endpoint adds `user.permissions`, an array of `{ name, strength }` grants, and the request-local `SessionUser` exposes the same decoded role and grants. A missing or null stored role refuses access with `Forbidden` (HTTP 403 at the session endpoint) and logs the fix: generate and apply a frozen migration with `defaultRole`, then use `assignRole` for administrators. An undeclared non-null stored role fails as a defect naming that role. RPC request tracing logs it as a defect; `/api/auth/get-session` returns HTTP 500. Correct the stored role or restore its application declaration. Provider outages remain `AuthUnavailable`.
 
 ### Better Auth client adapters
 
@@ -786,10 +786,8 @@ import { authQuery } from "@shivaedev/identity/client/adapters/authQuery.ts";
 import { authSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 
 const signIn = authCall((credentials: { email: string; password: string }, signal) => authClient.signIn.email(credentials, { signal }));
-const readProviderSession = authQuery((disableCookieCache: boolean, signal) =>
-	authClient.getSession({ query: { disableCookieCache }, fetchOptions: { signal } }),
-);
-const session = authSession((signal) => authClient.getSession({ query: { disableCookieCache: true }, fetchOptions: { signal } }));
+const readAccountInfo = authQuery((accountId: string, signal) => authClient.accountInfo({ query: { accountId }, fetchOptions: { signal } }));
+const session = authSession((signal) => authClient.getSession({ fetchOptions: { signal } }));
 ```
 
 The example uses the application's Better Auth client. `authCall` returns an input-to-Effect function. Its `AuthActionResult<A, E>` response shape is exported from the same module. Failures use `AuthFailure` from `@shivaedev/identity/client/AuthFailure.ts` and the closed `AuthFailureCode` schema and union from `@shivaedev/identity/client/AuthFailureCode.ts`: supported Better Auth core codes, `SIGN_IN_REFUSED` for identity's sign-in policy denial, `AUTH_UNAVAILABLE` for a failed policy check or account role seed, `RATE_LIMITED` for a code-less 429, and `UNKNOWN` for unsupported or missing codes and rejected promises. Identity's server and client read the wire codes from `authRefusals` in `@shivaedev/identity/authRefusal.ts`. The original error stays in `cause`. Applications can supply exhaustive UI text with `Record<AuthFailureCode, string>`.
@@ -829,7 +827,7 @@ import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browse
 import { authSession } from "@shivaedev/react/client/authSession.ts";
 
 const session = authSession(
-	readSession((signal) => authClient.getSession({ fetchOptions: { signal }, query: { disableCookieCache: true } })),
+	readSession((signal) => authClient.getSession({ fetchOptions: { signal } })),
 	{ remember: browserSessionMemory },
 );
 const signOut = Atom.fn<void>()(() =>
@@ -1024,7 +1022,7 @@ The application host installs `CommandGuard` from `@shivaedev/contract/CommandGu
 
 ### Session freshness in streams
 
-`authenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, the role layers and signed-in `maybeAuthenticatedLayer` calls revalidate live RPC streams every 30 seconds by default, using the original transport headers. A signed-out, revoked or expired session ends the stream with `Unauthorized`, including an idle stream and a subscription receiving a change hint. A session-backed host reloads the current session for each change hint and supplies its current roles and permissions to the read policy and any pushed query rerun. A signed-in viewer whose query read policy now refuses receives a `QueryReadDenied` delivery on the established subscription. That subscription remains open and resumes delivery on a later authorized hint. Session intervals use Effect’s Clock, so advancing `TestClock` drives revalidation; batched session lookups do not need another clock advance. With a session store that reflects sign-out immediately, delivery can continue for up to that interval plus the session lookup time after sign-out. Provider cookie caching or secondary storage can add their own delay; keep Better Auth's cookie cache disabled for database-backed revocation.
+`authenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, the role layers and signed-in `maybeAuthenticatedLayer` calls revalidate live RPC streams every 30 seconds by default, using the original transport headers. A signed-out, revoked or expired session ends the stream with `Unauthorized`, including an idle stream and a subscription receiving a change hint. A session-backed host reloads the current session for each change hint and supplies its current roles and permissions to the read policy and any pushed query rerun. A signed-in viewer whose query read policy now refuses receives a `QueryReadDenied` delivery on the established subscription. That subscription remains open and resumes delivery on a later authorized hint. Session intervals use Effect’s Clock, so advancing `TestClock` drives revalidation; batched session lookups do not need another clock advance. With a session store that reflects sign-out immediately, delivery can continue for up to that interval plus the session lookup time after sign-out.
 
 Set `streamRevalidationInterval` in the `SessionPolicy` Layer to an Effect `Duration.Input` to change the interval for middleware using that policy:
 
@@ -1131,7 +1129,7 @@ A failing hand-over, a failing erase or a failing auth delete rolls everything b
 
 The mount closes Better Auth's `/delete-user` and `/delete-user/callback`, even when the options enable `user.deleteUser`, and the admin plugin's `/admin/remove-user`, so this command is the one HTTP route that deletes an account. Better Auth deletes outside any transaction and erases no owned rows, and its `user.delete.before` hooks do not run here: move such a hook's body into the hand-over. Server code that calls Better Auth's `auth.api` directly is not covered by the closed routes.
 
-The deletion reads and writes Better Auth's tables through the application's SQL client. Once it commits, none of the person's sessions resolves a `SessionUser`, with sessions in the database, in Better Auth's cookie cache or in `secondaryStorage`, with or without `storeSessionInDatabase`. Their database sessions go with the user row, and identity resolves every request past the cookie cache. With `secondaryStorage`, the last step inside the transaction makes the same writes Better Auth makes when it revokes a user's sessions there: it records the revocation time Better Auth's session lookup checks, which alone ends every session created before the deletion, and deletes the sessions the store lists for the person, whether its client returns that list as JSON text or already parsed. It also deletes the `email-verification`, `sign-in` and `forget-password` codes of their exact address there; a password-reset token, change-email or two-factor code kept in `secondaryStorage` is keyed by what only the email holds, so it stays until it expires and names an id that no longer exists. Better Auth's own `/get-session` route still answers from the cookie cache until it expires when the declaration states no roles, so a browser session check can report the person signed in while every request is refused. Accounts that sign in only through a provider have no password to confirm with and are refused.
+The deletion reads and writes Better Auth's tables through the application's SQL client. The person's sessions go with the user row, so once it commits every device they were signed in on is refused at its next request. Accounts that sign in only through a provider have no password to confirm with and are refused.
 
 ### Signed-in story preconditions
 
@@ -1205,7 +1203,7 @@ app.it("the member's provider account stores no credentials", [member], function
 });
 ```
 
-With database-backed sessions and cookie caching disabled, revocation rejects that same minted session on the next protected HTTP or RPC request. Cookie caching and secondary storage can change revocation timing.
+Revocation rejects that same minted session on the next protected HTTP or RPC request.
 
 ### Deliver typed auth emails
 

@@ -5,9 +5,9 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubApp } from "#app/service.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { githubApp } from "#githubApp.ts";
+import { answered } from "#test/answered.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appServer } from "#test/appServer.ts";
-import { answered } from "#test/outcome.ts";
 
 export const viewerRepositories = storyKit({
 	*create() {
@@ -80,22 +80,3 @@ export const noInstallations = viewerRepositories.trait("github", "the App has n
 export const unknownAccount = viewerRepositories.trait("github", "GitHub cannot find the account", function* ({ server }) {
 	yield* server.scriptFault("accountLogin", { kind: "status", reply: { status: 404 } });
 });
-
-export function widgetsAnswerChanged(change: string, changed: (repository: Record<string, unknown>) => Record<string, unknown>) {
-	return viewerRepositories.trait("github", `GitHub lists acme/widgets in installation 7 with ${change}`, ({ viewer }) =>
-		Effect.sync(() => {
-			viewer.repositories.set(
-				7,
-				(viewer.repositories.get(7) ?? []).map((repository) => (repository.id === 42 ? { ...repository, ...changed(repository) } : repository)),
-			);
-		}),
-	);
-}
-
-export const accountLoginOversized = viewerRepositories.trait(
-	"github",
-	"GitHub answers the account lookup with a 40-character login",
-	function* ({ server }) {
-		yield* server.scriptFault("accountLogin", { kind: "status", reply: { body: { login: "a".repeat(40) }, status: 200 } });
-	},
-);

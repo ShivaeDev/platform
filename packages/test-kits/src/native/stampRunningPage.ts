@@ -6,5 +6,5 @@ import type { UpdaterState } from "#native/UpdaterState.ts";
 export function stampRunningPage(state: UpdaterState): void {
 	const meta = document.head.querySelector(`meta[name="${PAGE_META}"]`) ?? document.head.appendChild(document.createElement("meta"));
 	meta.setAttribute("name", PAGE_META);
-	meta.setAttribute("content", bundleOf(state, state.current).runs);
+	meta.setAttribute("content", bundleOf(state, state.current).version);
 }

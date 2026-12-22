@@ -47,13 +47,8 @@ async function providerResponse(auth: MountedAuth, web: Request, options: MountR
 }
 export const response = Effect.fnUntraced(function* (auth: MountedAuth, web: Request, options: MountRouteOptions) {
 	const sessionRequest = options.roles !== undefined && new URL(web.url).pathname === `${options.basePath ?? "/api/auth"}/get-session`;
-	const url = new URL(web.url);
-	if (sessionRequest) {
-		url.searchParams.set("disableCookieCache", "true");
-	}
-	const request = sessionRequest ? new Request(url, web) : web;
 	const runRequest = options.runRequest ?? Effect.tryPromise;
-	const reply = yield* runRequest((signal) => providerResponse(auth, new Request(request, { signal }), options)).pipe(
+	const reply = yield* runRequest((signal) => providerResponse(auth, new Request(web, { signal }), options)).pipe(
 		Effect.catchTag("HookRefusal", ({ code, message }) =>
 			Effect.succeed<Response>(Response.json({ code, message }, { status: HttpStatus.fromLiteral("Forbidden") })),
 		),
