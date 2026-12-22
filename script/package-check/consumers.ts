@@ -6,17 +6,24 @@ import { command } from "#package-check/io.ts";
 import { decodeVersions, type Package } from "#package-check/model.ts";
 import { scenarios } from "#package-check/scenarios.ts";
 
+// Each check runs one process at a time beside this one, and a CI runner has four cores.
+const CONSUMERS_AT_ONCE = 3;
+
 export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (root: string, packages: readonly Package[], temporary: string) {
 	const catalog = decodeVersions(yield* command(root, "pnpm", ["config", "get", "catalog", "--json"]));
 	const store = (yield* command(root, "pnpm", ["store", "path", "--silent"])).trim();
-	for (const pkg of packages) {
-		yield* Console.log(`Checking packed ${pkg.manifest.name}`);
-		const [duration] = yield* checkPackage(root, pkg, packages, catalog, temporary, store).pipe(
-			Effect.timed,
-			Effect.ensuring(logFreeDisk(temporary, pkg.manifest.name)),
-		);
-		yield* Console.log(`Passed packed ${pkg.manifest.name} (${Math.round(Duration.toMillis(duration))}ms)`);
-	}
+	yield* Effect.forEach(
+		packages,
+		Effect.fnUntraced(function* (pkg) {
+			yield* Console.log(`Checking packed ${pkg.manifest.name}`);
+			const [duration] = yield* checkPackage(root, pkg, packages, catalog, temporary, store).pipe(
+				Effect.timed,
+				Effect.ensuring(logFreeDisk(temporary, pkg.manifest.name)),
+			);
+			yield* Console.log(`Passed packed ${pkg.manifest.name} (${Math.round(Duration.toMillis(duration))}ms)`);
+		}),
+		{ concurrency: CONSUMERS_AT_ONCE, discard: true },
+	);
 });
 
 const checkPackage = Effect.fn("Packed.checkPackage")(function* (
