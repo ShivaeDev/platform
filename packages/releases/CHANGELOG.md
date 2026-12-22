@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.3 - 2026-12-22
+
+### Changed
+
+- A failure of `releases` begins with `releases: ` and ends with the message of each cause.
+
 ## 0.19.2 - 2026-12-08
 
 ### Changed
