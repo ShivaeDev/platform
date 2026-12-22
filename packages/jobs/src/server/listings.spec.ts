@@ -160,8 +160,8 @@ const Deleted = defineQueue({ name: "deleted", schema: Schema.Struct({}) });
 database.it(
 	"health reports each queue's jobs and their totals once its statistics are refreshed, also for a named queue of another process, and a deleted queue as empty",
 	[
-		running("app", [First, Deleted], { supervise: false }),
-		running("worker", [Second], { supervise: false }),
+		running("app", [First, Deleted]),
+		running("worker", [Second]),
 		holds(First, { active: 1, failed: 1, later: 1, ready: 2 }),
 		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
 		deletedOutside("deleted", "deleted-dlq"),

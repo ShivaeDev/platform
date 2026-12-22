@@ -1,10 +1,9 @@
 import { Clock, type DateTime, Duration, Effect, Schema } from "effect";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
-import { DEFAULT_MAX_DEFERRALS, nativeQueueOptions } from "#server/definitionOptions.ts";
 import type { ScheduleOptions } from "#server/enqueueOptions.ts";
 import type { WorkerJob } from "#server/job.ts";
 import type { QueueOptions, QueuePolicy } from "#server/queueOptions.ts";
-import type { WorkerOptions } from "#server/workerOptions.ts";
+import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export class RetryAt extends Schema.TaggedError<RetryAt>()("RetryAt", {
 	at: Schema.DateTimeUtc,
@@ -19,7 +18,6 @@ export interface JobPayloadSchema extends Schema.Top {
 export interface JobContext {
 	readonly deferralCount: number;
 	readonly expireInSeconds: number;
-	readonly heartbeatSeconds: number | null;
 	readonly id: string;
 	readonly name: string;
 	readonly remainingBudget: Effect.Effect<Duration.Duration>;
@@ -34,9 +32,8 @@ export interface QueueDefinition<TName extends string = string, TPayload extends
 	) => QueueWorker<TPayload, R>;
 	readonly id?: readonly string[] | undefined;
 	readonly key?: readonly string[] | undefined;
-	readonly maxDeferrals: number;
 	readonly name: TName;
-	readonly queueOptions: Omit<QueueOptions, "maxDeferrals">;
+	readonly queueOptions: QueueOptions;
 	readonly schema: TPayload;
 	readonly workerOptions: WorkerOptions;
 }
@@ -53,9 +50,8 @@ export type JobRegistration<TRequirements = unknown> =
 export interface ScheduleDefinition<TName extends string = string> extends QueueDisplay {
 	readonly _tag: "ScheduleDefinition";
 	readonly cron: string;
-	readonly maxDeferrals: number;
 	readonly name: TName;
-	readonly queueOptions: Omit<QueueOptions, "maxDeferrals">;
+	readonly queueOptions: QueueOptions;
 	readonly run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ScheduledWorker<R>;
 	readonly scheduleOptions: ScheduleOptions;
 	readonly workerOptions: WorkerOptions;
@@ -81,10 +77,8 @@ export type PayloadParts<TPayload extends JobPayloadSchema> = readonly {
 	[TField in Extract<keyof TPayload["Type"], string>]: TPayload["Type"][TField] extends PayloadPart ? TField : never;
 }[Extract<keyof TPayload["Type"], string>][];
 
-// These policies scope their uniqueness by singletonKey; a standard queue uses it only to throttle with singletonSeconds.
+// These policies scope their uniqueness by singletonKey; a standard queue ignores it.
 type KeyedPolicy = Exclude<QueuePolicy, "standard">;
-// pg-boss rejects a key_strict_fifo job without a singletonKey, and a keyless singleton queue would run one job at a time queue-wide.
-type KeyRequiredPolicy = "singleton" | "key_strict_fifo";
 
 export type DefineQueueOptions<TName extends string, TPayload extends JobPayloadSchema> = {
 	readonly id?: PayloadParts<NoInfer<TPayload>>;
@@ -95,7 +89,8 @@ export type DefineQueueOptions<TName extends string, TPayload extends JobPayload
 	readonly worker?: WorkerOptions;
 } & (
 	| { readonly key: PayloadParts<NoInfer<TPayload>>; readonly queue: QueueOptions & { readonly policy: KeyedPolicy } }
-	| { readonly key?: never; readonly queue?: QueueOptions & { readonly policy?: Exclude<QueuePolicy, KeyRequiredPolicy> } }
+	// A keyless singleton queue would run one job at a time queue-wide.
+	| { readonly key?: never; readonly queue?: QueueOptions & { readonly policy?: Exclude<QueuePolicy, "singleton"> } }
 );
 
 export function defineQueue<
@@ -121,11 +116,10 @@ export function defineQueue<const TName extends string, const TPayload extends J
 				handler,
 				queue: definition,
 			}),
-		maxDeferrals: options.queue?.maxDeferrals ?? DEFAULT_MAX_DEFERRALS,
 		name: options.name,
-		queueOptions: nativeQueueOptions(options.queue),
+		queueOptions: Object.freeze({ ...options.queue }),
 		schema: options.schema,
-		workerOptions: Object.freeze({ batchSize: 10, burstWhenBatchFull: true, ...options.worker }),
+		workerOptions: Object.freeze({ batchSize: 10, ...options.worker }),
 	};
 	return Object.freeze(definition);
 }
@@ -134,7 +128,6 @@ export function jobContext(job: WorkerJob<unknown>, deadline: number, deferralCo
 	return {
 		deferralCount,
 		expireInSeconds: job.expireInSeconds,
-		heartbeatSeconds: job.heartbeatSeconds,
 		id: job.id,
 		name: job.name,
 		remainingBudget: Effect.map(Clock.currentTimeMillis, (now) => Duration.millis(Math.max(0, deadline - now))),

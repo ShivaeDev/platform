@@ -13,21 +13,13 @@ export function jobEngine(client: PgBossClient, schema = "pgboss"): Context.Serv
 		getJob: (queue, id) =>
 			Effect.tryPromise({
 				catch: (error) => toPgBossError("getJob", error, queue),
-				try: async () => {
-					if (client.findJobs === undefined) {
-						throw new TypeError("This pg-boss client does not support findJobs");
-					}
-					return (await client.findJobs(queue, { id }))[0];
-				},
+				try: async () => (await client.findJobs(queue, { id }))[0],
 			}),
 		listJobs: listJobs(client, schema),
 		retry: (queue, id) =>
 			Effect.tryPromise({
 				catch: (error) => toPgBossError("retry", error, queue),
 				try: async () => {
-					if (client.findJobs === undefined || client.retry === undefined || client.update === undefined) {
-						throw new TypeError("This pg-boss client does not support findJobs, retry and update");
-					}
 					const job = (await client.findJobs(queue, { id }))[0];
 					if (job?.state !== "failed" && job?.state !== "retry") {
 						return;
@@ -39,10 +31,10 @@ export function jobEngine(client: PgBossClient, schema = "pgboss"): Context.Serv
 				},
 			}),
 		runScheduleNow: (schedule) => runScheduleNow(client, schedule),
-		settleDeferral: (job, at, reason, maxDeferrals) =>
+		settleDeferral: (job, at, reason) =>
 			Effect.tryPromise({
 				catch: (error) => toPgBossError("settle", error, job.name),
-				try: () => settleDeferral(client, schema, job, at, reason, maxDeferrals),
+				try: () => settleDeferral(client, schema, job, at, reason),
 			}).pipe(
 				Effect.tap((settled) =>
 					Effect.sync(() => {

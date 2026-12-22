@@ -18,7 +18,7 @@ function startClient(options: AcquireClientOptions, report: (error: Error) => vo
 	let closing = false;
 	const ready = (async () => {
 		await client.start();
-		if (!closing && options.constructor.migrate !== false && client.getDb !== undefined) {
+		if (!closing && options.constructor.migrate !== false) {
 			for (const plan of jobStorePlans(options.constructor.schema ?? "pgboss")) {
 				await client.getDb().executeSql(plan);
 			}

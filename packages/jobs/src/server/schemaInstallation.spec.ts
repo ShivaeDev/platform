@@ -7,7 +7,7 @@ import { schemaKit } from "#test/schema/kit.ts";
 import { enqueuedBy, installed, installedByPgBoss, ran, rolledBackTo, snapshotHeld, stopped } from "#test/schema/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const Orders = defineQueue({ name: "orders", queue: { partition: true }, schema: Schema.Struct({ id: Schema.Number }) });
+const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.Number }) });
 
 // Version 44 predates the concurrent index builds of versions 45 and 46.
 const OLDER_VERSION = 44;
@@ -46,7 +46,7 @@ schemaKit.it(
 		yield* checkSchema();
 		yield* outcomes([
 			["check", () => answered(), "done"],
-			["indexes", () => indexes("pgboss", "_i1[3-7]$"), Array.from({ length: 10 }, () => ({ valid: true }))],
+			["indexes", () => indexes("pgboss", "_i1[3-7]$"), Array.from({ length: 5 }, () => ({ valid: true }))],
 		]);
 
 		yield* start("app", [worker(Orders, "succeeds")], { migrate: false });
@@ -90,6 +90,6 @@ schemaKit.it(
 		yield* installSchema();
 
 		const repaired = expect.objectContaining({ valid: true });
-		expect(yield* indexes("pgboss", "i13$")).toStrictEqual([repaired, repaired]);
+		expect(yield* indexes("pgboss", "i13$")).toStrictEqual([repaired]);
 	},
 );

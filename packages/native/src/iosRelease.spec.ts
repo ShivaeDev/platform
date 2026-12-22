@@ -8,10 +8,10 @@ import { TEAM } from "#test/release/World.ts";
 const KEPT = "app.acme.notes-1.2.0-8.ipa";
 
 releases.it(
-	"a release from a shell uploads the app signed for the App Store to TestFlight, and leaves no temporary file and no secret",
+	"a release uploads the app signed for the App Store to TestFlight, and leaves no temporary file and no secret",
 	[],
-	function* ({ releasesFromShell, secretsIn, secretsInArguments, secretsInFiles, signedFiles, temporaryFiles, testFlight }) {
-		const printed = yield* releasesFromShell("ios");
+	function* ({ releases: release, secretsIn, secretsInArguments, secretsInFiles, signedFiles, temporaryFiles, testFlight }) {
+		const printed = yield* release("ios");
 
 		expect(printed).toContain("page capacitor://app.notes.acme.app, no permissions");
 		expect(printed).toMatch(/App Store Connect took build 8 \(1\.2\.0\) of app\.acme\.notes\. It appears in App Store Connect > TestFlight/u);
