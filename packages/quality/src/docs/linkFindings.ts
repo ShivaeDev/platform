@@ -64,16 +64,28 @@ const placement = Effect.fn("Docs.placement")(function* (context: LinkContext, t
 	return undefined;
 });
 
+// GitHub shows a folder's README below its files, so a heading behind a link to a folder is one of that README.
+const headingDocument = Effect.fn("Docs.headingDocument")(function* (root: string, path: string) {
+	if (path.endsWith(".md")) {
+		return path;
+	}
+	const fs = yield* FileSystem.FileSystem;
+	const { type } = yield* fs.stat(join(root, path));
+	const readme = posix.join(path, "README.md");
+	return type === "Directory" && (yield* fs.exists(join(root, readme))) ? readme : undefined;
+});
+
 const problem = Effect.fn("Docs.problem")(function* (context: LinkContext, target: string, to: Destination) {
 	const misplaced = yield* placement(context, target, to);
 	const { anchor, path } = to;
-	if (misplaced !== undefined || anchor === undefined || anchor === "" || !path.endsWith(".md")) {
+	if (misplaced !== undefined || anchor === undefined || anchor === "") {
 		return misplaced;
 	}
-	const anchors = yield* context.anchors(path);
+	const document = yield* headingDocument(context.root, path);
+	const anchors = document === undefined ? undefined : yield* context.anchors(document);
 	return anchors === undefined || anchors.has(decoded(anchor).toLowerCase())
 		? undefined
-		: `"${target}" links to the heading #${anchor}, which ${path} does not have. Link to a current heading; GitHub forms its anchor from the heading text.`;
+		: `"${target}" links to the heading #${anchor}, which ${document} does not have. Link to a current heading; GitHub forms its anchor from the heading text.`;
 });
 
 export const linkFindings = Effect.fn("Docs.linkFindings")(function* (context: LinkContext, file: string, lines: readonly MarkdownLine[]) {
