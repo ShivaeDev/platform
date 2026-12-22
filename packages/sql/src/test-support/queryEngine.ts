@@ -4,7 +4,7 @@ import { SqlClient } from "effect/sql";
 import { makeRepository } from "#repository.ts";
 import type { Table } from "#test/createQueryTables.ts";
 import type { crossTableReads } from "#test/cross-table/reads.ts";
-import { InvoiceLine, LatestRun, LedgerEntry, PartialRow, Payment, Sample, SourceRow, TestResult, UtcPayment } from "#test/queryModels.ts";
+import { InvoiceLine, LatestRun, LedgerEntry, PartialRow, Payment, Sample, TestResult, UtcPayment } from "#test/queryModels.ts";
 
 export type Compiled = readonly [string, readonly unknown[]];
 
@@ -18,7 +18,6 @@ function tableNames(): Readonly<Record<Table, string>> {
 		results: `query_results_${suffix}`,
 		runs: `query_runs_${suffix}`,
 		samples: `query_samples_${suffix}`,
-		sources: `query_sources_${suffix}`,
 	};
 }
 
@@ -43,7 +42,6 @@ export const queryEngine = Effect.fnUntraced(function* () {
 		results: yield* makeRepository(TestResult, { idColumn: "id", spanPrefix: "TestResult", tableName: tables.results }),
 		runs: yield* makeRepository(LatestRun, { idColumn: "id", spanPrefix: "LatestRun", tableName: tables.runs }),
 		samples: yield* makeRepository(Sample, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "Sample", tableName: tables.samples }),
-		sources: yield* makeRepository(SourceRow, { idColumn: "sourceKey", spanPrefix: "SourceRow", tableName: tables.sources }),
 		sql,
 		statements,
 		tables,
