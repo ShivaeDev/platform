@@ -32,7 +32,10 @@ function castsIn(path: string, source: ts.SourceFile, hidden: boolean): readonly
 	function visit(node: ts.Node): void {
 		const bridge = isAssertion(node) ? bridgeOf(node) : undefined;
 		const implicit = hidden ? hiddenCast(node) : undefined;
-		const message = bridge === undefined ? implicit : `Casts through "${bridge}" to reach a type the value does not have.`;
+		const message =
+			bridge === undefined
+				? implicit
+				: `Casts through "${bridge}" to reach a type the value does not have. Narrow the value with Predicate.hasProperty, or add the field to its Schema and decode it.`;
 		if (message !== undefined) {
 			const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 			findings.push({ file: path, line, message, ...(bridge === undefined ? { unsafe: true } : {}) });

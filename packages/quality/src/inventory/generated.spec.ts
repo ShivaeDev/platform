@@ -6,13 +6,13 @@ import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
 const GENERATED_IGNORED = { content: "node_modules/\nsrc/generated/\n", path: ".gitignore" };
 
-// Each line breaks one rule family: a missing import, an inline suppression, a debugger statement, and 150 blank lines over the length limit.
+// Each line breaks one rule family: an inline suppression, a debugger statement, and 150 blank lines over the length limit.
 const AUTHORED = {
-	content: `import "./missing.ts";\n// @ts-ignore\ndebugger;\nexport const actual = 1;\n${"\n".repeat(150)}`,
+	content: `// @ts-ignore\ndebugger;\nexport const actual = 1;\n${"\n".repeat(150)}`,
 	path: "src/generated/WrongFolder/badName.ts",
 };
 const AUTHORED_NOTES = { content: "{}", path: "src/generated/BadNotes.json" };
-const OUTPUT = { content: 'import "./untracked-missing.ts";\ndebugger;', path: "src/generated/output.ts" };
+const OUTPUT = { content: "debugger;", path: "src/generated/output.ts" };
 
 const generatedFolder = [
 	qualityInstalled(),
@@ -33,10 +33,9 @@ repositoryStory.it(
 				["files/folder-names", () => stdout(), expect.stringContaining("files/folder-names")],
 				["files/named-after-export", () => stdout(), expect.stringContaining("files/named-after-export")],
 				["files/other-names", () => stdout(), expect.stringContaining("files/other-names")],
-				["imports/resolvable", () => stdout(), expect.stringContaining("imports/resolvable")],
 				["structure/max-lines", () => stdout(), expect.stringContaining("structure/max-lines")],
 				["suppressions/no-inline", () => stdout(), expect.stringContaining("suppressions/no-inline")],
-				["untracked output", () => stdout(), expect.not.stringContaining("untracked-missing")],
+				["untracked output", () => stdout(), expect.not.stringContaining(OUTPUT.path)],
 			]),
 		);
 	},

@@ -26,7 +26,7 @@ export const scanFileAccess = storyKit({
 		const root = seedTree([
 			{ content: '{"version":"1.0.0","name":"app"}\n', path: "package.json" },
 			{ content: '{"name":"next"}\n', path: "packages/next/package.json" },
-			{ content: '{"compilerOptions":{"ignoreDeprecations":"6.0"}}', path: "tsconfig.json" },
+			{ content: '{"formatter":{"enabled":false}}', path: "biome.json" },
 		]);
 		yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(root, { force: true, recursive: true })));
 		const config = yield* loadConfig(root, undefined);
@@ -34,7 +34,7 @@ export const scanFileAccess = storyKit({
 		const engine: ScanState = {
 			config: {
 				...config,
-				active: config.active.filter(({ id }) => ["manifests/valid", "manifests/sorted", "suppressions/no-ignore-deprecations"].includes(id)),
+				active: config.active.filter(({ id }) => ["manifests/valid", "manifests/sorted", "suppressions/biome-overrides"].includes(id)),
 			},
 			fiber: undefined,
 			read: fs.readFileString(join(root, "package.json")),

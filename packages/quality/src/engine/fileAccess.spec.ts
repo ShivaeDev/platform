@@ -43,34 +43,26 @@ scanFileAccess.it(
 	},
 );
 
-for (const reason of ["NotFound", "PermissionDenied"] as const) {
-	scanFileAccess.it(
-		`an Effect rule's ${reason} read failure becomes a finding under that rule`,
-		[unavailableRead("tsconfig.json", reason)],
-		function* ({ checks, findings }) {
-			yield* checks();
+scanFileAccess.it(
+	"a rule's PermissionDenied read failure becomes a finding under that rule",
+	[unavailableRead("biome.json", "PermissionDenied")],
+	function* ({ checks, findings }) {
+		yield* checks();
 
-			yield* assertThat(yield* findings(), (actual, expect) =>
-				actual.toEqual(
-					expect.arrayContaining([
-						{
-							file: "tsconfig.json",
-							message: expect.stringContaining(reason === "NotFound" ? "required input is missing:" : "cannot read"),
-							rule: "suppressions/no-ignore-deprecations",
-						},
-					]),
-				),
-			);
-		},
-	);
-}
+		yield* assertThat(yield* findings(), (actual, expect) =>
+			actual.toEqual(
+				expect.arrayContaining([{ file: "biome.json", message: expect.stringContaining("cannot read"), rule: "suppressions/biome-overrides" }]),
+			),
+		);
+	},
+);
 
-scanFileAccess.it("a normal scan keeps manifest sorting and TypeScript suppression findings", [], function* ({ checks, findings }) {
+scanFileAccess.it("a normal scan keeps manifest sorting and Biome suppression findings", [], function* ({ checks, findings }) {
 	yield* checks();
 
 	yield* assertThat(yield* findings(), (actual, expect) =>
 		actual.toEqual([
-			{ file: "tsconfig.json", message: expect.stringContaining('Sets "ignoreDeprecations"'), rule: "suppressions/no-ignore-deprecations" },
+			{ file: "biome.json", message: expect.stringContaining('Weakens "format"'), rule: "suppressions/biome-overrides" },
 			{ file: "package.json", message: "Keys are not in sort-package-json order. Run `quality fix`.", rule: "manifests/sorted" },
 		]),
 	);

@@ -51,7 +51,7 @@ function bindingCast(node: ts.Node): string | undefined {
 		return `Assigns JSON.parse directly to ${node.type?.getText()}. Keep the result unknown and use Schema.decodeUnknownEffect with a schema for that declared type.`;
 	}
 	if (called(value, "Reflect", "get") && node.type?.kind !== ts.SyntaxKind.UnknownKeyword) {
-		return "Binds an unchecked Reflect.get result. Declare the result unknown and narrow it or use Schema.decodeUnknownEffect with the required schema.";
+		return "Binds an unchecked Reflect.get result. Read the property after Predicate.hasProperty, or add the field to the object's Schema.";
 	}
 	return undefined;
 }

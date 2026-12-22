@@ -8,8 +8,8 @@ const repository = ruleCases.repository(nativeCastTypes);
 for (const [shape, content, repair] of [
 	["annotated JSON.parse", 'const value: { id: string } = JSON.parse("{}");', "Schema.decodeUnknownEffect"],
 	["parenthesized JSON.parse", 'const value: string = (JSON.parse("{}"));', "Schema.decodeUnknownEffect"],
-	["unannotated Reflect.get", 'const value = Reflect.get({}, "id");', "Declare the result unknown"],
-	["annotated Reflect.get", 'const value: string = Reflect.get({}, "id");', "Schema.decodeUnknownEffect"],
+	["unannotated Reflect.get", 'const value = Reflect.get({}, "id");', "Predicate.hasProperty"],
+	["annotated Reflect.get", 'const value: string = Reflect.get({}, "id");', "Predicate.hasProperty"],
 	["SQL row generic", "const rows = sql<{ id: string }>`select id from items`;", "SqlSchema.findAll"],
 	["SQL named row generic", "const rows = sql<Row>`select id from items`;", "declared row schema"],
 	[

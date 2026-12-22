@@ -8,7 +8,7 @@ import {
 	type SearchSerializer,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, createElement, type ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { RouteLoadFailure } from "#client/adapters/RouteLoadFailure.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
@@ -21,9 +21,9 @@ import { installedPage } from "#client/hostOrigin.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
+import { SessionShell } from "#client/SessionShell.ts";
 import { guardBranch } from "#client/sessionGuards.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
-import { sessionShell } from "#client/sessionShell.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
@@ -89,7 +89,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultOnCatch: (error) => reportCrash(router, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: sessionShell({ connection, loadFailure, notices, session, shell }),
+		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),

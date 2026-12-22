@@ -55,31 +55,26 @@ export default defineConfig({
 			"rules": ["boundaries/http-status"],
 		},
 		{
-			"files": ["packages/environment/src/deployment.ts"],
-			"reason": "This module is the one reading of NODE_ENV, and it fails closed.",
-			"rules": ["boundaries/node-env"],
-		},
-		{
-			"files": ["packages/environment/src/publicOrigin.ts"],
-			"reason": "This module is the one reading of PUBLIC_URL, and it requires it in a deployment.",
-			"rules": ["boundaries/public-url"],
+			"files": ["packages/mcp/src/toolHandlers.ts", "packages/server/src/hostBoundary.ts"],
+			"reason": "These two modules put the host's error boundary around the handlers they serve.",
+			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
 			"files": ["packages/command/src/runCommand.ts"],
-			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
-			"rules": ["effect/process-starts"],
+			"reason": "This is the one runner that every other process start goes through.",
+			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
 			"files": ["packages/test-kits/src/process/commands.ts"],
 			"reason":
 				"A kit that stands in for an engine's ChildProcessSpawner rewrites the ChildProcess.Command the engine hands it before the real spawner starts it, and this is the one place that rewrite happens, because the command runner hands back a RunningCommand, not a spawner handle.",
-			"rules": ["effect/process-starts"],
+			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
 			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
 			"reason":
 				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",
-			"rules": ["effect/process-starts"],
+			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
 			"files": ["packages/test-kits/src/process/commands.unit.test.ts"],
@@ -91,7 +86,7 @@ export default defineConfig({
 			"files": ["packages/mcp/src/test-support/stdio/story.ts"],
 			"reason":
 				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",
-			"rules": ["effect/process-starts"],
+			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
 			"files": ["**", "!**/test-support/generated", "!**/test-support/*/generated", "!examples/starter"],

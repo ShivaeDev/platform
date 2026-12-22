@@ -61,6 +61,12 @@ export const biomeStory = storyKit({
 			story.tell("quality asks the installed Biome which of its lint rules belong to the project or types domain");
 			return scannerRuleList();
 		},
+		messages: (path: string, subjects: ReadonlySet<string>) =>
+			Effect.sync(() =>
+				checked(engine)
+					.filter((finding) => finding.file === path && subjects.has(finding.subject ?? ""))
+					.map((finding) => finding.message),
+			),
 		plugins: (path: string) =>
 			Effect.sync(() =>
 				checked(engine)

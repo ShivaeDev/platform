@@ -35,7 +35,7 @@ function overCap(file: SourceFile, max: number, allow: readonly string[]): reado
 					count: blocks.length - max,
 					file: file.path,
 					line: first.line,
-					message: `${plural(blocks.length, "comment", "comments")} against a limit of ${max}.`,
+					message: `${plural(blocks.length, "comment", "comments")} against a limit of ${max}. Delete the one that explains least; do not join them.`,
 					threshold: max,
 				},
 			];

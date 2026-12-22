@@ -1,3 +1,6 @@
+import { Predicate } from "effect";
+import type { PackageManifest } from "#PackageManifest.ts";
+
 export interface Repository {
 	readonly name: string;
 	readonly owner: string;
@@ -17,13 +20,9 @@ const TREE =
 
 const PINNED_REF = /^(?:[\da-f]{7,40}|v?\d+\.\d.*)$|@|%40/iu;
 
-function field(value: unknown, key: string): unknown {
-	return typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined;
-}
-
-export function repositoryOf(manifest: unknown): Repository | undefined {
-	const declared = field(manifest, "repository");
-	const url = typeof declared === "string" ? declared : field(declared, "url");
+export function repositoryOf(manifest: PackageManifest | undefined): Repository | undefined {
+	const declared = manifest?.repository;
+	const url = Predicate.hasProperty(declared, "url") ? declared.url : declared;
 	if (typeof url !== "string") {
 		return undefined;
 	}

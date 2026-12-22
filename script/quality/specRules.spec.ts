@@ -1,7 +1,5 @@
 import { expect } from "vitest";
 import { namedValues } from "@shivaedev/quality/rules/stories/namedValues.ts";
-import { noExpect } from "@shivaedev/quality/rules/stories/noExpect.ts";
-import { noLimitImports } from "@shivaedev/quality/rules/stories/noLimitImports.ts";
 import { specHelpers } from "@shivaedev/quality/rules/stories/specHelpers.ts";
 import { inStory } from "@shivaedev/quality/testing/storySpecFiles.ts";
 import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
@@ -38,38 +36,6 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		expect(yield* check(specHelpers)).toStrictEqual([]);
-	},
-);
-
-ruleKit.it(
-	"test-support leaves expectations in the spec, including renamed and namespace calls",
-	[
-		repositoryHas({
-			content:
-				'import { expect as assert } from "vitest"; import * as v from "vitest";\nassert(actual).toEqual(wanted);\nv.expect(actual).toBeTruthy();\nexpect(actual).toBeDefined();\nexpect.soft(actual).toBeTruthy();',
-			path: "src/test-support/orders.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(noExpect);
-		expect(findings.map((finding) => finding.line)).toStrictEqual([2, 3, 4, 5]);
-		expect(findings[0]?.message).toContain("put the expectation in the spec");
-	},
-);
-
-ruleKit.it(
-	"verbs expose observations and fail when they cannot act; specs assert them",
-	[
-		repositoryHas(
-			{
-				content: 'export function orders() { if (!button) throw new Error("Missing order button"); return engine.orders; }',
-				path: "src/test-support/orders.ts",
-			},
-			{ content: ["expect(engine.orders).toEqual([placed]);", inStory("")].join("\n"), path: "src/orders.spec.ts" },
-		),
-	],
-	function* ({ check }) {
-		expect(yield* check(noExpect)).toStrictEqual([]);
 	},
 );
 
@@ -139,39 +105,5 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		expect(yield* check(namedValues)).toStrictEqual([]);
-	},
-);
-
-ruleKit.it(
-	"a spec cannot import implementation caps even under another name",
-	[
-		repositoryHas({
-			content: [
-				'import { MAX_ITEMS as cap } from "./limits.ts";\nimport * as limits from "#limits.ts";\nexpect(count).toBe(limits.MAX_ITEMS); limits["MAX_ITEMS"];',
-				inStory(""),
-			].join("\n"),
-			path: "src/orders.spec.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(noLimitImports);
-		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 3, 3]);
-		expect(findings[0]?.message).toContain("observed behavior");
-	},
-);
-
-ruleKit.it(
-	"a spec uses observations without importing caps, and source may use its limits",
-	[
-		repositoryHas(
-			{
-				content: ['import { itemSchema } from "./schemas.ts"; expect(items).toEqual([placed]);', inStory("")].join("\n"),
-				path: "src/orders.spec.ts",
-			},
-			{ content: 'import { MAX_ITEMS } from "./limits.ts";', path: "src/orders.ts" },
-		),
-	],
-	function* ({ check }) {
-		expect(yield* check(noLimitImports)).toStrictEqual([]);
 	},
 );

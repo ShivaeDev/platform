@@ -207,7 +207,7 @@
 			"correctness": {
 				"noBeforeInteractiveScriptOutsideDocument": "error",
 				"noChildrenProp": "error",
-				"noComponentHookFactories": "off",
+				"noComponentHookFactories": "error",
 				"noConstAssign": { "fix": "none", "level": "error" },
 				"noConstantCondition": "error",
 				"noConstantMathMinMaxClamp": "error",
@@ -527,6 +527,27 @@
 				"noPlaywrightEval": "error",
 				"noPlaywrightWaitForSelector": "error",
 				"noProcessEnv": "error",
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"effect/process": {
+								"importNames": ["ChildProcess"],
+								"message": "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs."
+							}
+						},
+						"patterns": [
+							{
+								"group": ["child_process", "node:child_process", "effect/process/ChildProcess"],
+								"message": "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs."
+							},
+							{
+								"group": ["@shivaedev/errors/rpcBoundary.ts", "@shivaedev/server/hostBoundary.ts"],
+								"message": "appHost puts this boundary around every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures."
+							}
+						]
+					}
+				},
 				"noShoutyConstants": "error",
 				"noSubstr": "error",
 				"noTopLevelLiterals": "error",
@@ -839,6 +860,16 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["**/*.config.*", "**/*.test.*", "**/*.spec.*"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": "off"
+					}
+				}
+			}
 		}
 	],
 	"plugins": [
@@ -869,6 +900,10 @@
 		{
 			"includes": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/key-names.grit"
+		},
+		{
+			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"path": "./node_modules/@shivaedev/quality/biome/plugins/one-owner.grit"
 		},
 		{
 			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],

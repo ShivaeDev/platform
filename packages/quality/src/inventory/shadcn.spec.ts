@@ -22,7 +22,6 @@ for (const [extension, packageImports] of [
 					["authored component", () => stdout(), expect.stringContaining(`src/components/ui/handWritten.${extension}`)],
 					["biome", () => stdout(), expect.stringContaining("biome/lint/suspicious/noDebugger")],
 					["exit", () => outcome(), "rejected"],
-					["imports", () => stdout(), expect.stringContaining("imports/resolvable")],
 					["length", () => stdout(), expect.stringContaining("structure/max-lines")],
 					["naming", () => stdout(), expect.stringContaining("files/named-after-export")],
 					["stock component", () => stdout(), expect.not.stringContaining(`src/components/ui/button.${extension}`)],
