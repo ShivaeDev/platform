@@ -1,8 +1,9 @@
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { parseConfig, relocateConfig } from "#adapters/biome/relocateConfig.ts";
 import { browserOverrides } from "#biome/browserTargets.ts";
 import { exceptionConfig, type RulesOff } from "#biome/exceptionConfig.ts";
+import { gitIgnorePatterns } from "#biome/gitIgnorePatterns.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { ignoredPaths } from "#inventory/trackedPaths.ts";
@@ -30,8 +31,7 @@ export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(functi
 ) {
 	const { includes, overrides, rules } = exceptionConfig(declarations);
 	const targets = yield* browserOverrides(root, paths);
-	const gitIgnored = (yield* ignoredPaths(root)) ?? [];
-	const gitIgnores = gitIgnored.map((file) => `!${relative(root, file).replaceAll("\\", "/")}`);
+	const gitIgnores = gitIgnorePatterns(root, (yield* ignoredPaths(root)) ?? []);
 	if (
 		!liftAdapters
 		&& includes.length === 0

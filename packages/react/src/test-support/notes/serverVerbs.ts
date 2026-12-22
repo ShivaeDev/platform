@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { catchUp, settleScreens } from "#test/notes/catchUp.ts";
 import type { Person } from "#test/notes/people.ts";
-import { type AccountCall, type HoldPoint, type HostCall, isAccountCall, type StoreFaults } from "#test/notes/storeFaults.ts";
+import { type HoldPoint, type HostCall, isAccountCall, type StoreFaults } from "#test/notes/storeFaults.ts";
 import type { World } from "#test/notes/story.ts";
 
 export function serverVerbs(world: World) {
@@ -20,7 +20,7 @@ export function serverVerbs(world: World) {
 			),
 		makesAdmin: (person: Person, admin: boolean) => Effect.sync(() => people.makesAdmin(person, admin)),
 		stopsAnswering: (call: HostCall) => faults.breaks(call),
-		timesAsked: (call: AccountCall) => Effect.sync(() => people.timesAsked(call)),
+		timesAsked: (call: HostCall) => Effect.sync(() => faults.timesAsked(call)),
 		trustsTheSessionsAgain: () => Effect.sync(() => people.doubts(undefined)),
 	};
 }

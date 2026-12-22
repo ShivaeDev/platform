@@ -41,7 +41,18 @@ function present(cause: Cause.Cause<unknown>, choices: FailureChoices, retry: ()
 	return decision._tag === "unexpected" ? host?.report(unexpectedFailure(cause), defaultRetry(error.value, retry)) : undefined;
 }
 
+const presented = new WeakMap<Cause.Cause<unknown>, () => void>();
+
+function presentOnce(cause: Cause.Cause<unknown>, choices: FailureChoices, retry: () => void, hosts: Hosts): (() => void) | undefined {
+	const dismiss = presented.get(cause) ?? present(cause, choices, retry, hosts);
+	if (dismiss !== undefined) {
+		presented.set(cause, dismiss);
+	}
+	return dismiss;
+}
+
 // A loaded query always has data on screen, so its failed refreshes go to the notice host, one notice at a time, until it next succeeds.
+// Every hook that reads the query sees the same cause, so `presented` keeps them to one notice.
 export function useLoadedQueryFailures<A, E>(
 	result: AsyncResult.AsyncResult<A, E>,
 	refresh: () => void,
@@ -65,6 +76,6 @@ export function useLoadedQueryFailures<A, E>(
 		function retry() {
 			latestRef.current.refresh();
 		}
-		shownRef.current = AsyncResult.isFailure(result) ? present(result.cause, latestRef.current.choices, retry, { host, store }) : undefined;
+		shownRef.current = AsyncResult.isFailure(result) ? presentOnce(result.cause, latestRef.current.choices, retry, { host, store }) : undefined;
 	}, [enabled, host, result, store]);
 }

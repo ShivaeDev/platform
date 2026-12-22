@@ -1,106 +1,48 @@
-import { DateTime, Effect } from "effect";
-import { Model } from "effect/schema";
-import { attempt } from "#test/outcome.ts";
+import { Effect } from "effect";
+import { attempt, endingOf } from "#test/outcome.ts";
 import { original, type Profile, printed } from "#test/partialWriteModels.ts";
 import type { PartialWriteEngine } from "#test/partialWrites.ts";
-import { kept, readEndings, readReturned, recording, statementKinds } from "#test/writeTables.ts";
-import { ChangeObserver, transact } from "#transact.ts";
 
-export function partialWriteVerbs(engine: PartialWriteEngine, tell: (line: string) => void) {
-	const { byOwner, profiles, records, log, capture, sql, tableName } = engine;
-	function observed<A, E, R>(effect: Effect.Effect<A, E, R>) {
-		return recording(log, effect).pipe(Effect.provide(capture.layer(ChangeObserver)));
-	}
-	function write<A, E, R>(effect: Effect.Effect<A, E, R>, print: (row: A) => unknown = (row) => row) {
-		return kept(records, observed(effect), print);
+export function partialWriteVerbs({ profiles, sql, tableName }: PartialWriteEngine, tell: (line: string) => void) {
+	function shown<E, R>(write: Effect.Effect<Profile, E, R>) {
+		return attempt(Effect.map(write, printed));
 	}
 	return {
-		endings: () => readEndings(records),
-		insertInvalidDetails: () =>
-			Effect.suspend(() => {
-				tell("the repository receives profile details with a non-finite amount");
-				return write(profiles.insert({ ...original, details: { amount: Number.NaN, routes: [] } }), printed);
-			}),
 		insertProfile: (details: Profile["details"]) =>
 			Effect.suspend(() => {
-				tell("the repository inserts profile 1 with structured details");
-				return write(profiles.insert({ ...original, details }), printed);
+				tell("profile 1 is inserted with structured details");
+				return shown(profiles.insert({ ...original, details }));
 			}),
-		profile: () => Effect.map(profiles.findById(1), printed),
-		profileDetails: () =>
-			Effect.map(attempt(profiles.findMany({ select: ["details"] })), (rows) => (typeof rows === "string" ? rows : rows.map((row) => row.details))),
-		publications: () =>
-			Effect.map(capture.attempted, (batches) => batches.map((keys) => keys.map((key) => String(key).replaceAll(tableName, "profiles")))),
-		readProfile: () =>
-			Effect.suspend(() => {
-				tell("the repository reads profile 1");
-				return profiles.findById(1);
-			}),
-		returned: () => readReturned(records),
-		statementKinds: () => statementKinds(log),
+		profile: () => shown(profiles.findById(1)),
 		storedDetails: () =>
-			Effect.map(sql`select details, details is null as missing from ${sql(tableName)} where id = '1'`, (rows) => ({
-				sqlNull: rows[0]?.missing,
-				value: rows[0]?.details,
-			})),
-		updateByOwner: () =>
-			Effect.suspend(() => {
-				tell("the composite repository updates only the name of alice's profile 1");
-				return write(byOwner.update({ id: 1, name: "Composite", owner: "alice" }, { columns: ["name"] }), printed);
-			}),
+			Effect.map(sql<{ readonly details: string | null }>`select details::text as details from ${sql(tableName)} where id = '1'`, ([row]) =>
+				row === undefined ? "no profile" : (row.details ?? "SQL NULL"),
+			),
 		updateDetails: (details: Profile["details"]) =>
 			Effect.suspend(() => {
-				tell("the repository updates only profile 1's details");
-				return write(profiles.update({ details, id: 1 }, { columns: ["details"] }), printed);
+				tell("only the details of profile 1 are updated");
+				return shown(profiles.update({ details, id: 1 }, { columns: ["details"] }));
 			}),
 		updateMissingNote: () =>
 			Effect.suspend(() => {
-				tell("the repository receives a selected optional note without a supplied value");
+				tell("the note of profile 1 is chosen for an update, and no note is given");
 				const update: ReturnType<typeof profiles.update> = Reflect.apply(profiles.update, profiles, [{ id: 1 }, { columns: ["note"] }]);
-				return write(update, printed);
+				return shown(update);
 			}),
-		updateName: (id = 1, rollback = false) =>
+		updateName: (id: number) =>
 			Effect.suspend(() => {
-				tell(`the repository updates only profile ${id}'s name${rollback ? " in a transaction that fails" : ""}`);
-				const update = profiles.update({ id, name: "Published" }, { columns: ["name"], onMissing: "fail" });
-				return write(rollback ? transact(Effect.andThen(update, Effect.fail("rejected"))) : update, printed);
+				tell(`only the name of profile ${id} is updated`);
+				return shown(profiles.update({ id, name: "Published" }, { columns: ["name"] }));
 			}),
-		updateOwnerVoid: () =>
+		updateNameOrFail: (id: number) =>
 			Effect.suspend(() => {
-				tell("the repository updates only profile 1's owner to bob without returning a row");
-				return write(profiles.updateVoid({ id: 1, owner: "bob" }, { columns: ["owner"] }));
+				tell(`only the name of profile ${id} is updated, with onMissing "fail"`);
+				return shown(profiles.update({ id, name: "Published" }, { columns: ["name"], onMissing: "fail" }));
 			}),
-		updateReadBack: (row: Profile) =>
+		updateOwnerVoid: (owner: string) =>
 			Effect.suspend(() => {
-				tell("the repository receives the read-back profile unchanged as its update input");
-				return write(profiles.update(row), printed);
-			}),
-		updateWithColumns: (columns: readonly string[]) =>
-			Effect.suspend(() => {
-				tell(`the repository receives update columns ${JSON.stringify(columns)}`);
-				const update: ReturnType<typeof profiles.update> = Reflect.apply(profiles.update, profiles, [{ ...original, name: "Rejected" }, { columns }]);
-				return write(update, printed);
-			}),
-		upsertName: () =>
-			Effect.suspend(() => {
-				tell("the repository upserts a new name and later first-seen time, selecting only name on conflict");
-				return write(
-					profiles.upsert(
-						{
-							...original,
-							firstSeen: DateTime.makeUnsafe("2026-10-31T00:00:00Z"),
-							name: "Imported",
-							updatedAt: Model.Override(DateTime.makeUnsafe("2026-10-31T00:00:00Z")),
-						},
-						{ updateColumns: ["name"] },
-					),
-					({ inserted, row }) => ({ inserted, row: printed(row) }),
-				);
-			}),
-		writeMalformedDetails: () =>
-			Effect.suspend(() => {
-				tell("an outside writer stores a JSON object whose amount violates the profile schema");
-				return sql`update ${sql(tableName)} set details = '{"amount": "invalid", "routes": []}'::jsonb where id = '1'`;
+				tell(`only the owner of profile 1 is updated to ${owner}, without returning a row`);
+				return endingOf(profiles.updateVoid({ id: 1, owner }, { columns: ["owner"] }));
 			}),
 	};
 }

@@ -1,10 +1,8 @@
 import { type Context, Effect, Exit, Layer, Scope } from "effect";
-import { makeService } from "#server/adapters/makeService.ts";
-import { registrationName } from "#server/adapters/register.ts";
 import { registerReleasedJobs } from "#server/adapters/registerReleasedJobs.ts";
 import type { JobRegistration, RegistrationRequirements } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
-import { operationsLayer } from "#server/operationsLayer.ts";
+import { makeService } from "#server/makeService.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 import type { PgBossLayerOptions, PgBossService } from "#server/service.ts";
 import { validateQueueNames } from "#server/validateQueueNames.ts";
@@ -31,8 +29,7 @@ export function pgBossDefinitionLayer<TIdentifier extends string, R>(
 					yield* validateQueueNames(options.jobs, queueNames);
 					const acquired = yield* PgBoss;
 					const workerScope = yield* Scope.make();
-					const services = yield* Layer.build(operationsLayer(options.jobs.map(registrationName)));
-					const service = yield* makeService().pipe(Effect.provide(services));
+					const service = yield* makeService;
 					yield* Effect.addFinalizer(() => Scope.close(workerScope, Exit.void));
 					yield* registerReleasedJobs(acquired.client, options.jobs, acquired.schema, acquired.stop, options.retired).pipe(
 						Effect.provideService(Scope.Scope, workerScope),

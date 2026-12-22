@@ -12,6 +12,9 @@ export const openPhone = Effect.fnUntraced(function* (host: Host, person: Person
 	yield* visitor.seedCookies([host.people.signsIn(person)]);
 	const notes = yield* makeClient({ notes: Notes }, { protocol: visitor.protocol }).client;
 	return {
+		adds: (title: string) => notes["notes.add"]({ items: [], notebook: "Home", title }),
+		deletes: (id: number) => notes["notes.remove"]({ id }),
+		pins: (id: number) => notes["notes.pin"]({ id }),
 		saves: Effect.fnUntraced(function* (id: number, change: Partial<Pick<Note, "text" | "title">>) {
 			const note = Option.getOrThrow(yield* host.store.read(id, person));
 			return yield* notes["notes.save"]({ id, text: note.text, title: note.title, version: note.version, ...change });

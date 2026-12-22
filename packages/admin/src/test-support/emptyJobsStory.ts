@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Ref } from "effect";
+import { Effect, Layer, Option, Ref } from "effect";
 import { RpcTest } from "effect/rpc";
 import { TestClock } from "effect/testing";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -24,18 +24,17 @@ const emptyJobsEngine = Effect.gen(function* () {
 	const testing = makePgBossTesting({ clock });
 	const context = yield* Layer.build(
 		Jobs.layer({ jobs: [] }).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url })),
+			Layer.provideMerge(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 		),
 	);
 	const registration = serveAdminPage(JobsPage, JobsModule);
-	const jobs = Context.get(context, Jobs);
 	const session = yield* Ref.make<Option.Option<UserSessionShape>>(Option.none());
 	const auth = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Ref.get(session) }, roles: Access });
 	const client = yield* RpcTest.makeClient(JobsPage.contract).pipe(
 		Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers))),
 		Effect.provide(auth),
-		Effect.provide(pgBossQueues(Jobs).pipe(Layer.provide(Layer.succeed(Jobs, jobs)))),
+		Effect.provide(pgBossQueues(Jobs).pipe(Layer.provide(Layer.succeedContext(context)))),
 	);
 	return { client, session };
 });
