@@ -1,21 +1,17 @@
 import { Cause, Option, Predicate } from "effect";
-import type * as AsyncResult from "effect/reactivity/AsyncResult";
-import type * as Atom from "effect/reactivity/Atom";
 import { createElement, useState } from "react";
-import type { DirectoryUser, UserListInput } from "@shivaedev/identity/users.ts";
-import type { BoundOperation } from "@shivaedev/react/client/boundOperation.ts";
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { UserDeletion } from "#client/UserDeletion.tsx";
 import { UsersTable } from "#client/UsersTable.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
+import type { UsersPage } from "#users/Page.ts";
 
-export interface UsersViewProps<TRole extends string, R, E> {
-	readonly changeRole: Atom.AtomResultFn<ChangeRoleInput<TRole>, void, unknown>;
-	readonly deleteUser: BoundOperation<{ readonly userId: string }, void, unknown, R, E>;
-	readonly list: (input: typeof UserListInput.Type) => Atom.Atom<AsyncResult.AsyncResult<UsersList, unknown>>;
-	readonly roles: readonly TRole[];
+export interface UsersViewProps {
+	readonly api: ContractClient<typeof UsersPage.contract>;
 }
 
 function roleFailure(cause: Cause.Cause<unknown>): string {
@@ -47,16 +43,16 @@ function failure(message: Option.Option<string>) {
 	return Option.match(message, { onNone: () => null, onSome: (text) => createElement("p", { role: "alert" }, text) });
 }
 
-export function UsersView<TRole extends string, R, E>({ list, changeRole, deleteUser, roles }: UsersViewProps<TRole, R, E>) {
+export function UsersView({ api }: UsersViewProps) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selected, select] = useState<typeof DirectoryUser.Type>();
 	const [latest, setLatest] = useState<"deletion" | "role">("role");
 	const cursor = cursors.at(-1);
-	const state = useQuery(list({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }));
-	const action = useAction(changeRole);
-	const deletion = useAction(deleteUser, { onSuccess: () => select(undefined) });
+	const state = useQuery(api.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }));
+	const action = useAction(api.changeRole, { silent: true });
+	const deletion = useAction(api.delete, { onSuccess: () => select(undefined), silent: true });
 	const pending = action.pending || deletion.pending;
-	function changesRole(input: ChangeRoleInput<TRole>) {
+	function changesRole(input: ChangeRoleInput) {
 		setLatest("role");
 		action.dispatch(input);
 	}
@@ -80,11 +76,10 @@ export function UsersView<TRole extends string, R, E>({ list, changeRole, delete
 		failure(latest === "role" ? Option.map(action.cause, roleFailure) : Option.map(deletion.cause, deletionFailure)),
 		createElement(QueryView<UsersList, unknown>, {
 			content: (users) =>
-				createElement(UsersTable<TRole>, {
+				createElement(UsersTable, {
 					data: users,
 					dispatch: changesRole,
 					pending,
-					roles,
 					select,
 				}),
 			loading: () => createElement("p", { role: "status" }, "Loading users…"),

@@ -1,9 +1,9 @@
-import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
-import { query, stream } from "@shivaedev/contract/operation.ts";
+import { query } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
@@ -30,7 +30,6 @@ export const Members = contract("members", {
 			success: Schema.Struct({ identity: Seen, user: Seen }),
 		}),
 	],
-	streams: [stream("follow", { reads: () => [], success: Schema.String })],
 }).middleware(AuthenticatedUser);
 
 const Linked = contract("linked", {
@@ -39,6 +38,15 @@ const Linked = contract("linked", {
 			readPolicy: () => Effect.succeed(true),
 			reads: () => [],
 			success: Schema.Array(Schema.Union([Schema.String, Schema.Array(Seen)])),
+		}),
+		query("repositories", {
+			readPolicy: () =>
+				Effect.map(
+					Effect.flatMap(SessionUserWithProviderAccounts, ({ providerAccounts }) => providerAccounts),
+					(accounts) => accounts.length > 0,
+				).pipe(Effect.orDie),
+			reads: () => [],
+			success: Schema.String,
 		}),
 	],
 }).middleware(AuthenticatedUserWithProviderAccounts);
@@ -63,9 +71,11 @@ const readAccounts = Effect.flatMap(SessionUserWithProviderAccounts, ({ provider
 
 const applications = {
 	ids: rpcHandlers(Ids.application, { "ids.whoami": () => Effect.map(Identity, (identity) => ({ ...identity })) }),
-	linked: rpcHandlers(Linked.application, { "linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]) }),
+	linked: rpcHandlers(Linked.application, {
+		"linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]),
+		"linked.repositories": () => Effect.map(SessionUserWithProviderAccounts, ({ name }) => `the repositories of ${name}`),
+	}),
 	members: rpcHandlers(Members.application, {
-		"members.follow": () => Stream.concat(Stream.succeed("following"), Stream.never),
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.profile": () =>
 			Effect.gen(function* () {
@@ -86,6 +96,7 @@ export const handlers = Layer.mergeAll(
 	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(BooksPermission))),
 	doorHandlers.desk,
 	doorHandlers.notes.pipe(Layer.provideMerge(permissionLayer(NotesPermission))),
+	doorHandlers.vault.pipe(Layer.provideMerge(permissionLayer(NotesPermission)), Layer.provideMerge(permissionLayer(BooksPermission))),
 	moduleHandlers(Sessions).pipe(Layer.provideMerge(permissionLayer(SessionsPermission))),
 );
 

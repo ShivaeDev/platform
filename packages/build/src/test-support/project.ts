@@ -35,6 +35,11 @@ export const project = storyKit({
 	stages: ["project", "page", "generated"],
 	verbs: (engine, story) => ({
 		...generateVerbs(engine, story.tell),
+		browserLoads: Effect.fn("BuildStory.browserLoads")(function* (file: string) {
+			story.tell(`the browser loads ${file}`);
+			const { url } = yield* runningDevServer(engine);
+			return yield* Effect.promise(() => fetch(`${url}/@fs${engine.root}/${file}`).then(({ ok }) => (ok ? "loaded" : "failed")));
+		}),
 		browserLoadsThePage: Effect.fn("BuildStory.browserLoadsThePage")(function* () {
 			story.tell("the browser loads the page's script and the generated client it imports");
 			const { url } = yield* runningDevServer(engine);

@@ -1,7 +1,7 @@
 import { storySpecs } from "#rules/stories/specs.ts";
 import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { kitFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { kitFiles, spec } from "#testing/storySpecFiles.ts";
 
 const SPEC = "src/orders.spec.ts";
 
@@ -33,7 +33,7 @@ ruleStory.it(
 
 		yield* assertThat(yield* messages(), (actual) =>
 			actual.toEqual([
-				"Declares tests without a test-story story kit. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. If the code under test is pure, move the test to checkoutFlow.unit.spec.tsx, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/quality#story-tests.",
+				"Declares tests without a test-story story kit. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. If the code under test is pure, move the test to checkoutFlow.unit.spec.tsx, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.",
 			]),
 		);
 	},

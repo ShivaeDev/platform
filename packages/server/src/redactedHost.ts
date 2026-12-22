@@ -4,6 +4,7 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { otlpTracing } from "#otlpTracing.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
+import { readableSettings } from "#readableSettings.ts";
 import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export type HostSensitivePolicy = Effect.Success<ReturnType<typeof hostSensitiveKeys>>;
@@ -23,6 +24,7 @@ export function redactedHost<TRpcs extends Rpc.Any, A, E, R>(
 				Layer.provide(redactingDiagnostics(sensitive)),
 				Layer.provide(otlpTracing),
 				Layer.provide(Layer.succeed(RedactionPolicy, sensitive)),
+				readableSettings,
 			),
 		),
 	);

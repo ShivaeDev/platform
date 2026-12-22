@@ -1,5 +1,5 @@
 import { exportsPackage } from "#test/exportsPackage.ts";
-import { FILE_PATH_EXPORTS } from "#testing/packageExports.ts";
+import { FILE_PATH_EXPORTS } from "#test/packageExports.ts";
 
 export const RUNTIME_MANIFEST = "packages/runtime/package.json";
 

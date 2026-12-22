@@ -42,7 +42,7 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/api/auth` and `/_platform` on to your host, on the port in `PORT` or 3000. List your host's other routes in the third argument, as `/health` is here. A fourth, `{ webPort: 5273 }`, moves the dev server.
 
-The second is `vitest.config.ts`. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
+The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
 
 Then add the scripts and the import path to `package.json`:
 
@@ -188,7 +188,7 @@ The browser reaches a defined module through its generated client in src/generat
 
 Look for the first import in the chain that should not be there. Here `src/screens/notes.ts` should import `Notes` from `#generated/modules/notes/Notes.ts`.
 
-The dev server does not check this, so a wrong import shows first in the build. Import a package that only the server may use, such as a job queue, only from files under `server/`.
+The dev server shows the same message over the page as soon as the browser asks for a module, an operation or a file under `server/`. A Node builtin or `effect/sql` that a browser file imports itself shows first in the build. Import a package that only the server may use, such as a job queue, only from files under `server/`.
 
 ## Prerendered marketing pages
 

@@ -6,7 +6,6 @@ import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
-import { hostAssets } from "@shivaedev/server/hostAssets.ts";
 import { Owner } from "#roles/Owner.ts";
 import { AppAuth, AuthEmails } from "#server/AppAuth.ts";
 import { authEmailRoutes } from "#server/authEmailRoutes.ts";
@@ -25,13 +24,12 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 }) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
-			const database = databaseOptions(databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
+			const database = databaseOptions(config?.databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
 			const producers = modules.services;
 			const services = producers.pipe(
-				Layer.provide(jobsLayer(databaseUrl, config?.poolSizes?.jobs)),
+				Layer.provide(jobsLayer(config?.databaseUrl, config?.poolSizes?.jobs)),
 				Layer.provideMerge(replacements),
 				Layer.merge(replacements),
 			);
@@ -45,13 +43,14 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 					}).pipe(Effect.provideContext(serviceContext));
 					return {
 						admin: modules.admin,
+						assets: { root: "dist", spa: true },
 						browserErrors: { includeUserId: true, log: true, requireSession: true },
 						browserTraces: true,
 						config: { ...database.config, ...(config?.port === undefined ? {} : { port: config.port }) },
 						group: modules.group,
 						handlers: Layer.merge(modules.handlers, authenticatedUserLayer()),
 						requestServices: modules.requestServices,
-						routes: Layer.mergeAll(routes, authEmailRoutes, hostAssets({ root: "dist", spa: true })),
+						routes: Layer.mergeAll(routes, authEmailRoutes),
 						services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
 						sessions: Layer.succeed(SessionPolicy, sessions),
 					};

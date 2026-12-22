@@ -73,6 +73,31 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
+	"an update waits while the host has not answered a removal, also when the person types meanwhile",
+	[installed()],
+	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes, types }) {
+		yield* publishes("the second page");
+		yield* resumes();
+		const { hostAnswers } = yield* removesNote();
+		expect(yield* offer()).toBe("The new version waits until your change is saved");
+
+		yield* click("Restart");
+		yield* types("Buy milk");
+		yield* outcomes([
+			["offer", () => offer(), "The new version waits until your change is saved"],
+			["problem", () => problem(), "That did not work"],
+			["restarts", () => restarts(), []],
+		]);
+
+		yield* hostAnswers();
+		expect(yield* offer()).toBe("The new version waits until you save");
+		yield* click("Save note");
+		yield* click("Restart");
+		expect(yield* restarts()).toStrictEqual(["the second page"]);
+	},
+);
+
+pageUpdates.it(
 	"an app that is too old for an update sends the person to the store, and takes it once the store's newer build is installed",
 	[installed()],
 	function* ({ click, closesAndReopens, holds, installsStoreBuild, offer, publishes, resumes, storeOpened }) {

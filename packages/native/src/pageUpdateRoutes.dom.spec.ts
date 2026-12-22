@@ -59,11 +59,10 @@ pageUpdates.it(
 pageUpdates.it(
 	"an update that starts with the app reopens the screen the person left it on, and only that once",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, leaves, publishes, resumes, route, running }) {
+	function* ({ closesAndReopens, goesTo, publishes, resumes, route, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesTo(DEEP);
-		yield* leaves();
 
 		yield* closesAndReopens();
 		yield* outcomes([
@@ -71,7 +70,6 @@ pageUpdates.it(
 			["route", () => route(), DEEP],
 		]);
 
-		yield* leaves();
 		yield* closesAndReopens();
 		expect(yield* route()).toBe("/");
 	},
@@ -80,11 +78,10 @@ pageUpdates.it(
 pageUpdates.it(
 	"a link that opens the app goes to its screen, also when an update starts with the app",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, leaves, publishes, resumes, route, running }) {
+	function* ({ closesAndReopens, goesTo, publishes, resumes, route, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesTo(DEEP);
-		yield* leaves();
 
 		yield* closesAndReopens("com.example.notes://join/k7");
 
