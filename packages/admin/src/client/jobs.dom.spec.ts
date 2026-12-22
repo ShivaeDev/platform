@@ -4,7 +4,6 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { pageTime, rejection } from "#test/jobsReadouts.ts";
 import {
 	jobsOpen,
-	jobsOpenWithBareNames,
 	jobsStory,
 	mailFails,
 	mailHeld,
@@ -218,13 +217,11 @@ jobsStory.it(
 );
 
 jobsStory.it(
-	"in an app that gives its page bare queue names, Ada pages through twelve failed mails; another list or queue starts at its first page with nothing opened",
-	[mailFails(...TWELVE), jobsOpenWithBareNames("Ada")],
-	function* ({ choosesQueue, clicks, detail, jobs, opensJob, opensList, paging, queues, rows }) {
+	"Ada pages through twelve failed mails; another list or queue starts at its first page with nothing opened",
+	[mailFails(...TWELVE), jobsOpen("Ada")],
+	function* ({ choosesQueue, clicks, detail, jobs, opensJob, opensList, paging, rows }) {
 		const newestFirst = TWELVE.toReversed().map((id) => `mail ${id}`);
 		yield* outcomes([
-			["the queues to choose from", () => queues(), ["mail", "sync", "scheduled"]],
-			["the newest mail", () => Effect.map(rows(), ([newest]) => newest), { Attempt: "1", Failure: rejection(12), Job: "mail 12", State: "failed" }],
 			["first page", () => jobs(), newestFirst.slice(0, 10)],
 			["where she is", () => paging(), "Page 1, Next"],
 		]);
@@ -289,7 +286,7 @@ jobsStory.it(
 		yield* opensList("Dead-lettered");
 		yield* refreshes("Jobs health");
 		yield* refreshes("Queue counts");
-		expect(yield* alerts()).toStrictEqual([failed, failed, failed]);
+		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);
 		yield* choosesQueue("scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([

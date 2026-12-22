@@ -21,9 +21,9 @@ export const ${camel}Module = clientModule({ ${camel}: ${pascal} }, (clients) =>
 }
 
 export function resourceScreen({ name, pascal }: ResourceNames) {
-	return `import { Option } from "effect";
-import type { ReactElement } from "react";
+	return `import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import type { ${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 
@@ -45,11 +45,10 @@ interface ScreenProps {
 }
 
 export function ${pascal}Screen({ client }: ScreenProps): ReactElement {
-	const items = useQuery(client.list.query());
 	return (
 		<main className="space-y-4 p-8">
 			<h1 className="text-3xl font-semibold">${pascal}</h1>
-			{Option.match(items.data, { onNone: () => <p role="status">Loading…</p>, onSome: listOf })}
+			<QueryView content={listOf} query={useQuery(client.list.query())} />
 		</main>
 	);
 }

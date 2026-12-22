@@ -1,9 +1,9 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { quality } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
-import { formatTree } from "@shivaedev/quality/testing/adapters/qualityTree.ts";
 import { defaultTree, removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
 import { Effect, Layer } from "effect";
 
@@ -11,7 +11,7 @@ const rule = new URL("./draftRule.ts", import.meta.url).href;
 const root = defaultTree(
   {
     path: "quality.config.ts",
-    content: `import { draftRule } from ${JSON.stringify(rule)};\nexport default { local: [draftRule], rules: { "local/no-draft": { options: { word: "draft" } } }, sources: ["src"] };\n`,
+    content: `import { draftRule } from ${JSON.stringify(rule)};\n\nexport default {\n\tlocal: [draftRule],\n\trules: { "local/no-draft": { options: { word: "draft" } } },\n\tsources: ["src"],\n};\n`,
   },
   { path: "src/title.ts", content: 'export function title(): string {\n\treturn "draft";\n}\n' },
 );
@@ -19,13 +19,12 @@ const root = defaultTree(
 const spawner = NodeChildProcessSpawner.layer.pipe(Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)));
 
 const story = Effect.gen(function* () {
-  yield* formatTree(root);
   const rejected = yield* quality(root, "lint");
   if (rejected.exitCode !== 1 || !rejected.stdout.includes("Replace draft before merging.")) {
     return yield* Effect.die(new Error(`The packed CLI did not report the custom rule: ${rejected.stdout}${rejected.stderr}`));
   }
 
-  writes(root, "src/title.ts", 'export function title(): string {\n\treturn "ready";\n}\n');
+  writeFileSync(join(root, "src/title.ts"), 'export function title(): string {\n\treturn "ready";\n}\n');
   const passed = yield* quality(root, "lint");
   if (passed.exitCode !== 0) {
     return yield* Effect.die(new Error(`The packed CLI did not accept the repaired source: ${passed.stdout}${passed.stderr}`));

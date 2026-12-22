@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { connected, mcpStory, signedIn } from "#test/mcpStory.ts";
+import { connected, developmentStory, mcpStory, signedIn } from "#test/mcpStory.ts";
 import { startStory } from "#test/startStory.ts";
 
 const SIGN_IN = "unauthorized, sign in through /.well-known/oauth-protected-resource/mcp";
@@ -19,6 +19,16 @@ mcpStory.it("Alice connects Claude from nothing but the address, and it acts as 
 		],
 	]);
 });
+
+developmentStory.it(
+	"in development an app without a public address starts, and Alice connects Claude to its dev server",
+	[],
+	function* ({ calls, connects }) {
+		yield* connects("Alice");
+
+		yield* outcomes([["who Claude acts as", () => calls("Alice", "whoami"), "Alice"]]);
+	},
+);
 
 mcpStory.it("a desktop client that names its own origin and has a secret signs in as Alice", [], function* ({ calls, connects }) {
 	yield* connects("Alice", "Alice's desktop app", { origin: "app://desktop-client", secret: true });
