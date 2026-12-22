@@ -35,9 +35,7 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/events`](./packages/events): Durable event history and rebuildable SQL projections.
 - [`@shivaedev/reconciler`](./packages/reconciler): Change-driven background reconciliation with scoped supervision.
 - [`@shivaedev/discord`](./packages/discord): Discord integrations for Effect applications.
-- [`@shivaedev/agent`](./packages/agent): Shared agent execution conventions, with integrations for [Claude Code](./packages/agent-claude-code), [Codex](./packages/agent-codex), [OpenCode](./packages/agent-opencode) and [Pi](./packages/agent-pi).
 - [`@shivaedev/command`](./packages/command): Child processes run to completion with typed exit failures, scoped lifetimes and explicit cwd and env.
-- [`@shivaedev/supervisor`](./packages/supervisor): Scoped local process supervision.
 - [`@shivaedev/script`](./packages/script): Scripts for Effect applications.
 - [`@shivaedev/test-kits`](./packages/test-kits): Reusable story building blocks for Platform applications.
 - [`@shivaedev/browser-check`](./packages/browser-check): Local screenshots and smoke checks for running Platform apps.
@@ -113,7 +111,7 @@ A green pull request has run the tests related to it, dependants in other packag
 
 The number of test shards stands in the matrix of the `tests` job. The shards share the test files so that all of them end at about the same time, by the seconds each file took in the last merge-queue run that was over ten minutes before the checked commit was made, so that every shard finds the same run. A file of a single-worker project such as `:heavy` counts in full plus its start-up, because it runs alone after the others; any other file counts its seconds divided by the parallelism a runner reaches. The `timings` job of a merge-queue run saves the shards' JUnit reports as the `test-balancing` artifact for that.
 
-Each shard's `coverage-tests-<shard>` artifact holds `measured-commits.txt`, the final JUnit report, `flaky-tests.json` when a test recovered, and `job.txt` with the shard job's check run ID. A run of every test, in the merge queue or on the release PR, adds the LCOV report; other pull requests measure no coverage. Coverage for a commit on main comes from its `merge_group` run; the first line of `measured-commits.txt` is that merge commit, and the second is its first parent.
+Each shard's `coverage-tests-<shard>` artifact holds the LCOV report, `measured-commits.txt`, the final JUnit report, `flaky-tests.json` when a test recovered, and `job.txt` with the shard job's check run ID. The artifacts of a pull request other than the release PR also hold an empty `partial-run.txt`, because their LCOV report covers only the changed files. It tells Tally to report the coverage of the added lines and no project total. Coverage for a commit on main comes from its `merge_group` run; the first line of `measured-commits.txt` is that merge commit, and the second is its first parent.
 
 [Work Fleet](https://github.com/ShivaeDev/work-apps/tree/main/packages/work-fleet) and the Work Board run from a checkout of their own repository, with its own dependency pins, so this repository does not install them. Start a Fleet for this Board from this repository's root with that checkout's `script/work-fleet`, such as `script/work-fleet up .work`, with one foreground supervisor per Board directory.
 

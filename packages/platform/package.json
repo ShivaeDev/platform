@@ -23,11 +23,6 @@
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
-		"@shivaedev/agent": "workspace:*",
-		"@shivaedev/agent-claude-code": "workspace:*",
-		"@shivaedev/agent-codex": "workspace:*",
-		"@shivaedev/agent-opencode": "workspace:*",
-		"@shivaedev/agent-pi": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -51,17 +46,13 @@
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
-		"@shivaedev/supervisor": "workspace:*",
 		"@shivaedev/types": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*"
 	},
 	"peerDependencies": {
-		"@anthropic-ai/claude-agent-sdk": "catalog:",
-		"@earendil-works/pi-coding-agent": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
-		"@modelcontextprotocol/sdk": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
@@ -70,12 +61,6 @@
 		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
-		"@anthropic-ai/claude-agent-sdk": {
-			"optional": true
-		},
-		"@earendil-works/pi-coding-agent": {
-			"optional": true
-		},
 		"@effect/atom-react": {
 			"optional": true
 		},
@@ -83,9 +68,6 @@
 			"optional": true
 		},
 		"@effect/sql-pg": {
-			"optional": true
-		},
-		"@modelcontextprotocol/sdk": {
 			"optional": true
 		},
 		"@tanstack/react-router": {
