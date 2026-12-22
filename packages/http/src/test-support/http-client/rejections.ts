@@ -9,9 +9,6 @@ import { filterStatus } from "#filterStatus.ts";
 import { connections, type Reply } from "#test/http-client/connections.ts";
 
 function byteLimit(reply: Reply) {
-	if (reply === "invalid") {
-		return Number.NaN;
-	}
 	return reply === "schema" || reply === "ok" ? 100 : 10;
 }
 
@@ -42,7 +39,6 @@ export function rejections(transport: "fetch" | "node") {
 					Effect.flatMap((response) => readBoundedJson(response, limit, Schema.Struct({ name: Schema.String }))),
 					Effect.catchTag("RemoteNotFound", () => Effect.succeed("RemoteNotFound")),
 					Effect.catchTag("ResponseBodyTooLarge", () => Effect.succeed("ResponseBodyTooLarge")),
-					Effect.catchTag("InvalidBodyLimit", () => Effect.succeed("InvalidBodyLimit")),
 					Effect.catchTag("SchemaError", () => Effect.succeed("SchemaError")),
 				);
 				if (reply !== "status") {
