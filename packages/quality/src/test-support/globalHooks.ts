@@ -2,8 +2,8 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { homeOf } from "#test/globalHookVerbs.ts";
+import { writes } from "#test/hookRepository.ts";
 import { git } from "#testing/adapters/git.ts";
-import { writes } from "#testing/adapters/hookRepository.ts";
 
 export interface GlobalHook {
 	readonly exit?: number;

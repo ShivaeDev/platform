@@ -1,7 +1,7 @@
 import { storySpecs } from "#rules/stories/specs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { kitFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { kitFiles, spec } from "#testing/storySpecFiles.ts";
 
 for (const loop of [
 	"for (const kit of kits)",
