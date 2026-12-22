@@ -34,7 +34,7 @@ The app owns its PostgreSQL server settings in `src/server/postgresSettings.ts`:
 
 The app uses Tailwind's neutral theme and stock shadcn components in `src/client/ui`, configured by `components.json`. The notes list uses the TanStack React Table data-table pattern. The notes module’s `CodePreview` renders added, removed and context lines outside the shadcn folder. Server entry points are in `src/server`; the notes module is `src/modules/notes/Notes.ts` and its browser contract is generated into `src/generated`; the browser starts in `src/client/main.tsx`.
 
-`index.html` covers the time before the bundle runs. Its inline script reads the saved choice from the `theme` storage key and marks `<html>` with the `dark` or `light` class, following the system when nothing valid is saved or storage is blocked. That is the rule `src/client/applyTheme.ts` applies when `startApp` in `src/client/startApp.tsx` starts the app, and a story runs the script, starts the app and fails when the two disagree, so change them together. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. The stories check the document's classes and the replaced markup in happy-dom, not what a browser paints. An app that adds a `script-src` content security policy must allow the inline script.
+`index.html` covers the time before the bundle runs. Its inline script reads the saved choice from the `theme` storage key and marks `<html>` with the `dark` or `light` class, following the system when nothing valid is saved or storage is blocked. That is the rule `src/client/applyTheme.ts` applies when `startApp` in `src/client/startApp.tsx` starts the app. No story compares the two, so change them together. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
 Use `LabelledSwitch` for a setting with a visible label, controlled `checked` state and `onCheckedChange` callback. Its Base UI field associates the setting label with the stock shadcn Switch; the separate On/Off text is hidden from the accessible name. Put the setting text in `Field.Label`, since its association supplies the switch's name through `aria-labelledby`.
 
@@ -127,13 +127,13 @@ To add an adoption proof, add one folder under [`script/starter-published/adopti
 
 The web process enqueues identity's auth emails on `email.auth-emails` through `@shivaedev/email`. Run the worker to deliver them. The worker logs rendered messages under `NODE_ENV=development` or `test`; in a deployment, which is any other `NODE_ENV` or none, set `RESEND_API_KEY` and `EMAIL_FROM` on the worker to send through Resend. Deployed startup fails with a typed configuration error naming either missing variable. Set `PUBLIC_URL` on web to the public app URL; web uses it to build the links before queueing, and a deployed web process without it fails at startup with a configuration error naming it. `.railway/railway.ts` supplies the worker's `RESEND_API_KEY` and `EMAIL_FROM` through shared variables. Create those shared values before the first plan/apply.
 
-The authentication stories use the email package's fake Resend inbox with real PostgreSQL. They confirm an account and reset a password by following the delivered link, including the React reset form.
+`src/client/passwordReset.dom.spec.ts` reads the email from the email package's fake Resend inbox, follows its link and sets a new password on the reset form.
 
 ### Auth schema changes
 
 Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
 
-The auth migration stories call `assertBetterAuthSchema` after all numbered migrations, so missing schema changes fail with their names. A migration calling Better Auth's `getMigrations` or identity's `migrateBetterAuth` live is not frozen; option changes and Better Auth upgrades can change its DDL.
+`src/server/accountData.spec.ts` calls `assertBetterAuthSchema` after all numbered migrations, so missing schema changes fail with their names. A migration calling Better Auth's `getMigrations` or identity's `migrateBetterAuth` live is not frozen; option changes and Better Auth upgrades can change its DDL.
 
 ## Deployment
 
@@ -153,7 +153,7 @@ End-to-end browser tests do not belong in an app's CI because they cost CI minut
 
 The app story kit starts TestClock at the present so Better Auth’s own endpoints, which use wall time, accept minted sessions. Pass `{ clock: DateTime.makeUnsafe("2100-01-01T00:00:00Z") }` as a story’s last argument to choose a different start.
 
-Long jumps expire signed-in sessions. After `yield* timePasses("30 days")`, use `yield* signsInAgain("alice")` in the notes app kit. The verb uses `signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` to mint a session for the same account on the caller’s Clock and replaces alice’s request credentials. Call `notesOf("alice")` again after renewal to use her fresh credentials.
+A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` mints a new session for the same account on the story's clock, so a kit whose stories jump that far gives the person those credentials afterwards.
 
 ## Errors and traces
 
