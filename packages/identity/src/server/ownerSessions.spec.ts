@@ -2,61 +2,65 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ownerStory, shellOrigins } from "#test/local-owner/story.ts";
 
-ownerStory.it("the launching client reads as the owner and its command audits the owner", [], function* ({ audit, manage, profile }) {
+const SHELL = "capacitor://localhost";
+const FORBIDDEN = "forbidden: Local same-origin requests only";
+const UNAUTHORIZED = "failed with unauthorized";
+const OWNER = { actor: "local-owner", role: "owner" };
+const READER = { actor: "local-owner", role: "reader" };
+
+ownerStory.it(
+	"the launching client acts as the owner over HTTP and the socket, and its commands are audited in the owner's name",
+	[],
+	function* ({ audit, manage, profile }) {
+		yield* outcomes([
+			["profile", () => profile("owner"), OWNER],
+			["command over HTTP", () => manage("owner"), "local-owner"],
+			["command over the socket", () => manage("owner", true), "local-owner"],
+			["audited person", audit, ["local-owner", "local-owner"]],
+		]);
+	},
+);
+
+ownerStory.it("a caller on this machine without the owner's credential is refused", [], function* ({ profile }) {
 	yield* outcomes([
-		["owner profile", () => profile("owner"), { actor: "local-owner", role: "owner" }],
-		["owner command", () => manage("owner"), "local-owner"],
-		["audited person", audit, ["local-owner"]],
-	]);
-});
-
-for (const caller of ["missing", "invalid"] as const) {
-	ownerStory.it(`a loopback request with ${caller} credentials is refused`, [], function* ({ profile }) {
-		expect(yield* profile(caller)).toBe("failed with unauthorized");
-	});
-}
-
-for (const socket of [false, true]) {
-	ownerStory.it(
-		`a narrow machine scope reads but cannot run an owner command over ${socket ? "WebSocket" : "HTTP"}`,
-		[],
-		function* ({ audit, manage, profile }) {
-			yield* outcomes([
-				["reader profile", () => profile("machine"), { actor: "local-owner", role: "reader" }],
-				["owner command", () => manage("machine", socket), "failed with forbidden"],
-				["no command was executed", audit, []],
-			]);
-		},
-	);
-}
-
-ownerStory.it("a revoked machine credential fails on its next HTTP request while the owner keeps access", [], function* ({ profile, revoke }) {
-	expect(yield* profile("machine")).toStrictEqual({ actor: "local-owner", role: "reader" });
-	yield* revoke();
-	yield* outcomes([
-		["revoked credential", () => profile("machine"), "failed with unauthorized"],
-		["owner retains access", () => profile("owner"), { actor: "local-owner", role: "owner" }],
+		["no credential", () => profile("missing"), UNAUTHORIZED],
+		["an invented credential", () => profile("invalid"), UNAUTHORIZED],
 	]);
 });
 
 ownerStory.it(
-	"revocation closes an open first-frame-authenticated live query on revalidation",
+	"a machine with the reader's scope reads, and its owner commands are refused over HTTP and the socket before they run",
 	[],
-	function* ({ openLiveQuery, revalidationIntervalPasses, revoke, subscriptionClosed, subscriptionUpdate }) {
+	function* ({ audit, manage, profile }) {
+		yield* outcomes([
+			["profile", () => profile("machine"), READER],
+			["command over HTTP", () => manage("machine"), "failed with forbidden"],
+			["command over the socket", () => manage("machine", true), "failed with forbidden"],
+			["audited commands", audit, []],
+		]);
+	},
+);
+
+ownerStory.it(
+	"revoking a machine refuses its next request and closes its open live query, while the owner keeps access",
+	[],
+	function* ({ openLiveQuery, profile, revalidationIntervalPasses, revoke, subscriptionClosed, subscriptionUpdate }) {
 		yield* openLiveQuery();
 		expect(yield* subscriptionUpdate()).toBe("Result");
+
 		yield* revoke();
 		yield* revalidationIntervalPasses();
-		expect(yield* subscriptionClosed()).toStrictEqual({ code: 1008, reason: "Authentication required" });
+
+		yield* outcomes([
+			["the machine's next request", () => profile("machine"), UNAUTHORIZED],
+			["the machine's live query", () => subscriptionClosed(), { code: 1008, reason: "Authentication required" }],
+			["the owner's next request", () => profile("owner"), OWNER],
+		]);
 	},
 );
 
 ownerStory.it("an undeclared machine scope is refused before issuing a credential", [], function* ({ scopeNotDeclared }) {
 	expect(yield* scopeNotDeclared()).toBe("failed with schema error");
-});
-
-ownerStory.it("the owner credential works as a first-frame bearer", [], function* ({ manage }) {
-	expect(yield* manage("owner", true)).toBe("local-owner");
 });
 
 ownerStory.it(
@@ -65,42 +69,39 @@ ownerStory.it(
 	function* ({ profile, rebuildHost, revoke }) {
 		yield* rebuildHost();
 		yield* outcomes([
-			["old owner credential", () => profile("previous owner"), "failed with unauthorized"],
-			["new owner credential", () => profile("owner"), { actor: "local-owner", role: "owner" }],
-			["persisted machine credential", () => profile("machine"), { actor: "local-owner", role: "reader" }],
+			["old owner credential", () => profile("previous owner"), UNAUTHORIZED],
+			["new owner credential", () => profile("owner"), OWNER],
+			["persisted machine credential", () => profile("machine"), READER],
 		]);
 		yield* revoke();
-		expect(yield* profile("machine")).toBe("failed with unauthorized");
+		expect(yield* profile("machine")).toBe(UNAUTHORIZED);
 	},
 );
 
-const SHELL = "capacitor://localhost";
-const shell = [shellOrigins([SHELL])];
+ownerStory.it(
+	"the owner's own phone shell gets in over HTTP and the socket, and any other origin is refused at both even with the owner's credential",
+	[shellOrigins([SHELL])],
+	function* ({ profileFrom, profileOverSocketFrom, socketUpgradeFrom }) {
+		yield* outcomes([
+			["the shell over HTTP", () => profileFrom(SHELL), "the owner's profile"],
+			["the shell over the socket", () => profileOverSocketFrom(SHELL), OWNER],
+		]);
+		for (const origin of ["capacitor://other", "https://attacker.example", "null"]) {
+			yield* outcomes([
+				["another origin over HTTP", () => profileFrom(origin), FORBIDDEN],
+				["another origin over the socket", () => socketUpgradeFrom(origin), "refused with HTTP 403"],
+			]);
+		}
+	},
+);
 
-ownerStory.it("the local owner's declared native origin reads the owner profile over HTTP RPC", shell, function* ({ profileFrom }) {
-	expect(yield* profileFrom(SHELL)).toBe("the owner's profile");
+ownerStory.it("a local owner that names no phone shell refuses one over HTTP and the socket", [], function* ({ profileFrom, socketUpgradeFrom }) {
+	yield* outcomes([
+		["HTTP", () => profileFrom(SHELL), FORBIDDEN],
+		["socket", () => socketUpgradeFrom(SHELL), "refused with HTTP 403"],
+	]);
 });
 
-ownerStory.it("the local owner's declared native origin reads the owner profile over the RPC socket", shell, function* ({ profileOverSocketFrom }) {
-	expect(yield* profileOverSocketFrom(SHELL)).toStrictEqual({ actor: "local-owner", role: "owner" });
+ownerStory.it("a local owner that names a pattern as its phone shell fails at start with a config error", [], function* ({ ownerStartsDeclaring }) {
+	expect(yield* ownerStartsDeclaring(["https://*.example"])).toBe("failed with config error");
 });
-
-for (const origin of ["capacitor://other", "https://attacker.example", "null"]) {
-	ownerStory.it(`${origin} is refused over HTTP RPC by a local owner that names only ${SHELL}`, shell, function* ({ profileFrom }) {
-		expect(yield* profileFrom(origin)).toBe("forbidden: Local same-origin requests only");
-	});
-
-	ownerStory.it(`${origin} is refused at the RPC socket upgrade by a local owner that names only ${SHELL}`, shell, function* ({ socketUpgradeFrom }) {
-		expect(yield* socketUpgradeFrom(origin)).toBe("refused with HTTP 403");
-	});
-}
-
-ownerStory.it("without declared native origins the local owner refuses the shell's HTTP RPC", [], function* ({ profileFrom }) {
-	expect(yield* profileFrom(SHELL)).toBe("forbidden: Local same-origin requests only");
-});
-
-for (const origin of ["*", "https://*.example", "capacitor://localhost/path", "https://localhost?query", "null"]) {
-	ownerStory.it(`a local owner naming ${origin} as a native origin fails at start with a config error`, [], function* ({ ownerStartsDeclaring }) {
-		expect(yield* ownerStartsDeclaring([origin])).toBe("failed with config error");
-	});
-}

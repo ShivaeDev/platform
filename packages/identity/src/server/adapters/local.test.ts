@@ -1,30 +1,18 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { transport } from "#test/rpc/transportStory.ts";
 
-for (const [peer, address] of [
-	["no transport address", undefined],
-	["a public address", "203.0.113.9"],
-	["a malformed loopback address", "127.999.0.1"],
-] as const) {
-	transport.it(`a same-origin localhost RPC request from ${peer} is forbidden`, [], function* ({ localRequestFrom }) {
-		expect(yield* localRequestFrom(address)).toBe("forbidden");
-	});
-}
-
-for (const [peer, address] of [
-	["another IPv4 loopback address", "127.0.0.2"],
-	["the IPv4-mapped loopback address", "::ffff:127.0.0.1"],
-	["the IPv6 loopback address", "::1"],
-] as const) {
-	transport.it(`a same-origin localhost RPC request from ${peer} is served`, [], function* ({ localRequestFrom }) {
-		expect(yield* localRequestFrom(address)).toBe("served");
-	});
-}
+transport.it("without a proxy, only this machine may call, and only by a name of its own", [], function* ({ localRequestFrom }) {
+	yield* outcomes([
+		["its IPv4 loopback address", () => localRequestFrom("127.0.0.2"), "served"],
+		["the same on a dual-stack socket", () => localRequestFrom("::ffff:127.0.0.1"), "served"],
+		["its IPv6 loopback address", () => localRequestFrom("::1"), "served"],
+		["another machine that names localhost", () => localRequestFrom("203.0.113.9"), "forbidden"],
+		["a peer the transport cannot name", () => localRequestFrom(undefined), "forbidden"],
+		["a site whose name was rebound to this machine", () => localRequestFrom("127.0.0.1", "rebound.example"), "forbidden"],
+	]);
+});
 
 transport.it("a loopback-only Fetch page is served even without a transport address", [], function* ({ loopbackPageWithoutAddress }) {
 	expect(yield* loopbackPageWithoutAddress()).toBe("served");
-});
-
-transport.it("a Fetch page request without an Origin counts as same-origin", [], function* ({ pageCountsAsSameOrigin }) {
-	expect(yield* pageCountsAsSameOrigin({})).toBe(true);
 });

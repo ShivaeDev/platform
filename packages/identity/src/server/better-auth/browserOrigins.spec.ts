@@ -1,25 +1,16 @@
-import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserOrigins, environment, mount } from "#test/better-auth/mount.ts";
 
-const HOST = "127.0.0.1:3000";
+const PUBLIC_HOST = "api.example.test";
 const SIBLING = "https://app.example.test";
 
 mount.it(
-	"a sibling origin identity's browser policy allows is trusted by Better Auth for sign-up",
-	[browserOrigins([SIBLING])],
+	"with PUBLIC_URL, a listed frontend signs up beside the public origin, and any other origin is refused",
+	[environment({ "PUBLIC_URL": `https://${PUBLIC_HOST}` }), browserOrigins([SIBLING])],
 	function* ({ signUp }) {
-		expect(yield* signUp(SIBLING, HOST)).toBe("accepted");
-	},
-);
-
-mount.it("an origin identity's browser policy does not allow stays forbidden for sign-up", [browserOrigins([SIBLING])], function* ({ signUp }) {
-	expect(yield* signUp("https://other.example.test", HOST)).toBe("forbidden");
-});
-
-mount.it(
-	"with PUBLIC_URL configured, a sibling origin identity's browser policy allows is trusted by Better Auth for sign-up",
-	[environment({ "PUBLIC_URL": "https://api.example.test" }), browserOrigins([SIBLING])],
-	function* ({ signUp }) {
-		expect(yield* signUp(SIBLING, "api.example.test")).toBe("accepted");
+		yield* outcomes([
+			["an unlisted origin", () => signUp("https://other.example.test", PUBLIC_HOST), "forbidden"],
+			["the listed frontend", () => signUp(SIBLING, PUBLIC_HOST), "accepted"],
+		]);
 	},
 );

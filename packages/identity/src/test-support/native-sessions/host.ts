@@ -52,7 +52,6 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	if (accountPreferences) {
 		yield* migratePostgres({ loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }), lockTimeout: "5 seconds" });
 	}
-	// Without declared siblings the host keeps the mount's default browser policy.
 	const origin = siblingOrigins === undefined ? {} : { origin: { allow: siblingOrigins, missing: "allow" as const, sameOrigin: true as const } };
 	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences, ...origin }).pipe(
 		Effect.provide(memoryStore),
@@ -60,6 +59,8 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 			ConfigProvider.layer(
 				ConfigProvider.fromEnv({
 					env: {
+						// A story signs in more callers from one address than the default limit lets through.
+						"AUTH_RATE_LIMIT_ENABLED": "false",
 						"BETTER_AUTH_SECRET": "native-session-story-secret-with-at-least-32-characters",
 						...(publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl }),
 					},
