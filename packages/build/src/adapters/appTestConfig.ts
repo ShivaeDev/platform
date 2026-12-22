@@ -1,9 +1,16 @@
+import { existsSync } from "node:fs";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 import { type TestProjectsOptions, testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
 
+const ENVIRONMENT_FILE = ".env.local";
+
 export function appTestConfig(conditions: string[] = [], options: TestProjectsOptions = {}): ViteUserConfig {
+	if (existsSync(ENVIRONMENT_FILE)) {
+		process.loadEnvFile(ENVIRONMENT_FILE);
+	}
 	// Not Vite's server defaults, whose module condition picks builds with extensionless imports that Node then fails to load.
 	const server = { resolve: { conditions: [...conditions, "node", "development|production"] } };
 	return {

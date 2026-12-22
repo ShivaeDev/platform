@@ -31,7 +31,7 @@
 		"./package.json": "./package.json"
 	},
 	"bin": {
-		"heavy-lock": "./dist/cli.js"
+		"heavy-lock": "./bin/source.ts"
 	},
 	"files": [
 		"dist",
@@ -73,6 +73,9 @@
 	},
 	"publishConfig": {
 		"access": "public",
+		"bin": {
+			"heavy-lock": "./dist/cli.js"
+		},
 		"provenance": true
 	}
 }
