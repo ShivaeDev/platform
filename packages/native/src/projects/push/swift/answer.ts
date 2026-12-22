@@ -16,7 +16,7 @@ export function swiftAnswer(host: string): string {
             UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
                 DispatchQueue.main.async {
                     self.sending.remove(id)
-                    // A newer notification with the same collapse id may have taken the place, and a person may have swiped this one away.
+                    // A person may have swiped this one away.
                     let still = delivered.contains { $0.request.identifier == request.identifier && Self.message(in: $0)?["i"] == id }
                     if still, status == 200, let title = reply?["title"] as? String, let body = reply?["body"] as? String {
                         Self.put(request, title: title, body: body, message.filter { $0.key != "a" }, buttons: "")

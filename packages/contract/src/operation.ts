@@ -3,7 +3,6 @@ import type { Key } from "@shivaedev/changes/keys.ts";
 import type { Bivariant } from "@shivaedev/types/Bivariant.ts";
 import type { DeclaredCommand, DeclaredQuery, DeclaredStream } from "#operationDeclaration.ts";
 import { type CommandDeclaration, type Loose, operation, type QueryDeclaration, type StreamDeclaration } from "#operationDeclaration.ts";
-import type { QueryServerReads } from "#QueryServerReads.ts";
 import { type QueryReadPolicy, signedIn, type Viewer } from "#readPolicy.ts";
 import type { Reject, RejectedBy, RejectionSpecs, Rejections, RejectionUnion } from "#rejection.ts";
 import type { LooseCommand, LooseQuery, RunCommandDeclaration, RunQueryDeclaration, ServedCommandOf, ServedQueryOf } from "#servedOperation.ts";
@@ -34,7 +33,6 @@ export interface QueryShape<E = unknown, R = unknown> extends OperationShape {
 	readonly readPolicy?: Bivariant<QueryReadPolicy<unknown, E, R>>;
 	reads: Bivariant<(payload: unknown, viewer: Option.Option<Viewer>) => readonly Key[]>;
 	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
-	readonly serverReads?: Bivariant<QueryServerReads<unknown, E, R>>;
 	// Set when the query declares no keys, so its live subscription listens on what its repository reads infer.
 	readonly undeclaredReads?: true;
 }
@@ -66,7 +64,6 @@ export interface Query<TName extends string, TPayload extends Schema.Top, TSucce
 	readonly readPolicy: QueryReadPolicy<TPayload["Type"], RejectedBy<TSpecs>, R>;
 	reads: (payload: TPayload["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
-	readonly serverReads?: QueryServerReads<TPayload["Type"], RejectedBy<TSpecs>, R>;
 }
 
 export interface Streaming<TName extends string, TPayload extends Schema.Top, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs>
@@ -95,12 +92,11 @@ export function query<
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
 	TPolicyError = never,
 	TPolicyServices = never,
-	TReads extends Effect.Effect<readonly Key[], unknown, unknown> = never,
 	const TCollections extends readonly { readonly name: string }[] | undefined = undefined,
 >(
 	name: TName,
-	declaration: RunQueryDeclaration<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices, TReads, TCollections>,
-): NoInfer<ServedQueryOf<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices, TReads>>;
+	declaration: RunQueryDeclaration<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices, TCollections>,
+): NoInfer<ServedQueryOf<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices>>;
 export function query(name: string, declaration: LooseQuery): QueryShape {
 	const collections: readonly Key[] = declaration.readsCollections?.map((collection) => ({ _tag: "List", collection: collection.name })) ?? [];
 	return {
@@ -108,10 +104,7 @@ export function query(name: string, declaration: LooseQuery): QueryShape {
 		readPolicy: declaration.readPolicy ?? signedIn,
 		reads: (payload, viewer) => [...(declaration.reads?.(payload, viewer) ?? []), ...collections],
 		readsCollections: declaration.readsCollections,
-		...(declaration.serverReads === undefined ? {} : { serverReads: declaration.serverReads }),
-		...(declaration.reads === undefined && declaration.serverReads === undefined && declaration.readsCollections === undefined
-			? { undeclaredReads: true }
-			: {}),
+		...(declaration.reads === undefined && declaration.readsCollections === undefined ? { undeclaredReads: true } : {}),
 		...runOf(declaration),
 	};
 }

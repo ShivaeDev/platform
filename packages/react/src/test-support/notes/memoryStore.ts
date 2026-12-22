@@ -17,7 +17,7 @@ export const memoryStore = Effect.gen(function* () {
 	const stored = new Map<number, Owned<Note>>();
 	let added = 0;
 	function changed({ id, owner }: Owned<Note>) {
-		return reactivity.invalidate(invalidationKeys([notes.item(id), notes.bucket.owner(owner)]));
+		return reactivity.invalidate(invalidationKeys([notes.list, notes.item(id), notes.bucket.owner(owner)]));
 	}
 	const write = Effect.fnUntraced(function* ({ owner, ...note }: Owned<Note>) {
 		const title = capitalized(note.title);
@@ -31,6 +31,17 @@ export const memoryStore = Effect.gen(function* () {
 		yield* changed({ ...saved, owner });
 		return saved;
 	});
+	const present = Effect.fnUntraced(function* (id: number, owner: string) {
+		return yield* Option.match(owned(id, owner), {
+			onNone: () => Effect.fail(new NotFound({ message: "This note is no longer here." })),
+			onSome: Effect.succeed,
+		});
+	});
+	function read(owner: string, matches: (note: Note) => boolean = () => true) {
+		return recordRead([notes.bucket.owner(owner)], INFERRED).pipe(
+			Effect.andThen(Effect.sync(() => [...stored.values()].filter((note) => note.owner === owner && matches(note)).map((note) => new Note(note)))),
+		);
+	}
 	function owned(id: number, owner: string) {
 		return Option.filter(Option.fromUndefinedOr(stored.get(id)), (note) => note.owner === owner);
 	}
@@ -42,19 +53,18 @@ export const memoryStore = Effect.gen(function* () {
 				return yield* new ItemRepeated({ index, message: `${texts[index]} is already on this note.` });
 			}
 			added += 1;
-			return yield* write({ ...draft, id: added, version: 1 });
+			return yield* write({ ...draft, id: added, pinned: false, version: 1 });
 		}),
-		list: (owner) =>
-			recordRead([notes.bucket.owner(owner)], INFERRED).pipe(
-				Effect.andThen(Effect.sync(() => [...stored.values()].filter((note) => note.owner === owner).map((note) => new Note(note)))),
-			),
+		everything: Effect.sync(() => [...stored.values()].map((note) => new Note(note))),
+		find: (text, owner) => read(owner, ({ title }) => title.toLowerCase().includes(text.toLowerCase())),
+		list: (owner) => read(owner),
+		pin: Effect.fnUntraced(function* (id, pinned, owner) {
+			return yield* Effect.orDie(write({ ...(yield* present(id, owner)), pinned }));
+		}),
 		read: (id, owner) =>
 			recordRead([notes.item(id)], INFERRED).pipe(Effect.andThen(Effect.sync(() => Option.map(owned(id, owner), (note) => new Note(note))))),
 		remove: Effect.fnUntraced(function* (id, owner) {
-			const note = Option.getOrUndefined(owned(id, owner));
-			if (note === undefined) {
-				return yield* new NotFound({ message: "This note is no longer here." });
-			}
+			const note = yield* present(id, owner);
 			stored.delete(id);
 			yield* changed(note);
 			return new Note(note);

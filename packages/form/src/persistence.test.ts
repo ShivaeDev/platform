@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { lines, notes, payloads, unstorable } from "#test/drafts.ts";
+import { lines, nextWriteIsSlow, notes, payloads, unstorable } from "#test/drafts.ts";
 
 lines.it(
 	"reopening a stored draft takes the server's fresh lines when they were untouched and keeps the edited name",
@@ -84,6 +84,19 @@ notes.it(
 		yield* reopen({ name: "First" });
 
 		expect(yield* shownValues()).toStrictEqual({ name: "First", note: "Local" });
+	},
+);
+
+notes.it(
+	"a storage that takes longer over one write than over the next ends up with what was typed last",
+	[notes.draftsStored(), nextWriteIsSlow()],
+	function* ({ enter, storageCatchesUp, storedDraft }) {
+		yield* enter("name", "Call");
+		yield* enter("name", "Call mum");
+
+		yield* storageCatchesUp();
+
+		expect(yield* storedDraft()).toStrictEqual({ name: "Call mum" });
 	},
 );
 
