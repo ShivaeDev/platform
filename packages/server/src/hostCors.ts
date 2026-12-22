@@ -1,8 +1,10 @@
 import { Effect, Option } from "effect";
 import { Headers, HttpMiddleware, HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { refusedOrigin, trustedOrigin } from "#trustedOrigin.ts";
 
 interface Origins {
 	readonly declared: readonly string[];
@@ -17,7 +19,7 @@ const answered = Effect.fnUntraced(function* <E, R>(
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const origin = request.headers.origin ?? "";
 	const bearer = native.includes(origin);
-	if (!(bearer || trustedOrigin(origin, declared))) {
+	if (!(bearer || declared.includes(origin))) {
 		return yield* effect;
 	}
 	const transport = bearer ? request.modify({ headers: Headers.remove(request.headers, "cookie") }) : request;
@@ -36,7 +38,9 @@ export function hostCors(trustedProxy: string | undefined) {
 			return (effect) =>
 				Effect.gen(function* () {
 					const request = yield* HttpServerRequest.HttpServerRequest;
-					return request.method === "OPTIONS" && !allowed(request) ? refusedOrigin() : yield* answered(effect, origins);
+					return request.method === "OPTIONS" && !allowed(request)
+						? ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })))
+						: yield* answered(effect, origins);
 				});
 		}),
 		{ global: true },
