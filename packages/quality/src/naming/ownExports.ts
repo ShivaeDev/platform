@@ -1,4 +1,30 @@
-import ts from "typescript";
+import {
+	type ExportAssignment,
+	type ExportDeclaration,
+	type Expression,
+	isAsExpression,
+	isCallExpression,
+	isClassDeclaration,
+	isClassExpression,
+	isEnumDeclaration,
+	isExportAssignment,
+	isExportDeclaration,
+	isFunctionDeclaration,
+	isFunctionExpression,
+	isIdentifier,
+	isInterfaceDeclaration,
+	isModuleDeclaration,
+	isNamedExports,
+	isParenthesizedExpression,
+	isSatisfiesExpression,
+	isTypeAliasDeclaration,
+	isVariableStatement,
+	NodeFlags,
+	type SourceFile,
+	type Statement,
+	type VariableStatement,
+} from "@typescript/native/ast";
+import { isExported } from "#compiler/nodes.ts";
 import { constantType, plainData } from "#naming/plainData.ts";
 
 export interface OwnExport {
@@ -7,15 +33,10 @@ export interface OwnExport {
 	readonly name: string;
 }
 
-function isExported(statement: ts.Statement): boolean {
-	const modifiers = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
-	return modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
-}
-
-function variables(statement: ts.VariableStatement): readonly OwnExport[] {
-	const constant = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
+function variables(statement: VariableStatement): readonly OwnExport[] {
+	const constant = (statement.declarationList.flags & NodeFlags.Const) !== 0;
 	return statement.declarationList.declarations.flatMap((declaration) =>
-		ts.isIdentifier(declaration.name)
+		isIdentifier(declaration.name)
 			? [
 					{
 						constant: constant && plainData(declaration.initializer),
@@ -27,34 +48,34 @@ function variables(statement: ts.VariableStatement): readonly OwnExport[] {
 	);
 }
 
-function declared(statement: ts.Statement, constants: readonly string[] = []): readonly OwnExport[] {
-	if (ts.isVariableStatement(statement)) {
+function declared(statement: Statement, constants: readonly string[] = []): readonly OwnExport[] {
+	if (isVariableStatement(statement)) {
 		return variables(statement);
 	}
-	if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) {
-		return [{ constant: ts.isTypeAliasDeclaration(statement) && constantType(statement.type, constants), kind: "type", name: statement.name.text }];
+	if (isInterfaceDeclaration(statement) || isTypeAliasDeclaration(statement)) {
+		return [{ constant: isTypeAliasDeclaration(statement) && constantType(statement.type, constants), kind: "type", name: statement.name.text }];
 	}
 	const named =
-		ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement) || ts.isModuleDeclaration(statement)
+		isFunctionDeclaration(statement) || isClassDeclaration(statement) || isEnumDeclaration(statement) || isModuleDeclaration(statement)
 			? statement.name
 			: undefined;
-	return named !== undefined && ts.isIdentifier(named) ? [{ constant: false, kind: "value", name: named.text }] : [];
+	return named !== undefined && isIdentifier(named) ? [{ constant: false, kind: "value", name: named.text }] : [];
 }
 
-function ownDeclarations(source: ts.SourceFile): readonly OwnExport[] {
-	const values = source.statements.flatMap((statement) => (ts.isVariableStatement(statement) ? variables(statement) : []));
+function ownDeclarations(source: SourceFile): readonly OwnExport[] {
+	const values = source.statements.flatMap((statement) => (isVariableStatement(statement) ? variables(statement) : []));
 	const constants = values.filter((entry) => entry.constant).map((entry) => entry.name);
 	return source.statements.flatMap((statement) => declared(statement, constants));
 }
 
-function locals(source: ts.SourceFile): ReadonlyMap<string, OwnExport> {
+function locals(source: SourceFile): ReadonlyMap<string, OwnExport> {
 	const all = ownDeclarations(source);
 	return new Map(all.map((local) => [local.name, local]));
 }
 
-function listed(statement: ts.ExportDeclaration, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
+function listed(statement: ExportDeclaration, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
 	const clause = statement.exportClause;
-	if (statement.moduleSpecifier !== undefined || clause === undefined || !ts.isNamedExports(clause)) {
+	if (statement.moduleSpecifier !== undefined || clause === undefined || !isNamedExports(clause)) {
 		return [];
 	}
 	return clause.elements.flatMap((element) => {
@@ -68,24 +89,24 @@ function listed(statement: ts.ExportDeclaration, known: ReadonlyMap<string, OwnE
 	});
 }
 
-function wrappedName(expression: ts.Expression): string | undefined {
-	if (ts.isIdentifier(expression)) {
+function wrappedName(expression: Expression): string | undefined {
+	if (isIdentifier(expression)) {
 		return expression.text;
 	}
-	if (ts.isFunctionExpression(expression) || ts.isClassExpression(expression)) {
+	if (isFunctionExpression(expression) || isClassExpression(expression)) {
 		return expression.name?.text;
 	}
-	if (ts.isCallExpression(expression)) {
+	if (isCallExpression(expression)) {
 		const [wrapped] = expression.arguments;
 		return wrapped === undefined ? undefined : wrappedName(wrapped);
 	}
-	return ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)
+	return isParenthesizedExpression(expression) || isAsExpression(expression) || isSatisfiesExpression(expression)
 		? wrappedName(expression.expression)
 		: undefined;
 }
 
 // The default export counts under the name it resolves to, as in memo(ItemPanel); noDefaultExport reports the default export itself.
-function defaulted(statement: ts.ExportAssignment, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
+function defaulted(statement: ExportAssignment, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
 	const name = statement.isExportEquals ? undefined : wrappedName(statement.expression);
 	if (name === undefined) {
 		return [];
@@ -94,17 +115,17 @@ function defaulted(statement: ts.ExportAssignment, known: ReadonlyMap<string, Ow
 	return [{ constant: local?.constant === true && plainData(statement.expression), kind: local?.kind ?? "value", name }];
 }
 
-function exportsOf(statement: ts.Statement, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
-	if (ts.isExportDeclaration(statement)) {
+function exportsOf(statement: Statement, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
+	if (isExportDeclaration(statement)) {
 		return listed(statement, known);
 	}
-	if (ts.isExportAssignment(statement)) {
+	if (isExportAssignment(statement)) {
 		return defaulted(statement, known);
 	}
 	return isExported(statement) ? declared(statement).map((entry) => known.get(entry.name) ?? entry) : [];
 }
 
-export function ownExports(source: ts.SourceFile): readonly OwnExport[] {
+export function ownExports(source: SourceFile): readonly OwnExport[] {
 	const known = locals(source);
 	const all = source.statements.flatMap((statement) => exportsOf(statement, known));
 	return [...new Map(all.map((entry) => [`${entry.kind} ${entry.name}`, entry])).values()];

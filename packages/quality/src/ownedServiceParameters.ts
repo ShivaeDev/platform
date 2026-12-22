@@ -18,9 +18,8 @@ import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/syn
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { parameterOrigins } from "#parameterOrigins.ts";
+import { directServiceDefinitions, serviceProperty } from "#serviceAssemblySyntax.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
-import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
-import { directServiceDefinitions, serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
 
 function wrappedCallArguments(checker: Checker, parameter: ParameterDeclaration, sources: readonly SourceFile[]): readonly Expression[] | undefined {
 	const callback = parameter.parent;
@@ -69,7 +68,7 @@ export function ownedServiceParameters(compiled: PackageProgram, sources: readon
 	const { checker } = compiled;
 	const states = new Set<Node>();
 	for (const source of sources) {
-		for (const definition of directServiceDefinitions(source, serviceAssemblyImports(source).definitions)) {
+		for (const definition of directServiceDefinitions(source)) {
 			const config = definition.arguments[0];
 			const methods = config !== undefined && isObjectLiteralExpression(config) ? serviceProperty(config, "methods") : undefined;
 			const state = methods !== undefined && isArrowFunction(methods) ? methods.parameters[0] : undefined;
