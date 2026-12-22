@@ -99,10 +99,10 @@ transport.it(
 	},
 );
 
-transport.it("an RPC body gets in only as NDJSON, under its old or its registered name", [listed], function* ({ forwardedRequestFrom }) {
+transport.it("an RPC body gets in only as NDJSON, under its legacy or its current name", [listed], function* ({ forwardedRequestFrom }) {
 	yield* outcomes([
-		["the old name", () => forwardedRequestFrom("10.0.0.2", { "content-type": "application/ndjson" }), "served"],
-		["the registered name", () => forwardedRequestFrom("10.0.0.2", { "content-type": "application/x-ndjson; charset=utf-8" }), "served"],
+		["the legacy name", () => forwardedRequestFrom("10.0.0.2", { "content-type": "application/ndjson" }), "served"],
+		["the current name", () => forwardedRequestFrom("10.0.0.2", { "content-type": "application/x-ndjson; charset=utf-8" }), "served"],
 		["JSON", () => forwardedRequestFrom("10.0.0.2", { "content-type": "application/json" }), "forbidden"],
 		["plain text, as a form on any page can send it", () => forwardedRequestFrom("10.0.0.2", { "content-type": "text/plain" }), "forbidden"],
 	]);
