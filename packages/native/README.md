@@ -118,7 +118,9 @@ The page's address on the phone is `app.` before your host without its `www.`, h
 
 ## What your screens have to do
 
-The person stays signed in, and coming back to the app refreshes what is on the screen. The rest needs a hand from your pages:
+The person stays signed in, and coming back to the app refreshes what is on the screen. Only the first start after an installation on iOS removes a login that an earlier one left in the Keychain, so that person signs in once more.
+
+The rest needs a hand from your pages:
 
 - **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
