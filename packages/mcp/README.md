@@ -201,19 +201,21 @@ A tool name may appear only once in an endpoint. Otherwise the app does not star
 
 ## Test it
 
-Call a tool as a person of your story, without a client or a sign-in:
+In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme) is Claude, connected as a person. Nobody has to sign in. Give it your list of audiences and the person's `SessionUser`:
 
 ```ts
-import { Effect, Stream } from "effect";
+import { aiClient } from "@shivaedev/test-kits/mcp/aiClient.ts";
 
-const callListNotes = Effect.gen(function* () {
-	const tools = yield* NoteTools;
-	const [answer] = yield* Stream.runCollect(yield* tools.handle("list_notes", {}));
-	return answer?.result;
-}).pipe(Effect.provide([noteHandlers, NotesRepository.layer]), Effect.provideService(SessionUser, ada));
+const claude = yield* aiClient(audiences, ada);
+
+yield* claude.tools(); // ["list_notes", "read_note"]
+yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
+yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 ```
 
-The package tests the sign-in, the audiences and the refusals itself.
+The answers are what a real client gets, with one addition. When a tool breaks, a client is told only that something went wrong. Here `cause` beside `refused` says what it was, so a failed story shows it.
+
+Your tools use the services of your story, such as its database. The package tests the sign-in itself.
 
 ## Install
 
