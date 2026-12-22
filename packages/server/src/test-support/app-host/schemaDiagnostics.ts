@@ -1,5 +1,6 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
+import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
@@ -41,13 +42,12 @@ export const schemaDiagnostics = host.trait(
 );
 
 class Lookup extends RpcMiddleware.Service<Lookup>()("@shivaedev/server/test/Lookup") {}
-const Guarded = RpcGroup.make(Rpc.make("guarded", { success: Schema.Void })).middleware(Lookup);
+const Guarded = RpcGroup.make(Rpc.make("guarded", { error: InternalServerError, success: Schema.Void })).middleware(Lookup);
 const guardedHandlers = Layer.merge(
 	rpcHandlers(Guarded, { guarded: () => Effect.void }),
 	Layer.succeed(Lookup, () => Effect.die(new Error("Cannot reach postgres://app:hidden-password@localhost/db"))),
 );
 
-// The host's boundary wraps handlers, so a middleware's defect is the one that reaches the client.
 export const crashingMiddleware = host.trait("configured", "a middleware dies with the address of the database it cannot reach", (state) => {
 	state.build = () => appHost({ config: state.config, group: Guarded, handlers: guardedHandlers, policy: "loopback", services: Layer.empty });
 });

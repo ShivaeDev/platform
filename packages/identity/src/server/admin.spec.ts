@@ -179,10 +179,15 @@ auth.it(
 );
 
 auth.it(
-	"an undeclared stored role reaches the admin RPC caller as a defect naming the role",
+	"a member whose stored role the application no longer declares gets an internal server error instead of the admin tools",
 	[signedInWithRole("retired")],
-	function* ({ callAdminTools }) {
-		expect(yield* callAdminTools()).toBe("died with Stored user role is not declared by the application: retired");
+	function* ({ adminHandlerRequests, callAdminTools }) {
+		const answer = yield* callAdminTools();
+
+		yield* outcomes([
+			["admin handler requests", () => adminHandlerRequests(), []],
+			["answer", answer, "failed with internal server error"],
+		]);
 	},
 );
 

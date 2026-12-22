@@ -3,7 +3,15 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
-import { AuthUnavailable, Forbidden, isAuthUnavailable, isForbidden, isUnauthorized, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import {
+	AuthUnavailable,
+	Forbidden,
+	InternalServerError,
+	isAuthUnavailable,
+	isForbidden,
+	isUnauthorized,
+	Unauthorized,
+} from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
@@ -19,7 +27,7 @@ export const AdminApi = RpcGroup.make(
 		payload: { id: Schema.String },
 		success: Schema.String,
 	}).middleware(AuthenticatedUser),
-	Rpc.make("adminTools", { success: Schema.String }).middleware(ToolsPermission),
+	Rpc.make("adminTools", { error: InternalServerError, success: Schema.String }).middleware(ToolsPermission),
 	Rpc.make("adminFeed", { stream: true, success: Schema.String }).middleware(ToolsPermission),
 	Rpc.make("ownerTools", { success: Schema.String }).middleware(ManagementPermission),
 	Rpc.make("purgeTools", { success: Schema.String }).middleware(ToolsPermission),

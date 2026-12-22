@@ -7,21 +7,15 @@ storedRole.it("alice's declared operator role supplies her grants to the RPC han
 	expect(yield* profile()).toStrictEqual({ permissions: [{ name: "tools.use", strength: "own" }], role: "operator" });
 });
 
-storedRole.it("alice's undeclared retired role fails her RPC request as a defect", [signedInWithRole("retired")], function* ({ profile }) {
-	expect(yield* profile()).toBe("defect");
-});
-
-storedRole.it("alice's undeclared retired role is named in the RPC defect log", [signedInWithRole("retired")], function* ({ defectLogs, profile }) {
-	yield* profile();
-
-	expect(yield* defectLogs()).toMatchObject([[{ message: "Stored user role is not declared by the application: retired" }]]);
-});
-
 storedRole.it(
-	"alice's undeclared retired role makes the session endpoint fail with HTTP 500",
+	"alice's undeclared retired role fails her RPC and session requests, and the log names the role",
 	[signedInWithRole("retired")],
-	function* ({ sessionStatus }) {
-		expect(yield* sessionStatus()).toBe(HttpStatus.fromLiteral("InternalServerError"));
+	function* ({ defectLogs, profile, sessionStatus }) {
+		yield* outcomes([
+			["RPC", () => profile(), "defect"],
+			["log", () => defectLogs(), [[expect.objectContaining({ message: "Stored user role is not declared by the application: retired" })]]],
+			["session request", () => sessionStatus(), HttpStatus.fromLiteral("InternalServerError")],
+		]);
 	},
 );
 
