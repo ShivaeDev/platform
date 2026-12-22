@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
+import { logs } from "#test/hookRepository.ts";
 import {
 	checkoutFails,
 	deletes,
@@ -12,7 +13,6 @@ import {
 	stagesLink,
 } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { logs } from "#testing/adapters/hookRepository.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const FORMATTED = { content: "export function value(): number {\n\treturn 1;\n}\n", path: "src/value.ts" };

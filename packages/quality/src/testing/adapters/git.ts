@@ -59,10 +59,3 @@ export const mergeBranch = Effect.fn("QualityTesting.mergeBranch")(function* (ro
 		stderr,
 	});
 });
-
-export const branchOff = Effect.fn("QualityTesting.branchOff")(function* (root: string) {
-	yield* git(root, "init", "--quiet");
-	yield* commitAll(root, "Base");
-	yield* git(root, "switch", "--quiet", "--create", "work");
-	return root;
-});
