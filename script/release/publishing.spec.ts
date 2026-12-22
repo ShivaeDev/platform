@@ -36,9 +36,10 @@ releasePullRequest.it(
 
 		expect(yield* publish(before)).toBe("published");
 
+		const published = yield* main();
 		yield* outcomes([
 			["npm", publications, APPROVED],
-			["GitHub release", gitHub, { releases: [{ body: APPROVED_NOTES, targetCommitish: yield* main() }] }],
+			["GitHub release", gitHub, { releases: [{ body: APPROVED_NOTES, tagName: `release-${published}`, targetCommitish: published }] }],
 			["next release", run, "updated"],
 			["react notes", () => onRelease("packages/react/CHANGELOG.md"), expect.stringContaining("- Follow the later feature.")],
 			["platform version", () => onRelease("packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],

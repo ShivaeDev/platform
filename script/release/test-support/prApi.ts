@@ -3,7 +3,9 @@ import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/ser
 import type { ReleaseCiRun } from "#release/holdReason.ts";
 
 const Release = Schema.fromJsonString(
-	Schema.Struct({ body: Schema.String, targetCommitish: Schema.String }).pipe(Schema.encodeKeys({ targetCommitish: "target_commitish" })),
+	Schema.Struct({ body: Schema.String, tagName: Schema.String, targetCommitish: Schema.String }).pipe(
+		Schema.encodeKeys({ tagName: "tag_name", targetCommitish: "target_commitish" }),
+	),
 );
 const PullEdit = Schema.fromJsonString(
 	Schema.Struct({ body: Schema.optional(Schema.String), state: Schema.optional(Schema.Literal("closed")), title: Schema.optional(Schema.String) }),
