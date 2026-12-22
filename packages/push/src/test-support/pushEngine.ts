@@ -22,7 +22,6 @@ export interface PushEngine {
 	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
 	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
 	environment: Record<string, string>;
-	failures: readonly { readonly failure: string }[];
 	readonly fcm: Effect.Success<ReturnType<typeof fakeHttpService>>;
 	readonly keys: ProviderKeys;
 	readonly logs: LogRecorder;

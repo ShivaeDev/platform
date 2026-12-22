@@ -6,16 +6,15 @@ const AT = "Sun, 01 Nov 2099 10:00:00 GMT";
 email.it(
 	"a Resend 429 defers to the provider's HTTP date without spending a retry",
 	[rateLimited(AT)],
-	function* ({ enqueue, startWorker, storedRetryPlan, retry, nextEmail, untilIdle, providerRequests }) {
+	function* ({ enqueue, startWorker, storedRetryPlan, timePasses, nextEmail, providerRequests }) {
 		const id = yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
 
 		yield* startWorker();
 		const plan = yield* storedRetryPlan();
 		expect(plan).toMatchObject({ at: "2099-11-01T10:00:00.000Z", retryCount: 0 });
 
-		yield* retry();
+		yield* timePasses(`${plan.secondsUntilRetry} seconds`);
 		expect((yield* nextEmail()).idempotencyKey).toBe(id);
-		yield* untilIdle();
 		expect(yield* providerRequests()).toStrictEqual([
 			{ idempotencyKey: id, status: 429 },
 			{ idempotencyKey: id, status: 200 },
@@ -42,14 +41,13 @@ for (const header of [undefined, "invalid"] as const) {
 	email.it(
 		`a Resend 429 with ${header ?? "no"} Retry-After still retries and delivers`,
 		[rateLimited(header)],
-		function* ({ enqueue, startWorker, fallbackRetryDelayPasses, nextEmail, untilIdle, providerRequests }) {
+		function* ({ enqueue, startWorker, timePasses, nextEmail, providerRequests }) {
 			const id = yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
 
 			yield* startWorker();
-			yield* fallbackRetryDelayPasses();
+			yield* timePasses("1 second");
 
 			expect((yield* nextEmail()).idempotencyKey).toBe(id);
-			yield* untilIdle();
 			expect(yield* providerRequests()).toStrictEqual([
 				{ idempotencyKey: id, status: 429 },
 				{ idempotencyKey: id, status: 200 },

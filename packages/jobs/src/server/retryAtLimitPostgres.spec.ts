@@ -45,9 +45,9 @@ database.it(
 		deferred(Restarted, 1, "first"),
 		stoppedAfterwards("first"),
 	],
-	function* ({ attempts, job, runDeferredNow, start, untilJob }) {
+	function* ({ attempts, job, start, timePasses, untilJob }) {
 		yield* start("second", [deferringAgain]);
-		yield* runDeferredNow("second", Restarted);
+		yield* timePasses("1 day");
 		yield* untilJob("job", "completed");
 
 		yield* outcomes([

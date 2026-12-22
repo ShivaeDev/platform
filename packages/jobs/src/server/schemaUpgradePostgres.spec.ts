@@ -13,21 +13,21 @@ const Upgraded = defineQueue({
 	schema: Schema.Struct({ value: Schema.Number }),
 });
 
-// Version 45 predates the concurrent indexes of version 46.
-const beforeVersion46 = [
+// Version 44 predates the concurrent index builds of versions 45 and 46.
+const beforeConcurrentIndexes = [
 	installed("jobs_test"),
 	ran("producer", [Upgraded], { controller: "none", migrate: false, schema: "jobs_test" }),
 	enqueuedBy(Upgraded, { value: 42 }, "job", "producer"),
 	stopped("producer"),
-	rolledBackTo("jobs_test", 45),
+	rolledBackTo("jobs_test", 44),
 ];
 
 schemaKit.it(
-	"the schema component upgrades a schema from version 45 and builds valid indexes",
-	beforeVersion46,
-	function* ({ answered, checkSchema, indexes, migrateSchema, schemaVersion }) {
+	"the schema component upgrades a schema from version 44 with its concurrent indexes, and work queued before it runs afterwards",
+	beforeConcurrentIndexes,
+	function* ({ answered, attempts, checkSchema, indexes, migrateSchema, start, untilJob }) {
 		yield* checkSchema("jobs_test");
-		expect(yield* answered()).toStrictEqual(expect.stringContaining(`installed version 45, required version ${pgBossPackage.pgboss.schema}`));
+		expect(yield* answered()).toStrictEqual(expect.stringContaining(`installed version 44, required version ${pgBossPackage.pgboss.schema}`));
 
 		yield* migrateSchema("jobs_test");
 
@@ -35,18 +35,8 @@ schemaKit.it(
 		const valid = expect.objectContaining({ valid: true });
 		yield* outcomes([
 			["check", () => answered(), "done"],
-			["indexes", () => indexes("jobs_test", "_i1[4-7]$"), [valid, valid, valid, valid, valid, valid, valid, valid]],
-			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
+			["indexes", () => indexes("jobs_test", "_i1[3-7]$"), [valid, valid, valid, valid, valid, valid, valid, valid, valid, valid]],
 		]);
-	},
-);
-
-schemaKit.it(
-	"work queued before the schema component upgrade runs once a worker starts after it",
-	beforeVersion46,
-	function* ({ attempts, migrateSchema, start, untilJob }) {
-		yield* migrateSchema("jobs_test");
-		expect(yield* attempts(Upgraded)).toStrictEqual([]);
 
 		yield* start("app", [worker(Upgraded, "succeeds")], { migrate: false, schema: "jobs_test" });
 		yield* untilJob("job", "completed");

@@ -3,7 +3,6 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { deadLetterQueueName } from "#server/health.ts";
-import type { JobRequest } from "#test/JobRequest.ts";
 import { database } from "#test/postgres/database.ts";
 import { clientStoppedUnderneath, deletedOutside, running } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
@@ -37,24 +36,17 @@ database.it(
 
 const Closed = defineQueue({ name: "closed-database", schema: Schema.Struct({}) });
 
-const operations: readonly { readonly call: JobRequest; readonly operation: string }[] = [
-	{ call: (jobs) => jobs.enqueue(Closed, {}), operation: "enqueue" },
-	{ call: (jobs) => jobs.health(), operation: "health" },
-];
+database.it(
+	"an operation after the pg-boss client stopped underneath fails naming the operation, the queue and pg-boss's own error",
+	[running("app", [worker(Closed, "succeeds")], { controller: "none" }), clientStoppedUnderneath("app", Closed.name)],
+	function* ({ answered, ask }) {
+		yield* ask("app", "enqueue", (jobs) => jobs.enqueue(Closed, {}));
+		expect(yield* answered()).toMatch(/^enqueue closed-database failed with Database not opened\./u);
 
-for (const { call, operation } of operations) {
-	database.it(
-		`${operation} after the pg-boss client stopped underneath fails naming ${operation}, the queue and pg-boss's own error`,
-		[running("app", [worker(Closed, "succeeds")], { controller: "none" }), clientStoppedUnderneath("app", Closed.name)],
-		function* ({ answered, ask }) {
-			yield* ask("app", operation, call);
-
-			expect(yield* answered()).toStrictEqual(
-				expect.stringMatching(new RegExp(`^${operation} closed-database failed with Database not opened\\.`, "u")),
-			);
-		},
-	);
-}
+		yield* ask("app", "report health", (jobs) => jobs.health());
+		expect(yield* answered()).toMatch(/^health closed-database failed with Database not opened\./u);
+	},
+);
 
 const Deleted = defineQueue({ name: "deleted-health", schema: Schema.Struct({}) });
 

@@ -17,7 +17,6 @@ export interface Runtime {
 	readonly queues: readonly string[];
 	readonly stop: Effect.Effect<void>;
 	readonly testing: PgBossTesting | undefined;
-	readonly worked: readonly string[];
 }
 
 export interface StoryPayload extends JobPayloadSchema {
@@ -43,13 +42,7 @@ export interface TimelineEvent {
 export interface DatabaseEngine {
 	readonly admins: Map<string, PgBoss>;
 	answered: unknown;
-	readonly budgetWaits: Map<string, Fiber.Fiber<unknown>>;
-	readonly changeWatches: Map<string, Fiber.Fiber<number>>;
 	readonly clock: WatchedPgBossClock;
-	readonly controllers: PgBossTesting[];
-	readonly fetchWatches: Map<string, Fiber.Fiber<unknown, unknown>>;
-	readonly idleReads: ("after the busy work went on" | "while work was busy")[];
-	readonly idleWaits: Map<string, Fiber.Fiber<unknown, unknown>>;
 	readonly inspectionWatches: Map<
 		string,
 		{
@@ -62,7 +55,6 @@ export interface DatabaseEngine {
 	readonly logs: LogRecorder;
 	readonly pgBossStops: string[];
 	release: Release | undefined;
-	readonly revisionMarks: Map<string, number>;
 	readonly runtimes: Map<string, Runtime>;
 	seenBeforeCommit: unknown;
 	readonly sql: SqlClient.SqlClient;
@@ -94,20 +86,13 @@ export function databaseEngine(
 	return {
 		admins: new Map(),
 		answered: "nothing asked yet",
-		budgetWaits: new Map(),
-		changeWatches: new Map(),
 		clock: new WatchedPgBossClock(now, work),
-		controllers: [],
-		fetchWatches: new Map(),
-		idleReads: [],
-		idleWaits: new Map(),
 		inspectionWatches: new Map(),
 		jobs: new Map(),
 		labels,
 		logs,
 		pgBossStops: [],
 		release: undefined,
-		revisionMarks: new Map(),
 		runtimes: new Map(),
 		seenBeforeCommit: undefined,
 		sql,

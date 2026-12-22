@@ -1,17 +1,19 @@
 import { Duration, Effect, Option, Schema } from "effect";
+import type { PgBossError } from "@shivaedev/jobs/server/error.ts";
 import type { PgBossInspectionService } from "@shivaedev/jobs/server/inspection.ts";
-import { type PgBossTestingError, PgBossWaitError } from "#jobs/error.ts";
-import { testingInspection } from "#jobs/testingInspection.ts";
+import { PgBossWaitError } from "#jobs/error.ts";
 
-export interface TestingBatch {
-	readonly jobs: ReadonlyMap<string, number>;
-	readonly name: string;
-	settled: boolean;
+export interface FailedJob {
+	readonly failure: string;
+	readonly id: string;
+	readonly queue: string;
 }
 
-export interface TestingWork {
-	readonly batches: Set<TestingBatch>;
-	readonly queues: Set<string>;
+export interface TestingRuntime {
+	readonly changes: Effect.Success<ReturnType<PgBossInspectionService["changes"]>>;
+	readonly inspection: PgBossInspectionService;
+	readonly queues: ReadonlySet<string>;
+	readonly wakeWorkers: () => void;
 }
 
 const IDLE_WITHIN = Duration.seconds(20);
@@ -26,69 +28,55 @@ export function failureText(output: unknown): string | undefined {
 	return Option.match(decodeFailure(output), { onNone: () => JSON.stringify(output), onSome: ({ message }) => message });
 }
 
-// A wait that never settles is a story bug, so its failure names every job that kept a queue from going idle.
-function unfinished(inspection: () => PgBossInspectionService, queues: ReadonlySet<string>) {
-	return Effect.forEach(
-		[...queues].sort((left, right) => left.localeCompare(right)),
-		(name) =>
-			testingInspection("runUntilIdle", inspection().storedJobs({ name }), name).pipe(
-				Effect.map((jobs) =>
-					jobs
-						.filter(({ state }) => !FINISHED.has(state))
-						.map(({ id, output, state }) => {
-							const failure = state === "active" ? undefined : failureText(output);
-							return `${name} ${id} ${state}${failure === undefined ? "" : ` (${failure})`}`;
-						}),
-				),
-			),
-	).pipe(Effect.map((lines) => lines.flat().join(", ") || "no unfinished jobs"));
+function storedJobs({ inspection }: TestingRuntime, queues: readonly string[]) {
+	return Effect.forEach(queues, (queue) =>
+		Effect.map(inspection.storedJobs({ name: queue }), (jobs) =>
+			jobs.map(({ id, output, state }) => ({ failure: state === "active" ? undefined : failureText(output), id, queue, state })),
+		),
+	).pipe(Effect.map((jobs) => jobs.flat()));
 }
 
-function waitedFor(named: ReadonlySet<string> | undefined) {
-	return named === undefined
-		? "every registered queue is idle"
-		: `${[...named].sort((left, right) => left.localeCompare(right)).join(", ")} are idle`;
+function failedJobs(runtime: TestingRuntime, queues: readonly string[]) {
+	return Effect.map(storedJobs(runtime, queues), (jobs) => jobs.filter(({ state }) => state === "failed"));
 }
 
-export function testingIdle(
-	inspection: () => PgBossInspectionService,
-	work: TestingWork,
-	signal: { readonly revision: Effect.Effect<number>; readonly waitForChange: (after: number) => Effect.Effect<number> },
-	wake: { readonly fetched: () => number; readonly workers: Effect.Effect<void> },
-	named?: ReadonlySet<string>,
-): Effect.Effect<void, PgBossTestingError | PgBossWaitError> {
-	const queues = named ?? work.queues;
-	const busy = Effect.suspend(() => testingInspection("runUntilIdle", inspection().busy([...queues].map((name) => ({ name })))));
-	const idle = Effect.gen(function* () {
-		let wokenAt: number | undefined;
-		while (true) {
-			const fetched = wake.fetched();
-			const revision = yield* signal.revision;
-			// A batch with no settlement since its fetch still holds active jobs, so it is busy without a read.
-			const unsettled = [...work.batches].some((batch) => !batch.settled && queues.has(batch.name));
-			if (queues.size === 0 || !(unsettled || (yield* busy))) {
-				return;
-			}
-			if (revision - fetched !== wokenAt) {
-				wokenAt = revision - fetched;
-				yield* wake.workers;
-			}
-			yield* signal.waitForChange(revision);
+const idle = Effect.fnUntraced(function* ({ changes, inspection, wakeWorkers }: TestingRuntime, queues: readonly string[]) {
+	while (true) {
+		const revision = yield* changes.revision;
+		if (!(yield* inspection.busy(queues.map((name) => ({ name }))))) {
+			return;
 		}
+		// A retry without delay is due at once but notifies no worker, and on a test clock no worker polls.
+		wakeWorkers();
+		yield* changes.waitForChange(revision);
+	}
+});
+
+// A wait that never settles is a story bug, so its failure names every job that kept a queue from going idle.
+const gaveUp = Effect.fnUntraced(function* (runtime: TestingRuntime, queues: readonly string[]) {
+	const unfinished = (yield* storedJobs(runtime, queues))
+		.filter(({ state }) => !FINISHED.has(state))
+		.map(({ failure, id, queue, state }) => `${queue} ${id} ${state}${failure === undefined ? "" : ` (${failure})`}`);
+	return yield* new PgBossWaitError({
+		lastSeen: unfinished.join(", ") || "no unfinished jobs",
+		waitingFor: `${queues.join(", ")} are idle`,
+		within: IDLE_WITHIN,
 	});
-	return idle.pipe(
-		Effect.timeoutOrElse({
-			duration: IDLE_WITHIN,
-			orElse: () =>
-				Effect.flatMap(unfinished(inspection, queues), (lastSeen) =>
-					Effect.fail(
-						new PgBossWaitError({
-							lastSeen,
-							waitingFor: waitedFor(named),
-							within: IDLE_WITHIN,
-						}),
-					),
-				),
-		}),
-	);
+});
+
+export function untilIdle(runtime: TestingRuntime, queues: readonly string[]): Effect.Effect<void, PgBossError | PgBossWaitError> {
+	return idle(runtime, queues).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(runtime, queues) }));
 }
+
+// Only jobs that failed during this run are returned, so a story sees what its own action left behind.
+export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (
+	runtime: TestingRuntime,
+	queues: readonly string[] = [...runtime.queues],
+) {
+	const named = queues.toSorted((left, right) => left.localeCompare(right));
+	const before = new Set((yield* failedJobs(runtime, named)).map(({ id }) => id));
+	yield* untilIdle(runtime, named);
+	return (yield* failedJobs(runtime, named))
+		.filter(({ id }) => !before.has(id))
+		.map(({ failure, id, queue }): FailedJob => ({ failure: failure ?? "no failure recorded", id, queue }));
+});

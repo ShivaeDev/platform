@@ -45,10 +45,10 @@ database.it(
 			schedule: false,
 		}),
 	],
-	function* ({ askTesting, handled, untilFinished }) {
+	function* ({ handled, runScheduleNow, untilFinished }) {
 		expect(yield* handled(Message)).toStrictEqual([]);
 
-		yield* askTesting("app", "trigger the hourly schedule", (testing) => testing.trigger(Hourly));
+		yield* runScheduleNow("app", Hourly, "hourly run");
 		yield* untilFinished(Hourly, 1);
 		yield* untilFinished(Message, 1);
 

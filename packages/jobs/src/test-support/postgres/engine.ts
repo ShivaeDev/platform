@@ -1,16 +1,16 @@
 import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
-import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
+import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { registrationName } from "#server/adapters/register.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
-import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
+import { makePgBoss, type PgBossOptions, type PgBossService, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { observeStops, pauseChangeNotifications, pauseCompletion, refuseRetryLimits, sortBatches } from "#test/postgres/clientObservers.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
-import { ApplicationLog, Jobs, type Registration, registrations } from "#test/workers.ts";
+import { ApplicationLog, Jobs, notifyWork, type Registration, registrations, untilWork } from "#test/workers.ts";
 
 export type StartOptions = PgBossOptions & {
 	readonly retired?: readonly string[];
@@ -109,7 +109,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 		Effect.forEach(engine.work.gates.values(), ({ opened }) => Deferred.succeed(opened, undefined), { discard: true }),
 	);
 	if (testing !== undefined) {
-		engine.controllers.push(testing);
+		yield* Scope.provide(announceJobChanges(engine, Context.get(built.value, Jobs)), scope);
 	}
 	engine.startups.set(name, "started");
 	engine.runtimes.set(name, {
@@ -118,7 +118,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		queues: registered.map(registrationName),
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
 		testing,
-		worked: registered.filter((registration) => registration._tag !== "QueueDefinition").map(registrationName),
 	});
 });
 
@@ -128,14 +127,6 @@ export function runningIn(engine: DatabaseEngine, name: string): Runtime {
 		throw new Error(`${name} is not running: ${engine.startups.get(name) ?? "it never started"}`);
 	}
 	return found;
-}
-
-export function controllerWorking(engine: DatabaseEngine, queue: string): PgBossTesting {
-	const working = [...engine.runtimes.values()].findLast((runtime) => runtime.testing !== undefined && runtime.worked.includes(queue));
-	if (working?.testing === undefined) {
-		throw new Error(`No running runtime with a testing controller works ${queue}`);
-	}
-	return working.testing;
 }
 
 export function anyRuntime(engine: DatabaseEngine): Runtime {
@@ -163,49 +154,37 @@ export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine, schema
 	return client;
 });
 
+// Reads that wait for stored jobs run again on the work log's changes, so every committed job change is announced there too.
+const announceJobChanges = Effect.fnUntraced(function* (engine: DatabaseEngine, jobs: PgBossService) {
+	const inspection = yield* jobs.inspection();
+	const changes = yield* inspection.changes();
+	let revision = yield* changes.revision;
+	yield* Effect.forkScoped(
+		Effect.gen(function* () {
+			while (true) {
+				revision = yield* changes.waitForChange(revision);
+				notifyWork(engine.work);
+			}
+		}),
+	);
+});
+
 export function until<A, R>(
 	engine: DatabaseEngine,
 	description: string,
 	read: Effect.Effect<A | undefined, unknown, R>,
 ): Effect.Effect<A, unknown, R> {
-	let changes = 0;
-	let wake: (() => void) | undefined;
-	function listener() {
-		changes += 1;
-		wake?.();
-	}
-	function workChangedSince(seen: number) {
-		return Effect.callback<void>((resume) => {
-			if (changes !== seen) {
-				resume(Effect.void);
-				return;
-			}
-			wake = () => resume(Effect.void);
-			return Effect.sync(() => {
-				wake = undefined;
-			});
-		});
-	}
 	const poll = Effect.gen(function* () {
 		while (true) {
-			const seen = changes;
-			const controllers = [...engine.controllers];
-			const revisions = yield* Effect.forEach(controllers, (testing) => testing.revision);
+			const seen = engine.work.revision();
 			const value = yield* read;
 			if (value !== undefined) {
 				return value;
 			}
-			yield* Effect.raceAll([
-				workChangedSince(seen),
-				...controllers.map((testing, index) => Effect.asVoid(testing.waitForChange(revisions[index] ?? 0))),
-			]);
+			yield* untilWork(engine.work, () => (engine.work.revision() === seen ? undefined : true));
 		}
 	});
-	return Effect.acquireUseRelease(
-		Effect.sync(() => engine.work.changed.add(listener)),
-		() => poll,
-		() => Effect.sync(() => engine.work.changed.delete(listener)),
-	).pipe(Effect.timeoutOrElse({ duration: "20 seconds", orElse: () => Effect.die(new Error(`Gave up waiting until ${description}`)) }));
+	return poll.pipe(Effect.timeoutOrElse({ duration: "20 seconds", orElse: () => Effect.die(new Error(`Gave up waiting until ${description}`)) }));
 }
 
 export function labelOf(engine: DatabaseEngine, id: string | null | undefined): string {

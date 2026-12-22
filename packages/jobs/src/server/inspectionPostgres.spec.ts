@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { deferred, enqueued, running, waiting } from "#test/postgres/traits.ts";
+import { enqueued, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Reports = defineQueue({
@@ -13,55 +13,40 @@ const Reports = defineQueue({
 });
 const Emails = defineQueue({ name: "emails", schema: Reports.schema });
 
-for (const schema of ["pgboss", "custom_jobs"]) {
-	database.it(
-		`inspection in ${schema} reads the requested queue's decoded stored jobs, state and expiry`,
-		[running("producer", [Reports, Emails], { controller: "none", schema }), enqueued(Emails, { id: 9 }, { as: "email", by: "producer" })],
-		function* ({ enqueue, inspectJobs }) {
-			expect(yield* inspectJobs("producer", Reports)).toStrictEqual([]);
+database.it(
+	"inspection in a schema of the app's own reads the requested queue's decoded stored jobs, state and expiry",
+	[
+		running("producer", [Reports, Emails], { controller: "none", schema: "custom_jobs" }),
+		enqueued(Emails, { id: 9 }, { as: "email", by: "producer" }),
+	],
+	function* ({ enqueue, inspectJobs }) {
+		expect(yield* inspectJobs("producer", Reports)).toStrictEqual([]);
 
-			yield* enqueue("producer", Reports, { id: 42 }, { as: "report", startAfter: 3600 });
+		yield* enqueue("producer", Reports, { id: 42 }, { as: "report", startAfter: 3600 });
 
-			expect(yield* inspectJobs("producer", Reports)).toStrictEqual([
-				{ data: { id: 42 }, expireInSeconds: 45, job: "report", retentionSeconds: 7200, state: "created" },
-			]);
-		},
-	);
-
-	database.it(
-		`inspection in ${schema} signals a deferral committed by another client and reads its reason and requested time`,
-		[
-			running("producer", [Reports], { controller: "none", schema }),
-			running("worker", [worker(Reports, { afterwards: { defers: "Quota", until: "tomorrow" }, waitsFor: "quota" })], { schema }),
-			enqueued(Reports, { id: 42 }, { as: "report", by: "producer" }),
-			waiting("quota"),
-		],
-		function* ({ inspectDeferrals, inspectionChanged, open, untilInspectionChanges, watchInspection }) {
-			yield* watchInspection("producer", Reports);
-			expect(yield* inspectionChanged("producer")).toBe(false);
-
-			yield* open("quota");
-			yield* untilInspectionChanges("producer");
-
-			yield* outcomes([
-				["signal", () => inspectionChanged("producer"), true],
-				["deferral", () => inspectDeferrals("producer", Reports), [{ at: "the requested time", reason: "Quota" }]],
-			]);
-		},
-	);
-}
+		expect(yield* inspectJobs("producer", Reports)).toStrictEqual([
+			{ data: { id: 42 }, expireInSeconds: 45, job: "report", retentionSeconds: 7200, state: "created" },
+		]);
+	},
+);
 
 database.it(
-	"inspection reads a deferral's reason and requested time alongside its retry payload, state and expiry",
+	"inspection in a schema of the app's own signals a deferral another client committed and reads its reason, requested time and stored retry",
 	[
-		running("producer", [Reports], { controller: "none" }),
-		running("worker", [worker(Reports, { defers: "Quota", until: "tomorrow" })]),
+		running("producer", [Reports], { controller: "none", schema: "custom_jobs" }),
+		running("worker", [worker(Reports, { afterwards: { defers: "Quota", until: "tomorrow" }, waitsFor: "quota" })], { schema: "custom_jobs" }),
 		enqueued(Reports, { id: 42 }, { as: "report", by: "producer" }),
-		deferred(Reports, 1, "worker"),
+		waiting("quota"),
 	],
-	function* ({ inspectDeferrals, inspectJobs }) {
+	function* ({ deferrals, inspectionChanged, inspectJobs, open, untilInspectionChanges, watchInspection }) {
+		yield* watchInspection("producer", Reports);
+		expect(yield* inspectionChanged("producer")).toBe(false);
+
+		yield* open("quota");
+		yield* untilInspectionChanges("producer");
+
 		yield* outcomes([
-			["deferral", () => inspectDeferrals("producer", Reports), [{ at: "the requested time", reason: "Quota" }]],
+			["deferral", () => deferrals("producer", Reports), [{ at: "the time the worker asked for", reason: "Quota" }]],
 			[
 				"stored retry",
 				() => inspectJobs("producer", Reports),

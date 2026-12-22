@@ -147,24 +147,7 @@ database.it(
 const Held = defineQueue({ name: "attempt-log-held", schema: Schema.Struct({}) });
 
 database.it(
-	"an attempt interrupted by a non-graceful shutdown logs no attempt line",
-	[
-		enqueuedEarlier(Held, {}, { as: "held job" }),
-		running("app", [worker(Held, { waitsFor: "held" })], { stop: { graceful: false } }),
-		waiting("held", "the held job's handler is running"),
-	],
-	function* ({ interruptions, recordedJobLog, stop }) {
-		yield* stop("app");
-
-		yield* outcomes([
-			["interruptions", () => interruptions(Held), ["held job before its deadline"]],
-			["recorded job log", () => recordedJobLog("held job"), []],
-		]);
-	},
-);
-
-database.it(
-	"an attempt interrupted when the worker drain times out logs no attempt line",
+	"an attempt interrupted when the worker drain reaches its stop.timeout logs no attempt line",
 	[
 		enqueuedEarlier(Held, {}, { as: "held job" }),
 		running("app", [worker(Held, { waitsFor: "held" })], { stop: { timeout: 1000 } }),

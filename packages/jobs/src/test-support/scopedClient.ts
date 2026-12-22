@@ -1,6 +1,5 @@
 import { type Context, Deferred, Effect, Exit, Fiber, Layer, Redacted, Scope } from "effect";
 import { SqlClient } from "effect/sql";
-import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -59,11 +58,11 @@ export const scopedClient = storyKit({
 			return found;
 		}
 		return {
-			acquire: (name: string, options: { readonly client: "default" | "testing"; readonly pending?: true }) =>
+			acquire: (name: string, options: { readonly pending?: true } = {}) =>
 				Effect.gen(function* () {
-					story.tell(`${name} acquires a ${options.client} jobs client${options.pending ? " whose startup response is held" : ""}`);
+					story.tell(`${name} acquires a jobs client${options.pending ? " whose startup response is held" : ""}`);
 					const scope = yield* Scope.fork(engine.owner);
-					const factory = options.client === "testing" ? makePgBossTesting().clientFactory : yield* JobsClientFactory;
+					const factory = yield* JobsClientFactory;
 					const clientFactory: PgBossClientFactory = (settings) => {
 						const client = factory(settings);
 						return options.pending === true ? holdStartup(client, engine.entered, engine.resume) : client;

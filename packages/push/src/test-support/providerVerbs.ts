@@ -56,7 +56,6 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			),
 		providerToken: (authorization: string | undefined) =>
 			Effect.succeed(readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey)),
-		// pg-boss schedules a retry by the database's clock, not the story's, so the wait counts from the failed attempt's start.
 		retryWaits: () =>
 			Effect.gen(function* () {
 				const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);
