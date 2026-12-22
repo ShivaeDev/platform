@@ -55,14 +55,16 @@ import { startApp } from "#client/startApp.tsx";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone(container: Element) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential })));
+	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth(credential)));
 }
 ```
 
-`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web:
+`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web. `hostOrigin()` is your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you:
 
 ```ts
-const client = createAuthClient({ baseURL: baseUrl, plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
+
+const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
 ```
 
 The page's entry, `src/client/main.tsx`, chooses between the two:
@@ -77,7 +79,7 @@ const start = Effect.gen(function* () {
 			Effect.scoped,
 		);
 	}
-	startApp(container, makeAuth({ baseUrl: window.location.origin }));
+	startApp(container, makeAuth());
 });
 
 void Effect.runPromise(start);
