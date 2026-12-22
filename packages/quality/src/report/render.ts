@@ -64,10 +64,7 @@ function summary(outcome: Outcome, context: ReportContext): string {
 function nextSteps(outcome: Outcome): readonly string[] {
 	return passes(outcome)
 		? []
-		: [
-				"Check a rule alone with `quality lint --rule <id>`.",
-				"For moved files, carry their existing debt with `quality baseline prune --against <base>`.",
-			];
+		: ["Check a rule alone with `quality lint --rule <id>`.", "For moved files, carry their existing debt with `quality baseline prune`."];
 }
 
 function regressionsOf(outcome: Outcome): ReadonlyMap<string, Regression> {

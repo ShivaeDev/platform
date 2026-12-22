@@ -16,7 +16,7 @@ export type Command =
 			readonly config: string | undefined;
 			readonly rules: readonly string[];
 	  }
-	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined; readonly against: string | undefined }
+	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined }
 	| { readonly _tag: "BaselineTighten"; readonly config: string | undefined; readonly staged: boolean }
 	| { readonly _tag: "HooksInstall"; readonly config: string | undefined; readonly force: boolean }
 	| { readonly _tag: "HooksUninstall" }
@@ -32,10 +32,6 @@ function usage(problem: string): Parsed {
 
 function parsed(command: Command): Parsed {
 	return { _tag: "Parsed", command };
-}
-
-function ref(against: string | undefined, command: Command): Parsed {
-	return against?.startsWith("-") === true ? usage(`--against takes a git ref, not "${against}".`) : parsed(command);
 }
 
 function runSetOf(values: Values): RunSet | undefined {
@@ -68,7 +64,7 @@ function commandFor(name: string, values: Values): Parsed {
 				rules: values.rule ?? [],
 			});
 		case "baseline prune":
-			return ref(values.against, { _tag: "BaselinePrune", against: values.against, config });
+			return parsed({ _tag: "BaselinePrune", config });
 		case "baseline tighten":
 			return parsed({ _tag: "BaselineTighten", config, staged: values.staged === true });
 		case "hooks install":
