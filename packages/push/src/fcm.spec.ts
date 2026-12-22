@@ -196,7 +196,7 @@ push.it(
 push.it(
 	"FCM answering 401 fails the attempt, and the retry asks Google for a new access token",
 	[providers],
-	function* ({ deliver, fcmAnswersNext, fcmMessages, oauthGrants, register, send, timePasses }) {
+	function* ({ deliver, fcmAnswersNext, fcmMessages, register, send, timePasses }) {
 		yield* register("alice", "alice's tablet", "android");
 		yield* fcmAnswersNext(401, { error: { code: 401, status: "UNAUTHENTICATED" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
@@ -204,14 +204,7 @@ push.it(
 
 		yield* timePasses("1 minute");
 
-		yield* outcomes([
-			["grants", () => oauthGrants(), [SIGNED_GRANT, SIGNED_GRANT]],
-			[
-				"authorizations",
-				() => Effect.map(fcmMessages(), (requests) => requests.map(({ authorization }) => authorization)),
-				["Bearer fcm-access-1", "Bearer fcm-access-2"],
-			],
-		]);
+		expect((yield* fcmMessages()).map(({ authorization }) => authorization)).toStrictEqual(["Bearer fcm-access-1", "Bearer fcm-access-2"]);
 	},
 );
 

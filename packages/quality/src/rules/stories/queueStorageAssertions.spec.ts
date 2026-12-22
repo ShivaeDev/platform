@@ -76,7 +76,7 @@ ruleStory.it(
 
 for (const code of [
 	"yield* jobsTesting.runUntilIdle(); expect(yield* shownWordCount()).toBe(3);",
-	"yield* jobsTesting.failNextSend(queue); yield* jobsTesting.dueNow(queue);",
+	'yield* jobsTesting.failNextSend(queue); yield* jobsTesting.timePasses("1 minute");',
 	"const jobs = [{ state: 'completed' }]; expect(jobs[0].state).toBe('completed');",
 	"const board = { jobs: () => [] }; expect(board.jobs()).toEqual([]);",
 	"const text = 'expect(jobsTesting.jobs(queue)).toHaveLength(1)';",

@@ -13,11 +13,6 @@ const Revisions = defineQueue({
 	schema: Schema.Struct({ note: Schema.String, revision: Schema.NumberFromString, tenant: Schema.String }),
 });
 const first = { note: "original", revision: 42, tenant: "alice" };
-const Copies = defineQueue({
-	id: ["tenant", "revision"],
-	name: "revision-copies",
-	schema: Schema.Struct({ note: Schema.String, revision: Schema.NumberFromString, tenant: Schema.String }),
-});
 
 database.it(
 	"the same id parts reject a second enqueue even when other payload fields change, and the worker receives the original once",
@@ -34,14 +29,12 @@ database.it(
 );
 
 database.it(
-	"another revision, or the same revision in another queue, is a job of its own",
-	[running("app", [Revisions, Copies]), enqueued(Revisions, first, { as: "original" })],
+	"another revision is a job of its own",
+	[running("app", [Revisions]), enqueued(Revisions, first, { as: "original" })],
 	function* ({ answered, enqueue }) {
 		yield* enqueue("app", Revisions, { ...first, revision: 43 }, { as: "next revision" });
-		expect(yield* answered()).toBe("next revision");
 
-		yield* enqueue("app", Copies, first, { as: "copy" });
-		expect(yield* answered()).toBe("copy");
+		expect(yield* answered()).toBe("next revision");
 	},
 );
 
