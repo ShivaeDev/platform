@@ -8,6 +8,7 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import type { GatewayDispatch } from "#gatewayProtocol.ts";
+import { rendered } from "#test/rendered.ts";
 
 type Fake = Effect.Success<ReturnType<typeof fakeDiscord>>;
 
@@ -15,7 +16,6 @@ export function gatewayVerbs(
 	engine: Fake & {
 		events: Queue.Queue<GatewayDispatch>;
 		gatewayClient: typeof DiscordGateway.Service;
-		jitter: { draw: number };
 		logs: LogRecorder;
 		recording: SpanRecorder;
 	},
@@ -23,15 +23,16 @@ export function gatewayVerbs(
 ) {
 	let running: Fiber.Fiber<never, Effect.Error<ReturnType<typeof engine.gatewayClient.run>>> | undefined;
 	const nextEvent = Queue.take(engine.events);
+	// Drawing the middle of the random range makes a jittered backoff wait exactly its base delay.
 	function start() {
 		tell("the bot connects to Discord");
 		return engine.gatewayClient
 			.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
-			.pipe(Effect.provide(Layer.mergeAll(engine.recording.layer, engine.logs.layer, randomDraw(engine.jitter.draw))), Effect.forkScoped);
+			.pipe(Effect.provide(Layer.mergeAll(engine.recording.layer, engine.logs.layer, randomDraw(0.5))), Effect.forkScoped);
 	}
 	return {
 		closeCodesSent: () => Effect.sync(() => [...engine.gateway.closeCodes]),
-		closedSockets: () => Effect.sync(() => (engine.gateway.closed() === 0 ? "open" : "closed")),
+		closedSockets: () => Effect.sync(() => engine.gateway.closed()),
 		connect: () =>
 			Effect.gen(function* () {
 				running = yield* start();
@@ -42,12 +43,13 @@ export function gatewayVerbs(
 			tell("Discord drops the socket");
 			return engine.gateway.drop(code);
 		},
-		gatewayFailure: () => {
-			if (running === undefined) {
-				return Effect.die("Connect before observing the gateway failure");
-			}
-			return Fiber.join(running).pipe(Effect.catchTag("DiscordGatewayClosed", (error) => Effect.succeed(error.code)));
-		},
+		gatewayFails: () =>
+			running === undefined
+				? Effect.die("Connect before observing the gateway failure")
+				: Fiber.join(running).pipe(
+						Effect.flip,
+						Effect.map((error) => ({ code: "code" in error ? error.code : undefined, rendered: rendered(error), tag: error._tag })),
+					),
 		heartbeatDeadlinePasses: () => untilTimer("30 seconds").pipe(Effect.andThen(passes("30 seconds", engine.gateway.nextClosed))),
 		heartbeatIntervalPasses: () =>
 			untilTimer("30 seconds").pipe(
@@ -63,19 +65,11 @@ export function gatewayVerbs(
 			Effect.sync(() =>
 				engine.logs.logs.filter(({ message }) => String(message).includes("reconnecting")).map(({ annotations }) => annotations.closeCode),
 			),
-		loggedWarnings: () =>
-			Effect.sync(() =>
-				engine.logs.logs
-					.filter(({ message }) => String(message).includes("session start"))
-					.map(({ annotations, message }) => ({ cause: annotations.cause, message: String(message) })),
-			),
+		loggedText: () =>
+			Effect.sync(() => engine.logs.logs.map(({ annotations, message }) => `${String(message)} ${JSON.stringify(annotations)}`).join("\n")),
 		malformedFrame: () => engine.gateway.malformedFrame(),
 		nextEvent: () => nextEvent,
 		outboundFrames: () => Effect.sync(() => engine.gateway.frames),
-		protocolFailure: () =>
-			running === undefined
-				? Effect.die("Connect before observing a protocol failure")
-				: Fiber.join(running).pipe(Effect.catchTag("DiscordGatewayProtocolError", () => Effect.succeed("invalid gateway frame"))),
 		reconnectIntervalPasses: () => {
 			tell("one second passes before reconnecting");
 			return untilTimer("1 second").pipe(Effect.andThen(passes("1 second", nextEvent)));

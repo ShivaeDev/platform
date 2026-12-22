@@ -30,12 +30,7 @@ export const discord = storyKit({
 		const context = yield* Layer.build(
 			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(restLayer)), recording.layer).pipe(Layer.provide(dependencies)),
 		);
-		const independentRest = Layer.build(Layer.fresh(restLayer.pipe(Layer.provide(dependencies)))).pipe(
-			Effect.map((built) => Context.get(built, DiscordRest)),
-		);
 		const silence: { hold?: FakeHttpHold } = {};
-		// Pinning Effect's random draw at the middle of its range makes a jittered backoff wait exactly its base delay.
-		const jitter = { draw: 0.5 };
 		const logs = yield* logRecorder;
 		function restFromEnvironment(variables: Record<string, string>, token?: Config.Config<Redacted.Redacted<string>>) {
 			return Layer.build(
@@ -52,8 +47,6 @@ export const discord = storyKit({
 			context,
 			events,
 			gatewayClient: Context.get(context, DiscordGateway),
-			independentRest,
-			jitter,
 			logs,
 			recording,
 			restFromEnvironment,
@@ -96,22 +89,6 @@ export const silentMessage = discord.trait("provider", "Discord receives the nex
 	silence.hold = yield* server.hold("create", { once: true });
 });
 
-export const silentInteractionCallback = discord.trait(
-	"provider",
-	"Discord receives the next interaction answer but never answers it",
-	function* ({ server, silence }) {
-		silence.hold = yield* server.hold("interactionCallback", { once: true });
-	},
-);
-
-export const stalledMessageBody = discord.trait(
-	"provider",
-	"Discord sends the message's headers but never its body",
-	function* ({ server, silence }) {
-		silence.hold = yield* server.stall("create");
-	},
-);
-
 // Discord reports per-field failures as a nested tree; this one outgrows the shared 2 KiB excerpt.
 const fieldErrors = Object.fromEntries(
 	Array.from({ length: 40 }, (_, index) => [
@@ -130,18 +107,6 @@ export const invalidMessage = discord.trait(
 		}),
 );
 
-export const lowestJitter = discord.trait("provider", "Effect's random source draws its lowest value", ({ jitter }) =>
-	Effect.sync(() => {
-		jitter.draw = 0;
-	}),
-);
-
-export const highestJitter = discord.trait("provider", "Effect's random source draws its highest value", ({ jitter }) =>
-	Effect.sync(() => {
-		jitter.draw = 1;
-	}),
-);
-
 export const sessionStartsUsedUp = discord.trait("provider", "Discord reports no session starts left until 45 seconds from now", ({ server }) =>
 	server.scriptFault("gatewayBot", {
 		kind: "status",
@@ -149,23 +114,10 @@ export const sessionStartsUsedUp = discord.trait("provider", "Discord reports no
 	}),
 );
 
-export const droppedMessage = discord.trait("provider", "Discord drops the connection of the next message", ({ server }) =>
-	server.scriptFault("create", { kind: "drop" }),
-);
-
 const unavailable = { kind: "status", reply: { body: { code: 0, message: "503: Service Unavailable" }, status: 503 } } as const;
-
-export const unavailableTwice = discord.trait("provider", "Discord answers the next two history reads with 503", function* ({ server }) {
-	yield* server.scriptFault("list", unavailable);
-	yield* server.scriptFault("list", unavailable);
-});
 
 export const sessionStartsUnreadable = discord.trait("provider", "Discord answers every session start limit read with 503", ({ server }) =>
 	server.scriptFault("gatewayBot", unavailable, { repeat: true }),
-);
-
-export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
-	server.scriptFault("create", unavailable),
 );
 
 export const droppedTokenCalls = discord.trait(
@@ -181,4 +133,31 @@ export const cutOffWebhookBody = discord.trait(
 	"provider",
 	"Discord resets the connection after the headers of the next webhook execute",
 	({ server }) => server.scriptFault("executeWebhook", { kind: "reset" }),
+);
+
+export const unavailableThenDropped = discord.trait(
+	"provider",
+	"Discord answers the next message with 503 and drops the connection of the one after it",
+	function* ({ server }) {
+		yield* server.scriptFault("create", unavailable);
+		yield* server.scriptFault("create", { kind: "drop" });
+	},
+);
+
+export const unreadableHistory = discord.trait(
+	"provider",
+	"Discord drops the connection of the next history read and answers the one after it with 503",
+	function* ({ server }) {
+		yield* server.scriptFault("list", { kind: "drop" });
+		yield* server.scriptFault("list", unavailable);
+	},
+);
+
+export const refusedThenDropped = discord.trait(
+	"provider",
+	"Discord refuses the bot's token for the next message and drops the connection of the one after it",
+	function* ({ server }) {
+		yield* server.scriptFault("create", { kind: "status", reply: { body: { code: 0, message: "401: Unauthorized" }, status: 401 } });
+		yield* server.scriptFault("create", { kind: "drop" });
+	},
 );

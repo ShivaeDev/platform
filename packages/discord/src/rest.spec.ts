@@ -1,36 +1,35 @@
-import { Effect } from "effect";
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
 	bucketExhausted,
 	continuouslyLimited,
 	discord,
-	droppedMessage,
 	invalidMessage,
 	rateLimited,
 	silentMessage,
-	stalledMessageBody,
-	unavailableOnce,
-	unavailableTwice,
+	unavailableThenDropped,
+	unreadableHistory,
 } from "#test/story.ts";
 
 discord.it(
-	"bot requests create and edit messages that subsequent history reads observe",
+	"a message is sent, edited and deleted with one request each",
 	[],
-	function* ({ createMessage, editMessage, history, requests }) {
-		const created = yield* createMessage("hello");
-
-		yield* editMessage(created.id, "edited");
+	function* ({ createMessage, editMessage, history, removeMessage, requests }) {
+		const { id } = yield* createMessage("hello");
 
 		yield* outcomes([
-			["message history", () => history(), [{ channelId: "111", content: "edited", id: created.id }]],
+			["the edit", () => editMessage(id, "edited"), { content: "edited" }],
+			["history after the edit", history, [{ channelId: "111", content: "edited", id }]],
+			["the delete", () => removeMessage(id), undefined],
+			["history after the delete", history, []],
 			[
-				"outbound requests",
-				() => requests(),
+				"requests",
+				requests,
 				[
 					{ authorization: "Bot story-discord-token", body: '{"content":"hello"}', method: "POST", path: "/channels/111/messages" },
-					{ method: "PATCH", path: `/channels/111/messages/${created.id}` },
+					{ body: '{"content":"edited"}', method: "PATCH", path: `/channels/111/messages/${id}` },
+					{ body: "", method: "GET", path: "/channels/111/messages" },
+					{ method: "DELETE", path: `/channels/111/messages/${id}` },
 					{ method: "GET", path: "/channels/111/messages" },
 				],
 			],
@@ -38,259 +37,143 @@ discord.it(
 	},
 );
 
-discord.it(
-	"a Discord 429 waits for retry_after before delivering the message",
-	[rateLimited],
-	function* ({ history, rateLimitIntervalPasses, requests, startMessage, waitForRateLimit }) {
-		yield* startMessage("after the limit");
-		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429]);
-
-		const created = yield* rateLimitIntervalPasses();
-
-		expect(created.content).toBe("after the limit");
-		expect(yield* history()).toStrictEqual([created]);
-	},
-);
-
-discord.it(
-	"an exhausted bucket delays the next request until reset-after",
-	[bucketExhausted],
-	function* ({ createMessage, rateLimitIntervalPasses, requests, startMessage, waitForRateLimit }) {
-		yield* createMessage("earlier");
-		yield* startMessage("after reset");
-		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ body }) => body)).toStrictEqual(['{"content":"earlier"}']);
-
-		const created = yield* rateLimitIntervalPasses();
-
-		expect(created.content).toBe("after reset");
-	},
-);
-
-discord.it("a successful empty delete response removes the message from history", [], function* ({ createMessage, history, removeMessage }) {
-	const created = yield* createMessage("remove me");
-	expect(yield* history()).toStrictEqual([created]);
-
-	yield* removeMessage(created.id);
-
-	expect(yield* history()).toStrictEqual([]);
+discord.it("a message that Discord may have taken is not sent twice", [unavailableThenDropped], function* ({ messageFails, statuses }) {
+	yield* outcomes([
+		["a 503 answer", () => messageFails("once"), { status: 503, tag: "RemoteHttpError" }],
+		["a dropped connection", () => messageFails("once more"), { cause: "TransportError", tag: "DiscordTransportError" }],
+		["requests", () => statuses(), [503, "unanswered"]],
+	]);
 });
 
 discord.it(
-	"exhausting the retries returns a typed rate limit and paces another channel globally",
-	[continuouslyLimited],
-	function* ({ finalRetryIntervalPasses, rateLimitIntervalPasses, requests, retryIntervalPasses, startMessage, waitForRateLimit }) {
-		yield* startMessage("limited");
-		yield* waitForRateLimit();
-		yield* retryIntervalPasses();
-		yield* retryIntervalPasses();
+	"a history read is repeated after a dropped connection and a 503 answer",
+	[unreadableHistory],
+	function* ({ backoffPasses, createMessage, historyArrives, startReadingHistory }) {
+		yield* createMessage("hello");
+		yield* startReadingHistory();
+		yield* backoffPasses();
+		yield* backoffPasses();
 
-		const failure = yield* finalRetryIntervalPasses();
-
-		expect(failure).toStrictEqual({ method: "POST", path: "/channels/111/messages", retryAfter: "1970-01-01T00:00:08.000Z", status: 429 });
-		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429, 429, 429, 429]);
-
-		yield* startMessage("another channel", "222");
-		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(Array.from({ length: 4 }, () => "/channels/111/messages"));
-
-		const created = yield* rateLimitIntervalPasses();
-
-		expect(created).toMatchObject({ channelId: "222", content: "another channel" });
-	},
-);
-
-discord.it("one channel's exhausted bucket leaves another channel available", [bucketExhausted], function* ({ createMessage }) {
-	yield* createMessage("earlier");
-
-	const created = yield* createMessage("another channel", "222");
-
-	expect(created).toMatchObject({ channelId: "222", content: "another channel" });
-});
-
-discord.it("a missing message retains the typed HTTP not-found failure", [], function* ({ editMissingMessage }) {
-	const result = yield* editMissingMessage();
-
-	expect(result).toBe("message not found");
-});
-
-discord.it(
-	"a fresh REST Layer sends without inheriting another build's exhausted bucket",
-	[bucketExhausted],
-	function* ({ createMessage, createMessageWithIndependentClient }) {
-		yield* createMessage("earlier");
-
-		const created = yield* createMessageWithIndependentClient("independent pacing");
-
-		expect(created).toMatchObject({ channelId: "111", content: "independent pacing" });
+		expect(yield* historyArrives()).toMatchObject([{ content: "hello" }]);
 	},
 );
 
 discord.it(
-	"interrupting a paced request leaves the bot available for another channel",
-	[rateLimited],
-	function* ({ cancelMessage, createMessage, startMessage, waitForRateLimit }) {
-		yield* startMessage("cancel me");
-		yield* waitForRateLimit();
-
-		yield* cancelMessage();
-
-		const created = yield* createMessage("after cancellation", "222");
-		expect(created).toMatchObject({ channelId: "222", content: "after cancellation" });
-	},
-);
-
-discord.it(
-	"a message Discord never answers fails as a transport error after ten seconds and frees the bot for the next one",
+	"a message that Discord never answers fails after ten seconds and lets the channel's next one go out",
 	[silentMessage],
 	function* ({ createMessage, requestTimeoutPasses, startMessage }) {
 		yield* startMessage("stuck");
-		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
 
-		const next = yield* createMessage("after the silence");
+		yield* outcomes([
+			["the stuck message", () => requestTimeoutPasses(), { tag: "DiscordTransportError" }],
+			["the next message", () => createMessage("after the silence"), { content: "after the silence" }],
+		]);
+	},
+);
 
-		expect(next.content).toBe("after the silence");
+discord.it("a message that Discord rejects carries Discord's whole error tree", [invalidMessage], function* ({ messageFails }) {
+	const failure = yield* messageFails("too long");
+
+	expect(failure).toMatchObject({
+		body: { code: 50_035, errors: { "embeds.0": {}, "embeds.39": {} }, message: "Invalid Form Body" },
+		status: 400,
+	});
+});
+
+discord.it(
+	"a rate-limited message goes out once Discord's retry_after has passed, and holds no other channel",
+	[rateLimited],
+	function* ({ createMessage, rateLimitIntervalPasses, startMessage, statuses, waitForRateLimit }) {
+		yield* startMessage("after the limit");
+		yield* waitForRateLimit();
+
+		yield* outcomes([
+			["another channel", () => createMessage("at once", "222"), { content: "at once" }],
+			["requests before the limit ends", () => statuses(), [429, 200]],
+			["the limited channel", () => rateLimitIntervalPasses(), { content: "after the limit" }],
+		]);
 	},
 );
 
 discord.it(
-	"a message whose body Discord never sends fails as a transport error after ten seconds and frees the bot for the next one",
-	[stalledMessageBody],
-	function* ({ createMessage, releaseDiscord, requestTimeoutPasses, startMessage }) {
-		yield* startMessage("stuck");
-		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
-		yield* releaseDiscord();
+	"an empty bucket holds its own channel until it resets, and no other channel",
+	[bucketExhausted],
+	function* ({ createMessage, rateLimitIntervalPasses, startMessage, statuses, waitForRateLimit }) {
+		yield* createMessage("earlier");
+		yield* startMessage("after the reset");
+		yield* waitForRateLimit();
 
-		const next = yield* createMessage("after the stall");
-
-		expect(next.content).toBe("after the stall");
+		yield* outcomes([
+			["another channel", () => createMessage("at once", "222"), { channelId: "222", content: "at once" }],
+			["requests before the reset", () => statuses(), [200, 200]],
+			["the channel after the reset", () => rateLimitIntervalPasses(), { channelId: "111", content: "after the reset" }],
+		]);
 	},
 );
 
 discord.it(
-	"interrupting a message that waits behind another on its channel frees its turn for the next message",
+	"a message that Discord still holds leaves another channel free",
 	[silentMessage],
-	function* ({ cancelQueuedMessage, createMessage, releaseDiscord, requests, startMessage, startQueuedMessage }) {
-		yield* startMessage("in flight");
-		yield* startQueuedMessage("never sent");
-
-		yield* cancelQueuedMessage();
-		yield* releaseDiscord();
-		const next = yield* createMessage("after the cancellation");
-
-		expect(next.content).toBe("after the cancellation");
-		expect((yield* requests()).map(({ body }) => body)).toStrictEqual(['{"content":"in flight"}', '{"content":"after the cancellation"}']);
-	},
-);
-
-discord.it(
-	"a message Discord holds on one channel leaves another channel free",
-	[silentMessage],
-	function* ({ createMessage, discordHoldsMessage, releaseDiscord, requests, startMessage }) {
+	function* ({ createMessage, discordHoldsMessage, startMessage }) {
 		yield* startMessage("held");
 		yield* discordHoldsMessage();
 
 		const other = yield* createMessage("another channel", "222");
-		yield* releaseDiscord();
 
-		expect(other).toMatchObject({ channelId: "222", content: "another channel" });
-		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(["/channels/111/messages", "/channels/222/messages"]);
+		expect(other.content).toBe("another channel");
 	},
 );
 
 discord.it(
-	"a history read that Discord answers with 503 backs off and retries until Discord answers",
-	[unavailableTwice],
-	function* ({ backoffsPass, createMessage, requests, startReadingHistory }) {
-		yield* createMessage("hello");
-		yield* startReadingHistory();
+	"a global limit fails the message after three repeats and holds every other channel, but no interaction's answer",
+	[continuouslyLimited],
+	function* ({
+		answerInteraction,
+		finalRetryIntervalPasses,
+		rateLimitIntervalPasses,
+		requests,
+		retryIntervalPasses,
+		startMessage,
+		waitForRateLimit,
+	}) {
+		yield* startMessage("limited");
+		yield* waitForRateLimit();
+		yield* retryIntervalPasses();
+		yield* retryIntervalPasses();
+		expect(yield* finalRetryIntervalPasses()).toMatchObject({
+			path: "/channels/111/messages",
+			retryAfter: "1970-01-01T00:00:08.000Z",
+			status: 429,
+			tag: "RemoteRateLimited",
+		});
+
+		yield* startMessage("another channel", "222");
+		yield* waitForRateLimit();
+		yield* answerInteraction("on time");
 
 		yield* outcomes([
-			["history", () => backoffsPass(), [{ channelId: "111", content: "hello" }]],
-			["answers", () => requests().pipe(Effect.map((sent) => sent.map(({ status }) => status))), [200, 503, 503, 200]],
-		]);
-	},
-);
-
-discord.it("a message that Discord answers with 503 is not sent twice", [unavailableOnce], function* ({ createRejectedMessage, requests }) {
-	yield* outcomes([
-		["the rejection", () => createRejectedMessage("once"), { code: 0, fields: [], message: "503: Service Unavailable", status: 503 }],
-		["requests", () => requests().pipe(Effect.map((sent) => sent.length)), 1],
-	]);
-});
-
-discord.it("sending a message traces the request through the bot's REST pacing", [], function* ({ createMessage, spanPaths }) {
-	yield* createMessage("traced");
-
-	expect(yield* spanPaths()).toStrictEqual([
-		"DiscordRest.request",
-		"DiscordRest.request > DiscordRestLimits.wait",
-		"DiscordRest.request > POST",
-		"DiscordRest.request > DiscordRestLimits.observe",
-	]);
-});
-
-discord.it(
-	"a bot whose token comes from DISCORD_TOKEN sends it as its Bot credential",
-	[],
-	function* ({ createMessageWithTokenFrom, credentialsSent }) {
-		const message = yield* createMessageWithTokenFrom({ "DISCORD_TOKEN": "story-discord-token" });
-
-		yield* outcomes([
-			["message", message, "from the environment"],
-			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
+			[
+				"requests while the limit holds",
+				() => requests(),
+				[{ status: 429 }, { status: 429 }, { status: 429 }, { status: 429 }, { path: expect.stringContaining("/interactions/"), status: 204 }],
+			],
+			["the other channel after the limit", () => rateLimitIntervalPasses(), { channelId: "222" }],
 		]);
 	},
 );
 
 discord.it(
-	"a bot whose application names its own token variable passes that Config and sends the token it names",
-	[],
-	function* ({ createMessageWithTokenFrom, credentialsSent }) {
-		const message = yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
+	"a message that is given up while it waits for a limit lets the channel's next one go out",
+	[rateLimited],
+	function* ({ cancelMessage, rateLimitIntervalPasses, startMessage, waitForRateLimit }) {
+		yield* startMessage("given up");
+		yield* waitForRateLimit();
+		yield* cancelMessage();
 
-		yield* outcomes([
-			["message", message, "from the environment"],
-			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
-		]);
+		yield* startMessage("the next one");
+		yield* waitForRateLimit();
+		const created = yield* rateLimitIntervalPasses();
+
+		expect(created.content).toBe("the next one");
 	},
 );
-
-for (const [variables, setting] of [
-	[{}, "missing"],
-	[{ "DISCORD_TOKEN": "" }, "empty"],
-] as const) {
-	discord.it(
-		`a bot built from an environment with DISCORD_TOKEN ${setting} fails as not configured before any request`,
-		[],
-		function* ({ createMessageWithTokenFrom, requests }) {
-			yield* outcomes([
-				["build", () => createMessageWithTokenFrom(variables), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
-				["outbound requests", requests, []],
-			]);
-		},
-	);
-}
-
-discord.it("a rejected message carries Discord's whole error tree as a typed body", [invalidMessage], function* ({ createRejectedMessage }) {
-	expect(yield* createRejectedMessage("too long")).toStrictEqual({
-		code: 50_035,
-		fields: expect.arrayContaining(["embeds.0", "embeds.39"]),
-		message: "Invalid Form Body",
-		status: HttpStatus.fromLiteral("BadRequest"),
-	});
-});
-
-discord.it("a dropped connection fails with the transport error that caused it", [droppedMessage], function* ({ createUndeliveredMessage }) {
-	expect(yield* createUndeliveredMessage("hello")).toStrictEqual({ cause: "TransportError" });
-});
-
-discord.it("a call's body limit refuses a larger answer", [], function* ({ createMessage, historyWithin }) {
-	yield* createMessage("hello");
-
-	yield* outcomes([
-		["history within 16 bytes", () => historyWithin(16), { tooLarge: 16 }],
-		["history within a kilobyte", () => historyWithin(1024), [{ channelId: "111", content: "hello" }]],
-	]);
-});

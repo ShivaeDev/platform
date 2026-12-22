@@ -1,22 +1,48 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { cutOffWebhookBody, discord, droppedTokenCalls } from "#test/story.ts";
+import { cutOffWebhookBody, discord, droppedTokenCalls, refusedThenDropped } from "#test/story.ts";
 
-const WEBHOOK_TOKEN = "secret-webhook-token";
-const INTERACTION_TOKEN = "secret-interaction-token";
-
+const TOKEN = "secret-token";
 const TOKENLESS_CALL = ["DiscordRest.request", "DiscordRest.request > DiscordRestLimits.wait", "DiscordRest.request > DiscordRestLimits.observe"];
 
 discord.it(
-	"a failed webhook execute and interaction callback keep their tokens out of the error, and their traces leave out the HTTP span and its URL",
-	[],
-	function* ({ answerUnknownInteraction, executeUnknownWebhook, spanAttributeValues, spanPaths }) {
-		const webhook = yield* executeUnknownWebhook(WEBHOOK_TOKEN);
-		const interaction = yield* answerUnknownInteraction(INTERACTION_TOKEN);
+	"the bot's token is in no failure, trace or log of a bot that Discord turns away",
+	[refusedThenDropped],
+	function* ({ connect, dropSocket, gatewayFails, loggedText, messageFails, spanAttributeValues, spanPaths }) {
+		const refused = yield* messageFails("refused");
+		const dropped = yield* messageFails("dropped");
+		yield* connect();
+		yield* dropSocket(4004);
+		const closed = yield* gatewayFails();
 
-		expect([webhook.path, interaction.path]).toStrictEqual(["/webhooks/42/:token", "/interactions/5/:token/callback"]);
-		expect(JSON.stringify([webhook, interaction])).not.toMatch(/secret-(?:webhook|interaction)-token/u);
 		yield* outcomes([
+			["failures", [refused.status, dropped.cause, closed.code], [401, "TransportError", 4004]],
+			[
+				"traces",
+				() => spanPaths(),
+				expect.arrayContaining([
+					"DiscordRest.request > POST",
+					"DiscordGateway.run > DiscordRest.request > GET",
+					"DiscordGateway.run > Discord.gatewayConnection",
+				]),
+			],
+		]);
+		const recorded = [refused.rendered, dropped.rendered, closed.rendered, yield* spanAttributeValues(), yield* loggedText()].join("\n");
+		expect(recorded).toContain("/channels/111/messages");
+		expect(recorded).not.toContain("story-discord-token");
+	},
+);
+
+discord.it(
+	"a refused webhook or interaction call keeps its token out of the failure, and its trace has no HTTP span",
+	[],
+	function* ({ interactionAnswerFails, spanAttributeValues, spanPaths, webhookFails }) {
+		const webhook = yield* webhookFails(TOKEN);
+		const interaction = yield* interactionAnswerFails(TOKEN);
+
+		yield* outcomes([
+			["webhook", webhook, { path: "/webhooks/42/:token", rendered: expect.not.stringContaining(TOKEN), tag: "RemoteNotFound" }],
+			["interaction", interaction, { path: "/interactions/5/:token/callback", rendered: expect.not.stringContaining(TOKEN), tag: "RemoteNotFound" }],
 			["traced calls", () => spanPaths(), [...TOKENLESS_CALL, ...TOKENLESS_CALL]],
 			["traced attribute values", () => spanAttributeValues(), []],
 		]);
@@ -24,27 +50,36 @@ discord.it(
 );
 
 discord.it(
-	"a webhook execute and interaction callback that lose their connection keep their tokens out of the failure",
+	"a webhook or interaction call that loses its connection keeps its token out of the failure",
 	[droppedTokenCalls],
-	function* ({ answerLostInteraction, executeLostWebhook }) {
-		const webhook = yield* executeLostWebhook(WEBHOOK_TOKEN);
-		const interaction = yield* answerLostInteraction(INTERACTION_TOKEN);
-
-		expect([webhook.cause, interaction.cause]).toStrictEqual(["TransportError", "TransportError"]);
-		expect(webhook.rendered).toContain("/webhooks/42/:token");
-		expect(interaction.rendered).toContain("/interactions/5/:token/callback");
-		expect(`${webhook.rendered}\n${interaction.rendered}`).not.toMatch(/secret-(?:webhook|interaction)-token/u);
+	function* ({ interactionAnswerFails, webhookFails }) {
+		yield* outcomes([
+			["webhook", () => webhookFails(TOKEN), { cause: "TransportError", path: "/webhooks/42/:token", rendered: expect.not.stringContaining(TOKEN) }],
+			[
+				"interaction",
+				() => interactionAnswerFails(TOKEN),
+				{ cause: "TransportError", path: "/interactions/5/:token/callback", rendered: expect.not.stringContaining(TOKEN) },
+			],
+		]);
 	},
 );
 
-discord.it(
-	"a webhook follow-up whose answer is cut off mid-body keeps the interaction token out of the failure",
-	[cutOffWebhookBody],
-	function* ({ answerThenLoseFollowUp }) {
-		const { cause, rendered, token } = yield* answerThenLoseFollowUp();
+discord.it("a webhook call whose answer is cut off keeps its token out of the failure", [cutOffWebhookBody], function* ({ webhookFails }) {
+	const failure = yield* webhookFails(TOKEN);
 
-		expect(cause).toBe("DecodeError");
-		expect(rendered).toContain("/webhooks/100/:token");
-		expect(rendered).not.toContain(token);
-	},
-);
+	expect(failure).toMatchObject({ cause: "DecodeError", path: "/webhooks/42/:token", rendered: expect.not.stringContaining(TOKEN) });
+});
+
+discord.it("a bot without its token variable fails by naming it, before any request", [], function* ({ createMessageWithTokenFrom, requests }) {
+	yield* outcomes([
+		["missing", () => createMessageWithTokenFrom({}), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
+		["empty", () => createMessageWithTokenFrom({ "DISCORD_TOKEN": "" }), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
+		["requests", () => requests(), []],
+	]);
+});
+
+discord.it("an application that names its own token variable sends that token", [], function* ({ createMessageWithTokenFrom, requests }) {
+	yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
+
+	expect(yield* requests()).toMatchObject([{ authorization: "Bot story-discord-token" }]);
+});
