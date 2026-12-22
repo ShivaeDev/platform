@@ -18,14 +18,14 @@ const { effectApp } = makeEffectIt({
 	makeHarness: () => Effect.void,
 });
 
-effectApp("a test of a worker whose Layer fails to start", function* () {
+effectApp("a test of the worker", function* () {
 	yield* Connection;
 	yield* note("the test body ran");
 });
 
-effectApp.each(["worker"])("a table test of a %s whose Layer fails to start", function* () {
+effectApp.each(["worker"])("a table test of the %s", function* () {
 	yield* Connection;
 	yield* note("the table body ran");
 });
 
-it("the test after the failed worker startup", () => Effect.runSync(note("the next test ran")));
+it("a test without the worker", () => Effect.runSync(note("the test without the worker ran")));

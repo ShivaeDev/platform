@@ -51,6 +51,10 @@ export function levelOf(index: RuleIndex, rule: string): Level | undefined {
 	return index.levels.get(ownerOf(index, rule));
 }
 
+export function unknownRules(index: RuleIndex, ids: readonly string[]): readonly string[] {
+	return ids.filter((id) => levelOf(index, id) === undefined).map((id) => `${id}: no built-in or local rule has this id.`);
+}
+
 export function skipped(index: RuleIndex, rule: string): boolean {
 	return index.skipped.has(ownerOf(index, rule));
 }

@@ -1,5 +1,6 @@
 import { Effect, Stream } from "effect";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
+import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { nameForStory } from "#test/nameForStory.ts";
 import type { Host } from "#test/notes/openHost.ts";
@@ -32,22 +33,24 @@ function reportsWith(host: Host, fetch: PageFetch) {
 }
 
 export const browserDevice = Effect.fnUntraced(function* (host: Host) {
-	const visitor = yield* httpVisitor(host.url);
+	const line = yield* forwardingProxy(host.url);
+	const visitor = yield* httpVisitor(line.url);
 	const fetch = yield* visitorFetch(host, visitor);
 	yield* reportsWith(host, fetch);
-	return { fetch, transport: fetch.pending, visitor };
+	return { fetch: yield* visitorFetch(host, visitor), line, transport: fetch.pending, visitor };
 });
 
 // The app out of a store: its page comes from the phone, so it holds no cookie of the host and shows its stored credential instead.
 export const installedDevice = Effect.fnUntraced(function* (host: Host, person: Person) {
 	const credential = host.people.signsIn(person).value;
 	const reports = domFetch(host.url);
-	const visitor = yield* httpVisitor(host.url, { headers: { authorization: `Bearer ${credential}`, origin: INSTALLED_APP } });
+	const line = yield* forwardingProxy(host.url);
+	const visitor = yield* httpVisitor(line.url, { headers: { authorization: `Bearer ${credential}`, origin: INSTALLED_APP } });
 	const fetch = yield* visitorFetch(host, visitor);
 	yield* reportsWith(host, reports);
 	yield* nameForStory({ bearerToken: Effect.succeed(credential), origin: host.url });
 	window.location.href = INSTALLED_APP;
-	return { fetch, transport: Stream.zipLatestWith(fetch.pending, reports.pending, (app, page) => app || page), visitor };
+	return { fetch, line, transport: Stream.zipLatestWith(fetch.pending, reports.pending, (app, page) => app || page), visitor };
 });
 
 export type Device = Effect.Success<ReturnType<typeof browserDevice>>;

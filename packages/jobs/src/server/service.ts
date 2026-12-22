@@ -46,12 +46,10 @@ export interface PgBossService {
 	readonly unschedule: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) => Effect.Effect<void, PgBossError | PgBossNotFoundError>;
 }
 
-export type PgBossOptions = Omit<ClientOptions, "connectionString"> & {
-	readonly connectionString?: Redacted.Redacted<string>;
-	readonly idleTimeoutMillis?: number;
-	readonly maxLifetimeSeconds?: number;
+export interface PgBossOptions extends Pick<ClientOptions, "max" | "migrate" | "schema"> {
+	readonly connectionString: Redacted.Redacted<string>;
 	readonly stop?: StopOptions;
-};
+}
 
 export interface PgBossLayerOptions<TRegistrations extends readonly JobRegistration[]> {
 	readonly jobs: TRegistrations;

@@ -27,7 +27,7 @@ export const DEFAULT_STEP_BUDGET = 60;
 
 const MOST_SACKS = 5;
 
-export const DOUGH_PER_BOWL = 3;
+const DOUGH_PER_BOWL = 3;
 
 export class Supplier extends Context.Service<Supplier, { readonly deliver: (sacks: number) => Effect.Effect<void, SupplierShort> }>()(
 	"@shivaedev/test-story/server/Supplier",
@@ -144,10 +144,6 @@ export function keepsSourdough() {
 	return bakery.trait("kitchen", "the baker keeps a sourdough starter", (state) => {
 		state.starter = true;
 	});
-}
-
-export function morningShift() {
-	return bakery.traits(ovenIsLit(), hasBowls(1));
 }
 
 export function bakerIsCalledAway() {

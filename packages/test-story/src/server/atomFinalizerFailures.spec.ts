@@ -1,38 +1,20 @@
 import { expect } from "vitest";
-import { ATOM_FINALIZER_STORIES, rerun } from "#test/failureReport.ts";
+import { outcomes } from "#server/outcomes.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-storyRunner.it(
-	"a story whose atom finalizer logs an unhandled error fails with the logged error and a help line",
-	[],
-	function* ({ outcome, runStory }) {
-		const name = "Lantern Story: an atom finalizer reads its disposed registry";
+storyRunner.it("a story fails when one of its atoms logs an unhandled error as it closes", [], function* ({ outcome, run }) {
+	yield* run("atomFinalizerStories");
 
-		yield* runStory("atomFinalizerStories", name);
-
-		const failure = yield* outcome();
-		expect(failure).toContain('The story logged "Unhandled error in atom finalizer" once; the first:');
-		expect(failure).toContain("registry is disposed");
-		expect(failure).toContain("help: an atom's finalizer failed, most often by reading an atom after its registry was disposed.");
-		expect(failure).toContain(rerun(name, ATOM_FINALIZER_STORIES));
-	},
-);
-
-storyRunner.it("a story whose atom finalizers succeed passes", [], function* ({ outcome, runStory }) {
-	yield* runStory("atomFinalizerStories", "Lantern Story: an atom finalizer reads nothing");
-
-	expect(yield* outcome()).toBe("passed");
+	const failure = yield* outcome("Lantern Story: an atom finalizer reads its disposed registry");
+	expect(failure).toContain("registry is disposed");
+	expect(failure).toContain("help: an atom's finalizer failed, most often by reading an atom after its registry was disposed.");
+	yield* outcomes([
+		["the logged error", failure, expect.stringContaining('The story logged "Unhandled error in atom finalizer" once; the first:')],
+		[
+			"a kit that spies on console.log",
+			() => outcome("Watched Lantern Story: an atom finalizer reads its disposed registry while the kit spies on console.log"),
+			expect.stringContaining('The story logged "Unhandled error in atom finalizer" once; the first:'),
+		],
+		["a quiet finalizer", () => outcome("Lantern Story: an atom finalizer reads nothing"), "passed"],
+	]);
 });
-
-storyRunner.it(
-	"a story whose kit also spies on console.log still fails on an atom finalizer's unhandled error",
-	[],
-	function* ({ outcome, runStory }) {
-		yield* runStory(
-			"atomFinalizerStories",
-			"Watched Lantern Story: an atom finalizer reads its disposed registry while the kit spies on console.log",
-		);
-
-		expect(yield* outcome()).toContain('The story logged "Unhandled error in atom finalizer" once; the first:');
-	},
-);

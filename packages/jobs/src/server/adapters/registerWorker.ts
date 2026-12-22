@@ -1,15 +1,15 @@
 import { Effect, Fiber, Logger, Scope } from "effect";
 import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
-import { batchHandler } from "#server/adapters/batchHandler.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { jobEngine } from "#server/adapters/jobEngine.ts";
+import { batchHandler } from "#server/batchHandler.ts";
 import type { StopOptions } from "#server/clientOptions.ts";
 import { deferrableAttempt } from "#server/deferrableAttempt.ts";
 import { JobEngine } from "#server/engine.ts";
 import { toPgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { traceJob } from "#server/tracing.ts";
-import type { WorkerOptions } from "#server/workerOptions.ts";
+import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export const registerWorker = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
@@ -17,7 +17,6 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	options: WorkerOptions,
 	run: (job: WorkerJob<unknown>, deadline: number) => Effect.Effect<unknown, unknown, R>,
 	schema: string,
-	maxDeferrals: number,
 	stop?: StopOptions,
 ) {
 	const scope = yield* Effect.scope;
@@ -28,43 +27,30 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	const fibers = yield* Scope.fork(workerScope);
 	const engine = jobEngine(client, schema);
 	function runJob(job: WorkerJob<unknown>, deadline: number) {
-		return traceJob(deferrableAttempt(run(job, deadline), job, maxDeferrals).pipe(Effect.provideService(JobEngine, engine)), job, name);
+		return traceJob(deferrableAttempt(run(job, deadline), job).pipe(Effect.provideService(JobEngine, engine)), job, name);
 	}
-	const handle = yield* Effect.try({
-		catch: (error) => toPgBossError("register", error, name),
-		try: () => {
-			const unsupported = (["perJobResults", "transactional"] as const).filter((mode) => options[mode] === true);
-			if (unsupported.length > 0) {
-				throw new TypeError(`Unsupported worker callback modes: ${unsupported.join(", ")}. Omit these options or set them to false.`);
-			}
-			return batchHandler(client, name, schema, runJob);
-		},
-	});
+	const handle = batchHandler(client, name, schema, runJob);
 	const id = yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, name),
 		try: () =>
-			client.work(name, { ...options, includeMetadata: true, notifyPollingIntervalSeconds: options.pollingIntervalSeconds ?? 2 }, (jobs) =>
+			client.work(name, { ...options, burstWhenBatchFull: true, includeMetadata: true, notifyPollingIntervalSeconds: 2 }, (jobs) =>
 				execute(handle(jobs).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join), Effect.provideService(Logger.CurrentLoggers, maskedLoggers))),
 			),
 	});
-	const graceful = stop?.graceful !== false;
 	const timeout = stop?.timeout ?? 30_000;
-	const drain = Effect.tryPromise({
-		catch: (error) => toPgBossError("stop", error, name),
-		try: () => client.offWork(name, { id, wait: graceful }),
-	});
 	yield* Scope.addFinalizer(
 		workerScope,
-		(graceful
-			? drain.pipe(
-					Effect.timeoutOrElse({
-						duration: timeout,
-						orElse: () => Effect.logWarning(`pg-boss worker drain timed out for queue ${name} after ${timeout}ms; interrupting in-flight work`),
-					}),
-					Effect.interruptible,
-				)
-			: drain
-		).pipe(Effect.catch(Effect.logError)),
+		Effect.tryPromise({
+			catch: (error) => toPgBossError("stop", error, name),
+			try: () => client.offWork(name, { id, wait: true }),
+		}).pipe(
+			Effect.timeoutOrElse({
+				duration: timeout,
+				orElse: () => Effect.logWarning(`pg-boss worker drain timed out for queue ${name} after ${timeout}ms; interrupting in-flight work`),
+			}),
+			Effect.interruptible,
+			Effect.catch(Effect.logError),
+		),
 	);
 	return id;
 });

@@ -41,24 +41,6 @@ function owning<TSession, TClient>(connection: Connection<TSession, TClient>, id
 		registry,
 	};
 }
-// No cleanup runs when a hidden <Activity> subtree is unmounted, so nodes a hidden render creates must not outlive it.
-function hidden<TSession, TClient>(connection: Connection<TSession, TClient>, identity: string | undefined): Owned<TClient> {
-	const owned = owning(connection, identity);
-	let reaping = false;
-	owned.registry.onNodeAdded = () => {
-		if (reaping || owned.mounted > 0) {
-			return;
-		}
-		reaping = true;
-		setTimeout(() => {
-			reaping = false;
-			if (owned.mounted === 0) {
-				owned.registry.reset();
-			}
-		}, 0);
-	};
-	return owned;
-}
 interface SessionGenerationProps<TSession, TClient> {
 	readonly children: (client: TClient) => ReactNode;
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
@@ -93,7 +75,7 @@ export function SessionGeneration<TSession, TClient>({
 					return;
 				}
 				owned.registry.dispose();
-				own((current) => (current === owned ? hidden(connection, identity) : current));
+				own((current) => (current === owned ? owning(connection, identity) : current));
 			});
 		};
 	}, [identity, owned, connection]);

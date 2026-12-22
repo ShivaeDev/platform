@@ -23,23 +23,31 @@ const OUTAGE = Effect.fail(new StoreDown());
 
 export type Failure = "Crash" | "Outage" | keyof typeof REFUSALS;
 type RefusedCall = Extract<StoreCall, "read" | "save">;
+export type AccountCall = "delete-account" | "session" | "sign-out";
+export type HostCall = AccountCall | StoreCall;
 
-// The database of a bad day: it stops answering some calls, or takes its time over the next one.
+const ACCOUNT_CALLS: readonly HostCall[] = ["delete-account", "session", "sign-out"] satisfies readonly AccountCall[];
+
+export function isAccountCall(call: HostCall): boolean {
+	return ACCOUNT_CALLS.includes(call);
+}
+
+// The server of a bad day: it stops answering some calls, or takes its time over the next one.
 export const storeFaults = Effect.gen(function* () {
-	const armed = new Map<StoreCall, Hold>();
-	const held = yield* SubscriptionRef.make<ReadonlyMap<StoreCall, Hold>>(new Map());
-	const down = new Map<StoreCall, Effect.Effect<never, StoreDown>>();
+	const armed = new Map<HostCall, Hold>();
+	const held = yield* SubscriptionRef.make<ReadonlyMap<HostCall, Hold>>(new Map());
+	const down = new Map<HostCall, Effect.Effect<never, StoreDown>>();
 	const refused = new Map<RefusedCall, Refusal>();
-	function forget(call: StoreCall, hold: Hold) {
+	function forget(call: HostCall, hold: Hold) {
 		return SubscriptionRef.update(held, (waiting) => new Map([...waiting].filter(([name, other]) => name !== call || other !== hold)));
 	}
-	function wait(call: StoreCall, hold: Hold) {
+	function wait(call: HostCall, hold: Hold) {
 		return SubscriptionRef.update(held, (waiting) => new Map(waiting).set(call, hold)).pipe(
 			Effect.andThen(Deferred.await(hold.released)),
 			Effect.ensuring(forget(call, hold)),
 		);
 	}
-	function through<A, E>(call: StoreCall, effect: Effect.Effect<A, E>): Effect.Effect<A, E | StoreDown> {
+	function through<A, E>(call: HostCall, effect: Effect.Effect<A, E>): Effect.Effect<A, E | StoreDown> {
 		return Effect.suspend((): Effect.Effect<A, E | StoreDown> => {
 			const outage = down.get(call);
 			if (outage !== undefined) {
@@ -63,7 +71,7 @@ export const storeFaults = Effect.gen(function* () {
 		);
 	}
 	return {
-		breaks: (call: StoreCall) => Effect.sync(() => down.set(call, OUTAGE)),
+		breaks: (call: HostCall) => Effect.sync(() => down.set(call, OUTAGE)),
 		fails: (call: RefusedCall, failure: Failure) =>
 			Effect.sync(() => {
 				if (failure === "Crash" || failure === "Outage") {
@@ -82,10 +90,12 @@ export const storeFaults = Effect.gen(function* () {
 				save: (note) => answered("save", store.save(note)),
 			}),
 		held,
-		holds: (call: StoreCall) => armed.has(call) || SubscriptionRef.getUnsafe(held).has(call),
-		holdsNext: (call: StoreCall, at: HoldPoint) => Effect.map(Deferred.make<void>(), (released) => armed.set(call, { at, released })),
+		holds: (call: HostCall) => armed.has(call) || SubscriptionRef.getUnsafe(held).has(call),
+		holdsNext: (call: HostCall, at: HoldPoint) => Effect.map(Deferred.make<void>(), (released) => armed.set(call, { at, released })),
 		// The hold is forgotten before its call goes on, so a screen that waits for its work never takes the call for one that still stands.
-		letsGo: Effect.fnUntraced(function* (call: StoreCall) {
+		isDown: (call: HostCall) => down.has(call),
+		isHolding: (call: HostCall) => SubscriptionRef.getUnsafe(held).has(call),
+		letsGo: Effect.fnUntraced(function* (call: HostCall) {
 			const hold = (yield* SubscriptionRef.get(held)).get(call);
 			if (hold === undefined) {
 				return yield* Effect.die(new Error(`The server is not holding "${call}"`));
@@ -93,11 +103,12 @@ export const storeFaults = Effect.gen(function* () {
 			yield* forget(call, hold);
 			yield* Deferred.succeed(hold.released, undefined);
 		}),
-		reaches: (call: StoreCall) => Stream.runHead(Stream.filter(SubscriptionRef.changes(held), (waiting) => waiting.has(call))),
+		reaches: (call: HostCall) => Stream.runHead(Stream.filter(SubscriptionRef.changes(held), (waiting) => waiting.has(call))),
 		recovers: Effect.sync(() => {
 			down.clear();
 			refused.clear();
 		}),
+		through,
 	};
 });
 

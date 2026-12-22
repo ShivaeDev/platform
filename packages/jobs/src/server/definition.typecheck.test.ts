@@ -8,7 +8,7 @@ import type { QueuePolicy } from "#server/queueOptions.ts";
 import { makePgBoss, pgBossLayer } from "#server/service.ts";
 import { PullRequestJob } from "#test/singletonQueueOptions.ts";
 
-expectTypeOf<QueuePolicy>().toEqualTypeOf<"standard" | "short" | "singleton" | "stately" | "exclusive" | "key_strict_fifo">();
+expectTypeOf<QueuePolicy>().toEqualTypeOf<"standard" | "singleton" | "stately" | "exclusive">();
 
 const Queue = defineQueue({
 	key: ["pullRequestId"],
@@ -25,7 +25,7 @@ const program = Effect.gen(function* () {
 	const jobs = yield* Jobs;
 	yield* jobs.counts(Queue);
 	yield* jobs.retry(Queue, "job-id");
-	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { priority: 1 });
+	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { startAfter: 1 });
 	yield* jobs.enqueue(Queue, { _tag: "Reconcile", pullRequestId: 42 });
 	// @ts-expect-error The definition owns the singleton key.
 	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { singletonKey: "wrong" });
@@ -42,14 +42,11 @@ void program;
 
 // @ts-expect-error A singleton queue must declare its key.
 defineQueue({ name: "missing-key", queue: { policy: "singleton" }, schema: PullRequestJob });
-// @ts-expect-error A key_strict_fifo queue must declare its key, because pg-boss rejects its jobs without one.
-defineQueue({ name: "missing-fifo-key", queue: { policy: "key_strict_fifo" }, schema: PullRequestJob });
-defineQueue({ key: ["pullRequestId"], name: "fifo", queue: { policy: "key_strict_fifo" }, schema: PullRequestJob });
-for (const policy of ["short", "stately", "exclusive"] as const) {
+for (const policy of ["stately", "exclusive"] as const) {
 	defineQueue({ key: ["pullRequestId"], name: "keyed", queue: { policy }, schema: PullRequestJob });
 	defineQueue({ name: "queue-wide", queue: { policy }, schema: PullRequestJob });
 }
-// @ts-expect-error A standard queue has no key, since pg-boss keys its jobs only for throttling.
+// @ts-expect-error A standard queue has no key, since its policy limits nothing per key.
 defineQueue({ key: ["pullRequestId"], name: "standard-key", queue: { policy: "standard" }, schema: PullRequestJob });
 // @ts-expect-error A queue without a policy is standard and has no key.
 defineQueue({ key: ["pullRequestId"], name: "default-key", schema: PullRequestJob });
@@ -127,8 +124,8 @@ const payload = { kind: "refresh", revision: 42, tenant: "alice" };
 
 const identityProgram = Effect.gen(function* () {
 	const jobs = yield* IdentityJobs;
-	yield* jobs.enqueue(Identified, payload, { priority: 1, singletonKey: "manual" });
-	yield* jobs.enqueue(Both, payload, { priority: 1 });
+	yield* jobs.enqueue(Identified, payload, { singletonKey: "manual", startAfter: 1 });
+	yield* jobs.enqueue(Both, payload, { startAfter: 1 });
 	// @ts-expect-error The queue owns its deterministic id.
 	yield* jobs.enqueue(Identified, payload, { id: "override" });
 	// @ts-expect-error An id cannot be overridden when the queue also owns its singleton key.
@@ -145,7 +142,7 @@ const Stately = defineQueue({ key: ["tenant"], name: "stately", queue: { policy:
 const StatelyQueueWide = defineQueue({ name: "stately-queue-wide", queue: { policy: "stately" }, schema: Payload });
 const statelyProgram = Effect.gen(function* () {
 	const jobs = yield* IdentityJobs;
-	yield* jobs.enqueue(Stately, payload, { priority: 1 });
+	yield* jobs.enqueue(Stately, payload, { startAfter: 1 });
 	// @ts-expect-error A stately queue with a key owns its singleton key.
 	yield* jobs.enqueue(Stately, payload, { singletonKey: "override" });
 	yield* jobs.enqueue(StatelyQueueWide, payload, { singletonKey: "manual" });

@@ -8,11 +8,11 @@ import { render } from "#report/render.ts";
 import { runSetLine } from "#report/runSetLine.ts";
 
 export const lint = Effect.fn("Cli.lint")(
-	function* (cwd: string, config: string | undefined, requested: RunSet | undefined) {
+	function* (cwd: string, config: string | undefined, requested: RunSet | undefined, rules: readonly string[]) {
 		const { relative } = yield* Path.Path;
 
 		const set = yield* runSet(requested);
-		const session = yield* openSession(cwd, config, set);
+		const session = yield* openSession(cwd, config, set, rules);
 		const evaluated = evaluate(session.violations, session.registry, session.baseline.entries, session.config);
 		const outcome = { ...evaluated, staleRegistry: [...evaluated.staleRegistry, ...session.staleRegistry] };
 		const context = {
@@ -26,7 +26,12 @@ export const lint = Effect.fn("Cli.lint")(
 			...(set === "full" ? session.config.active.filter((rule) => rule.depth === "deep").map((rule) => rule.id) : session.config.skipped),
 			...halves,
 		];
-		yield* Console.log([render(outcome, context), ...runSetLine(set, deep, config)].join("\n\n"));
+		yield* Console.log(
+			[
+				render(outcome, context),
+				...(rules.length === 0 ? runSetLine(set, deep, config) : [`quality: checked only ${rules.join(", ")}, not the whole gate.`]),
+			].join("\n\n"),
+		);
 		if (!passes(outcome)) {
 			return yield* new GateFailed();
 		}

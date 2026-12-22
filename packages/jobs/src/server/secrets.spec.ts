@@ -38,14 +38,10 @@ const refusedCall = new RemoteHttpError({ method: "POST", status: 503, url: "htt
 database.it(
 	"a failed HTTP call is stored without its URL's credentials and query, and a scheduled run logs its own failure without the password in it",
 	[
-		running(
-			"app",
-			[
-				worker(Remote, { failsWith: refusedCall }),
-				Nightly.run(Effect.fail(new Error("nightly failed: password=scheduled-secret")).pipe(Effect.tapCause(Effect.logError))),
-			],
-			{ schedule: false },
-		),
+		running("app", [
+			worker(Remote, { failsWith: refusedCall }),
+			Nightly.run(Effect.fail(new Error("nightly failed: password=scheduled-secret")).pipe(Effect.tapCause(Effect.logError))),
+		]),
 		enqueued(Remote, {}, { as: "remote call" }),
 	],
 	function* ({ logged, runScheduleNow, storedOutput, untilJob }) {

@@ -1,59 +1,37 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { inspectThatThrows, nativeBakeryState, snapshotPrinter } from "#test/snapshotDiagnostics.ts";
+import { snapshotPrinter } from "#test/snapshotPrinter.ts";
 
+const HEADING = "The bakery when the test failed:";
 const LONG_ORDER = "rye".repeat(50);
 
-snapshotPrinter.it("prints the error an inspect hook throws in place of the bakery", [], function* ({ printedLines, prints }) {
-	yield* prints(inspectThatThrows("inventory is closed"));
-
-	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed is unknown: its inspect hook threw inventory is closed"]);
-});
-
-snapshotPrinter.it("prints native runtime values in words and marks repeated references", [], function* ({ heading, printedValue, prints }) {
-	yield* prints(nativeBakeryState);
-
-	yield* outcomes([
-		["heading", () => heading(), "The bakery when the test failed:"],
-		[
-			"printed bakery",
-			() => printedValue(),
-			{
-				counters: { loaves: 0 },
-				duplicate: "[shown above]",
-				identifier: "9007199254740993n",
-				ingredients: { '{"grain":"rye"}': 2 },
-				marker: "Symbol(waiting)",
-				orders: ["rye", "oat"],
-				problem: "RangeError: capacity exceeded",
-				self: "[shown above]",
-			},
-		],
-	]);
-});
-
-snapshotPrinter.it("prints an inspect hook that returns nothing as undefined", [], function* ({ printedLines, prints }) {
-	yield* prints(() => undefined);
-
-	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed: undefined"]);
-});
-
-snapshotPrinter.it("wraps a long collection between its complete JSON members", [], function* ({ printedLines, prints }) {
-	const orders = ["rye".repeat(20), "oat".repeat(20), "barley".repeat(10)];
-
-	yield* prints(() => orders);
-
-	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed:", `["${orders[0]}",`, `"${orders[1]}",`, `"${orders[2]}"]`]);
-});
-
-for (const [shape, value] of [
-	["an object with one long member", { order: LONG_ORDER }],
-	["a long string", LONG_ORDER],
-	["a collection of one long member", [LONG_ORDER]],
-] as const) {
-	snapshotPrinter.it(`keeps ${shape} on one line though it exceeds the terminal width`, [], function* ({ printedLines, prints }) {
-		yield* prints(() => value);
-
-		expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed:", JSON.stringify(value)]);
+snapshotPrinter.it("prints native values in words and marks a value that it has already shown", [], function* ({ printedNativeValues }) {
+	expect(yield* printedNativeValues()).toStrictEqual({
+		counters: { loaves: 0 },
+		duplicate: "[shown above]",
+		identifier: "9007199254740993n",
+		ingredients: { '{"grain":"rye"}': 2 },
+		marker: "Symbol(waiting)",
+		orders: ["rye", "oat"],
+		problem: "RangeError: capacity exceeded",
+		self: "[shown above]",
 	});
-}
+});
+
+snapshotPrinter.it(
+	"wraps a long engine between its members, never inside one, and prints an engine it cannot read",
+	[],
+	function* ({ printed, printedUnreadable }) {
+		yield* outcomes([
+			["several members", () => printed(["oat", LONG_ORDER, "rye"]), [HEADING, '["oat",', `"${LONG_ORDER}",`, '"rye"]']],
+			["one member", () => printed({ order: LONG_ORDER }), [HEADING, `{"order":"${LONG_ORDER}"}`]],
+			["a string", () => printed(LONG_ORDER), [HEADING, `"${LONG_ORDER}"`]],
+			["nothing", () => printed(undefined), [`${HEADING} undefined`]],
+			[
+				"an inspect hook that throws",
+				() => printedUnreadable(),
+				["The bakery when the test failed is unknown: its inspect hook threw inventory is closed"],
+			],
+		]);
+	},
+);

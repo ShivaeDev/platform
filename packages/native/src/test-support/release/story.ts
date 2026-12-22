@@ -86,6 +86,10 @@ export const releases = storyKit({
 			story.tell(`the app's author runs shivaedev-native ${args.join(" ")}`);
 			return runCli(world, args);
 		},
+		savesPlayKey: () => {
+			story.tell("the app's author saves the key of a service account and names it in PLAY_SERVICE_ACCOUNT_FILE");
+			return Effect.sync(() => world.environment.set("PLAY_SERVICE_ACCOUNT_FILE", `${world.folder}/keys/play.json`));
+		},
 		secretsIn: (text: string) => Effect.sync(() => secretsIn(text)),
 		secretsInArguments: () =>
 			Effect.sync(() => world.calls.flatMap((call) => secretsIn(call.args.join(" ")).map((secret) => `${secret} for ${nameOf(call)}`))),

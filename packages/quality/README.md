@@ -601,7 +601,7 @@ Register them with `defineConfig({ local: [noLog, hasChangelog, noAnyExports] })
 #### Command line
 
 ```text
-quality lint [--config <file>] [--fast | --full]
+quality lint [--config <file>] [--fast | --full | --rule <id>...]
 quality ci [--coverage]
 quality setup [--config <file>]
 quality fix [--config <file>] [--rule <id>]...
@@ -620,7 +620,7 @@ Baseline JSON Lines entries may include a non-empty `reason` explaining retained
 
 Every command that runs rules does so under a heap limit that Quality sets itself: 2048 MB for a lint of the fast rules and 3072 MB for a run of every rule: a lint that `--full`, `CI` or a cloud session makes full, and `fix`, `baseline write`, `baseline prune` and `baseline tighten`, which always run every rule. For those the executable reads the run set from its arguments and environment, starts Node again with `--max-old-space-size` set to that limit, and forwards signals and the exit code. A run that reaches the limit exits with `2` and a last line naming the limit, both limits and how to raise them. A limit set through `NODE_OPTIONS=--max-old-space-size=<megabytes>`, or passed to `node` directly, is kept as it is and the executable runs in one process, as it does for every other command. Quality turns on Node's compile cache for itself, so a command starts faster after its first run.
 
-`quality` alone runs lint. The commands above use the default error-level policy. `baseline prune` follows renames since the merge base with `origin/HEAD`, or with `origin/main` where the clone has no `origin/HEAD`. When it cannot find that merge base, it says which Git command fetches what is missing and prunes without following moves.
+`quality` alone runs lint. `quality lint --rule <id>` runs only the named rules, deep halves included, to check a repair; its last line says that this was not the whole gate. The commands above use the default error-level policy. `baseline prune` follows renames since the merge base with `origin/HEAD`, or with `origin/main` where the clone has no `origin/HEAD`. When it cannot find that merge base, it says which Git command fetches what is missing and prunes without following moves.
 
 | Exit code | Meaning                                                                                                                          |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
