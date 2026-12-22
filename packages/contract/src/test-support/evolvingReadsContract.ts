@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { contract } from "#contract.ts";
 import { command, query } from "#operation.ts";
-import { Create, Edit, Guard, lists, records, Timeline, TimelineData, Unavailable } from "#test/derivedReadsContract.ts";
+import { Create, Edit, Guard, lists, records, Timeline, Unavailable } from "#test/derivedReadsContract.ts";
 
 const Leave = command("leave", {
 	invalidates: ({ scope }) => [lists.bucket.scope(scope)],
@@ -33,7 +33,6 @@ export const EvolvingTimelines = contract("evolving", {
 			readPolicy: Timeline.readPolicy,
 			reads: Timeline.reads,
 			rejections: Timeline.rejections,
-			serverReads: ({ scope }) => Effect.flatMap(TimelineData, (data) => data.keys(scope)),
 			success: Timeline.success,
 		}),
 		Barrier,

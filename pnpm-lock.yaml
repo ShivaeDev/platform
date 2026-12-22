@@ -2138,9 +2138,6 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
-      '@effect/sql-sqlite-node':
-        specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build

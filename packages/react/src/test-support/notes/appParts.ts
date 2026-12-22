@@ -7,7 +7,15 @@ export interface AppParts {
 	readonly broken: Set<Breakable>;
 	onCaughtError?: RootOptions["onCaughtError"];
 	readonly own: Set<
-		"error screen" | "failure screen" | "note count in the menu" | "notebooks in the menu" | "notice host in the shell" | "remembered session"
+		| "error screen"
+		| "failure screen"
+		| "note count in the menu"
+		| "notebooks in the menu"
+		| "notice host in the shell"
+		| "remembered session"
+		| "splash screen"
+		| "stored notes"
+		| "warm list"
 	>;
 }
 

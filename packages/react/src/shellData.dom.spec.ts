@@ -14,7 +14,7 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("list");
 		yield* alice.reloads();
-		expect(yield* alice.text()).toBe("All notesNotebooksYour accountSign out");
+		expect(yield* alice.text()).toBe("All notesNotebooksYour accountSign outOpening…");
 
 		yield* theServer.letsGo("list");
 		yield* outcomes([

@@ -1,13 +1,12 @@
 import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { Cookies, type Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { permission } from "@shivaedev/access/permission.ts";
 import { declaredNativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { AccountCall, StoreFaults } from "#test/notes/storeFaults.ts";
 
 export type Person = "alice" | "bob";
 
-export const ReadEverything = permission("notes.readEverything");
 export const INSTALLED_APP = "https://localhost";
 const SESSION = "session";
 const HOUR = 3_600_000;
@@ -31,7 +30,6 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 	const clock = yield* Clock.Clock;
 	const admins = new Set<Person>();
 	const sessions = new Map<string, Session>();
-	const asked: AccountCall[] = [];
 	let doubted: Person | undefined;
 	let signIns = 0;
 	function signsIn(person: Person) {
@@ -47,7 +45,13 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		const id = tokenOf(headers);
 		return Option.map(Option.fromUndefinedOr(sessions.get(id)), ({ expiresAt, person }) => ({
 			session: { expiresAt, id: id.replace("-", " session ") },
-			user: { id: person, permissions: admins.has(person) ? [ReadEverything] : [] },
+			user: {
+				email: `${person}@notes.example`,
+				emailVerified: true,
+				id: person,
+				name: person,
+				permissions: admins.has(person) ? [ReadEverything.any] : [],
+			},
 		}));
 	}
 	function endsSessions(person: Person) {
@@ -58,16 +62,15 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		}
 	}
 	function answers(call: AccountCall, answer: (headers: Headers.Headers) => HttpServerResponse.HttpServerResponse) {
-		return Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => {
-			asked.push(call);
-			return Effect.orElseSucceed(
+		return Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+			Effect.orElseSucceed(
 				through(
 					call,
 					Effect.sync(() => answer(headers)),
 				),
 				() => HttpServerResponse.empty({ status: 503 }),
-			);
-		});
+			),
+		);
 	}
 	const nativeOrigins = yield* declaredNativeOrigins([INSTALLED_APP]);
 	const routes = Layer.mergeAll(
@@ -113,6 +116,5 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		}),
 		routes,
 		signsIn,
-		timesAsked: (call: AccountCall) => asked.filter((name) => name === call).length,
 	};
 });

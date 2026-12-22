@@ -2,7 +2,6 @@ import { Context, Effect, Option } from "effect";
 import { Rpc } from "effect/rpc";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import { withPolicyContext } from "#adapters/withPolicyContext.ts";
-import { queryReadKeys } from "#queryReadKeys.ts";
 import { checkPolicy, type PolicyChannels, type Viewer } from "#readPolicy.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 import { servedReadPolicy } from "#servedReadPolicy.ts";
@@ -14,7 +13,6 @@ export interface QuerySubscription<E = never, R = never> {
 	readonly authorized: Effect.Effect<boolean, E, R>;
 	readonly keys: readonly Key[];
 	readonly queries: readonly QueryRequest[];
-	readonly readScopes?: Effect.Effect<readonly (readonly Key[])[], E, R>;
 	readonly refresh?: Effect.Effect<Context.Context<never>, E, R>;
 	readonly scopes: readonly (readonly Key[])[];
 	readonly syncClient?: string | undefined;
@@ -46,7 +44,6 @@ export function querySubscription(rpc: Rpc.Any, references: readonly QueryRefere
 				const policy = Option.getOrUndefined(yield* servedReadPolicy(policyRpc)) ?? query.readPolicy;
 				return {
 					check: withPolicyContext(policyRpc, checkPolicy(query, policy, payload, viewer)),
-					keys: withPolicyContext(policyRpc, queryReadKeys(query, payload, viewer)),
 					permitted: withPolicyContext(
 						policyRpc,
 						Effect.suspend(() => policy?.(payload, viewer) ?? Effect.succeed(false)),
@@ -55,12 +52,11 @@ export function querySubscription(rpc: Rpc.Any, references: readonly QueryRefere
 			}),
 		);
 		yield* Effect.forEach(policies, ({ check }) => check);
-		const readScopes = Effect.forEach(policies, ({ keys }) => keys);
-		const scopes = yield* readScopes;
+		const scopes = queries.map(({ query, payload }) => query.reads(payload, viewer));
 		const authorized = Effect.map(
 			Effect.forEach(policies, ({ permitted }) => permitted),
 			(permissions) => permissions.every(Boolean),
 		);
-		return { authorized, keys: scopes.flat(), queries, readScopes, scopes } satisfies QuerySubscription<unknown, unknown>;
+		return { authorized, keys: scopes.flat(), queries, scopes } satisfies QuerySubscription<unknown, unknown>;
 	})();
 }
