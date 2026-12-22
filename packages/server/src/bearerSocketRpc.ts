@@ -4,7 +4,6 @@ import * as Socket from "effect/socket/Socket";
 import { SocketAuthentication } from "@shivaedev/contract/socketAuthentication.ts";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { recheckSession } from "@shivaedev/identity/server/recheckSession.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { makeSocketSession, SocketSession } from "@shivaedev/identity/server/socketSession.ts";
 
@@ -58,7 +57,7 @@ export const bearerSocketRpc = Effect.fnUntraced(function* (
 			if (Option.isNone(initial)) {
 				return yield* new Unauthorized({ message: "Authentication required" });
 			}
-			const session = yield* makeSocketSession((yield* SessionPolicy).streamRevalidationInterval ?? "30 seconds");
+			const session = yield* makeSocketSession();
 			const check = recheckSession(Headers.empty, "$connect").pipe(
 				Effect.flatMap((current) =>
 					Option.isSome(current) && current.value.user.id === initial.value.user.id

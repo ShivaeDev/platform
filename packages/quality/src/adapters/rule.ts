@@ -1,9 +1,7 @@
 import { Effect } from "effect";
-import { DeclarationFiles } from "#declaration-files/service.ts";
 import { validOrFail } from "#decoded.ts";
 import type { Configured, Findings, RegisteredRule, RuleCheck, RuleContext } from "#rule.ts";
 import { describeIssue, type StandardSchemaV1 } from "#standardSchema.ts";
-import { typeScriptProgram } from "#typeScriptProgram.ts";
 
 export type RuleCheckResult<TServices> = Findings | Effect.Effect<Findings, unknown, TServices>;
 
@@ -44,11 +42,7 @@ export function configureWith<TInput, TOptions, TServices>(
 			return (inputs) =>
 				Effect.scoped(
 					Effect.gen(function* () {
-						const context = {
-							...inputs,
-							options: value,
-							typeScript: inputs.typeScript ?? (yield* typeScriptProgram(inputs.root, inputs.sources).pipe(Effect.provide(DeclarationFiles.layer))),
-						};
+						const context = { ...inputs, options: value };
 						const issues = validate?.(context).map((issue) => `rules.${id}.options: ${issue}`) ?? [];
 						yield* validOrFail(
 							inputs.configFile ?? "quality.config.ts",
