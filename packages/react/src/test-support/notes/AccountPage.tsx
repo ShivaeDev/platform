@@ -1,12 +1,12 @@
 import { useAtom } from "@effect/atom-react";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useLeaveSession } from "#client/adapters/useSignOut.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 
-export function AccountPage({ auth: { deleteAccount } }: { readonly auth: BrowserAuth }) {
+export function AccountPage({ auth: { deleteAccount }, children }: { readonly auth: BrowserAuth; readonly children: ReactNode }) {
 	const recheck = useSessionRecheck();
 	const leaving = useLeaveSession();
 	const deletion = useMemo(
@@ -17,6 +17,7 @@ export function AccountPage({ auth: { deleteAccount } }: { readonly auth: Browse
 	return (
 		<main>
 			<h1>Your account</h1>
+			{children}
 			<button aria-busy={result.waiting} onClick={() => handleDelete()} type="button">
 				Delete account
 			</button>

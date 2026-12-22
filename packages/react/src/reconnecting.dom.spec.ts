@@ -52,3 +52,22 @@ notesApp.it(
 		]);
 	},
 );
+
+notesApp.it(
+	"she writes a note after a long stay on a page that shows none, over the connection she came with",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice }) {
+		yield* alice.follows("Your account");
+		yield* alice.waits("6 minutes");
+		yield* alice.lingers();
+
+		yield* alice.follows("All notes");
+		yield* alice.types("New note", "Call mum");
+		yield* alice.presses("Add note");
+
+		yield* outcomes([
+			["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
+			["connections", () => alice.timesConnected(), 1],
+		]);
+	},
+);

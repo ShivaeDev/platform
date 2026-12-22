@@ -18,4 +18,4 @@ On the phone, `startNative` is the one call that turns the web application into 
 
 Sessions, origin checks and CORS for the phone's page belong to [identity](../identity/README.md#bundled-native-clients) and [server](../server/README.md); this package only hands them the origins.
 
-Read the [README](README.md) for usage and the repository [AGENTS.md](../../AGENTS.md) for how the packages fit together.
+Read the [README](README.md) and its [pages](docs) for usage and the repository [AGENTS.md](../../AGENTS.md) for how the packages fit together.
