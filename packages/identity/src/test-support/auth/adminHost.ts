@@ -35,7 +35,6 @@ export const startAdminHost = Effect.gen(function* () {
 		"baseURL": "http://localhost:3000",
 		database: pool,
 		plugins: [admin(), testUtils()],
-		session: { cookieCache: { enabled: false } },
 		user: { fields: { image: "avatar", name: "display_name" }, modelName: "members" },
 	} satisfies BetterAuthOptions;
 	yield* migratePostgres({

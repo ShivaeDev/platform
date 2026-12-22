@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type Config, current, draftVerbs, type Field, fields, type SaveMode, type State } from "#test/draftVerbs.ts";
 import type { Screen } from "#test/Screen.ts";
+import { savedDraft } from "#test/savedDraft.ts";
 import { screenKit } from "#test/screenKit.ts";
 
 export const drafts = storyKit({
@@ -18,12 +19,8 @@ export const drafts = storyKit({
 			screenText: () => Effect.sync(() => current(state).container.textContent),
 			status: () => Effect.sync(() => current(state).container.querySelector("output")?.textContent),
 			storageConsulted: () => Effect.sync(() => (state.storage?.mock.calls.length ? "consulted" : "never consulted")),
-			stored: () =>
-				Effect.sync(() => {
-					const raw = window.localStorage.getItem(state.config.key);
-					return raw === null ? "none" : JSON.parse(raw).values;
-				}),
-			updatedAt: () => Effect.sync(() => JSON.parse(window.localStorage.getItem(state.config.key) ?? "null")?.updatedAt),
+			stored: () => Effect.sync(() => savedDraft(state.config.key)?.values ?? "none"),
+			updatedAt: () => Effect.sync(() => savedDraft(state.config.key)?.updatedAt),
 		}),
 	),
 	clock: "test",

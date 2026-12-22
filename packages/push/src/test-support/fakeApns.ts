@@ -10,9 +10,7 @@ export interface ApnsRequest {
 }
 
 type ApnsAnswer =
-	| { readonly kind: "answer"; readonly reason?: string; readonly status: number }
-	| { readonly kind: "close" }
-	| { readonly kind: "hold" };
+	{ readonly kind: "answer"; readonly reason?: string; readonly status: number } | { readonly kind: "close" } | { readonly kind: "hold" };
 
 function plainHeaders(headers: IncomingHttpHeaders) {
 	return Object.fromEntries(

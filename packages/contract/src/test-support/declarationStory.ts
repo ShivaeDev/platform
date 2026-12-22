@@ -8,12 +8,7 @@ import { operationsFor } from "#test/operationsFor.ts";
 import { validateReadPolicies } from "#validateReadPolicies.ts";
 
 type InvalidDeclaration =
-	| "duplicate queries"
-	| "duplicate query and command"
-	| "duplicate streams"
-	| "reserved query"
-	| "reserved command"
-	| "reserved stream";
+	"duplicate queries" | "duplicate query and command" | "duplicate streams" | "reserved query" | "reserved command" | "reserved stream";
 
 function failureMessage<R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>) {
 	return Effect.exit(validateReadPolicies(group)).pipe(

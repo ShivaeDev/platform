@@ -99,7 +99,7 @@ export const appGithub = storyKit({
 			if (authorization === undefined) {
 				return "no credential";
 			}
-			const token = authorization.match(new RegExp(`^Bearer ${APP_TOKEN}-(\\d+)$`, "u"));
+			const token = new RegExp(`^Bearer ${APP_TOKEN}-(\\d+)$`, "u").exec(authorization);
 			if (token !== null) {
 				return `installation token ${token[1]}`;
 			}

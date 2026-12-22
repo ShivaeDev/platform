@@ -56,11 +56,7 @@ export interface RuleContext<TOptions> extends RuleInputs {
 }
 
 export type RuleServices =
-	| ChildProcessSpawner.ChildProcessSpawner
-	| Context.Service.Identifier<typeof Compiler>
-	| Context.Service.Identifier<typeof DeclarationFiles>
-	| FileSystem.FileSystem
-	| Path.Path;
+	ChildProcessSpawner.ChildProcessSpawner | Context.Service.Identifier<typeof Compiler | typeof DeclarationFiles> | FileSystem.FileSystem | Path.Path;
 
 export type RuleCheck<TServices = RuleServices> = (
 	inputs: Omit<RuleInputs, "typeScript"> & Partial<Pick<RuleInputs, "typeScript">>,

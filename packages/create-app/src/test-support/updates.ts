@@ -47,7 +47,7 @@ export const updates = storyKit({
 					if (args[0] === "update") {
 						yield* updateProcesses(engine.root, processes.installationError);
 					}
-					const starterPackage = JSON.parse(readFileSync(starterManifest, "utf8"));
+					const starterPackage: { readonly scripts: { typecheck: string } } = JSON.parse(readFileSync(starterManifest, "utf8"));
 					starterPackage.scripts.typecheck = typecheck;
 					writeFileSync(starterManifest, JSON.stringify(starterPackage, null, "\t"));
 					yield* engine.source.pack();

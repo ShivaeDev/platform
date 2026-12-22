@@ -21,12 +21,12 @@ export function routerClient() {
 	const calls: { readonly id: string; readonly page: number }[] = [];
 	const waiting = new Set<{ readonly count: number; readonly arrived: () => void }>();
 	function requestArrives(count: number) {
-		return new Promise<void>((arrived) => {
-			const waiter = { arrived, count };
+		return new Promise<void>((resolve) => {
+			const waiter = { arrived: resolve, count };
 			waiting.add(waiter);
 			if (calls.length >= count) {
 				waiting.delete(waiter);
-				arrived();
+				resolve();
 			}
 		});
 	}

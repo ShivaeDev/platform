@@ -60,11 +60,12 @@ export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 	}
 	if (destination === "nonempty") {
 		writeFileSync(join(target, ".keep"), "user data");
+	} else if (destination === "environment") {
+		writeFileSync(join(target, ".env.local"), "user settings");
 	}
 	if (destination === "environment") {
 		writeFileSync(join(target, ".env.local"), "user settings");
-	}
-	if (destination === "file") {
+	} else if (destination === "file") {
 		writeFileSync(target, "user data");
 	}
 	if (!gitAvailable) {

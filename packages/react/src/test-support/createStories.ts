@@ -3,6 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { browserPersistence } from "#test/browserPersistence.ts";
 import { persistedCreateView } from "#test/persistedCreateView.tsx";
 import type { Screen } from "#test/Screen.ts";
+import { savedDraft } from "#test/savedDraft.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
 
@@ -78,11 +79,7 @@ export const creates = storyKit(
 		(state, screen) => ({
 			...createVerbs(state, screen),
 			name: () => Effect.sync(() => current(state).container.querySelector<HTMLInputElement>('input[name="name"]')?.value),
-			stored: () =>
-				Effect.sync(() => {
-					const raw = window.localStorage.getItem(key(state));
-					return raw === null ? "none" : JSON.parse(raw).values.name;
-				}),
+			stored: () => Effect.sync(() => savedDraft(key(state))?.values.name ?? "none"),
 		}),
 	),
 );

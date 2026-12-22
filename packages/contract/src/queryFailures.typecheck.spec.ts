@@ -14,14 +14,7 @@ type Rpcs = RpcGroup.Rpcs<typeof Records>;
 const api = makeClient({ records: Records }, { url: "https://app.test/rpc" }).api.records;
 type QueryFailure = Atom.Failure<ReturnType<typeof api.get.query>>;
 type Shared =
-	| AccessDenied
-	| ClientOffline
-	| InternalServerError
-	| ServiceUnavailable
-	| RpcClientError
-	| QueryReadDenied
-	| MissingReadPolicy
-	| WebSocketRequired;
+	AccessDenied | ClientOffline | InternalServerError | ServiceUnavailable | RpcClientError | QueryReadDenied | MissingReadPolicy | WebSocketRequired;
 
 // Each query's atom fails only with its own rejection: a live subscription reruns that query alone.
 expectTypeOf<QueryFailure>().toEqualTypeOf<NoteMissing | Shared>();

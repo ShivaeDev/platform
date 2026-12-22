@@ -82,8 +82,7 @@ export function socketVerbs(host: Host, account: (name: string) => Account, tell
 			let frame = JSON.stringify({ _tag: "Authenticate", token });
 			if (kind === "malformed") {
 				frame = "not JSON";
-			}
-			if (kind === "oversized") {
+			} else if (kind === "oversized") {
 				frame = "x".repeat(8193);
 			}
 			return rejectedFrame(host, frame);

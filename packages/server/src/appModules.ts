@@ -41,9 +41,7 @@ type Groups<TModules extends readonly AppModule[]> = Extract<
 >;
 type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly ServedAdminPage[]>[number];
 type Handlers<TModules extends readonly AppModule[]> =
-	| Layers<TModules, "handlers">
-	| ServedHandlers<TModules[number]>
-	| Extract<ModuleField<Served<TModules>, "handlers">, Layer.Any>;
+	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | Extract<ModuleField<Served<TModules>, "handlers">, Layer.Any>;
 type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly { readonly name: string }[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
 type RequestLayer<TModule> = TModule extends { readonly requestServices: infer TLayer extends Layer.Any } ? TLayer : never;

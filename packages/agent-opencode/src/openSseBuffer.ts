@@ -34,7 +34,7 @@ export function openSseBuffer(onMalformed: (line: string) => void): SseBuffer {
 		take: (chunk) =>
 			Effect.suspend(() => {
 				const boundary = chunk.lastIndexOf("\n");
-				if (boundary < 0) {
+				if (boundary === -1) {
 					pending += chunk;
 					return pending.length > LINE_LIMIT ? oversized : Effect.succeed([]);
 				}

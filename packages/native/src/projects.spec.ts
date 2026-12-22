@@ -130,10 +130,12 @@ const PARTS: readonly AddedPart[] = [
 		changes: [
 			"android/app/src/main/assets/capacitor.config.json",
 			"android/app/src/main/assets/public/index.html",
+			"android/app/src/main/assets/public/ota-builtin-hashes.json",
 			"capacitor.config.json",
 			"dist-native/page/index.html",
 			"ios/App/App/PrivacyInfo.xcprivacy",
 			"ios/App/App/public/index.html",
+			"ios/App/App/public/ota-builtin-hashes.json",
 		],
 		ios: {
 			accessReasons: ["E174.1", "C617.1", "CA92.1"],

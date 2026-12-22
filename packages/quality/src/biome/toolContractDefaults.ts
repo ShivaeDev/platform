@@ -14,9 +14,6 @@ export const toolContractDefaults = Effect.fn("Biome.toolContractDefaults")(func
 		let directory = dirname(relative(root, resolve(root, diagnostic.location.path)));
 		while (!directories.has(directory)) {
 			directories.add(directory);
-			if (directory === ".") {
-				break;
-			}
 			directory = dirname(directory);
 		}
 	}

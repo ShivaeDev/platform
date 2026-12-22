@@ -1,4 +1,5 @@
 import { createServer } from "node:net";
+import { promisify } from "node:util";
 import { type HostState, io } from "#test/app-host/state.ts";
 import { host } from "#test/app-host/story.ts";
 import { otlpReceiver } from "#test/otlpReceiver.ts";
@@ -15,10 +16,7 @@ function droppingCollector() {
 				return;
 			}
 			resolve({
-				close: () =>
-					new Promise<void>((closed, failed) => {
-						server.close((error) => (error ? failed(error) : closed()));
-					}),
+				close: promisify(server.close.bind(server)),
 				url: `http://127.0.0.1:${address.port}`,
 			});
 		});
@@ -54,8 +52,7 @@ export function collector(options: CollectorOptions = {}) {
 			Object.assign(state.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": url }, options.env);
 			if (options.endpoint === "base") {
 				state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/base/`;
-			}
-			if (options.endpoint === "traces") {
+			} else if (options.endpoint === "traces") {
 				state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/ignored`;
 				state.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = `${url}/custom`;
 			}

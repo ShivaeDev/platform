@@ -36,7 +36,7 @@ export const sessionClock = storyKit({
 			database,
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			session: { cookieCache: { enabled: false }, disableSessionRefresh: true, expiresIn: 3600 },
+			session: { disableSessionRefresh: true, expiresIn: 3600 },
 		};
 		yield* migrateBetterAuth({ defaultRole: "admin", options });
 		const mounted = yield* betterAuthMount({ defaultRole: "admin", options, roles: Roles })

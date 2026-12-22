@@ -2,7 +2,7 @@ export function themeColor(css: string, theme: "light" | "dark", name: string) {
 	if (name.startsWith("#")) {
 		return name;
 	}
-	const value = css.match(new RegExp(`--${name}:\\s*light-dark\\((#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, "iu"));
+	const value = new RegExp(`--${name}:\\s*light-dark\\((#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, "iu").exec(css);
 	const selected = value?.[theme === "light" ? 1 : 2];
 	if (selected === undefined) {
 		throw new Error(`Missing ${theme} token ${name}`);

@@ -19,8 +19,8 @@ export async function preflightGrants(url: string, origin: string, method: strin
 		headers: { "access-control-request-headers": requested.join(", "), "access-control-request-method": method, origin },
 		method: "OPTIONS",
 	});
-	const allowed = (answer.headers.get("access-control-allow-headers") ?? "").split(",").map((name) => name.trim().toLowerCase());
-	return answer.ok && answer.headers.get("access-control-allow-origin") === origin && requested.every((name) => allowed.includes(name.toLowerCase()));
+	const allowed = new Set((answer.headers.get("access-control-allow-headers") ?? "").split(",").map((name) => name.trim().toLowerCase()));
+	return answer.ok && answer.headers.get("access-control-allow-origin") === origin && requested.every((name) => allowed.has(name.toLowerCase()));
 }
 
 // A bundled page calls the host cross-origin, so the WebView clears each request that carries a header outside the

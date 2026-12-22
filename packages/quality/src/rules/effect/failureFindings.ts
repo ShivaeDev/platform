@@ -12,8 +12,10 @@ function unboundedRetry(node: ts.CallExpression): boolean {
 	if (options === undefined || !ts.isObjectLiteralExpression(options)) {
 		return false;
 	}
-	const names = options.properties.flatMap((property) => (property.name === undefined ? [] : [property.name.getText().replaceAll(/["']/gu, "")]));
-	return names.includes("while") && !names.includes("times") && !names.includes("schedule") && !options.properties.some(ts.isSpreadAssignment);
+	const names = new Set(
+		options.properties.flatMap((property) => (property.name === undefined ? [] : [property.name.getText().replaceAll(/["']/gu, "")])),
+	);
+	return names.has("while") && !names.has("times") && !names.has("schedule") && !options.properties.some(ts.isSpreadAssignment);
 }
 
 function operationFailure(checker: ts.TypeChecker, operation: FailureOperation, before: readonly FailureOperation[]): string | undefined {

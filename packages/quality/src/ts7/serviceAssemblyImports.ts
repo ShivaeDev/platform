@@ -89,8 +89,7 @@ export function serviceAssemblyImports(source: SourceFile): ServiceAssemblyImpor
 		collectValueImports(imported.clause, values);
 		if (imported.module === "@shivaedev/service/defineService.ts") {
 			collectDefinitionImport(imported.clause, definitions, unsupported);
-		}
-		if (imported.module === "@shivaedev/service/genericMethod.ts") {
+		} else if (imported.module === "@shivaedev/service/genericMethod.ts") {
 			for (const name of importedNames(imported.clause, "genericMethod")) {
 				generics.add(name);
 			}
