@@ -19,13 +19,6 @@ export const ownCleanupRole = cleanup.trait(
 	},
 );
 
-export const unownedLeftover = cleanup.trait("configuration", "an earlier run left a database in the older unowned naming format", function* (state) {
-	const admin = state.engine.admin;
-	state.leftover = `effect_test_${yield* databaseId}`;
-	yield* admin`create database ${admin(state.leftover)}`;
-	yield* dropOnStoryEnd(state, state.leftover);
-});
-
 export const otherHostDatabase = cleanup.trait(
 	"configuration",
 	"a worker on another host, whose process id is not running here, owns a database",

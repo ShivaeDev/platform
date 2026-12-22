@@ -85,10 +85,6 @@ export function cleanupVerbs(state: CleanupEngine, story: Story<CleanupEngine>) 
 			story.tell("the story waits for the first clone drop attempt");
 			return Deferred.await(state.firstDropAttempt);
 		},
-		leftover: () => {
-			story.tell("the story checks whether the leftover database exists");
-			return exists(state.leftover);
-		},
 		otherHostsDatabase: () => {
 			story.tell("the story checks whether the other host’s database exists");
 			return exists(state.otherHost);
@@ -112,7 +108,7 @@ export function cleanupVerbs(state: CleanupEngine, story: Story<CleanupEngine>) 
 		},
 		startRun: () => {
 			story.tell("the run starts");
-			return engine.lease().pipe(Effect.provideService(CleanupClock, state.cleanupClock));
+			return Effect.andThen(engine.lease().pipe(Effect.provideService(CleanupClock, state.cleanupClock)), engine.run(Effect.void));
 		},
 	};
 }
