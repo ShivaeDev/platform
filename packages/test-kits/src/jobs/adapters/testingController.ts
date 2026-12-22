@@ -1,7 +1,6 @@
 import { Duration, Effect, Redacted, type Schema } from "effect";
-import { TestClock as PgBossTestClock } from "pg-boss";
+import { PgBoss, TestClock as PgBossTestClock } from "pg-boss";
 import type { JobReadOptions, PgBossClientFactory } from "@shivaedev/jobs/server/adapters/client.ts";
-import { defaultClientFactory } from "@shivaedev/jobs/server/adapters/defaultClientFactory.ts";
 import type { JobPayloadSchema, QueueDefinition } from "@shivaedev/jobs/server/definition.ts";
 import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
 import type { PgBossInspectionService, SnapshotQueue } from "@shivaedev/jobs/server/inspection.ts";
@@ -52,7 +51,7 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 			throw new Error("A testing controller owns one jobs client; create a controller per runtime");
 		}
 		schema = clientOptions.schema ?? "pgboss";
-		current = defaultClientFactory({ ...clientOptions, ...(clock === undefined ? {} : { clock }) });
+		current = new PgBoss({ ...clientOptions, ...(clock === undefined ? {} : { clock }) });
 		fetches = testingFetches(current.getDb(), signal.changed);
 		current = testingClient(current, schema, controls);
 		return testingInspectionClient(current, schema, work, signal.changed, (reads, changes) => {

@@ -324,8 +324,8 @@ catalogs:
       specifier: 1.87.0
       version: 1.87.0
     pg-boss:
-      specifier: 12.40.1
-      version: 12.40.1
+      specifier: 12.42.1
+      version: 12.42.1
     playwright:
       specifier: 1.65.2
       version: 1.65.2
@@ -1566,7 +1566,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1926,7 +1926,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2399,7 +2399,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2627,7 +2627,7 @@ importers:
         version: link:../webhooks
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
     devDependencies:
       '@aparajita/capacitor-secure-storage':
         specifier: 'catalog:'
@@ -2731,7 +2731,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2896,7 +2896,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.42.1(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -5388,8 +5388,8 @@ packages:
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
-  pg-boss@12.40.1:
-    resolution: {integrity: sha512-jw3BS4gHmgy/ZQ7W52iBlU4YeXW3D2DllYN1xB/ew0RKMOBkR5GZhEdYXOxe8kpJYXQ4OUgsCneSbOjSxw+7AQ==}
+  pg-boss@12.42.1:
+    resolution: {integrity: sha512-5W2PDxCy/zlrUC/uX8Zpa4uLxymnA3M4dgjVmVL6QyuQJM6fMjBIFiZNaqDEeERRsQK9s5Zmk9MoSEZdeF4oTw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -5582,8 +5582,8 @@ packages:
     resolution: {integrity: sha512-nLTrUKm2UyiL7rlhapu/Zl45FwNgkZGaCpZbIHajDYgwlJCOzLSk+cIPAnsEqV955GjILJnKbdQC1nVPz+gAYQ==}
     engines: {node: '>= 18'}
 
-  rrule-temporal@2.3.0:
-    resolution: {integrity: sha512-5V5n6ZtD/0eRbMdOeiOqJ3GlIEy/qSWVq0d0zxjgZoD1HcujPT1TMeklwxsPokBnHdxTSlfgWYf7lefrwNKlaA==}
+  rrule-temporal@2.3.2:
+    resolution: {integrity: sha512-NDvcBI/Xclxoih+UiPDfV/1cHeoJqyOa7B0Z0O4SqjVgixuwTR8K0mUCoQekEIEPUiTxac/OfaURzrevRpQK9Q==}
 
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
@@ -8249,12 +8249,12 @@ snapshots:
 
   pend@1.2.0: {}
 
-  pg-boss@12.40.1(@opentelemetry/api@1.9.1):
+  pg-boss@12.42.1(@opentelemetry/api@1.9.1):
     dependencies:
       '@opentelemetry/api': 1.9.1
       cron-parser: 5.10.7
       pg: 8.23.1
-      rrule-temporal: 2.3.0
+      rrule-temporal: 2.3.2
       serialize-error: 13.1.0
     transitivePeerDependencies:
       - pg-native
@@ -8461,7 +8461,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  rrule-temporal@2.3.0:
+  rrule-temporal@2.3.2:
     dependencies:
       temporal-spec: 1.0.1
 

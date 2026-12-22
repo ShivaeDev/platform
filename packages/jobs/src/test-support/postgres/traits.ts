@@ -1,8 +1,7 @@
-import { Effect, Redacted, type Schema } from "effect";
+import { Effect, type Schema } from "effect";
 import type { JobInsert } from "pg-boss";
 import { testingEngine } from "@shivaedev/test-kits/jobs/adapters/testingEngine.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
-import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import type { QueueDefinition } from "#server/definition.ts";
 import { serverTlsAbsent } from "#test/postgres/connections.ts";
 import { countIdleReads, startFetchWatch, startIdleWait, watchChange } from "#test/postgres/controller.ts";
@@ -268,26 +267,9 @@ export function watchingForChange(name: string) {
 	return database.trait("jobs", `the testing controller of ${name} is waiting for a change`, (engine) => watchChange(engine, name, "now"));
 }
 
-export const disconnectGated = database.trait(
-	"database",
-	"a disconnect gate in front of PostgreSQL holds each disconnect acknowledgement",
-	(engine) =>
-		Effect.map(disconnectProxy(Redacted.value(engine.url), { holdDisconnects: true }), (gate) => {
-			engine.gate = gate;
-		}),
-);
-
-export function runningBehindGate(name: string, options: StartOptions) {
-	return database.trait("runtime", `${name} runs the jobs runtime through the disconnect gate`, (engine) =>
-		Effect.suspend(() =>
-			started(engine, name, [], {
-				...options,
-				"application_name": name,
-				"connectionString": engine.gate === undefined ? engine.url : Redacted.make(engine.gate.url),
-				"schedule": false,
-				"supervise": false,
-			}),
-		),
+export function databaseTimeAt(date: string) {
+	return database.trait("database", `PostgreSQL's jobs clock is at ${date}`, (engine) =>
+		Effect.promise(() => engine.clock.setTime(Date.parse(date))),
 	);
 }
 

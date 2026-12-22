@@ -165,10 +165,10 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 		pollNow: (name: string, queue: Pick<QueueDefinition, "name">) => {
 			tell(`the idle ${queue.name} workers of ${name} poll now`);
 			return Effect.sync(() => {
-				const poll = engine.pollers.get(name);
-				for (const worker of runningIn(engine, name).client.getWipData?.() ?? []) {
+				const { client } = runningIn(engine, name);
+				for (const worker of client.getWipData?.() ?? []) {
 					if (worker.name === queue.name && worker.count === 0) {
-						poll?.(worker.id);
+						client.notifyWorker?.(worker.id);
 					}
 				}
 			});

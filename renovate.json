@@ -11,7 +11,6 @@
 			"matchStrings": ["(?:^|\\r?\\n)  \"?(?<depName>[^\"\\s:]+)\"?: (?<currentValue>\\d+\\.\\d+\\.\\d+[^\\s]*)"]
 		}
 	],
-	"dependencyDashboard": true,
 	"extends": ["config:recommended", ":enableVulnerabilityAlerts"],
 	"ignorePaths": [
 		"**/node_modules/**",
@@ -23,9 +22,12 @@
 		"**/__fixtures__/**"
 	],
 	"lockFileMaintenance": {
-		"enabled": false
+		"description": "Once a week, everything below the pinned versions moves to its newest allowed release. `minimumReleaseAgePackageManagerSync` makes pnpm keep the seven days while it writes the lockfile; without it the pull request waits for release dates that a lockfile does not have, and never merges.",
+		"enabled": true,
+		"schedule": ["before 6am on monday"]
 	},
 	"minimumReleaseAge": "7 days",
+	"minimumReleaseAgePackageManagerSync": true,
 	"mode": "full",
 	"packageRules": [
 		{
@@ -45,6 +47,35 @@
 			"matchUpdateTypes": ["patch"],
 			"schedule": ["before 6am"],
 			"updateNotScheduled": false
+		},
+		{
+			"description": "Capacitor's own packages and the plugins built on them follow one major version, so they move in one update.",
+			"groupName": "capacitor",
+			"groupSlug": "capacitor",
+			"matchPackageNames": ["@capacitor/**", "@capgo/**", "@capawesome/**", "@aparajita/**"]
+		},
+		{
+			"dependencyDashboardApproval": true,
+			"description": "A new Capacitor major changes the native projects, so somebody ticks it on the dashboard when they start that migration.",
+			"matchPackageNames": ["@capacitor/**", "@capgo/**", "@capawesome/**", "@aparajita/**"],
+			"matchUpdateTypes": ["major"]
+		},
+		{
+			"allowedVersions": "!/^8\\.0\\.2$/",
+			"description": "8.0.2 was published by hand without provenance, which pnpm's trust policy refuses, and one refused package leaves its whole group without a lockfile. Remove this rule once 8.0.3 is in.",
+			"matchPackageNames": ["@capacitor/haptics"]
+		},
+		{
+			"description": "A Biome patch brings new nursery rules that Quality has to sort in, so it does not hold back the other patches.",
+			"groupName": "biome",
+			"groupSlug": "biome",
+			"matchPackageNames": ["@biomejs/biome"]
+		},
+		{
+			"description": "The Claude Agent SDK is at 0.x and its patches can break callers, so it does not hold back the other patches.",
+			"groupName": "claude agent sdk",
+			"groupSlug": "claude-agent-sdk",
+			"matchPackageNames": ["@anthropic-ai/claude-agent-sdk"]
 		},
 		{
 			"description": "Effect packages release together and must share one version, so they move in one update.",
@@ -75,7 +106,7 @@
 		}
 	],
 	"postUpdateOptions": ["pnpmDedupe"],
-	"prConcurrentLimit": 3,
+	"prConcurrentLimit": 10,
 	"rebaseWhen": "conflicted",
 	"vulnerabilityAlerts": {
 		"automerge": false,
