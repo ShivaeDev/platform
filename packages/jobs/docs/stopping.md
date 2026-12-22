@@ -2,15 +2,11 @@
 
 ## Let running jobs finish
 
-When a worker process is told to stop, it takes no new jobs and waits for the running ones, for `stop.timeout` milliseconds, 30 seconds unless you set it. Then it interrupts them, and those jobs are tried again later.
+When a worker process is told to stop, it takes no new jobs and waits up to 65 seconds for the running ones. Then it interrupts them, and those jobs are tried again later.
 
-Choose three times together, each longer than the one before:
+Give the process longer than that before your hosting kills it, for example 75 seconds, as `webService` and `workerService` of the [deploy package](https://github.com/ShivaeDev/platform/tree/main/packages/deploy#readme) do. When your hosting waits less, the process is killed in the middle of a job.
 
-1. `expireInSeconds` of your longest queue, for example 60 seconds.
-2. `stop: { timeout: 65_000 }` in `pgBossLayer`.
-3. The time your hosting waits before it kills the process, for example 75 seconds.
-
-When the third is the shortest, the process is killed in the middle of a job.
+A job that must never be interrupted by a deployment has to end within those 65 seconds, so set its queue's `expireInSeconds` to 60 at most.
 
 A handler can only be interrupted where Effect can interrupt it. A request that ignores the interruption goes on, and its job may meanwhile run a second time.
 

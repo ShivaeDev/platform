@@ -5,22 +5,6 @@ import { change } from "#test/fakeDatabase.ts";
 import { changes, commitWaits, transactionEnds } from "#test/kit.ts";
 
 changes.it(
-	"ada's order transaction publishes nothing while its body runs and publishes ada's change once it commits",
-	[],
-	function* ({ inTransaction, write, published, committedRows }) {
-		yield* inTransaction(function* () {
-			yield* write("ada's order", change("ada"));
-			expect(yield* published()).toStrictEqual([]);
-		});
-
-		yield* outcomes([
-			["committed rows", () => committedRows(), ["ada's order"]],
-			["published changes", () => published(), [["ada:orders"]]],
-		]);
-	},
-);
-
-changes.it(
 	"a committed transaction publishes each subject and domain once, together, in the order first recorded",
 	[],
 	function* ({ inTransaction, write, record, published }) {

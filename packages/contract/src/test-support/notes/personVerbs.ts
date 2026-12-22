@@ -1,15 +1,14 @@
 import { Effect, type Scope, Stream, SubscriptionRef } from "effect";
-import { TestClock } from "effect/testing";
 import type { HintViewer } from "@shivaedev/test-kits/contract/testing.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
+import { networkVerbs } from "#test/notes/networkVerbs.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
-import { timePasses } from "#test/notes/timePasses.ts";
 import { updateWords } from "#test/notes/updateWords.ts";
 
 const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
@@ -25,7 +24,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 		app.pages.set(key, found);
 		return found;
 	});
-	let returned: Effect.Effect<void> = Effect.void;
 	// One change starts all its reads at once, so a story lists them in the order the views were opened.
 	const opened = new Set<string>();
 	let open: HintViewer<unknown> | undefined;
@@ -44,6 +42,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 				Effect.flatMap(page(), ({ asksForBoard }) => asksForBoard()),
 				sentence,
 			);
+		},
+		closes: () => {
+			tell(`${person} closes the app`);
+			return Effect.flatMap(page(), ({ closes }) => closes);
 		},
 		// The server's note that it will confirm commands on this subscription is no news to a person.
 		heard: (count: number) =>
@@ -80,15 +82,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			);
 		},
 		liveUpdates: () => Effect.flatMap(page(), ({ liveUpdates }) => liveUpdates),
-		losesConnection: () => {
-			tell(`${person} loses the connection`);
-			return Effect.gen(function* () {
-				const { untilOffline } = yield* page();
-				const next = yield* Effect.sync(() => app.network.get(person)?.disconnect());
-				returned = yield* Effect.cached(Effect.promise(async () => next));
-				yield* untilOffline;
-			});
-		},
 		opens: (...views: readonly View[]) => {
 			tell(`${person} opens ${views.join(", ")}`);
 			return Effect.flatMap(page(), ({ opens }) => Effect.forEach(views, opens, { discard: true }));
@@ -96,11 +89,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 		pausesUpdates: () => {
 			tell(`${person}'s app pauses its live updates`);
 			return Effect.map(page(), ({ pauses }) => pauses(true));
-		},
-		reconnects: () => {
-			tell(`${person} is connected again`);
-			app.network.get(person)?.online();
-			return timePasses(Effect.suspend(() => returned));
 		},
 		refreshes: (view: View) => {
 			tell(`${person} refreshes ${view}`);
@@ -130,6 +118,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} writes "${text}" as command ${id} of the page that listens`);
 			return Effect.flatMap(page(), ({ sendsNumbered }) => sendsNumbered(text, id));
 		},
+		settles: () => Effect.flatMap(page(), ({ settles }) => settles),
 		shown: (view: View) => Effect.flatMap(page(), ({ seen, sync }) => Effect.andThen(sync, seen(view))),
 		signsIn: () => {
 			tell(`${person} signs in`);
@@ -142,10 +131,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 		},
 		untilHeldBack: (count: number) => Effect.flatMap(page(), ({ untilHeldBack }) => untilHeldBack(count)),
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
-		waitsMinute: () => {
-			tell(`${person} leaves the page open for a minute`);
-			return TestClock.adjust("1 minute");
-		},
+		...networkVerbs(app, person, Effect.suspend(page), tell),
 		...commandVerbs(person, Effect.suspend(page), tell),
 	};
 }

@@ -2,7 +2,7 @@
 
 For someone whose story enqueues work, waits for a schedule or watches a job fail.
 
-`makePgBossTesting` from `@shivaedev/test-kits/jobs/testing.ts` lets a story run the app's own workers on the story's PostgreSQL database. Build one in the kit's `create` for each runtime that has a `pgBossLayer`, and give that runtime its `clientFactory`:
+`makePgBossTesting` from `@shivaedev/test-kits/jobs/testing.ts` lets a story run the app's own workers on the story's PostgreSQL database. Build one in the kit's `create` for each runtime that has a `pgBossLayer`, and give that runtime its `clientFactory`. The story's database gets the queue tables from `components: [pgBossSchema()]` in the migrations of `makePostgresTestLayer`:
 
 ```ts
 import { Context, Effect, Layer } from "effect";
