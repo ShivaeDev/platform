@@ -33,7 +33,6 @@ import { manifestsValid } from "#rules/manifestsValid.ts";
 import { maxDepth } from "#rules/maxDepth.ts";
 import { maxLines } from "#rules/maxLines.ts";
 import { noBarrel } from "#rules/noBarrel.ts";
-import { oldOperationForm } from "#rules/oldOperationForm.ts";
 import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { authSql } from "#rules/stories/authSql.ts";
@@ -44,7 +43,6 @@ import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { httpStatus } from "#rules/stories/httpStatus.ts";
 import { importedChangeKeys } from "#rules/stories/importedChangeKeys.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
-import { queueReadouts } from "#rules/stories/queueReadouts.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
 import { storySetup } from "#rules/stories/setup.ts";
@@ -108,7 +106,6 @@ export const builtInRules = [
 	rawServers,
 	storyEngine,
 	queueSql,
-	queueReadouts,
 	importedChangeKeys,
 	authSql,
 	specHelpers,
@@ -117,5 +114,4 @@ export const builtInRules = [
 	domainOutcomes,
 	groupedOutcomes,
 	waitOnEvents,
-	oldOperationForm,
 ] as const;

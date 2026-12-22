@@ -21,15 +21,10 @@ export interface Create<TFields extends Fields, TCreated, TSaveError, TRuntimeEr
 	readonly created: Option.Option<TCreated>;
 	readonly form: Form<TFields, TCreated, TSaveError | FieldFailure, TRuntimeError>;
 }
-function resetValues<TV extends object>(baseline: TV, current: TV, submitted: TV | undefined): TV;
-function resetValues(baseline: Readonly<Record<string, unknown>>, current: Readonly<Record<string, unknown>>, submitted = current): object {
-	return Object.fromEntries(
-		Object.keys({ ...baseline, ...current, ...submitted }).flatMap((name) => {
-			const changed = Object.hasOwn(current, name) !== Object.hasOwn(submitted, name) || !Equal.equals(current[name], submitted[name]);
-			const source = changed ? current : baseline;
-			return Object.hasOwn(source, name) ? [[name, source[name]]] : [];
-		}),
-	);
+// What the person typed while the entry was being created starts the next one.
+function nextEntry<TValues extends object>(empty: TValues, current: TValues, submitted: TValues | undefined): TValues {
+	const sent = new Map(Object.entries(submitted ?? current));
+	return { ...empty, ...Object.fromEntries(Object.entries(current).filter(([name, value]) => !Equal.equals(value, sent.get(name)))) };
 }
 export type UseCreate = <
 	TInput,
@@ -55,39 +50,31 @@ export type LooseCreate = (
 		FailureChoices & { readonly fields?: Schema.Struct<Fields>; readonly fixed?: object },
 ) => Create<Fields, unknown, unknown, unknown>;
 const useLooseCreate: LooseCreate = (operation, options) => {
-	const { fixed } = options;
+	const { fixed, initialValues } = options;
 	const { runtime } = operation;
 	const fields = formFields(operation.payload, options.fields, fixed);
-	const config = { ...options, fields, runtime };
-	const persistedDraft = usePersistedDraft(config.persistedDraft);
+	const persistedDraft = usePersistedDraft(options.persistedDraft);
 	const callbacks = useSubmissionCallbacks(
 		fields,
 		(values: Decoded<Fields>) => operation.run({ ...fixed, ...values }),
-		config,
+		options,
 		runtime,
-		config.notices,
+		options.notices,
 	);
-	function initialize() {
-		const { initialValues } = config;
-		function makeSubmission() {
-			return submission({ ...config, ...callbacks, fields, initialValues, persistedDraft, runtime });
+	const [entry, hold] = useState(() => {
+		function start() {
+			return submission({ ...options, ...callbacks, fields, initialValues, persistedDraft, runtime });
 		}
-		return { baseline: initialValues, created: Option.none<unknown>(), current: makeSubmission(), fields, fresh: makeSubmission, runtime };
-	}
-	const [held, hold] = useState(initialize);
-	let entry = held;
-	if (entry.fields !== fields || entry.runtime !== runtime) {
-		entry = initialize();
-		hold(entry);
-	}
-	const { baseline, created, current, fresh } = entry;
+		return { created: Option.none<unknown>(), current: start(), empty: initialValues, start };
+	});
+	const { created, current } = entry;
 	const settled = useCallback(
 		(value: unknown) => {
-			const next = fresh();
-			next.form.values.set(resetValues(baseline, current.form.values.value, current.submitted()));
+			const next = entry.start();
+			next.form.values.set(nextEntry(entry.empty, entry.current.form.values.value, entry.current.submitted()));
 			hold({ ...entry, created: Option.some(value), current: next });
 		},
-		[entry, current, fresh, baseline],
+		[entry],
 	);
 	return { ...useSaveState(current.form, settled), created, form: current.form };
 };

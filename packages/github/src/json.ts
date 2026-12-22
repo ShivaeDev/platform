@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { CachedResponse } from "#cache.ts";
+import type { GitHubResponse } from "#GitHubResponse.ts";
 
 export const decodeJson = Effect.fnUntraced(function* <TSchema extends Schema.Constraint>(entry: CachedResponse, schema: TSchema) {
 	if (entry.status === HttpStatus.fromLiteral("NoContent")) {
@@ -15,6 +16,6 @@ export const decodeJson = Effect.fnUntraced(function* <TSchema extends Schema.Co
 	return value;
 });
 
-export function jsonResponse(entry: CachedResponse) {
-	return { decode: <TSchema extends Schema.Constraint>(schema: TSchema) => decodeJson(entry, schema) };
+export function jsonResponse(entry: CachedResponse): GitHubResponse {
+	return { decode: (schema) => decodeJson(entry, schema) };
 }

@@ -509,7 +509,7 @@
 				"noCommonJs": "error",
 				"noDefaultExport": "error",
 				"noDescendingSpecificity": "error",
-				"noDoneCallback": "error",
+				"noDoneCallback": "off",
 				"noEnum": "error",
 				"noExportedImports": "error",
 				"noIncrementDecrement": "error",

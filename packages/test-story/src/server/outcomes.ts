@@ -1,12 +1,13 @@
 import * as Effect from "effect/Effect";
 import { assertOutcomes, type Expected } from "#server/assertOutcomes.ts";
 
-type AnyReadout = () => Effect.Effect<unknown, unknown, unknown>;
+type AnyReadout = () => unknown;
+type Seen<T> = T extends Effect.Effect<unknown, unknown, unknown> ? T : Effect.Effect<T>;
 
 type ReadoutOf<TSource> = unknown extends TSource
 	? Effect.Effect<TSource>
 	: TSource extends AnyReadout
-		? ReturnType<TSource>
+		? Seen<ReturnType<TSource>>
 		: TSource extends (...parameters: never) => unknown
 			? never
 			: Effect.Effect<TSource>;
@@ -23,7 +24,8 @@ function* check(rows: readonly (readonly [string, unknown, unknown])[]) {
 	const actual: Record<string, unknown>[] = [];
 	const expected: Record<string, unknown>[] = [];
 	for (const [label, source, value] of rows) {
-		actual.push({ [label]: isReadout(source) ? yield* Effect.suspend(source) : source });
+		const seen = isReadout(source) ? source() : Effect.succeed(source);
+		actual.push({ [label]: Effect.isEffect(seen) ? yield* seen : seen });
 		expected.push({ [label]: value });
 	}
 	yield* assertOutcomes(actual, expected);

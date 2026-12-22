@@ -17,3 +17,7 @@ export function serviceFactory({ module, path }: BodyReference): boolean {
 			&& ["Service", "Tag", "GenericTag", "Reference"].includes(path.at(-1) ?? ""))
 	);
 }
+
+export function provided(reference: BodyReference | undefined): reference is BodyReference {
+	return reference?.kind === "service" || reference?.kind === "data";
+}

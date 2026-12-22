@@ -49,6 +49,20 @@ for (const source of [
 }
 
 ruleStory.it(
+	"tests/adapter-only-fakes accepts a spy on a platform global that a script of the repository patches",
+	[
+		repositoryHas(
+			...fakeRepository,
+			{ content: "Date.now = () => 1;", path: "script/preload.mjs" },
+			fakeSpec('vi.spyOn(Date, "now").mockReturnValue(1000);'),
+		),
+	],
+	function* ({ check }) {
+		expect(yield* check(adapterOnlyFakes)).toStrictEqual([]);
+	},
+);
+
+ruleStory.it(
 	"tests/adapter-only-fakes resolves a replacement spy on a module namespace",
 	[repositoryHas(...fakeRepository, fakeSpec('import * as orders from "./orders.ts";\nvi.spyOn(orders, "orders").mockReturnValue({});'))],
 	function* ({ check, locations }) {
