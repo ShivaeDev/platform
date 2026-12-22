@@ -195,17 +195,10 @@ jobs:
       - name: Install Chromium for the prerendered-page hydration check
         if: matrix.variant == 'full'
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
-      - name: Wait for the package archives
-        id: packages
+      - name: Wait for the package archives and download them
         env:
           GH_TOKEN: ${{ github.token }}
         run: node --conditions=@shivaedev/source script/ci/awaitPackedArchives.ts
-      - name: Download package archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ steps.packages.outputs.artifact-id }}
-          path: .ci/packages
       - name: Generate an app from the packed command and test packed workspace dependencies
         run: pnpm --filter @shivaedev/starter check:published --archives .ci/packages --variant ${{ matrix.variant }}
 
