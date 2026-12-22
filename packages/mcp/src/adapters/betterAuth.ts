@@ -40,12 +40,16 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 	const resourceMetadataUrl = new URL(metadataPath, url).href;
 	const authorizationMetadataPath = `/.well-known/oauth-authorization-server${new URL(config.issuer).pathname.replace(/\/$/u, "")}` as const;
 	const verify = accessTokenVerifier(options.jwks ?? config.jwks_uri ?? new URL("/api/auth/jwks", url).href, resource, config.issuer);
-	const authenticate = Effect.fn("Mcp.authenticate")(function* (token: string | undefined) {
+	const authenticate = Effect.fn("Mcp.authenticate")(function* (authorization: string | undefined) {
+		const token = /^Bearer (?<token>.+)$/iu.exec(authorization ?? "")?.groups?.token;
+		if (token === undefined) {
+			return Option.none();
+		}
 		const claims = yield* verify(token);
 		if (Option.isNone(claims)) {
 			return Option.none();
 		}
-		const grant = yield* grants.resolveGrant(claims.value.grant_id, claims.value.sub, claims.value.client_id);
+		const grant = yield* grants.resolveGrant(claims.value.grantId, claims.value.sub, claims.value.clientId);
 		return Option.filter(grant, (live) => live.scopes.includes("mcp")).pipe(Option.map(({ user }) => ({ user })));
 	});
 	const sessions = Layer.succeed(SessionPolicy, {
@@ -53,12 +57,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 		origin: mounted.sessions.origin,
 		...(options.roles === undefined ? {} : { roles: options.roles }),
 		provider: {
-			get: (headers) =>
-				headers.cookie === undefined
-					? authenticate(headers.authorization?.match(/^Bearer (?<token>.+)$/iu)?.groups?.token).pipe(
-							Effect.catchTag("InvalidTokenClaim", () => Effect.succeed(Option.none())),
-						)
-					: Effect.succeed(Option.none()),
+			get: (headers) => (headers.cookie === undefined ? authenticate(headers.authorization) : Effect.succeed(Option.none())),
 		},
 	});
 	const routes = HttpRouter.use((router) =>
@@ -80,5 +79,5 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 			);
 		}),
 	);
-	return { authenticate, resourceMetadataUrl, routes, sessions };
+	return { resourceMetadataUrl, routes, sessions };
 });
