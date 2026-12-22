@@ -129,9 +129,11 @@ With `stately`, a job that passes this way has **one try only** and counts as fa
 
 ## When a job fails
 
-A handler that fails, or gets a payload its Schema refuses, is tried again three times. Then the job stays `failed`, and a copy goes to the queue's dead-letter queue, named after it with `-dlq`. Each failed attempt logs `Job attempt failed` with its cause.
+A handler that fails, or gets a payload its Schema refuses, is tried again nine times, with a longer pause before each try. That takes about 13 minutes, so a provider that is down for a few minutes costs you nothing. Then the job stays `failed`, and a copy goes to the queue's dead-letter queue, named after it with `-dlq`.
 
-**Those three tries are over within about fifteen seconds**, so a provider that is down for a minute fails every job. Give a queue that calls somebody else more room:
+The log has a warning for each try and an error only for the last one. So a mistake in your handler shows as an error about a quarter of an hour late.
+
+Give a queue its own numbers when it has to outlast a longer outage, or when late is worse than never:
 
 ```ts
 const SendReceipt = defineQueue({
