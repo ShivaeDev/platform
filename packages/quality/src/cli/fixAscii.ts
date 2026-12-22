@@ -19,7 +19,7 @@ export const fixAscii = Effect.fn("Cli.fixAscii")(function* (config: ResolvedCon
 		const text = fileFixes
 			.sort((left, right) => right.start - left.start)
 			.reduce((current, fix) => `${current.slice(0, fix.start)}${fix.replacement}${current.slice(fix.end)}`, original);
-		if (!(text !== original)) {
+		if (text === original) {
 			continue;
 		}
 		yield* fs.writeFileString(join(config.root, file), text).pipe(Effect.mapError((cause) => new SetupFailure({ cause, message: cause.message })));

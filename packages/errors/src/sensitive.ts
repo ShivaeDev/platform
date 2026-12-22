@@ -25,8 +25,8 @@ const SENSITIVE_PARTS = [
 	"csrf",
 	"xsrf",
 ];
-const SENSITIVE_WORDS = ["otp", "pin", "cvv", "cvc", "ssn", "iban"];
-const SENSITIVE_NAMES = ["session", "pan", "sig", "db.user", "db.user.name", "db.connectionstring"];
+const SENSITIVE_WORDS = new Set(["otp", "pin", "cvv", "cvc", "ssn", "iban"]);
+const SENSITIVE_NAMES = new Set(["session", "pan", "sig", "db.user", "db.user.name", "db.connectionstring"]);
 export interface SensitiveKey {
 	readonly maskText?: ((text: string) => string) | undefined;
 	(key: string): boolean;
@@ -44,9 +44,9 @@ function wordsOf(key: string): string[] {
 export function isSensitiveKey(key: string): boolean {
 	const normalized = key.toLowerCase().replaceAll(/[-_]/gu, "");
 	return (
-		SENSITIVE_NAMES.includes(normalized)
+		SENSITIVE_NAMES.has(normalized)
 		|| SENSITIVE_PARTS.some((part) => normalized.includes(part))
-		|| wordsOf(key).some((word) => SENSITIVE_WORDS.includes(word))
+		|| wordsOf(key).some((word) => SENSITIVE_WORDS.has(word))
 	);
 }
 const AUTH_SCHEME = /\b(?<scheme>Bearer|Basic)\s+[A-Za-z0-9%._~+/-]+=*/giu;

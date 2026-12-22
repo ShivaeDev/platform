@@ -79,8 +79,8 @@ export class InputQueue {
 							value: undefined,
 						});
 					}
-					return new Promise((promiseResolve) => {
-						this.#pending = promiseResolve;
+					return new Promise((resolve) => {
+						this.#pending = resolve;
 					});
 				},
 			}),

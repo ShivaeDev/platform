@@ -36,7 +36,7 @@ function failureOf(failure: unknown) {
 
 function readinessChecks(engine: PostgresEngine) {
 	const started = engine.calls.findLastIndex(([file, command]) => file === "docker" && (command === "start" || command === "run"));
-	return started < 0
+	return started === -1
 		? Effect.die(new Error("The container never started"))
 		: Effect.succeed(engine.calls.slice(started).filter(([file, ...args]) => file === "psql" && args.includes("SHOW server_version")).length);
 }

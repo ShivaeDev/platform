@@ -74,8 +74,7 @@ const putBack = Effect.fn("Hooks.putBack")(function* (root: string, copy: Workin
 	if (copy.kind === "file") {
 		yield* fs.writeFile(at, copy.bytes);
 		yield* fs.chmod(at, copy.mode);
-	}
-	if (copy.kind === "link") {
+	} else if (copy.kind === "link") {
 		yield* fs.symlink(copy.target, at);
 	}
 });

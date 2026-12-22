@@ -6,8 +6,7 @@ function sessionProperties(session: string, type: string, properties: Readonly<R
 	let field: string | undefined;
 	if (type === "message.updated") {
 		field = "info";
-	}
-	if (type === "message.part.updated") {
+	} else if (type === "message.part.updated") {
 		field = "part";
 	}
 	const nested = field === undefined ? undefined : properties[field];

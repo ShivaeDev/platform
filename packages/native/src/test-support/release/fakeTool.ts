@@ -5,10 +5,10 @@ import { text } from "node:stream/consumers";
 const [, , world, password, temporary, tool, ...args] = argv;
 const body = JSON.stringify({ args, cwd: cwd(), input: await text(stdin), password, temporary, tool });
 const answer = await (await fetch(`${world}/tool`, { body, method: "POST" })).json();
-await new Promise((written) => {
-	stdout.write(answer.stdout, written);
+await new Promise((resolve) => {
+	stdout.write(answer.stdout, resolve);
 });
-await new Promise((written) => {
-	stderr.write(answer.stderr, written);
+await new Promise((resolve) => {
+	stderr.write(answer.stderr, resolve);
 });
 exit(answer.exitCode);

@@ -14,13 +14,13 @@ export function DialogWithMenu() {
 	}, []);
 	const hidden = open.includes("menu") ? { "aria-hidden": true } : {};
 	const dialog = (
-		<div aria-label="Move the note" data-open={true} role="dialog" {...hidden}>
+		<div aria-label="Move the note" data-open role="dialog" {...hidden}>
 			<button onClick={() => setOpen(["dialog", "menu"])} type="button">
 				Choose a list
 			</button>
 		</div>
 	);
-	const menu = <div aria-label="Lists" data-open={true} role="menu" />;
+	const menu = <div aria-label="Lists" data-open role="menu" />;
 	const drawnDialog = open.includes("dialog") ? dialog : null;
 	const drawnMenu = open.includes("menu") ? menu : null;
 	return (

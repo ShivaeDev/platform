@@ -180,7 +180,7 @@ discord.it(
 		const next = yield* createMessage("after the cancellation");
 
 		expect(next.content).toBe("after the cancellation");
-		expect((yield* requests()).map(({ body }) => JSON.parse(body).content)).toStrictEqual(["in flight", "after the cancellation"]);
+		expect((yield* requests()).map(({ body }) => body)).toStrictEqual(['{"content":"in flight"}', '{"content":"after the cancellation"}']);
 	},
 );
 

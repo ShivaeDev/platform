@@ -1,12 +1,7 @@
 import { EMPTY_SECRET_SIGNATURE, WEBHOOK_SECRET, WORKFLOW_BODY, WRONG_SECRET, webhookSignature } from "#test/appFixture.ts";
 
 export type Delivery =
-	| "a signed delivery"
-	| "a tampered body"
-	| "the wrong secret"
-	| "a missing signature header"
-	| "a malformed signature header"
-	| "an empty secret";
+	"a signed delivery" | "a tampered body" | "the wrong secret" | "a missing signature header" | "a malformed signature header" | "an empty secret";
 export const deliveries: Record<Delivery, { body: Uint8Array; secret: string; signature: string | undefined }> = {
 	"a malformed signature header": { body: WORKFLOW_BODY, secret: WEBHOOK_SECRET, signature: "sha256=abc123" },
 	"a missing signature header": { body: WORKFLOW_BODY, secret: WEBHOOK_SECRET, signature: undefined },

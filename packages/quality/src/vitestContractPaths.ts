@@ -4,7 +4,7 @@ function commandPaths(directory: string, command: string): readonly string[] {
 	const paths: string[] = [];
 	const words = (command.match(/(?:[^\s"']|"[^"]*"|'[^']*')+/gu) ?? []).map((word) => word.replaceAll(/["']/gu, ""));
 	const tool = words.indexOf("vitest");
-	if (tool < 0) {
+	if (tool === -1) {
 		return [];
 	}
 	for (let index = tool + 1; index < words.length; index += 1) {

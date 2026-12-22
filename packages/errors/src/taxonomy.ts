@@ -70,15 +70,7 @@ export function isServiceUnavailable(value: unknown): value is ServiceUnavailabl
 
 // A request rejection answers what the person asked for, so its message is for them; a server failure says the service could not answer.
 export type RequestRejection =
-	| NotFound
-	| Unauthorized
-	| Forbidden
-	| BadRequest
-	| Conflict
-	| PreconditionFailed
-	| TooManyRequests
-	| PayloadTooLarge
-	| UnsupportedMediaType;
+	NotFound | Unauthorized | Forbidden | BadRequest | Conflict | PreconditionFailed | TooManyRequests | PayloadTooLarge | UnsupportedMediaType;
 export type ServerFailure = AuthUnavailable | InternalServerError | ServiceUnavailable;
 
 export function isRequestRejection(value: unknown): value is RequestRejection {

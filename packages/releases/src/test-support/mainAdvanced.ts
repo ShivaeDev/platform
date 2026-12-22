@@ -50,8 +50,7 @@ export function pushedWithLaterChangeset(order: "after the release" | "before th
 			yield* write(root, ".changeset/later.md", laterFix);
 			yield* git(root, ["add", ".changeset/later.md"]);
 			yield* git(root, ["commit", "-m", "Add a later fix"]);
-		}
-		if (order === "in the release commit") {
+		} else if (order === "in the release commit") {
 			yield* write(root, ".changeset/later.md", laterFix);
 		}
 		yield* git(root, ["add", "."]);

@@ -27,8 +27,7 @@ export interface FeatureImplementations {
 }
 
 export type FeatureImplementation<A> =
-	| { readonly support: "supported"; readonly implementation: A }
-	| { readonly support: "unsupported"; readonly reason: string };
+	{ readonly support: "supported"; readonly implementation: A } | { readonly support: "unsupported"; readonly reason: string };
 
 export type ConfiguredFeatures = { readonly [TFeature in keyof FeatureImplementations]: FeatureImplementation<FeatureImplementations[TFeature]> };
 

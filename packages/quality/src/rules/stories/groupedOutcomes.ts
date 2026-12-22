@@ -8,7 +8,7 @@ import { memberName, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts"
 const MESSAGE =
 	'Checks several outcomes with consecutive expect(yield* …) lines. Let the story\'s words lead: yield* outcomes([["label", () => readout(), expected], …]) from @shivaedev/test-story/server/outcomes.ts, one row per outcome. Keep a plain expect for a single outcome.';
 
-const EXPECT_MODULES = ["vitest", "@effect/vitest"];
+const EXPECT_MODULES = new Set(["vitest", "@effect/vitest"]);
 
 function yields(node: ts.Node): boolean {
 	return (
@@ -18,7 +18,7 @@ function yields(node: ts.Node): boolean {
 }
 
 function expectNames(source: ts.SourceFile): ReadonlySet<string> {
-	const imported = [...importBindings(source)].filter(([, binding]) => binding.imported === "expect" && EXPECT_MODULES.includes(binding.module));
+	const imported = [...importBindings(source)].filter(([, binding]) => binding.imported === "expect" && EXPECT_MODULES.has(binding.module));
 	return new Set(["expect", ...imported.map(([local]) => local)]);
 }
 

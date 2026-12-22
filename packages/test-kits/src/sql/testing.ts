@@ -95,7 +95,7 @@ export function expectPublished<A>(keys: readonly unknown[] | ((result: A) => re
 			}),
 		);
 		const expected = new Set(typeof keys === "function" ? keys(result) : keys);
-		if (actual.size !== expected.size || [...expected].some((key) => !actual.has(key))) {
+		if (actual.size !== expected.size || !expected.isSubsetOf(actual)) {
 			return yield* Effect.fail(new PublishedKeysMismatch({ actual: [...actual], expected: [...expected] }));
 		}
 		return result;

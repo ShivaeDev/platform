@@ -37,7 +37,7 @@ function definitions(query: SqlText): readonly { readonly name: string; readonly
 		}
 		const name = tableAt(tokens, index + 2);
 		const open = tokens.indexOf("(", index + 2);
-		if (open < 0) {
+		if (open === -1) {
 			return [];
 		}
 		const columns = columnsAt(tokens, open);

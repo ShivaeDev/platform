@@ -126,9 +126,7 @@ type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeo
 
 // The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
 export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
-	| AdminLayoutRoute
-	| ReturnType<typeof adminIndexRoute>
-	| ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
+	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
 
 export function adminApp<const TModules extends readonly ClientModule[]>(
 	options: AdminAppOptions & { readonly modules: TModules },

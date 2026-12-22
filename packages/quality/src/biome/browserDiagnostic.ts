@@ -42,7 +42,7 @@ function cssFunction(name: string, entries: Identifier | undefined): Identifier 
 		return direct;
 	}
 	for (const key of Object.keys(entries)) {
-		if (!(key !== "__compat")) {
+		if (key === "__compat") {
 			continue;
 		}
 		const found = cssFunction(name, entries[key]);

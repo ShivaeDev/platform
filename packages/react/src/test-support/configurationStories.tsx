@@ -4,6 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ConfigurationView } from "#test/ConfigurationView.tsx";
 import { type ConfigurationProps, type Current, firstRuntime, Name, NormalizedName, secondRuntime } from "#test/configurationModel.ts";
 import type { Screen } from "#test/Screen.ts";
+import { savedDraft } from "#test/savedDraft.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
 
@@ -67,17 +68,17 @@ export const configurations = storyKit(
 		}),
 		(state, screen) => ({
 			...configurationVerbs(state, screen),
-			fieldError: () => Effect.sync(() => JSON.parse(view(state).container.querySelector("output")?.textContent ?? "{}").error ?? "none"),
+			fieldError: () =>
+				Effect.sync(() => {
+					const shown: { readonly error?: string } = JSON.parse(view(state).container.querySelector("output")?.textContent ?? "{}");
+					return shown.error ?? "none";
+				}),
 			finishSave: () => screen.act("the save responds", () => state.props.completion.resolve()).pipe(Effect.andThen(settle(state, screen))),
 			form: () => Effect.sync(() => (state.props.held.current?.form === state.original ? "original form" : "replaced form")),
 			input: () => Effect.sync(() => view(state).container.querySelector("input")?.value),
 			revert: () => screen.driver(view(state).container).click({ name: "Revert", role: "button" }),
 			savedWith: () => Effect.sync(() => [...state.props.saved]),
-			storedDraft: (revision: "before" | "after") =>
-				Effect.sync(() => {
-					const raw = window.localStorage.getItem(`${state.props.kind}-${revision}`);
-					return raw === null ? "none" : JSON.parse(raw).values.name;
-				}),
+			storedDraft: (revision: "before" | "after") => Effect.sync(() => savedDraft(`${state.props.kind}-${revision}`)?.values.name ?? "none"),
 		}),
 	),
 );

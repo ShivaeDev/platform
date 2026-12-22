@@ -17,17 +17,17 @@ const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* 
 	if ((yield* git(root, ["merge-base", base, current])).trim() !== base) {
 		return yield* new ReleaseError({ message: "The recorded release base must be an ancestor of the checked main revision." });
 	}
-	const original = (yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n");
-	const main = (yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n");
+	const original = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n"));
+	const main = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n"));
 	const later = yield* addedAfterMain(root, current);
 	return yield* Effect.filter(
 		pending,
 		Effect.fn("Releases.uncoveredChangeset")(function* (source) {
 			const file = `.changeset/${source.name}`;
-			if (original.includes(file)) {
+			if (original.has(file)) {
 				return true;
 			}
-			if (main.includes(file)) {
+			if (main.has(file)) {
 				return (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
 			}
 			return !later.has(file) || (yield* git(root, ["show", `HEAD:${file}`])) !== source.text;
@@ -39,10 +39,10 @@ const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* 
 // on the mainline after the checked main revision are later inputs; ones a release commit adds are not.
 const addedAfterMain = Effect.fn("Releases.addedAfterMain")(function* (root: string, current: string) {
 	const range = `${current}..HEAD`;
-	const releases = (yield* git(root, ["log", "--first-parent", "--format=%H", range, "--", ".changeset/release-base"])).trim().split("\n");
+	const releases = new Set((yield* git(root, ["log", "--first-parent", "--format=%H", range, "--", ".changeset/release-base"])).trim().split("\n"));
 	const added = new Set<string>();
 	for (const commit of (yield* git(root, ["rev-list", "--first-parent", range])).trim().split("\n")) {
-		if (commit === "" || releases.includes(commit)) {
+		if (commit === "" || releases.has(commit)) {
 			continue;
 		}
 		const files = yield* git(root, ["diff", "--name-only", "--diff-filter=A", `${commit}^1`, commit, "--", ".changeset"]);

@@ -38,7 +38,7 @@ function bundled(text: string, { updater }: World["made"]): string {
 	if (updater === undefined) {
 		return text;
 	}
-	const config = JSON.parse(text);
+	const config: { readonly plugins?: { readonly CapacitorUpdater?: object } } = JSON.parse(text);
 	const settings = { ...config.plugins?.CapacitorUpdater, ...updater };
 	return JSON.stringify({ ...config, plugins: { ...config.plugins, CapacitorUpdater: settings } });
 }
