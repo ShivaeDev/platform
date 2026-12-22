@@ -84,9 +84,8 @@ The [starter quickstart](./quickstart.md) begins with a runnable app, and its no
 - [Editing](./editing.md) connects queries, forms and saves; [client lifetime](./client-lifecycle.md) ties the client registry, stored results, warm queries and the remembered session to the authenticated session.
 - [Entity settings](./entity-settings.md) composes typed defaults, an authorized query, an upsert and a live form editor without a new helper.
 - [Cancellation](./cancellation.md) covers interruption from React actions to Node requests.
-- [Migrations](./migrations.md) and [PostgreSQL migrations](./postgres-migrations.md) explain authoring and runner ownership.
+- [Migrations](../../packages/sql/docs/migrations.md) and [columns](../../packages/sql/docs/columns.md) are pages of the sql guide.
 - [Cross-table reads](./cross-table-reads.md) composes repository model fields with native `SqlSchema` for joins a module's operations read.
-- [PostgreSQL codecs](./postgres-codecs.md) and [constraint failures](./constraint-errors.md) cover the database value boundary.
 
 ## What counts as evidence
 
