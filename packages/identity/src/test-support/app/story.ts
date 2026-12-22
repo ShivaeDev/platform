@@ -4,9 +4,10 @@ import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authClientVerbs } from "#test/app/authClientVerbs.ts";
 import { callers } from "#test/app/callers.ts";
-import { type AppOptions, appOptions, mappedDatabase, mappedOptions, migratedApp, testDatabase } from "#test/app/database.ts";
+import { type AppOptions, appOptions, mappedDatabase, mappedOptions, migratedApp, singleConnection, testDatabase } from "#test/app/database.ts";
 import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
+import { emailVerbs } from "#test/app/emailVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
 import { provisioningVerbs } from "#test/app/provisioningVerbs.ts";
@@ -44,6 +45,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...authClientVerbs(host, story.tell),
 				...directoryVerbs(host, known, story.tell),
 				...doorVerbs(host, known, story.tell),
+				...emailVerbs(state, known, story.tell),
 				...recordVerbs(host, known, story.tell),
 				...roleVerbs(host, known, story.tell),
 				...sessionVerbs(state, known, story.tell),
@@ -58,6 +60,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 
 export const app = appKit(appOptions, migratedApp);
 export const mappedApp = appKit(mappedOptions, mappedDatabase);
+export const singleConnectionApp = appKit(appOptions, singleConnection);
 
 export function configured(line: string, change: (settings: AppSettings) => void) {
 	return app.trait("configured", line, ({ settings }) => change(settings));

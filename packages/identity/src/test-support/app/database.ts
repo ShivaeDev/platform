@@ -40,7 +40,8 @@ export const mappedOptions = {
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
-function appDatabase(options: AppOptions) {
+// A story about waiting queries holds a lock and two queries open while it watches them.
+function appDatabase(options: AppOptions, maxConnections = 4) {
 	return makePostgresTestLayer({
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
@@ -50,12 +51,12 @@ function appDatabase(options: AppOptions) {
 				}),
 			),
 		),
-		// A story about waiting queries holds a lock and two queries open while it watches them.
-		maxConnections: 4,
+		maxConnections,
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 		url: testDatabase.url,
 	});
 }
 
 export const migratedApp = appDatabase(appOptions);
+export const singleConnection = appDatabase(appOptions, 1);
 export const mappedDatabase = appDatabase(mappedOptions);

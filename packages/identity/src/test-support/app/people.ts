@@ -43,8 +43,8 @@ export function mintGitHubMember(host: Host, name: string, fields: { readonly ro
 	return Effect.map(signedInUser(host.fixtures, { ...fields, email: emailOf(name), name, providerAccounts: [gitHubAccount(name)] }), accountOf);
 }
 
-export const mintPasswordMember = Effect.fnUntraced(function* (host: Host, name: string) {
-	const { id } = yield* passwordUser(host.fixtures, { email: emailOf(name), name, passwordHash: PASSWORD_HASH });
+export const mintPasswordMember = Effect.fnUntraced(function* (host: Host, name: string, fields: { readonly emailVerified?: boolean } = {}) {
+	const { id } = yield* passwordUser(host.fixtures, { ...fields, email: emailOf(name), name, passwordHash: PASSWORD_HASH });
 	yield* linkAccount(yield* Effect.promise(() => host.fixtures.$context), id, gitHubAccount(name));
 	return accountOf(yield* signInAgain(host.fixtures, id));
 });
