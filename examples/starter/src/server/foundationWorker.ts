@@ -4,7 +4,7 @@ import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { sessionSweep } from "#sessionSweep.ts";
 
-export const SweepExpiredSessions = defineSchedule({
+const SweepExpiredSessions = defineSchedule({
 	cron: "0 0 * * *",
 	name: sessionSweep.name,
 	schedule: { tz: "UTC" },

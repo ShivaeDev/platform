@@ -1,49 +1,37 @@
-import { DateTime, Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
-import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { DateTime, Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { notesHttp } from "#modules/notes/test-support/http.ts";
-import { AppAuth } from "#server/AppAuth.ts";
+import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-
-const NoteRow = Schema.Struct({ title: Schema.String, userId: Schema.String });
+import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const deletedAccountNotes = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const screen = yield* accountScreen();
-		const bob = yield* mintUser(AppAuth, screen, "bob");
-		for (const [title, cookie] of [
-			["Alice's note", screen.account.headers.get("cookie")],
-			["Bob's note", bob.headers.get("cookie")],
-		] as const) {
-			const notes = yield* notesHttp(screen.baseUrl, cookie ?? "", screen.origin);
-			yield* notes["notes.create"]({ title });
-		}
-		return { ...screen, bob };
+		return {
+			...screen,
+			alice: yield* notesRequests(screen.visitor),
+			bob: yield* notesRequests(yield* signedInVisitor(screen.host, "bob")),
+		};
 	},
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.ownerDocument.body.textContent }),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
 	layer: postgres,
 	name: "notes of a deleted account",
 	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		...accountVerbs(engine, story.tell),
-		storedNoteOwners: Effect.fn("DeletedAccountNotesStory.storedNoteOwners")(function* () {
+		alicesNotes: engine.alice("alice", story.tell),
+		bobsNotes: engine.bob("bob", story.tell),
+		// Nobody can sign in as alice any more, so only the table can show that her note is gone.
+		storedTitles: Effect.fn("DeletedAccountNotes.storedTitles")(function* () {
 			const sql = yield* SqlClient.SqlClient;
-			const rows = yield* SqlSchema.findAll({
-				execute: () => sql`select title, user_id from notes order by title`,
-				Request: Schema.Void,
-				Result: NoteRow,
-			})(undefined);
-			const names = new Map([
-				[engine.account.user.id, "alice"],
-				[engine.bob.user.id, "bob"],
-			]);
-			return rows.map(({ title, userId }) => `${title} of ${names.get(userId) ?? userId}`);
+			const rows = yield* sql<{ readonly title: string }>`select title from notes order by title`;
+			return rows.map(({ title }) => title);
 		}),
 	}),
 });

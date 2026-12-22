@@ -1,0 +1,50 @@
+import { expect } from "vitest";
+import { appTheme, declares } from "#test/appTheme.ts";
+
+appTheme.it("a theme whose text and focus rings all stand out has no unreadable colors", [], function* ({ unreadableColors }) {
+	expect(yield* unreadableColors()).toStrictEqual([]);
+});
+
+appTheme.it(
+	"text one step too light for its surface is listed with its theme, surface and contrast",
+	[declares("card-foreground", "light-dark(#777777, #fafafa)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors()).toStrictEqual(["light: card-foreground on card: 4.48:1 (requires 4.5:1)"]);
+	},
+);
+
+appTheme.it(
+	"an app's own text color is checked on every surface and on its own tint",
+	[declares("highlight", "light-dark(#166534, #7c7c7c)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors(["highlight"])).toStrictEqual([
+			"dark: highlight on highlight/0.1 over muted/0.3: 4.22:1 (requires 4.5:1)",
+			"dark: highlight on card: 4.30:1 (requires 4.5:1)",
+			"dark: highlight on popover: 4.30:1 (requires 4.5:1)",
+			"dark: highlight on muted: 4.30:1 (requires 4.5:1)",
+			"dark: highlight on secondary: 4.30:1 (requires 4.5:1)",
+			"dark: highlight on accent: 4.30:1 (requires 4.5:1)",
+			"dark: highlight on input/0.3: 4.32:1 (requires 4.5:1)",
+		]);
+	},
+);
+
+appTheme.it(
+	"a focus ring that fades into the surfaces is listed although the text stays readable",
+	[declares("ring", "light-dark(#3a3a3a, #d4d4d4)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors()).toStrictEqual([
+			"light: ring/0.5 on background: 2.73:1 (requires 3:1)",
+			"light: ring/0.5 on card: 2.73:1 (requires 3:1)",
+			"light: ring/0.5 on popover: 2.73:1 (requires 3:1)",
+			"light: ring/0.5 on muted: 2.66:1 (requires 3:1)",
+			"light: ring/0.5 on secondary: 2.66:1 (requires 3:1)",
+			"light: ring/0.5 on accent: 2.66:1 (requires 3:1)",
+			"light: ring/0.5 on input/0.3: 2.64:1 (requires 3:1)",
+		]);
+	},
+);
+
+appTheme.it("a text color that the stylesheet does not declare is refused by its name", [], function* ({ unreadableColors }) {
+	expect(yield* unreadableColors(["highlight"])).toBe("The stylesheet declares no --highlight as light-dark(#rrggbb, #rrggbb)");
+});

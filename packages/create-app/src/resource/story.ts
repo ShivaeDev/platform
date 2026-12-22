@@ -2,9 +2,9 @@ import type { ResourceNames } from "#resource/names.ts";
 
 export function resourceStory({ name }: ResourceNames) {
 	return `import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, signedIn } from "#modules/${name}/test-support/application.ts";
-import { answer } from "#test-support/answers.ts";
 
 app.it("alice creates an item, lists it and persists it in PostgreSQL", [signedIn("alice")], function* ({ itemsOf, storedTitles }) {
 	expect(yield* itemsOf("alice").list()).toStrictEqual([]);
@@ -57,17 +57,17 @@ app.it(
 app.it("a visitor cannot create items", [], function* ({ visitorClient }) {
 	const client = yield* visitorClient();
 
-	const replied = yield* answer(client["${name}.create"]({ title: "Anonymous item" }));
+	const replied = yield* answered(client["${name}.create"]({ title: "Anonymous item" }));
 
-	expect(replied).toBe("sign in required");
+	expect(replied).toBe("failed with unauthorized");
 });
 
 app.it("a visitor cannot list items", [], function* ({ visitorClient }) {
 	const client = yield* visitorClient();
 
-	const replied = yield* answer(client["${name}.list"]());
+	const replied = yield* answered(client["${name}.list"]());
 
-	expect(replied).toBe("sign in required");
+	expect(replied).toBe("failed with unauthorized");
 });
 `;
 }

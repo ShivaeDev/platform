@@ -53,15 +53,7 @@ export function installDatabaseProbe(app: string) {
 }
 
 export function workspaceConditions(app: string, starter: string) {
-	for (const path of [
-		"tsconfig.json",
-		"vite.config.ts",
-		"vitest.config.ts",
-		"src/server/dev.ts",
-		"src/test-support/admin/command.ts",
-		"src/test-support/deployChild.ts",
-		"src/test-support/developmentServer.ts",
-	]) {
+	for (const path of ["tsconfig.json", "vite.config.ts", "vitest.config.ts", "src/server/dev.ts"]) {
 		writeFileSync(join(app, path), readFileSync(join(starter, path)));
 	}
 }

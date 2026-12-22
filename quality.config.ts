@@ -12,6 +12,8 @@ import { unreadable } from "#quality/unreadable.ts";
 import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
+	// The build finds this module by its path and renders the public pages with it.
+	entries: ["examples/starter/src/client/prerender.ts"],
 	exceptions: [
 		{
 			"files": [

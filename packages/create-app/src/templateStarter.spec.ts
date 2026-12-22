@@ -10,7 +10,6 @@ const WORKSPACE_PIECES = [
 	"@shivaedev/test-kits",
 	"@shivaedev/test-story",
 ];
-const LAUNCHERS = ["src/test-support/admin/command.ts", "src/test-support/deployChild.ts", "src/test-support/developmentServer.ts"];
 const CONDITION_CONFIGS = ["tsconfig.json", "vite.config.ts", "vitest.config.ts", "src/server/dev.ts"];
 const RENAMED = [
 	["app-agents.md", "AGENTS.md"],
@@ -65,21 +64,6 @@ for (const name of ["dev", "migrate"]) {
 	);
 }
 
-for (const path of LAUNCHERS) {
-	application.it(
-		`packing the starter drops the --conditions=@shivaedev/source argument from ${path}`,
-		[],
-		function* ({ pack, packedFile, starterFile }) {
-			const source = yield* starterFile(path);
-			expect(source).toContain('"--conditions=@shivaedev/source", ');
-
-			yield* pack();
-
-			expect(yield* packedFile(path)).toBe(source.replaceAll('"--conditions=@shivaedev/source", ', ""));
-		},
-	);
-}
-
 for (const path of CONDITION_CONFIGS) {
 	application.it(`packing the starter drops the "@shivaedev/source" condition from ${path}`, [], function* ({ pack, packedFile, starterFile }) {
 		const source = yield* starterFile(path);
@@ -104,11 +88,16 @@ for (const [from, to] of RENAMED) {
 	});
 }
 
-application.it("packing the starter leaves out its published-versions.json and CLAUDE.md", [], function* ({ pack, packedFile }) {
-	yield* pack();
+application.it(
+	"packing the starter leaves out its published-versions.json, its CLAUDE.md and the stories that prove Platform",
+	[],
+	function* ({ pack, packedFile }) {
+		yield* pack();
 
-	yield* outcomes([
-		["CLAUDE.md", () => packedFile("CLAUDE.md"), "not packed"],
-		["published-versions.json", () => packedFile("published-versions.json"), "not packed"],
-	]);
-});
+		yield* outcomes([
+			["CLAUDE.md", () => packedFile("CLAUDE.md"), "not packed"],
+			["published-versions.json", () => packedFile("published-versions.json"), "not packed"],
+			["a story about Platform", () => packedFile("src/platform-stories/release.spec.ts"), "not packed"],
+		]);
+	},
+);

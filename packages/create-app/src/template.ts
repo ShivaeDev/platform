@@ -129,9 +129,6 @@ export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
 	versions: Readonly<Record<string, string>>,
 	cataloged = false,
 ) {
-	if (["src/test-support/admin/command.ts", "src/test-support/deployChild.ts", "src/test-support/developmentServer.ts"].includes(path)) {
-		return bytesOf(textOf(content).replaceAll('"--conditions=@shivaedev/source", ', ""));
-	}
 	if (path === "package.json") {
 		return bytesOf(yield* prepareManifest(textOf(content), versions, false, cataloged));
 	}

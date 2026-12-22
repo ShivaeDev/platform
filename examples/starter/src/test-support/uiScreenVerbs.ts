@@ -1,35 +1,26 @@
 import { Effect } from "effect";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { type ScreenFieldTarget, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
-import { settleScreen } from "#test-support/settleScreen.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import type { AppScreen } from "#test-support/appScreen.tsx";
 
-export function uiScreenVerbs(engine: ScreenSurface, tell: (line: string) => void) {
+export function uiScreenVerbs(engine: AppScreen, tell: (line: string) => void) {
 	const driver = screenDriver({
-		act: async (action) => {
-			await reactAct(action);
-		},
-		root: () => screenView(engine).container.ownerDocument.body,
+		act: reactAct,
+		activity: engine.activity,
+		pending: () => engine.pending(),
+		root: () => engine.view.container,
+		sync: engine.sync,
 		tell,
+		transport: engine.transport,
 	});
+	function texts(selector: string) {
+		return [...engine.view.container.querySelectorAll(selector)].map((node) => node.textContent);
+	}
 	return {
-		accessible: driver.accessible,
-		clickControl: driver.click,
-		controlText: driver.text,
-		controlTexts: (selector: string) =>
-			Effect.sync(() => [...screenView(engine).container.querySelectorAll(selector)].map((node) => node.textContent)),
-		controlValue: (target: ScreenFieldTarget) => Effect.sync(() => driver.value(target)),
-		enterControl: driver.enter,
-		findControl: driver.find,
-		heading: () => Effect.sync(() => screenView(engine).container.querySelector("h1")?.textContent ?? "no heading"),
-		screenContent: () =>
-			Effect.sync(() => {
-				tell("read the rendered screen");
-				return screenView(engine).container;
-			}),
-		settle: () => settleScreen(engine, tell),
-		shown: (selector: string) =>
-			Effect.sync(() => (screenView(engine).container.ownerDocument.querySelector(selector) === null ? "hidden" : "shown")),
-		submitControl: driver.submit,
+		...driver,
+		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
+		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
+		notices: () => Effect.sync(() => texts("[role=alert] > p")),
+		route: () => Effect.sync(() => engine.history.location.pathname),
 	};
 }
