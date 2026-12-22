@@ -112,7 +112,6 @@ export function hostWithoutSessions(state: HostState) {
 	return Layer.unwrap(Effect.map(appModules([coachingModule]), (modules) => appHost({ ...modules, ...options(state), policy: "loopback" })));
 }
 
-// An app that has not moved any call to the contracts yet: its old API is all it serves, and the host still migrates its database.
 export function hostWithoutCalls(members: Members, { routes }: Site) {
 	return (state: HostState) =>
 		appHost({
