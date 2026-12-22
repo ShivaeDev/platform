@@ -1,5 +1,5 @@
 import { storySpecs } from "#rules/stories/specs.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 import { kitFiles, spec } from "#testing/storySpecFiles.ts";
 
@@ -156,15 +156,26 @@ ruleStory.it(
 	},
 );
 
-for (const [file, path] of [
-	["a typecheck test", "src/orders.typecheck.test.ts"],
-	["a source file", "src/orders.ts"],
-] as const) {
-	ruleStory.it(
-		`tests/story-specs leaves the plain test in ${file} alone`,
-		[repositoryHas(spec('import { test } from "vitest"; test("type only", () => {});', path))],
-		function* ({ check }) {
-			yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-		},
-	);
-}
+const PRICES = {
+	"src/prices.ts": 'export const total: number = 1; it("adds", () => {});',
+	"src/prices.typecheck.test.ts": `import { expectTypeOf, it } from "vitest";
+import { total } from "./prices.ts";
+
+expectTypeOf(total).toEqualTypeOf<number>();
+onChange("a type that takes a callback", () => {});
+it("is a number", () => { // reported: Write the statements at the top level of the file
+	expectTypeOf(total).toBeNumber();
+});
+`,
+	"src/quantities.typecheck.test.ts": 'import { expectTypeOf } from "vitest";\nexpectTypeOf(1).toBeNumber();\n',
+};
+
+ruleStory.it(
+	"a type check stands at the top level of its file, because no test around it ever runs",
+	[repositoryShows(PRICES)],
+	function* ({ check, marked }) {
+		yield* check(storySpecs);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(PRICES));
+	},
+);

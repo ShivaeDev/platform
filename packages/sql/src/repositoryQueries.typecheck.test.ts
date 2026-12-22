@@ -1,7 +1,7 @@
 import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { type FindMany, makeRepository } from "#repository.ts";
 
 class Codec extends Context.Service<Codec, string>()("@shivaedev/sql/WindowCodec") {}
@@ -52,6 +52,4 @@ const program = Effect.gen(function* () {
 	rows.latestPerGroup({ orderBy, partitionBy: ["name"] });
 });
 
-it("findOne and latestPerGroup retain model types, codecs and existing ordering", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();

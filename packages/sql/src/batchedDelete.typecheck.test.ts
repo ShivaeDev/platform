@@ -1,7 +1,7 @@
 import { Context, Effect, Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { allRows } from "#allRows.ts";
 import type { BatchedDeleteOptions, BatchedDeleteUnavailable } from "#batchedDelete.ts";
 import { makeRepository } from "#repository.ts";
@@ -55,6 +55,4 @@ const program = Effect.gen(function* () {
 	expectTypeOf(composite.deleteBatched).toEqualTypeOf(rows.deleteBatched);
 });
 
-it("retention purges retain model filters and grouped callback values, services and failures", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();
