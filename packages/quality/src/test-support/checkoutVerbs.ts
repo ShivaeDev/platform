@@ -9,6 +9,7 @@ import { runQuality } from "#testing/adapters/cli.ts";
 import { git, isolatedEnvironment } from "#testing/adapters/git.ts";
 import { hookPath } from "#testing/adapters/hookPath.ts";
 import { checksLog, commits, type HookRepository, hookText } from "#testing/adapters/hookRepository.ts";
+import type { SeedFile } from "#testing/adapters/tree.ts";
 
 export type CommitOutcome = "committed" | "rejected";
 
@@ -155,5 +156,10 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 				}
 			}),
 		scriptLog: () => Effect.sync(() => linesOf(checksLog(engine.root))),
+		writesIn: (worktree: string, { content, path }: SeedFile) =>
+			Effect.sync(() => {
+				tell(`the author writes ${path} in the worktree ${worktree}`);
+				writeFileSync(join(folderOf(engine, worktree), path), content);
+			}),
 	};
 }

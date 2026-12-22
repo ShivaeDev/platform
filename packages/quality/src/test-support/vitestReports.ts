@@ -2,9 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 
-const Coverage = Schema.fromJsonString(
-	Schema.Record(Schema.String, Schema.Struct({ f: Schema.Record(Schema.String, Schema.Number), path: Schema.String })),
-);
 const Listed = Schema.fromJsonString(Schema.Array(Schema.Struct({ file: Schema.String, projectName: Schema.String })));
 const Report = Schema.fromJsonString(
 	Schema.Struct({
@@ -43,8 +40,7 @@ export function answers(root: string): Readonly<Record<string, string>> {
 	);
 }
 
-export function coveredFiles(root: string, directory: string): readonly string[] {
-	return Object.values(Schema.decodeUnknownSync(Coverage)(readFileSync(join(root, directory, "coverage-final.json"), "utf8")))
-		.map((file) => `${file.path.slice(root.length + 1)} ${Object.values(file.f).some((calls) => calls > 0) ? "executed" : "never executed"}`)
-		.sort();
+export function coveredFiles(root: string): readonly string[] {
+	const records = readFileSync(join(root, "coverage/lcov.info"), "utf8").matchAll(/^SF:(?<path>.+)$[\s\S]*?^FNH:(?<executed>\d+)$/gmu);
+	return [...records].map(({ groups }) => `${groups?.path ?? ""} ${groups?.executed === "0" ? "never executed" : "executed"}`).sort();
 }

@@ -89,11 +89,20 @@ export const repositoryStory = storyKit({
 	}),
 });
 
-export function qualityInstalled() {
-	return repositoryStory.trait("repository", "Quality is installed with its Biome preset and a .gitignore for node_modules", (engine) => {
+// Quality takes the folder of the chosen config as the repository root, so a folder with its own config can stand for a repository of its own.
+export function qualityInstalled(...folders: readonly string[]) {
+	const where = folders.length === 0 ? "" : `, and again in ${folders.join(", ")}`;
+	return repositoryStory.trait("repository", `Quality is installed with its Biome preset and a .gitignore for node_modules${where}`, (engine) => {
 		writeAll(engine.root, INSTALLED);
 		linkPackage(engine.root);
 		linkBin(engine.root);
+		for (const folder of folders) {
+			writeAll(
+				join(engine.root, folder),
+				INSTALLED.filter((file) => file.path === ".gitignore"),
+			);
+			linkPackage(join(engine.root, folder));
+		}
 	});
 }
 

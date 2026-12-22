@@ -6,7 +6,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { coverageArgs } from "#adapters/coverageArgs.ts";
-import { type TestProjectsOptions, testProjects } from "#adapters/testProjects.ts";
 import { services } from "#services.ts";
 import { answers, coveredFiles, projectFiles } from "#test/vitestReports.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
@@ -14,7 +13,6 @@ import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts"
 interface TestRun {
 	readonly junit: string | undefined;
 	readonly output: string;
-	readonly passed: boolean;
 	readonly root: string;
 	readonly stdout: string;
 }
@@ -77,7 +75,6 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 	engine.run = {
 		junit: existsSync(junit) ? readFileSync(junit, "utf8") : undefined,
 		output: `${result.stdout}${result.stderr}`,
-		passed: result.exitCode === 0,
 		root,
 		stdout: result.stdout,
 	};
@@ -90,16 +87,7 @@ export const vitestProjectsStory = storyKit({
 	stages: ["files", "environment"],
 	verbs: (engine, story) => ({
 		answers: () => Effect.sync(() => answers(ran(engine).root)),
-		configuredWorkers: (options: TestProjectsOptions) =>
-			Effect.sync(() => {
-				story.tell(`the author configures test projects with ${JSON.stringify(options)}`);
-				try {
-					return testProjects(options).maxWorkers;
-				} catch (error) {
-					return `rejected: ${error instanceof Error ? error.message : String(error)}`;
-				}
-			}),
-		coveredFiles: (directory: string) => Effect.sync(() => coveredFiles(ran(engine).root, directory)),
+		coveredFiles: () => Effect.sync(() => coveredFiles(ran(engine).root)),
 		failedTestFile: () =>
 			Effect.sync(() => {
 				const junit = ran(engine).junit;
@@ -119,15 +107,12 @@ export const vitestProjectsStory = storyKit({
 			),
 		output: () => Effect.sync(() => ran(engine).output),
 		projectFiles: () => Effect.sync(() => projectFiles(ran(engine).root, ran(engine).stdout)),
-		result: () => Effect.sync(() => (ran(engine).passed ? "passed" : "failed")),
 		runsTests: () =>
 			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects()", [
 				"--reporter=default",
 				"--reporter=json",
 				"--outputFile=report.json",
 			]),
-		runsTestsInOneWorker: () =>
-			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects() on one worker", ["--maxWorkers=1"]),
 		runsTestsWithCiCoverage: () =>
 			vitestRun(engine, story, "quality ci --coverage runs the repository's tests with its coverage and JUnit arguments", coverageArgs),
 	}),

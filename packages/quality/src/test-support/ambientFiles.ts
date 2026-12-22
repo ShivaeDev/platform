@@ -1,40 +1,42 @@
-export const AMBIENT_RUNTIME_CASES = [
-	["a Clock runSync", "Effect.runSync(Clock.currentTimeMillis)"],
-	["a Config runSync", 'Effect.runSync(Config.string("TOKEN"))'],
-	["a Random runSync", "Effect.runSync(Random.next)"],
-	["a Clock runPromise", "Effect.runPromise(Clock.currentTimeMillis)"],
-	["a Random runFork", "Effect.runFork(Random.next)"],
-	["a piped Config run", 'Effect.runSync(Config.string("TOKEN").pipe(Effect.orDie))'],
-	["a generated Clock run", "Effect.runSync(Effect.gen(function* () { return yield* Clock.currentTimeMillis; }))"],
-	["a piped Clock runner", "Clock.currentTimeMillis.pipe(Effect.runSync)"],
-	["a piped Config runner", 'Config.string("TOKEN").pipe(Effect.orDie, Effect.runSync)'],
-	["a piped Random runner", "Random.next.pipe(Effect.runPromise)"],
-	["a captured unsafe clock", "clock.currentTimeMillisUnsafe()"],
-	["a captured unsafe clock method", "clock.currentTimeMillisUnsafe"],
-	["a crypto UUID", "crypto.randomUUID()"],
-	["crypto bytes", "crypto.randomBytes(16)"],
-	["an imported UUID", "randomUUID()"],
-	["imported crypto bytes", "randomBytes(16)"],
-	["a global crypto UUID", "globalThis.crypto.randomUUID()"],
-	["global crypto bytes", "globalThis.crypto.randomBytes(16)"],
-	["performance time", "performance.now()"],
-	["process arguments", "process.argv"],
-	["the working directory", "process.cwd()"],
-	["a process exit", "process.exit(1)"],
-	["a process exit code", "(process.exitCode = 1)"],
-	["a global process exit code", "globalThis.process.exitCode"],
-	["global process configuration", "globalThis.process.env.TOKEN"],
-	["a timeout", "setTimeout(work, 1)"],
-	["a microtask", "queueMicrotask(work)"],
-	["a global timeout", "globalThis.setTimeout(work, 1)"],
-	["a global microtask", "globalThis.queueMicrotask(work)"],
-	["an interval", "setInterval(work, 1)"],
-	["a window animation frame", "window.requestAnimationFrame(work)"],
-	["crypto random values", "crypto.getRandomValues(bytes)"],
-	["global crypto random values", "globalThis.crypto.getRandomValues(bytes)"],
-] as const;
+import type { SeedFile } from "#testing/adapters/tree.ts";
 
-export const SCHEDULERS = [
+const RUNTIME_READS = [
+	"Effect.runSync(Clock.currentTimeMillis)",
+	'Effect.runSync(Config.string("TOKEN"))',
+	"Effect.runSync(Random.next)",
+	"Effect.runPromise(Clock.currentTimeMillis)",
+	"Effect.runFork(Random.next)",
+	'Effect.runSync(Config.string("TOKEN").pipe(Effect.orDie))',
+	"Effect.runSync(Effect.gen(function* () { return yield* Clock.currentTimeMillis; }))",
+	"Clock.currentTimeMillis.pipe(Effect.runSync)",
+	'Config.string("TOKEN").pipe(Effect.orDie, Effect.runSync)',
+	"Random.next.pipe(Effect.runPromise)",
+	"clock.currentTimeMillisUnsafe()",
+	"clock.currentTimeMillisUnsafe",
+	"crypto.randomUUID()",
+	"crypto.randomBytes(16)",
+	"randomUUID()",
+	"randomBytes(16)",
+	"globalThis.crypto.randomUUID()",
+	"globalThis.crypto.randomBytes(16)",
+	"performance.now()",
+	"process.argv",
+	"process.cwd()",
+	"process.exit(1)",
+	"(process.exitCode = 1)",
+	"globalThis.process.exitCode",
+	"globalThis.process.env.TOKEN",
+	"setTimeout(work, 1)",
+	"queueMicrotask(work)",
+	"globalThis.setTimeout(work, 1)",
+	"globalThis.queueMicrotask(work)",
+	"setInterval(work, 1)",
+	"window.requestAnimationFrame(work)",
+	"crypto.getRandomValues(bytes)",
+	"globalThis.crypto.getRandomValues(bytes)",
+];
+
+const SCHEDULERS = [
 	"setInterval(work, 1)",
 	"clearInterval(handle)",
 	"clearTimeout(handle)",
@@ -44,27 +46,70 @@ export const SCHEDULERS = [
 	"cancelIdleCallback(handle)",
 ].flatMap((call) => [call, `globalThis.${call}`, `window.${call}`]);
 
-const RUNTIME_EDGES = [
-	"src/cli.ts",
-	"src/nested/main.ts",
-	"src/client/main.tsx",
-	"src/client/entry.tsx",
-	"src/task-cli.ts",
-	"tools/tool.config.ts",
-	"src/nested/adapters/bridge.ts",
-	"src/test-support/fixture.ts",
-	"src/fixture.spec.ts",
-	"src/fixture.test.ts",
-] as const;
+const CODE = [
+	'import * as crypto from "node:crypto";',
+	'import { randomUUID, randomBytes } from "node:crypto";',
+	...[...RUNTIME_READS, ...SCHEDULERS].map((expression) => `void ${expression};`),
+];
 
-export function ambientFiles(expression: string) {
-	const content = `import * as crypto from "node:crypto";\nimport { randomUUID, randomBytes } from "node:crypto";\nvoid ${expression};\n`;
-	return [
-		...["src/core.ts", "src/client.ts", ...RUNTIME_EDGES].map((path) => ({ content, path })),
-		{ content: `${content}NodeRuntime.runMain(program);\n`, path: "src/bootstrap.ts" },
-		{ content: `${content}program.pipe(NodeRuntime.runMain);\n`, path: "src/start.ts" },
-		{ content: `${content}if (fileURLToPath(import.meta.url) === process.argv[1]) start();\n`, path: "src/attempt.ts" },
-		{ content: `${content}if (import.meta.main) NodeRuntime.runMain(program);\n`, path: "src/guarded.ts" },
-		{ content: `${content}export function start() { NodeRuntime.runMain(program); }\n`, path: "src/helper.ts" },
-	];
+const ALWAYS_REFUSED = [
+	"Date.now();",
+	"new Date();",
+	"Math.random();",
+	'console.log("message");',
+	"void process.env;",
+	'void process["env"];',
+	"void process?.env;",
+];
+
+const REFUSED_LINES = [...RUNTIME_READS, ...SCHEDULERS].map((_, index) => index + 3);
+
+function ending(path: string, ...lines: readonly string[]): SeedFile {
+	return { content: `${[...CODE, ...lines].join("\n")}\n`, path };
 }
+
+// Each entry pairs a file with the lines on which the preset refuses it.
+export const ambientCode: ReadonlyArray<readonly [file: SeedFile, refused: readonly number[]]> = [
+	[ending("src/core.ts"), REFUSED_LINES],
+	[ending("src/client.ts"), REFUSED_LINES],
+	[ending("src/helper.ts", "export function start() { NodeRuntime.runMain(program); }"), REFUSED_LINES],
+	[ending("src/myadapters/near.ts"), REFUSED_LINES],
+	[ending("src/test-supports/near.ts"), REFUSED_LINES],
+	[ending("src/nested/adapters/bridge.ts"), []],
+	[ending("src/test-support/fixture.ts"), []],
+	[ending("src/cli.ts"), []],
+	[ending("src/nested/main.ts"), []],
+	[ending("src/client/main.tsx"), []],
+	[ending("src/client/entry.tsx"), []],
+	[ending("src/task-cli.ts"), []],
+	[ending("tools/tool.config.ts"), []],
+	[ending("src/fixture.spec.ts"), []],
+	[ending("src/fixture.test.ts"), []],
+	[ending("src/bootstrap.ts", "NodeRuntime.runMain(program);"), []],
+	[ending("src/start.ts", "program.pipe(NodeRuntime.runMain);"), []],
+	[ending("src/attempt.ts", "if (fileURLToPath(import.meta.url) === process.argv[1]) start();"), []],
+	[ending("src/guarded.ts", "if (import.meta.main) NodeRuntime.runMain(program);"), []],
+	...["src/clock.ts", "src/clock-cli.ts"].map(
+		(path) => [{ content: `${ALWAYS_REFUSED.join("\n")}\n`, path }, ALWAYS_REFUSED.map((_, index) => index + 1)] as const,
+	),
+	[
+		{
+			content: [
+				"void Effect.gen(function* () {",
+				"const random = yield* SecureRandom.SecureRandom;",
+				"yield* random.randomBytes(16);",
+				"yield* Clock.currentTimeMillis;",
+				'yield* Config.string("TOKEN");',
+				"yield* Random.next;",
+				"yield* Effect.sleep(1);",
+				"const process = yield* spawner.spawn(command);",
+				"yield* process.exitCode;",
+				"yield* Effect.sync(() => 1);",
+				"});",
+				"void Effect.runSync(Effect.succeed(1));",
+			].join("\n"),
+			path: "src/services.ts",
+		},
+		[],
+	],
+];
