@@ -15,6 +15,7 @@
 	"sideEffects": false,
 	"type": "module",
 	"imports": {
+		"#package.json": "./package.json",
 		"#*.ts": {
 			"@shivaedev/source": "./src/*.ts",
 			"types": "./dist/*.d.ts",
@@ -51,6 +52,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/command": "workspace:*",
+		"@shivaedev/script": "workspace:*",
 		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {

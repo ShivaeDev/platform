@@ -1,15 +1,24 @@
-import { Config, Console, Effect, FileSystem, Schema } from "effect";
-import { Argument, Flag } from "effect/cli";
+import { Config, Console, Effect, FileSystem, Runtime, Schema } from "effect";
+import { Argument, Command, Flag } from "effect/cli";
 import { defineScript } from "#adapters/defineScript.ts";
 
 class RequestedFailure extends Schema.TaggedError<RequestedFailure>()("RequestedFailure", { message: Schema.String }) {}
 
-defineScript({
+class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", { cause: Schema.Defect(), message: Schema.String }) {
+	override readonly [Runtime.errorExitCode] = 3;
+}
+
+const reach = Command.make("reach", { host: Argument.String("host") }, ({ host }) =>
+	Effect.fail(new Unreachable({ cause: new Error("connection refused"), message: `${host} did not answer` })),
+).pipe(Command.withDescription("Reach a host."));
+
+export const example = defineScript(import.meta, {
 	args: {
 		count: Flag.Int("count").pipe(Flag.withDefault(1)),
 		mode: Flag.Literals("mode", ["success", "failure", "wait"]).pipe(Flag.withDefault("success")),
 		name: Argument.String("name"),
 	},
+	description: "Write a greeting.",
 	run: ({ count, mode, name }) =>
 		Effect.gen(function* () {
 			yield* Effect.acquireRelease(Console.log("resource acquired"), () => Console.log("resource released"));
@@ -27,4 +36,5 @@ defineScript({
 				yield* Effect.never;
 			}
 		}),
+	subcommands: [reach],
 });

@@ -1,5 +1,3 @@
-import { Data, Runtime } from "effect";
+import { Data } from "effect";
 
-export class SkillsError extends Data.TaggedError("SkillsError")<{ readonly message: string; readonly cause?: unknown }> {
-	override readonly [Runtime.errorReported] = false;
-}
+export class SkillsError extends Data.TaggedError("SkillsError")<{ readonly message: string; readonly cause?: unknown }> {}

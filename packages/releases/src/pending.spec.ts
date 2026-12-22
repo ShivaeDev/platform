@@ -43,7 +43,7 @@ for (const { description, file, refusal, text } of [
 	{
 		description: `naming ${CORE} twice`,
 		file: "duplicate-package",
-		refusal: "name each package once in frontmatter.",
+		refusal: `name each package once in frontmatter.\nCaused by: Duplicate key '${CORE}' at line 2`,
 		text: `---\n"${CORE}": patch\n"${CORE}": minor\n---\n### Added\n\n- Feature.\n`,
 	},
 	{

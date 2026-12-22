@@ -10,8 +10,7 @@ application.it(
 		yield* createApp("demo", "--no-git");
 
 		const logged = yield* diagnosticLog();
-		expect(logged).toContain("CreateAppError: Failed to render template file package.json");
-		expect(logged).toContain("SchemaError");
+		expect(logged).toContain("create-app: Failed to render template file package.json\nCaused by: ");
 		expect(logged).toContain('["dependencies"]["effect"]');
 	},
 );

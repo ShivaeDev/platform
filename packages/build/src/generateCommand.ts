@@ -38,5 +38,3 @@ export const generateCommand = Command.make("generate", { check: Flag.Boolean("c
 		"Write src/generated/<module>.ts for every defineModule call of the project in the current directory src/generated/server/modules.ts listing every exported registration written satisfies AppModule and src/generated/client/modules.ts listing every exported clientModule(...) outside server code, and remove each generated file whose module is gone; --check writes nothing and fails on a missing, stale or orphaned file",
 	),
 );
-
-export const buildCommand = Command.make("shivaedev-build").pipe(Command.withSubcommands([generateCommand]));

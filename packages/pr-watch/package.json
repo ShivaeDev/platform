@@ -53,6 +53,7 @@
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",
+		"@shivaedev/script": "workspace:*",
 		"@shivaedev/service": "workspace:*"
 	},
 	"devDependencies": {

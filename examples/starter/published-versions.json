@@ -32,6 +32,7 @@
 	"@shivaedev/rate-limit": "0.9.9",
 	"@shivaedev/react": "0.81.0",
 	"@shivaedev/reconciler": "0.4.1",
+	"@shivaedev/script": "0.3.4",
 	"@shivaedev/server": "0.60.2",
 	"@shivaedev/service": "0.10.0",
 	"@shivaedev/skills": "0.10.4",

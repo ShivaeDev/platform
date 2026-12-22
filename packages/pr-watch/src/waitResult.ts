@@ -34,6 +34,7 @@ export class WaitEnded extends Schema.TaggedError<WaitEnded>()("WaitEnded", {
 	override get [Runtime.errorExitCode]() {
 		return waitExitCodes[this.result];
 	}
+	override readonly [Runtime.errorReported] = false;
 }
 
 const encode = Schema.encodeSync(Schema.fromJsonString(WaitResult));

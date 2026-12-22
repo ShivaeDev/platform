@@ -1,4 +1,4 @@
-import { Data } from "effect";
+import { Data, Runtime } from "effect";
 
 // current: rebuilt and equal to the file; unchanged: inputs as last time, so no program was built; removed and, under
 // --check, orphaned: a generated file whose module is gone.
@@ -42,4 +42,6 @@ export function problemOf(outcome: ModuleOutcome | ListOutcome): string | undefi
 export class GenerateFailed extends Data.TaggedError("GenerateFailed")<{
 	readonly problems: readonly string[];
 	readonly report: GenerateReport;
-}> {}
+}> {
+	override readonly [Runtime.errorReported] = false;
+}

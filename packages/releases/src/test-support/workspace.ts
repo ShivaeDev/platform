@@ -16,7 +16,7 @@ function answerOf<A>(result: Effect.Success<ReturnType<typeof runCli>>, success:
 	if (result.exitCode === 0) {
 		return success(result.stdout);
 	}
-	const message = result.stderr.trim();
+	const message = result.stderr.trim().replace("releases: ", "");
 	return result.exitCode === 1 && message !== "" ? `refused: ${message}` : `crashed with exit ${result.exitCode}: ${message}`;
 }
 
