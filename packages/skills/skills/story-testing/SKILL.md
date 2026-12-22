@@ -68,7 +68,7 @@ Platform's own stories prove these already, so an app does not tell them again:
 - the start that is refused for a wrong setting of the host or of sign-in
 - jobs that finish before a stop, and the answer of `/health`
 
-An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule. A route that the app writes itself, outside its calls, is the app's own promise, with its headers and its errors.
+An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule. A route that the app writes itself, outside its calls, is the app's own promise.
 
 ## Stories to copy
 
