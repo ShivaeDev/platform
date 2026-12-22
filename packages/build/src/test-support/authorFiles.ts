@@ -73,6 +73,7 @@ export const notesModule = clientModule({ notes: Notes }, () => ({}));
 };
 
 export const NOTES_TEST: Readonly<Record<string, string>> = {
+	".env.local": "NOTES_GREETING=hello\n",
 	"src/client/notes.dom.test.ts": `import { expect, test } from "vitest";
 import { contract } from "@shivaedev/contract/contract.ts";
 
@@ -90,6 +91,10 @@ import { notesWire } from "#generated/modules/notes/notes.ts";
 
 test("the generated notes wire lists the module's operations", () => {
 	expect(Object.keys(notesWire)).toContain("list");
+});
+
+test("a test reads what .env.local sets", () => {
+	expect(process.env.NOTES_GREETING).toBe("hello");
 });
 `,
 	"vitest.client.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";

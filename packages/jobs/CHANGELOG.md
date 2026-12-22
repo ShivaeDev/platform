@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.59.0 - 2026-12-22
+
+### Added
+
+- `pgBossLayer` reads `DATABASE_URL` when `connectionString` is left out, as `appHost`, `workerHost` and `appDatabase` already do. An app may delete its own `Config.Redacted("DATABASE_URL")` reads in `applicationHost.ts`, `applicationWorker.ts` and `migrateDatabase.ts`, so that the readable line also covers a missing database URL.
+
+### Changed
+
+- a job is tried ten times instead of four when its queue or schedule sets no `retryLimit`. The waits still start at one to two seconds and double, so a job now survives an outage of about ten minutes; before, it was lost after 7 to 14 seconds. An existing queue takes the new default at its next start, for jobs enqueued after it. A job that always fails reaches the dead-letter queue after 8 to 17 minutes. A queue that sets `retryDelay` without `retryLimit` multiplies these waits by its delay, so set both there. Fail with `PermanentFailure` when another attempt cannot help.
+- an attempt that fails or reaches its deadline is logged as a warning while the job has retries left, and as an error only when it was the last one or failed with `PermanentFailure`. An alert on error lines now fires once for each job that needs someone, and no longer on the first failed attempt.
+- `PgBossPayloadError` has a message that names the queue. A job that fails because its payload does not fit stores this message.
+
+### Fixed
+
+- A job whose stored failure cannot be read no longer hides the other jobs of its listing, and an operator can retry it. Its failure reads as `UnreadableFailure`.
+- One job whose payload no longer fits its queue no longer hides the other jobs that `decodeJobs` reads.
+
+### Breaking
+
+- `readJobFailure(output)` takes only the output and returns `JobFailure | null`. Delete the queue argument and the `yield*`.
+- `decodeJob` and `decodeJobs` return `data` as an `Option`, and no longer fail with `PgBossPayloadError`. Read the payload with `Option.match(job.data, …)`; `None` means that the stored payload no longer fits the queue's Schema.
+- The service from `makePgBoss` now only acts, and `PgBossInspection` reads. For `activeJobs`, `counts`, `deadLetteredJobs`, `failedJobs`, `getJob` and `health`, write `yield* PgBossInspection` in place of `yield* Jobs` and provide `PgBossInspection.layer` with your `pgBossLayer`. Replace `jobs.inspection()` the same way.
+- Import `PgBossInspection` from `@shivaedev/jobs/server/inspection/service.ts`. Replace the type `PgBossInspectionService` with `Context.Service.Shape<typeof PgBossInspection>`.
+- `getJob`, `failedJobs` and `deadLetteredJobs` return the stored payload as a `Redacted` value. For decoded, masked `data`, add `.pipe(Effect.flatMap(decodeJob(queue)))` to `getJob` and `.pipe(Effect.flatMap(decodeJobs(queue)))` to the listings, both from `@shivaedev/jobs/server/decodeJobs.ts`.
+- `PgBossInspection.jobs(queue)` is gone. Use `storedJobs(queue)`, or `jobs(queue)` of the testing controller in a test.
+- `health` takes the queues to read. Replace `health()` with `health([QueueA, QueueB])`.
+- `schedules()` lists every schedule. Delete its name and key arguments and filter the result.
+- `runScheduleNow` from `@shivaedev/jobs/server/adapters/runScheduleNow.ts` takes only the schedule and yields `PgBoss`.
+- Read spans are named `PgBossInspection.*`, not `PgBossInspectionReads.*`.
+- The Layer from `pgBossLayer` can also fail with `Config.ConfigError`. Add it where the app names that error type.
+
 ## 0.58.0 - 2026-12-22
 
 ### Breaking

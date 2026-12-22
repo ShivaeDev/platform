@@ -1,5 +1,4 @@
 import { createRoute, Outlet } from "@tanstack/react-router";
-import { Effect, Schema } from "effect";
 import type { ReactElement } from "react";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
@@ -16,8 +15,6 @@ import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
-
-const Search = Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))) });
 
 export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }, { runtime }) => ({
@@ -92,7 +89,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				...findQuery,
 				path: "/find",
 				staticData: { signedIn: true, title: "Find a note" },
-				validateSearch: Schema.toStandardSchemaV1(Search),
+				validateSearch: ({ text = "" }: Record<string, unknown>) => ({ text: String(text) }),
 			});
 			return [list, layout.addChildren([note]), notebooks, help, focus, everything, find];
 		},

@@ -21,7 +21,7 @@ worker.it(
 		expect(yield* startWorker()).toBe("failed with no such customer");
 
 		yield* outcomes([
-			["databases while the fixtures ran", () => databasesSeenByFixtures(), "2 databases"],
+			["databases while the fixtures ran", () => databasesSeenByFixtures(), "one database"],
 			["databases afterwards", () => databases(), "no databases"],
 		]);
 	},
