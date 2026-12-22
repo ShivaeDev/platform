@@ -24,10 +24,6 @@ export function atMost(limit: number) {
 	return bound("atMost", limit, (actual, value) => actual <= value);
 }
 
-export function greaterThan(limit: number) {
-	return bound("greaterThan", limit, (actual, value) => actual > value);
-}
-
 export function atLeast(limit: number) {
 	return bound("atLeast", limit, (actual, value) => actual >= value);
 }

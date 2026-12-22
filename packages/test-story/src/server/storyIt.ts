@@ -7,13 +7,12 @@ import * as Random from "effect/Random";
 import { announce } from "@shivaedev/test/adapters/announce.ts";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
 import type { EffectTest, RunRequirement } from "@shivaedev/test/types.ts";
-import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
 import { guardConsoleErrors } from "#server/consoleErrorGuard.ts";
 import { freshDocument, inDom } from "#server/domDocument.ts";
 import { failOnAtomFinalizerLog } from "#server/failOnAtomFinalizerLog.ts";
-import { type Genre, genreOf } from "#server/genre.ts";
+import { genreOf } from "#server/genre.ts";
 import { type AnyEffect, hooked } from "#server/hooked.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { kitRuns, skipNotice } from "#server/runCondition.ts";
@@ -49,8 +48,8 @@ function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body
 	};
 }
 
-function declaring(definition: LooseDefinition, genre: Genre, declare: EffectTest<unknown, unknown>): LooseTest {
-	return (name, given, body, options) => declareGenre(declare, `${genre.title}: ${name}`, storyOf(definition, given, body), options, genre.tag.name);
+function declaring(definition: LooseDefinition, genre: string, declare: EffectTest<unknown, unknown>): LooseTest {
+	return (name, given, body, options) => declare(`${genre}: ${name}`, storyOf(definition, given, body), options);
 }
 
 export function storyIt(definition: LooseDefinition): LooseIt {

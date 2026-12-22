@@ -1,8 +1,8 @@
 import { Deferred, Effect, Fiber, Queue, Stream } from "effect";
 import { createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ActivityPageView, activityPageClient } from "#test/activityPageView.ts";
@@ -12,11 +12,8 @@ export const activityPage = storyKit({
 	clock: "test",
 	*create() {
 		const host = yield* readPageHost;
-		const view = yield* mountApp({
-			create: Effect.sync(() => activityPageClient(host.url)),
-			render: (app) => createElement(ActivityPageView, { client: app }),
-		});
-		const client = view.app;
+		const client = activityPageClient(host.url);
+		const view = yield* render(createElement(ActivityPageView, { client }));
 		const raw = yield* client.client;
 		const writer = yield* activityPageClient(host.url).client;
 		return { client, host, raw, view, writer };

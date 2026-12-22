@@ -2,8 +2,8 @@ import { Deferred, Effect, Queue } from "effect";
 import { createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
+import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { until } from "#server/until.ts";
@@ -14,14 +14,12 @@ export const reflectedPage = storyKit({
 	clock: "test",
 	*create() {
 		const host = yield* reflectedPageHost;
-		const view = yield* mountApp({
-			create: Effect.sync(() => reflectedPageClient(host.url)),
-			render: (client) => createElement(ReflectedPageView, { client }),
-		});
+		const client = reflectedPageClient(host.url);
+		const view = yield* render(createElement(ReflectedPageView, { client }));
 		const writer = yield* reflectedPageClient(host.url).client;
-		const activity = activityScreenSignal(clientActivity(view.app));
+		const activity = activityScreenSignal(clientActivity(client));
 		yield* screenDriver({ act: reactAct, activity, root: view.container, tell: () => undefined }).settle();
-		return { activity, client: view.app, host, view, writer };
+		return { activity, client, host, view, writer };
 	},
 	inspect: ({ client, view }) => ({ activity: Effect.runSync(clientActivity(client).current), text: view.container.textContent }),
 	name: "screen on a host that confirms commands",

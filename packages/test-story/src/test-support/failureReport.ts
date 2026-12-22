@@ -10,8 +10,6 @@ export const STORIES = fixture("failingStories");
 
 export const RESTARTED_STORIES = fixture("restartedStories");
 
-export const BLOCKED_SNAPSHOT_STORIES = fixture("blockedSnapshotStories");
-
 export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
 export const ATOM_FINALIZER_STORIES = fixture("atomFinalizerStories");

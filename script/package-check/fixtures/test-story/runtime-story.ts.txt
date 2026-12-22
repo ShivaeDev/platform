@@ -1,11 +1,10 @@
 import "@shivaedev/test-story/server/compose.ts"
 import { PassThrough } from "node:stream"
-import { genreTags } from "@shivaedev/test-story/server/genreTags.ts"
 import { createVitest } from "vitest/node"
 
 const vitest = await createVitest(
   "test",
-  { config: false, include: ["garden.spec.ts"], root: process.cwd(), tags: genreTags("garden", "pond"), tagsFilter: ["garden-story"], watch: false },
+  { config: false, include: ["garden.spec.ts"], root: process.cwd(), testNamePattern: "Garden Story: ", watch: false },
   {},
   { stderr: new PassThrough(), stdout: new PassThrough() },
 )

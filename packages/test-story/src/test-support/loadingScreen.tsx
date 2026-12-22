@@ -1,14 +1,13 @@
 import { Clock, Effect } from "effect";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { type ScreenDriverOptions, screenDriver } from "#server/screenDriver.ts";
+import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { refusal } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { type LoadingIndicator, LoadingPage } from "#test/LoadingPage.tsx";
 
 interface State {
-	budgets: Pick<ScreenDriverOptions, "loadingTimeoutMs" | "timeoutMs">;
 	clock: Effect.Success<typeof drivenClock>;
 	delay: number;
 	hidden: boolean;
@@ -40,11 +39,7 @@ export const loadingScreen = storyKit({
 		},
 	},
 	clock: "test",
-	create: () =>
-		Effect.map(
-			drivenClock,
-			(clock): State => ({ budgets: { loadingTimeoutMs: 500, timeoutMs: 40 }, clock, delay: 120, hidden: false, indicator: "none", missing: false }),
-		),
+	create: () => Effect.map(drivenClock, (clock): State => ({ clock, delay: 5000, hidden: false, indicator: "none", missing: false })),
 	inspect: ({ view }) => ({ screen: view?.container.ownerDocument.body.innerHTML }),
 	name: "loading screen",
 	stages: ["screen"],
@@ -57,7 +52,7 @@ export const loadingScreen = storyKit({
 		if (!(root instanceof HTMLElement)) {
 			throw new Error("The loading screen has no root");
 		}
-		const driver = screenDriver({ ...state.budgets, act: reactAct, root, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, root, tell: story.tell });
 		let elapsed = 0;
 		function timed<A>(action: Effect.Effect<A>) {
 			return Effect.gen(function* () {
@@ -96,9 +91,4 @@ export const stuckLoading = loadingScreen.trait("screen", "loading never finishe
 
 export const missingSave = loadingScreen.trait("screen", "loading ends without a Save button", (state) => {
 	state.missing = true;
-});
-
-export const defaultBudgets = loadingScreen.trait("screen", "rendering takes longer than the default find budget", (state) => {
-	state.delay = 3300;
-	state.budgets = {};
 });
