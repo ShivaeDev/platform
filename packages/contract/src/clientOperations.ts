@@ -1,10 +1,8 @@
 import { Effect, Schema, Stream } from "effect";
-import * as Atom from "effect/reactivity/Atom";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
-import type { BindingOwner } from "#adapters/bindingOwner.ts";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
 import type { automaticLive } from "#automaticLive.ts";
 import type { QueryOptions, RunOptions } from "#Bound.ts";
@@ -29,14 +27,9 @@ export function clientOperations(
 	service: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>,
 	activity: ActivityTracker,
 	automatic: ReturnType<typeof automaticLive>,
-	owner?: BindingOwner,
 ) {
 	const ordinaryClient = unaryClient(service);
 	const streaming = streamingClient(service);
-	function run<A, E>(effect: Effect.Effect<A, E, unknown>) {
-		return owner === undefined ? effect : Effect.suspend(() => AtomRegistry.getResult(owner.registry, ordinaryClient.runtime.atom(effect)));
-	}
-
 	const observed = Effect.gen(function* () {
 		const signal = yield* CommandSignal;
 		const reactivity = yield* Reactivity.Reactivity;
@@ -82,7 +75,7 @@ export function clientOperations(
 				return tracked;
 			},
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
-				run(ordinaryClient.use((client) => client(tag, payload, { headers: withSubject(undefined, runSubject(options)) }))),
+				ordinaryClient.use((client) => client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })),
 			runtime: ordinaryClient.runtime,
 		};
 	}
@@ -101,7 +94,7 @@ export function clientOperations(
 		return {
 			payload: command.payload,
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
-				Effect.flatMap(observed, (observer) => run(send(observer, payload, runSubject(options)))),
+				Effect.flatMap(observed, (observer) => send(observer, payload, runSubject(options))),
 			runtime: ordinaryClient.runtime,
 		};
 	}
@@ -113,21 +106,12 @@ export function clientOperations(
 		});
 	}
 	// A sync writes nothing and waits like a command, so it returns once every open live query shows the commits before it.
-	const sync = untilReflected(Effect.flatMap(observed, (observer) => run(synchronize(observer))));
+	const sync = untilReflected(Effect.flatMap(observed, synchronize));
 
 	function boundStream(tag: string) {
 		return {
-			run: (payload: unknown, options?: RunOptions | Atom.FnContext) => {
-				const stream = Stream.unwrap(
-					streaming.use((client) => Effect.succeed(client(tag, payload, { headers: withSubject(undefined, runSubject(options)) }))),
-				);
-				return owner === undefined
-					? stream
-					: Stream.callback<unknown, unknown>(
-							(queue) => AtomRegistry.getResult(owner.registry, streaming.runtime.atom(Stream.runIntoQueue(stream, queue)).pipe(Atom.setIdleTTL(0))),
-							{ bufferSize: 1 },
-						);
-			},
+			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
+				Stream.unwrap(streaming.use((client) => Effect.succeed(client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })))),
 			runtime: streaming.runtime,
 		};
 	}

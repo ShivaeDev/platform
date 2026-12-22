@@ -1,11 +1,10 @@
-import { Cause, Effect, Option, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import type { Headers } from "effect/http";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import type { Rpc } from "effect/rpc";
-import type { BindingOwner } from "#adapters/bindingOwner.ts";
 import { changesClient } from "#adapters/erasedClient.ts";
 import { aggregateLiveStatus } from "#aggregateLiveStatus.ts";
 import { automaticQuery } from "#automaticQuery.ts";
@@ -30,32 +29,13 @@ export interface LiveBound {
 
 const pausedByRuntime = Atom.family((_runtime: object) => Atom.keepAlive(Atom.make(false)));
 
-export function automaticLive(
-	operations: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>,
-	activity: ActivityTracker,
-	name: string,
-	owner?: BindingOwner,
-) {
+export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>, activity: ActivityTracker, name: string) {
 	const service = changesClient(operations);
-	function ownerFailure(get: Atom.AtomContext) {
-		return owner !== undefined && owner.registry !== get.registry ? new Error("A session-scoped query belongs to its binding registry") : undefined;
-	}
 	const paused = pausedByRuntime(service.runtime);
 	const statuses = Atom.make<ReadonlyMap<object, LiveStatus<unknown>>>(new Map());
 	const status = Atom.map(statuses, (current) => aggregateLiveStatus([...current.values()]));
 	const signal = resumeSignal(service.runtime);
 	const connection = Atom.make((get) => {
-		const error = ownerFailure(get);
-		if (error !== undefined) {
-			return {
-				connection: "failed",
-				failure: Option.some(Cause.die(error)),
-				needsResync: true,
-				pending: 0,
-				rereading: false,
-				resuming: false,
-			} as const;
-		}
 		get.mount(service.runtime);
 		return get(status);
 	}).pipe(Atom.setIdleTTL(0));
@@ -97,7 +77,6 @@ export function automaticLive(
 			anchor,
 			clientStatuses: activity.statuses,
 			equivalent,
-			ownerFailure,
 			paused,
 			ready,
 			signals,

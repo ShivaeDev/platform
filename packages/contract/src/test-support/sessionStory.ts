@@ -1,11 +1,11 @@
-import { Cause, Effect, type Exit, SubscriptionRef } from "effect";
+import { Effect, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
 import type { QueryReference } from "#serverMetadata.ts";
-import { answered, failure, thrown, times } from "#test/answers.ts";
+import { answered, failure, times } from "#test/answers.ts";
 import { markQuery, reRead } from "#test/reRead.ts";
 import { type Person, type PreferenceView, type SessionEngine, sessionEngine } from "#test/sessionEngine.ts";
 import { settled } from "#test/settled.ts";
@@ -41,14 +41,6 @@ function readsOf(engine: SessionEngine, person: Person, view: PreferenceView) {
 	return Effect.map(SubscriptionRef.get(engine.reads), (reads) => countOf(reads, person, view));
 }
 
-function failureMessage(exit: Exit.Exit<unknown, unknown>) {
-	if (exit._tag === "Success") {
-		return "read";
-	}
-	const failureCause = Cause.squash(exit.cause);
-	return `failed with ${failureCause instanceof Error ? failureCause.message : String(failureCause)}`;
-}
-
 // Actions mark each watched view first, so a later wait for its re-read cannot miss one that finished before the wait began.
 function mark(engine: SessionEngine) {
 	for (const [key, { person, view }] of engine.mounted) {
@@ -80,8 +72,8 @@ function untilPending(engine: SessionEngine, person: Person) {
 	});
 }
 
-function saveOf(engine: SessionEngine, person: Person, title: string, runtime: Person = person) {
-	return engine.clients[runtime].run(engine.clients[person].api.save.run({ title }));
+function saveOf(engine: SessionEngine, person: Person, title: string) {
+	return engine.clients[person].run(engine.clients[person].api.save.run({ title }));
 }
 
 export const sessionStory = storyKit({
@@ -100,10 +92,6 @@ export const sessionStory = storyKit({
 			mark(engine);
 			return engine.announce();
 		},
-		bindWithoutOwner: () => {
-			story.tell("the client is made from the session contract without an owning registry");
-			return thrown(() => engine.clients.alice.withoutOwner());
-		},
 		changeQuietly: (person: Person, title: string) => {
 			story.tell(`${person}'s preferences become ${title} on the server without any hint`);
 			engine.stored.set(person, title);
@@ -117,13 +105,6 @@ export const sessionStory = storyKit({
 			const client = engine.clients[person];
 			client.registry.set(client.otherBinding[LiveConnection].paused, true);
 		},
-		readInBobsRegistry: () => {
-			story.tell("bob's registry reads alice's preferences");
-			return Effect.map(
-				Effect.exit(AtomRegistry.getResult(engine.clients.bob.registry, engine.clients.alice.api.self.query(undefined))),
-				failureMessage,
-			);
-		},
 		resync: () => {
 			story.tell("the server resyncs every live stream");
 			mark(engine);
@@ -136,10 +117,10 @@ export const sessionStory = storyKit({
 				Effect.andThen(reRead(engine.clients.alice.registry, engine.clients.alice.view("preferences"), engine.marked.get("alice preferences"))),
 			);
 		},
-		save: (person: Person, title: string, runtime: Person = person) => {
-			story.tell(`${person} saves ${JSON.stringify(title)} as their preferences${runtime === person ? "" : ` through ${runtime}'s runtime`}`);
+		save: (person: Person, title: string) => {
+			story.tell(`${person} saves ${JSON.stringify(title)} as their preferences`);
 			mark(engine);
-			return answered(saveOf(engine, person, title, runtime), () => "saved");
+			return answered(saveOf(engine, person, title), () => "saved");
 		},
 		shown: (person: Person, view: PreferenceView) => shownOf(engine, person, view),
 		status: (person: Person) =>

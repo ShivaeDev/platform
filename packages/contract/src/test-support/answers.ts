@@ -70,10 +70,6 @@ export function failure(cause: Cause.Cause<unknown>): string {
 	);
 }
 
-export function ending<A>(exit: Exit.Exit<A, unknown>, success: (value: A) => string = () => "completed"): string {
-	return renderOutcome(exit, renderers(success));
-}
-
 export function answered<A, E, R>(effect: Effect.Effect<A, E, R>, success: (value: A) => string): Effect.Effect<string, never, R> {
 	return captureOutcome(effect, renderers(success));
 }
@@ -94,15 +90,6 @@ export function shown<A, TWords>(result: AsyncResult.AsyncResult<A, unknown>, wo
 		return words(result.value);
 	}
 	return AsyncResult.isFailure(result) ? failure(result.cause) : "still loading";
-}
-
-export function thrown(act: () => unknown): string {
-	try {
-		act();
-		return "nothing thrown";
-	} catch (error) {
-		return error instanceof Error ? error.message : String(error);
-	}
 }
 
 export function times(count: number): string {

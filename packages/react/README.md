@@ -138,9 +138,9 @@ Identity's `forgetSession` then wipes the stored results with the memory, which 
 
 What this means for the person using the application: their data rests on the device, readable by anyone using that browser profile. Signing out on another device cannot erase it until the application next runs online here. A stored result can be days old; it shows as updating until the live result arrives, one subscription round trip after the socket opens.
 
-#### Session-scoped bindings
+#### A client for each session
 
-A contract declared with `keyScope: "session"` binds to the registry that owns the session's queries. Its queries, commands and streams run in that registry. The server's subscriptions and committed writes use plain keys, and each query's read policy decides what a viewer receives. The [contract guide](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#session-owned-keys) describes the declaration and its handlers. `SessionBoundary` passes that registry to `connect` as its second argument:
+`SessionBoundary` passes the registry that owns the session's queries to `connect` as its second argument:
 
 ```tsx
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
@@ -149,7 +149,7 @@ import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
 <SessionBoundary
 	session={session}
 	identify={(current) => current.user.id}
-	connect={(_, registry) => makeClient({ preferences: Preferences }, { registry }).api.preferences}
+	connect={() => makeClient({ preferences: Preferences }).api.preferences}
 	recheck={recheck}
 	signedOut={<p>Signed out</p>}
 >
@@ -157,7 +157,7 @@ import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
 </SessionBoundary>;
 ```
 
-`Preferences` is the application's session-scoped contract; the browser's client connects to `/rpc` beside the page and sends the current session cookie. A one-argument `connect` callback also works. The boundary allocates the registry before calling `connect`; an unchanged generation keeps its binding and state. Account replacement, sign-out and same-account re-entry dispose the old registry, private query tracking, live registrations and pending refreshes. Use the user id for cookie-based clients so session rotation keeps state. A sign-out followed by sign-in creates a new registry even for the same user.
+The client connects to `/rpc` beside the page and sends the current session cookie. The boundary allocates the registry before calling `connect`; an unchanged generation keeps its binding and state. Account replacement, sign-out and same-account re-entry dispose the old registry, private query tracking, live registrations and pending refreshes. Use the user id for cookie-based clients so session rotation keeps state. A sign-out followed by sign-in creates a new registry even for the same user.
 
 #### An application's client modules
 
@@ -204,7 +204,7 @@ import { clientApp } from "@shivaedev/react/client/app.ts";
 export const app = clientApp([notesModule, tasksModule]);
 ```
 
-`connect` passes the session's registry to every session-scoped contract. The connection it returns carries `routes(root)`, every module's routes in list order; `modules`, each module's parts in list order, for the shell's menu, overlays and footer; and the client's activity for `clientActivity` from `@shivaedev/contract/clientActivity.ts`, with its `runtime` and `sync` for `screenSync`. Two routes that serve one path, one under a pathless layout or with another parameter name, stop the router at construction with an error naming the path, where TanStack would keep one and never match the other. A layout route and its index child (`path: "/"`) serve the layout's path together, as TanStack matches them, so they count as one route. `warm` collects every module's `warm` list. The client connects to `/rpc` beside the page; `options` takes `url`, `protocol`, `headers` and the other client options of `makeClient` for story kits and native shells. Signed out, `SessionApp` calls `app.connect(undefined, registry)` with the registry it renders in. An application built with `@shivaedev/build` writes no list: the generator lists every exported `clientModule(...)` call in `src/generated/client/modules.ts`, as its [build guide](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md) describes.
+The connection `connect` returns carries `routes(root)`, every module's routes in list order; `modules`, each module's parts in list order, for the shell's menu, overlays and footer; and the client's activity for `clientActivity` from `@shivaedev/contract/clientActivity.ts`, with its `runtime` and `sync` for `screenSync`. Two routes that serve one path, one under a pathless layout or with another parameter name, stop the router at construction with an error naming the path, where TanStack would keep one and never match the other. A layout route and its index child (`path: "/"`) serve the layout's path together, as TanStack matches them, so they count as one route. `warm` collects every module's `warm` list. The client connects to `/rpc` beside the page; `options` takes `url`, `protocol`, `headers` and the other client options of `makeClient` for story kits and native shells. Signed out, `SessionApp` calls `app.connect(undefined, registry)` with the registry it renders in. An application built with `@shivaedev/build` writes no list: the generator lists every exported `clientModule(...)` call in `src/generated/client/modules.ts`, as its [build guide](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md) describes.
 
 #### Mount a session's routes
 

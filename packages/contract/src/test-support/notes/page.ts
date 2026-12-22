@@ -45,7 +45,6 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		{ board: Board, notes: Notes },
 		{
 			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor: device.webSocketConstructor }),
-			registry,
 			runtime: device.runtime,
 			url: `${url}/rpc`,
 		},

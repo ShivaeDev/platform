@@ -2,27 +2,25 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { keptSave, sessionStory, watching } from "#test/sessionStory.ts";
 
-for (const runtime of ["alice", "bob"] as const) {
-	sessionStory.it(
-		`alice's save run through ${runtime}'s runtime refreshes her preferences and list and keeps bob’s session value separate`,
-		[watching("alice", "preferences", "list", "preference 1"), watching("bob", "preferences")],
-		function* ({ save, shown, timesRead, untilReRead }) {
-			expect(yield* shown("alice", "preferences")).toBe("Alice");
+sessionStory.it(
+	"alice's save refreshes her preferences and list and keeps bob’s session value separate",
+	[watching("alice", "preferences", "list", "preference 1"), watching("bob", "preferences")],
+	function* ({ save, shown, timesRead, untilReRead }) {
+		expect(yield* shown("alice", "preferences")).toBe("Alice");
 
-			yield* save("alice", "Changed", runtime);
-			yield* untilReRead("alice", "preferences");
-			yield* untilReRead("alice", "list");
-			yield* untilReRead("bob", "preferences");
+		yield* save("alice", "Changed");
+		yield* untilReRead("alice", "preferences");
+		yield* untilReRead("alice", "list");
+		yield* untilReRead("bob", "preferences");
 
-			yield* outcomes([
-				["alice's list", () => shown("alice", "list"), ["Changed"]],
-				["alice's preference 1", () => timesRead("alice", "preference 1"), "read once"],
-				["alice's preferences", () => shown("alice", "preferences"), "Changed"],
-				["bob's preferences", () => timesRead("bob", "preferences"), "read twice"],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["alice's list", () => shown("alice", "list"), ["Changed"]],
+			["alice's preference 1", () => timesRead("alice", "preference 1"), "read once"],
+			["alice's preferences", () => shown("alice", "preferences"), "Changed"],
+			["bob's preferences", () => timesRead("bob", "preferences"), "read twice"],
+		]);
+	},
+);
 
 sessionStory.it(
 	"alice's blank save is rejected and re-reads neither her preferences nor her list",
@@ -98,10 +96,6 @@ sessionStory.it(
 	},
 );
 
-sessionStory.it("binding a session contract without an owning registry throws", [], ({ bindWithoutOwner }) => {
-	expect(bindWithoutOwner()).toBe("A session-scoped contract requires its owning registry");
-});
-
 sessionStory.it(
 	"running alice's kept save effect again writes her title again",
 	[watching("alice", "preferences"), keptSave("Saved")],
@@ -116,7 +110,3 @@ sessionStory.it(
 		]);
 	},
 );
-
-sessionStory.it("reading alice's preferences in bob's registry fails in its Effect with the owner error", [], function* ({ readInBobsRegistry }) {
-	expect(yield* readInBobsRegistry()).toBe("failed with A session-scoped query belongs to its binding registry");
-});

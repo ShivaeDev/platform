@@ -22,4 +22,4 @@ export const Save = command("save", {
 	rejections: { Rejected },
 	success: Schema.Void,
 });
-export const Preferences = contract("preferences", { commands: [Save], keyScope: "session", queries: [Self, List, Get] }).middleware(Guard);
+export const Preferences = contract("preferences", { commands: [Save], queries: [Self, List, Get] }).middleware(Guard);

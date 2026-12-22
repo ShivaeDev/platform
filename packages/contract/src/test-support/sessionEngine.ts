@@ -86,7 +86,7 @@ export const sessionEngine = Effect.gen(function* () {
 					),
 				),
 			);
-			const connection = makeClient({ otherBinding: Preferences, preferences: Preferences }, { protocol, registry, runtime });
+			const connection = makeClient({ otherBinding: Preferences, preferences: Preferences }, { protocol, runtime });
 			const api = connection.api.preferences;
 			function run<A, E>(effect: Effect.Effect<A, E, ContractsClient | Reactivity.Reactivity>) {
 				return Effect.suspend(() => AtomRegistry.getResult(registry, connection.runtime.atom(Effect.suspend(() => effect))));
@@ -107,7 +107,6 @@ export const sessionEngine = Effect.gen(function* () {
 				registry,
 				run,
 				view,
-				withoutOwner: () => Reflect.apply(makeClient, undefined, [{ preferences: Preferences }, { protocol, runtime }]),
 			};
 		});
 	}
