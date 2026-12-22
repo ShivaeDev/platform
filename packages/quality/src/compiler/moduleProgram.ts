@@ -1,11 +1,19 @@
-import { ScriptTarget } from "@typescript/native/sync";
+import { ModuleDetectionKind, ScriptTarget } from "@typescript/native/sync";
 import { Effect } from "effect";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { sourceTrees, virtualPath } from "#compiler/sourceTrees.ts";
 import type { SourceFile } from "#rule.ts";
 
-const OPTIONS = { allowJs: true, noEmit: true, noResolve: true, target: ScriptTarget.ESNext, types: [] };
+// The compiler parses an .mjs, .cjs, .mts or .cts file in another way unless detection is legacy, and then does not take the shared tree.
+const OPTIONS = {
+	allowJs: true,
+	moduleDetection: ModuleDetectionKind.Legacy,
+	noEmit: true,
+	noResolve: true,
+	target: ScriptTarget.ESNext,
+	types: [],
+};
 
 const BARE = { ...OPTIONS, noLib: true };
 
