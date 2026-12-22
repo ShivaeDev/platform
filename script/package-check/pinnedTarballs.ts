@@ -1,21 +1,14 @@
-import { Config, Effect, Option, Order, Schema } from "effect";
-import { HttpClientRequest } from "effect/http";
-import { makeApiClient } from "@shivaedev/http/apiClient.ts";
+import { Effect, Order } from "effect";
 import type { ReleasePlan, WorkspacePackage } from "@shivaedev/releases/model.ts";
 import { parseChangeset } from "@shivaedev/releases/parser.ts";
 import { computePlan, publishedDependencies } from "@shivaedev/releases/planner.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { declarationChanges, declarationDriftChangeset } from "#lib/declarationChanges.ts";
 import { command } from "#package-check/io.ts";
-import { decodeManifest, type Package, Versions } from "#package-check/model.ts";
+import { decodeManifest, type Package } from "#package-check/model.ts";
+import { npmVersions } from "#package-check/npmVersions.ts";
 
 const GENERATOR = "@shivaedev/create-app";
-const PublishedVersion = Schema.Struct({
-	dependencies: Schema.optional(Versions),
-	optionalDependencies: Schema.optional(Versions),
-	peerDependencies: Schema.optional(Versions),
-});
-const RegistryPackage = Schema.Struct({ versions: Schema.Record(Schema.String, PublishedVersion) });
 
 interface Choice {
 	readonly name: string;
@@ -29,19 +22,7 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 	packages: readonly Package[],
 	pins: Readonly<Record<string, string>>,
 ) {
-	const registry = yield* Config.String("npm_config_registry").pipe(Config.withDefault("https://registry.npmjs.org"));
-	// Abbreviated packuments list every published version, so a long-lived package's document reaches several megabytes.
-	const packuments = yield* makeApiClient({ bodyLimit: 32 * 1024 * 1024, cacheFor: "10 minutes", schema: RegistryPackage, source: "npm registry" });
-	const publishedVersion = Effect.fn("Packed.publishedVersion")(function* ({ name, version }: { name: string; version: string }) {
-		const packument = yield* packuments
-			.read(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
-			.pipe(
-				Effect.mapError(
-					({ reason, status }) => new Error(`npm lookup for ${name} failed ${status === undefined ? `(${reason})` : `with HTTP ${status}`}.`),
-				),
-			);
-		return Option.getOrUndefined(packument)?.versions[version];
-	});
+	const publishedVersion = yield* npmVersions();
 	const archives = new Map(packages.map((pkg) => [pkg.manifest.name, pkg]));
 	const generator = archives.get(GENERATOR)?.manifest;
 	// A commit that releases create-app leaves the still-pending changesets out of that release, so the create-app it publishes must not rely on them.
