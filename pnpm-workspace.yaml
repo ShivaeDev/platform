@@ -47,12 +47,12 @@ catalog:
   class-variance-authority: 0.7.1
   lucide-react: 1.87.0
   "@biomejs/biome": 2.6.11
-  "@effect/vitest": 4.2.0
-  "@effect/atom-react": 4.2.0
-  "@effect/platform-node": 4.2.0
-  "@effect/platform-node-shared": 4.2.0
-  "@effect/sql-sqlite-node": 4.2.0
-  "@effect/sql-pg": 4.2.0
+  "@effect/vitest": 4.2.1
+  "@effect/atom-react": 4.2.1
+  "@effect/platform-node": 4.2.1
+  "@effect/platform-node-shared": 4.2.1
+  "@effect/sql-sqlite-node": 4.2.1
+  "@effect/sql-pg": 4.2.1
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   react: 19.3.1
@@ -64,7 +64,7 @@ catalog:
   sort-package-json: 4.1.0
   "@types/node": 24.19.5
   "@typescript/native": npm:typescript@7.0.2
-  effect: 4.2.0
+  effect: 4.2.1
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.30
   better-auth: 1.7.30
