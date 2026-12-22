@@ -1,13 +1,7 @@
-import { Effect, Exit, Fiber } from "effect";
-import { HttpBody, HttpClient, HttpClientError } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { type Duration, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
-import { causeWords, words } from "@shivaedev/test-story/server/answers.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { otlpHttpClient } from "#otlpHttpClient.ts";
-import { close } from "#test/app-host/lifecycle.ts";
-import { requests } from "#test/app-host/requests.ts";
-import { type HostState, io } from "#test/app-host/state.ts";
+import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
 
 function receiverOf(state: HostState) {
 	if (state.receiver === undefined) {
@@ -23,41 +17,27 @@ export function timeoutVerbs(state: HostState, tell: (line: string) => void) {
 			tell(`the collector receives the export containing ${name}`);
 			return io(() => receiverOf(state).whenReceived(() => receiverOf(state).spans.some((span) => span.name === name)));
 		},
-		exportDeadlineNearlyPasses: (timeout: number) => {
-			tell(`${timeout - 1} ms pass while the collector holds the first export`);
-			return TestClock.adjust(timeout - 1);
+		exporterPausePasses: () => {
+			tell("the minute passes for which the exporter pauses after a failure");
+			return TestClock.adjust("1 minute");
 		},
-		exportDeadlinePasses: () => {
-			tell("the last millisecond of the export timeout passes and the host warns");
-			return TestClock.adjust(1).pipe(Effect.andThen(state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" })));
-		},
-		exportIntervalPasses: (interval: number) => {
-			tell(`the ${interval} ms export interval passes`);
+		exportIntervalPasses: (interval: Duration.Input) => {
+			tell(`the export interval of ${interval} passes`);
 			return untilTimer(interval).pipe(Effect.andThen(TestClock.adjust(interval)));
+		},
+		exportTimeoutPasses: (timeout: Duration.Input) => {
+			tell(`${timeout} pass while the collector holds the export`);
+			return TestClock.adjust(timeout).pipe(Effect.andThen(state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" })));
 		},
 		firstExportArrives: () => {
 			tell("the collector receives the host's first export");
 			return io(() => receiverOf(state).whenReceived((exports) => exports.length > 0));
 		},
-		probeCollector: (timeout: number) => {
-			tell(`the native OTLP HTTP client posts to the collector with a ${timeout} ms timeout`);
-			return Effect.gen(function* () {
-				const posting = yield* HttpClient.post(`${receiverOf(state).url}/v1/traces`, { body: HttpBody.jsonUnsafe({ resourceSpans: [] }) }).pipe(
-					Effect.provide(otlpHttpClient(timeout)),
-					Effect.exit,
-					Effect.forkChild,
-				);
-				yield* io(() => receiverOf(state).whenReceived((exports) => exports.length > 0));
-				yield* untilTimer(timeout);
-				yield* TestClock.adjust(timeout);
-				const exit = yield* Fiber.join(posting);
-				return Exit.isSuccess(exit) ? `answered ${exit.value.status}` : causeWords(exit.cause, transportWords);
-			});
-		},
 		shutdownBegins: () => {
 			tell("the app host starts shutting down while the collector holds the export");
 			return Effect.gen(function* () {
-				closing = yield* close(state).pipe(Effect.forkDetach);
+				// The kit's own close moves the clock by itself, which would hide how long shutdown waits.
+				closing = yield* io(() => runtimeOf(state).dispose()).pipe(Effect.forkDetach);
 				yield* io(() => receiverOf(state).whenReceived((exports) => exports.length > 0));
 			});
 		},
@@ -68,8 +48,8 @@ export function timeoutVerbs(state: HostState, tell: (line: string) => void) {
 				}
 				return closing.pollUnsafe() === undefined ? "still shutting down" : "shut down";
 			}),
-		shutdownTimeoutPasses: (timeout: number) => {
-			tell(`the ${timeout} ms batch export timeout passes`);
+		shutdownTimeoutPasses: (timeout: Duration.Input) => {
+			tell(`the export timeout of ${timeout} passes`);
 			return Effect.gen(function* () {
 				yield* TestClock.adjust(timeout);
 				if (closing !== undefined) {
@@ -77,17 +57,5 @@ export function timeoutVerbs(state: HostState, tell: (line: string) => void) {
 				}
 			});
 		},
-		traceRequest: (name: string) =>
-			requests(state, tell)
-				.request(`/trace/${encodeURIComponent(name)}`)
-				.pipe(
-					Effect.flatMap((response) =>
-						response.status === HttpStatus.fromLiteral("OK") ? Effect.void : Effect.fail(new Error(`Trace route returned ${response.status}`)),
-					),
-				),
 	};
-}
-
-function transportWords(error: unknown) {
-	return HttpClientError.isHttpClientError(error) ? `${words(error.reason._tag)}: ${error.reason.description ?? "no description"}` : String(error);
 }

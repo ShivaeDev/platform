@@ -4,9 +4,10 @@ import { otlpReceiver as makeReceiver } from "@shivaedev/test-story/server/otlpR
 
 export async function otlpReceiver(
 	status: number | ((attempt: number) => number | undefined) = HttpStatus.fromLiteral("OK"),
-	answer: string | null = "{}",
+	answer = "{}",
 	path = "/v1/traces",
 ) {
+	const answers: (number | undefined)[] = [];
 	const waiters: (() => void)[] = [];
 	function received(attempt: number) {
 		queueMicrotask(() => {
@@ -14,7 +15,9 @@ export async function otlpReceiver(
 				waiter();
 			}
 		});
-		return typeof status === "function" ? status(attempt) : status;
+		const answered = typeof status === "function" ? status(attempt) : status;
+		answers.push(answered);
+		return answered;
 	}
 	const scope = Effect.runSync(Scope.make());
 	const receiver = await Effect.runPromise(makeReceiver({ answer, path, status: received }).pipe(Scope.provide(scope)));
@@ -28,6 +31,7 @@ export async function otlpReceiver(
 		}));
 	}
 	return {
+		answers,
 		close: () => Effect.runPromise(Scope.close(scope, Exit.void)),
 		get requests() {
 			return exports();
