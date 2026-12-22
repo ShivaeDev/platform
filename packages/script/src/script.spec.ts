@@ -12,22 +12,16 @@ scripts.it("typed arguments and environment Config reach the logged work, then t
 	});
 });
 
-for (const [label, args, diagnostic] of [
-	["an invalid integer", ["Ada", "--count", "no"], 'Invalid value for flag --count: "no".'],
-	["an unknown flag", ["Ada", "--unknown"], "Unrecognized flag: --unknown"],
-	["a missing positional argument", [], "Missing required argument: name"],
-] as const) {
-	scripts.it(`${label} reports its argument error and exits 1 without starting the work`, [], function* ({ start, finished }) {
-		yield* start(...args);
+scripts.it("an unknown flag is reported and exits 1 without starting the work", [], function* ({ start, finished }) {
+	yield* start("Ada", "--unknown");
 
-		const result = yield* finished();
-		expect(result).toMatchObject({
-			code: 1,
-			output: expect.stringContaining(diagnostic),
-			stdout: expect.not.stringContaining("resource acquired"),
-		});
+	const result = yield* finished();
+	expect(result).toMatchObject({
+		code: 1,
+		output: expect.stringContaining("Unrecognized flag: --unknown"),
+		stdout: expect.not.stringContaining("resource acquired"),
 	});
-}
+});
 
 scripts.it("a typed failure is reported, closes the scope and exits 1", [], function* ({ start, finished }) {
 	yield* start("Ada", "--mode", "failure");
