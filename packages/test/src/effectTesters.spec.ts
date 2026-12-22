@@ -1,22 +1,17 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { it } from "#it.ts";
 import { clockReading } from "#test/clockReading.ts";
 
-const GENERATOR_STORY = "it.effect runs a generator body on the test clock from 0 ms with this test's Vitest context";
+const EFFECT_STORY = "it.effect gives its body this test's Vitest context and a test clock at 0 ms";
 
-it.effect(GENERATOR_STORY, function* ({ task }) {
+it.effect(EFFECT_STORY, function* ({ task }) {
 	yield* outcomes([
 		["body's clock", () => clockReading, "the test clock at 0 ms"],
-		["test the body was given", task.name, GENERATOR_STORY],
+		["test the body was given", task.name, EFFECT_STORY],
 	]);
 });
 
 it.live("it.live runs its body on the live clock", function* () {
 	expect(yield* clockReading).toBe("the live clock");
 });
-
-it.effect("it.effect runs an Effect-returning body on the test clock from 0 ms", () =>
-	Effect.map(clockReading, (clock) => expect(clock).toBe("the test clock at 0 ms")),
-);

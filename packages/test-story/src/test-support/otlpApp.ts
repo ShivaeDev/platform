@@ -76,11 +76,6 @@ export function otlpApp(protobuf: boolean) {
 			const running = background();
 			return {
 				exportedSpan: (name: string) => Effect.sync(() => exported(receiver, name)),
-				exportedSpanIds: (name: string) =>
-					Effect.sync(() => {
-						const { parentSpanId, spanId, traceId } = exported(receiver, name);
-						return { parentSpanId, spanId, traceId };
-					}),
 				exportedSpanNames: () => Effect.sync(() => receiver.spans.map(({ name }) => name).sort()),
 				exportRequests: () =>
 					Effect.sync(() =>

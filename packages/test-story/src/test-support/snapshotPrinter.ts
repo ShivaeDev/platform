@@ -5,19 +5,16 @@ import { engineSnapshot } from "#server/adapters/engineSnapshot.ts";
 import { storyKit } from "#server/storyKit.ts";
 
 interface Printer {
-	lines: readonly string[];
 	readonly loaves: number;
 }
 
-type Inspect = (engine: Printer) => unknown;
-
 const snapshotTest = {
 	file: join(process.cwd(), "src", "snapshot.spec.ts"),
-	name: "refuses a blocked snapshot destination",
+	name: "prints a bakery",
 	stack: undefined,
 };
 
-export function nativeBakeryState(engine: Printer) {
+function nativeBakeryState(engine: Printer) {
 	const counters = { loaves: engine.loaves };
 	const state = {
 		counters,
@@ -31,26 +28,32 @@ export function nativeBakeryState(engine: Printer) {
 	return { ...state, self: counters };
 }
 
-export function inspectThatThrows(message: string): Inspect {
-	return () => {
-		throw new Error(message);
-	};
+function unreadable(): never {
+	throw new Error("inventory is closed");
 }
 
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 export const snapshotPrinter = storyKit({
-	create: (): Printer => ({ lines: [], loaves: 0 }),
+	create: () => ({ loaves: 0 }),
 	name: "snapshot printer",
 	stages: [],
 	verbs: (printer, story) => ({
-		heading: () => Effect.sync(() => printer.lines[0]),
-		printedLines: () => Effect.sync(() => printer.lines),
-		printedValue: () => Effect.sync(() => decodeJson(printer.lines.slice(1).join(""))),
-		prints: (inspect: Inspect) =>
+		printed: (value: unknown) =>
 			Effect.sync(() => {
 				story.tell("the printer prints the bakery's snapshot");
-				printer.lines = engineSnapshot({ engine: printer, inspect, name: "bakery" }, snapshotTest);
+				return engineSnapshot({ engine: printer, inspect: () => value, name: "bakery" }, snapshotTest);
+			}),
+		printedNativeValues: () =>
+			Effect.sync(() => {
+				story.tell("the printer prints a bakery of native values");
+				const lines = engineSnapshot({ engine: printer, inspect: nativeBakeryState, name: "bakery" }, snapshotTest);
+				return decodeJson(lines.slice(1).join(""));
+			}),
+		printedUnreadable: () =>
+			Effect.sync(() => {
+				story.tell("the printer prints a bakery whose inspect hook throws");
+				return engineSnapshot({ engine: printer, inspect: unreadable, name: "bakery" }, snapshotTest);
 			}),
 	}),
 });

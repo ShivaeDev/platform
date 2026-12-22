@@ -1,40 +1,17 @@
-import { expect } from "@effect/vitest";
+import { outcomes } from "#server/outcomes.ts";
 import { outcomeCapture } from "#test/outcomeCapture.ts";
 
-outcomeCapture.it("keeps the successful read's value", [], function* ({ read }) {
-	const value = { title: "Native outcomes" };
-
-	const answer = yield* read(value);
-
-	expect(answer).toBe(value);
-});
-
-outcomeCapture.it("renders an expected refusal with its reason", [], function* ({ refuse }) {
-	const answer = yield* refuse("the session expired");
-
-	expect(answer).toBe("read refused: the session expired");
-});
-
-outcomeCapture.it("renders a defect separately from an expected refusal", [], function* ({ crash }) {
-	const answer = yield* crash("invalid reader state");
-
-	expect(answer).toBe("reader crashed: invalid reader state");
-});
-
-outcomeCapture.it("renders interruption separately from a defect", [], function* ({ cancel }) {
-	const answer = yield* cancel();
-
-	expect(answer).toBe("read cancelled");
-});
-
-outcomeCapture.it("keeps the expected refusal when the cause also contains a defect", [], function* ({ failWithDefect }) {
-	const answer = yield* failWithDefect("the session expired");
-
-	expect(answer).toBe("read refused: the session expired");
-});
-
-outcomeCapture.it("renders a defect even when the read was also interrupted", [], function* ({ crashWhileCancelled }) {
-	const answer = yield* crashWhileCancelled("invalid reader state");
-
-	expect(answer).toBe("reader crashed: invalid reader state");
-});
+outcomeCapture.it(
+	"tells success, refusal, defect and interruption apart, and a refusal wins over a defect and a defect over an interruption",
+	[],
+	function* ({ cancel, crash, crashWhileCancelled, failWithDefect, read, refuse }) {
+		yield* outcomes([
+			["succeeds", () => read({ title: "Native outcomes" }), { title: "Native outcomes" }],
+			["fails", () => refuse("the session expired"), "read refused: the session expired"],
+			["dies", () => crash("invalid reader state"), "reader crashed: invalid reader state"],
+			["is interrupted", () => cancel(), "read cancelled"],
+			["fails and dies", () => failWithDefect("the session expired"), "read refused: the session expired"],
+			["dies while interrupted", () => crashWhileCancelled("invalid reader state"), "reader crashed: invalid reader state"],
+		]);
+	},
+);

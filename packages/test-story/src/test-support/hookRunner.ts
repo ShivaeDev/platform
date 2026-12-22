@@ -18,10 +18,6 @@ export const hookRunner = storyKit({
 				story.tell("the story runs the deferred hook");
 				return deferred;
 			},
-			runsInterruptedHook: () => {
-				story.tell("the story runs a hook returning an interruption");
-				return attempt(hooked(() => Effect.interrupt));
-			},
 			runsRefusingHook: () => {
 				story.tell("the story runs a hook returning a typed failure");
 				return attempt(hooked(() => Effect.fail("engine refused")));
