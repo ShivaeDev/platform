@@ -5,11 +5,6 @@ import { assertThat } from "#testing/assertThat.ts";
 
 const repository = ruleCases.repository(nativeCastTypes);
 
-// A file without an import or export is a script, and all scripts of one program share their top-level names.
-function valueModule(content: string, path = "src/value.ts") {
-	return repository.has({ content: `${content}\nexport {};`, path });
-}
-
 for (const [shape, content, repair] of [
 	["annotated JSON.parse", 'const value: { id: string } = JSON.parse("{}");', "Schema.decodeUnknownEffect"],
 	["parenthesized JSON.parse", 'const value: string = (JSON.parse("{}"));', "Schema.decodeUnknownEffect"],
@@ -30,7 +25,7 @@ for (const [shape, content, repair] of [
 		"Context.add",
 	],
 ] as const) {
-	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names its repair`, [valueModule(content)], function* ({ check }) {
+	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names its repair`, [repository.module(content)], function* ({ check }) {
 		const findings = yield* check(noDoubleCast);
 
 		yield* assertThat(findings, (actual, expect) =>
@@ -90,13 +85,17 @@ for (const [shape, content] of [
 		"declare const rpc: { readonly middlewares: Set<string> }; const update = { middlewares: new Set() }; Object.assign(rpc, update);",
 	],
 ] as const) {
-	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names the declared type repair`, [valueModule(content)], function* ({ check }) {
-		const findings = yield* check(noDoubleCast);
+	ruleCases.it(
+		`suppressions/no-double-cast reports ${shape} and names the declared type repair`,
+		[repository.module(content)],
+		function* ({ check }) {
+			const findings = yield* check(noDoubleCast);
 
-		yield* assertThat(findings, (actual, expect) =>
-			actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("preserve the declared readonly type") }]),
-		);
-	});
+			yield* assertThat(findings, (actual, expect) =>
+				actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("preserve the declared readonly type") }]),
+			);
+		},
+	);
 }
 
 for (const [shape, content] of [
@@ -119,7 +118,7 @@ for (const [shape, content] of [
 		'class Item { readonly id!: string; constructor(id: string) { Object.defineProperty(this, "id", { value: id }); } }',
 	],
 ] as const) {
-	ruleCases.it(`suppressions/no-double-cast accepts ${shape}`, [valueModule(content)], function* ({ check }) {
+	ruleCases.it(`suppressions/no-double-cast accepts ${shape}`, [repository.module(content)], function* ({ check }) {
 		yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
 	});
 }
@@ -128,7 +127,7 @@ for (const folder of ["adapters", "test-support"]) {
 	ruleCases.it(
 		`suppressions/no-double-cast leaves hidden casts in ${folder} to its boundary`,
 		[
-			valueModule(
+			repository.module(
 				'const value: string = JSON.parse("{}"); const field = Reflect.get({}, "id"); const rows = sql<Row>`select id`; function hold(value: Item): Item; function hold(value: unknown): unknown { return value; } const context = Context.makeUnsafe<Service>(previous.mapUnsafe); declare const rpc: { readonly middlewares: Set<string> }; Object.assign(rpc, { middlewares: new Set() });',
 				`src/${folder}/value.ts`,
 			),

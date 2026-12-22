@@ -120,6 +120,8 @@ function repository(...given: readonly RepositoryTrait[]) {
 	return {
 		case: seededCase,
 		has: (...files: readonly SeedFile[]) => seededCase(repositoryHas(...files)),
+		// A file without an import or export is a script, and all scripts of one program share their top-level names.
+		module: (content: string, path = "src/value.ts") => seededCase(repositoryHas({ content: `${content}\nexport {};`, path })),
 	};
 }
 
