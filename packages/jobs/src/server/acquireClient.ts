@@ -5,17 +5,19 @@ import { ClientEngine } from "#server/lifecycle.ts";
 import type { PgBossOptions } from "#server/service.ts";
 
 export const acquireClient = Effect.fnUntraced(function* (options: PgBossOptions) {
-	const { connectionString, stop, ...settings } = options;
+	const { connectionString, max, ...settings } = options;
 	const constructorOptions = {
 		...settings,
+		...(max === undefined ? {} : { max }),
 		connectionString: Redacted.value(connectionString ?? (yield* Config.Redacted("DATABASE_URL"))),
 		idleTimeoutMillis: 60_000,
 		maxLifetimeSeconds: 600,
+		migrate: false,
 		useListenNotify: true,
 	} as const;
 	const report = yield* clientErrorLogger();
 	const engine = yield* ClientEngine;
 	const clientFactory = yield* JobsClientFactory;
-	const acquired = yield* engine.acquire({ clientFactory, constructor: constructorOptions }, report, stop);
-	return { ...acquired, schema: settings.schema ?? "pgboss", stop };
+	const acquired = yield* engine.acquire({ clientFactory, constructor: constructorOptions }, report);
+	return { ...acquired, schema: settings.schema ?? "pgboss" };
 });

@@ -11,6 +11,10 @@ export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const { url } = testDatabase;
 
 export const postgresLayer = emptyPostgres(url);
+export const installedPostgres = makePostgresTestLayer({
+	migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
+	url,
+});
 
 // Stories in a worker share one database, so each of them starts by removing what the story before it stored.
 export class StoredJobs extends Context.Service<StoredJobs, { readonly clear: Effect.Effect<void> }>()("@shivaedev/jobs/test/StoredJobs") {}
@@ -39,12 +43,4 @@ const storedJobs = Layer.effect(
 	}),
 );
 
-export const sharedJobsLayer = storedJobs.pipe(
-	Layer.provideMerge(
-		makePostgresTestLayer({
-			fixtures: pgBossSchema().apply,
-			migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-			url,
-		}),
-	),
-);
+export const sharedJobsLayer = storedJobs.pipe(Layer.provideMerge(installedPostgres));

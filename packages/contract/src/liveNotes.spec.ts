@@ -53,7 +53,7 @@ notesApp.it(
 	[wrote("alice", "Pack", { list: "trip" }), joined("alice", "trip")],
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my lists", "my notes");
-		yield* theServer.findsListsBroken();
+		yield* theServer.listsFail("are being moved");
 		yield* alice.writes("Tickets", { list: "trip" });
 
 		yield* outcomes([

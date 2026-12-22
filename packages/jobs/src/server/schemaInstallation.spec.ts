@@ -14,7 +14,7 @@ const OLDER_VERSION = 44;
 
 const queuedJob = [
 	installed(),
-	ran("producer", [Orders], { controller: "none", migrate: false }),
+	ran("producer", [Orders], { controller: "none" }),
 	enqueuedBy(Orders, { id: 42 }, "order 42", "producer"),
 	stopped("producer"),
 ];
@@ -26,7 +26,7 @@ schemaKit.it(
 		yield* installSchema();
 		expect(yield* answered()).toBe("done");
 
-		yield* start("app", [worker(Orders, "succeeds")], { migrate: false });
+		yield* start("app", [worker(Orders, "succeeds")]);
 		yield* untilJob("order 42", "completed");
 
 		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
@@ -49,7 +49,7 @@ schemaKit.it(
 			["indexes", () => indexes("pgboss", "_i1[3-7]$"), Array.from({ length: 5 }, () => ({ valid: true }))],
 		]);
 
-		yield* start("app", [worker(Orders, "succeeds")], { migrate: false });
+		yield* start("app", [worker(Orders, "succeeds")]);
 		yield* untilJob("order 42", "completed");
 		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
 	},
@@ -68,7 +68,7 @@ schemaKit.it(
 		yield* checkSchema("mail_jobs");
 		expect(yield* answered()).toBe("done");
 
-		yield* start("app", [], { controller: "none", migrate: false });
+		yield* start("app", [], { controller: "none" });
 		expect(yield* startup("app")).toMatch(/^start failed with /u);
 	},
 );

@@ -2,7 +2,7 @@ import { type Config, Context, type Effect, Layer, type Option, type Redacted, t
 import { acquireClient } from "#server/acquireClient.ts";
 import { clientEngine } from "#server/adapters/clientEngine.ts";
 import { pgBossDefinitionLayer } from "#server/adapters/pgBossDefinitionLayer.ts";
-import type { ClientOptions, StopOptions } from "#server/clientOptions.ts";
+import type { ClientOptions } from "#server/clientOptions.ts";
 import type { JobPayloadSchema, JobRegistration, QueueDefinition, RegistrationRequirements, ScheduleDefinition } from "#server/definition.ts";
 import type { QueueEnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
@@ -24,9 +24,9 @@ export interface PgBossService {
 	readonly unschedule: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) => Effect.Effect<void, PgBossError | PgBossNotFoundError>;
 }
 
-export interface PgBossOptions extends Pick<ClientOptions, "max" | "migrate" | "schema"> {
+export interface PgBossOptions extends Pick<ClientOptions, "schema"> {
 	readonly connectionString?: Redacted.Redacted<string> | undefined;
-	readonly stop?: StopOptions;
+	readonly max?: number | undefined;
 }
 
 export interface PgBossLayerOptions<TRegistrations extends readonly JobRegistration[]> {
@@ -44,7 +44,7 @@ export interface PgBossDefinition<TIdentifier extends string = string> extends C
 	>;
 }
 
-export function pgBossLayer(options: PgBossOptions): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
+export function pgBossLayer(options: PgBossOptions = {}): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
 	return Layer.effect(PgBoss, acquireClient(options)).pipe(Layer.provide(Layer.succeed(ClientEngine, clientEngine)));
 }
 
