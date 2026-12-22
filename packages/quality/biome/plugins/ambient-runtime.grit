@@ -5,8 +5,6 @@ pattern scheduler() {
 	r"(?:setTimeout|clearTimeout|setInterval|clearInterval|queueMicrotask|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback)"
 }
 
-pattern browser_io() { r"(?:fetch|localStorage|sessionStorage|indexedDB|WebSocket|EventSource|Worker|SharedWorker)" }
-
 pattern process_state() { r"(?:argv|cwd|exit|exitCode)" }
 
 predicate in_core() {
@@ -30,24 +28,10 @@ predicate in_core() {
 	}
 }
 
-predicate reaches_browser_io($global, $span) {
-	! $filename <: r"(?:^|.*[/\\])(?:adapters|test-support)[/\\].*|.*\.(?:test|spec)\.[cm]?[jt]sx?$",
-	! $program <: contains JsIdentifierBinding() as $binding where { $binding <: $global },
-	register_diagnostic(span=$span, message="Browser I/O globals are banned outside adapters/: they reach the host outside Effect. Send HTTP requests through Effect's HttpClient; bridge storage, sockets and workers in an adapters/ module that returns an Effect.")
-}
-
-pattern browser_global() {
-	or {
-		`globalThis`,
-		`window`,
-		`self`
-	}
-}
-
-// Biome tries the root on every node of every file, so each branch first names a kind of node and then a cheap test of its text. A code snippet at the root costs seconds on every lint.
+// Biome tries the root on every node of the kinds it names, so each branch first names a kind of node and then a cheap test of its text. A code snippet at the root, or a text test that lets every Effect call through, costs seconds on every lint.
 or {
 	JsCallExpression(callee=$callee) as $match where {
-		$callee <: r"(?s)(?:Date|Math|performance|console|Clock|Config|Random|Effect|crypto|globalThis|window)\b.*|random(?:UUID|Bytes)|(?:set|clear)(?:Timeout|Interval)|queueMicrotask|(?:request|cancel)(?:AnimationFrame|IdleCallback)",
+		$callee <: r"(?s)(?:(?:Date|Math|performance|console|Clock|Config|Random|crypto|globalThis|window)\b|Effect\s*\.\s*run).*|random(?:UUID|Bytes)|(?:set|clear)(?:Timeout|Interval)|queueMicrotask|(?:request|cancel)(?:AnimationFrame|IdleCallback)",
 		or {
 			and { $match <: `Date.now()`, $message = "Ambient time is banned. Read time through Effect's Clock service." },
 			and {
@@ -121,49 +105,35 @@ or {
 	},
 	JsStaticMemberExpression(object=$object, member=$member) as $match where {
 		or {
-			and { $member <: browser_io(), $object <: browser_global(), reaches_browser_io($object, $match) },
+			and { $member <: r"env", $object <: `process`, $message = "process.env is banned. Read configuration through Effect's Config service." },
 			and {
-				or {
-					and { $member <: r"env", $object <: `process`, $message = "process.env is banned. Read configuration through Effect's Config service." },
-					and {
-						$member <: r"env",
-						$object <: `globalThis.process`,
-						$message = "Global process.env is banned. Read configuration through Effect's Config service.",
-						in_core()
-					},
-					and {
-						$member <: r"currentTimeMillisUnsafe",
-						$message = "Unsafe clock reads are banned. Yield Clock.currentTimeMillis in the caller's Effect; bridge a synchronous callback in adapters/.",
-						in_core()
-					},
-					and {
-						$member <: process_state(),
-						$object <: or {
-							`process`,
-							`globalThis.process`
-						},
-						! $match <: within JsYieldExpression(argument=JsYieldArgument(expression=`process.exitCode`)),
-						$message = "Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.",
-						in_core()
-					}
+				$member <: r"env",
+				$object <: `globalThis.process`,
+				$message = "Global process.env is banned. Read configuration through Effect's Config service.",
+				in_core()
+			},
+			and {
+				$member <: r"currentTimeMillisUnsafe",
+				$message = "Unsafe clock reads are banned. Yield Clock.currentTimeMillis in the caller's Effect; bridge a synchronous callback in adapters/.",
+				in_core()
+			},
+			and {
+				$member <: process_state(),
+				$object <: or {
+					`process`,
+					`globalThis.process`
 				},
-				register_diagnostic(span=$match, message=$message)
+				! $match <: within JsYieldExpression(argument=JsYieldArgument(expression=`process.exitCode`)),
+				$message = "Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.",
+				in_core()
 			}
-		}
+		},
+		register_diagnostic(span=$match, message=$message)
 	},
 	JsComputedMemberExpression(object=$object, member=$member) as $match where {
 		$member <: JsStringLiteralExpression(),
-		or {
-			and {
-				$match <: `process["env"]`,
-				register_diagnostic(span=$match, message="process.env is banned. Read configuration through Effect's Config service.")
-			},
-			and {
-				$member <: r".(?:fetch|localStorage|sessionStorage|indexedDB|WebSocket|EventSource|Worker|SharedWorker).",
-				$object <: browser_global(),
-				reaches_browser_io($object, $match)
-			}
-		}
+		$match <: `process["env"]`,
+		register_diagnostic(span=$match, message="process.env is banned. Read configuration through Effect's Config service.")
 	},
 	JsAssignmentExpression(left=$left) as $match where {
 		$left <: r"(?s)(?:globalThis\b.*)?process\b.*",
@@ -174,19 +144,5 @@ or {
 		$member <: process_state(),
 		in_core(),
 		register_diagnostic(span=$match, message="Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.")
-	},
-	or {
-		JsIdentifierExpression(name=$name),
-		JsShorthandPropertyObjectMember(name=$name),
-		JsExportNamedShorthandSpecifier(name=$name),
-		JsExportNamedSpecifier(local_name=$name)
-	} as $match where { $name <: browser_io(), reaches_browser_io($name, $match) },
-	JsVariableDeclarator(id=JsObjectBindingPattern(properties=$properties), initializer=JsInitializerClause(expression=$object)) as $match where {
-		$properties <: some or {
-			JsObjectBindingPatternShorthandProperty(identifier=browser_io()),
-			JsObjectBindingPatternProperty(member=browser_io())
-		},
-		$object <: browser_global(),
-		reaches_browser_io($object, $match)
 	}
 }

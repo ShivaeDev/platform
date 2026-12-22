@@ -3,17 +3,28 @@ import { BigDecimal, DateTime, Effect, Exit, Option, Predicate } from "effect";
 import * as Statement from "effect/sql/Statement";
 import { allRows } from "#allRows.ts";
 import type { DeleteFilter } from "#deleteFilter.ts";
+import type { FindManyFilter } from "#repositoryFilter.ts";
 import type { Body, Step } from "#test/body.ts";
 import { TABLES } from "#test/createQueryTables.ts";
 import { attempt, outcomeOf } from "#test/outcome.ts";
 import type { QueryEngine } from "#test/queryEngine.ts";
-import { type LedgerEntry, type PartialRow, type Payment, payment, type Sample, type SourceRow } from "#test/queryModels.ts";
+import { type LedgerEntry, type PartialRow, type Payment, payment, type Sample, type TestResult, type UtcPayment } from "#test/queryModels.ts";
 import { queryPlan } from "#test/queryPlan.ts";
 import { onSqlError, Rejected } from "#test/transactionEngine.ts";
 import { transact } from "#transact.ts";
 
 type Engine = QueryEngine;
 type Query<TMethod extends (...args: never) => unknown> = Parameters<TMethod>[0];
+
+const byId = { direction: "asc", field: "id" } as const;
+
+function ids(rows: ReadonlyArray<{ readonly id: number }>) {
+	return rows.map(({ id }) => id);
+}
+
+function notes(rows: ReadonlyArray<{ readonly note: string | null }>) {
+	return rows.map(({ note }) => note);
+}
 
 export function shown(value: unknown): unknown {
 	if (PgTypes.isParameter(value)) {
@@ -82,16 +93,16 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 		return table === undefined ? key : [table, ...rest].join(":");
 	}
 	return {
+		aggregateLines: (query: Query<Engine["lines"]["aggregate"]>) =>
+			read(`the invoice lines are aggregated ${described(query)}`, engine.lines.aggregate(query)),
 		aggregateResults: (query: Query<Engine["results"]["aggregate"]>) =>
 			read(`the test results are aggregated ${described(query)}`, engine.results.aggregate(query)),
-		aggregateUnknownResults: (query: unknown) => {
+		aggregateUnknown: (query: unknown) => {
 			const result: ReturnType<Engine["results"]["aggregate"]> = Reflect.apply(engine.results.aggregate, engine.results, [query]);
 			return read(`aggregate receives unknown input ${described(query)}`, result);
 		},
 		announced: () => Effect.sync(() => engine.announced.map(domainKey)),
-		boundParameterCounts: () => Effect.sync(() => engine.statements.map(([, parameters]) => parameters.length)),
-		boundParameters: () => Effect.sync(() => engine.statements.map(([, parameters]) => shown(parameters))),
-		countPayments: (query: Query<Engine["payments"]["count"]>) => read(`the payments are counted ${described(query)}`, engine.payments.count(query)),
+		countResults: (where: FindManyFilter<typeof TestResult>) => read(`the results ${described(where)} are counted`, engine.results.count({ where })),
 		deleteEveryPayment: () => read("every payment is deleted", engine.payments.delete(allRows)),
 		deleteLedgerEntries: (where: DeleteFilter<typeof LedgerEntry>) =>
 			read(`the ledger entries ${described(where)} are deleted`, engine.ledger.delete(where)),
@@ -99,27 +110,16 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 			read(`the partial rows ${described(where)} are deleted`, engine.partialRows.delete(where)),
 		deletePayments: (where: DeleteFilter<typeof Payment>) => read(`the payments ${described(where)} are deleted`, engine.payments.delete(where)),
 		deleteSamples: (where: DeleteFilter<typeof Sample>) => read(`the samples ${described(where)} are deleted`, engine.samples.delete(where)),
-		deleteSources: (where: DeleteFilter<typeof SourceRow>) => read(`the sources ${described(where)} are deleted`, engine.sources.delete(where)),
 		deleteUnknownPayments: (where: unknown) => {
 			const result: ReturnType<Engine["payments"]["delete"]> = Reflect.apply(engine.payments.delete, engine.payments, [where]);
 			return read(`delete receives unknown input ${described(where)}`, result);
 		},
+		findLine: (query: Query<Engine["lines"]["findOne"]>) => read(`one invoice line is read ${described(query)}`, engine.lines.findOne(query)),
 		findLines: (query: Query<Engine["lines"]["findMany"]>) => read(`the invoice lines are read ${described(query)}`, engine.lines.findMany(query)),
 		findPartialRows: (query: Query<Engine["partialRows"]["findMany"]>) =>
-			read(`the partial rows are read ${described(query)}`, engine.partialRows.findMany(query)),
+			read("the partial rows of a list of pairs are read", engine.partialRows.findMany(query)),
 		findPayments: (query: Query<Engine["payments"]["findMany"]>) =>
 			read(`the payments are read ${described(query)}`, engine.payments.findMany(query)),
-		findReport: (id: number) =>
-			read(
-				`the dashboard finds the report of pull request ${id}`,
-				Effect.flatMap(dashboardReads(), (reads) => reads.findReport(id)),
-			),
-		findSamples: (query: Query<Engine["samples"]["findMany"]>) => read(`the samples are read ${described(query)}`, engine.samples.findMany(query)),
-		findSources: (query: Query<Engine["sources"]["findMany"]>) => read(`the sources are read ${described(query)}`, engine.sources.findMany(query)),
-		findUnknownLines: (query: unknown) => {
-			const result: ReturnType<Engine["lines"]["findMany"]> = Reflect.apply(engine.lines.findMany, engine.lines, [query]);
-			return read(`findMany receives unknown input ${described(query)}`, result);
-		},
 		findUnknownPayments: (query: unknown) => {
 			const result: ReturnType<Engine["payments"]["findMany"]> = Reflect.apply(engine.payments.findMany, engine.payments, [query]);
 			return read(`findMany receives unknown input ${described(query)}`, result);
@@ -128,8 +128,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 			const result: ReturnType<Engine["samples"]["findMany"]> = Reflect.apply(engine.samples.findMany, engine.samples, [query]);
 			return read(`findMany receives unknown input ${described(query)}`, result);
 		},
-		findUtcPayments: (query: Query<Engine["utcPayments"]["findMany"]>) =>
-			read(`the payments are read through a DateTime.Utc model ${described(query)}`, engine.utcPayments.findMany(query)),
 		inTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("a transaction begins");
@@ -142,12 +140,18 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 		lastResult: () => Effect.sync(() => engine.last.result),
 		latestLines: (query: Query<Engine["lines"]["latestPerGroup"]>) =>
 			read(`the latest invoice lines per group are read ${described(query)}`, engine.lines.latestPerGroup(query)),
+		latestResults: (where: FindManyFilter<typeof TestResult>) =>
+			read(
+				`the latest result ${described(where)} of each file is read`,
+				Effect.map(engine.results.latestPerGroup({ limit: 1, orderBy: [{ direction: "desc", field: "id" }], partitionBy: ["file"], where }), ids),
+			),
 		latestRuns: (query: Query<Engine["runs"]["latestPerGroup"]>) =>
-			read(`the latest runs per group are read ${described(query)}`, engine.runs.latestPerGroup(query)),
-		latestUnknownLines: (query: unknown) => {
-			const result: ReturnType<Engine["lines"]["latestPerGroup"]> = Reflect.apply(engine.lines.latestPerGroup, engine.lines, [query]);
-			return read(`latestPerGroup receives unknown input ${described(query)}`, result);
-		},
+			read(
+				`the latest runs per group are read ${described(query)}`,
+				Effect.map(engine.runs.latestPerGroup(query), (runs) =>
+					runs.map(({ id, repository, workflow }) => `${repository} ${workflow ?? "none"} ${id}`),
+				),
+			),
 		ledgerEntries: () =>
 			stored(
 				engine.ledger.findMany({
@@ -157,20 +161,29 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 					],
 				}),
 			),
-		listPullRequests: (since: DateTime.Utc) =>
+		listPullRequests: (since: string) =>
 			read(
-				`the dashboard lists pull requests updated since ${DateTime.formatIso(since)}`,
-				Effect.flatMap(dashboardReads(), (reads) => reads.listPullRequests({ since })),
+				`the dashboard lists pull requests updated since ${since}`,
+				Effect.flatMap(dashboardReads(), (reads) => reads.listPullRequests({ since: DateTime.makeUnsafe(since) })),
 			),
-		listReports: (since: DateTime.Utc) =>
+		listReports: (since: string) =>
 			read(
-				`the dashboard lists reported pull requests updated since ${DateTime.formatIso(since)}`,
-				Effect.flatMap(dashboardReads(), (reads) => reads.listReports({ since })),
+				`the dashboard lists reported pull requests updated since ${since}`,
+				Effect.flatMap(dashboardReads(), (reads) => reads.listReports({ since: DateTime.makeUnsafe(since) })),
 			),
-		partialRows: () => stored(engine.partialRows.findMany({ orderBy: { direction: "asc", field: "id" }, select: ["a", "b"] })),
-		paymentNotes: () => stored(engine.payments.findMany({ orderBy: { direction: "asc", field: "id" }, select: ["note"] })),
-		purgePayments: (where: DeleteFilter<typeof Payment>) =>
-			read(`the payments ${described(where)} are deleted in batches`, engine.payments.deleteBatched({ ...purgeLimits, where })),
+		notesOfPayments: (where: FindManyFilter<typeof Payment>) =>
+			read(`the payments ${described(where)} are read`, Effect.map(engine.payments.findMany({ orderBy: byId, select: ["note"], where }), notes)),
+		notesOfUtcPayments: (where: FindManyFilter<typeof UtcPayment>) =>
+			read(
+				`the payments ${described(where)} are read through a DateTime.Utc model`,
+				Effect.map(engine.utcPayments.findMany({ orderBy: byId, select: ["note"], where }), notes),
+			),
+		pairIndexPlan: () =>
+			Effect.map(queryPlan(engine, "partialRows"), ({ nodes }) =>
+				nodes.filter((node) => node["Index Name"] !== undefined && node["Actual Loops"] > 0).map((node) => node["Index Cond"]),
+			),
+		partialRows: () => stored(engine.partialRows.findMany({ orderBy: byId, select: ["a", "b"] })),
+		paymentNotes: () => stored(engine.payments.findMany({ orderBy: byId, select: ["note"] })),
 		purgeUnknownPayments: (where: unknown) => {
 			const result: ReturnType<Engine["payments"]["deleteBatched"]> = Reflect.apply(engine.payments.deleteBatched, engine.payments, [
 				{ ...purgeLimits, where },
@@ -183,13 +196,16 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 				rowsRead: scans.reduce((total, node) => total + node["Actual Rows"] * node["Actual Loops"], 0),
 				scans: [...new Set(scans.map((node) => node["Node Type"]))],
 			})),
-
 		rejects: () =>
 			Effect.suspend(() => {
 				tell("the transaction rejects its work");
 				return Effect.fail(new Rejected({ message: "rejected" }));
 			}),
-		samples: () => stored(engine.samples.findMany({ orderBy: { direction: "asc", field: "id" } })),
+		resultIds: (where: FindManyFilter<typeof TestResult>) =>
+			read(`the results ${described(where)} are read`, Effect.map(engine.results.findMany({ orderBy: byId, where }), ids)),
+		sampleIds: (where: FindManyFilter<typeof Sample>) =>
+			read(`the samples ${described(where)} are read`, Effect.map(engine.samples.findMany({ orderBy: byId, where }), ids)),
+		samples: () => stored(engine.samples.findMany({ orderBy: byId })),
 		saveLedgerEntries: (entries: Query<Engine["ledger"]["insertMany"]>) =>
 			write(`ledger entries ${described(entries)} are saved`, engine.ledger.insertMany(entries)),
 		saveLines: (lines: Query<Engine["lines"]["insertMany"]>) =>
@@ -202,38 +218,14 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 				engine.payments.insertMany(changes.map((change) => ({ ...payment, ...change }))),
 			),
 		saveSamples: (saved: Query<Engine["samples"]["insertMany"]>) => write(`samples ${described(saved)} are saved`, engine.samples.insertMany(saved)),
-		selectPartialRows: (query: Query<Engine["partialRows"]["select"]>) =>
+		selectResultIds: (where: FindManyFilter<typeof TestResult>) =>
 			read(
-				`the partial rows selected ${described(query)} are read through the prepared select`,
-				Effect.flatMap(engine.partialRows.select(query).statement, (statement) => sql`${statement}`),
+				`the results ${described(where)} are read through a select inside native SQL`,
+				Effect.flatMap(engine.results.select({ orderBy: byId, select: ["id"], where }).statement, (statement) =>
+					Effect.map(sql<{ readonly id: number }>`${statement}`, ids),
+				),
 			),
-		selectPayments: (query: Query<Engine["payments"]["select"]>) =>
-			read(
-				`the payments selected ${described(query)} are read through the prepared select`,
-				Effect.flatMap(engine.payments.select(query).statement, (statement) => sql`${statement}`),
-			),
-		selectSources: (query: Query<Engine["sources"]["select"]>) =>
-			read(
-				`the sources selected ${described(query)} are read through the prepared select`,
-				Effect.flatMap(engine.sources.select(query).statement, (statement) => sql`${statement}`),
-			),
-		selectUnknownPayments: (where: unknown) => {
-			const selected: ReturnType<Engine["payments"]["select"]> = Reflect.apply(engine.payments.select, engine.payments, [{ where }]);
-			return read(`select receives unknown payment filters ${described(where)}`, Effect.as(selected.statement, "prepared"));
-		},
-		sources: () => stored(engine.sources.findMany({ orderBy: { direction: "asc", field: "sourceKey" } })),
-		sqlTextContains: (text: string) => Effect.sync(() => engine.statements.some(([query]) => query.includes(text))),
-		statementsSent: () => Effect.sync(() => engine.statements.length),
 		transactionEndings: () => Effect.sync(() => [...engine.endings]),
-		tupleIndexPlan: (options: { readonly preferIndexes?: boolean } = {}) =>
-			Effect.map(queryPlan(engine, "partialRows", options.preferIndexes), ({ nodes }) =>
-				nodes
-					.filter((node) => node["Index Name"] !== undefined && node["Actual Loops"] > 0)
-					.map((node) => ({
-						condition: node["Index Cond"],
-						index: node["Index Name"]?.replace(`tuple_${tables.partialRows.slice(-32)}_idx`, "tuple_idx"),
-					})),
-			),
 		watch: (...keys: readonly string[]) =>
 			Effect.gen(function* () {
 				tell(`a subscriber starts watching ${keys.join(", ")}`);

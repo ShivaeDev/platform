@@ -37,23 +37,16 @@ checkoutStory.it(
 		);
 
 		yield* writesIn("feature", IGNORING_EVERY_FILE);
-		yield* withMatchers((expect) =>
-			outcomes(
-				["lint", "fix"].map(
-					(command) =>
-						[
-							`${command} when biome.json leaves out every file`,
-							() => runsIn("feature", command),
-							expect.objectContaining({
-								outcome: "invalid",
-								stderr: expect.stringMatching(
-									/processed no files\..*Check files\.includes in biome\.json or biome\.jsonc so Quality has files to check\./su,
-								),
-							}),
-						] as const,
-				),
-			),
-		);
+		yield* withMatchers((expect) => {
+			const noFiles = expect.objectContaining({
+				outcome: "invalid",
+				stderr: expect.stringMatching(/processed no files\..*Check files\.includes in biome\.json or biome\.jsonc so Quality has files to check\./su),
+			});
+			return outcomes([
+				["lint when biome.json leaves out every file", () => runsIn("feature", "lint"), noFiles],
+				["fix when biome.json leaves out every file", () => runsIn("feature", "fix"), noFiles],
+			]);
+		});
 	},
 	CLI_TIMEOUT,
 );

@@ -12,10 +12,6 @@ export function ownTable(sql: SqlClient.SqlClient, name: string, columns: Fragme
 	return Effect.acquireRelease(sql`create table ${sql(name)} (${columns})`, () => Effect.orDie(sql`drop table if exists ${sql(name)}`));
 }
 
-export function ownTableIn(database: "PostgreSQL" | "SQLite", sql: SqlClient.SqlClient, name: string, columns: Fragment) {
-	return database === "PostgreSQL" ? ownTable(sql, name, columns) : sql`create table ${sql(name)} (${columns})`;
-}
-
 export function insertedOrIgnored<A>(row: Option.Option<A>) {
 	return Option.match(row, { onNone: () => "ignored" as const, onSome: (value) => value });
 }

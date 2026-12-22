@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import type { SqlClient } from "effect/sql";
 import { ownTable } from "#test/writeTables.ts";
 
-export const TABLES = ["ledger", "lines", "partialRows", "payments", "results", "runs", "samples", "sources"] as const;
+export const TABLES = ["ledger", "lines", "partialRows", "payments", "results", "runs", "samples"] as const;
 export type Table = (typeof TABLES)[number];
 
 export function createQueryTables(sql: SqlClient.SqlClient, tables: Readonly<Record<Table, string>>, selected: readonly Table[]) {
@@ -21,7 +21,6 @@ export function createQueryTables(sql: SqlClient.SqlClient, tables: Readonly<Rec
 	`,
 		runs: sql`id integer primary key, repository numeric not null, workflow text, status text not null`,
 		samples: sql`id integer primary key, values int4[] not null`,
-		sources: sql`"sourceKey" integer primary key, "displayName" text not null, amount text not null, status text not null`,
 	};
 	return Effect.forEach(selected, (table) => ownTable(sql, tables[table], columns[table]), { discard: true });
 }

@@ -22,13 +22,14 @@ function linterWithRulesOff(linter: unknown, off: RulesOff): unknown {
 
 export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(function* <TValue, TError, TRequirements>(
 	root: string,
+	paths: readonly string[],
 	declarations: readonly ExceptionDeclaration[],
 	run: (args: readonly string[]) => Effect.Effect<TValue, TError, TRequirements>,
 	nonEffectFolders: readonly string[] = [],
 	liftAdapters = false,
 ) {
 	const { includes, overrides, rules } = exceptionConfig(declarations);
-	const targets = yield* browserOverrides(root);
+	const targets = yield* browserOverrides(root, paths);
 	const gitIgnored = (yield* ignoredPaths(root)) ?? [];
 	const gitIgnores = gitIgnored.map((file) => `!${relative(root, file).replaceAll("\\", "/")}`);
 	if (

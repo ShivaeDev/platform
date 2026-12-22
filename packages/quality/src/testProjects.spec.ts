@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ciEnvironment, configuredWith, failingTest, installed, unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
+import { ciEnvironment, configuredWith, installed, unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const PASSES = 'import { it } from "vitest";\nit("passes", () => {});\n';
@@ -70,20 +70,18 @@ const COVERED = [
 ];
 
 vitestProjectsStory.it(
-	"a CI run with coverage names the failed test's file, shows what passing tests print, and reports which sources the Node and DOM tests execute",
+	"a CI run with coverage shows what passing tests print, and reports which sources the Node and DOM tests execute",
 	[
-		configuredWith('{ coverage: { include: ["src/**/*.ts", "tools/**/*.ts"] }, maxWorkers: 1 }'),
+		configuredWith('{ coverage: { include: ["src/**/*.ts", "tools/**/*.ts"], reporter: ["lcovonly"] }, maxWorkers: 1 }'),
 		ciEnvironment("true"),
 		installed("@shivaedev/test-story", "@vitest/coverage-v8"),
-		failingTest,
 		unitFiles([...SHARED, ...COVERED], "tests that share a module, and a Node test and a DOM test that execute two of four sources"),
 	],
-	function* ({ coveredFiles, failedTestFile, output, runsTestsWithCiCoverage }) {
-		yield* runsTestsWithCiCoverage();
+	function* ({ coveredFiles, output, runsTests }) {
+		yield* runsTests();
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["failed test", () => failedTestFile(), "failing.test.ts"],
 				["output of a passing test, on modules that test files share", () => output(), expect.stringContaining("files seen: 2")],
 				[
 					"coverage",
@@ -92,5 +90,38 @@ vitestProjectsStory.it(
 				],
 			]),
 		);
+	},
+);
+
+vitestProjectsStory.it(
+	"outside CI, the output counts a passing test but hides what it prints",
+	[ciEnvironment("")],
+	function* ({ output, runsTests }) {
+		yield* runsTests();
+
+		yield* withMatchers((expect) =>
+			outcomes([
+				["what the test prints", () => output(), expect.not.stringContaining("diagnostic from a passing test")],
+				["count", () => output(), expect.stringContaining("1 passed")],
+			]),
+		);
+	},
+);
+
+const WORKERS = [
+	[{}, 5],
+	[{ connectionBudget: 261, connectionsPerWorker: 2 }, 130],
+	[{ connectionBudget: 10, connectionsPerWorker: 14 }, 1],
+	[{ connectionBudget: 84, maxWorkers: 4 }, 4],
+	[{ connectionBudget: 0 }, "rejected: connectionBudget must be a positive safe integer"],
+	[{ connectionsPerWorker: 1.5 }, "rejected: connectionsPerWorker must be a positive safe integer"],
+	[{ maxWorkers: -1 }, "rejected: maxWorkers must be a positive safe integer"],
+] as const;
+
+vitestProjectsStory.it(
+	"tests start as many workers as the database connections allow, at least one, or the number the author asks for",
+	[],
+	function* ({ configuredWorkers }) {
+		yield* outcomes(WORKERS.map(([options, workers]) => [JSON.stringify(options), () => configuredWorkers(options), workers] as const));
 	},
 );

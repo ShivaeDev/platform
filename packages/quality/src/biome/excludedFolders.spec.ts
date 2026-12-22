@@ -15,8 +15,8 @@ const EXCLUSIONS = config(
 );
 
 const REPOSITORIES = [
-	["no-includes", undefined, ["src/value.ts", "src/vendor/value.ts", "tools/value.ts"]],
-	["every-file", ["**", "!**/vendor"], ["src/value.ts", "tools/value.ts"]],
+	["no-includes", undefined, /noDebugger \(3\)\n {2}src\/value\.ts:1 .*\n {2}src\/vendor\/value\.ts:1 .*\n {2}tools\/value\.ts:1 /u],
+	["every-file", ["**", "!**/vendor"], /noDebugger \(2\)\n {2}src\/value\.ts:1 .*\n {2}tools\/value\.ts:1 /u],
 ] as const;
 
 repositoryStory.it(
@@ -41,15 +41,11 @@ repositoryStory.it(
 		yield* withMatchers((expect) =>
 			outcomes(
 				REPOSITORIES.map(
-					([folder, , checked]) =>
+					([folder, , report]) =>
 						[
 							folder,
 							() => runs("lint", "--config", `${folder}/quality.config.ts`),
-							expect.objectContaining({
-								stdout: expect.stringMatching(
-									new RegExp(`noDebugger \\(${checked.length}\\)\\n${checked.map((path) => `  ${path}:1 [^\\n]*\\n`).join("")}`, "u"),
-								),
-							}),
+							expect.objectContaining({ stdout: expect.stringMatching(report) }),
 						] as const,
 				),
 			),

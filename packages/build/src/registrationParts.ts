@@ -66,15 +66,8 @@ export interface RegistrationParts {
 	readonly unreadable: readonly string[];
 }
 
-function formsOf(appModule: LocalType, local: ReadonlyMap<string, LocalType>): readonly (readonly DeclaredProperty[])[] {
-	return isTypeAliasDeclaration(appModule)
-		? unionMembers(appModule.type).map((form) => declaredProperties(form, local))
-		: [membersOf(appModule.members)];
-}
-
 // A property every form of AppModule may carry, which leaves out the group, handlers, module and name that tell the forms apart,
-// so a part the server adds is one the look-alike check knows. An AppModule declared as an interface has one form, so each of its
-// properties is a part.
+// so a part the server adds is one the look-alike check knows.
 export function registrationParts(declaration: SourceFile): readonly string[] {
 	const local = new Map(
 		declaration.statements.flatMap((statement): readonly (readonly [string, LocalType])[] =>
@@ -82,7 +75,8 @@ export function registrationParts(declaration: SourceFile): readonly string[] {
 		),
 	);
 	const appModule = local.get("AppModule");
-	const forms = appModule === undefined ? [] : formsOf(appModule, local);
+	const forms =
+		appModule !== undefined && isTypeAliasDeclaration(appModule) ? unionMembers(appModule.type).map((form) => declaredProperties(form, local)) : [];
 	const names = [...new Set(forms.flat().map(({ name }) => name))].sort(byText);
 	return names.filter((name) => forms.every((properties) => properties.some((property) => property.name === name && !property.never)));
 }
@@ -100,7 +94,7 @@ export const registrationPartsOf = Effect.fn("Build.registrationPartsOf")(functi
 			.filter(({ names }) => names.length === 0)
 			.map(
 				({ file }) =>
-					`${file}: declares no AppModule type alias or interface with a property every form of registration may carry, so the generator cannot refuse a registration written without \`satisfies AppModule\`; install @shivaedev/server and @shivaedev/build from the same Platform release`,
+					`${file}: declares no AppModule type alias with a property every form of registration may carry, so the generator cannot refuse a registration written without \`satisfies AppModule\`; install @shivaedev/server and @shivaedev/build from the same Platform release`,
 			),
 	};
 	return parts;

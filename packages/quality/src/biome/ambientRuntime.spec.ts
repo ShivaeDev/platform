@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ambientCode } from "#test/ambientFiles.ts";
+import { ambientCode } from "#test/ambientCode.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 
 biomeStory.it(

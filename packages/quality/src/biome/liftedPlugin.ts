@@ -1,6 +1,8 @@
 import { Effect, FileSystem } from "effect";
 import { cacheConfig } from "#biome/cacheConfig.ts";
 
+export const LIFTED_PLUGINS: ReadonlySet<string> = new Set(["ambient-runtime.grit", "browser-io.grit"]);
+
 const EXEMPT = "(?:adapters|test-support)";
 
 // The plugin's own file keeps the one definition of what is unsafe; this copy drops only adapters/ from its folder exemption, so its extra findings there are the evidence effect/adapter-bridges reads.
