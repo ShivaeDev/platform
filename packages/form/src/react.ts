@@ -1,7 +1,7 @@
 import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createContext, useCallback, useContext, useMemo } from "react";
-import type { DraftSession } from "#draftSession.ts";
+import type { DraftSession } from "#adapters/draftSession.ts";
 import type { PersistedDraftConfig } from "#persistence.ts";
 import { type InputValue, inputBinding } from "#redactedInput.ts";
 import type { Encoded, FieldFailure, Fields, Form, Invalid, Name } from "#shape.ts";

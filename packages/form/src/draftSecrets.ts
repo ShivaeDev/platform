@@ -1,49 +1,56 @@
-import type { SchemaAST } from "effect";
+import { Predicate, type SchemaAST } from "effect";
+import { isSensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { isRedacted, memberAt } from "#redactedSchema.ts";
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+type Values = Readonly<Record<string, unknown>>;
+
+function isRecord(value: unknown): value is Values {
+	const prototype: unknown = Predicate.isObject(value) ? Object.getPrototypeOf(value) : undefined;
+	return prototype === Object.prototype || prototype === null;
 }
 
-// The walk follows only the structs and arrays the schema declares, as memberAt does, so opaque values such as Schema.Unknown pass through untouched.
-function omitRedacted(ast: SchemaAST.AST | undefined, value: unknown): unknown {
-	if (ast?._tag === "Arrays" && Array.isArray(value)) {
-		return value.map((item, index) => (isRedacted(memberAt(ast, [index])) ? undefined : omitRedacted(memberAt(ast, [index]), item)));
+function isSecret(ast: SchemaAST.AST | undefined, name: string) {
+	return isSensitiveKey(name) || isRedacted(memberAt(ast, [name]));
+}
+
+function omitSecrets(ast: SchemaAST.AST | undefined, value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map((item, index) => (isRedacted(memberAt(ast, [index])) ? undefined : omitSecrets(memberAt(ast, [index]), item)));
 	}
-	if (ast?._tag !== "Objects" || !isRecord(value)) {
+	if (!isRecord(value)) {
 		return value;
 	}
 	return Object.fromEntries(
 		Object.entries(value)
-			.filter(([name]) => !isRedacted(memberAt(ast, [name])))
-			.map(([name, item]) => [name, omitRedacted(memberAt(ast, [name]), item)]),
+			.filter(([name]) => !isSecret(ast, name))
+			.map(([name, item]) => [name, omitSecrets(memberAt(ast, [name]), item)]),
 	);
 }
 
-function restoreRedacted(ast: SchemaAST.AST | undefined, value: unknown, initial: unknown): unknown {
+function restoreSecrets(ast: SchemaAST.AST | undefined, value: unknown, initial: unknown): unknown {
 	if (isRedacted(ast)) {
 		return initial;
 	}
-	if (ast?._tag === "Arrays" && Array.isArray(value)) {
-		return value.map((item, index) => restoreRedacted(memberAt(ast, [index]), item, Array.isArray(initial) ? initial[index] : undefined));
+	if (Array.isArray(value)) {
+		return value.map((item, index) => restoreSecrets(memberAt(ast, [index]), item, Array.isArray(initial) ? initial[index] : undefined));
 	}
-	if (ast?._tag !== "Objects" || !isRecord(value)) {
+	if (!isRecord(value)) {
 		return value;
 	}
 	const initialRecord = isRecord(initial) ? initial : {};
 	return Object.fromEntries([
 		...Object.entries(value)
-			.filter(([name]) => !isRedacted(memberAt(ast, [name])))
-			.map(([name, item]) => [name, restoreRedacted(memberAt(ast, [name]), item, initialRecord[name])]),
-		...Object.entries(initialRecord).filter(([name]) => isRedacted(memberAt(ast, [name]))),
+			.filter(([name]) => !isSecret(ast, name))
+			.map(([name, item]) => [name, restoreSecrets(memberAt(ast, [name]), item, initialRecord[name])]),
+		...Object.entries(initialRecord).filter(([name]) => isSecret(ast, name)),
 	]);
 }
 
-// A stored draft would hold a Redacted field only as its "<redacted>" placeholder, so drafts leave every Redacted field out, at any depth, and restore each to its initial value.
+// A draft leaves out every Redacted field and every field that the log would mask by its name, so a password is never stored in an app that forgot Redacted.
 export function draftSecrets(schema: { readonly ast: SchemaAST.AST }, initialValues: unknown) {
 	return {
-		edited: (names: readonly string[]) => names.filter((name) => !isRedacted(memberAt(schema.ast, [name]))),
-		omit: (values: unknown) => omitRedacted(schema.ast, values),
-		restore: (values: unknown) => restoreRedacted(schema.ast, values, initialValues),
+		edited: (names: readonly string[]) => names.filter((name) => !isSecret(schema.ast, name)),
+		omit: (values: unknown) => omitSecrets(schema.ast, values),
+		restore: (values: unknown) => restoreSecrets(schema.ast, values, initialValues),
 	};
 }
