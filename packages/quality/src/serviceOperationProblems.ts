@@ -15,9 +15,9 @@ import {
 import type { Checker } from "@typescript/native/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { signatureAt, typeAt } from "#compiler/symbols.ts";
+import { serviceProperty } from "#serviceAssemblySyntax.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 import { returnValues } from "#ts7/rules/stories/returnValues.ts";
-import { serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
 
 function operationValues(checker: Checker, expression: Expression, seen = new Set<Node>()): readonly Node[] {
 	const value = resolvedValue(checker, expression);
