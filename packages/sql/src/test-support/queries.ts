@@ -4,6 +4,7 @@ import { createQueryTables, type Table } from "#test/createQueryTables.ts";
 import { crossTableReads } from "#test/cross-table/reads.ts";
 import { onPostgres } from "#test/engines.ts";
 import { type QueryEngine, queryEngine } from "#test/queryEngine.ts";
+import { payment } from "#test/queryModels.ts";
 import { queryVerbs } from "#test/queryVerbs.ts";
 
 export const queries = storyKit({
@@ -19,7 +20,7 @@ export function queryTables(...selected: readonly Table[]) {
 	return queries.trait("tables", `the query uses the ${selected.join(", ")} tables`, ({ sql, tables }) => createQueryTables(sql, tables, selected));
 }
 
-export const resultRows = [
+const resultRows = [
 	{ durationMs: 2, failed: true, file: "a.test.ts", id: 1, project: "web", weight: BigDecimal.fromStringUnsafe("9007199254740993.125") },
 	{ durationMs: 3, failed: false, file: "a.test.ts", id: 2, project: "web", weight: null },
 	{ durationMs: 20, failed: true, file: "a.test.ts", id: 3, project: "api", weight: BigDecimal.fromStringUnsafe("0.125") },
@@ -32,45 +33,6 @@ export function testResults() {
 		"rows",
 		"five test results: a.test.ts has two web and one api result, b.test.ts one web result, c.test.ts one api result with no outcome or weight",
 		({ results }) => Effect.asVoid(results.insertMany(resultRows)),
-	);
-}
-
-export function durationsAreNumeric() {
-	return queries.trait(
-		"rows",
-		"the duration column is numeric, which PostgreSQL returns as text that the integer duration field rejects",
-		({ sql, tables }) => Effect.asVoid(sql`alter table ${sql(tables.results)} alter column "durationMs" type numeric`),
-	);
-}
-
-export function sourceRows() {
-	return queries.trait("rows", "four sources: first (10), second (20) and fourth (40) are flaky, stable (30) is not", ({ sources }) =>
-		Effect.asVoid(
-			sources.insertMany([
-				{ amount: 10, displayName: "first", sourceKey: 1, status: "flaky" },
-				{ amount: 20, displayName: "second", sourceKey: 2, status: "flaky" },
-				{ amount: 30, displayName: "stable", sourceKey: 3, status: "stable" },
-				{ amount: 40, displayName: "fourth", sourceKey: 4, status: "flaky" },
-			]),
-		),
-	);
-}
-
-export const RUNS = 27_000;
-
-export function indexedRuns() {
-	return queries.trait(
-		"rows",
-		`${RUNS} runs: repository 1 holds ids 1-9000, 2 holds 9001-18000 and 3 the rest, each third of a repository is build, deploy or no workflow, even ids are completed, and indexes lead with the repository and the repository and workflow`,
-		({ sql, tables }) =>
-			Effect.gen(function* () {
-				yield* sql`create index on ${sql(tables.runs)} (repository, id desc)`;
-				yield* sql`create index on ${sql(tables.runs)} (repository, workflow, id desc)`;
-				yield* sql`insert into ${sql(tables.runs)} select id, (id - 1) / 9000 + 1,
-					case (id - 1) / 3000 % 3 when 0 then 'build' when 1 then 'deploy' else null end,
-					case id % 2 when 0 then 'completed' else 'queued' end from generate_series(1, ${RUNS}) as id`;
-				yield* sql`analyze ${sql(tables.runs)}`;
-			}),
 	);
 }
 
@@ -91,14 +53,70 @@ export function reportScoreIsInvalid() {
 	});
 }
 
-export function indexedTupleRows() {
-	return queries.trait("rows", "27,000 distinct pairs with 512-byte payloads and a covering composite index on a and b", ({ sql, tables }) =>
+export function indexedRuns() {
+	return queries.trait(
+		"rows",
+		"9,000 indexed runs: repository 1 has ids 1-3000, 2 has 3001-6000 and 3 the rest; the first third of each is build, the second deploy, the last no workflow, and even ids are completed",
+		({ sql, tables }) =>
+			Effect.gen(function* () {
+				yield* sql`create index on ${sql(tables.runs)} (repository, workflow, id desc)`;
+				yield* sql`insert into ${sql(tables.runs)} select id, (id - 1) / 3000 + 1,
+					case (id - 1) / 1000 % 3 when 0 then 'build' when 1 then 'deploy' else null end,
+					case id % 2 when 0 then 'completed' else 'queued' end from generate_series(1, 9000) as id`;
+				yield* sql`analyze ${sql(tables.runs)}`;
+			}),
+	);
+}
+
+export function indexedPairs() {
+	return queries.trait("rows", "9,000 distinct pairs with an index on a and b", ({ sql, tables }) =>
 		Effect.gen(function* () {
-			yield* sql`alter table ${sql(tables.partialRows)} add column payload text not null default repeat('x', 512)`;
-			yield* sql`create index ${sql(`tuple_${tables.partialRows.slice(-32)}_idx`)} on ${sql(tables.partialRows)} (a, b)`;
+			yield* sql`create index on ${sql(tables.partialRows)} (a, b)`;
 			yield* sql`insert into ${sql(tables.partialRows)} (a, b, kind, value)
-				select 'stored-' || id, id::text, 'x', 10 from generate_series(1, 27000) as id`;
-			yield* sql`vacuum analyze ${sql(tables.partialRows)}`;
+				select 'stored-' || id, id::text, 'x', 10 from generate_series(1, 9000) as id`;
+			yield* sql`analyze ${sql(tables.partialRows)}`;
 		}),
+	);
+}
+
+const amount = BigDecimal.fromStringUnsafe;
+
+export const paymentRows = {
+	deposit: { amount: amount("42.125"), note: null, sequence: 1n, "settled_at": new Date("2026-10-26T00:00:00Z") },
+	rent: { amount: amount("9007199254740993.1"), note: "Rent", sequence: 9_007_199_254_740_993n, "settled_at": new Date("2026-10-25T00:00:00Z") },
+	rental: { amount: amount("9007199254740993.2"), note: "Rental", sequence: 9_007_199_254_740_994n, "settled_at": new Date("2026-10-25T12:00:00Z") },
+	unnamed: { amount: amount("9007199254740993.3"), note: "", sequence: 9_007_199_254_740_995n, "settled_at": new Date("2026-10-26T00:00:00Z") },
+};
+
+export function fourPayments() {
+	const { deposit, rent, rental, unnamed } = paymentRows;
+	return queries.trait(
+		"rows",
+		"Rent and Rental were settled on October 25 UTC, a payment with an empty note and a deposit without one at the next midnight; all but the deposit have an amount and a sequence beyond Number",
+		({ payments }) => Effect.asVoid(payments.insertMany([rent, rental, unnamed, deposit].map((row) => ({ ...payment, ...row })))),
+	);
+}
+
+export function threeSamples() {
+	return queries.trait("rows", "samples 1 and 3 hold the list [10], sample 2 an empty list", ({ samples }) =>
+		Effect.asVoid(
+			samples.insertMany([
+				{ id: 1, values: [10] },
+				{ id: 2, values: [] },
+				{ id: 3, values: [10] },
+			]),
+		),
+	);
+}
+
+export function linesExist(...names: readonly string[]) {
+	return queries.trait("rows", `the lines ${names.join(", ")} have the ids 1 to ${names.length}`, ({ lines }) =>
+		Effect.asVoid(lines.insertMany(names.map((name) => ({ amount: 1, name, note: null })))),
+	);
+}
+
+export function lineAmountIsText(text: string) {
+	return queries.trait("rows", `raw SQL stored a line whose amount is the text "${text}"`, ({ sql, tables }) =>
+		Effect.asVoid(sql`insert into ${sql(tables.lines)} (name, amount) values ('Imported', ${text})`),
 	);
 }

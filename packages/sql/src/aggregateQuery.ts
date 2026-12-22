@@ -1,21 +1,17 @@
-import type { BigDecimal, Effect, Schema } from "effect";
+import type { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import type { FindManyFilter, OrderedValue } from "#repositoryFilter.ts";
 
 type Row<T extends Model.Any> = Schema.Struct.Type<T["fields"]>;
 type Key<T extends Model.Any> = Extract<keyof T["fields"] & keyof Row<T>, string>;
-type FieldsOfType<T extends Model.Any, TValue> = {
-	[TKey in Key<T>]: [NonNullable<Row<T>[TKey]>] extends [TValue] ? TKey : never;
+type OrderedKey<T extends Model.Any> = {
+	[TKey in Key<T>]: [NonNullable<Row<T>[TKey]>] extends [OrderedValue] ? TKey : never;
 }[Key<T>];
 interface Operands<T extends Model.Any> {
-	avg: FieldsOfType<T, number | BigDecimal.BigDecimal>;
-	boolAnd: FieldsOfType<T, boolean>;
-	boolOr: FieldsOfType<T, boolean>;
 	count: "*" | Key<T>;
-	max: FieldsOfType<T, OrderedValue>;
-	min: FieldsOfType<T, OrderedValue>;
-	sum: FieldsOfType<T, number | BigDecimal.BigDecimal>;
+	max: OrderedKey<T>;
+	min: OrderedKey<T>;
 }
 export type AggregateExpression<T extends Model.Any> = {
 	[TOperation in keyof Operands<T>]: { readonly [TKey in TOperation]: Operands<T>[TKey] } & Readonly<
@@ -25,15 +21,11 @@ export type AggregateExpression<T extends Model.Any> = {
 
 type AggregateValue<T extends Model.Any, TExpression> = TExpression extends { readonly count: unknown }
 	? number
-	: TExpression extends { readonly boolOr: unknown } | { readonly boolAnd: unknown }
-		? boolean | null
-		: TExpression extends Readonly<Record<infer TOperation, infer TField>>
-			? TOperation extends "sum" | "avg" | "min" | "max"
-				? TField extends Key<T>
-					? Row<T>[TField] | null
-					: never
-				: never
-			: never;
+	: TExpression extends Readonly<Record<string, infer TField>>
+		? TField extends Key<T>
+			? Row<T>[TField] | null
+			: never
+		: never;
 
 export interface AggregateQuery<T extends Model.Any, TGroup extends readonly Key<T>[], TAggregates> {
 	readonly aggregates: TAggregates & Readonly<Partial<Record<TGroup[number], never>>>;

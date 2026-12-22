@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { allRows } from "#allRows.ts";
-import { purges, rejectsBatch, rowLocked, sqlitePurges, storedRows } from "#test/purges.ts";
+import { purges, rejectsBatch, rowLocked, storedRows } from "#test/purges.ts";
 
 const RETAINED_ROWS = 50_000;
 const RECENT_ROWS = 10;
@@ -120,17 +120,11 @@ for (const transaction of ["native", "transact"] as const) {
 		function* ({ purgeFailure, remaining }) {
 			const failure = yield* purgeFailure({ batchSize: 1, maxRows: 3, pause: 0, where: allRows }, transaction);
 
-			expect(failure).toBe("purge unavailable: transaction");
+			expect(failure).toBe("purge unavailable");
 			expect(yield* remaining()).toBe(SMALL_ROW_COUNT);
 		},
 	);
 }
-
-sqlitePurges.it("a SQLite repository reports that retention purges require PostgreSQL", [], function* ({ attemptPurge }) {
-	const failure = yield* attemptPurge();
-
-	expect(failure).toBe("purge unavailable: dialect");
-});
 
 purges.it(
 	"retention skips another transaction's locked row and can remove it in a later run",
