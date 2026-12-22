@@ -1,5 +1,5 @@
 import type { CallLikeExpression, Node } from "@typescript/native/ast";
-import { type API, type Checker, type Signature, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { type API, type Checker, type Signature, SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 
 interface Asked {
 	readonly api: API;
@@ -99,11 +99,29 @@ export function typeOf(checker: Checker, symbol: TypeScriptSymbol): Type {
 
 const properties = new WeakMap<Type, Map<string, TypeScriptSymbol | undefined>>();
 
-export function propertyOf(type: Type, name: string): TypeScriptSymbol | undefined {
+function propertiesOf(type: Type): Map<string, TypeScriptSymbol | undefined> {
 	const known = properties.get(type) ?? new Map<string, TypeScriptSymbol | undefined>();
 	properties.set(type, known);
+	return known;
+}
+
+export function askProperties({ api }: Asked, types: readonly Type[], names: readonly string[]): void {
+	const missing = [...new Set(types)].flatMap((type) => names.filter((name) => !propertiesOf(type).has(name)).map((name) => ({ name, type })));
+	const found = api.batch(...missing.map(({ name, type }) => type.getProperty.gen(name)));
+	for (const [index, { name, type }] of missing.entries()) {
+		propertiesOf(type).set(name, found[index]);
+	}
+}
+
+export function propertyOf(type: Type, name: string): TypeScriptSymbol | undefined {
+	const known = propertiesOf(type);
 	if (!known.has(name)) {
 		known.set(name, type.getProperty(name));
 	}
 	return known.get(name);
+}
+
+// Only a type that stands for another one has a constraint, so no other type costs a question.
+export function constraintOf(checker: Checker, type: Type): Type | undefined {
+	return type.flags & TypeFlags.Instantiable ? checker.getBaseConstraintOfType(type) : undefined;
 }

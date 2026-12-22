@@ -32,7 +32,7 @@ function catalogued({ api, program }: PackageProgram, prefixes: readonly string[
 export function serviceCatalog(compiled: PackageProgram, packages: readonly string[] = [], initializerState = false) {
 	const { checker } = compiled;
 	const prefixes = [servicePackage.name, ...packages].map((name) => `${name.startsWith("@") ? name.split("/")[0] : name}/`);
-	const services = serviceTypes(checker, initializerState);
+	const services = serviceTypes(compiled, initializerState);
 	const known = new Set<TypeScriptSymbol>();
 	function runtimeSymbol(symbol: TypeScriptSymbol): boolean {
 		return initializerState || symbol.declarations.some(({ path }) => !inTestSupport(path));

@@ -1,21 +1,20 @@
 import {
 	isArrowFunction,
-	isCallSignatureDeclaration,
 	isFunctionDeclaration,
 	isFunctionExpression,
-	isFunctionTypeNode,
 	isIdentifier,
-	isMethodSignatureDeclaration,
 	isSourceFile,
 	isVariableDeclaration,
 	type Node,
-	type ParameterDeclaration,
 	type SourceFile,
+	SyntaxKind,
 } from "@typescript/native/ast";
 import { type Checker, type Signature, type Type, TypeFlags } from "@typescript/native/sync";
-import { browserLibraryType } from "#browserLibraryType.ts";
-import { declarationsOf, isFunctionLike, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
+import { declarationsOf, isFunctionLike, isUnionOrIntersection } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { typesOf } from "#compiler/symbols.ts";
+import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { valueType } from "#valueType.ts";
 
 function reactResult(type: Type): boolean {
 	const named = [type.getSymbol(), type.getAliasSymbol()].some(
@@ -48,44 +47,37 @@ export function reactComponent(checker: Checker, node: Node): boolean {
 	return signature !== undefined && reactResult(signature.getReturnType());
 }
 
-function propSignature(signature: Signature): readonly ParameterDeclaration[] {
-	const declaration = signatureDeclaration(signature);
-	return declaration !== undefined
-		&& (isFunctionTypeNode(declaration) || isMethodSignatureDeclaration(declaration) || isCallSignatureDeclaration(declaration))
-		? declaration.parameters
-		: [];
+const PROP_SIGNATURES: ReadonlySet<SyntaxKind> = new Set([SyntaxKind.FunctionType, SyntaxKind.MethodSignature, SyntaxKind.CallSignature]);
+
+function ownParameters({ declaration }: Signature, own: ReadonlySet<string>): readonly Node[] {
+	if (declaration === undefined || !own.has(declaration.path) || !PROP_SIGNATURES.has(declaration.kind)) {
+		return [];
+	}
+	const written = declaration.resolve();
+	return written !== undefined && isFunctionLike(written) ? written.parameters : [];
 }
 
-export function reactPropParameters(checker: Checker, sources: readonly SourceFile[]): ReadonlySet<ParameterDeclaration> {
-	const parameters = new Set<ParameterDeclaration>();
+// Every question waits for the compiler's process, so the types that props reach are asked a level at a time.
+export function reactPropParameters({ api, checker }: PackageProgram, sources: readonly SourceFile[]): ReadonlySet<Node> {
+	const own = new Set<string>(sources.map((source) => source.path));
+	const components = sources.flatMap((source) =>
+		nodesWhere(source, isFunctionLike).flatMap((node) => (reactComponent(checker, node) ? node.parameters.slice(0, 1) : [])),
+	);
+	const parameters = new Set<Node>();
 	const seen = new Set<Type>();
-	function props(type: Type): void {
-		if (seen.has(type) || browserLibraryType(type)) {
-			return;
+	let level = checker.getTypeAtLocation(components);
+	while (level.length > 0) {
+		const fresh = [...new Set(level).difference(seen)].filter((type) => !valueType(type));
+		const signatures = api.batch(...fresh.map((type) => type.getCallSignatures.gen())).flat();
+		const members = api.batch(...fresh.filter(isUnionOrIntersection).map((type) => type.getTypes.gen())).flat();
+		const properties = api.batch(...fresh.map((type) => type.getProperties.gen())).flat();
+		for (const type of fresh) {
+			seen.add(type);
 		}
-		seen.add(type);
-		for (const signature of type.getCallSignatures()) {
-			for (const parameter of propSignature(signature)) {
-				parameters.add(parameter);
-			}
+		for (const parameter of signatures.flatMap((signature) => ownParameters(signature, own))) {
+			parameters.add(parameter);
 		}
-		if (isUnionOrIntersection(type)) {
-			for (const member of type.getTypes()) {
-				props(member);
-			}
-		}
-		for (const property of typesOf(checker, type.getProperties())) {
-			props(property);
-		}
-	}
-	function visit(node: Node): void {
-		if (reactComponent(checker, node) && isFunctionLike(node) && node.parameters[0] !== undefined) {
-			props(checker.getTypeAtLocation(node.parameters[0]));
-		}
-		node.forEachChild(visit);
-	}
-	for (const source of sources) {
-		visit(source);
+		level = [...members, ...typesOf(checker, properties)];
 	}
 	return parameters;
 }

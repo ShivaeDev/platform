@@ -40,7 +40,7 @@ export function serviceFindings(
 	const { checker } = compiled;
 	const resource = foreignResources(compiled, sources);
 	const owned = ownedServiceParameters(compiled, sources);
-	const props = reactPropParameters(checker, sources);
+	const props = reactPropParameters(compiled, sources);
 	const declarationTag = declarationTagParameter(checker, services.carries);
 	const findings = new Map<ParameterDeclaration, Finding>();
 	const visited = new Set<Type>();

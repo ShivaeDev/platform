@@ -9,6 +9,7 @@ import {
 	isFunctionExpression,
 	isIdentifier,
 	isMethodDeclaration,
+	isPrivateIdentifier,
 	isPropertyAccessExpression,
 	isShorthandPropertyAssignment,
 	isThrowStatement,
@@ -57,7 +58,8 @@ function functionBody(checker: Checker, expression: Expression, follows: boolean
 	if (isArrowFunction(expression) || isFunctionExpression(expression)) {
 		return immediateBody(expression);
 	}
-	const symbol = symbolAt(checker, isPropertyAccessExpression(expression) ? expression.name : expression);
+	const name = isPropertyAccessExpression(expression) ? expression.name : expression;
+	const symbol = isIdentifier(name) || isPrivateIdentifier(name) ? symbolAt(checker, name) : undefined;
 	const target = symbol !== undefined && follows ? targetOf(checker, symbol) : symbol;
 	const own = expression.getSourceFile().path;
 	for (const declaration of declarationsAt(target, (path) => (follows ? !OUTSIDE.test(path) : path === own))) {

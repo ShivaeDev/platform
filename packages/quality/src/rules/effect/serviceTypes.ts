@@ -1,17 +1,21 @@
 import { isObjectLiteralExpression } from "@typescript/native/ast";
-import { type Checker, SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
+import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
 import { callerContextData } from "#callerContextData.ts";
 import { clientHandle } from "#clientHandle.ts";
 import { declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
-import { propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { borrowedData } from "#rules/effect/borrowedData.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
 const CONTEXT = "~effect/Context";
+const HANDLES = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
+const SCOPE = "~effect/Scope";
 
-export function serviceTypes(checker: Checker, initializerState = false) {
+export function serviceTypes(compiled: PackageProgram, initializerState = false) {
+	const { checker } = compiled;
 	const shapes = new Set<Type>();
 	const contextData = new Set<Type>();
 	const carried = new Map<Type, boolean>();
@@ -61,13 +65,11 @@ export function serviceTypes(checker: Checker, initializerState = false) {
 		return known;
 	}
 	function computes(type: Type): boolean {
-		const handle = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"].some(
-			(brand) => propertyOf(type, brand) !== undefined,
-		);
+		const handle = HANDLES.some((brand) => propertyOf(type, brand) !== undefined);
 		const symbol = type.getSymbol();
 		return (
 			handle
-			|| (initializerState && propertyOf(type, "~effect/Scope") !== undefined)
+			|| (initializerState && propertyOf(type, SCOPE) !== undefined)
 			|| (symbol?.name === "AtomContext" && declaredAt(symbol, /\/effect\/(?:src|dist)\/reactivity\/Atom\.(?:d\.)?ts$/iu))
 		);
 	}
@@ -95,13 +97,17 @@ export function serviceTypes(checker: Checker, initializerState = false) {
 	function exempt(type: Type, handles: boolean): boolean {
 		return contextData.has(type) || valueType(type) || (!handles && clientHandle(type));
 	}
+	function someCarries(types: readonly Type[], handles: boolean, seen: Set<Type>): boolean {
+		askProperties(compiled, types, [SERVICE, CONTEXT, ...HANDLES, SCOPE]);
+		return types.some((type) => carries(type, handles, seen));
+	}
 	function carries(type: Type, handles: boolean, seen = new Set<Type>()): boolean {
 		if (seen.has(type) || exempt(type, handles)) {
 			return false;
 		}
 		seen.add(type);
 		if (isUnionOrIntersection(type)) {
-			return type.getTypes().some((part) => carries(part, handles, seen));
+			return someCarries(type.getTypes(), handles, seen);
 		}
 		if (propertyOf(type, SERVICE) !== undefined) {
 			return true;
@@ -113,7 +119,7 @@ export function serviceTypes(checker: Checker, initializerState = false) {
 		if (computation(type)) {
 			return false;
 		}
-		const constraint = checker.getBaseConstraintOfType(type);
+		const constraint = constraintOf(checker, type);
 		if (constraint !== undefined && carries(constraint, handles, seen)) {
 			return true;
 		}
@@ -121,10 +127,14 @@ export function serviceTypes(checker: Checker, initializerState = false) {
 			implementation(type)
 			|| factoryService(type)
 			|| checker.getIndexInfosOfType(type).some((index) => carries(index.valueType, handles, seen))
-			|| typesOf(
-				checker,
-				type.getProperties().filter((property) => !(property.flags & SymbolFlags.Method)),
-			).some((property) => carries(property, handles, seen))
+			|| someCarries(
+				typesOf(
+					checker,
+					type.getProperties().filter((property) => !(property.flags & SymbolFlags.Method)),
+				),
+				handles,
+				seen,
+			)
 		);
 	}
 	return {

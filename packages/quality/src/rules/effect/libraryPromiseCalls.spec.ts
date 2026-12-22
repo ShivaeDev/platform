@@ -1,7 +1,7 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { effectResolves, usesAt } from "#test/effectPolicyFiles.ts";
 import { ruleCases } from "#test/ruleCases.ts";
-import { repositoryHas } from "#test/ruleStory.ts";
+import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const repository = ruleCases.repository();
@@ -188,5 +188,27 @@ ruleCases.it(
 	],
 	function* ({ check }) {
 		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/view.ts", 2, "Promise-typed parameter (fetch)")]));
+	},
+);
+
+ruleStory.it(
+	"effect/boundary reports a Promise from a module that only the types named in the package's tsconfig.json declare",
+	[
+		repositoryHas(
+			{ content: '{"name":"@demo/workspace","workspaces":["packages/*"]}', path: "package.json" },
+			{ content: '{"name":"@demo/tool"}', path: "packages/tool/package.json" },
+			{ content: '{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","types":["device"]}}', path: "packages/tool/tsconfig.json" },
+			{ content: '{"name":"@types/device","types":"index.d.ts"}', path: "packages/tool/node_modules/@types/device/package.json" },
+			{
+				content: 'declare module "device:files" {\n\texport function rm(path: string): Promise<void>;\n}',
+				path: "packages/tool/node_modules/@types/device/index.d.ts",
+			},
+			{ content: 'import { rm } from "device:files";\nexport const clean = (path: string) => rm(path);', path: "packages/tool/script/clean.ts" },
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) =>
+			actual.toEqual([usesAt("packages/tool/script/clean.ts", 2, "rm(...), a library call that returns a Promise")]),
+		);
 	},
 );

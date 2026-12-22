@@ -1,7 +1,7 @@
 import { isParameterDeclaration, type Node } from "@typescript/native/ast";
 import type { Checker, IntersectionType, Type, Symbol as TypeScriptSymbol, UnionType } from "@typescript/native/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
-import { typeAt } from "#compiler/symbols.ts";
+import { constraintOf, typeAt } from "#compiler/symbols.ts";
 
 // A type an installed package declares, such as React's ReactNode, may include a Promise that this parameter never asks for. TypeScript's own library is installed too, and what it declares, such as fetch, stays the host's although Node's types declare it again.
 const OUTSIDE = /\/node_modules\/(?!.*\/node_modules\/)(?!@shivaedev\/|@typescript\/|typescript\/)/u;
@@ -41,7 +41,7 @@ export function promiseParameter(checker: Checker) {
 		if (isUnionOrIntersection(type)) {
 			return ownParts(checker, type).some((part) => carries(part, seen));
 		}
-		const constraint = checker.getBaseConstraintOfType(type);
+		const constraint = constraintOf(checker, type);
 		return (
 			(constraint !== undefined && carries(constraint, seen))
 			|| type.getCallSignatures().some((signature) => carries(signature.getReturnType(), seen))
