@@ -7,6 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
+import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
 import { hostWithoutDatabase, hostWithoutSessions, type Members, type Modules, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
 import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
@@ -106,6 +107,7 @@ export const notesApp = storyKit({
 			return answered(Effect.flatMap(page(device, door), ({ call }) => call((client) => client("theme.save", { theme })).pipe(Effect.as("saved"))));
 		}
 		return {
+			...doorVerbs(app, story.tell),
 			...hostVerbs(app, story.tell),
 			...phoneVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),

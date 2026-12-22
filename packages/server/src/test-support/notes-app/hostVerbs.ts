@@ -1,18 +1,10 @@
-import { Cause, Effect, Option } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
-import type { HostState } from "#test/app-host/state.ts";
 import { notesHost } from "#test/notes-app/host.ts";
 import { releases } from "#test/notes-app/releases.ts";
+import { startupOf } from "#test/notes-app/startupOf.ts";
 import type { NotesApp } from "#test/notes-app/story.ts";
-
-function startupOf({ bootFailure }: HostState) {
-	return Option.match(Option.flatMap(Option.fromUndefinedOr(bootFailure), Cause.findErrorOption), {
-		onNone: () => "started",
-		onSome: (error) => (error instanceof Error ? error.message : errorWords(error)),
-	});
-}
 
 export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {

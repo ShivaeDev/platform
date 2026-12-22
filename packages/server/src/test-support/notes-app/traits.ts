@@ -80,8 +80,14 @@ export const throughProxy = notesApp.trait("configured", "the app reaches its da
 	first.database = { ...database, url: Redacted.make(proxy.url) };
 });
 
-export const behindProxy = notesApp.trait("configured", "the app trusts the proxy in front of it", ({ env }) => {
-	env.TRUSTED_PROXY = "127.0.0.1";
+export function trustsProxy(addresses: string) {
+	return notesApp.trait("configured", `the app trusts a proxy at ${addresses}`, ({ env }) => {
+		env.TRUSTED_PROXY = addresses;
+	});
+}
+
+export const onEveryAddress = notesApp.trait("configured", "the app listens on every address of its machine", ({ env }) => {
+	env.HOST = "0.0.0.0";
 });
 
 export function wrote(person: string, text: string) {
