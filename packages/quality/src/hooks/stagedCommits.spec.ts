@@ -107,7 +107,7 @@ checkoutStory.it(
 	"the commit check that cannot put one working copy back restores the others and prints the command that recovers it",
 	[stages(VENDOR_STAGED, UNFORMATTED), projectHas(VENDOR_EDITED, FORMATTED)],
 	function* ({ commitCheckWhileFolderReplaces, reads, stderr }) {
-		yield* commitCheckWhileFolderReplaces(VENDOR_EDITED.path);
+		yield* commitCheckWhileFolderReplaces(FORMATTED.path);
 
 		yield* withMatchers((expect) =>
 			outcomes([
@@ -115,10 +115,10 @@ checkoutStory.it(
 					"copy that stays away",
 					() => stderr(),
 					expect.stringMatching(
-						/quality: cannot put back the working copy of src\/vendor\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/vendor\.ts && chmod 644 src\/vendor\.ts\n/u,
+						/quality: cannot put back the working copy of src\/value\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/value\.ts && chmod 644 src\/value\.ts\n/u,
 					),
 				],
-				["restored copy", () => reads(FORMATTED.path), FORMATTED.content],
+				["restored copy", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
 			]),
 		);
 	},
