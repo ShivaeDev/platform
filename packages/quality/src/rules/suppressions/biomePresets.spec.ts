@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeOverrides } from "#rules/suppressions/biomeOverrides.ts";
-import { acmePreset, consumer, off } from "#test/biomeConfigFiles.ts";
+import { acmePreset, consumer, off, restricting } from "#test/biomeConfigFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
@@ -11,10 +11,6 @@ const CONFIG_FILES = { includes: ["**/*.config.ts"], linter: { rules: { style: {
 const SHIPPED = [{ includes: ["**/*.config.ts"], reason: REASON, rule: "lint/style/noDefaultExport" }];
 
 const EXTENDS_ACME = consumer({});
-
-function restricting(group: string) {
-	return { linter: { rules: { style: { noRestrictedImports: { level: "error", options: { patterns: [{ group: [group] }] } } } } } };
-}
 
 const PRESET_FIX = "without a declaration. Repair the code and restore the check in the preset.";
 
