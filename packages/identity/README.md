@@ -943,7 +943,7 @@ The host's generated `$changes` handler accepts `{ queries: [{ query: "get", pay
 
 `authenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer` and `permissionLayer` run command invalidation inside the authenticated invocation. Successful commands publish plain keys after the handler returns and omit keys the handler's transactions already published. Keys that must commit atomically with a write come from the stored model's `bucket()` fields and the repository, rather than command `invalidates`. A rejected transaction publishes no keys.
 
-Declared-key publication retries twice, after 50 ms and 100 ms, without rerunning the handler. Exhausted retries preserve the committed result. On a database-backed host, they mark local live streams for Resync and attempt a broadcast Resync on the PostgreSQL change channel. If that broadcast also fails, the server logs that other hosts may remain stale. There is no durable replay: a remote host whose listener remains healthy cannot discover a notification that never reached PostgreSQL. A client reconnect reconciles its streams.
+When a command is saved but its declared keys cannot be sent, the command still succeeds and the server logs an error. Open pages show the change when they next read, for example when somebody comes back to the tab.
 
 Hosted applications let `webHost` own `$changes`: neither a defined module's handlers nor handlers built with `rpcHandlers(Api.application, ...)` from `@shivaedev/server/rpcHandlers.ts` serve it. A custom host that serves `$changes` itself, without `webHost`, builds its handlers with the native `toLayer`. A custom change handler accepts query references and resolves them inside `Stream.unwrap`, after authentication has provided `Identity`:
 

@@ -36,13 +36,15 @@ Put the selection in the repository's `package.json`:
 ```json
 {
 	"name": "example-project",
-	"shivaedevSkills": ["pr-description", "story-testing"]
+	"shivaedevSkills": ["pr-description", "story-testing", "worth-it"]
 }
 ```
 
 `pr-description` is the shipped skill for writing a pull request title and body. Its instructions use Why and How, with Decisions and Callouts when needed. Read the [skill itself](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/pr-description/SKILL.md) before adopting that format.
 
 `story-testing` teaches which stories are worth writing and how to write and review them in Platform apps and packages: name the person who meets the case before you add a test or a guard, tell each claim once, and prove it from outside. Its `kits.md` says where setup, actions and waits go in a story kit and which helper does each job. Read the [skill itself](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md) for the reasons and the stories to copy.
+
+`worth-it` helps an agent decide whether a guard, a retry, an option or a test is needed at all: who meets the case, how often, what happens without it and what it costs everyone afterwards. It also says when a request should be answered with a smaller version. Read the [skill itself](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md) for the table that decides.
 
 `visual-pages` is a design language for claude.ai Artifacts and other HTML pages: reports, explainers, decision pages, trackers, dashboards and replays that carry their answer in figures rather than prose. Read the [skill itself](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/visual-pages/SKILL.md) before adopting its stance.
 

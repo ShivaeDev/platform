@@ -1,3 +1,4 @@
+import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
@@ -13,7 +14,7 @@ export interface PgBossSchemaOptions {
 	readonly schema?: string;
 }
 
-export function pgBossSchema(options: PgBossSchemaOptions = {}): SchemaComponent {
+export function pgBossSchema(options: PgBossSchemaOptions = {}): SchemaComponent<PgClient.PgClient> {
 	const schema = options.schema ?? "pgboss";
 	return {
 		apply: Effect.scoped(installSchema(options)).pipe(

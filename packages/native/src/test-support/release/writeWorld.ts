@@ -52,7 +52,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		"keys/google-services.json": googleServicesFor(NOTES.id),
 		"keys/play.json": JSON.stringify({ "client_email": PLAY_KEY.email, "private_key": PLAY_KEY.pair.privateKey, "type": "service_account" }),
 		"keys/upload.jks": "a keystore",
-		"sdk/platforms/android-36/android.jar": "",
+		"sdk/platforms/android-37.0/android.jar": "",
 		"temporary/.keep": "",
 	});
 	yield* writeApplication(root);
