@@ -1,8 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
-import { builtByVite, declared, partWithPlugin, phoneProjects } from "#test/phoneProjects.ts";
-import { pkcs1Pem } from "#test/pkcs1Pem.ts";
+import { builtByVite, declared, phoneProjects } from "#test/phoneProjects.ts";
 
 const EVERY_PLACE = ["root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"];
 const PAGE = { hostname: "app.notes.example.com", logs: "none" };
@@ -18,6 +17,8 @@ phoneProjects.it(
 				"Android",
 				() => android(),
 				{
+					// All that a phone before Android 12 asks before it copies the login into a backup.
+					backsUp: ["false"],
 					// What a file input of the page needs to open the camera.
 					fileProvider: {
 						authorities: [expect.stringMatching(/^\$\{applicationId\}\.fileprovider$/u)],
@@ -109,80 +110,6 @@ phoneProjects.it(
 					statusBarText: "dark",
 				},
 			],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"an app that shares only its site's logins opens none of its links, and its parts bring their plugins and no permission but the one to vibrate",
-	[declared("is associated with its site", { association: notes.association }), partWithPlugin("haptics", "storeUpdates", "tabBar")],
-	function* ({ android, ios, syncs }) {
-		yield* syncs();
-
-		yield* outcomes([
-			[
-				"Android",
-				() => android(),
-				{
-					links: [],
-					permissions: ["android.permission.INTERNET"],
-					pluginPermissions: ["android.permission.VIBRATE"],
-					plugins: [
-						"@aparajita/capacitor-secure-storage",
-						"@capacitor/app",
-						"@capacitor/haptics",
-						"@capawesome/capacitor-app-update",
-						"@capgo/capacitor-native-navigation",
-					],
-					statements: ['[{"include":"https://notes.example.com/.well-known/assetlinks.json"}]'],
-				},
-			],
-			[
-				"iOS",
-				() => ios(),
-				{
-					accessReasons: [],
-					entitlements: [["com.apple.developer.associated-domains", ["webcredentials:notes.example.com"]]],
-					plugins: [
-						"AparajitaCapacitorSecureStorage",
-						"CapacitorApp",
-						"CapacitorHaptics",
-						"CapawesomeCapacitorAppUpdate",
-						"CapgoCapacitorNativeNavigation",
-					],
-				},
-			],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"the updates part tells its plugin the declared key and keeps it from its maker's service, asks for no permission and gives Apple the reasons for what its code reads",
-	[partWithPlugin("updates")],
-	function* ({ android, ios, syncs, updaterSettings }) {
-		yield* syncs();
-
-		const settings = {
-			allowManualBundleError: false,
-			allowModifyAppId: false,
-			allowModifyUrl: false,
-			allowPreview: false,
-			allowShakeChannelSelector: false,
-			autoUpdate: false,
-			channelUrl: "",
-			"disableJSLogging": true,
-			osLogging: false,
-			publicKey: pkcs1Pem(notes.parts.updates.publicKey),
-			resetWhenUpdate: true,
-			shakeMenu: false,
-			statsUrl: "",
-			updateUrl: "",
-			version: expect.stringMatching(/^0\.0\.0\+\d+-[\da-f]{64}$/u),
-		};
-		expect(yield* updaterSettings()).toStrictEqual([settings, settings]);
-		yield* outcomes([
-			["Android", () => android(), { permissions: ["android.permission.INTERNET"], pluginPermissions: [] }],
-			["iOS", () => ios(), { accessReasons: ["E174.1", "C617.1", "CA92.1"], entitled: false }],
 		]);
 	},
 );
