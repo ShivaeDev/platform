@@ -47,7 +47,7 @@ JsCallExpression(callee=$callee) as $match where {
 				`queries: $_`,
 				`commands: $_`
 			},
-			$message = "Groups queries and commands in a contract, the old form that a hand-written handler map serves. Write each operation as payload plus *run and list the operations in a defineModule, as https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md#move-an-existing-module-to-this-shape describes. A contract that lists only streams stays."
+			$message = "Groups queries and commands in a contract, the old form that a hand-written handler map serves. Write each operation as payload plus *run and list the operations in a defineModule, as https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#put-them-in-a-module describes. A contract that lists only streams stays."
 		},
 		`expect($...)` where {
 			$filename <: r".*[/\\]test-support[/\\].*",
