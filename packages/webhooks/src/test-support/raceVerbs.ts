@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
+import { deliver } from "#test/deliver.ts";
 import type { InboxState } from "#test/host.ts";
-import { deliver } from "#test/requests.ts";
 
 const RACE_LOCK = 4242;
 

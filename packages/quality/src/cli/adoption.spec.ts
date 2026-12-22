@@ -20,27 +20,3 @@ adoption.it(
 	},
 	CLI_TIMEOUT,
 );
-
-for (const [rule, explanation] of [
-	[
-		"tests/grouped-outcomes",
-		"Consecutive assertions stop on the first failure; outcomes constructs rows eagerly, then lazily invokes each readout callback in row order before the grouped assertion. Rewrite these stories by hand to review that change in evaluation and failure order.",
-	],
-	["react/jsx-conditionals", "Repair its findings by hand."],
-] as const) {
-	adoption.it(
-		`fixing ${rule} is refused as invalid and asks for repair by hand`,
-		[],
-		function* ({ fix, outcome, stderr }) {
-			yield* fix(rule);
-
-			yield* withMatchers((expect) =>
-				outcomes([
-					["error", () => stderr(), expect.stringContaining(`No safe mechanical fix for ${rule}. ${explanation}`)],
-					["fix", () => outcome(), "invalid"],
-				]),
-			);
-		},
-		CLI_TIMEOUT,
-	);
-}

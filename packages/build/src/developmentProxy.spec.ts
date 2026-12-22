@@ -1,22 +1,22 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { development, OUTSIDE_MODULE } from "#test/development.ts";
 
-for (const path of ["/health?probe=dev", "/api/auth/session", "/rpc", "/_platform/otlp/v1/traces"]) {
-	development.it(
-		`Vite forwards ${path} to the application host with its path and the Host header the browser sent to Vite`,
-		[],
-		function* ({ hostReceived, requests, viteHost }) {
-			yield* requests(path);
+development.it(
+	"Vite forwards each path of the application host with the Host header the browser sent to Vite",
+	[],
+	function* ({ hostReceives, viteHost }) {
+		const host = yield* viteHost();
 
-			const received = yield* hostReceived();
-			const host = yield* viteHost();
-			expect(received).toStrictEqual({ host, path });
-		},
-	);
-}
+		yield* outcomes([
+			["the app's own path", () => hostReceives("/health?probe=dev"), { host, path: "/health?probe=dev" }],
+			["sign-in", () => hostReceives("/api/auth/session"), { host, path: "/api/auth/session" }],
+			["RPC", () => hostReceives("/rpc"), { host, path: "/rpc" }],
+			["Platform's telemetry", () => hostReceives("/_platform/otlp/v1/traces"), { host, path: "/_platform/otlp/v1/traces" }],
+		]);
+	},
+);
 
-development.it("Vite refuses a module that a plugin resolves to a file outside the application", [], function* ({ answered, requests }) {
-	yield* requests(`/@id/${OUTSIDE_MODULE}`);
-
-	expect(yield* answered()).toStrictEqual({ body: "", status: 404 });
+development.it("Vite refuses a module that a plugin resolves to a file outside the application", [], function* ({ answers }) {
+	expect(yield* answers(`/@id/${OUTSIDE_MODULE}`)).toStrictEqual({ body: "", status: 404 });
 });

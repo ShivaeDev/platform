@@ -57,10 +57,6 @@ export const projectIn = Effect.fn("BuildStory.projectIn")(function* (root: stri
 	return root;
 });
 
-export function linkedInto(folder: string, name: keyof typeof LINKED) {
-	return linked(folder, name, LINKED[name]);
-}
-
 export const writeFiles = Effect.fn("BuildStory.writeFiles")(function* (root: string, files: Readonly<Record<string, string>>) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -136,7 +132,7 @@ interface VitestReport {
 	readonly testResults?: readonly { readonly assertionResults: readonly { readonly status: string; readonly title: string }[] }[];
 }
 
-export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: string) {
+export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: string, config: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const vitest = path.join(path.dirname(createRequire(import.meta.url).resolve("vitest/package.json")), "vitest.mjs");
@@ -145,6 +141,7 @@ export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: stri
 		"--conditions=@shivaedev/source",
 		vitest,
 		"run",
+		`--config=${config}`,
 		"--reporter=default",
 		"--reporter=json",
 		`--outputFile.json=${output}`,

@@ -1,9 +1,9 @@
-import { Context, Data, Deferred, Effect, Layer, Schema } from "effect";
+import { Context, Data, Deferred, Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { webhookEvent, webhookJob } from "#server/registration.ts";
-import { issueQueue } from "#test/fixture.ts";
+import { issueQueue, Payload } from "#test/fixture.ts";
 
 export const LEDGER_KEY = "issue-ledger";
 
@@ -56,8 +56,6 @@ export function ledgerListener(watch: LedgerWatch) {
 		}),
 	);
 }
-
-const Payload = Schema.Struct({ issue: Schema.Struct({ number: Schema.Number }) });
 
 export const ledgerEvents = {
 	"ledger_issues": webhookEvent(Payload, ({ issue }) =>

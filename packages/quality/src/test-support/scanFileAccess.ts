@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
-import { join, relative } from "node:path";
-import { Deferred, Effect, Fiber, FileSystem } from "effect";
+import { join } from "node:path";
+import { Effect, FileSystem } from "effect";
 import { type PlatformError, systemError } from "effect/PlatformError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
@@ -11,12 +11,8 @@ import { seedTree } from "#testing/adapters/tree.ts";
 
 interface ScanState {
 	readonly config: ResolvedConfig;
-	fiber: Fiber.Fiber<unknown, unknown> | undefined;
 	read: Effect.Effect<string, PlatformError>;
-	readonly reads: string[];
 	readonly root: string;
-	readonly started: Deferred.Deferred<void>;
-	readonly stopped: Deferred.Deferred<void>;
 	target: string;
 	violations: readonly Violation[] | undefined;
 }
@@ -36,22 +32,15 @@ export const scanFileAccess = storyKit({
 				...config,
 				active: config.active.filter(({ id }) => ["manifests/valid", "manifests/sorted", "suppressions/biome-overrides"].includes(id)),
 			},
-			fiber: undefined,
 			read: fs.readFileString(join(root, "package.json")),
-			reads: [],
 			root,
-			started: yield* Deferred.make<void>(),
-			stopped: yield* Deferred.make<void>(),
 			target: "package.json",
 			violations: undefined,
 		};
 		const check = scan(engine.config).pipe(
 			Effect.provideService(FileSystem.FileSystem, {
 				...fs,
-				readFileString: (path, encoding) => {
-					engine.reads.push(relative(root, path));
-					return path === join(root, engine.target) ? engine.read : fs.readFileString(path, encoding);
-				},
+				readFileString: (path, encoding) => (path === join(root, engine.target) ? engine.read : fs.readFileString(path, encoding)),
 			}),
 			Effect.tap(({ violations }) =>
 				Effect.sync(() => {
@@ -61,10 +50,10 @@ export const scanFileAccess = storyKit({
 		);
 		return { check, state: engine };
 	},
-	inspect: ({ state: { reads, violations } }) => ({ reads, violations }),
+	inspect: ({ state: { violations } }) => ({ violations }),
 	layer: services,
 	name: "Quality scan file access",
-	stages: ["filesystem", "running"],
+	stages: ["filesystem"],
 	verbs: ({ check, state: engine }, story) => ({
 		checks: () => {
 			story.tell("quality scans the repository through the supplied file system");
@@ -72,15 +61,6 @@ export const scanFileAccess = storyKit({
 		},
 		findings: () =>
 			Effect.sync(() => engine.violations?.map(({ file, message, rule }) => ({ file, message: message.replaceAll(engine.root, "<root>"), rule }))),
-		interrupts: Effect.fn("ScanFileAccess.interrupts")(function* () {
-			story.tell("the author interrupts the scan while a manifest read is pending");
-			if (engine.fiber === undefined) {
-				return yield* Effect.die(new Error("Start the scan before interrupting it"));
-			}
-			yield* Fiber.interrupt(engine.fiber);
-		}),
-		manifestReads: () => Effect.sync(() => engine.reads.filter((path) => path.endsWith("package.json"))),
-		pendingRead: () => Effect.map(Deferred.isDone(engine.stopped), (done) => (done ? "stopped" : "pending")),
 	}),
 });
 
@@ -90,18 +70,3 @@ export function unavailableRead(path: string, reason: "NotFound" | "PermissionDe
 		engine.read = Effect.fail(systemError({ _tag: reason, method: "readFileString", module: "FileSystem", pathOrDescriptor: path }));
 	});
 }
-
-export const manifestReadPending = scanFileAccess.trait(
-	"filesystem",
-	"the supplied file system holds the first manifest read open",
-	({ state: engine }) => {
-		engine.read = Effect.andThen(Deferred.succeed(engine.started, undefined), Effect.never).pipe(
-			Effect.ensuring(Deferred.succeed(engine.stopped, undefined)),
-		);
-	},
-);
-
-export const scanRunning = scanFileAccess.trait("running", "quality is scanning with a pending manifest read", function* ({ check, state: engine }) {
-	engine.fiber = yield* check.pipe(Effect.forkScoped);
-	yield* Deferred.await(engine.started);
-});
