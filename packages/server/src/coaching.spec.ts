@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { coaches, hasRole, keptJournal, notesApp, ruleForgotten, signedIn } from "#test/notes-app/story.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { coaches, hasRole, keptJournal, ruleForgotten, signedIn } from "#test/notes-app/traits.ts";
 
 const people = [signedIn("alice", "bob", "carl"), keptJournal("alice", "Run 5k", "Slept badly"), keptJournal("carl", "Plan the week")];
 

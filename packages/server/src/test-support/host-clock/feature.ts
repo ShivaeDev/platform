@@ -16,14 +16,11 @@ const notes = collection("clock-notes", Schema.Number);
 const Jobs = makePgBoss("test/HostClockJobs");
 const Write = defineQueue({
 	name: "write-note",
-	schema: Schema.Struct({ notBefore: Schema.optional(Schema.Number), title: Schema.String }),
+	schema: Schema.Struct({ notBefore: Schema.Number, title: Schema.String }),
 	worker: { batchSize: 1 },
 });
 export const Api = contract("clock", {
-	commands: [
-		command("write", { invalidates: () => [], payload: { title: Schema.String } }),
-		command("defer", { invalidates: () => [], payload: { days: Schema.Number, title: Schema.String } }),
-	],
+	commands: [command("defer", { invalidates: () => [], payload: { days: Schema.Number, title: Schema.String } })],
 	queries: [
 		query("read", {
 			readPolicy: () => Effect.succeed(true),
@@ -50,7 +47,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 			Write.handle(({ notBefore, title }) =>
 				Effect.gen(function* () {
 					const writtenAt = yield* Clock.currentTimeMillis;
-					if (notBefore !== undefined && writtenAt < notBefore) {
+					if (writtenAt < notBefore) {
 						return yield* new RetryAt({ at: DateTime.makeUnsafe(notBefore), reason: "Waiting for publication" });
 					}
 					yield* SqlClient.SqlClient.use((sql) => sql`insert into notes (title, written_at) values (${title}, ${writtenAt})`);
@@ -75,7 +72,6 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 						).pipe(Effect.orDie);
 						return { notes: rows, now: yield* Clock.currentTimeMillis };
 					}),
-				"clock.write": ({ title }) => Jobs.use((jobs) => jobs.enqueue(Write, { title })).pipe(Effect.orDie, Effect.asVoid),
 			}),
 			migrations: { ...migrations, mode: "wait" },
 			policy: "loopback",

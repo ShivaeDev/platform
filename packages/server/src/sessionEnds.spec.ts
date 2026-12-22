@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { hasRole, keptJournal, notesApp, signedIn, wrote } from "#test/notes-app/story.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { hasRole, keptJournal, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 notesApp.it(
 	"after alice signs out, her open page ends at the next change without showing it and her next read is refused, while bob's page shows the change",

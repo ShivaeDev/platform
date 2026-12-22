@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { behindProxy, notesApp, onUnlistedAddress, signedIn, wrote } from "#test/notes-app/story.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { behindProxy, onUnlistedAddress, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 const REFUSED = "closed with 1008: Authentication required";
 
