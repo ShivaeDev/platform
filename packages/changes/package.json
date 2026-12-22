@@ -40,7 +40,8 @@
 		"!src/**/*.spec.ts",
 		"!src/**/test-support",
 		"CHANGELOG.md",
-		"README.md"
+		"README.md",
+		"docs"
 	],
 	"scripts": {
 		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && tsc --project tsconfig.build.json",
