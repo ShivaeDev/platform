@@ -1,15 +1,16 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { boundaryShapes } from "#test/boundaryShapes.ts";
 import { usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 for (const { code, found, name } of boundaryShapes) {
 	for (const path of ["src/work.ts", "src/adapters/work.ts"]) {
-		ruleStory.it(
+		ruleCases.it(
 			`effect/boundary ${path.includes("adapters/") ? "accepts" : "reports"} ${name} in ${path}`,
-			[repositoryHas({ content: code, path })],
+			[repository.has({ content: code, path })],
 			function* ({ check }) {
 				const findings = yield* check(effectBoundary);
 
@@ -17,7 +18,6 @@ for (const { code, found, name } of boundaryShapes) {
 					actual.toEqual(path.includes("adapters/") ? [] : found.map(([line, construct]) => usesAt(path, line, construct))),
 				);
 			},
-			CLI_TIMEOUT,
 		);
 	}
 }
@@ -31,23 +31,22 @@ for (const path of [
 	"tool.config.ts",
 	"src/pure.unit.test.ts",
 ]) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/boundary accepts runners at ${path}`,
-		[repositoryHas({ content: 'import { Effect } from "effect";\nexport const result = Effect.runSync(work);', path })],
+		[repository.has({ content: 'import { Effect } from "effect";\nexport const result = Effect.runSync(work);', path })],
 		function* ({ check }) {
 			const findings = yield* check(effectBoundary);
 
 			yield* assertThat(findings, (actual) => actual.toEqual([]));
 		},
-		CLI_TIMEOUT,
 	);
 }
 
 for (const path of ["src/work.ts", "src/adapters/work.ts"]) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/boundary reports a core guard's throw and ${path.includes("adapters/") ? "accepts" : "counts"} all 31 calls in ${path}`,
 		[
-			repositoryHas(
+			repository.has(
 				{
 					content: 'export function guard(value: unknown): void;\nexport function guard(value: unknown) { if (!value) throw new Error("missing"); }',
 					path: "src/guard.ts",
@@ -71,14 +70,13 @@ for (const path of ["src/work.ts", "src/adapters/work.ts"]) {
 				]),
 			);
 		},
-		CLI_TIMEOUT,
 	);
 }
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary reports a throwing guard inside Effect.sync at both boundaries",
 	[
-		repositoryHas({
+		repository.has({
 			content: 'import { Effect } from "effect";\nfunction guard() { throw new Error("missing"); }\nexport const read = Effect.sync(() => guard());',
 			path: "src/work.ts",
 		}),
@@ -94,13 +92,12 @@ ruleStory.it(
 			]),
 		);
 	},
-	CLI_TIMEOUT,
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/boundary accepts pure callbacks, deferred throws and unrelated API names",
 	[
-		repositoryHas({
+		repository.has({
 			content:
 				'import { Effect } from "effect";\nconst fs = { readFileSync: () => "pure" };\nfunction deferred() { return () => { throw new Error("later"); }; }\nexport const read = Effect.sync(() => fs.readFileSync());\nexport const later = Effect.sync(deferred);',
 			path: "src/work.ts",
@@ -111,5 +108,4 @@ ruleStory.it(
 
 		yield* assertThat(findings, (actual) => actual.toEqual([usesAt("src/work.ts", 3, "throw statement")]));
 	},
-	CLI_TIMEOUT,
 );

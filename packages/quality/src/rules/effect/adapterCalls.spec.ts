@@ -1,7 +1,9 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { usesAt } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository();
 
 for (const folder of ["adapters", "nested/adapters", "router-adapters", "test-support"]) {
 	const adapter = folder.split("/").includes("adapters");
@@ -9,10 +11,10 @@ for (const folder of ["adapters", "nested/adapters", "router-adapters", "test-su
 	const expected = adapter
 		? []
 		: [usesAt("src/route.ts", 2, "throwing helper call (navigate)"), ...(folder === "test-support" ? [] : [usesAt(helper, 2, "throw statement")])];
-	ruleStory.it(
+	ruleCases.it(
 		`effect/boundary ${adapter ? "accepts" : "reports"} a route calling a throwing helper defined in ${folder}/`,
 		[
-			repositoryHas(
+			repository.has(
 				{
 					content: 'import { redirect } from "router";\nexport function goHome() { throw redirect({ to: "/" }); }',
 					path: helper,

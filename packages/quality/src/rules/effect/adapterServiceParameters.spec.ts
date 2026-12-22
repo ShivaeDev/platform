@@ -4,7 +4,7 @@ import { adapterServiceFiles } from "#test/adapterServiceFiles.ts";
 import { effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
 import { ruleCases } from "#test/ruleCases.ts";
 import { repositoryHas } from "#test/ruleStory.ts";
-import { serviceKitFiles, serviceKitResolves } from "#test/serviceKitFiles.ts";
+import { serviceKitDataFiles, serviceKitFiles, serviceKitResolves } from "#test/serviceKitFiles.ts";
 
 const repository = ruleCases.repository(effectResolves());
 
@@ -125,3 +125,71 @@ ruleCases.it(
 		]);
 	},
 );
+
+ruleCases.it(
+	"service parameters accepts inline Vite plugin callbacks beside local methods taking the same service",
+	[
+		repository.has(
+			...adapterServiceFiles.slice(0, 3).map((file) => ({
+				...file,
+				content: file.path.endsWith("index.d.ts")
+					? `${file.content}\ntype ObjectHook<T> = T | { handler: T; order?: "pre" | "post" | null };\nexport type ServerHook = (server: ViteDevServer) => void;\nexport interface Plugin { readonly name: string; configureServer?: ObjectHook<ServerHook>; }\nexport type PluginOption = Plugin | readonly PluginOption[] | Promise<PluginOption> | false | null | undefined;\nexport interface InlineConfig { readonly plugins?: PluginOption[]; }\nexport declare function createServer(config?: InlineConfig): Promise<ViteDevServer>;`
+					: file.content,
+			})),
+			{
+				content: `import { createServer, type Plugin, type ViteDevServer } from "vite";
+export const plugin: Plugin = { name: "declared", configureServer(server) { void server.close(); } };
+void createServer({ plugins: [{ name: "inline", configureServer(server) { void server.close(); } }] });
+interface Local { configureServer(server: ViteDevServer): void; }
+export const local: Local = { configureServer(server) { void server.close(); } };`,
+				path: "src/adapters/plugin.ts",
+			},
+		),
+	],
+	function* ({ check }) {
+		const findings = yield* check(serviceParameters);
+
+		expect(findings).toStrictEqual([
+			expect.objectContaining({ file: "src/adapters/plugin.ts", line: 4 }),
+			expect.objectContaining({ file: "src/adapters/plugin.ts", line: 5 }),
+		]);
+	},
+);
+
+ruleCases.it(
+	"service parameters accepts a class callback from a foreign interface and reports a local interface callback",
+	[
+		repository.has(
+			...adapterServiceFiles.slice(0, 3),
+			{
+				content: `import type { ViteDevServer } from "vite";
+export interface TestCase { readonly server: ViteDevServer; }
+export interface Reporter { onTestCaseResult(testCase: TestCase): void; }`,
+				path: "node_modules/vitest.d.ts",
+			},
+			{
+				content: `import type { Reporter } from "vitest";
+import type { ViteDevServer } from "vite";
+export class VitestReporter implements Reporter { onTestCaseResult(testCase: import("vitest").TestCase) { void testCase.server.close(); } }
+interface LocalReporter { onTestCaseResult(testCase: ViteDevServer): void; }
+export class Local implements LocalReporter { onTestCaseResult(testCase: ViteDevServer) { void testCase.close(); } }`,
+				path: "src/adapters/reporter.ts",
+			},
+		),
+	],
+	function* ({ check }) {
+		const findings = yield* check(serviceParameters);
+
+		expect(findings).toStrictEqual([expect.objectContaining({ file: "src/adapters/reporter.ts", line: 5 })]);
+	},
+);
+
+for (const runtime of [false, true]) {
+	ruleCases.it(
+		`service parameters ${runtime ? "rejects a runtime service shape" : "accepts plain data also used as kit state"}`,
+		[repository.has(...serviceKitDataFiles(runtime))],
+		function* ({ check }) {
+			expect(yield* check(serviceParameters)).toStrictEqual(runtime ? [expect.objectContaining({ file: "src/state.ts" })] : []);
+		},
+	);
+}

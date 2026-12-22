@@ -1,7 +1,9 @@
 import { toolHandlers } from "#rules/effect/toolHandlers.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const TOOLS =
 	'import { Effect } from "effect";\nimport { McpServer, Tool, Toolkit } from "effect/ai";\nconst Tools = Toolkit.make(Tool.make("greet"));';
@@ -16,9 +18,9 @@ for (const [shape, content] of [
 		`${TOOLS}\nconst tools = () => Tools;\nexport const served = McpServer.toolkit(tools());\nexport const handlers = tools().toLayer({ greet: () => Effect.void });`,
 	],
 ] as const) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/tool-handlers reports the native toLayer of ${shape}`,
-		[effectResolves(), repositoryHas({ content, path: "src/tools.ts" })],
+		[repository.has({ content, path: "src/tools.ts" })],
 		function* ({ check, locations }) {
 			yield* check(toolHandlers);
 
@@ -27,11 +29,10 @@ for (const [shape, content] of [
 	);
 }
 
-ruleStory.it(
+ruleCases.it(
 	"effect/tool-handlers reports a toolkit's native toLayer when another module serves it with McpServer",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			{ content: 'import { Tool, Toolkit } from "effect/ai";\nexport const Tools = Toolkit.make(Tool.make("greet"));', path: "src/Tools.ts" },
 			{
 				content: 'import { McpServer } from "effect/ai";\nimport { Tools } from "./Tools.ts";\nexport const served = McpServer.toolkit(Tools);',
@@ -51,12 +52,9 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/tool-handlers points a served toolkit's native Layer to toolHandlers",
-	[
-		effectResolves(),
-		repositoryHas({ content: `${TOOLS}\nMcpServer.toolkit(Tools);\nTools.toLayer({ greet: () => Effect.void });`, path: "src/tools.ts" }),
-	],
+	[repository.has({ content: `${TOOLS}\nMcpServer.toolkit(Tools);\nTools.toLayer({ greet: () => Effect.void });`, path: "src/tools.ts" })],
 	function* ({ check, messages }) {
 		yield* check(toolHandlers);
 
@@ -78,9 +76,9 @@ for (const [shape, content] of [
 		'import { Effect } from "effect";\nimport { Rpc, RpcGroup } from "effect/rpc";\nconst Api = RpcGroup.make(Rpc.make("greet"));\nApi.toLayer({ greet: () => Effect.void });',
 	],
 ] as const) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/tool-handlers accepts the toLayer of ${shape}`,
-		[effectResolves(), repositoryHas({ content, path: "src/tools.ts" })],
+		[repository.has({ content, path: "src/tools.ts" })],
 		function* ({ check, findings }) {
 			yield* check(toolHandlers);
 

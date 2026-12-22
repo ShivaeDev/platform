@@ -1,7 +1,14 @@
 import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
 import { nativeCastTypes } from "#test/nativeCastTypes.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(nativeCastTypes);
+
+// A file without an import or export is a script, and all scripts of one program share their top-level names.
+function valueModule(content: string, path = "src/value.ts") {
+	return repository.has({ content: `${content}\nexport {};`, path });
+}
 
 for (const [shape, content, repair] of [
 	["annotated JSON.parse", 'const value: { id: string } = JSON.parse("{}");', "Schema.decodeUnknownEffect"],
@@ -23,24 +30,19 @@ for (const [shape, content, repair] of [
 		"Context.add",
 	],
 ] as const) {
-	ruleStory.it(
-		`suppressions/no-double-cast reports ${shape} and names its repair`,
-		[repositoryHas({ content, path: "src/value.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(noDoubleCast);
+	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names its repair`, [valueModule(content)], function* ({ check }) {
+		const findings = yield* check(noDoubleCast);
 
-			yield* assertThat(findings, (actual, expect) =>
-				actual.toEqual([{ file: "src/value.ts", line: shape === "identity overload" ? 2 : 1, message: expect.stringContaining(repair) }]),
-			);
-		},
-	);
+		yield* assertThat(findings, (actual, expect) =>
+			actual.toEqual([{ file: "src/value.ts", line: shape === "identity overload" ? 2 : 1, message: expect.stringContaining(repair) }]),
+		);
+	});
 }
 
-ruleStory.it(
+ruleCases.it(
 	"suppressions/no-double-cast reports a renamed native SQL client and names its row decoder",
 	[
-		nativeCastTypes,
-		repositoryHas({
+		repository.has({
 			content:
 				'import type { SqlClient } from "effect/sql"; declare const query: SqlClient.SqlClient; const rows = query<{ id: string }>`select id from items`;',
 			path: "src/value.ts",
@@ -88,17 +90,13 @@ for (const [shape, content] of [
 		"declare const rpc: { readonly middlewares: Set<string> }; const update = { middlewares: new Set() }; Object.assign(rpc, update);",
 	],
 ] as const) {
-	ruleStory.it(
-		`suppressions/no-double-cast reports ${shape} and names the declared type repair`,
-		[nativeCastTypes, repositoryHas({ content, path: "src/value.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(noDoubleCast);
+	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names the declared type repair`, [valueModule(content)], function* ({ check }) {
+		const findings = yield* check(noDoubleCast);
 
-			yield* assertThat(findings, (actual, expect) =>
-				actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("preserve the declared readonly type") }]),
-			);
-		},
-	);
+		yield* assertThat(findings, (actual, expect) =>
+			actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("preserve the declared readonly type") }]),
+		);
+	});
 }
 
 for (const [shape, content] of [
@@ -121,23 +119,51 @@ for (const [shape, content] of [
 		'class Item { readonly id!: string; constructor(id: string) { Object.defineProperty(this, "id", { value: id }); } }',
 	],
 ] as const) {
-	ruleStory.it(`suppressions/no-double-cast accepts ${shape}`, [repositoryHas({ content, path: "src/value.ts" })], function* ({ check }) {
+	ruleCases.it(`suppressions/no-double-cast accepts ${shape}`, [valueModule(content)], function* ({ check }) {
 		yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
 	});
 }
 
 for (const folder of ["adapters", "test-support"]) {
-	ruleStory.it(
+	ruleCases.it(
 		`suppressions/no-double-cast leaves hidden casts in ${folder} to its boundary`,
 		[
-			repositoryHas({
-				content:
-					'const value: string = JSON.parse("{}"); const field = Reflect.get({}, "id"); const rows = sql<Row>`select id`; function hold(value: Item): Item; function hold(value: unknown): unknown { return value; } const context = Context.makeUnsafe<Service>(previous.mapUnsafe); declare const rpc: { readonly middlewares: Set<string> }; Object.assign(rpc, { middlewares: new Set() });',
-				path: `src/${folder}/value.ts`,
-			}),
+			valueModule(
+				'const value: string = JSON.parse("{}"); const field = Reflect.get({}, "id"); const rows = sql<Row>`select id`; function hold(value: Item): Item; function hold(value: unknown): unknown { return value; } const context = Context.makeUnsafe<Service>(previous.mapUnsafe); declare const rpc: { readonly middlewares: Set<string> }; Object.assign(rpc, { middlewares: new Set() });',
+				`src/${folder}/value.ts`,
+			),
 		],
 		function* ({ check }) {
 			yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
 		},
 	);
 }
+
+const NEAR_MISSES = [
+	'export const reportable = (value: unknown) => Object.assign(Predicate.isObject(value) ? value : new Error(String(value)), { [ErrorReporter.severity]: "Error" });',
+	"export function supplied(error: Error) { return Object.assign(error, { [ErrorReporter.ignore]: true }); }",
+	'const shared = new Error("shared"); track(shared); Object.defineProperty(shared, ErrorReporter.ignore, { value: true });',
+	'const held = new Error("held"); const holder = { held }; Object.defineProperty(held, ErrorReporter.ignore, { value: true });',
+	'let reassignable = new Error("first"); Object.defineProperty(reassignable, ErrorReporter.ignore, { value: true });',
+	'const deferred = new Error("deferred"); export const mark = () => Object.defineProperty(deferred, ErrorReporter.ignore, { value: true });',
+];
+
+const HEADER = ['import { ErrorReporter, Predicate } from "effect";', "declare function track(error: Error): void;"];
+
+const FRESH = [
+	'export const copy = Object.assign(new Error("copy"), { cause: 1 }, { ...(ErrorReporter.isIgnored(new Error("x")) ? { [ErrorReporter.ignore]: true } : {}) });',
+	'export const defect = Object.assign(new Error("defect"), { [ErrorReporter.severity]: "Error", [ErrorReporter.attributes]: { userId: "u1" } });',
+	'const ignored = new Error("ignored"); Object.defineProperty(ignored, ErrorReporter.ignore, { value: true }); Object.defineProperty(ignored, ErrorReporter.severity, { value: "Error" }); track(ignored);',
+];
+
+ruleCases.it(
+	"suppressions/no-double-cast accepts annotations on a just-built error and reports them on an object others can already hold",
+	[repository.has({ content: [...HEADER, ...FRESH, ...NEAR_MISSES].join("\n"), path: "src/errors.ts" })],
+	function* ({ check, locations }) {
+		yield* check(noDoubleCast);
+
+		yield* assertThat(yield* locations(), (actual) =>
+			actual.toEqual(NEAR_MISSES.map((_, index) => `src/errors.ts:${HEADER.length + FRESH.length + index + 1}`)),
+		);
+	},
+);
