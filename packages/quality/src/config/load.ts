@@ -23,7 +23,6 @@ function resolved(root: string, file: string, config: ConfigInput, rules: Resolv
 		baseline: config.baseline ?? "quality-baseline.jsonl",
 		entries: config.entries ?? [],
 		exceptions: config.exceptions ?? [],
-		exclude: [],
 		extensions: config.extensions ?? DEFAULT_EXTENSIONS,
 		file,
 		nonEffectFolders: config.nonEffectFolders ?? [],
