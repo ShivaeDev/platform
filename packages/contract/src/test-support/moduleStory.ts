@@ -19,7 +19,7 @@ function pushed(update: QueryUpdate) {
 export const moduleStory = storyKit({
 	clock: "test",
 	create: () => moduleEngine,
-	inspect: ({ heard, state }) => ({ heard, state }),
+	inspect: ({ state }) => ({ state }),
 	name: "a defined module served by its handlers",
 	stages: ["notes", "store"],
 	verbs: (engine, story) => ({
@@ -30,7 +30,6 @@ export const moduleStory = storyKit({
 				titled,
 			);
 		},
-		heardAnnouncements: () => Effect.sync(() => [...engine.heard]),
 		list: (person: Person) => {
 			story.tell(`${person} lists their notes over HTTP RPC`);
 			return answered(
@@ -52,13 +51,6 @@ export const moduleStory = storyKit({
 						onNone: () => "ended without a result",
 						onSome: pushed,
 					}),
-			);
-		},
-		touch: (person: Person, title: string) => {
-			story.tell(`${person} touches their note titled ${title} over HTTP RPC`);
-			return answered(
-				Effect.flatMap(engine.overHttp(person), (client) => client("moduleNotes.touch", { title })),
-				titled,
 			);
 		},
 		watchList: (person: Person) => {

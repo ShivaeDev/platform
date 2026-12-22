@@ -4,74 +4,49 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { loggedApplicationRoutes } from "#test/app-host/loggedApplicationRoutes.ts";
 import { host } from "#test/app-host/story.ts";
 
-for (const [route, status] of [
-	["/items/:id", "Created"],
-	["/refused/:id", "Forbidden"],
-	["/failed/:id", "InternalServerError"],
-] as const) {
-	host.it(
-		`an application route returning ${status} logs one structured request without credentials, URL values or bodies`,
-		[loggedApplicationRoutes],
-		function* ({ diagnosticLogs, logMentions, request }) {
-			const response = yield* request(`${route.replace(":id", "private-path-value")}?secret=private-query-value`, {
-				body: "private-request-body",
-				headers: { authorization: "Bearer private-authorization-value", cookie: "session=private-cookie-value" },
-				method: "POST",
-			});
-
-			expect(response.status).toBe(HttpStatus.fromLiteral(status));
-			yield* outcomes([
-				[
-					"recorded request log",
-					() => diagnosticLogs("HTTP request"),
-					[
-						{
-							"http.duration": expect.any(Number),
-							"http.method": "POST",
-							"http.route": route,
-							"http.status": HttpStatus.fromLiteral(status),
-							requestId: expect.stringMatching(/^[a-f0-9-]{36}$/u),
-						},
-					],
-				],
-				[
-					"leaked request or response data",
-					() =>
-						logMentions(
-							"private-authorization-value",
-							"private-cookie-value",
-							"private-path-value",
-							"private-query-value",
-							"private-request-body",
-							"private-response-body",
-						),
-					[],
-				],
-			]);
-		},
-	);
-}
-
-host.it("a preflight the host refuses logs no application request", [loggedApplicationRoutes], function* ({ diagnosticLogs, preflight }) {
-	yield* preflight("/items/private-path-value", "POST");
-
-	expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([]);
-});
-
 host.it(
-	"an application request log measures the route's duration in milliseconds",
+	"each request to an app's own route is logged once, answered, refused or failed, with how long it took and nothing of the visitor, and a refused preflight is not",
 	[loggedApplicationRoutes],
-	function* ({ diagnosticLogs, requestSlowRoute }) {
-		yield* requestSlowRoute();
+	function* ({ diagnosticLogs, logMentions, preflight, request, requestSlowRoute }) {
+		const secrets = ["authorization", "body", "cookie", "path", "query", "defect"].map((where) => `private-${where}`);
+		const sent = {
+			body: "private-body",
+			headers: { authorization: "Bearer private-authorization", cookie: "session=private-cookie" },
+			method: "POST",
+		};
+		const logged = { "http.duration": 0, "http.method": "POST", requestId: expect.stringMatching(/^[a-f0-9-]{36}$/u) };
+		const [created, forbidden, failed] = [
+			HttpStatus.fromLiteral("Created"),
+			HttpStatus.fromLiteral("Forbidden"),
+			HttpStatus.fromLiteral("InternalServerError"),
+		];
 
-		expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([
-			{
-				"http.duration": 25,
-				"http.method": "GET",
-				"http.route": "/slow",
-				"http.status": HttpStatus.fromLiteral("NoContent"),
-				requestId: expect.stringMatching(/^[a-f0-9-]{36}$/u),
-			},
+		yield* requestSlowRoute();
+		yield* preflight("/items/private-path", "POST");
+		yield* outcomes([
+			["an answer", () => request("/items/private-path?secret=private-query", sent), { status: created }],
+			["a refusal", () => request("/refused/private-path?secret=private-query", sent), { status: forbidden }],
+			["a failure", () => request("/failed/private-path?secret=private-query", sent), { body: "", status: failed }],
+		]);
+
+		yield* outcomes([
+			[
+				"logs",
+				() => diagnosticLogs("HTTP request"),
+				[
+					{
+						...logged,
+						"http.duration": 25,
+						"http.method": "GET",
+						"http.route": "/slow",
+						"http.status": HttpStatus.fromLiteral("NoContent"),
+					},
+					{ ...logged, "http.route": "/items/:id", "http.status": created },
+					{ ...logged, "http.route": "/refused/:id", "http.status": forbidden },
+					{ ...logged, "http.route": "/failed/:id", "http.status": failed },
+				],
+			],
+			["leaked", () => logMentions(...secrets), []],
 		]);
 	},
 );

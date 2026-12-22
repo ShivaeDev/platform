@@ -70,7 +70,7 @@ export function PageUpdateBar() {
 }
 ```
 
-`unsaved` is `true` while a screen says so with [`useUnsavedWork`](../README.md#update-the-page-without-a-store-release), and the app does not restart then. After the restart the person is on the screen where they were, still signed in.
+`unsaved` is `true` while [a form on the screen](../README.md#update-the-page-without-a-store-release) holds text that is not saved, and the app does not restart then. After the restart the person is on the screen where they were, still signed in.
 
 `tooOld` means that the new page needs a newer store build than this one, and the action opens the store.
 

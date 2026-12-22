@@ -136,12 +136,12 @@ database.it(
 const Letters = defineQueue({ name: "letters", queue: { retryBackoff: false, retryDelay: 0, retryLimit: 3 }, schema: Schema.Struct({}) });
 
 database.it(
-	"a job that fails with PermanentFailure is not retried but failed with its reason and dead-lettered, and still runs when retried by hand",
+	"a job that fails with PermanentFailure is not retried but failed with its reason, dead-lettered and logged as an error, and still runs when retried by hand",
 	[
 		running("app", [worker(Letters, { failsWith: new PermanentFailure({ reason: "No such address" }) }, "succeeds")]),
 		enqueuedUntil(Letters, {}, { as: "the letter" }, "failed"),
 	],
-	function* ({ attempts, deadLettered, listed, listedNames, retry, untilJob }) {
+	function* ({ attempts, deadLettered, listed, listedNames, recordedJobLog, retry, untilJob }) {
 		yield* outcomes([
 			["attempts", () => attempts(Letters), ["the letter"]],
 			["dead letters", () => deadLettered(Letters), ["the letter"]],
@@ -152,6 +152,7 @@ database.it(
 					jobs: [expect.objectContaining({ attempt: 1, error: "PermanentFailure: No such address", job: "the letter" })],
 				}),
 			],
+			["log", () => recordedJobLog("the letter"), [{ level: "Error", message: "Job attempt failed" }]],
 		]);
 
 		yield* retry("app", "the letter");

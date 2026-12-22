@@ -15,7 +15,7 @@ webhooksStory.it("a signed delivery indexes issue 42 once even when github retri
 	yield* deliver();
 
 	yield* outcomes([
-		["retry answer", () => answer(), { body: "already queued", status: 200 }],
+		["retry answer", () => answer(), { body: "already received", status: 200 }],
 		["worker results after retry", () => indexedIssues(), [42]],
 	]);
 });

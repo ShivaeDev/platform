@@ -34,7 +34,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 				values (${name}, ${id}, ${event}, 'ignored', array[]::text[])
 				on conflict (source, delivery_id) do nothing returning delivery_id`;
 		if (inserted.length === 0) {
-			return HttpServerResponse.text("already queued", { status: HttpStatus.fromLiteral("OK") });
+			return HttpServerResponse.text("already received", { status: HttpStatus.fromLiteral("OK") });
 		}
 		const mapping = definition === undefined ? [] : yield* definition.decode(body, { event, id, source: name });
 		if (mapping instanceof WebhookIgnored || mapping.length === 0) {

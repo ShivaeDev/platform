@@ -1,9 +1,8 @@
-import { Effect, Schema } from "effect";
-import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
+import { Effect } from "effect";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { start, teardown } from "#test/app-host/lifecycle.ts";
+import { cleanUp, start, teardown } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
 import { hostVerbs } from "#test/app-host/verbs.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -20,15 +19,7 @@ export function hostOptions() {
 		clock: "test" as const,
 		*create() {
 			const state = yield* emptyHost;
-			yield* Effect.addFinalizer(() =>
-				Effect.gen(function* () {
-					for (const cleanup of state.cleanup.toReversed()) {
-						yield* Effect.promise(async () => {
-							await cleanup();
-						});
-					}
-				}),
-			);
+			yield* Effect.addFinalizer(() => cleanUp(state));
 			return state;
 		},
 		inspect: (state: HostState) => ({
@@ -37,7 +28,6 @@ export function hostOptions() {
 			calls: state.calls,
 			lifecycle: state.lifecycle,
 			logs: state.logs.logs,
-			lookups: state.lookups,
 		}),
 		name: "app host",
 		stages: ["configured", "listening"] as const,
@@ -71,13 +61,3 @@ export function configuration(config: { port?: number; host?: string; maxBodySiz
 export const startupFails = host.trait("configured", "startup must fail", (state) => {
 	state.expectBootFailure = true;
 });
-export const sessionPolicy = host.trait("configured", "the fixture resolves sessions", (state) => {
-	state.loopback = false;
-});
-
-export function declaredNativeOrigins(origins: readonly string[]) {
-	return host.trait("configured", `the auth policy declares the native origins ${origins.join(" and ")}`, (state) => {
-		state.loopback = false;
-		state.nativeOrigins = Schema.decodeUnknownSync(NativeOrigins)(origins);
-	});
-}
