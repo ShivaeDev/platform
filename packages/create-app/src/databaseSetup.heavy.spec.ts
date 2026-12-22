@@ -1,11 +1,14 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { application } from "#test/application.ts";
-import { databasesPrepared, generatedWithOwnDatabases } from "#test/traits.ts";
+import { databasesPrepared, generatedFilesWritten, generatedWithOwnDatabases } from "#test/traits.ts";
 
 application.it(
-	"the generated app's tests read both database URLs from .env.local, reach both prepared databases and query PostgreSQL through the app's test layer",
-	[generatedWithOwnDatabases("--no-git"), databasesPrepared],
-	function* ({ databaseObservation, runDatabaseProbe }) {
+	"a minimal app applies its registered migrations to its prepared database, and its tests read both database URLs from .env.local, reach both databases and query PostgreSQL through the app's test layer",
+	[generatedWithOwnDatabases("--minimal", "--no-git"), databasesPrepared, generatedFilesWritten],
+	function* ({ databaseObservation, migrate, runDatabaseProbe }) {
+		expect(yield* migrate()).toBe("passed");
+
 		yield* runDatabaseProbe();
 
 		yield* outcomes([
@@ -25,4 +28,5 @@ application.it(
 			],
 		]);
 	},
+	60_000,
 );

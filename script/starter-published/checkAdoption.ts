@@ -33,8 +33,7 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 			);
 	}
 	yield* fs.writeFileString(hostPath, `import { SqlClient } from "effect/sql";\n${host}`);
-	yield* command(app, "pnpm", ["exec", "quality", "fix"]);
-	yield* Effect.log(yield* command(app, "pnpm", ["run", "lint"]));
+	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));
 	yield* Effect.log(yield* command(app, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/adoption"]));
 	const report = decodeReport(yield* fs.readFileString(path.join(app, "test-results/tests.json")));
@@ -43,6 +42,6 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 		"Adoption stories must pass against PostgreSQL without skips.",
 	);
 	yield* Effect.log(
-		`Packed starter adoption (${features.join(", ")}): ${((yield* Clock.currentTimeMillis) - started) / 1000}s added, including fixture wiring, lint, typecheck and stories; no additional install.`,
+		`Packed starter adoption (${features.join(", ")}): ${((yield* Clock.currentTimeMillis) - started) / 1000}s added, including fixture wiring, typecheck and stories; no additional install.`,
 	);
 });

@@ -2,6 +2,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Effect, Scope } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
+import { WorkerHost } from "#server/adapters/processOwner.ts";
 import { databaseId } from "#server/databaseOwner.ts";
 import { cleanup } from "#test/cleanup.ts";
 import { dropOnStoryEnd } from "#test/cleanupVerbs.ts";
@@ -38,6 +39,7 @@ export const crashedRun = cleanup.trait(
 		const stdout = yield* commandOutput(process.execPath, [
 			"--conditions=@shivaedev/source",
 			fileURLToPath(new URL("./crashedDatabase.ts", import.meta.url)),
+			yield* WorkerHost,
 		]);
 		const admin = state.engine.admin;
 		const owner = stdout.slice(0, stdout.lastIndexOf("_") + 1);

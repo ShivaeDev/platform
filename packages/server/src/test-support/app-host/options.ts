@@ -7,7 +7,6 @@ import { appHost } from "#appDatabase.ts";
 import { sessions, staticAssets } from "#test/app-host/fixture.ts";
 import { useForwardingProxy } from "#test/app-host/lifecycle.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import { runtimeRoutes } from "#test/app-host/runtimeRoutes.ts";
 import { host } from "#test/app-host/story.ts";
 
 export const assets = host.trait("configured", "the host serves the fixture SPA and a readiness route", (state) =>
@@ -73,8 +72,4 @@ export const invalidTrust = host.trait("configured", "trust validation precedes 
 			),
 			sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
 		});
-});
-
-export const runtimeApplication = host.trait("configured", "application routes exercise the runtime Promise boundary", (state) => {
-	state.routes = runtimeRoutes(state);
 });

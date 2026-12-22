@@ -2,6 +2,7 @@ import process from "node:process";
 import { Context, Effect, Layer, Redacted } from "effect";
 import { Migrator } from "effect/sql";
 import { postgresTestUrl } from "#server/adapters/postgresTestUrl.ts";
+import { WorkerHost } from "#server/adapters/processOwner.ts";
 import { PostgresTestDatabase } from "#server/database.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 
@@ -21,5 +22,5 @@ await Effect.runPromise(
 			process.stdout.write(new URL(Redacted.value(database.url)).pathname.slice(1));
 			process.exit(0);
 		}),
-	),
+	).pipe(Effect.provideService(WorkerHost, process.argv[2] ?? "")),
 );

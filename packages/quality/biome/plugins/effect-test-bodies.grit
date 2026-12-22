@@ -2,7 +2,7 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 `$test($title, $callback, $...)` where {
-	$test <: r"it|test|it\.[A-Za-z.]+|test\.[A-Za-z.]+|it\.[A-Za-z.]+\(.*\)|test\.[A-Za-z.]+\(.*\)",
+	$test <: r"(?s)(?:it|test)(?:\.[A-Za-z.]+(?:\(.*\))?)?",
 	$callback <: JsArrowFunctionExpression(body=$body),
 	$body <: or {
 		`Effect.gen(function* () { $... })`,

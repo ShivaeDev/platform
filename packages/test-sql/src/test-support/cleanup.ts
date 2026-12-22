@@ -5,6 +5,8 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type WatchedClock, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
+import { WorkerHost } from "#server/adapters/processOwner.ts";
+import { databaseId } from "#server/databaseOwner.ts";
 import { cleanupVerbs } from "#test/cleanupVerbs.ts";
 import { createDatabaseEngine, type DatabaseEngine } from "#test/databaseEngine.ts";
 import { adminUrl, testDatabase } from "#test/postgres.ts";
@@ -21,8 +23,13 @@ export interface CleanupEngine {
 	readonly roleScope: Scope.Closeable;
 }
 
+// Every test worker that starts on a host drops what crashed workers of that host left, so each story is a host of its own.
+function withOwnHost<A, E, R>(story: Effect.Effect<A, E, R>) {
+	return withCatalogClock(story).pipe(Effect.provideServiceEffect(WorkerHost, databaseId));
+}
+
 export const cleanup = storyKit({
-	around: withCatalogClock,
+	around: withOwnHost,
 	clock: "test",
 	create: () =>
 		Effect.gen(function* () {

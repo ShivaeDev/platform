@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/deploy",
-	"version": "0.14.5",
+	"version": "0.15.0",
 	"description": "Composable Railway web and worker services for Effect applications",
 	"keywords": [
 		"effect",
@@ -46,7 +46,6 @@
 	],
 	"scripts": {
 		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && tsc --project tsconfig.build.json",
-		"postgres-schedules": "node dist/cli.js",
 		"ready": "pnpm typecheck && pnpm test && pnpm build",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"

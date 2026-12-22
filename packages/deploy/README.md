@@ -31,7 +31,7 @@ export default defineRailway((ctx, project) =>
 
 `databaseService` checks the Postgres image startup metadata before yielding its definition. It takes a name, required `limits.cpu` and `limits.memoryBytes`, Railway's native `region` and a native `volume(...)` definition. Limits become `deploy.limitOverride.containers`. The returned `database` remains editable for other Railway settings.
 
-`resources` declares the database and a standalone volume, the same shape `railway config pull` writes, with no attachment or mount on the service. For a project that already has the volume, copy its name and config from the pulled file:
+`resources` declares the database and a standalone volume, with no attachment or mount on the service. For a project that already has the volume, take its name from the Railway dashboard and its config from `railway config pull`, which writes it as the database's `volume` option:
 
 ```ts
 volume("postgres-volume", { alerts, allowOnlineResize, region, sizeMB });
@@ -39,28 +39,15 @@ volume("postgres-volume", { alerts, allowOnlineResize, region, sizeMB });
 
 ### Backups and image updates
 
-Railway stores [volume backup schedules](https://docs.railway.com/volumes/backups) and image auto-update windows outside the IaC config. Declare the desired settings in your app's TypeScript module, then run the package CLI with Node to check them through Railway's GraphQL API. The command reads backup kinds from `volumeInstanceBackupScheduleList` and auto-update settings from `environment.config.services[serviceId].source.autoUpdates`. Missing auto-update read-back is reported as unknown.
-
-The command checks that daily, weekly and monthly backups are present and that minor-version auto-updates use the declared windows. Railway owns backup cron and retention: the command displays those values as information and never changes them. Check mode only reads. Pass `--apply` to set the declared backup kinds and auto-update windows; matching settings are left alone.
+`databaseService` declares daily, weekly and monthly [backups](https://docs.railway.com/volumes/backups) of the database's volume, and [updates of the Postgres image](https://docs.railway.com/deployments/image-auto-updates) within its major version at any time. Railway owns when a backup runs and how long it is kept. To choose other backups, name them on the volume:
 
 ```ts
-export const postgresSchedules = {
-	backupKinds: ["DAILY", "WEEKLY", "MONTHLY"],
-	autoUpdates: {
-		type: "minor",
-		schedule: Array.from({ length: 7 }, (_, day) => ({ day, startHour: 0, endHour: 24 })),
-	},
-};
+databaseService("Postgres", { limits, volume: { ...volume("postgres-data"), backupSchedules: ["DAILY"] } });
 ```
 
-The command sends each GraphQL call through the `RailwayGraphql` service in `railway/Graphql.ts`. A GraphQL error, an HTTP failure or a call Railway has not answered after thirty seconds fails with `RailwayGraphqlError`. When Railway refuses with an HTTP status and GraphQL errors in the body, the message names the status and Railway's own messages, such as `Railway GraphQL failed: HTTP 400: Volume instance not found`. `checkPostgresSchedules` and `applyPostgresSchedules` in `railway/postgresSchedules.ts` are Effects that need `RailwayGraphql.layer({ token })` and an `HttpClient`.
+The list is complete: `railway config plan` marks a live schedule that it leaves out as a destructive removal. Plan and apply with Railway CLI 5.85.2 or newer; some older versions ignore the backups without a message.
 
-Set `RAILWAY_API_TOKEN` to a Railway account or workspace token, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
-
-```sh
-node node_modules/@shivaedev/deploy/dist/cli.js
-node node_modules/@shivaedev/deploy/dist/cli.js --apply
-```
+Railway's CLI sends the image updates only when it creates the database, and `railway config plan` shows no difference for one that already runs. Turn them on there once, with **Configure Auto Updates** in the Source section of the service's settings.
 
 ### Page-cache trimming and startup
 
@@ -140,4 +127,4 @@ Install the package alongside its Railway peer. Effect applications already prov
 pnpm add -D @shivaedev/deploy railway
 ```
 
-These helpers construct definitions; `databaseService` also verifies the image startup metadata. The application owns Railway authentication and applies its project through Railway's tooling. Run the deploy package CLI with Node to check or apply the API-managed backup kinds and auto-update windows.
+These helpers construct definitions; `databaseService` also verifies the image startup metadata. The application owns Railway authentication and applies its project through Railway's tooling.

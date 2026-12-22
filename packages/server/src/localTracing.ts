@@ -22,10 +22,7 @@ const storePath = Effect.fnUntraced(function* (chosen: string | undefined) {
 	}
 	const store = yield* defaultTraceStore;
 	if (store.temporary) {
-		const refused = store.refused === undefined ? "" : ` and ${store.refused} is not a folder that only this user can reach`;
-		yield* Effect.logInfo(
-			`Development traces are recorded to ${store.path}, because ${store.workingDirectory} has no node_modules folder${refused}.`,
-		);
+		yield* Effect.logInfo(`Development traces are recorded to ${store.path}, because ${store.workingDirectory} has no node_modules folder.`);
 	}
 	return store.path;
 });

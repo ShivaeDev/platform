@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { changedCmd, changedEntrypoint, imageMissing, postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
 
 postgres.it(
-	"the database and its volume are two declared nodes with no attachment, as Railway's config pull writes them",
+	"the database and its volume are two declared nodes with no attachment, and the daily backups the app names on its volume move to the database",
 	[],
 	function* ({ defineDatabase }) {
 		const { resources } = yield* defineDatabase();
@@ -14,6 +14,7 @@ postgres.it(
 			name: "postgres-volume",
 			type: "volume",
 		});
+		expect(resources[0]).toHaveProperty("volume", { backupSchedules: ["DAILY"] });
 		expect(resources[0]).not.toHaveProperty("volumeAttachments");
 		expect(resources[0]).not.toHaveProperty("volumeMounts");
 	},
