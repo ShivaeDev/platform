@@ -37,7 +37,6 @@ export function middlewareBoundary<A, R>(call: Effect.Effect<A, unknown, R>, rpc
 	return Effect.catchCauseIf(call, Cause.hasDies, (cause) => answering(rpc)(Effect.failCause(cause)));
 }
 
-// The RPC server runs each handler it finds under the RPC's key, so replacing that entry bounds every way the handler is reached.
 export function hostBoundary<TRpcs extends Rpc.Any, A, E, R>(group: RpcGroup.RpcGroup<TRpcs>, handlers: Layer.Layer<A, E, R>): Layer.Layer<A, E, R> {
 	return Layer.effectContext(
 		Effect.map(Layer.build(handlers), (context) => {
