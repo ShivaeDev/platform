@@ -3,8 +3,8 @@ import type { ChildProcessSpawner } from "effect/process";
 import type { Scope } from "#baseline/update.ts";
 import { shrinkBaseline } from "#cli/baseline.ts";
 import type { SetupFailure } from "#failure.ts";
-import { mergeBase } from "#git/base.ts";
 import { changesSince } from "#git/history.ts";
+import { mergeBase } from "#git/mergeBase.ts";
 import type { RuleServices } from "#rule.ts";
 
 function followedMoves(root: string): Effect.Effect<Scope, never, ChildProcessSpawner.ChildProcessSpawner> {
