@@ -1,4 +1,3 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { batchReadings, readingsStored, wideReadings, wideRow } from "#test/batches.ts";
 import { meterReadings } from "#test/batchModels.ts";
@@ -7,8 +6,10 @@ wideReadings.it(
 	"1,001 rows of 71 columns are stored in order, although one statement cannot carry them",
 	[],
 	function* ({ insertWideRows, storedWideRow }) {
-		expect(yield* insertWideRows(1001)).toStrictEqual(Array.from({ length: 1001 }, (_, id) => id));
-		expect(yield* storedWideRow(1000)).toStrictEqual(wideRow(1000));
+		yield* outcomes([
+			["stored rows", () => insertWideRows(1001), Array.from({ length: 1001 }, (_, id) => id)],
+			["last row", () => storedWideRow(1000), wideRow(1000)],
+		]);
 	},
 );
 

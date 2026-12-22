@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { allRows } from "#allRows.ts";
 import { purges, rejectsBatch, rowLocked, storedRows } from "#test/purges.ts";
@@ -72,8 +71,10 @@ purges.it(
 		yield* startPurge(everything);
 		yield* interruptPurge();
 
-		expect(yield* remaining()).toBe(3);
-		expect(yield* purge(everything)).toBe(3);
+		yield* outcomes([
+			["rows left", () => remaining(), 3],
+			["next run", () => purge(everything), 3],
+		]);
 	},
 );
 
@@ -87,7 +88,10 @@ purges.it(
 		]);
 		yield* releaseRowLock();
 
-		expect(yield* purge(everything)).toBe(1);
+		yield* outcomes([
+			["next run", () => purge(everything), 1],
+			["rows left then", () => retainedIds(), []],
+		]);
 	},
 );
 
