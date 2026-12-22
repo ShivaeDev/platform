@@ -42,12 +42,12 @@ export async function workspace() {
 				reportOnFailure: true,
 				reportsDirectory: `${root}.ci/coverage`,
 			},
-			// `--changed` follows imports. A changed file that no import can name, or that tests also reach by its path or in a child process, runs every test.
+			// `--changed` follows imports, so a file that tests reach in another way runs every test: any file that is not a module or prose, a config, and what tests read by path or run under.
 			forceRerunTriggers: [
 				"!**/*.{md,ts,tsx}",
-				"**/{vite,vitest}.config.*",
-				`${root}{.github,examples/starter,packages/skills,packages/vitest-rerun,patches,script}/**`,
-				`${root}packages/quality/src/{TestOutput.ts,adapters/{*.config,testProjects}.ts}`,
+				"**/*.config.*",
+				`${root}{examples/starter,packages/skills,packages/vitest-rerun,script}/**`,
+				`${root}packages/quality/src/{TestOutput,adapters/testProjects}.ts`,
 			],
 			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
 			projects,

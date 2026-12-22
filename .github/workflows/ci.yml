@@ -116,11 +116,11 @@ jobs:
       - run: pnpm db:setup
       - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
         run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
-      # Coverage of some of the tests would read as a drop, so only a run of all tests measures it.
+      # With `--changed`, Vitest measures the coverage of the changed files alone.
       - name: Test workspace shard
         run: >-
-          pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          ${{ (github.event_name == 'merge_group' || github.head_ref == 'release/next') && '--coverage' || '--changed=HEAD^1' }}
+          pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
+          ${{ github.event_name == 'pull_request' && github.head_ref != 'release/next' && '--changed=HEAD^1' || '' }}
       - name: Record the measured commits for Tally
         if: ${{ !cancelled() }}
         run: mkdir -p .ci/coverage && git rev-parse HEAD HEAD^1 > .ci/coverage/measured-commits.txt
