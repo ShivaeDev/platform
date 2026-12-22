@@ -2129,9 +2129,6 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.9.1))
-      '@effect/sql-pg':
-        specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
@@ -2141,18 +2138,12 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
-      '@shivaedev/jobs':
-        specifier: workspace:*
-        version: link:../jobs
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
       '@shivaedev/server':
         specifier: workspace:*
         version: link:../server
-      '@shivaedev/service':
-        specifier: workspace:*
-        version: link:../service
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql

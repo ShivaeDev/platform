@@ -22,8 +22,6 @@ function subtitleNotice(error: SubtitleRejected) {
 export function useLoadedScreen() {
 	const query = useLoaderQuery(atom, row);
 	expectTypeOf(query.data).toEqualTypeOf<{ title: string }>();
-	const configured = useLoaderQuery(atom, row, { keepPreviousData: true });
-	expectTypeOf(configured).toEqualTypeOf<typeof query>();
 	// @ts-expect-error The loaded accessor exposes no Initial result.
 	expectTypeOf(query.result);
 	// @ts-expect-error A route must supply its loader's success value.
@@ -42,7 +40,7 @@ export function useLoadedFailures() {
 	// @ts-expect-error The query can fail with SubtitleRejected, which the app declared: the call must say what its notice shows.
 	useLoaderQuery(declared, row);
 	// @ts-expect-error Options without `failures` leave SubtitleRejected unshown.
-	useLoaderQuery(declared, row, { keepPreviousData: true });
+	useLoaderQuery(declared, row, {});
 	// @ts-expect-error `failures` must name SubtitleRejected.
 	useLoaderQuery(declared, row, { failures: {} });
 	useLoaderQuery(declared, row, { failures: { SubtitleRejected: subtitleNotice } });

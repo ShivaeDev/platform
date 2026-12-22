@@ -47,7 +47,7 @@ export async function workspace() {
 				"!**/*.{md,ts,tsx}",
 				"**/*.config.*",
 				`${root}{examples/starter,packages/{create-app,skills,vitest-rerun},script}/**`,
-				`${root}packages/quality/src/{TestOutput,adapters/testProjects}.ts`,
+				`${root}packages/quality/src/{TestOutput,adapters/testProjects,equalityTesters}.ts`,
 			],
 			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
 			projects,

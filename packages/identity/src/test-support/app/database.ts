@@ -9,6 +9,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { quickPasswords } from "#test/quickPasswords.ts";
 
 export const DEFAULT_ROLE = "member";
 
@@ -17,12 +18,14 @@ const credentials = { clientId: "story-client", clientSecret: "story-secret" };
 export const appOptions = {
 	// Better Auth skips its origin check under test unless asked; the app keeps it on so stories see the answers a deployment gives.
 	advanced: { disableOriginCheck: false },
-	emailAndPassword: { enabled: true },
+	emailAndPassword: { enabled: true, password: quickPasswords },
 	logger: { disabled: true },
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
 	session: { expiresIn: 3600 },
 	socialProviders: { apple: credentials, github: credentials },
 } satisfies BetterAuthOptions;
+
+export const ownHashingOptions = { ...appOptions, emailAndPassword: { enabled: true } } satisfies BetterAuthOptions;
 
 export type AppOptions = DeclaredOptions & { readonly plugins: BetterAuthPlugin[] };
 
@@ -40,7 +43,8 @@ export const mappedOptions = {
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
-function appDatabase(options: AppOptions) {
+// A story about waiting queries holds a lock and two queries open while it watches them.
+function appDatabase(options: AppOptions, maxConnections = 4) {
 	return makePostgresTestLayer({
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
@@ -50,12 +54,12 @@ function appDatabase(options: AppOptions) {
 				}),
 			),
 		),
-		// A story about waiting queries holds a lock and two queries open while it watches them.
-		maxConnections: 4,
+		maxConnections,
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 		url: testDatabase.url,
 	});
 }
 
 export const migratedApp = appDatabase(appOptions);
+export const singleConnection = appDatabase(ownHashingOptions, 1);
 export const mappedDatabase = appDatabase(mappedOptions);

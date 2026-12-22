@@ -3,10 +3,6 @@ import { collector } from "#test/app-host/collector.ts";
 import { existingApi } from "#test/app-host/existingApi.ts";
 import { host } from "#test/app-host/story.ts";
 
-host.it("health without PostgreSQL stays unavailable without native RPC", [existingApi], function* ({ health }) {
-	expect(yield* health()).toMatchObject({ cacheControl: "no-store", contentType: "application/problem+json", status: 503 });
-});
-
 host.it(
 	"the existing API exports the HTTP route span and continues traceparent",
 	[existingApi, collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" } })],

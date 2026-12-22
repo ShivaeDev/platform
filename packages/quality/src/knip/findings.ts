@@ -13,7 +13,6 @@ const Issue = Schema.Struct({
 	optionalPeerDependencies: Schema.optional(Schema.Array(ReportSymbol)),
 	subpaths: Schema.optional(Schema.Array(ReportSymbol)),
 	types: Schema.optional(Schema.Array(ReportSymbol)),
-	unlisted: Schema.optional(Schema.Array(ReportSymbol)),
 });
 const Report = Schema.Struct({ issues: Schema.Array(Issue) });
 
@@ -27,7 +26,6 @@ const REPAIRS = [
 	["optionalPeerDependencies", "Unused optional peer dependency. Remove it from the package manifest if it is no longer needed"],
 	["subpaths", "Unused subpath import. Remove the `#` entry from the package manifest's imports or import a module through it"],
 	["types", "Unused exported type. Remove the export or use it from an entry point"],
-	["unlisted", "Missing package dependency. Declare it in the importing package's manifest"],
 ] as const;
 
 export const KNIP_ISSUES = REPAIRS.map(([kind]) => kind);

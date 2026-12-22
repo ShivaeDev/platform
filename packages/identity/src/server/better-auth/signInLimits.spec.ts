@@ -42,6 +42,19 @@ app.it(
 );
 
 app.it(
+	"whoever has used up their sign-ins hears in whole seconds how long to wait, counted from the first one, and may then try again",
+	[twoSignInsPerMinute, people],
+	function* ({ secondsToWait }) {
+		yield* outcomes([
+			["alice", () => secondsToWait("alice", 0), null],
+			["alice again", () => secondsToWait("alice", "20 seconds"), null],
+			["one too many", () => secondsToWait("alice", "500 millis"), "40"],
+			["when that time is over", () => secondsToWait("alice", "39500 millis"), null],
+		]);
+	},
+);
+
+app.it(
 	"two servers that keep their limits in PostgreSQL count alice's sign-ins together, and bob has his own",
 	[proxyNamesVisitors, twoSignInsPerMinute, ...sharedLimits, people],
 	function* ({ passwordSignIn }) {

@@ -1,5 +1,5 @@
 import { importsManifest } from "#rules/imports/manifest.ts";
-import { application, entryPointWorkspace, HOIST_WORKSPACE, pieceImports, platformApp } from "#test/applicationFiles.ts";
+import { application, entryPointWorkspace, generatedApplication, HOIST_WORKSPACE, pieceImports, platformApp } from "#test/applicationFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -63,6 +63,27 @@ ruleStory.it(
 					subject: "@shivaedev/test",
 				}),
 			]),
+		);
+	},
+);
+
+ruleStory.it(
+	"imports/manifest lets a generated application import what its installed entry packages bring, test-only pieces from tests alone, and no package that nothing brings",
+	[
+		repositoryHas(
+			...generatedApplication,
+			{ content: 'import { users } from "@shivaedev/admin/users.ts";\nexport const listed = users;\n', path: "src/admin.ts" },
+			{ content: 'import { repository } from "@shivaedev/sql/repository.ts";\nexport const app = repository;\n', path: "src/app.ts" },
+			{ content: 'import { story } from "@shivaedev/test/story.ts";\nexport const checked = story;\n', path: "src/app.test.ts" },
+			{ content: 'import { story } from "@shivaedev/test/story.ts";\nexport const shipped = story;\n', path: "src/shipped.ts" },
+		),
+	],
+	function* ({ check }) {
+		const findings = yield* check(importsManifest);
+
+		yield* assertThat(
+			findings.map(({ file, subject }) => `${file} ${subject ?? ""}`),
+			(actual) => actual.toEqual(["src/admin.ts @shivaedev/admin", "src/shipped.ts @shivaedev/test"]),
 		);
 	},
 );

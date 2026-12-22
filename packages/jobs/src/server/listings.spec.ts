@@ -82,7 +82,7 @@ const Renamed = defineQueue({ name: "stored", schema: Schema.Struct({ title: Sch
 const diagnostics = { cause: { message: "cause-secret" }, stack: "stack-secret" };
 
 database.it(
-	"a failure an older version stored reads as its tag and message without its secrets, and a job or failure that no longer decodes is a typed error",
+	"a failure an older version stored reads as its tag and message without its secrets, one that nobody can read says so, and a payload that no longer decodes is a typed error",
 	[
 		running("app", [Stored]),
 		enqueued(Stored, {}, { as: "rejected job" }),
@@ -90,7 +90,7 @@ database.it(
 		enqueued(Stored, {}, { as: "timed-out job" }),
 		failedByAnOlderWriter("timed-out job", { value: { ...diagnostics, message: "job timed out" } }),
 	],
-	function* ({ answered, ask, askForJob, deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listedOutputs, listedSourceOutputs }) {
+	function* ({ answered, ask, deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listedOutputs, listedSourceOutputs }) {
 		const rejected = { _tag: "LegacyRejected", message: "rejected: password=<redacted>" };
 		const timedOut = { _tag: "Error", message: "job timed out" };
 		yield* outcomes([
@@ -107,8 +107,12 @@ database.it(
 
 		yield* enqueue("app", Stored, {}, { as: "garbled job" });
 		yield* failsAsAnOlderWriter("garbled job", { value: { message: 42 } });
-		yield* askForJob("garbled job");
-		expect(yield* answered()).toMatch(/^decode stored payload failed with /u);
+		const unreadable = { _tag: "UnreadableFailure", message: "The stored failure could not be read." };
+		yield* outcomes([
+			["garbled job", () => jobOutput("garbled job"), unreadable],
+			["its dead letter", () => deadLetterSourceOutput("garbled job"), unreadable],
+			["listed failures with it", () => listedOutputs("app", "failed", Stored), [unreadable, timedOut, rejected]],
+		]);
 	},
 );
 

@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { Effect, type Layer } from "effect";
+import type { Layer } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useEffect, useState } from "react";
@@ -7,7 +7,6 @@ import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
-import { mountLive } from "#client/mountLive.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { useWarmQueries } from "#client/useWarmQueries.ts";
 import { registerSessionRecheck } from "#sessionRecheck.ts";
@@ -66,9 +65,12 @@ export function SessionGeneration<TSession, TClient>({
 	useEffect(() => registerSessionRecheck(owned.registry, recheckLatest), [owned, recheckLatest]);
 	useEffect(() => {
 		owned.mounted += 1;
-		const stopLive = Effect.runSync(mountLive(owned.client).pipe(Effect.provideService(AtomRegistry.AtomRegistry, owned.registry)));
+		// The session keeps its connection on a page that reads nothing, so the next page or save waits for no handshake.
+		const releases = liveBindings(owned.client).map((binding) => owned.registry.mount(binding[LiveConnection].connection));
 		return () => {
-			stopLive();
+			for (const release of releases) {
+				release();
+			}
 			owned.mounted -= 1;
 			queueMicrotask(() => {
 				if (owned.mounted > 0) {
