@@ -57,6 +57,18 @@ export const notesModule = clientModule({ notes: Notes }, () => ({}));
 };
 
 export const NOTES_TEST: Readonly<Record<string, string>> = {
+	"src/client/notes.dom.test.ts": `import { expect, test } from "vitest";
+import { contract } from "@shivaedev/contract/contract.ts";
+
+test("a DOM test renders what a Platform package gives it", () => {
+	document.body.textContent = contract("notes", {}).declaration.name;
+	expect(document.body.textContent).toBe("notes");
+});
+`,
+	"src/client/notes.slow.test.ts": `import { test } from "vitest";
+
+test("a slow test runs only when it is asked for", () => {});
+`,
 	"src/client/notes.test.ts": `import { expect, test } from "vitest";
 import { notesWire } from "#generated/modules/notes/notes.ts";
 
