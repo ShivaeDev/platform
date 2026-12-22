@@ -32,7 +32,6 @@ export const scopedScreen = storyKit({
 		return {
 			...driver,
 			deliverySection: () => root.querySelector<HTMLElement>('[aria-label="Delivery"]') ?? root,
-			enteredCity: (name: "Billing" | "Delivery") => Effect.sync(() => section(name).value("input")),
 			savedCity: (name: "Billing" | "Delivery") => Effect.sync(() => section(name).text("output")),
 		};
 	},

@@ -25,26 +25,7 @@ export const timerScreen = storyKit({
 		const driver = screenDriver({ act: reactAct, clock, pending, root: view.container, tell: story.tell });
 		return {
 			...driver,
-			beginPress: () =>
-				Effect.promise(async () => {
-					await reactAct(() => {
-						story.tell("press the diary row");
-						const button = view.container.querySelector("button");
-						if (button === null) {
-							throw new Error("The diary row is missing");
-						}
-						button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-					});
-				}),
 			results: () => Effect.sync(() => driver.text("output")),
-			row: () => Effect.sync(() => driver.text("button")),
-			timePasses: (millis: number) =>
-				Effect.promise(() =>
-					reactAct(async () => {
-						story.tell(`${millis} ms pass`);
-						await Effect.runPromise(clock.adjust(millis));
-					}),
-				),
 		};
 	},
 });

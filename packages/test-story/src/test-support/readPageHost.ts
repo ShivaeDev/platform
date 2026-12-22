@@ -35,10 +35,8 @@ export const ReadPage = contract("page", {
 
 export const readPageHost = Effect.gen(function* () {
 	const titles = new Map([[1, "First page"]]);
-	const held = yield* Deferred.make<"hint" | "empty" | "defect">();
+	const held = yield* Deferred.make<"hint" | "end" | "defect">();
 	let readGate: Deferred.Deferred<void> | undefined;
-	let writeGate: Deferred.Deferred<void> | undefined;
-	const writing = yield* Queue.unbounded<void>();
 	const reading = yield* Queue.unbounded<void>();
 	function holdRead() {
 		readGate = Deferred.makeUnsafe<void>();
@@ -65,10 +63,6 @@ export const readPageHost = Effect.gen(function* () {
 		"page.second": () => Effect.succeed("Second page"),
 		"page.write": ({ id, title }) =>
 			Effect.gen(function* () {
-				if (writeGate !== undefined) {
-					yield* Queue.offer(writing, undefined);
-					yield* Deferred.await(writeGate);
-				}
 				titles.set(id, title);
 				yield* PubSub.publish(changes, { _tag: "Changed", keys: [{ _tag: "Item", collection: "pages", id }] });
 				return title;
@@ -89,7 +83,7 @@ export const readPageHost = Effect.gen(function* () {
 					yield* PubSub.publish(opened, id);
 					yield* Effect.fail(new QueryReadDenied({ message: "Private page" })).pipe(Effect.when(Effect.succeed(id === 3)));
 					const reply = id === 2 ? yield* Deferred.await(held) : "hint";
-					if (reply === "empty") {
+					if (reply === "end") {
 						return Stream.empty;
 					}
 					if (reply === "defect") {
@@ -125,21 +119,10 @@ export const readPageHost = Effect.gen(function* () {
 	return {
 		held,
 		holdRead,
-		holdWrite: () => {
-			writeGate = Deferred.makeUnsafe<void>();
-		},
 		opened,
 		reading,
 		releaseRead,
-		releaseWrite: () => {
-			if (writeGate === undefined) {
-				throw new Error("No page write is held");
-			}
-			Effect.runSync(Deferred.succeed(writeGate, undefined));
-			writeGate = undefined;
-		},
 		retitle: (title: string) => titles.set(1, title),
 		url: `http://127.0.0.1:${server.address.port}/rpc`,
-		writing,
 	};
 });

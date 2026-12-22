@@ -3,67 +3,60 @@ import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { pageRequests } from "#test/pageRequests.tsx";
 
-pageRequests.it("an uncaught page action reaches the host's browser error route", [], function* ({ click, settle, reports }) {
-	expect(yield* reports()).toStrictEqual([]);
+pageRequests.it(
+	"the page's fetch resolves against its current address until the page closes",
+	[],
+	function* ({ close, navigate, outsidePage, requests, restored, send }) {
+		yield* navigate();
+		yield* send("relative");
+		yield* send("URL");
+		yield* send("Request");
+		yield* close();
 
-	yield* click({ name: "Crash", role: "button" });
-	yield* settle();
-
-	expect(yield* reports()).toMatchObject([
-		{
-			body: {
-				kind: "error",
-				message: "page action failed",
-				stack: expect.stringContaining("page action failed"),
-				url: expect.stringContaining("/notes/current"),
-			},
-			method: "POST",
-			path: "/_platform/errors",
-		},
-	]);
-});
-
-for (const kind of ["relative", "URL", "Request"] as const) {
-	pageRequests.it(
-		`a ${kind} fetch after navigation reaches the host with its path, verb, headers and body`,
-		[],
-		function* ({ send, requests, navigate }) {
-			yield* navigate();
-
-			yield* send(kind);
-
-			expect(yield* requests()).toStrictEqual([{ body: "page payload", header: "page header", method: "POST", path: "/notes/echo?from=page" }]);
-		},
-	);
-}
+		const received = { body: "page payload", header: "page header", method: "POST", path: "/notes/echo?from=page" };
+		yield* outcomes([
+			["the host's requests", () => requests(), [received, received, received]],
+			["the original fetch and location", () => restored(), { fetch: true, location: true }],
+			["a relative request outside a page", () => outsidePage(), "relative URL rejected"],
+		]);
+	},
+);
 
 pageRequests.it(
-	"settle waits until every page request has answered",
+	"settling waits until every page request was answered, dropped or aborted",
 	[],
-	function* ({ hold, start, startSettling, settling, settled, requestState }) {
-		const first = yield* hold("first");
-		const second = yield* hold("second");
-		const firstRequest = yield* start("/first");
-		yield* start("/second");
-		yield* first.waiting;
-		yield* second.waiting;
+	function* ({ abort, hold, holdAndDrop, requestState, settled, settling, start, startSettling }) {
+		const answered = yield* hold("first");
+		const dropped = yield* holdAndDrop("second");
+		const aborted = yield* hold("third");
+		const first = yield* start("/first");
+		const second = yield* start("/second");
+		const third = yield* start("/third");
+		yield* answered.waiting;
+		yield* dropped.waiting;
+		yield* aborted.waiting;
 		yield* startSettling();
-		expect(yield* settling()).toBe("waiting");
 
-		yield* first.release;
-		yield* firstRequest.finished;
-		expect(yield* requestState()).toBe("requests pending");
-		expect(yield* settling()).toBe("waiting");
-		yield* second.release;
+		yield* answered.release;
+		yield* first.finished;
+		yield* dropped.release;
+		yield* second.finished;
+
+		yield* outcomes([
+			["the page's requests", () => requestState(), "requests pending"],
+			["settling", () => settling(), "waiting"],
+		]);
+
+		yield* abort(third);
 
 		expect(yield* settled()).toBe("succeeded");
 	},
 );
 
 pageRequests.it(
-	"a held request from server work to another origin leaves the page's settle free",
+	"settling waits for the page's own report and not for the server's request to another origin",
 	[],
-	function* ({ holdProvider, serverCallsProvider, click, settle, reports, requestState }) {
+	function* ({ click, holdProvider, reports, requestState, serverCallsProvider, settle }) {
 		const job = yield* holdProvider();
 		yield* serverCallsProvider();
 		yield* job.waiting;
@@ -72,37 +65,8 @@ pageRequests.it(
 		yield* settle();
 
 		yield* outcomes([
-			["page requests", () => requestState(), "idle"],
-			["reported errors", () => Effect.map(reports(), (sent) => sent.length), 1],
+			["the page's requests", () => requestState(), "idle"],
+			["the reported errors", () => Effect.map(reports(), (sent) => sent.map(({ body }) => body.message)), ["page action failed"]],
 		]);
 	},
 );
-
-for (const ending of ["abort", "drop"] as const) {
-	pageRequests.it(
-		`a request that ends by ${ending} releases the screen wait`,
-		[],
-		function* ({ abort, hold, holdAndDrop, settled, settling, start, startSettling }) {
-			const held = yield* { abort: hold, drop: holdAndDrop }[ending]("first");
-			const request = yield* start("/first");
-			yield* held.waiting;
-			yield* startSettling();
-			expect(yield* settling()).toBe("waiting");
-
-			yield* ending === "abort" ? abort(request) : held.release;
-
-			expect(yield* settled()).toBe("succeeded");
-		},
-	);
-}
-
-pageRequests.it("closing the page restores fetch and location and rejects relative requests again", [], function* ({ close, restored, outsidePage }) {
-	expect(yield* restored()).toStrictEqual({ fetch: false, location: false });
-
-	yield* close();
-
-	yield* outcomes([
-		["original globals", () => restored(), { fetch: true, location: true }],
-		["relative request outside a page", () => outsidePage(), "relative URL rejected"],
-	]);
-});

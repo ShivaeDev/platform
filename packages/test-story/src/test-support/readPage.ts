@@ -70,9 +70,9 @@ export const readPage = storyKit({
 			story.tell("the page's socket disconnects before its subscription answers");
 			return Effect.sync(disconnect);
 		},
-		endSecondPage: (reply: "empty" | "defect") => {
-			story.tell(`the second subscription ends with ${reply === "empty" ? "no values" : "a defect"}`);
-			return Deferred.succeed(held, reply);
+		failSecondPage: () => {
+			story.tell("the second subscription dies on the server");
+			return Deferred.succeed(held, "defect");
 		},
 		nextResult: () =>
 			Effect.promise(async () => {
@@ -91,16 +91,10 @@ export const readPage = storyKit({
 			return screen.click({ name: "Open second page", role: "button" }).pipe(Effect.andThen(PubSub.take(openings)));
 		},
 		readout: {
-			hints: Effect.sync(observed.hints),
 			readCount: Effect.sync(() => observed.readCount()),
-			secondPage: Effect.sync(() => screen.text("output:last-of-type")),
 			sockets: Effect.sync(socketAddresses),
 			subscriptionStates: Effect.sync(() => observed.subscriptions().map(({ state }) => state)),
 			subscriptions: Effect.sync(observed.subscriptions),
-		},
-		releaseSecondPage: () => {
-			story.tell("the server answers the second subscription");
-			return Deferred.succeed(held, "hint");
 		},
 		signIn: () => {
 			story.tell("alice signs in through the page");
@@ -119,10 +113,6 @@ export const readPage = storyKit({
 				return { finish: Fiber.join(waiter), state: Effect.sync(() => (waiter.pollUnsafe() === undefined ? "waiting" : "settled")) };
 			}),
 		text: () => screen.text("output"),
-		waitForPage: () => {
-			story.tell("wait for the page to render its live data");
-			return screen.settle();
-		},
 		write: (id: number, title: string) => {
 			story.tell(`write page ${id} as ${JSON.stringify(title)} through another client`);
 			return writer["page.write"]({ id, title });

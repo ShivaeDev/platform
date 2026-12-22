@@ -11,10 +11,7 @@ import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 const PAGE = { _tag: "Item", collection: "reflected-pages", id: 1 } as const;
 
 export const ReflectedPage = contract("reflected", {
-	commands: [
-		command("write", { invalidates: () => [PAGE], payload: { title: Schema.String }, success: Schema.Void }),
-		command("touch", { invalidates: () => [], success: Schema.Void }),
-	],
+	commands: [command("write", { invalidates: () => [PAGE], payload: { title: Schema.String }, success: Schema.Void })],
 	queries: [query("title", { readPolicy: () => Effect.succeed(true), reads: () => [PAGE], success: Schema.String })],
 });
 
@@ -37,7 +34,6 @@ export const reflectedPageHost = Effect.gen(function* () {
 						}
 						return title;
 					}),
-				"reflected.touch": () => Effect.void,
 				"reflected.write": ({ title }) =>
 					Effect.sync(() => {
 						page.title = title;
