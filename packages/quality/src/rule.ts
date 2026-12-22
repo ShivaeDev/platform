@@ -47,6 +47,7 @@ export interface RuleInputs {
 	readonly nonEffectFolders?: readonly string[];
 	readonly readText: (path: string) => Effect.Effect<string | undefined, FilesystemFailure>;
 	readonly root: string;
+	readonly skippedHalves?: ReadonlySet<string>;
 	readonly sources: readonly SourceFile[];
 	readonly typeScript: Effect.Effect<TypeScriptProgram>;
 }
