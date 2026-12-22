@@ -18,7 +18,7 @@ import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { draftsModule, Notes, notesModule } from "#test/defined-modules/features.ts";
+import { Readings, readingsModule } from "#test/defined-modules/readings.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
 import { ToolsPermission } from "#test/permissions.ts";
 import { workerHost } from "#workerHost.ts";
@@ -85,7 +85,7 @@ it("worker composition retains missing ports, replacement requirements, failures
 	expectTypeOf<Effect.Error<typeof incompleteWorker>>().toEqualTypeOf<DuplicateModuleQueue>();
 });
 
-const definedModules = appModules([notesModule]);
+const definedModules = appModules([readingsModule]);
 
 it("a defined module's generated handlers require exactly the services its operations yield beyond its middleware and subject", () => {
 	expectTypeOf<Layer.Services<Effect.Success<typeof definedModules>["handlers"]>>().toEqualTypeOf<SqlClient.SqlClient>();
@@ -117,7 +117,7 @@ const greetingPerRequest = { ...module, name: "greeting", requestServices: Layer
 it("a defined module takes its services from any registration or the host, and never asks for what its middleware or subject provides", () => {
 	expectTypeOf(appModules([greetings, greetingPorts])).not.toBeAny();
 	expectTypeOf(appModules([greetings, greetingPerRequest])).not.toBeAny();
-	expectTypeOf(appModules([notesModule])).not.toBeAny();
+	expectTypeOf(appModules([readingsModule])).not.toBeAny();
 	expectTypeOf(appModules([coachingModule])).not.toBeAny();
 	// @ts-expect-error No registration provides Greeting, which the hello query yields.
 	expectTypeOf(appModules([greetings])).not.toBeAny();
@@ -156,26 +156,26 @@ it("a defined module's operations take the host's crypto services and ColumnKey 
 	expectTypeOf(appModules([tokens])).not.toBeAny();
 });
 
-const annotated: AppModule = notesModule;
+const annotated: AppModule = readingsModule;
 function registration(): AppModule {
-	return notesModule;
+	return readingsModule;
 }
-const registeredNotes: RegisteredModule = Notes;
-const widenedModule = { ...notesModule, module: registeredNotes } satisfies AppModule;
+const registeredReadings: RegisteredModule = Readings;
+const widenedModule = { ...readingsModule, module: registeredReadings } satisfies AppModule;
 
 it("a defined module's registration whose type lost the module's services does not compile", () => {
-	// @ts-expect-error The annotation drops Notes' services, so its generated handlers would claim to need nothing.
-	expectTypeOf(appModules([draftsModule, annotated])).not.toBeAny();
-	// @ts-expect-error The helper's return type drops Notes' services, so its generated handlers would claim to need nothing.
+	// @ts-expect-error The annotation drops Readings' services, so its generated handlers would claim to need nothing.
+	expectTypeOf(appModules([module, annotated])).not.toBeAny();
+	// @ts-expect-error The helper's return type drops Readings' services, so its generated handlers would claim to need nothing.
 	expectTypeOf(appModules([registration()])).not.toBeAny();
-	// @ts-expect-error RegisteredModule drops Notes' services, so its generated handlers would claim to need nothing.
+	// @ts-expect-error RegisteredModule drops Readings' services, so its generated handlers would claim to need nothing.
 	expectTypeOf(appModules([widenedModule])).not.toBeAny();
 });
 
 it("a defined module never registers as a group with hand-written handlers", () => {
 	expectTypeOf({
 		// @ts-expect-error A defined module registers as `module:`, so the host serves its queries only through its generated handlers.
-		group: Notes,
+		group: Readings,
 		handlers: Layer.empty,
 		migrations: { loader: Migrator.fromRecord({}) },
 		name: "notes",
@@ -184,12 +184,12 @@ it("a defined module never registers as a group with hand-written handlers", () 
 
 it("a defined module's registration takes its name from the module, and a hand-written one names itself", () => {
 	// @ts-expect-error The module already names itself, so a second name could disagree with it.
-	expectTypeOf({ module: Notes, name: "notebook" } satisfies AppModule).not.toBeAny();
+	expectTypeOf({ module: Readings, name: "measurements" } satisfies AppModule).not.toBeAny();
 	// @ts-expect-error Nothing else names a group served by hand-written handlers.
 	expectTypeOf({ group, handlers: Layer.empty } satisfies AppModule).not.toBeAny();
 });
 
-const unmigrated = appModules([{ module: Notes } satisfies AppModule, module]);
+const unmigrated = appModules([{ module: Readings } satisfies AppModule, module]);
 
 it("modules without migrations add no loader requirements", () => {
 	expectTypeOf<Effect.Services<Effect.Success<typeof unmigrated>["migrations"]["loader"]>>().toEqualTypeOf<never>();
@@ -211,8 +211,8 @@ const Usage = defineModule({
 const UsagePage = adminPage({ contract: Usage, permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
 const usageReport = { admin: [serveAdminPage(UsagePage, Usage)] } satisfies AppModule;
 const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectDiscard(Port) } satisfies AppModule;
-const bareNotes = { migrations: { loader: Migrator.fromRecord({}) }, module: Notes } satisfies AppModule;
-const withoutRpcs = appModules([usageReport, reminders, bareNotes, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
+const bareReadings = { migrations: { loader: Migrator.fromRecord({}) }, module: Readings } satisfies AppModule;
+const withoutRpcs = appModules([usageReport, reminders, bareReadings, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
 
 it("a registration names only what it contributes: no group, handlers, name or services it does not have", () => {
 	expectTypeOf<Effect.Success<typeof withoutRpcs>["admin"]["pages"][number]["route"]["path"]>().toEqualTypeOf<"/admin/usage">();
@@ -235,9 +235,9 @@ it("a group still needs its handlers and a name, and a module takes neither", ()
 	// @ts-expect-error A group without handlers would serve RPCs nothing answers.
 	expectTypeOf({ group, name: "example" } satisfies AppModule).not.toBeAny();
 	// @ts-expect-error A defined module's handlers come from its operations, so hand-written handlers beside it would be a second path.
-	expectTypeOf({ handlers: Layer.empty, module: Notes } satisfies AppModule).not.toBeAny();
+	expectTypeOf({ handlers: Layer.empty, module: Readings } satisfies AppModule).not.toBeAny();
 	// @ts-expect-error A registration serves a defined module or a group, never both.
-	expectTypeOf({ group, handlers: Layer.empty, module: Notes, name: "example" } satisfies AppModule).not.toBeAny();
+	expectTypeOf({ group, handlers: Layer.empty, module: Readings, name: "example" } satisfies AppModule).not.toBeAny();
 	// @ts-expect-error Handlers without a group answer RPCs no contract declares.
 	expectTypeOf({ handlers: Layer.empty, name: "example" } satisfies AppModule).not.toBeAny();
 });

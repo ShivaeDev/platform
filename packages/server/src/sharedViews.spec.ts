@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { hasRole, notesApp, onSecondHost, signedIn, wrote } from "#test/notes-app/story.ts";
+import { notesApp } from "#test/notes-app/story.ts";
+import { hasRole, onSecondHost, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 notesApp.it(
 	"when alice saves her theme, her tablet on another host shows it, and bob's open view under the same key still shows only his own",
