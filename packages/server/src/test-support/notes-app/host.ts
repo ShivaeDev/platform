@@ -1,0 +1,87 @@
+import { Effect, Layer, Option, Schema } from "effect";
+import type { Headers } from "effect/http";
+import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { appHost } from "#appDatabase.ts";
+import { appModules } from "#appModules.ts";
+import { databaseOf, type HostState } from "#test/app-host/state.ts";
+import { ownSignIn, Roles } from "#test/notes-app/access.ts";
+import { Api } from "#test/notes-app/contracts.ts";
+import { handlers } from "#test/notes-app/handlers.ts";
+import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
+import { Ledger } from "#test/notes-app/Ledger.ts";
+import { migrations } from "#test/notes-app/tables.ts";
+import { visitService } from "#test/notes-app/visit/service.ts";
+
+export const PHONE_ORIGIN = "capacitor://localhost";
+export const UNLISTED_HOSTNAME = "localhost";
+
+export interface Members {
+	// The sessions the store holds, each named after the device that signed in, with the member it belongs to.
+	readonly devices: Map<string, string>;
+	readonly lookups: string[];
+	readonly roles: Map<string, string>;
+	store: "up" | "down";
+}
+
+function deviceOf(headers: Headers.Headers) {
+	const token = headers.authorization?.replace(/^Bearer /u, "") ?? /(?:^|; )session=(?<token>[^;]+)/u.exec(headers.cookie ?? "")?.groups?.token;
+	return token === undefined ? "nobody" : decodeURIComponent(token);
+}
+
+function sessions(members: Members): SessionPolicy["Service"] {
+	return {
+		nativeOrigins: Schema.decodeSync(NativeOrigins)([PHONE_ORIGIN]),
+		origin: ({ origin }) => !Option.exists(origin, (from) => new URL(from).hostname === UNLISTED_HOSTNAME),
+		provider: {
+			get: Effect.fnUntraced(function* (headers) {
+				const device = deviceOf(headers);
+				members.lookups.push(device);
+				if (members.store === "down") {
+					return yield* new AuthUnavailable({ message: "The session store is down" });
+				}
+				return Option.map(Option.fromUndefinedOr(members.devices.get(device)), (id) => ({
+					user: { email: `${id}@notes.example`, emailVerified: true, id, name: id, role: members.roles.get(id) ?? "member" },
+				}));
+			}),
+		},
+		roles: Roles,
+	};
+}
+
+export function notesModule(ledger: string[]) {
+	return {
+		group: Api,
+		handlers: handlers.pipe(Layer.provideMerge(Layer.merge(authenticatedUserLayer(), ownSignIn))),
+		migrations,
+		name: "notes",
+		requestServices: visitService.layer,
+		services: Layer.effect(
+			Ledger,
+			Effect.sync(() => {
+				ledger.push("the app opened");
+				return ledger;
+			}),
+		),
+	};
+}
+
+export function notesHost(coaching: typeof coachingModule | typeof coachingWithoutRule, members: Members, ledger: string[]) {
+	return (state: HostState) =>
+		Layer.unwrap(
+			Effect.map(appModules([notesModule(ledger), coaching]), (modules) =>
+				appHost({ ...modules, ...options(state), sessions: Layer.succeed(SessionPolicy, sessions(members)) }),
+			),
+		);
+}
+
+// Only the coaching module can be served without sessions; the other contracts need the middleware of a signed-in member to start.
+export function hostWithoutSessions(state: HostState) {
+	return Layer.unwrap(Effect.map(appModules([coachingModule]), (modules) => appHost({ ...modules, ...options(state), policy: "loopback" })));
+}
+
+function options(state: HostState) {
+	return { config: { buildVersion: "notes 1.0", databaseUrl: databaseOf(state).url, port: 0 }, postgresSettings: {} };
+}

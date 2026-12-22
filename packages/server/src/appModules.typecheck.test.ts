@@ -19,8 +19,8 @@ import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { draftsModule, Notes, notesModule } from "#test/defined-modules/features.ts";
+import { coachingModule } from "#test/notes-app/journal.ts";
 import { ToolsPermission } from "#test/permissions.ts";
-import { coachingModule } from "#test/subject/coaching.ts";
 import { workerHost } from "#workerHost.ts";
 
 class Port extends Context.Service<Port, string>()("@shivaedev/server/test/modules/Port") {}

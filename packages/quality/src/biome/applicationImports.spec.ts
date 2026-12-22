@@ -15,18 +15,8 @@ const TEST_PIECE_IN_PRODUCTION = {
 };
 
 biomeStory.it(
-	"quality's biome rule accepts an application's import of @shivaedev/sql, which platform brings, and of @shivaedev/test in a test, which test-story brings",
-	[presetInstalled(), repositoryHas(...generatedApplication, ...BROUGHT)],
-	function* ({ checks, reported }) {
-		yield* checks();
-
-		yield* assertThat(yield* reported("lint/correctness/noUndeclaredDependencies"), (actual) => actual.toEqual([]));
-	},
-);
-
-biomeStory.it(
-	"quality's biome rule rejects an application's import of a package no entry point brings and of the test-only @shivaedev/test from production code",
-	[presetInstalled(), repositoryHas(...generatedApplication, UNKNOWN_PACKAGE, TEST_PIECE_IN_PRODUCTION)],
+	"an application imports what its entry packages bring, test-only packages from tests alone, and no package that nothing brings",
+	[presetInstalled(), repositoryHas(...generatedApplication, ...BROUGHT, UNKNOWN_PACKAGE, TEST_PIECE_IN_PRODUCTION)],
 	function* ({ checks, reported }) {
 		yield* checks();
 

@@ -5,11 +5,11 @@ export interface ApnsRequest {
 	readonly body: unknown;
 	readonly connection: number;
 	readonly headers: Readonly<Record<string, string>>;
-	readonly path: string;
 	readonly sealed: string | undefined;
+	readonly token: string;
 }
 
-type ApnsAnswer =
+export type ApnsAnswer =
 	{ readonly kind: "answer"; readonly reason?: string; readonly status: number } | { readonly kind: "close" } | { readonly kind: "hold" };
 
 function plainHeaders(headers: IncomingHttpHeaders) {
@@ -22,11 +22,11 @@ function sealedOf(body: unknown) {
 	return typeof body === "object" && body !== null && "s" in body && typeof body.s === "string" ? body.s : undefined;
 }
 
-// APNs over cleartext HTTP/2 on a loopback port: it numbers its connections, records each notification and answers the way the story
-// scripts it, including closing the stream before any answer or never answering.
+// APNs over cleartext HTTP/2 on a loopback port: it numbers its connections, records each notification and gives each device token the
+// answers the story scripted for it, including closing the stream before any answer or never answering.
 export const fakeApns = Effect.fnUntraced(function* () {
 	const requests: ApnsRequest[] = [];
-	const scripted: ApnsAnswer[] = [];
+	const scripted = new Map<string, ApnsAnswer[]>();
 	const held = yield* Queue.unbounded<ApnsRequest>();
 	const sessions = new Map<Http2Session, number>();
 	const server = createServer();
@@ -49,11 +49,11 @@ export const fakeApns = Effect.fnUntraced(function* () {
 				body: parsed,
 				connection,
 				headers: plainHeaders(headers),
-				path: String(headers[":path"]),
 				sealed: sealedOf(parsed),
+				token: String(headers[":path"]).replace("/3/device/", ""),
 			};
 			requests.push(request);
-			const answer = scripted.shift() ?? { kind: "answer", status: 200 };
+			const answer = scripted.get(request.token)?.shift() ?? { kind: "answer", status: 200 };
 			if (answer.kind === "close") {
 				stream.close(constants.NGHTTP2_NO_ERROR);
 			} else if (answer.kind === "hold") {
@@ -80,16 +80,10 @@ export const fakeApns = Effect.fnUntraced(function* () {
 			}),
 	);
 	return {
-		answerNext: (status: number, reason?: string) =>
+		answers: (token: string, next: readonly ApnsAnswer[]) =>
 			Effect.sync(() => {
-				scripted.push(reason === undefined ? { kind: "answer", status } : { kind: "answer", reason, status });
+				scripted.set(token, [...next]);
 			}),
-		closeNextUnanswered: Effect.sync(() => {
-			scripted.push({ kind: "close" });
-		}),
-		holdNext: Effect.sync(() => {
-			scripted.push({ kind: "hold" });
-		}),
 		nextHeld: Queue.take(held),
 		requests: () => Effect.sync(() => [...requests]),
 		url: `http://127.0.0.1:${port}`,
