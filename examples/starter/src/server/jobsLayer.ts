@@ -6,6 +6,6 @@ export function jobsLayer(connectionString: Redacted.Redacted<string>, max?: num
 		connectionString,
 		...(max === undefined ? {} : { max }),
 		migrate: false,
-		stop: { graceful: true, timeout: 65_000 },
+		stop: { timeout: 65_000 },
 	});
 }

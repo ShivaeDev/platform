@@ -60,3 +60,34 @@ repositoryStory.it(
 	},
 	CLI_TIMEOUT,
 );
+
+repositoryStory.it(
+	"an author who repairs one rule's findings checks that rule alone, and the lint says that it was not the whole gate",
+	WORKSPACE,
+	function* ({ outcome, runs, stdout, writes }) {
+		const { stdout: report } = yield* runs("lint", "--rule", "effect/boundary", "--rule", "local/days");
+		yield* outcomes([
+			[
+				"findings of the named rules, deep ones included",
+				() => Effect.succeed(reported(report, [...FAST_FINDINGS, ...DEEP_FINDINGS])),
+				[...FAST_FINDINGS, ...DEEP_FINDINGS].filter((finding) => /(?:fail|stop|guard|settle|due)\.ts:/u.test(finding)),
+			],
+			[
+				"closing line",
+				() => Effect.succeed(report.trimEnd().split("\n").at(-1)),
+				"quality: checked only effect/boundary, local/days, not the whole gate.",
+			],
+		]);
+
+		yield* runs("baseline", "write");
+		yield* writes({ content: 'export const due = "Monday";\n', path: "packages/alpha/src/due.ts" });
+		yield* runs("lint", "--rule", "local/days");
+		yield* withMatchers((expect) =>
+			outcomes([
+				["lint after the repair", () => outcome(), "passed"],
+				["entries of other rules", () => stdout(), expect.not.stringContaining("effect/")],
+			]),
+		);
+	},
+	CLI_TIMEOUT,
+);

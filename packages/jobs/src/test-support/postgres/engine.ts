@@ -16,7 +16,7 @@ import { Jobs, notifyWork, type Registration, registrations, untilWork } from "#
 
 const MoreJobs = makePgBoss("@test/MoreJobs");
 
-export type StartOptions = PgBossOptions &
+export type StartOptions = Omit<PgBossOptions, "connectionString"> &
 	Observation & {
 		readonly retired?: readonly string[];
 		readonly queueNames?: readonly string[];
@@ -62,7 +62,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		sslMode,
 		startsUnderLogAnnotations,
 		handsBatchesOver,
-		queueCreationDeadlocks,
 		...layerOptions
 	} = options;
 	const story = yield* Scope.Scope;
@@ -74,7 +73,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 	const clientLayer = pgBossLayer({ connectionString: connectionStringFor(engine.url, name, sslMode), ...layerOptions }).pipe(
 		Layer.provide(
 			Layer.succeed(JobsClientFactory, (construct) => {
-				client = observed(engine, factory({ ...construct, clock: engine.clock }), { handsBatchesOver, queueCreationDeadlocks });
+				client = observed(engine, factory({ ...construct, clock: engine.clock }), { handsBatchesOver });
 				return client;
 			}),
 		),

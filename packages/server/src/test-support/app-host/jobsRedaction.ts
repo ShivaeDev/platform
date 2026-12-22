@@ -56,7 +56,7 @@ export const registeredJobs = jobsRedaction.trait(
 		const sessions = { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } };
 		const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 		const services = Jobs.layer({ jobs: [Mail.handle(() => Effect.fail(new Error("private job failure detail")))] }).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url, supervise: false })),
+			Layer.provide(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 		);
 		const jobs = Context.get(yield* Layer.build(services), Jobs);

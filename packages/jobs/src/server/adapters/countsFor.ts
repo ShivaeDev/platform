@@ -15,9 +15,6 @@ export function countsFor(client: PgBossClient, schema: string, name: string): E
 	return Effect.tryPromise({
 		catch: (error) => toPgBossError("counts", error, name),
 		try: async () => {
-			if (client.getDb === undefined) {
-				throw new TypeError("This pg-boss client does not support getDb");
-			}
 			const quoted = quotedSchema(schema);
 			const { rows } = await client.getDb().executeSql(
 				`SELECT

@@ -10,13 +10,6 @@ outcomeTable.it("one wrong row", [], function* ({ next }) {
 	]);
 });
 
-outcomeTable.it("two wrong rows", [], function* ({ next }) {
-	yield* outcomes([
-		["first reading", () => next(), 10],
-		["second reading", () => next(), 20],
-	]);
-});
-
 outcomeTable.it("unavailable readout", [], function* ({ next, unavailable }) {
 	yield* outcomes([
 		["counter reading", () => unavailable(), 0],

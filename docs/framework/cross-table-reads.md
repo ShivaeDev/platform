@@ -68,8 +68,6 @@ export const listReports = Effect.fn("Dashboard.listReports")(function* (request
 
 `listReports` returns only pull requests with a report. Its composed result has numeric `pullRequestId`, `reportId` and `score`, a string `title`, and a UTC `updatedAt`. `listPullRequests` also returns unreported pull requests, with `reportId: null` and `score: null`. Literal aliases in the SQL match the composed result's field names; literal column names follow the migration's snake_case spelling.
 
-`findReport` uses `SqlSchema.findOneOption` with the model's ID schema. It returns `Option.some` with a decoded row when a report exists, and `Option.none` when the join matches nothing. The unique report foreign key makes this a single-row query; `findOneOption` itself does not enforce uniqueness.
-
 A query of the dashboard module returns the read as its result:
 
 ```ts
@@ -88,4 +86,4 @@ export const Reports = query("reports", {
 
 Column names inside SQL text are not checked at compile time. Neither a composed result schema nor a typed request proves that a SQL identifier exists or that a join condition is correct. PostgreSQL reports statement failures as typed `SqlError`; decoding the result at the boundary fails with typed `SchemaError` when a returned value violates the composed schema. For example, a stored score of `invalid` cannot decode through `Report.fields.score`. Do not cast driver rows to the expected result type: that removes this check.
 
-These reads are proved against real PostgreSQL: matched and unmatched rows, numeric and UTC decoding, the UTC bound encoded as a `Date` parameter, an invalid stored score failing with `SchemaError`, and optional single-row reads. They are an application composition; `sql` adds no API or repository join builder for them. Test your own composed reads against real PostgreSQL too, including a stored value the result schema rejects, because another database's types and driver values prove nothing about PostgreSQL decoding.
+These reads are proved against real PostgreSQL: matched and unmatched rows, numeric and UTC decoding, the UTC bound encoded as a `Date` parameter and an invalid stored score failing with `SchemaError`. They are an application composition; `sql` adds no API or repository join builder for them. Test your own composed reads against real PostgreSQL too, including a stored value the result schema rejects, because another database's types and driver values prove nothing about PostgreSQL decoding.

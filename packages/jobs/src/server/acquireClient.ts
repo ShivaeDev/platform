@@ -8,11 +8,11 @@ export const acquireClient = Effect.fnUntraced(function* (options: PgBossOptions
 	const { connectionString, stop, ...settings } = options;
 	const constructorOptions = {
 		...settings,
-		idleTimeoutMillis: settings.idleTimeoutMillis ?? 60_000,
-		maxLifetimeSeconds: settings.maxLifetimeSeconds ?? 600,
+		connectionString: Redacted.value(connectionString),
+		idleTimeoutMillis: 60_000,
+		maxLifetimeSeconds: 600,
 		useListenNotify: true,
-		...(connectionString === undefined ? {} : { connectionString: Redacted.value(connectionString) }),
-	};
+	} as const;
 	const report = yield* clientErrorLogger();
 	const engine = yield* ClientEngine;
 	const clientFactory = yield* JobsClientFactory;

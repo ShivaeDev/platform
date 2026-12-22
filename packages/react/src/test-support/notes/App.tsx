@@ -38,6 +38,17 @@ function Notices({ children, parts, runtime }: NoticesProps) {
 	);
 }
 
+function ShellNotices({ children, parts, runtime }: NoticesProps) {
+	if (!parts.own.has("notice host in the shell")) {
+		return children;
+	}
+	return (
+		<Notices parts={parts} runtime={runtime}>
+			{children}
+		</Notices>
+	);
+}
+
 function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRuntime) {
 	return {
 		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
@@ -48,9 +59,11 @@ function routing({ signOut }: BrowserAuth, parts: AppParts, runtime: SessionRunt
 			</Notices>
 		),
 		shell: ({ children }: { readonly children: ReactNode }) => (
-			<Shell parts={parts} signOut={signOut}>
-				{children}
-			</Shell>
+			<ShellNotices parts={parts} runtime={runtime}>
+				<Shell parts={parts} signOut={signOut}>
+					{children}
+				</Shell>
+			</ShellNotices>
 		),
 	};
 }

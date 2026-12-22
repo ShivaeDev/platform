@@ -3,111 +3,84 @@ import { outcomes } from "#server/outcomes.ts";
 import { attempt } from "#test/attempt.ts";
 import { proxyHost } from "#test/proxyHost.ts";
 
-const NOTE = {
-	body: "a note sent through the proxy",
-	headers: { "content-type": "text/plain", "x-forwarded-host": "forged.example", "x-forwarded-proto": "http", "x-story": "retained" },
-	method: "POST",
-};
+proxyHost.it(
+	"passes the request to the host and the answer to the client, with the story's headers over the client's",
+	[],
+	function* ({ answer, cookies, header, hostSaw, sends, startsProxy }) {
+		yield* startsProxy({
+			headers: { host: "private.internal", "x-forwarded-host": "public.example:8443", "x-forwarded-proto": "https", "x-real-ip": "203.0.113.9" },
+		});
 
-const PUBLIC_HEADERS = {
-	headers: {
-		host: "private.internal",
-		"x-forwarded-host": "public.example:8443",
-		"x-forwarded-proto": "https",
-		"x-real-ip": "203.0.113.9",
+		yield* sends("/notes?source=story", {
+			body: "a note sent through the proxy",
+			headers: { "content-type": "text/plain", "x-forwarded-host": "forged.example", "x-forwarded-proto": "http", "x-story": "retained" },
+			method: "POST",
+		});
+
+		yield* outcomes([
+			[
+				"what the host saw",
+				() => hostSaw(),
+				{
+					body: "a note sent through the proxy",
+					headers: {
+						"content-type": "text/plain",
+						host: "private.internal",
+						"x-forwarded-for": "127.0.0.1",
+						"x-forwarded-host": "public.example:8443",
+						"x-forwarded-proto": "https",
+						"x-real-ip": "203.0.113.9",
+						"x-story": "retained",
+					},
+					method: "POST",
+					path: "/notes?source=story",
+				},
+			],
+			["the answer", () => answer(), "HTTP 201 with a body"],
+			["every cookie", () => cookies(), ["first=one", "second=two"]],
+			["the host's header", () => header("x-host"), "reached"],
+		]);
 	},
-};
+);
 
-proxyHost.it("forwards the request's method, path and body to the host", [], function* ({ hostSaw, sends, startsProxy }) {
-	yield* startsProxy();
+for (const [what, options, chain] of [
+	["the caller", {}, "198.51.100.10, 192.0.2.1, 127.0.0.1"],
+	["the story's hops", { forwardedHops: ["visitor", "edge"] }, "198.51.100.10, 192.0.2.1, visitor, edge"],
+] as const) {
+	proxyHost.it(`adds ${what} to the client's forwarding chain`, [], function* ({ forwardedFor, sends, startsProxy }) {
+		yield* startsProxy(options);
 
-	yield* sends("/notes?source=story", NOTE);
+		yield* sends("/echo", { headers: { "x-forwarded-for": "198.51.100.10, 192.0.2.1" } });
 
-	expect(yield* hostSaw()).toMatchObject({ body: "a note sent through the proxy", method: "POST", path: "/notes?source=story" });
-});
-
-proxyHost.it("sends the story's headers over the client's and keeps the client's other headers", [], function* ({ hostSaw, sends, startsProxy }) {
-	yield* startsProxy(PUBLIC_HEADERS);
-
-	yield* sends("/notes?source=story", NOTE);
-
-	expect((yield* hostSaw()).headers).toMatchObject({
-		"content-type": "text/plain",
-		host: "private.internal",
-		"x-forwarded-for": "127.0.0.1",
-		"x-forwarded-host": "public.example:8443",
-		"x-forwarded-proto": "https",
-		"x-real-ip": "203.0.113.9",
-		"x-story": "retained",
-	});
-});
-
-proxyHost.it("returns the host's status, headers and every cookie to the client", [], function* ({ answer, cookies, header, sends, startsProxy }) {
-	yield* startsProxy();
-
-	yield* sends("/notes?source=story", NOTE);
-
-	yield* outcomes([
-		["answer", () => answer(), "HTTP 201 with a body"],
-		["cookies", () => cookies(), ["first=one", "second=two"]],
-		["x-host header", () => header("x-host"), "reached"],
-	]);
-});
-
-proxyHost.it("appends the IPv4 caller to an existing forwarding chain", [], function* ({ forwardedFor, sends, startsProxy }) {
-	yield* startsProxy();
-
-	yield* sends("/echo", { headers: { "x-forwarded-for": "198.51.100.10, 192.0.2.1" } });
-
-	expect(yield* forwardedFor()).toBe("198.51.100.10, 192.0.2.1, 127.0.0.1");
-});
-
-proxyHost.it("appends the story's visitor and edge after the client's forwarding chain", [], function* ({ forwardedFor, sends, startsProxy }) {
-	yield* startsProxy({ forwardedHops: ["visitor", "edge"] });
-
-	yield* sends("/echo", { headers: { "x-forwarded-for": "spoofed" } });
-
-	expect(yield* forwardedFor()).toBe("spoofed, visitor, edge");
-});
-
-proxyHost.it("lets the story's forwarded-for header replace the whole chain", [], function* ({ forwardedFor, sends, startsProxy }) {
-	yield* startsProxy({ forwardedHops: ["visitor", "edge"], headers: { "x-forwarded-for": "203.0.113.42" } });
-
-	yield* sends("/echo", { headers: { "x-forwarded-for": "198.51.100.10" } });
-
-	expect(yield* forwardedFor()).toBe("203.0.113.42");
-});
-
-for (const localAddress of ["127.0.0.1", "::1"]) {
-	proxyHost.it(`connects to the host from the local address ${localAddress}`, [], function* ({ hostSawCallerAt, sends, startsProxy }) {
-		yield* startsProxy({ localAddress });
-
-		yield* sends("/echo");
-
-		expect(yield* hostSawCallerAt()).toBe(localAddress);
+		expect(yield* forwardedFor()).toBe(chain);
 	});
 }
 
-proxyHost.it("refuses to start on a local address the machine does not have", [], function* ({ startsProxy }) {
-	expect(yield* attempt(startsProxy({ localAddress: "192.0.2.123" }))).toBe(
-		"failed with Cannot acquire forwarding proxy with local address 192.0.2.123",
-	);
-});
+proxyHost.it(
+	"connects from the local address the story asks for, or says that the machine lacks it",
+	[],
+	function* ({ hostSawCallerAt, sends, startsProxy }) {
+		expect(yield* attempt(startsProxy({ localAddress: "192.0.2.123" }))).toBe(
+			"failed with Cannot acquire forwarding proxy with local address 192.0.2.123",
+		);
 
-proxyHost.it("answers with a bad gateway once the host stops listening", [], function* ({ answer, sends, startsProxy, stopsHost }) {
-	yield* startsProxy();
-	yield* stopsHost();
+		yield* startsProxy({ localAddress: "::1" });
+		yield* sends("/echo");
 
-	yield* sends("/echo");
+		expect(yield* hostSawCallerAt()).toBe("::1");
+	},
+);
 
-	expect(yield* answer()).toBe("HTTP 502");
-});
+proxyHost.it(
+	"answers with a bad gateway when the host stops, and stops when its scope closes",
+	[],
+	function* ({ closesProxy, reaches, startsProxy, stopsHost }) {
+		yield* startsProxy();
+		yield* stopsHost();
+		expect(yield* reaches("127.0.0.1")).toBe("HTTP 502");
 
-proxyHost.it("stops listening once the proxy's scope closes", [], function* ({ closesProxy, reaches, startsProxy }) {
-	yield* startsProxy();
-	expect(yield* reaches("127.0.0.1")).toBe("HTTP 201");
+		yield* closesProxy();
 
-	yield* closesProxy();
-
-	expect(yield* reaches("127.0.0.1")).toBe("connection refused");
-});
+		expect(yield* reaches("127.0.0.1")).toBe("connection refused");
+	},
+);

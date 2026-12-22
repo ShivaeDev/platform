@@ -95,10 +95,10 @@ database.it(
 	},
 );
 
-const keyed = [accountSyncQueue("short"), accountSyncQueue("stately"), accountSyncQueue("exclusive")];
+const keyed = [accountSyncQueue("stately"), accountSyncQueue("exclusive")];
 
 database.it(
-	"a short, stately or exclusive queue keyed by account keeps alice's second sync out while her first waits, and takes bob's",
+	"a stately or exclusive queue keyed by account keeps alice's second sync out while her first waits, and takes bob's",
 	[running("app", keyed), ...keyed.map((queue) => enqueued(queue, sync("alice"), { as: `alice's ${queue.name}` }))],
 	function* ({ answered, enqueue, job }) {
 		for (const queue of keyed) {

@@ -2,6 +2,8 @@ import { BigDecimal } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { queries, queryTables } from "#test/queries.ts";
+import { PartialRow } from "#test/queryModels.ts";
+import { tupleIn } from "#tupleIn.ts";
 
 queries.it(
 	"delete with an in list and array equality removes only the samples matching both",
@@ -132,6 +134,46 @@ queries.it(
 				],
 			],
 			["transaction endings", () => transactionEndings(), ["failed with rejected"]],
+		]);
+	},
+);
+
+queries.it(
+	"delete removes only rows matching a whole tuple and the equality beside it, and announces the removed row's key",
+	[queryTables("partialRows")],
+	function* ({ announced, deletePartialRows, partialRows: storedRows, savePartialRows, watch }) {
+		yield* savePartialRows([
+			{ a: "one", b: 1, kind: "X", value: 10 },
+			{ a: "one", b: 2, kind: "X", value: 10 },
+			{ a: "two", b: 1, kind: "X", value: 10 },
+			{ a: "two", b: 2, kind: "X", value: 20 },
+		]);
+		yield* watch("partialRows", "partialRows:1", "partialRows:2", "partialRows:3", "partialRows:4");
+
+		yield* deletePartialRows({
+			...tupleIn(
+				PartialRow,
+				["a", "b"],
+				[
+					["one", 1],
+					["two", 2],
+				],
+				{ "a": "text", "b": "text" },
+			),
+			value: 10,
+		});
+
+		yield* outcomes([
+			["announced keys", () => announced(), ["partialRows", "partialRows:1"]],
+			[
+				"stored rows",
+				() => storedRows(),
+				[
+					{ a: "one", b: 2 },
+					{ a: "two", b: 1 },
+					{ a: "two", b: 2 },
+				],
+			],
 		]);
 	},
 );

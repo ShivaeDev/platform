@@ -5,14 +5,17 @@ import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
+import { Help } from "#test/notes/Help.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
+import { ReadEverything } from "#test/notes/people.ts";
 
 export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }) => ({
+		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
 		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
 		routes: (root) => {
 			const listQuery = queryRoute(() => notes.list.query());
@@ -55,7 +58,18 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				path: "/notebooks",
 				staticData: { signedIn: true },
 			});
-			return [list, layout.addChildren([note]), notebooks];
+			const help = createRoute({
+				component: (): ReactElement => <Help notes={notes} />,
+				getParentRoute: () => root,
+				path: "/help",
+			});
+			const everything = createRoute({
+				component: (): ReactElement => <h1>Everybody's notes</h1>,
+				getParentRoute: () => root,
+				path: "/everything",
+				staticData: { permission: ReadEverything },
+			});
+			return [list, layout.addChildren([note]), notebooks, help, everything];
 		},
 	}));
 }
