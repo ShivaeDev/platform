@@ -1,0 +1,124 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { notesApp } from "#test/notes/story.ts";
+import { blocksStorage, has, note, opens } from "#test/notes/traits.ts";
+
+const hasMilk = has("alice", note("Buy milk", "1 litre"));
+
+notesApp.it(
+	"a closed tab gives back both the note she was changing and the one she had begun",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, alicesPhone }) {
+		yield* alice.types("New note", "Call mum");
+		yield* alice.follows("Buy milk");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.closesTheTab();
+		yield* alicesPhone.saves(1, { text: "2 litres" });
+
+		yield* alice.opensTab("/notes/1");
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy oat milk" });
+
+		yield* alice.opensTab("/");
+		expect(yield* alice.field("New note")).toBe("Call mum");
+	},
+);
+
+notesApp.it(
+	"once she saved, added or discarded what she typed, a reload does not bring it back",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice }) {
+		yield* alice.types("New note", "Call mum");
+		yield* alice.presses("Add note");
+		yield* alice.reloads();
+		expect(yield* alice.field("New note")).toBe("");
+
+		yield* alice.follows("Buy milk");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.presses("Save");
+		yield* alice.types("Text", "2 litres");
+		yield* alice.presses("Discard changes");
+		yield* alice.reloads();
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy oat milk" });
+	},
+);
+
+notesApp.it("a save that failed is still there to try again after a reload", [hasMilk, opens("alice", "/notes/1")], function* ({ alice, theServer }) {
+	yield* theServer.stopsAnswering("save");
+	yield* alice.types("Title", "Buy oat milk");
+	yield* alice.presses("Save");
+
+	yield* alice.reloads();
+
+	expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" });
+});
+
+notesApp.it(
+	"signing out leaves nothing of what alice typed for bob, who signs in on the same browser",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, bob }) {
+		yield* alice.types("New note", "Call the doctor");
+		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+
+		yield* alice.presses("Sign out");
+		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+
+		yield* bob.signsInOn("alice");
+		yield* outcomes([
+			["list", () => bob.list(), []],
+			["new note", () => bob.newNote(), { items: [], status: "", title: "" }],
+		]);
+	},
+);
+
+notesApp.it(
+	"her second tab follows what she types in the first, and keeps the field she changed there herself",
+	[hasMilk, opens("alice", "/notes/1")],
+	function* ({ alice }) {
+		yield* alice.opensTab("/notes/1");
+		yield* alice.switchesTab();
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.switchesTab();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" });
+
+		yield* alice.types("Title", "Buy soy milk");
+		yield* alice.switchesTab();
+		yield* alice.types("Text", "2 litres");
+		yield* alice.switchesTab();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy soy milk" });
+	},
+);
+
+notesApp.it(
+	"a save from one tab does not take away what she has since typed in the other",
+	[hasMilk, opens("alice", "/notes/1")],
+	function* ({ alice, theServer }) {
+		yield* alice.opensTab("/notes/1");
+		yield* theServer.holdsNext("save");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.presses("Save");
+		yield* alice.switchesTab();
+		yield* alice.types("Title", "Buy soy milk");
+
+		yield* theServer.letsGo("save");
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy soy milk" });
+
+		yield* alice.reloads();
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy soy milk" });
+	},
+);
+
+notesApp.it(
+	"in a browser that blocks storage she can still write, save and sign out",
+	[hasMilk, blocksStorage("alice"), opens("alice", "/notes/1")],
+	function* ({ alice, alicesPhone }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alicesPhone.saves(1, { text: "2 litres" });
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy oat milk" });
+
+		yield* alice.presses("Save");
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "2 litres", title: "Buy oat milk" });
+
+		yield* alice.presses("Sign out");
+		expect(yield* alice.address()).toBe("/sign-in");
+	},
+);

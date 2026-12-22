@@ -1,0 +1,90 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import { Effect, Layer } from "effect";
+import { StrictMode } from "react";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { clientApp } from "#client/app.ts";
+import { App } from "#test/notes/App.tsx";
+import { accountModule } from "#test/notes/accountModule.tsx";
+import { browserAuth } from "#test/notes/browserAuth.ts";
+import { notesModule } from "#test/notes/module.tsx";
+import type { Host } from "#test/notes/openHost.ts";
+import type { Person } from "#test/notes/people.ts";
+import { screenWork } from "#test/notes/screenWork.ts";
+import { tabPersistence } from "#test/notes/tabPersistence.ts";
+import { storyRuntime } from "#test/storyRuntime.ts";
+
+export type Visitor = Effect.Success<ReturnType<typeof httpVisitor>>;
+
+const openTab = Effect.fnUntraced(function* (host: Host, visitor: Visitor, path: string, tell: (line: string) => void) {
+	const factory = yield* storyRuntime;
+	const runtime = factory(Layer.empty);
+	const send = Effect.runPromiseWith(yield* Effect.context());
+	const fetch = domFetch(host.url, { fetch: (input, init) => send(visitor.request(input.toString(), init)), location: window.location });
+	const auth = browserAuth(fetch, runtime);
+	const work = yield* screenWork(
+		clientApp([accountModule(auth), notesModule(yield* tabPersistence)], { protocol: visitor.protocol, runtime: factory }),
+		host.faults,
+	);
+	const history = createMemoryHistory({ initialEntries: [path] });
+	const view = yield* render(
+		<StrictMode>
+			<App app={work.app} auth={auth} history={history} runtime={runtime} />
+		</StrictMode>,
+	);
+	const driver = screenDriver({
+		act: reactAct,
+		activity: work.activity,
+		pending: () => {
+			const { registry } = view;
+			return registry.get(auth.session.atom).waiting || registry.get(auth.signIn).waiting || registry.get(auth.signOut).waiting;
+		},
+		root: view.container,
+		sync: work.sync,
+		tell,
+		transport: fetch.pending,
+	});
+	yield* driver.settle();
+	return { driver, history, view };
+});
+
+type Tab = Effect.Success<ReturnType<typeof openTab>>;
+
+// One browser: its tabs share the cookies and the local storage.
+export const openBrowser = Effect.fnUntraced(function* (host: Host, tell: (line: string) => void) {
+	const visitor = yield* httpVisitor(host.url);
+	// The last tab is the one in front.
+	const tabs: Tab[] = [];
+	function tab(): Tab {
+		const front = tabs.at(-1);
+		if (front === undefined) {
+			throw new Error("No page is open in this browser");
+		}
+		return front;
+	}
+	const close = Effect.suspend(() => {
+		const { view } = tab();
+		tabs.pop();
+		return view.unmount;
+	});
+	const open = Effect.fnUntraced(function* (path: string) {
+		tabs.push(yield* openTab(host, visitor, path, tell));
+	});
+	return {
+		close,
+		open,
+		reload: Effect.suspend(() => {
+			const { href } = tab().history.location;
+			return Effect.andThen(close, open(href));
+		}),
+		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
+		signIn: (person: Person) => visitor.seedCookies([host.people.signsIn(person)]),
+		tab,
+		tabs,
+	};
+});
+
+export type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
