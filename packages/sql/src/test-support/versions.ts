@@ -2,14 +2,12 @@ import { Effect, Option, Predicate } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
-import type { Body, Step } from "#test/body.ts";
 import { onPostgres } from "#test/engines.ts";
 import { endingOf, failureOf } from "#test/outcome.ts";
 import { CodedRow, Document, OwnedRow } from "#test/versionModels.ts";
-import { ownTable, readEndings, recorded, records, uniqueTable } from "#test/writeTables.ts";
-import { transact } from "#transact.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
-export interface OwnedKey {
+interface OwnedKey {
 	readonly id: number;
 	readonly ownerId: number;
 }
@@ -43,7 +41,6 @@ const versionEngine = Effect.fnUntraced(function* () {
 		}),
 		owned: yield* makeRepository(OwnedRow, { ...owned, conflictColumns: ["id"], spanPrefix: "OwnedRow" }),
 		race,
-		records: records(),
 		sql,
 		tables,
 	};
@@ -56,10 +53,6 @@ function saved<A, E, R>(write: Effect.Effect<A, E, R>) {
 		onFailure: (error) => `failed with ${failureOf(error)}`,
 		onSuccess: (row) => (Predicate.hasProperty(row, "lockVersion") ? `saved at version ${String(row.lockVersion)}` : "saved"),
 	});
-}
-
-function insertedVoid<A, E, R>(write: Effect.Effect<A, E, R>) {
-	return Effect.match(write, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: () => "inserted" });
 }
 
 function stored<E, R>(read: Effect.Effect<{ readonly lockVersion: number; readonly name: string }, E, R>) {
@@ -79,9 +72,6 @@ function owner({ id, ownerId }: OwnedKey) {
 
 function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 	const { coded, documents, owned, race } = engine;
-	function record<R>(ending: Effect.Effect<string, never, R>) {
-		return recorded(engine.records, ending);
-	}
 	function raceWrite(read: Document, name: string) {
 		return Effect.map(saved(documents.update({ ...read, name })), (ending) => {
 			race.endings.push(ending);
@@ -92,59 +82,38 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 	}
 	return {
 		codedRow: (key: OwnedKey) => stored(coded.findById(key)),
-		deleteCoded: (key: OwnedKey, version: number) =>
-			Effect.suspend(() => {
-				tell(`${owner(key)} is deleted through the doubling version codec at decoded version ${version}`);
-				return record(endingOf(coded.delete(key, version)));
-			}),
 		deleteDocument: (version: number) =>
 			Effect.suspend(() => {
 				tell(`the document is deleted at version ${version}`);
-				return record(endingOf(documents.delete(1, version)));
+				return endingOf(documents.delete(1, version));
 			}),
 		deleteOwned: (key: OwnedKey, version: number) =>
 			Effect.suspend(() => {
 				tell(`${owner(key)} is deleted at version ${version}`);
-				return record(endingOf(owned.delete(key, version)));
+				return endingOf(owned.delete(key, version));
 			}),
 		document: () => stored(documents.findById(1)),
-		documentNames: () =>
-			Effect.map(documents.findMany({ orderBy: { direction: "asc", field: "name" }, select: ["name"] }), (rows) => rows.map(({ name }) => name)),
-		endings: () => readEndings(engine.records),
-		inFailingTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
-			Effect.suspend(() => {
-				tell("a transaction begins, and fails once its body has run");
-				return record(endingOf(transact(Effect.andThen(Effect.gen(body), Effect.fail("cancelled")))));
-			}),
-		insertDocument: (name: string, write: "insert" | "insertVoid" | "insertOrIgnore" = "insert") =>
-			Effect.suspend(() => {
-				tell(`${write} saves the document ${name}`);
-				if (write === "insertOrIgnore") {
-					return record(inserted(documents.insertOrIgnore({ name })));
-				}
-				return record(insertedVoid(write === "insert" ? documents.insert({ name }) : documents.insertVoid({ name })));
-			}),
 		insertOwnedOrIgnore: (key: OwnedKey, name: string) =>
 			Effect.suspend(() => {
 				tell(`insertOrIgnore offers ${owner(key)} named ${name}`);
-				return record(inserted(owned.insertOrIgnore({ ...key, name })));
+				return inserted(owned.insertOrIgnore({ ...key, name }));
 			}),
 		ownedRow: (key: OwnedKey) => stored(owned.findById(key)),
 		raceEndings: () => Effect.sync(() => race.endings.toSorted((left, right) => left.localeCompare(right))),
 		renameCoded: (key: OwnedKey, version: number, name: string) =>
 			Effect.suspend(() => {
 				tell(`${owner(key)} is renamed ${name} through the doubling version codec from decoded version ${version}`);
-				return record(saved(coded.update({ ...key, lockVersion: version, name })));
+				return saved(coded.update({ ...key, lockVersion: version, name }));
 			}),
 		renameDocument: (version: number, name: string, write: Write = "update") =>
 			Effect.suspend(() => {
 				tell(`${write} renames the document ${name} from version ${version}`);
-				return record(saved(documents[write]({ id: 1, lockVersion: version, name })));
+				return saved(documents[write]({ id: 1, lockVersion: version, name }));
 			}),
 		renameOwned: (key: OwnedKey, version: number, name: string, write: Write = "update") =>
 			Effect.suspend(() => {
 				tell(`${write} renames ${owner(key)} ${name} from version ${version}`);
-				return record(saved(owned[write]({ ...key, lockVersion: version, name })));
+				return saved(owned[write]({ ...key, lockVersion: version, name }));
 			}),
 		storedDocumentWriter: () =>
 			Effect.map(stored(documents.findById(1)), (row) => (typeof row !== "string" && row.name === race.winner ? "the winning writer" : row)),
@@ -185,11 +154,5 @@ export function ownedRowSaved(key: OwnedKey, name: string, revisions = 0) {
 				current = yield* owned.update(current);
 			}
 		},
-	);
-}
-
-export function documentDeleted() {
-	return versions.trait("rows", "the document was deleted", ({ documents }) =>
-		Effect.flatMap(documents.findById(1), (row) => documents.delete(1, row.lockVersion)),
 	);
 }

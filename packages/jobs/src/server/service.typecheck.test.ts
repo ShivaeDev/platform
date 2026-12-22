@@ -1,11 +1,11 @@
-import { Context, type Duration, Effect, Layer, Option, Redacted, Schema, SchemaGetter } from "effect";
+import { Context, type Duration, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
+import { decodeJob } from "#server/decodeJobs.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue, type JobContext } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
-import type { Job } from "#server/job.ts";
+import { PgBossInspection } from "#server/inspection/service.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
-import { PgBossInspection } from "#server/PgBossInspection.ts";
 import { makePgBoss, type PgBossDefinition, pgBossLayer } from "#server/service.ts";
 
 class HandlerDependency extends Context.Service<HandlerDependency, number>()("@shivaedev/jobs/test/HandlerDependency") {}
@@ -38,11 +38,7 @@ Effect.runPromise(boot.pipe(Effect.provideService(HandlerDependency, 1)));
 const program = Effect.gen(function* () {
 	const jobs = yield* Jobs;
 	yield* jobs.enqueue(Queue, { count: 1, label: "one" });
-	const job = Option.getOrThrow(yield* jobs.getJob(Queue, "job-id"));
-	expectTypeOf(job).toEqualTypeOf<Job<unknown>>();
-	expectTypeOf(job.data).toEqualTypeOf<unknown>();
 	yield* jobs.retry(Queue, "job-id");
-	yield* jobs.counts(Queue);
 
 	// @ts-expect-error Decoded payload count is a number.
 	yield* jobs.enqueue(Queue, { count: "1", label: "one" });
@@ -57,16 +53,16 @@ const options = { jobs: [] };
 const app = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") });
 const emailLayer = EmailJobs.layer(options).pipe(Layer.provide(app));
 const reportLayer = ReportJobs.layer(options).pipe(Layer.provide(app));
-const health = Effect.flatMap(EmailJobs, (jobs) => jobs.health());
+const refresh = Effect.flatMap(EmailJobs, (jobs) => jobs.refreshQueueStats());
 
 expectTypeOf<Effect.Services<typeof EmailJobs>>().toEqualTypeOf<"@test/EmailJobs">();
 expectTypeOf<Effect.Services<typeof ReportJobs>>().toEqualTypeOf<"@test/ReportJobs">();
 expectTypeOf<Layer.Success<typeof emailLayer>>().toEqualTypeOf<"@test/EmailJobs">();
 expectTypeOf<Layer.Success<typeof reportLayer>>().toEqualTypeOf<"@test/ReportJobs">();
 
-Effect.runPromise(health.pipe(Effect.provide(emailLayer)));
+Effect.runPromise(refresh.pipe(Effect.provide(emailLayer)));
 // @ts-expect-error A different jobs Layer leaves the email service unprovided.
-Effect.runPromise(health.pipe(Effect.provide(reportLayer)));
+Effect.runPromise(refresh.pipe(Effect.provide(reportLayer)));
 
 const definition: PgBossDefinition<"@test/EmailJobs"> = EmailJobs;
 void definition;
@@ -93,14 +89,6 @@ const RequiresDecode = defineQueue({
 		),
 	}),
 });
-const lookup = Effect.flatMap(Jobs, (jobs) => jobs.getJob(RequiresDecode, "id"));
-expectTypeOf<Effect.Services<typeof lookup>>().toEqualTypeOf<"@test/TypedJobs" | HandlerDependency>();
-const failedListing = Effect.flatMap(Jobs, (jobs) => jobs.failedJobs(RequiresDecode, { limit: 10 }));
-expectTypeOf<Effect.Services<typeof failedListing>>().toEqualTypeOf<"@test/TypedJobs" | HandlerDependency>();
-expectTypeOf<Effect.Success<typeof failedListing>["jobs"][number]["data"]>().toEqualTypeOf<unknown>();
-const deadLetterListing = Effect.flatMap(Jobs, (jobs) => jobs.deadLetteredJobs(RequiresDecode, { limit: 10 }));
-expectTypeOf<Effect.Services<typeof deadLetterListing>>().toEqualTypeOf<"@test/TypedJobs" | HandlerDependency>();
-
 const followUpLayer = Jobs.layer({
 	jobs: [
 		Queue.handle((payload) =>
@@ -131,5 +119,10 @@ defineQueue({ name: "batch", schema: Schema.Struct({}), worker: { batchSize: 5, 
 defineQueue({ name: "invalid-concurrency", schema: Schema.Struct({}), worker: { localConcurrency: "3" } });
 
 expectTypeOf<Layer.Services<typeof PgBossInspection.layer>>().toEqualTypeOf<PgBoss>();
-const inspected = Effect.flatMap(PgBossInspection, (inspection) => inspection.jobs(RequiresDecode));
-expectTypeOf<Effect.Services<typeof inspected>>().toEqualTypeOf<"@shivaedev/jobs/PgBossInspection" | HandlerDependency>();
+const listing = Effect.flatMap(PgBossInspection, (inspection) => inspection.failedJobs(RequiresDecode, { limit: 10 }));
+expectTypeOf<Effect.Services<typeof listing>>().toEqualTypeOf<"@shivaedev/jobs/PgBossInspection">();
+expectTypeOf<Effect.Success<typeof listing>["jobs"][number]["data"]>().toEqualTypeOf<Redacted.Redacted<unknown>>();
+const lookup = Effect.flatMap(PgBossInspection, (inspection) => inspection.getJob(RequiresDecode, "id"));
+const decoded = Effect.flatMap(lookup, (job) => decodeJob(RequiresDecode)(job));
+expectTypeOf<Effect.Services<typeof decoded>>().toEqualTypeOf<"@shivaedev/jobs/PgBossInspection" | HandlerDependency>();
+expectTypeOf<Option.Option.Value<Effect.Success<typeof decoded>>["data"]>().toEqualTypeOf<unknown>();

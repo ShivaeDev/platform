@@ -3,7 +3,7 @@ import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { jsonb } from "#jsonb.ts";
 
-export const Details = Schema.NullOr(
+const Details = Schema.NullOr(
 	Schema.Struct({
 		amount: Schema.NumberFromString.check(Schema.isFinite()),
 		routes: Schema.Array(Schema.Struct({ routeKey: Schema.String })),

@@ -7,17 +7,17 @@ import { type ConditionalUpsert, type ConditionalUpsertMany, makeConditionalUpse
 import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
-import type { UpsertAssignment, UpsertColumn } from "#upsertColumns.ts";
 import { makeUpsertDecoder, upsertReturning } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
 export type InsertColumn<TModel extends Model.Any> = Extract<keyof TModel["insert"]["Type"] & keyof TModel["fields"], string>;
 export type ConflictColumns<TModel extends Model.Any> = readonly [InsertColumn<TModel>, ...InsertColumn<TModel>[]];
+type UpdateColumn<TModel extends Model.Any, TExcluded extends PropertyKey> = Exclude<
+	InsertColumn<TModel> & keyof TModel["update"]["Type"],
+	TExcluded
+>;
 interface UpdateOptions<TModel extends Model.Any, TExcluded extends PropertyKey> {
-	readonly updateColumns: readonly [
-		UpsertColumn<TModel, Exclude<InsertColumn<TModel> & keyof TModel["update"]["Type"], TExcluded>>,
-		...UpsertColumn<TModel, Exclude<InsertColumn<TModel> & keyof TModel["update"]["Type"], TExcluded>>[],
-	];
+	readonly updateColumns: readonly [UpdateColumn<TModel, TExcluded>, ...UpdateColumn<TModel, TExcluded>[]];
 }
 export interface ConflictWrites<TModel extends Model.Any, TExcluded extends PropertyKey> {
 	readonly insertManyOrIgnore: InsertMany<TModel>;
@@ -51,7 +51,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const conditional = yield* makeConditionalUpsert(model, options);
 	const clause = yield* makeConflictClause(model, options);
-	function statement(input: unknown, updateColumns?: readonly UpsertAssignment[]) {
+	function statement(input: unknown, updateColumns?: readonly string[]) {
 		return Effect.gen(function* () {
 			const encoded = yield* record(yield* encode(input));
 			const suffix = yield* clause(encoded, updateColumns);
@@ -66,10 +66,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 				yield* options.changes.record(rows);
 				return rows.length === 0 ? Option.none() : Option.some(yield* decode(rows[0]));
 			}).pipe(options.changes.write, Effect.withSpan(`${spanPrefix}.insertOrIgnore`)),
-		upsert: (
-			input: unknown,
-			settings: { readonly updateColumns: readonly UpsertAssignment[]; readonly updateWhere?: Readonly<Record<string, unknown>> },
-		) =>
+		upsert: (input: unknown, settings: { readonly updateColumns: readonly string[]; readonly updateWhere?: Readonly<Record<string, unknown>> }) =>
 			settings.updateWhere === undefined
 				? Effect.gen(function* () {
 						const rows = yield* yield* statement(input, settings.updateColumns);
@@ -79,7 +76,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 				: conditional([input], { ...settings, updateWhere: settings.updateWhere }).pipe(Effect.map((results) => results[0])),
 		upsertMany: (
 			inputs: readonly unknown[],
-			settings: { readonly updateColumns: readonly UpsertAssignment[]; readonly updateWhere?: Readonly<Record<string, unknown>> },
+			settings: { readonly updateColumns: readonly string[]; readonly updateWhere?: Readonly<Record<string, unknown>> },
 		) =>
 			settings.updateWhere === undefined
 				? Effect.flatMap(

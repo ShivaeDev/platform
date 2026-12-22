@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 import { Model } from "effect/schema";
-import { PrefixedKey } from "#test/conflictModels.ts";
 
 export class BatchReading extends Model.Class<BatchReading>("BatchReading")({
 	amount: Schema.NumberFromString,
@@ -8,16 +7,6 @@ export class BatchReading extends Model.Class<BatchReading>("BatchReading")({
 	label: Schema.String,
 	note: Schema.optional(Schema.NullOr(Schema.String)),
 	source: Schema.String,
-}) {}
-
-export class Measurement extends Model.Class<Measurement>("BatchMeasurement")({
-	amount: Schema.NumberFromString,
-	sequence: Schema.Int,
-	source: PrefixedKey,
-}) {}
-
-export class Generated extends Model.Class<Generated>("BatchGenerated")({
-	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 }) {}
 
 export const WIDE_COLUMNS = Array.from({ length: 70 }, (_, index) => `field${index}`);
