@@ -470,7 +470,7 @@ Register the driver in `.gitattributes`:
 
 Run `quality baseline install-driver` from your checkout's setup script. It sets only repository-local `merge.quality-baseline.driver`; it leaves other Git settings alone. Each checkout needs the setting because Git does not copy local configuration when cloning.
 
-Git calls `quality baseline merge <ancestor> <current> <other>`. Entries are keyed by path and rule. Removing an ancestor entry on either side removes it from the result; retained counts take the minimum of the two sides, and entries newly added on either side survive. When both sides record a split rule's `deep` share, the fast share (`count` less `deep`) and the deep share each take their minimum and `count` is their sum; when either side lacks it, the counts merge as before and the result has no `deep`. The command writes the result to `<current>`, so parallel reductions of neighbouring entries merge without a text conflict.
+Git calls `quality baseline merge <ancestor> <current> <other>`. Entries are keyed by path and rule. Removing an ancestor entry on either side removes it from the result; retained counts take the minimum of the two sides, and entries newly added on either side survive. A split rule's `deep` share takes the minimum too, and the result has none when either side lacks it. The command writes the result to `<current>`, so parallel reductions of neighbouring entries merge without a text conflict.
 
 ### Unused code
 

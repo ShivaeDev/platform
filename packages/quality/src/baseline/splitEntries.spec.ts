@@ -7,17 +7,19 @@ const FAIL = { content: 'export function fail(): never {\n\tthrow new Error("fai
 
 const UNSPLIT = [
 	'{"path":"src/fail.ts","rule":"effect/boundary","count":1}',
+	'{"path":"src/halves.ts","rule":"effect/boundary","count":2,"deep":2}',
 	'{"path":"src/over.ts","rule":"effect/boundary","count":1}',
 	'{"path":"src/work.ts","rule":"effect/boundary","count":2}',
 	"",
 ].join("\n");
 
 repositoryStory.it(
-	"on a clean checkout, baseline prune records the deep share of every entry its file still fits and leaves an entry its file outgrew alone, while tighten changes nothing",
+	"on a clean checkout, baseline prune records the deep share of every entry its file still fits, also when its findings changed halves, and leaves an entry its file outgrew alone, while tighten changes nothing",
 	[
 		qualityInstalled(),
 		repositoryHas(
 			FAIL,
+			{ content: "await Promise.resolve();\nawait Promise.resolve();\n", path: "src/halves.ts" },
 			{ content: "await Promise.resolve();\nawait Promise.resolve();\n", path: "src/over.ts" },
 			{
 				content: 'import { fail } from "./fail.ts";\n\nawait Promise.resolve();\n\nexport function stop() {\n\treturn fail();\n}\n',
@@ -40,6 +42,7 @@ repositoryStory.it(
 				() => reads("quality-baseline.jsonl"),
 				[
 					'{"path":"src/fail.ts","rule":"effect/boundary","count":1,"deep":0}',
+					'{"path":"src/halves.ts","rule":"effect/boundary","count":2,"deep":0}',
 					'{"path":"src/over.ts","rule":"effect/boundary","count":1}',
 					'{"path":"src/work.ts","rule":"effect/boundary","count":2,"deep":1}',
 					"",
@@ -51,7 +54,7 @@ repositoryStory.it(
 );
 
 repositoryStory.it(
-	"baseline tighten says when a file's typed half now reports more than its entry allows, and lowers the fast share it fixed",
+	"baseline tighten says when a file's typed half now reports more than its entry allows, and leaves the entry for CI to judge",
 	[
 		qualityInstalled(),
 		repositoryHas(
@@ -67,7 +70,11 @@ repositoryStory.it(
 		committed(),
 	],
 	function* ({ reads, runs, stdout, writes }) {
-		yield* writes({ content: 'import { fail } from "./fail.ts";\n\nawait Promise.resolve();\nfail();\n', path: "src/move.ts" });
+		yield* writes({
+			content:
+				'import { fail } from "./fail.ts";\n\nawait Promise.resolve();\n\nexport function stop() {\n\treturn fail();\n}\n\nexport function halt() {\n\treturn fail();\n}\n',
+			path: "src/move.ts",
+		});
 		yield* runs("baseline", "tighten");
 
 		yield* withMatchers((expect) =>
@@ -82,7 +89,7 @@ repositoryStory.it(
 				[
 					"entry",
 					() => reads("quality-baseline.jsonl"),
-					expect.stringContaining('{"path":"src/move.ts","rule":"effect/boundary","count":1,"deep":0}'),
+					expect.stringContaining('{"path":"src/move.ts","rule":"effect/boundary","count":2,"deep":0}'),
 				],
 			]),
 		);
