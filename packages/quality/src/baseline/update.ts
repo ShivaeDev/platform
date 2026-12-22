@@ -33,18 +33,14 @@ function record(violations: readonly Violation[], index: RuleIndex): readonly Ba
 	});
 }
 
-// Each half only ever lowers its own share, so a split entry keeps the smaller fast share and the smaller deep share.
-function lowered(before: BaselineEntry, now: BaselineEntry): BaselineEntry | undefined {
+// Only the total counts, as in CI: a finding that a new Quality reports from its other half is the same debt.
+function lowered(before: BaselineEntry, now: BaselineEntry): BaselineEntry {
 	const { deep: _recorded, ...kept } = before;
-	if (now.deep === undefined) {
-		return { ...kept, count: Math.min(before.count, now.count), file: now.file };
-	}
-	if (before.deep === undefined) {
-		return now.count > before.count ? { ...kept, file: now.file } : { ...kept, count: now.count, deep: now.deep, file: now.file };
-	}
-	const deep = Math.min(before.deep, now.deep);
-	const count = Math.min(before.count - before.deep, now.count - now.deep) + deep;
-	return count === 0 ? undefined : { ...kept, count, deep, file: now.file };
+	return now.count > before.count ? { ...before, file: now.file } : { ...kept, ...now };
+}
+
+function deepGrowth(before: BaselineEntry, now: BaselineEntry): number {
+	return before.deep === undefined || now.deep === undefined ? 0 : Math.min(now.deep - before.deep, now.count - before.count);
 }
 
 function refusal(id: string, index: RuleIndex): readonly string[] {
@@ -110,13 +106,14 @@ export function prune(
 		}
 		const level = levelOf(index, before.rule);
 		const now = current.get(keyOf(before.rule, before.file)) ?? destination(before, current, scope.moves, taken);
-		if (now?.deep !== undefined && before.deep !== undefined && now.deep > before.deep) {
-			grown.push({ by: now.deep - before.deep, file: now.file, rule: before.rule });
-		}
-		const after = now === undefined || level === undefined ? undefined : lowered(before, now);
-		if (after === undefined) {
+		if (now === undefined || level === undefined) {
 			return [];
 		}
+		const by = deepGrowth(before, now);
+		if (by > 0) {
+			grown.push({ by, file: now.file, rule: before.rule });
+		}
+		const after = lowered(before, now);
 		moved += Number(after.file !== before.file);
 		return [{ after, before }];
 	});

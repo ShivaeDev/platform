@@ -58,7 +58,12 @@ baselineStory.it(
 );
 
 for (const [name, left, right, expected] of [
-	["takes the lower fast share and the lower deep share of a split entry and writes their sum", splitEntry(4, 2), splitEntry(4, 1), splitEntry(3, 1)],
+	[
+		"takes the lower total and the lower deep share of a split entry, so findings that changed halves on one branch stay recorded",
+		splitEntry(4, 0),
+		splitEntry(3, 3),
+		splitEntry(3, 0),
+	],
 	[
 		"takes the lower total of a split entry and drops the deep share when one branch has not recorded it",
 		splitEntry(4),

@@ -1,4 +1,5 @@
 import { specHelpers } from "#rules/stories/specHelpers.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 import { inStory } from "#testing/storySpecFiles.ts";
@@ -7,30 +8,34 @@ const MATCHER = `function correlated(spans: readonly { traceId: string; parentId
 	return spans.filter((span) => span.traceId === traceId).map((span) => span.parentId);
 }`;
 
+const TRACING = {
+	content: `${MATCHER}
+const readTrace = (span: { traceId: string }) => span.traceId;
+const start = () => app.start(); // reported
+function seed() { traces.push({ traceId: "seed" }); } // reported
+const trace = (() => ({})); // reported
+const idle = function () {}; // reported
+const read = Effect.fn("read")(function* () {}); // reported
+export default function () {} // reported
+${inStory("expect(correlated(spans, readTrace(root))).toEqual(['root']);")}
+`,
+	path: "apps/desktop/test/dev-tracing.test.ts",
+};
+
 ruleStory.it(
-	"tests/spec-helpers accepts a pure trace-correlation matcher beside its package specs and reports setup and actions",
+	"tests/spec-helpers accepts a pure trace-correlation matcher beside its package specs, reports setup and actions in every form, and leaves source and test-support alone",
 	[
 		repositoryHas(
 			{ content: '{"workspaces":["apps/*"]}', path: "package.json" },
 			{ content: '{"name":"@example/desktop"}', path: "apps/desktop/package.json" },
-			{ content: "export const tracing = 'enabled';", path: "apps/desktop/src/tracing.ts" },
-			{
-				content: [
-					MATCHER,
-					"const readTrace = (span: { traceId: string }) => span.traceId;",
-					"const start = () => app.start();",
-					"function seed() { traces.push({ traceId: 'seed' }); }",
-					inStory("expect(correlated(spans, readTrace(root))).toEqual(['root']);"),
-				].join("\n"),
-				path: "apps/desktop/test/dev-tracing.test.ts",
-			},
+			{ content: "export const tracing = 'enabled';\nexport function start() {}", path: "apps/desktop/src/tracing.ts" },
+			{ content: "export const start = () => app.start();", path: "apps/desktop/src/test-support/tracing.ts" },
+			TRACING,
 		),
 	],
 	function* ({ check, locations }) {
 		yield* check(specHelpers);
-		yield* assertThat(yield* locations(), (actual) =>
-			actual.toEqual(["apps/desktop/test/dev-tracing.test.ts:5", "apps/desktop/test/dev-tracing.test.ts:6"]),
-		);
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(TRACING)));
 	},
 );
 
