@@ -9,8 +9,8 @@ import {
 	type ObjectLiteralExpression,
 	type SourceFile,
 } from "@typescript/native/ast";
-import { type ImportBindings, importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 export const DEFINE_SERVICE = "@shivaedev/service/defineService.ts";
 

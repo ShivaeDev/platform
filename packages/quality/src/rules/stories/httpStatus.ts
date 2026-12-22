@@ -14,7 +14,7 @@ import {
 } from "@typescript/native/ast";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { defineRule } from "#rule.ts";
-import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	"Branches on an HTTP error status. Handle the typed domain error here. An HTTP adapter that translates transport statuses into domain errors is the one place for this branch, and it takes an exception that says so.";

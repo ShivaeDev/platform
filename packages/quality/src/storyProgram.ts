@@ -11,7 +11,7 @@ import type { RuleInputs } from "#rule.ts";
 import type { Origin } from "#rules/stories/collectionOrigins.ts";
 import { declaresRoot, storyOrigins } from "#rules/stories/origins.ts";
 import { rootName } from "#rules/stories/rootName.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 export interface StoryProgram extends Pick<PackageProgram, "api" | "checker"> {
 	readonly origin: (node: Node) => Origin;

@@ -1,4 +1,4 @@
-import { type ImportBinding, NAMESPACE } from "#ts7/rules/stories/importBindings.ts";
+import { type ImportBinding, NAMESPACE } from "#rules/stories/importBindings.ts";
 
 export function bindsModule(binding: ImportBinding | undefined, name: string, modules: readonly string[]): boolean {
 	return (

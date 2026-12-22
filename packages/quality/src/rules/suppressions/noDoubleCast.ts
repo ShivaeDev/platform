@@ -4,10 +4,10 @@ import { findingAt } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
 import { packageFindings } from "#rules/packageFindings.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
+import { nodesWhere, unparenthesized } from "#rules/stories/syntax.ts";
 import { hiddenCast } from "#rules/suppressions/hiddenCast.ts";
 import { skipsUnsafeFolder, unsafeFindings } from "#rules/unsafeFindings.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { nodesWhere, unparenthesized } from "#ts7/rules/stories/syntax.ts";
 
 const BRIDGES: ReadonlyMap<SyntaxKind, string> = new Map([
 	[SyntaxKind.UnknownKeyword, "unknown"],

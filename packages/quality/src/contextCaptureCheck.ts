@@ -7,9 +7,9 @@ import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { propertyOf, typeAt } from "#compiler/symbols.ts";
 import { composedContext } from "#composedContext.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { skipsUnsafeFolder } from "#rules/unsafeFindings.ts";
 import { effectApi } from "#serviceModelSyntax.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
 
 const RUNNERS = ["provideContext", "runPromiseWith", "runForkWith"];
 const NAMES_PROVIDER = /\b(?:provide|provideContext|runPromiseWith|runForkWith)\b/u;

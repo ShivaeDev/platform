@@ -27,8 +27,8 @@ import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
-import { type ImportBinding, importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { type ImportBinding, importBindings } from "#rules/stories/importBindings.ts";
+import { memberName, nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 
 const SERVER_MODULES = new Set(["http", "https", "net"]);
 const CONSTRUCTORS: ReadonlyMap<string, SyntaxKind> = new Map([

@@ -8,7 +8,7 @@ import {
 	isStringLiteral,
 	type SourceFile,
 } from "@typescript/native/ast";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 export interface ImportBinding {
 	readonly imported: string;

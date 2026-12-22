@@ -6,7 +6,7 @@ import { changeKeyLiterals } from "#changeKeyLiterals.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import type { Finding, SourceFile } from "#rule.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const GUIDANCE =
 	"Names a change collection or bucket with a literal. Import its owner's declaration and use its name, list, item or bucket key instead.";
