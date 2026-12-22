@@ -1,38 +1,52 @@
 import { expect } from "vitest";
-import { archiveRegressions, changelogPending, missingFile, missingSharedPeer, packedFile } from "#package-check/test-support/archiveRegressions.ts";
+import { archiveHolds, archives, workspaceHas } from "#package-check/test-support/archives.ts";
+import { faultyBoard, faultyFiles, soundBoard, soundFiles, ungeneratedFiles } from "#package-check/test-support/board.ts";
 
-archiveRegressions.it("accepts the intact packed fixture", [], function* ({ check }) {
-	expect(yield* check()).toBeUndefined();
-});
-
-archiveRegressions.it("rejects a missing shared Effect peer", [missingSharedPeer], function* ({ check }) {
-	expect(yield* check()).toContain("archive-probe: executable needs @effect/platform-node-shared as an exact peer at 4.0.0");
-});
-
-archiveRegressions.it("rejects a missing import target", [missingFile("dist/error.js")], function* ({ check }) {
-	expect(yield* check()).toContain("dist/cli.js imports #error, whose target ./dist/error.js is not packed");
-});
-
-archiveRegressions.it("rejects a missing manifest target", [missingFile("dist/library.js")], function* ({ check }) {
-	expect(yield* check()).toContain("archive-probe: missing manifest target ./dist/library.js");
-});
-
-archiveRegressions.it("rejects a packed test file", [packedFile("dist/probe.test.js", "export {};\n")], function* ({ check }) {
-	expect(yield* check()).toContain("packed test file package/dist/probe.test.js");
-});
-
-archiveRegressions.it(
-	"rejects a source map with a missing source",
-	[packedFile("dist/error.js.map", JSON.stringify({ sources: ["../src/missing.ts"], version: 3 }))],
-	function* ({ check }) {
-		expect(yield* check()).toContain("package/dist/error.js.map references missing package/src/missing.ts");
+archives.it(
+	"the release job names everything that is missing from a packed archive or does not belong in it",
+	[archiveHolds(faultyBoard, faultyFiles)],
+	function* ({ checksArchive }) {
+		expect(yield* checksArchive()).toStrictEqual([
+			"@example/board: dependencies.effect is not exact: ^4.0.0",
+			"@example/board: executable needs @effect/platform-node-shared as an exact peer at 4.0.0",
+			"@example/board: dist/cli.js imports #error, whose target ./dist/error.js is not packed",
+			"@example/board: missing manifest target ./dist/library.js",
+			"@example/board: packs files that !src/drafts excludes",
+			"@example/board: empty files entry CHANGELOG.md",
+			"@example/board: packed test file dist/board.test.js",
+			"@example/board: dist/cli.js.map references missing src/cli.ts",
+			"@example/board: packs src/generated/old.ts without dist/generated/old.js",
+		]);
 	},
 );
 
-archiveRegressions.it("accepts the unreleased placeholder before its first changelog exists", [changelogPending("0.0.0")], function* ({ check }) {
-	expect(yield* check()).toBeUndefined();
-});
+archives.it(
+	"the release job refuses a package that defines modules but was packed before their files were generated",
+	[archiveHolds({ name: "@example/board", version: "1.0.0" }, ungeneratedFiles)],
+	function* ({ checksArchive }) {
+		expect(yield* checksArchive()).toStrictEqual([
+			"@example/board: the packed generated files differ from a fresh generate run on the packed sources:",
+			"src/generated/notes.ts is missing; run `pnpm generate`",
+		]);
+	},
+);
 
-archiveRegressions.it("rejects a released package whose declared changelog is missing", [changelogPending("1.0.0")], function* ({ check }) {
-	expect(yield* check()).toContain("archive-probe: empty files entry CHANGELOG.md");
-});
+archives.it(
+	"an unreleased package passes with its executable, stylesheet, aliases and blocked modules, and its consumers import only what it exports",
+	[workspaceHas("board", soundBoard, soundFiles)],
+	function* ({ consumerEntries, packs }) {
+		yield* packs("abc");
+
+		expect(yield* consumerEntries()).toStrictEqual([
+			{
+				blocked: ["@example/board/loadQuery.ts", "@example/board/browser/responses/form.ts", "@example/board/server/rpc/present.ts"],
+				exported: [
+					{ json: false, specifier: "@example/board/board.ts" },
+					{ json: false, specifier: "@example/board/browser/responses/schema.ts" },
+					{ json: false, specifier: "@example/board/router.ts" },
+					{ json: false, specifier: "@example/board/rpc/present.ts" },
+				],
+			},
+		]);
+	},
+);

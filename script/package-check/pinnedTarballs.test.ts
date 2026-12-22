@@ -1,127 +1,41 @@
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	adapterMoved,
-	archiveListedOnly,
-	dependentPinned,
-	generatorReleased,
-	helperDeclared,
-	moveChangeset,
-	pinnedStarter,
-	registryUnavailable,
-	releasePin,
-} from "#package-check/test-support/pinnedStarter.ts";
+import { registryUnavailable, releasesCreateApp, starterPins } from "#package-check/test-support/starterPins.ts";
 
-for (const workspaceVersion of ["1.0.0", "1.1.0"]) {
-	pinnedStarter.it(
-		`a published starter pin exposes the incompatible adapter even when workspace ${workspaceVersion} accepts it`,
-		[releasePin("1.0.0", workspaceVersion)],
-		function* ({ typecheck }) {
-			expect(yield* typecheck()).toContain("Expected 2 arguments, but got 3");
-		},
-	);
-}
-
-pinnedStarter.it(
-	"an unpublished starter catalog pin typechecks against its matching release archive",
-	[releasePin("1.1.0")],
-	function* ({ typecheck }) {
-		expect(yield* typecheck()).toBeUndefined();
-	},
-);
-
-pinnedStarter.it(
-	"a starter pin that npm lists but does not serve yet typechecks against its matching release archive",
-	[releasePin("1.0.0"), archiveListedOnly],
-	function* ({ typecheck }) {
-		expect(yield* typecheck()).toBeUndefined();
-	},
-);
-
-pinnedStarter.it("a registry outage fails instead of substituting workspace sources", [registryUnavailable], function* ({ typecheck }) {
-	expect(yield* typecheck()).toContain("failed with HTTP 503");
-});
-
-pinnedStarter.it(
-	"a moved adapter that no pending changeset releases still fails against npm, which names the package unchanged",
-	[adapterMoved],
-	function* ({ recordedSources, typecheck }) {
-		yield* outcomes([
-			["typecheck", () => typecheck(), expect.stringContaining("Cannot find module '@fixture/starter-pin/adapters/database'")],
-			[
-				"recorded sources",
-				() => recordedSources(),
-				["Installing @fixture/starter-pin@1.0.0 from npm because nothing pending releases it and its declarations match npm."],
-			],
+starterPins.it(
+	"the packed starter takes what the next release changes or npm cannot serve from the workspace, and every other pin from npm, as a new app will",
+	[],
+	function* ({ choosesSources }) {
+		expect(yield* choosesSources()).toStrictEqual([
+			"Installing @fixture/changed@1.0.0 from the workspace archive because dependencies.@fixture/unchanged is 1.0.0 here and absent on npm; peerDependencies.effect is 4.1.1 here and 4.1.0 on npm.",
+			"Installing @fixture/listed@1.0.0 from the workspace archive because it is not on npm.",
+			"Installing @fixture/new@1.0.0 from the workspace archive because it is not on npm.",
+			"Installing @fixture/older@1.0.0 from npm because the pull request builds 1.1.0.",
+			"Installing @fixture/outside@1.0.0 from npm because the pull request packs no archive of it.",
+			"Installing @fixture/released@1.0.0 from the workspace archive because .changeset/ports.md releases it (minor).",
+			"Installing @fixture/unchanged@1.0.0 from npm because nothing pending releases it and its declarations match npm.",
+			"Installing @fixture/uses-changed@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/changed.",
+			"Installing @fixture/uses-released@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/released.",
 		]);
 	},
 );
 
-pinnedStarter.it(
-	"a moved adapter that a pending changeset releases typechecks from the workspace archive, which names the changeset",
-	[adapterMoved, moveChangeset],
-	function* ({ recordedSources, typecheck }) {
-		yield* outcomes([
-			["typecheck", () => typecheck(), undefined],
-			[
-				"recorded sources",
-				() => recordedSources(),
-				["Installing @fixture/starter-pin@1.0.0 from the workspace archive because .changeset/move-adapter.md releases it (minor)."],
-			],
-		]);
+starterPins.it(
+	"a commit that releases create-app leaves pending changesets out, because the app it publishes cannot install them",
+	[releasesCreateApp],
+	function* ({ choosesSources }) {
+		expect(yield* choosesSources()).toStrictEqual(
+			expect.arrayContaining([
+				"This commit releases @shivaedev/create-app@1.1.0, which is not on npm, so pending changesets wait for the next release and select no archives.",
+				"Installing @fixture/uses-released@1.0.0 from npm because its version and declarations match npm.",
+			]),
+		);
 	},
 );
 
-pinnedStarter.it(
-	"a pinned dependent of a package that a pending changeset releases follows it into the workspace archive",
-	[adapterMoved, moveChangeset, dependentPinned],
-	function* ({ recordedSources, typecheck }) {
-		yield* outcomes([
-			["typecheck", () => typecheck(), undefined],
-			[
-				"recorded sources",
-				() => recordedSources(),
-				[
-					"Installing @fixture/starter-dependent@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/starter-pin.",
-					"Installing @fixture/starter-pin@1.0.0 from the workspace archive because .changeset/move-adapter.md releases it (minor).",
-				],
-			],
-		]);
-	},
-);
-
-pinnedStarter.it(
-	"a pinned dependent of a package whose declarations differ from npm follows it into the workspace archive",
-	[adapterMoved, helperDeclared, dependentPinned],
-	function* ({ recordedSources, typecheck }) {
-		yield* outcomes([
-			["typecheck", () => typecheck(), undefined],
-			[
-				"recorded sources",
-				() => recordedSources(),
-				[
-					"Installing @fixture/starter-dependent@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/starter-pin.",
-					"Installing @fixture/starter-pin@1.0.0 from the workspace archive because dependencies.@fixture/starter-helper is 1.0.0 here and absent on npm.",
-				],
-			],
-		]);
-	},
-);
-
-pinnedStarter.it(
-	"a commit that releases create-app ignores pending changesets, so its pins must already resolve from npm",
-	[adapterMoved, moveChangeset, generatorReleased],
-	function* ({ recordedSources, typecheck }) {
-		yield* outcomes([
-			["typecheck", () => typecheck(), expect.stringContaining("Cannot find module '@fixture/starter-pin/adapters/database'")],
-			[
-				"recorded sources",
-				() => recordedSources(),
-				[
-					"This commit releases @shivaedev/create-app@1.1.0, which is not on npm, so pending changesets wait for the next release and select no archives.",
-					"Installing @fixture/starter-pin@1.0.0 from npm because its version and declarations match npm.",
-				],
-			],
-		]);
+starterPins.it(
+	"the packed starter fails while npm is down instead of taking every pin from the workspace",
+	[registryUnavailable],
+	function* ({ choosesSources }) {
+		expect(yield* choosesSources()).toStrictEqual([expect.stringContaining("failed with HTTP 503")]);
 	},
 );

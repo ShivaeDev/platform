@@ -1,26 +1,29 @@
-import { expect } from "vitest";
-import { CLI_EXIT } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { appSetup, enclosedApp, stagesUnformatted, unversionedApp, worktreeApp } from "#quality/test-support/appSetup.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { appSetup, enclosedApp, worktreeApp } from "#quality/test-support/appSetup.ts";
 
-appSetup.it("installs the active commit gate for an application", [stagesUnformatted], function* ({ setup, commit, hook }) {
-	expect((yield* setup()).exitCode).toBe(CLI_EXIT.passed);
-	expect(hook()).toContain("Installed by @shivaedev/quality");
-	const result = yield* commit();
-	expect(result.exitCode).not.toBe(CLI_EXIT.passed);
-	expect(result.stderr).toContain("quality: pre-commit failed: Biome on the staged files.");
-});
+appSetup.it(
+	"setting up an application, also from a linked worktree, installs the hook that stops its next badly formatted commit",
+	[worktreeApp],
+	function* ({ commitsUnformatted, hook, setsUp }) {
+		yield* outcomes([
+			["setup", () => setsUp(), "passed"],
+			["hook", () => hook(), "quality's"],
+			["commit", () => commitsUnformatted(), "stopped by Biome"],
+		]);
+	},
+);
 
-appSetup.it("installs the gate from a linked worktree", [worktreeApp], function* ({ setup, hook }) {
-	expect((yield* setup()).exitCode).toBe(CLI_EXIT.passed);
-	expect(hook()).toContain("Installed by @shivaedev/quality");
-});
+appSetup.it(
+	"setting up an application inside another repository or outside any leaves Git hooks alone",
+	[enclosedApp],
+	function* ({ hook, removesGit, setsUp }) {
+		yield* outcomes([
+			["setup inside another repository", () => setsUp(), "passed"],
+			["the other repository's hook", () => hook(), "none"],
+		]);
 
-for (const [name, trait] of [
-	["unversioned", unversionedApp],
-	["enclosed", enclosedApp],
-] as const) {
-	appSetup.it(`leaves Git hooks alone for an ${name} application`, [trait], function* ({ setup, hook }) {
-		expect((yield* setup()).exitCode).toBe(CLI_EXIT.passed);
-		expect(hook()).toBeUndefined();
-	});
-}
+		yield* removesGit();
+
+		yield* outcomes([["setup without a repository", () => setsUp(), "passed"]]);
+	},
+);

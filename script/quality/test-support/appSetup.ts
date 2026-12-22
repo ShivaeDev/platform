@@ -17,28 +17,23 @@ export const appSetup = storyKit({
 	name: "application setup",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
-		commit: () => {
-			story.tell("commit the application");
-			return commits(engine.cwd, "Checked");
-		},
-		hook: () => hookText(engine.repository),
-		setup: () => {
-			story.tell("set up the application's quality hook");
-			return runQuality(engine.cwd, "setup");
+		commitsUnformatted: Effect.fn("AppSetup.commitsUnformatted")(function* () {
+			story.tell("the author commits src/full.ts, which Biome would format");
+			writes(engine.cwd, "src/full.ts", "export function full(): number {\nreturn 1;\n}\n");
+			yield* git(engine.cwd, "add", "--", "src/full.ts");
+			const { exitCode, stderr } = yield* commits(engine.cwd, "Checked");
+			return exitCode !== 0 && stderr.includes("quality: pre-commit failed: Biome on the staged files.") ? "stopped by Biome" : stderr;
+		}),
+		hook: () => Effect.sync(() => (hookText(engine.repository)?.includes("Installed by @shivaedev/quality") ? "quality's" : "none")),
+		removesGit: () => Effect.sync(() => rmSync(join(engine.repository.root, ".git"), { recursive: true })),
+		setsUp: () => {
+			story.tell("the author runs quality setup");
+			return Effect.map(runQuality(engine.cwd, "setup"), ({ exitCode, stderr }) => (exitCode === 0 ? "passed" : stderr));
 		},
 	}),
 });
 
-export const stagesUnformatted = appSetup.trait("repository", "the author stages src/full.ts, which Biome would format", function* (engine) {
-	writes(engine.repository.root, "src/full.ts", "export function full(): number {\nreturn 1;\n}\n");
-	yield* git(engine.repository.root, "add", "--", "src/full.ts");
-});
-
-export const unversionedApp = appSetup.trait("repository", "the application has no Git repository", (engine) => {
-	rmSync(join(engine.repository.root, ".git"), { recursive: true });
-});
-
-export const enclosedApp = appSetup.trait("repository", "the application is inside another repository", (engine) => {
+export const enclosedApp = appSetup.trait("repository", "the application is a folder of another repository", (engine) => {
 	engine.cwd = join(engine.repository.root, "application");
 	mkdirSync(engine.cwd);
 });

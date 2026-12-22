@@ -2,72 +2,25 @@ import { expect } from "vitest";
 import { catalogOverrides } from "#quality/catalogOverrides.ts";
 import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
 
-for (const key of ["overrides", "pnpm", "resolutions"]) {
-	ruleKit.it(
-		`rejects the ignored manifest field ${key}`,
-		[
-			repositoryHas(
-				{ content: "{}", path: "package.json" },
-				{ content: "catalog:\n  effect: 4.0.4\n", path: "pnpm-workspace.yaml" },
-				{
-					content: JSON.stringify({ [key]: {} }),
-					path: "packages/a/package.json",
-				},
-			),
-		],
-		function* ({ check }) {
-			const findings = yield* check(catalogOverrides);
-
-			expect(findings).toStrictEqual([
-				{
-					file: "packages/a/package.json",
-					message: expect.stringContaining(`"${key}" is not read by pnpm`),
-				},
-			]);
-		},
-	);
-}
-
 ruleKit.it(
-	"accepts manifests without ignored override fields",
-	[repositoryHas({ content: "{}", path: "package.json" }, { content: "catalog:\n  effect: 4.0.4\n", path: "pnpm-workspace.yaml" })],
-	function* ({ check }) {
-		const findings = yield* check(catalogOverrides);
-
-		expect(findings).toStrictEqual([]);
-	},
-);
-
-ruleKit.it(
-	"rejects workspace overrides outside the catalog",
-	[repositoryHas({ content: "{}", path: "package.json" }, { content: "overrides:\n  effect: 4.0.4\n", path: "pnpm-workspace.yaml" })],
-	function* ({ check }) {
-		const findings = yield* check(catalogOverrides);
-
-		expect(findings).toStrictEqual([
-			{
-				file: "pnpm-workspace.yaml",
-				line: 2,
-				message: expect.stringContaining("outside the catalog"),
-			},
-		]);
-	},
-);
-
-ruleKit.it(
-	"accepts workspace overrides referencing default and named catalogs",
+	"overrides in a manifest, which pnpm ignores, and overrides outside the catalog are reported",
 	[
 		repositoryHas(
 			{ content: "{}", path: "package.json" },
+			{ content: JSON.stringify({ overrides: {}, pnpm: {}, resolutions: {} }), path: "packages/a/package.json" },
 			{
-				content: "overrides:\n  effect: catalog:\n  other: 'catalog:stable'\n",
+				content: "catalog:\n  effect: 4.0.4\noverrides:\n  effect: catalog:\n  other: 'catalog:stable'\n  third: 4.0.4\n",
 				path: "pnpm-workspace.yaml",
 			},
 		),
 	],
 	function* ({ check }) {
-		const findings = yield* check(catalogOverrides);
-
-		expect(findings).toStrictEqual([]);
+		expect(yield* check(catalogOverrides)).toStrictEqual([
+			...["overrides", "pnpm", "resolutions"].map((key) => ({
+				file: "packages/a/package.json",
+				message: expect.stringContaining(`"${key}" is not read by pnpm`),
+			})),
+			{ file: "pnpm-workspace.yaml", line: 6, message: expect.stringContaining('override "third: 4.0.4" names a version outside the catalog') },
+		]);
 	},
 );

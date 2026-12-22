@@ -1,26 +1,34 @@
 import { expect } from "vitest";
-import { app } from "#starter-published/test-support/app.ts";
-import { failingBuild, separateRegistries } from "#starter-published/test-support/installerTraits.ts";
-import { unpublishedContract } from "#starter-published/test-support/unpublishedContract.ts";
-
-app.it("fails the upgrade check when the upgraded app's build fails", [unpublishedContract, failingBuild], function* ({ checkUpgraded }) {
-	expect(yield* checkUpgraded()).toContain("pnpm run build failed");
-});
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { app, appHas } from "#starter-published/test-support/app.ts";
 
 app.it(
-	"refuses a restored app that no longer has the separate registries the upgrade consolidates",
-	[unpublishedContract],
-	function* ({ crossesRegistryConsolidation }) {
-		expect(yield* crossesRegistryConsolidation()).toBe(
-			"The upgrade no longer crosses the registry consolidation: the restored app has no src/admin/modules.ts, so the version restoreStarter restores in restore.ts moved past it.",
-		);
+	"the upgrade check needs an old app that still has the separate registries, and an upgraded one without them",
+	[
+		appHas("the app lists its admin modules and its worker modules in separate registries", {
+			"src/admin/modules.ts": "export {};\n",
+			"src/server/workerModules.ts": "export {};\n",
+		}),
+	],
+	function* ({ checksRestored, checksUpgraded }) {
+		yield* outcomes([
+			["old app", () => checksRestored(), "passed"],
+			["upgraded app", () => checksUpgraded(), "The upgrade kept the obsolete src/admin/modules.ts."],
+		]);
 	},
 );
 
 app.it(
-	"fails the upgrade check when the upgraded app keeps a separate registry",
-	[unpublishedContract, separateRegistries],
-	function* ({ checkUpgraded }) {
-		expect(yield* checkUpgraded()).toBe("The upgrade kept the obsolete src/admin/modules.ts.");
+	"the upgrade check refuses an old app past the change it covers, and an upgraded app whose build fails",
+	[appHas("the app has one registry and its build script fails", { "build.js": "process.exit(1);\n" })],
+	function* ({ checksRestored, checksUpgraded }) {
+		yield* outcomes([
+			[
+				"old app",
+				() => checksRestored(),
+				"The upgrade no longer crosses the registry consolidation: the restored app has no src/admin/modules.ts, so the version restoreStarter restores in restore.ts moved past it.",
+			],
+			["upgraded app", () => checksUpgraded(), expect.stringContaining("pnpm run build failed")],
+		]);
 	},
 );

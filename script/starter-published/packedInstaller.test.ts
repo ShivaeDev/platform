@@ -1,36 +1,23 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { app } from "#starter-published/test-support/app.ts";
-import { existingOverrides } from "#starter-published/test-support/installerTraits.ts";
-import { unpublishedContract } from "#starter-published/test-support/unpublishedContract.ts";
+import { installer } from "#starter-published/test-support/installer.ts";
 
-app.it(
-	"nested setup and install commands keep one working tarball override per package",
-	[unpublishedContract],
-	function* ({ setup, install, workspace, installedQuery }) {
-		yield* setup();
-		yield* install();
+installer.it(
+	"however often a generated app installs, its workspace names each packed package once by a portable path and keeps its other settings, and its first commit runs its own hook under a global guard",
+	[],
+	function* ({ commits, committed, installs, localHookRan, runsSetup }) {
+		yield* runsSetup();
+		yield* installs();
+		yield* commits();
+
 		yield* outcomes([
 			[
-				"workspace",
-				() => workspace(),
-				'minimumReleaseAge: 10080\nminimumReleaseAgeStrict: false\npackages: []\n\noverrides:\n  "@shivaedev/contract": "file:../archives/contract.tgz"\n',
+				"workspace file",
+				() => committed("pnpm-workspace.yaml"),
+				'minimumReleaseAge: 10080\nminimumReleaseAgeStrict: false\npackages: []\n\noverrides:\n  "@fixture/packed": "file:../archives/packed.tgz"\n  effect: 4.0.4\n\ncatalog:\n  "@fixture/packed": 0.9.0\n',
 			],
-			["installed query", () => installedQuery(), "42\n"],
-		]);
-	},
-);
-
-app.it(
-	"replacing a tarball preserves other overrides and the same package's catalog entry",
-	[unpublishedContract, existingOverrides],
-	function* ({ workspace, installedQuery }) {
-		yield* outcomes([
-			[
-				"workspace",
-				() => workspace(),
-				'minimumReleaseAge: 10080\nminimumReleaseAgeStrict: false\npackages: []\n\noverrides:\n  "@shivaedev/contract": "file:../archives/contract.tgz"\n  effect: 4.0.4\n\ncatalog:\n  "@shivaedev/contract": 0.9.0\n',
-			],
-			["installed query", () => installedQuery(), "42\n"],
+			["lockfile", () => committed("pnpm-lock.yaml"), expect.stringContaining("file:../archives/packed.tgz")],
+			["the app's own hook", () => localHookRan(), true],
 		]);
 	},
 );
