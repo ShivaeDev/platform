@@ -15,7 +15,7 @@ for (const [place, traits] of [
 		`a stranger ${place} is refused at every door before any session lookup, however close its origin is to ours`,
 		traits,
 		function* ({ authSession, lastCors, preflight, profile, sessionLookups, signIn, socketUpgrade }) {
-			for (const origin of ["https://attacker.example", "capacitor://localhost.evil", "https://localhost:444", "null"]) {
+			for (const origin of ["https://attacker.example", "http://attacker.example", "capacitor://localhost.evil", "https://localhost:444", "null"]) {
 				yield* outcomes([
 					["sign-in preflight", () => preflight("/api/auth/sign-in/email", origin), REFUSED],
 					["sign-in", () => signIn(origin), { answer: expect.stringMatching(/^forbidden: /u), credential: "none" }],
