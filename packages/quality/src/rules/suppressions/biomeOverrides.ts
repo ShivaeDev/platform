@@ -4,7 +4,7 @@ import { biomeExceptionHint, missingBiomeFiles } from "#exceptions/biomeFindings
 import { defineRule, type Finding } from "#rule.ts";
 import { ConsumerDeclaration } from "#rules/suppressions/biome/ConsumerDeclaration.ts";
 import { matches, type Scoped, scoped, scopeText } from "#rules/suppressions/biome/declarations.ts";
-import { type Weakening, weakeningsOf } from "#rules/suppressions/biome/weakenings.ts";
+import { IMPORT_LIST, ownImportLists, type Weakening, weakeningsOf } from "#rules/suppressions/biome/weakenings.ts";
 
 interface Shipped extends Scoped {
 	readonly specifier: string;
@@ -34,6 +34,8 @@ function undeclared({ includes, layer, line, rule }: Weakening, configFile: stri
 			};
 }
 
+const OWN_IMPORT_LIST = `Sets "${IMPORT_LIST}". A list here replaces the preset's list, so the imports the preset restricts are no longer reported. Remove the setting and declare the import border as a fence in quality.fences.config.ts.`;
+
 export const biomeOverrides = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
@@ -49,6 +51,7 @@ export const biomeOverrides = defineRule({
 					.flatMap(weakeningsOf)
 					.filter((weakening) => !covered(weakening))
 					.map((weakening) => undeclared(weakening, inputs.configFile ?? "quality.config.ts")),
+				...chains.flatMap(ownImportLists).map((setting) => ({ ...setting, message: OWN_IMPORT_LIST, subject: IMPORT_LIST })),
 			];
 		}),
 	description:
