@@ -129,6 +129,10 @@ export function formVerbs<TFields extends Fields, A, E, R, TRuntimeError, TSuppo
 		serverReceived: () => Effect.sync(() => [...engine.received]),
 		shown: <TKey extends Name<TFields>>(name: TKey) => Effect.sync((): Encoded<TFields>[TKey] => current().values.value[name]),
 		shownValues: () => Effect.sync(() => current().values.value),
+		storageCatchesUp: () => {
+			tell("the storage finishes the slow write and the one behind it");
+			return engine.storage.finishesTheSlowWrite;
+		},
 		storedDraft: () => Effect.sync(() => storedValues(engine.storage)),
 		submit: driver.submit,
 		unsavedChanges: () => Effect.sync(() => read(current().dirty)),

@@ -45,7 +45,8 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 			const note = createRoute({
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
-					return <NotePage draft={{ ...persistence, key: `note-${loaded.loaded.id}` }} note={loaded} notes={notes} />;
+					const { data } = noteQuery.useQuery();
+					return <NotePage draft={{ ...persistence, key: `note-${data.id}` }} note={loaded} notes={notes} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,

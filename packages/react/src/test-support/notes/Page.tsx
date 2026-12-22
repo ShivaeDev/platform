@@ -19,14 +19,15 @@ interface NotePageProps {
 	readonly draft: PersistedDraftConfig;
 	readonly note: LoadedRow<ReturnType<NotesClient["get"]["query"]>>;
 	readonly notes: NotesClient;
+	readonly title: string;
 }
 
-export function NotePage({ draft, note, notes }: NotePageProps) {
+export function NotePage({ draft, note, notes, title }: NotePageProps) {
 	const { id } = note.loaded;
 	const editor = useEditor(notes.save, { ...note, failures: WORDS, fixed: { id }, persistedDraft: draft });
 	return (
 		<main>
-			<h1>{editor.query.data.title}</h1>
+			<h1>{title}</h1>
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();

@@ -22,6 +22,10 @@ export function noteRemoved() {
 	});
 }
 
+export function nextWriteIsSlow() {
+	return notes.step("the storage takes its time over the next write", (_driver, engine) => engine.storage.slowsDownTheNextWrite());
+}
+
 export const lines = formStories(() => Schema.Struct({ lines: Schema.Array(Schema.Struct({ id: Schema.String })), name: Schema.String }), {
 	...none,
 	config: () => ({ initialValues: { lines: [{ id: "old" }], name: "First" }, onSubmit: Effect.succeed, runtime }),
