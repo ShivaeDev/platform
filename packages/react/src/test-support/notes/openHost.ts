@@ -13,7 +13,6 @@ import { people } from "#test/notes/people.ts";
 import { NoteStore } from "#test/notes/Store.ts";
 import { storeFaults } from "#test/notes/storeFaults.ts";
 
-// Small enough that a story writes a longer note in no time.
 const BODY_LIMIT = 20_000;
 const wording = { message: "The notes server broke. We have been told.", unavailable: "Your notes are out of reach. Try again in a minute." };
 
