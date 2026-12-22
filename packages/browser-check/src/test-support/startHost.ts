@@ -34,15 +34,11 @@ export const startHost = Effect.gen(function* () {
 });
 
 function pageContent(request: IncomingMessage) {
-	let heading = "Local app";
-	if (request.url === "/account") {
-		heading = request.headers.cookie?.includes("session=alice") ? "Alice's account" : "Sign in";
-	} else if (request.url === "/throws") {
-		return '<html><body><h1>Broken page</h1><script>console.error("Logged failure");throw new Error("Uncaught failure");</script></body></html>';
+	if (request.url === "/throws") {
+		return '<html><body><script>console.error("Logged failure");throw new Error("Uncaught failure");</script></body></html>';
 	}
-	const hidden = request.url?.startsWith("/hidden") ? "<p hidden>Expected text</p>" : "";
-	const visible = request.url === "/hidden-first" ? "<p>Expected text</p><p>Expected text</p>" : "";
-	return `<html><body><h1>${heading}</h1>${hidden}${visible}</body></html>`;
+	const visitor = request.headers.cookie?.includes("session=alice") ? "Alice" : "Sign in";
+	return `<html><body><nav hidden>${visitor} Settings</nav><h1>${visitor}</h1></body></html>`;
 }
 
 async function signIn(request: IncomingMessage, response: ServerResponse, signIns: SignIn[]) {
