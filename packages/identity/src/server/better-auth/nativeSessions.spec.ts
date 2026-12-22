@@ -79,11 +79,12 @@ app.it(
 );
 
 app.it(
-	"an app without a phone app takes Alice's cookie and refuses her session token or cookie value as a bearer",
+	"an app without a phone app takes Alice's cookie and refuses every form of her session as a bearer",
 	[withoutPhoneApp, signedIn("alice")],
 	function* ({ profile }) {
 		yield* outcomes([
 			["cookie", () => profile({ cookie: "alice" }), "alice's profile"],
+			["the bearer a phone app would hold", () => profile({ bearer: "alice" }), UNAUTHORIZED],
 			["session token as a bearer", () => profile({ forged: ["unsigned", "alice"] }), UNAUTHORIZED],
 			["cookie value as a bearer", () => profile({ forged: ["cookie value", "alice"] }), UNAUTHORIZED],
 		]);

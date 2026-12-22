@@ -43,9 +43,11 @@ app.it(
 );
 
 app.it(
-	"a session check sent before Alice signs in answers signed out after it and leaves her new credential in place",
+	"a session check sent with Alice's expired credential answers only after she signed in again, and leaves her new credential in place",
 	[alice],
-	function* ({ heldCheckAnswers, shellSendsHeldSessionCheck, shellSignsIn, storedCredentialSession }) {
+	function* ({ expireStoredSessions, heldCheckAnswers, shellSendsHeldSessionCheck, shellSignsIn, storedCredentialSession }) {
+		yield* shellSignsIn("alice");
+		yield* expireStoredSessions();
 		yield* shellSendsHeldSessionCheck();
 		yield* shellSignsIn("alice");
 

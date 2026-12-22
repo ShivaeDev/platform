@@ -27,17 +27,18 @@ app.it(
 );
 
 app.it(
-	"a first frame with a bearer that is invented, expired or malformed closes the socket with a policy violation",
-	[alice],
+	"a first frame with a bearer that is invented, expired or malformed, or above eight kilobytes, closes the socket with a policy violation",
+	[alice, passwordMember("bob")],
 	function* ({ credentialOf, expireStoredSessions, socketAfterFrame }) {
 		const token = yield* credentialOf("alice");
+		const valid = JSON.stringify({ _tag: "Authenticate", token: yield* credentialOf("bob") });
 		yield* expireStoredSessions("alice");
 		yield* outcomes([
 			["an invented bearer", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token: "invalid.signature" })), REFUSED],
 			["an expired bearer", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token })), REFUSED],
 			["a bearer with a line break", () => socketAfterFrame(JSON.stringify({ _tag: "Authenticate", token: "invalid\r\ncredential" })), REFUSED],
 			["a frame that is not JSON", () => socketAfterFrame("not JSON"), REFUSED],
-			["a frame above eight kilobytes", () => socketAfterFrame("x".repeat(8193)), REFUSED],
+			["bob's valid bearer in a frame above eight kilobytes", () => socketAfterFrame(valid.padEnd(8193)), REFUSED],
 		]);
 	},
 );
