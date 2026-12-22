@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { authMigrationTransactions } from "#test/better-auth/migrationTransactions.ts";
@@ -12,7 +11,7 @@ authMigrationTransactions.it(
 		const applied = yield* migrate();
 
 		yield* outcomes([
-			["applied migrations", () => Effect.succeed(applied), [[3, "register"]]],
+			["applied migrations", applied, [[3, "register"]]],
 			["stored auth users", () => storedUsers(), ["alice@composition.test"]],
 			["stored migration registrations", () => storedMigrationRegistrations(), [{ email: "alice@composition.test", role: "member" }]],
 		]);

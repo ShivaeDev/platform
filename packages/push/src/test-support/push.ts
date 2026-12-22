@@ -1,11 +1,11 @@
-import { Cause, Config, ConfigProvider, Effect, Layer } from "effect";
+import { Cause, Config, ConfigProvider, Duration, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
-import { PgBossInspection } from "@shivaedev/jobs/server/inspection.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -82,7 +82,6 @@ export const push = storyKit({
 					"token_uri": "https://oauth2.googleapis.com/token",
 				}),
 			},
-			failures: [],
 			fcm,
 			keys,
 			logs: yield* logRecorder,
@@ -91,8 +90,7 @@ export const push = storyKit({
 			process: Layer.empty,
 			producer,
 			sql,
-			// send enqueues inside its SQL transaction at PostgreSQL's own time, so the controller reads real time to see those jobs as due.
-			testing: makePgBossTesting(),
+			testing: makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) }),
 			transport: "phones",
 			worker: undefined,
 		};
@@ -131,16 +129,10 @@ export const push = storyKit({
 			const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);
 			return jobs.filter(({ state }) => state === "failed");
 		}).pipe(Effect.provideContext(engine.producer));
-		// A worker that starts with this verb can fail a job before runUntilIdle reads which jobs had already failed, so the kit reads them
-		// before the worker starts.
-		const deliver = Effect.gen(function* () {
-			const before = new Set((yield* failedJobs).map(({ id }) => id));
-			yield* started;
-			yield* engine.testing.runUntilIdle();
-			engine.failures = (yield* failedJobs)
-				.filter(({ id }) => !before.has(id))
-				.map(({ output }) => ({ failure: failureText(output) ?? "no failure recorded" }));
-		});
+		const deliver = Effect.andThen(
+			started,
+			Effect.suspend(() => engine.testing.runUntilIdle()),
+		);
 		const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
 			yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
 		});
@@ -159,12 +151,11 @@ export const push = storyKit({
 				const tap = engine.phones.answer(engine.origin, notification, action).pipe(Effect.provide(FetchHttpClient.layer));
 				return Effect.all([tap, tap], { concurrency: "unbounded" });
 			},
-			deferredDeliveries: () => engine.testing.deferred(pushDeliveries),
 			deliver: () => {
 				story.tell("the delivery worker runs until its queue is idle");
 				return deliver;
 			},
-			failedDeliveries: () => Effect.sync(() => engine.failures.map(({ failure }) => failure)),
+			failedDeliveries: () => Effect.map(failedJobs, (jobs) => jobs.map(({ output }) => failureText(output))),
 			forget: (phone: string) =>
 				Effect.gen(function* () {
 					story.tell(`the app forgets ${phone}`);
@@ -210,10 +201,6 @@ export const push = storyKit({
 					story.tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
 					yield* register(owner, yield* engine.phones.registration(phone));
 				}),
-			retryNow: () => {
-				story.tell("the delivery's retry becomes due");
-				return engine.testing.runDueNow(pushDeliveries);
-			},
 			send: (owner: string, message: PushMessage<{ readonly noteId: string }>) => {
 				story.tell(`the app sends ${owner} "${message.title}"`);
 				return Notes.send(owner, message).pipe(
@@ -234,9 +221,9 @@ export const push = storyKit({
 				);
 			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
-			timePasses: (duration: "1 day" | "1 minute" | "50 minutes" | "6 minutes") => {
-				story.tell(`${duration} passes`);
-				return TestClock.adjust(duration);
+			timePasses: (duration: Duration.Input) => {
+				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
+				return engine.worker === undefined ? TestClock.adjust(duration) : engine.testing.timePasses(duration);
 			},
 			uninstall: (phone: string) => {
 				story.tell(`the app is removed from ${phone}`);

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { outsideReply, readApis, withheldRead } from "#test/http-client/readApis.ts";
@@ -81,7 +80,7 @@ readApis.it(
 		const result = yield* read();
 
 		yield* outcomes([
-			["source failure", () => Effect.succeed(result), "food: status 400"],
+			["source failure", result, "food: status 400"],
 			["failure excerpt", failureExcerpt, '{"error":"invalid_grant"}'],
 		]);
 	},

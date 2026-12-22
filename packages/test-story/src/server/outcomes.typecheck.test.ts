@@ -10,39 +10,55 @@ class RequestDenied extends Data.TaggedError("RequestDenied") {}
 
 it("checks each expected value against its own readout", () => {
 	outcomes([
-		["alice's next request", () => Effect.succeed("ok"), "ok"],
-		["bob's sessions", () => Effect.succeed(0), 0],
+		["alice's next request", "ok", "ok"],
+		["bob's sessions", 0, 0],
 	]);
 	outcomes([
-		["alice's next request", () => Effect.succeed("ok"), "ok"],
+		["alice's next request", "ok", "ok"],
 		// @ts-expect-error A session count is a number, even beside a string readout.
-		["bob's sessions", () => Effect.succeed(0), "zero"],
+		["bob's sessions", 0, "zero"],
 	]);
 	outcomes([
 		// @ts-expect-error A nested session count is also a number.
-		["bob's account", () => Effect.succeed({ sessions: 0 }), { sessions: "zero" }],
+		["bob's account", { sessions: 0 }, { sessions: "zero" }],
+	]);
+});
+
+it("takes a value the story already holds", () => {
+	const answer: string = "unauthorized";
+	outcomes([
+		["bob's answer", answer, "unauthorized"],
+		["requests", () => Effect.succeed(3), 3],
+	]);
+	outcomes([
+		// @ts-expect-error An answer is text, not a count.
+		["bob's answer", answer, 401],
+	]);
+	outcomes([
+		// @ts-expect-error A readout returns an Effect.
+		["requests", () => 3, 3],
 	]);
 });
 
 it("accepts native Vitest asymmetric matchers", () => {
 	outcomes([
-		["alice's account", () => Effect.succeed({ sessions: 1 }), { sessions: expect.any(Number) }],
-		["bob's account", () => Effect.succeed({ name: "Bob", sessions: 0 }), expect.objectContaining({ sessions: 0 })],
+		["alice's account", { sessions: 1 }, { sessions: expect.any(Number) }],
+		["bob's account", { name: "Bob", sessions: 0 }, expect.objectContaining({ sessions: 0 })],
 	]);
 });
 
 it("accepts nested partial values and numeric bounds while rejecting wrong nested types", () => {
 	outcomes([
-		["account", () => Effect.succeed({ account: { name: "Bob", sessions: 1 }, status: "ready" }), { account: { sessions: atMost(1) } }],
-		["sessions", () => Effect.succeed(1), atMost(1)],
+		["account", { account: { name: "Bob", sessions: 1 }, status: "ready" }, { account: { sessions: atMost(1) } }],
+		["sessions", 1, atMost(1)],
 	]);
 	outcomes([
 		// @ts-expect-error Nested partial session counts still require numbers.
-		["account", () => Effect.succeed({ account: { name: "Bob", sessions: 1 } }), { account: { sessions: "one" } }],
+		["account", { account: { name: "Bob", sessions: 1 } }, { account: { sessions: "one" } }],
 	]);
 	outcomes([
 		// @ts-expect-error Numeric bounds cannot match a string readout.
-		["name", () => Effect.succeed("Bob"), atMost(1)],
+		["name", "Bob", atMost(1)],
 	]);
 });
 

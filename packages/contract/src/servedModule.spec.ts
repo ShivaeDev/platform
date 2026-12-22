@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { moduleStory, noteStored, storeFails } from "#test/moduleStory.ts";
@@ -7,7 +6,7 @@ moduleStory.it("alice's create answers the note it stored, and her list then sho
 	const created = yield* create("alice", "Groceries");
 
 	yield* outcomes([
-		["create answer", () => Effect.succeed(created), "note 1: Groceries"],
+		["create answer", created, "note 1: Groceries"],
 		["alice's list", () => list("alice"), "note 1: Groceries"],
 	]);
 });
@@ -64,7 +63,7 @@ moduleStory.it(
 		const answer = yield* read("alice", 1);
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "note 1: Groceries"],
+			["answer", answer, "note 1: Groceries"],
 			["store lookups", () => noteLookups(), 2],
 		]);
 	},
@@ -106,7 +105,7 @@ moduleStory.it(
 		const answer = yield* touch("alice", "Taxes");
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "note 2: Taxes"],
+			["answer", answer, "note 2: Taxes"],
 			["announcements", () => heardAnnouncements(), ["note 2"]],
 		]);
 	},

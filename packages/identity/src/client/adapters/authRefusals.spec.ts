@@ -37,7 +37,7 @@ authRefusalsStory.it(
 		const failure = yield* Effect.flip(signUp());
 
 		yield* outcomes([
-			["sign-up answer", () => Effect.succeed(failure), { _tag: "AuthFailure", cause: { code: "MAIL_UNAVAILABLE" }, code: "MAIL_UNAVAILABLE" }],
+			["sign-up answer", failure, { _tag: "AuthFailure", cause: { code: "MAIL_UNAVAILABLE" }, code: "MAIL_UNAVAILABLE" }],
 			["stored users", () => storedUsers(), ["alice@example.test", "bob@example.test"]],
 			["stored sessions", () => storedSessions(), ["bob@example.test"]],
 		]);

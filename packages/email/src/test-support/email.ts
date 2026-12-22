@@ -1,4 +1,4 @@
-import { Cause, Clock, Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
+import { Cause, Clock, Config, ConfigProvider, Duration, Effect, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -73,7 +73,6 @@ export const email = storyKit({
 				}),
 			failedDiagnostics: () =>
 				Effect.gen(function* () {
-					yield* engine.testing.untilJob(Emails.queue, engine.id, "failed");
 					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
 					return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
 				}),
@@ -82,10 +81,6 @@ export const email = storyKit({
 					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
 					return (yield* jobs.failedJobs(Emails.queue, { limit: 10 })).jobs.map(({ output }) => output);
 				}),
-			fallbackRetryDelayPasses: () => {
-				story.tell("the one-second fallback retry delay passes");
-				return engine.testing.timePasses("1 second");
-			},
 			loggedFailures: () =>
 				Effect.sync(() =>
 					engine.logs.logs
@@ -102,17 +97,17 @@ export const email = storyKit({
 						status,
 					})),
 				),
-			retry: () => {
-				story.tell("make the scheduled retry due now");
-				return engine.testing.runDueNow(Emails.queue);
-			},
 			startWorker: () => {
 				story.tell("start the email worker");
 				return buildWorker;
 			},
 			storedRetryPlan: () =>
 				Effect.gen(function* () {
-					const job = yield* engine.testing.untilJob(Emails.queue, engine.id, "retry");
+					yield* engine.testing.runUntilIdle();
+					const [job] = yield* engine.testing.jobs(Emails.queue, { id: engine.id });
+					if (job?.state !== "retry") {
+						return yield* Effect.die(new Error(`The email waits for no retry: ${job?.state ?? "no job"}`));
+					}
 					return {
 						at: job.startAfter.toISOString(),
 						retryCount: job.retryCount,
@@ -120,6 +115,10 @@ export const email = storyKit({
 					};
 				}),
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
+			timePasses: (duration: Duration.Input) => {
+				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass for the worker`);
+				return engine.testing.timePasses(duration);
+			},
 			untilIdle: () => engine.testing.runUntilIdle(),
 			workerStartup: () => {
 				story.tell("start the email worker and read how its startup ended");

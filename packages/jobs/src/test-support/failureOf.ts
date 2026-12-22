@@ -1,6 +1,5 @@
 import { Redacted } from "effect";
 import { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError } from "@shivaedev/jobs/server/error.ts";
-import { PgBossTestingError } from "@shivaedev/test-kits/jobs/error.ts";
 
 function originalOf(original: Redacted.Redacted<unknown>): string {
 	const value = Redacted.value(original);
@@ -19,9 +18,6 @@ export function failureOf(error: unknown): string {
 	}
 	if (error instanceof PgBossPayloadError) {
 		return `${error.direction} ${error.queue} payload failed with ${originalOf(error.original)}`;
-	}
-	if (error instanceof PgBossTestingError) {
-		return `testing ${error.operation}${error.queue === undefined ? "" : ` ${error.queue}`} failed with ${originalOf(error.original)}`;
 	}
 	if (error instanceof Error) {
 		return error.message;

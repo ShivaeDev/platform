@@ -50,22 +50,20 @@ email.it("reading the link of an email without one fails with MissingEmailLink",
 email.it(
 	"successive failed sends back off further and keep the same idempotency key",
 	[unavailableTwice],
-	function* ({ enqueue, startWorker, storedRetryPlan, retry, nextEmail, providerRequests, untilIdle }) {
+	function* ({ enqueue, startWorker, storedRetryPlan, timePasses, nextEmail, providerRequests }) {
 		const id = yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
 		yield* startWorker();
 		const plan = yield* storedRetryPlan();
 		expect(plan.secondsUntilRetry).toBeGreaterThan(25);
 		expect(plan.secondsUntilRetry).toBeLessThanOrEqual(60);
 
-		yield* retry();
-		yield* untilIdle();
+		yield* timePasses("1 minute");
 		const second = yield* storedRetryPlan();
 		expect(second.secondsUntilRetry).toBeGreaterThan(55);
 		expect(second.secondsUntilRetry).toBeLessThanOrEqual(120);
 
-		yield* retry();
+		yield* timePasses("2 minutes");
 		const received = yield* nextEmail();
-		yield* untilIdle();
 
 		expect(received.idempotencyKey).toBe(id);
 		expect(yield* providerRequests()).toStrictEqual([
@@ -79,15 +77,12 @@ email.it(
 email.it(
 	"an exhausted failure is recorded without its redacted link",
 	[unavailable],
-	function* ({ enqueue, startWorker, failedDiagnostics, logs, retry, untilIdle }) {
+	function* ({ enqueue, startWorker, failedDiagnostics, logs, timePasses }) {
 		yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
 
 		yield* startWorker();
-
-		yield* untilIdle();
-		for (let attempt = 0; attempt < 3; attempt += 1) {
-			yield* retry();
-			yield* untilIdle();
+		for (let retry = 0; retry < 3; retry += 1) {
+			yield* timePasses("5 minutes");
 		}
 		const diagnostics = yield* failedDiagnostics();
 		expect(diagnostics).toContain("MailerError");

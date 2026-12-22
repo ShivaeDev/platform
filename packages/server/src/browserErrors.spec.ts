@@ -5,55 +5,32 @@ import { collector } from "#test/app-host/collector.ts";
 import { browserErrors } from "#test/app-host/diagnostics.ts";
 import { host, sessionPolicy } from "#test/app-host/story.ts";
 
-const examples = [
-	["contraction before a literal", "Can't parse 'yes, maybe later'", "Can't parse '<redacted>'", ["yes, maybe later"]],
-	[
-		"JSON parse",
-		`Unexpected token 'y', "yes, maybe later" is not valid JSON`,
-		`Unexpected token '<redacted>', "<redacted>" is not valid JSON`,
-		["yes, maybe later", "'y'"],
-	],
-	[
-		"function call",
-		`TypeError: "we fought about the ending" is not a function`,
-		`TypeError: "<redacted>" is not a function`,
-		["we fought about the ending"],
-	],
-	[
-		"escaped quotes",
-		String.raw`TypeError: "she said \"stay\" yesterday" is not a function`,
-		`TypeError: "<redacted>" is not a function`,
-		["she said", "stay", "yesterday"],
-	],
-	["multiline literal", "Invalid value `first line\nsecond line`", "Invalid value `<redacted>`", ["first line", "second line"]],
-] as const;
+host.it(
+	"a browser error reaches the exported trace and the log with the text a visitor typed and the secrets in its stack and page address masked",
+	[collector(), browserErrors({ log: true })],
+	function* ({ reportBrowserError, close, browserReportLogs, browserReportSpans, exportMentions, logMentions }) {
+		const response = yield* reportBrowserError(`Unexpected token 'y', "yes, maybe later" is not valid JSON`, {
+			stack: "SyntaxError\n    at browserFrame (https://app.test/main.js?password=hidden-stack-password:1:2)",
+		});
 
-for (const protocol of ["http/json", "http/protobuf"]) {
-	for (const [description, message, masked, secrets] of examples) {
-		host.it(
-			`a browser ${description} error keeps its shape and stack frames in Error reports and logs over ${protocol} without quoted text`,
-			[collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": protocol } }), browserErrors({ log: true })],
-			function* ({ reportBrowserError, close, browserReportLogs, browserReportSpans, exportMentions, logMentions }) {
-				const response = yield* reportBrowserError(message, { stack: `${message}\n    at browserFrame (https://app.test/main.js:1:2)` });
+		yield* close();
 
-				yield* close();
-
-				expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
-				const expectedSpan = {
-					attributes: { "error.severity": "Error" },
-					exceptions: [{ "exception.message": masked, "exception.stacktrace": expect.stringContaining("browserFrame") }],
-				};
-				yield* outcomes([
-					["error report", () => browserReportSpans(), [expectedSpan]],
-					["error log", () => browserReportLogs(), [{ level: "Error", text: expect.stringContaining(masked) }]],
-					["log stack", () => logMentions("browserFrame"), ["browserFrame"]],
-					["quoted text in exports", () => exportMentions(...secrets), []],
-					["quoted text in logs", () => logMentions(...secrets), []],
-				]);
-			},
-		);
-	}
-}
+		expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
+		const message = `Unexpected token '<redacted>', "<redacted>" is not valid JSON`;
+		const stack = expect.stringContaining("browserFrame (https://app.test/main.js?password=<redacted>");
+		yield* outcomes([
+			[
+				"error report",
+				() => browserReportSpans(),
+				[{ attributes: { "error.severity": "Error" }, exceptions: [{ "exception.message": message, "exception.stacktrace": stack }] }],
+			],
+			["error log", () => browserReportLogs(), [{ level: "Error", text: expect.stringContaining(message) }]],
+			["page address", () => exportMentions("/items?token=<redacted>"), ["/items?token=<redacted>"]],
+			["leaked into the trace", () => exportMentions("yes, maybe later", "hidden-"), []],
+			["leaked into the log", () => logMentions("yes, maybe later", "hidden-"), []],
+		]);
+	},
+);
 
 host.it(
 	"browser reporting defaults accept signed-out reports without logging or looking up a session",

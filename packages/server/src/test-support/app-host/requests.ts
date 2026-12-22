@@ -137,11 +137,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 				Effect.map((result) => (Result.isFailure(result) ? result.failure : "succeeded instead of failing")),
 			);
 		},
-		publicFailureOnTheWire: (payload: Parameters<typeof callPublicFailure>[1]) => {
-			tell("a raw NDJSON post calls the RPC that fails with public data");
-			const message = { _tag: "Request", headers: [], id: "1", payload, tag: "publicFailure" };
-			return io(() => postNdjson(state.url, `${JSON.stringify(message)}\n`, false)).pipe(Effect.map(({ body }) => body));
-		},
 		rawTargetRequest: (target: string) => {
 			tell(`a client sends GET ${target} over a raw socket`);
 			return io(() => rawTarget(state.url, target));

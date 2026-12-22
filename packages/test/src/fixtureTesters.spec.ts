@@ -14,7 +14,7 @@ const CONTEXT_STORY = "makeHarness and the body receive this test's Vitest conte
 
 greetingApp(CONTEXT_STORY, function* ({ testName }, context) {
 	yield* outcomes([
-		["test the body was given", () => Effect.succeed(context.task.name), CONTEXT_STORY],
+		["test the body was given", context.task.name, CONTEXT_STORY],
 		["test the harness was made for", () => testName(), CONTEXT_STORY],
 	]);
 });

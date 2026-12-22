@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { environmentClient } from "#test/environmentClient.ts";
 
@@ -13,7 +12,7 @@ for (const [transport, github] of [
 		const pull = yield* readPull();
 
 		yield* outcomes([
-			["pull read", () => Effect.succeed(pull), { number: 1, title: "Pull request 1" }],
+			["pull read", pull, { number: 1, title: "Pull request 1" }],
 			["requests received", () => requestsReceived(), [{ client: transport, path: "/repos/acme/widgets/pulls/1" }]],
 		]);
 	});
@@ -22,7 +21,7 @@ for (const [transport, github] of [
 		const files = yield* downloadArchive();
 
 		yield* outcomes([
-			["files downloaded", () => Effect.succeed(files), [{ bytes: new TextEncoder().encode("Artifact report\n"), path: "report.txt" }]],
+			["files downloaded", files, [{ bytes: new TextEncoder().encode("Artifact report\n"), path: "report.txt" }]],
 			[
 				"requests received",
 				() => requestsReceived(),
@@ -41,7 +40,7 @@ for (const [transport, github] of [
 			const answer = yield* downloadArchive();
 
 			yield* outcomes([
-				["download answered", () => Effect.succeed(answer), "artifact download answered HTTP 302"],
+				["download answered", answer, "artifact download answered HTTP 302"],
 				[
 					"requests received",
 					() => requestsReceived(),

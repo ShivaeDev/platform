@@ -6,7 +6,7 @@ import { storySources } from "#rules/stories/sources.ts";
 import { memberName, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	'Checks several outcomes with consecutive expect(yield* …) lines. Let the story\'s words lead: yield* outcomes([["label", () => readout(), expected], …]) from @shivaedev/test-story/server/outcomes.ts, one row per outcome. Keep a plain expect for a single outcome.';
+	'Checks several outcomes with consecutive expect(yield* …) lines. Let the story\'s words lead: yield* outcomes([["label", () => readout(), expected], …]) from @shivaedev/test-story/server/outcomes.ts, one row per outcome. A value that the story already holds stands in place of the readout. Keep a plain expect for a single outcome.';
 
 const EXPECT_MODULES = new Set(["vitest", "@effect/vitest"]);
 

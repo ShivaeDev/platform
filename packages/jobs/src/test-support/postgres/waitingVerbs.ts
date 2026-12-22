@@ -1,11 +1,10 @@
-import { Deferred, Effect, Fiber } from "effect";
+import { Deferred, Effect } from "effect";
 import type { JobWithMetadata } from "pg-boss";
 import type { QueueDefinition } from "#server/definition.ts";
-import { failureOf } from "#test/failureOf.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
-import { driveWorkers, wakeWorkers } from "#test/postgres/driveWorkers.ts";
-import { admin, controllerWorking, until } from "#test/postgres/engine.ts";
-import { messageOf } from "#test/postgres/runtimeLogs.ts";
+import { waitingDeferrals } from "#test/postgres/deferralVerbs.ts";
+import { driveWorkers } from "#test/postgres/driveWorkers.ts";
+import { admin, anyRuntime, until } from "#test/postgres/engine.ts";
 import { deadLetterSources, idOf, testingOf } from "#test/postgres/verbs.ts";
 import { untilWork } from "#test/workers.ts";
 
@@ -14,6 +13,13 @@ type Tell = (line: string) => void;
 function patiently<A>(description: string, wait: Effect.Effect<A>) {
 	return wait.pipe(Effect.timeoutOrElse({ duration: "20 seconds", orElse: () => Effect.die(new Error(`Gave up waiting until ${description}`)) }));
 }
+
+const storedJob = Effect.fnUntraced(function* (engine: DatabaseEngine, as: string) {
+	const { id, queue } = idOf(engine, as);
+	const inspection = yield* anyRuntime(engine).jobs.inspection();
+	const [job] = yield* inspection.storedJobs(queue, { id });
+	return job;
+});
 
 export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 	return {
@@ -45,24 +51,8 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 				until(
 					engine,
 					`${name} holds ${count} deferred ${queue.name} jobs`,
-					Effect.suspend(() => testingOf(engine, name).deferred(queue)).pipe(
-						Effect.map((waiting) => (waiting.length >= count ? waiting : undefined)),
-					),
+					Effect.map(waitingDeferrals(engine, name, queue), (waiting) => (waiting.length >= count ? waiting : undefined)),
 				),
-			);
-		},
-		untilFetchesPass: (queue: Pick<QueueDefinition, "name">, count: number) => {
-			tell(`wait until ${count} ${queue.name} worker ${count === 1 ? "fetch passes" : "fetches pass"}`);
-			return Effect.gen(function* () {
-				const wait = yield* controllerWorking(engine, queue.name)
-					.fetchesPass(queue, count)
-					.pipe(Effect.forkChild({ startImmediately: true }));
-				wakeWorkers(engine, queue.name);
-				yield* Effect.promise(() => engine.clock.tick(0));
-				return yield* Fiber.join(wait);
-			}).pipe(
-				Effect.mapError((error) => new Error(failureOf(error))),
-				Effect.orDie,
 			);
 		},
 		untilFinished: (queue: Pick<QueueDefinition, "name">, count: number) => {
@@ -94,21 +84,21 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 		},
 		untilJob: (as: string, state: JobWithMetadata["state"]) => {
 			tell(`wait until ${as} is ${state}`);
-			return Effect.suspend(() => {
-				const { id, queue } = idOf(engine, as);
-				return driveWorkers(engine, controllerWorking(engine, queue.name).untilJob(queue, id, state)).pipe(
-					Effect.mapError((error) => new Error(failureOf(error).replace(id, as))),
-				);
-			}).pipe(Effect.orDie, Effect.asVoid);
+			return driveWorkers(
+				engine,
+				until(
+					engine,
+					`${as} is ${state}`,
+					Effect.map(storedJob(engine, as), (job) => (job?.state === state ? job : undefined)),
+				),
+			).pipe(Effect.asVoid);
 		},
-		untilLogged: (fragment: string) => {
-			tell(`wait until a log line mentions "${fragment}"`);
-			return engine.logs
-				.untilLogged((log) => JSON.stringify(messageOf(log)).includes(fragment), {
-					name: `a log line mentions "${fragment}"`,
-					timeout: "20 seconds",
-				})
-				.pipe(Effect.orDie, Effect.asVoid);
+		untilJobSpanEnds: (as: string) => {
+			tell(`wait until the job span of ${as} ends`);
+			return Effect.suspend(() => {
+				const { id } = idOf(engine, as);
+				return engine.trace.whenSpanEnds((span) => span.attributes.get("job.id") === id);
+			});
 		},
 		untilPassed: (gate: string) => {
 			tell(`wait until the work at the ${gate} gate has gone on`);

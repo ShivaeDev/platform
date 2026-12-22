@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/native-sessions/host.ts";
@@ -68,7 +67,7 @@ origins.it(
 
 		yield* outcomes([
 			["next update", () => nextUpdate(), "unchanged"],
-			["open streams", () => Effect.succeed(openStreams), "one open stream"],
+			["open streams", openStreams, "one open stream"],
 		]);
 	},
 );

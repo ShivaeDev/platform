@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApplication, notesTestInTheClientFolder, pageInTheClientFolder, solutionTsconfig, vite } from "#test/vite.ts";
@@ -67,7 +66,7 @@ vite.it(
 		yield* outcomes([
 			[
 				"vite build",
-				() => Effect.succeed(built),
+				built,
 				{
 					failed: expect.stringContaining(
 						"tsconfig.json holds no files of its own, only references to other projects, so no module can be found; run from the package that holds the modules, or give that package a tsconfig.json that includes them",

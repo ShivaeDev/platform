@@ -20,7 +20,7 @@ export function startWorker(
 	},
 	handled: () => void,
 ) {
-	const queue = defineQueue({ name: options.queue, schema: Order, worker: { pollingIntervalSeconds: 0.5 } });
+	const queue = defineQueue({ name: options.queue, schema: Order });
 	const Jobs = makePgBoss("order-example/Jobs");
 	const service = OrderService.layer.pipe(
 		Layer.provide(repositoryLayer(options.table)),

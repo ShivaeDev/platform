@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { authTransactions } from "#test/better-auth/transactions.ts";
@@ -14,7 +13,7 @@ for (const [outcome, title] of [
 		const created = yield* createUser(outcome);
 
 		yield* outcomes([
-			["created user", () => Effect.succeed(created), "alice"],
+			["created user", created, "alice"],
 			["stored users", () => storedUsers(), outcome === "commit" ? ["alice"] : []],
 		]);
 	});

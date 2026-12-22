@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { pageOneLinksToAnotherOrigin, redirectedPages, threeLinkedPages } from "#test/http-client/pages.ts";
@@ -12,7 +11,7 @@ for (const transport of ["fetch", "node"] as const) {
 			const items = yield* readEveryPage();
 
 			yield* outcomes([
-				["page items", () => Effect.succeed(items), ["paper", "ink"]],
+				["page items", items, ["paper", "ink"]],
 				["requests", requests, ["GET /pages/1?token=private", "GET /archive/pages/1", "GET /archive/pages/2"]],
 			]);
 		},

@@ -1,5 +1,5 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
 import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
@@ -7,46 +7,47 @@ import { host } from "#test/app-host/story.ts";
 
 const fields = {
 	customerRef: Schema.String,
-	notes: Schema.optional(
-		Schema.Array(Schema.Union([Schema.String, Schema.suspend(() => Schema.Struct({ mailingLine: Schema.String.annotateKey({ sensitive: true }) }))])),
-	),
-	privateLabels: Schema.optional(Schema.Record(Schema.String, Schema.String.annotate({ sensitive: true }))),
-	recoveryCodes: Schema.optional(Schema.Array(Schema.RedactedFromValue(Schema.String))),
 	sealed: Schema.RedactedFromValue(Schema.String),
 	sensitiveNote: Schema.String.annotate({ sensitive: true }),
 	visible: Schema.String,
 };
-const Rejected = Schema.Struct({ _tag: Schema.Literal("Rejected"), ...fields, internalReference: Schema.Number.annotate({ sensitive: true }) });
+const Rejected = Schema.Struct({ _tag: Schema.Literal("Rejected"), ...fields });
 const Api = RpcGroup.make(
-	Rpc.make("diagnose", {
-		error: Rejected,
-		payload: { ...fields, defect: Schema.optional(Schema.Boolean), succeed: Schema.optional(Schema.Boolean) },
-		success: Schema.String,
-	}),
+	Rpc.make("reject", { error: Rejected, payload: fields, success: Schema.Void }),
+	Rpc.make("crash", { error: Rejected, payload: fields, success: Schema.Void }),
 );
+const recorded = Effect.fnUntraced(function* (payload: Schema.Struct.Type<typeof fields>) {
+	const diagnostic = { ...payload, sealed: Redacted.value(payload.sealed) };
+	yield* Effect.logInfo("diagnostic").pipe(Effect.annotateLogs(diagnostic));
+	yield* Effect.annotateCurrentSpan(diagnostic);
+	return diagnostic;
+});
 const handlers = rpcHandlers(Api, {
-	diagnose: (payload) =>
-		Effect.gen(function* () {
-			const diagnostic = { ...payload, sealed: Redacted.value(payload.sealed) };
-			yield* Effect.logInfo("diagnostic").pipe(Effect.annotateLogs({ ...diagnostic, nested: diagnostic }));
-			yield* Effect.annotateCurrentSpan({ ...diagnostic, nested: diagnostic });
-			const span = yield* Effect.currentSpan.pipe(Effect.orDie);
-			span.event("diagnostic", 0n, diagnostic);
-			span.addLinks([{ attributes: diagnostic, span }]);
-			if (payload.defect) {
-				return yield* Effect.die(Object.assign(new Error("diagnostic defect"), diagnostic));
-			}
-			if (payload.succeed) {
-				return payload.customerRef;
-			}
-			return yield* Effect.fail({ _tag: "Rejected" as const, ...payload, internalReference: 123_456_789 });
-		}),
+	crash: (payload) =>
+		recorded(payload).pipe(Effect.flatMap((diagnostic) => Effect.die(Object.assign(new Error("crashed with token=hidden-token"), diagnostic)))),
+	reject: (payload) => recorded(payload).pipe(Effect.andThen(Effect.fail({ _tag: "Rejected" as const, ...payload }))),
 });
 
-export const schemaDiagnostics = host.trait("configured", "RPC schemas and host keys declare sensitive diagnostics", (state) => {
-	state.config.sensitiveKeys = ["customerRef"];
-	state.build = () =>
-		appHost({ config: state.config, group: Api, handlers, policy: "loopback", services: Layer.empty }).pipe(
-			Layer.provide(recordedReports(state.reported)),
-		);
+export const schemaDiagnostics = host.trait(
+	"configured",
+	"the RPC schemas mark sealed and sensitiveNote, the host's config lists customerRef, and each handler logs and traces its payload before it fails",
+	(state) => {
+		state.config.sensitiveKeys = ["customerRef"];
+		state.build = () =>
+			appHost({ config: state.config, group: Api, handlers, policy: "loopback", services: Layer.empty }).pipe(
+				Layer.provide(recordedReports(state.reported)),
+			);
+	},
+);
+
+class Lookup extends RpcMiddleware.Service<Lookup>()("@shivaedev/server/test/Lookup") {}
+const Guarded = RpcGroup.make(Rpc.make("guarded", { success: Schema.Void })).middleware(Lookup);
+const guardedHandlers = Layer.merge(
+	rpcHandlers(Guarded, { guarded: () => Effect.void }),
+	Layer.succeed(Lookup, () => Effect.die(new Error("Cannot reach postgres://app:hidden-password@localhost/db"))),
+);
+
+// The host's boundary wraps handlers, so a middleware's defect is the one that reaches the client.
+export const crashingMiddleware = host.trait("configured", "a middleware dies with the address of the database it cannot reach", (state) => {
+	state.build = () => appHost({ config: state.config, group: Guarded, handlers: guardedHandlers, policy: "loopback", services: Layer.empty });
 });

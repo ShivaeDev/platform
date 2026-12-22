@@ -1,5 +1,4 @@
 import { expect } from "@effect/vitest";
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { applied, changeset, onMain } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
@@ -83,7 +82,7 @@ workspace.it(
 			],
 			[
 				"migration notes",
-				() => Effect.succeed(answer),
+				answer,
 				[
 					"## Migration checklist",
 					"",

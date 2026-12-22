@@ -33,7 +33,6 @@ export interface RuntimeEngine {
 	batchFailureMessage: string;
 	callerClient: FakeClient | undefined;
 	client: FakeClient;
-	clientsConstructed: number;
 	factory: PgBossClientFactory;
 	readonly failureMessages: Map<string, string>;
 	options: Options;
@@ -56,7 +55,6 @@ export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder, recorder:
 		batchFailureMessage: "no failure",
 		callerClient: undefined,
 		client,
-		clientsConstructed: 0,
 		factory: () => client,
 		failureMessages: new Map(),
 		options: {},
@@ -103,14 +101,7 @@ export const startRuntime = Effect.fnUntraced(function* (engine: RuntimeEngine, 
 		connectionString: Redacted.make("postgresql://fake"),
 		schema: "jobs_fake",
 		...settings,
-	}).pipe(
-		Layer.provide(
-			Layer.succeed(JobsClientFactory, (clientOptions: ConstructorOptions) => {
-				engine.clientsConstructed += 1;
-				return engine.factory(clientOptions);
-			}),
-		),
-	);
+	}).pipe(Layer.provide(Layer.succeed(JobsClientFactory, (clientOptions: ConstructorOptions) => engine.factory(clientOptions))));
 	const layer = Jobs.layer({ jobs: registrations(engine.work, jobs) }).pipe(Layer.provide(clientLayer));
 
 	const built = yield* provided(engine, Layer.buildWithScope(layer, scope)).pipe(Effect.exit);

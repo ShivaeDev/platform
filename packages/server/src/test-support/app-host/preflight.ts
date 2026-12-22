@@ -10,29 +10,28 @@ import { host } from "#test/app-host/story.ts";
 export class AppId extends Context.Service<AppId, string>()("@shivaedev/server/test/PreflightAppId") {}
 class PreflightFailure extends Schema.TaggedError<PreflightFailure>()("PreflightFailure", { message: Schema.optional(Schema.String) }) {}
 
-function preflightDiagnostic(diagnostics: "failure" | "success" | undefined) {
-	if (diagnostics === "failure") {
-		return Effect.fail(new PreflightFailure({ message: "Cannot connect to postgres://app:hidden-startup-password@localhost/db" })).pipe(
-			Effect.tapCause((cause) =>
-				Effect.logError("Preflight failed token=hidden-log-token", cause).pipe(
-					Effect.annotateLogs({ password: "hidden-annotation", workspace: "private-workspace" }),
-				),
-			),
-		);
-	}
-	return diagnostics === "success" ? Effect.logInfo("Preflight ready").pipe(Effect.annotateLogs({ app: "board" })) : Effect.void;
-}
+const connectionFailure = Effect.fail(
+	new PreflightFailure({ message: "Cannot connect to postgres://app:hidden-startup-password@localhost/db" }),
+).pipe(
+	Effect.tapCause((cause) =>
+		Effect.logError("Preflight failed token=hidden-log-token", cause).pipe(
+			Effect.annotateLogs({ app: "board", password: "hidden-annotation", workspace: "hidden-workspace" }),
+		),
+	),
+);
 
-export function preflight(mode: "http" | "migrate" | "check" | "wait", deferred = false, diagnostics?: "failure" | "success") {
+export function preflight(mode: "http" | "migrate" | "check" | "wait", deferred = false, database: "answers" | "refuses" = "answers") {
 	return host.trait(
 		"configured",
-		`${mode} host validates its app ID before startup${deferred ? " with deferred construction" : ""}`,
+		`${mode} host ${database === "refuses" ? "logs a refused connection and fails" : "validates its app ID"} before startup${deferred ? " with deferred construction" : ""}`,
 		function* (state) {
 			const validation = Layer.effect(
 				AppId,
 				Effect.gen(function* () {
 					state.lifecycle.push("preflight");
-					yield* preflightDiagnostic(diagnostics);
+					if (database === "refuses") {
+						return yield* connectionFailure;
+					}
 					const id = yield* Config.String("APP_ID");
 					const validated = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(id).pipe(Effect.mapError(() => new PreflightFailure()));
 					return yield* Effect.acquireRelease(Effect.succeed(validated), () => Effect.sync(() => state.lifecycle.push("released")));

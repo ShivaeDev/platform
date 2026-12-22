@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminSetup } from "#test-support/admin/setup.ts";
 
@@ -11,8 +10,8 @@ adminSetup.it(
 		const repeated = yield* seedCommandRuns();
 
 		yield* outcomes([
-			["first seed exit code", () => Effect.succeed(first), 0],
-			["repeated seed exit code", () => Effect.succeed(repeated), 0],
+			["first seed exit code", first, 0],
+			["repeated seed exit code", repeated, 0],
 		]);
 
 		yield* appStarts();
@@ -23,7 +22,7 @@ adminSetup.it(
 			const answer = yield* signsIn(email, "local-demo-password");
 
 			yield* outcomes([
-				["sign-in response", () => Effect.succeed(answer), "signed in"],
+				["sign-in response", answer, "signed in"],
 				["signed-in account", () => signedInAccount(), { email, name, role }],
 			]);
 		}

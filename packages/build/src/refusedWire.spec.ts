@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { generator, refusingProject } from "#test/generator.ts";
 
@@ -105,17 +104,13 @@ generator.it(
 		const outcome = yield* generates();
 
 		yield* outcomes([
-			["generate", () => Effect.succeed(outcome), { files: { [REFUSED]: "refused" }, result: "failed" }],
+			["generate", outcome, { files: { [REFUSED]: "refused" }, result: "failed" }],
 			...Object.entries(REFUSALS).map(
 				([operation, message]) =>
-					[
-						operation,
-						() => Effect.succeed(outcome.problems.find((problem) => problem.startsWith(`refused.${operation}`)) ?? "no message"),
-						message,
-					] as const,
+					[operation, outcome.problems.find((problem) => problem.startsWith(`refused.${operation}`)) ?? "no message", message] as const,
 			),
-			...Object.entries(MODULE_REFUSALS).map(([label, message]) => [label, () => Effect.succeed(outcome.problems.includes(message)), true] as const),
-			["messages", () => Effect.succeed(outcome.problems.length), Object.keys(REFUSALS).length + Object.keys(MODULE_REFUSALS).length],
+			...Object.entries(MODULE_REFUSALS).map(([label, message]) => [label, outcome.problems.includes(message), true] as const),
+			["messages", outcome.problems.length, Object.keys(REFUSALS).length + Object.keys(MODULE_REFUSALS).length],
 			["generated file", () => generatedFile(REFUSED), "missing"],
 		]);
 	},

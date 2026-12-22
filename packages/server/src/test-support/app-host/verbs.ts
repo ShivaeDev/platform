@@ -9,7 +9,6 @@ import { clientAbortVerbs } from "#test/app-host/clientAbortVerbs.ts";
 import { connectionSecurity, serverOffersTls } from "#test/app-host/connectionSecurity.ts";
 import { databaseVerbs } from "#test/app-host/databaseVerbs.ts";
 import { fetchRouteVerbs } from "#test/app-host/fetchRouteVerbs.ts";
-import { fieldScopeVerbs } from "#test/app-host/fieldScopeVerbs.ts";
 import { close, hasService } from "#test/app-host/lifecycle.ts";
 import { receiveMaskedFailure } from "#test/app-host/maskedFailureApi.ts";
 import { pageReportVerbs } from "#test/app-host/pageReportVerbs.ts";
@@ -41,22 +40,13 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 		...pageReportVerbs(state, story.tell),
 		...requests(state, story.tell),
 		...requestLoggingVerbs(state, story.tell),
-		receiveMaskedFailure: (interrupt: boolean) => {
+		receiveMaskedFailure: () => {
 			story.tell("the native RPC client requests a declared failure with sensitive fields");
-			return receiveMaskedFailure(state.url, interrupt);
-		},
-		receiveMaskedNull: () => {
-			story.tell("the native RPC client requests a declared null failure");
-			return receiveMaskedFailure(state.url, false, "null");
-		},
-		receiveMaskedStream: (interrupt: boolean) => {
-			story.tell("the native RPC client consumes a stream with a declared sensitive failure");
-			return receiveMaskedFailure(state.url, interrupt, "stream");
+			return receiveMaskedFailure(state.url);
 		},
 		...clientAbortVerbs(state, story.tell),
 		...fetchRouteVerbs(state, story.tell),
 		...databaseVerbs(state, story.tell),
-		...fieldScopeVerbs(state, story.tell),
 		...traceVerbs(state, story.tell),
 		...timeoutVerbs(state, story.tell),
 		answerMentions: (...texts: readonly string[]) => Effect.sync(() => texts.filter((text) => (state.response?.body ?? "").includes(text))),

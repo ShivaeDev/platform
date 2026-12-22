@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -18,7 +17,7 @@ for (const [method, status] of [
 
 			yield* outcomes([
 				["admin handler requests", () => adminHandlerRequests(), [method]],
-				["response", () => Effect.succeed(response), { body: ADMIN_TOOLS, status }],
+				["response", response, { body: ADMIN_TOOLS, status }],
 			]);
 		},
 	);

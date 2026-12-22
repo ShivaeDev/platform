@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import type { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, noteCommitsFail, signedIn } from "#modules/notes/test-support/application.ts";
@@ -20,7 +20,7 @@ for (const [write, send] of writes) {
 			const created = yield* answer(send(notesOf("alice")));
 
 			yield* outcomes([
-				["alice's write", () => Effect.succeed(created), "internal server error"],
+				["alice's write", created, "internal server error"],
 				["alice's notes", () => notesOf("alice").list(), []],
 			]);
 		},
@@ -41,7 +41,7 @@ app.it(
 		const edited = yield* answer(notesOf("alice").edit(counted, "Not edited"));
 
 		yield* outcomes([
-			["alice's edit", () => Effect.succeed(edited), "internal server error"],
+			["alice's edit", edited, "internal server error"],
 			["alice's note", () => notesOf("alice").open(note), counted],
 		]);
 	},
@@ -54,7 +54,7 @@ app.it(
 		const created = yield* answer(notesOf("alice").create("Not committed"));
 
 		yield* outcomes([
-			["alice's create", () => Effect.succeed(created), "internal server error"],
+			["alice's create", created, "internal server error"],
 			["alice's notes", () => notesOf("alice").list(), []],
 		]);
 	},
