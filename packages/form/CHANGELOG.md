@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.5 - 2026-12-22
+
+### Changed
+
+- Align published dependency requirements with the workspace.
+
 ## 0.23.4 - 2026-12-21
 
 ### Changed

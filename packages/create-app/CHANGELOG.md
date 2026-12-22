@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.44 - 2026-12-22
+
+### Changed
+
+- Generated apps typecheck with TypeScript 7.1.2. Their `minimumReleaseAgeExclude` also lists `typescript` and its platform packages, so an install accepts the pinned release while it is only days old.
+
 ## 0.54.43 - 2026-12-22
 
 ### Changed

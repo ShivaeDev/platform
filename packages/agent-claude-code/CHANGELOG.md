@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 - 2026-12-22
+
+### Breaking
+
+- The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.335 to 0.3.347. Install `@anthropic-ai/claude-agent-sdk@0.3.347`. The SDK now ends a run as failed when auto mode could not check one of its actions; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to keep the old outcome.
+
 ## 0.11.0 - 2026-12-10
 
 ### Breaking
