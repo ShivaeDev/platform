@@ -11,13 +11,13 @@ export interface ListenerControls {
 	live: Queue.Queue<PostgresNotification, SqlError> | undefined;
 	readonly payloads: string[];
 	refusing: boolean;
+	silent: boolean;
 }
 
 export const listenerEvents = Effect.gen(function* () {
 	return {
 		cleanups: yield* Queue.unbounded<void>(),
 		listeners: yield* Queue.unbounded<void>(),
-		resyncs: yield* Queue.unbounded<void>(),
 	};
 });
 
@@ -49,7 +49,9 @@ const instrument = Effect.fnUntraced(function* (
 			if (notification.payload.startsWith("[")) {
 				controls.payloads.push(notification.payload);
 			}
-			yield* Queue.offer(forwarded, notification);
+			if (!controls.silent) {
+				yield* Queue.offer(forwarded, notification);
+			}
 		}),
 	).pipe(
 		Effect.catchCause((cause) => Queue.failCause(forwarded, cause)),

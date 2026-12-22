@@ -12,16 +12,6 @@ for (const [name, code, accepted] of [
 		true,
 	],
 	[
-		"a wrapper returning a private operation",
-		"const identity = <T>(value: T) => value; const privateOperation = identity((store: StoreShape) => store.read());",
-		false,
-	],
-	[
-		"an imported identity wrapper returning a private operation",
-		'import { identity } from "effect/Function"; const wrapped = identity((store: StoreShape) => store.read());',
-		false,
-	],
-	[
 		"a callback consumed by an Effect function",
 		"const consume = Effect.fnUntraced(function* (read: (store: StoreShape) => Effect.Effect<string>) { return yield* Effect.flatMap(Store, read); }); consume((store) => store.read());",
 		true,

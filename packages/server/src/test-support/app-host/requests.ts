@@ -1,13 +1,10 @@
 import { request } from "node:http";
-import { Effect, Fiber, Layer, Result } from "effect";
+import { Effect, Layer, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
-import { TestClock } from "effect/testing";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { answered, decodedErrorWords, resultOf } from "@shivaedev/test-story/server/answers.ts";
-import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { SESSION_LOOKUP_TIMEOUT } from "#prerenderedPages.ts";
-import { call, post } from "#test/app-host/fixture.ts";
+import { call } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
@@ -17,9 +14,6 @@ import { type HostState, io } from "#test/app-host/state.ts";
 type Headers = Readonly<Record<string, string>>;
 
 export function requests(state: HostState, tell: (line: string) => void) {
-	function greet(token: string, reject: boolean, headers: Headers) {
-		return io(() => call(state.url, token, reject, headers)).pipe(Effect.map((result) => resultOf(result, decodedErrorWords)));
-	}
 	function fetched(path: string, init?: RequestInit) {
 		return io(async () => {
 			const response = await fetch(`${state.url}${path}`, init);
@@ -48,19 +42,7 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		},
 		greet: (viewer: string, headers: Headers = {}) => {
 			tell(`${viewer} calls the greeting RPC`);
-			return greet(viewer, false, headers);
-		},
-		greetDuringSessionOutage: (headers: Headers = {}) => {
-			tell("the greeting RPC arrives while the session store is unavailable");
-			return greet("outage", false, headers);
-		},
-		greetSignedOut: (headers: Headers = {}) => {
-			tell("a signed-out client calls the greeting RPC");
-			return greet("", false, headers);
-		},
-		greetWithTakenName: (viewer: string, headers: Headers = {}) => {
-			tell(`${viewer} calls the greeting RPC with a name that is taken`);
-			return greet(viewer, true, headers);
+			return io(() => call(state.url, viewer, headers)).pipe(Effect.map((result) => resultOf(result, decodedErrorWords)));
 		},
 		...healthVerbs(state, tell),
 		exportBrowserSpan: () => {
@@ -99,14 +81,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		postNdjson: (body: string, options: { readonly chunked?: boolean } = {}) => {
 			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc${options.chunked ? " in chunks" : ""}`);
 			return recordedNdjson(body, options.chunked ?? false);
-		},
-		postRpc: (headers: Headers) => {
-			tell(`a raw RPC post arrives with ${JSON.stringify(headers)}`);
-			return io(async () => {
-				const status = await post(state.url, headers);
-				state.response = { cacheControl: null, status };
-				return status;
-			});
 		},
 		preflight: (path: string, method: string) => {
 			tell(`https://reader.example sends a CORS preflight for ${method} ${path}`);
@@ -152,15 +126,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		request: (path = "/", init?: RequestInit) => {
 			tell(`${init?.method ?? "GET"} ${path}`);
 			return fetched(path, init);
-		},
-		requestWhileSessionLookupStalls: (path: string, init?: RequestInit) => {
-			tell(`${init?.method ?? "GET"} ${path} while the session lookup stalls past its ${SESSION_LOOKUP_TIMEOUT} bound`);
-			return Effect.gen(function* () {
-				const answer = yield* fetched(path, init).pipe(Effect.forkChild);
-				yield* untilTimer(SESSION_LOOKUP_TIMEOUT);
-				yield* TestClock.adjust(SESSION_LOOKUP_TIMEOUT);
-				return yield* Fiber.join(answer);
-			});
 		},
 	};
 }

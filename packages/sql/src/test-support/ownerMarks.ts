@@ -1,4 +1,3 @@
-import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { Effect, Layer, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Model } from "effect/schema";
@@ -10,10 +9,12 @@ import { ColumnKey } from "#ColumnKey.ts";
 import { clientOptions } from "#clientOptions.ts";
 import { encrypted } from "#encrypted.ts";
 import { owner } from "#owner.ts";
+import { postgresLayer } from "#postgresLayer.ts";
 import { collectRepositoryModels, RepositoryModels } from "#RepositoryModels.ts";
 import { makeRepository } from "#repository.ts";
 import { serverOnly } from "#serverOnly.ts";
 import { buildOutcome } from "#test/buildOutcome.ts";
+import { postgresOptions, testDatabase } from "#test/postgres.ts";
 
 class Note extends Model.Class<Note>("OwnedNote")({
 	authorId: owner(bucket(Schema.String)),
@@ -87,7 +88,7 @@ export type Built =
 	| "unowned note tags";
 
 const repositories: Record<Built, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
-	"checklist steps owned by their user": () => makeRepository(Step, { tableName: "checklist_steps" }),
+	"checklist steps owned by their user": () => makeRepository(Step, { tableName: "checklistSteps" }),
 	"co-authored notes with two owner fields": () => makeRepository(CoAuthored, { tableName: "co_authored_notes" }),
 	"note headings over the archived notes table": () => makeRepository(NoteHeading, { tableName: "archived_notes" }),
 	"note headings over the notes table": () => makeRepository(NoteHeading, { tableName: "notes" }),
@@ -99,19 +100,15 @@ const repositories: Record<Built, () => Effect.Effect<unknown, never, SqlClient.
 };
 
 // Repositories report to sql's own collector, as they do outside a host; the encrypted owner is refused before its repository would load a key.
-const snakeCaseSqlite = Layer.mergeAll(
-	SqliteClient.layer(clientOptions({ filename: ":memory:" })),
-	Reactivity.layer,
-	Layer.fresh(collectRepositoryModels),
-	ColumnKey.fromConfig,
-);
+const perStory = Layer.mergeAll(Reactivity.layer, Layer.fresh(collectRepositoryModels), ColumnKey.fromConfig);
 
 export const ownerMarks = storyKit({
-	around: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.provide(effect, Layer.fresh(snakeCaseSqlite)),
+	around: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.provide(effect, Layer.fresh(perStory)),
 	clock: "test",
 	create: () => ({}),
-	layer: snakeCaseSqlite,
-	name: "repository owner marks on a snake-case client",
+	layer: Layer.merge(postgresLayer(postgresOptions.url, { ...postgresOptions, ...clientOptions({}) }), perStory),
+	name: "owner marks",
+	runIf: testDatabase,
 	stages: [],
 	verbs: (_engine, story) => ({
 		build: (repository: Built) =>
@@ -122,7 +119,7 @@ export const ownerMarks = storyKit({
 		owned: () =>
 			Effect.gen(function* () {
 				const collected = yield* (yield* RepositoryModels).owned;
-				return collected.map((entry) => ({ model: models.get(entry.model) ?? "an unknown model", owner: entry.owner, table: entry.table }));
+				return collected.map(({ model, owner: mark, table }) => `${models.get(model)} in ${table} by ${mark?.field} (${mark?.column})`);
 			}),
 	}),
 });

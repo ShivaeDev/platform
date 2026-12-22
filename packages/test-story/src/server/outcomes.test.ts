@@ -69,9 +69,9 @@ outcomeTable.it(
 );
 
 storyRunner.it(
-	"shows only the wrong rows, with their labels, at the line of the outcomes call",
+	"shows only the wrong rows, with their labels, at the line of the outcomes call, and stops at a readout that fails",
 	[],
-	function* ({ changedRows, diff, failedAt, run }) {
+	function* ({ changedRows, diff, failedAt, outcome, run }) {
 		yield* run("outcomeStories");
 
 		yield* outcomes([
@@ -113,14 +113,11 @@ storyRunner.it(
 				() => diff("Outcome Table Story: nested partial mismatch"),
 				expect.stringMatching(/- +"value": 10,\n\+ +"value": 1,/u),
 			],
+			[
+				"a readout that fails before the next row",
+				() => outcome("Outcome Table Story: unavailable readout"),
+				expect.stringMatching(/^the counter is unavailable\n.*the test failed before the story told a line/su),
+			],
 		]);
 	},
 );
-
-storyRunner.it("stops at a readout that fails, before it reads the next row", [], function* ({ outcome, run }) {
-	yield* run("outcomeStories");
-
-	const failure = yield* outcome("Outcome Table Story: unavailable readout");
-	expect(failure).toMatch(/^the counter is unavailable\n/u);
-	expect(failure).toContain("the test failed before the story told a line");
-});

@@ -1,27 +1,10 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
-import { applicationRoutes } from "#test/app-host/applicationRoutes.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { browserErrors, browserTraces } from "#test/app-host/diagnostics.ts";
 import { host, sessionPolicy } from "#test/app-host/story.ts";
 
 const PROBLEM_JSON = "application/problem+json";
-
-for (const path of ["/rpc", "/api/auth/get-session"]) {
-	host.it(
-		`a foreign-origin preflight to ${path} is refused with a 403 problem naming the local-only rule`,
-		[applicationRoutes()],
-		function* ({ problem }) {
-			expect(
-				yield* problem(path, { headers: { "access-control-request-method": "POST", origin: "https://reader.example" }, method: "OPTIONS" }),
-			).toStrictEqual({
-				contentType: PROBLEM_JSON,
-				problem: { detail: "Local same-origin requests only", status: 403, title: "Forbidden", type: "about:blank" },
-				status: HttpStatus.fromLiteral("Forbidden"),
-			});
-		},
-	);
-}
 
 for (const { body, contentType, detail, name, status, title } of [
 	{

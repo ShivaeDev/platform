@@ -32,7 +32,7 @@ Keep one form instance for one editing session. Use a new instance for a differe
 
 ### Once per application: supply services and a registry
 
-`form` uses an empty atom runtime when the handler, field checks and schema decoding need no application services. To use application services, pass `runtime: Atom.runtime(layer)` with a Layer that provides them. Missing service dependencies fail to compile. The native `Scope`, `AtomRegistry` and `Reactivity` services are available without a supplied runtime.
+`form` uses an empty atom runtime when the handler and schema decoding need no application services. To use application services, pass `runtime: Atom.runtime(layer)` with a Layer that provides them. Missing service dependencies fail to compile. The native `Scope`, `AtomRegistry` and `Reactivity` services are available without a supplied runtime.
 
 Use an `AtomRegistry` to mount and read atoms and write the submit atom. Own its lifetime at the application boundary. In React, provide that registry through `RegistryContext` from `@effect/atom-react`.
 
@@ -71,17 +71,7 @@ try {
 
 The input quantity is a string; the successful result contains quantity `350`. Invalid input fails with `Invalid` before `onSubmit` runs. The handler can fail a named field with `submitter.fail`; changing that field clears the rejection, and another submission uses the new input.
 
-Set `requiredMessages` to give a top-level string field its own wording while keeping `Schema.NonEmptyString`:
-
-```ts
-const order = form(fields, {
-	initialValues: { name: "", quantity: "300" },
-	onSubmit: Effect.succeed,
-	requiredMessages: { name: "Enter the order name" },
-});
-```
-
-An empty name shows that message after blur or submission, including through `errorAt(["name"])` and `Invalid.messages`. Entering a name clears it. Explicit schema messages take precedence; longer minimum lengths keep their validation message. Fields without a configured message keep the default `"Required"`.
+An empty `Schema.NonEmptyString` says `Required`. To say it in your own words, give the schema a message: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`.
 
 The handler has three arguments: decoded values, the submitter, and the submitted encoded snapshot. Use the third argument when coordinating work against what was submitted, rather than reading live fields after an asynchronous decode. The `react` create adapter uses that snapshot to preserve input typed while decoding.
 
@@ -167,7 +157,7 @@ export function mountOrderEditor(container: HTMLElement) {
 }
 ```
 
-`useState` creates the form once for this component's editing session. `useField` supplies the field's name, encoded value (the plain value of a [secret input](#secret-inputs)), `error`, `choices` and change/blur callbacks; `useSubmit` supplies the native result, a submit callback and waiting state; `useDirty` reads whether edits remain. The mount function supplies a registry and returns its cleanup.
+`useState` creates the form once for this component's editing session. `useField` supplies the field's name, encoded value (the plain value of a [secret input](#secret-inputs)), `error` and change/blur callbacks; `useSubmit` supplies the native result, a submit callback and waiting state; `useDirty` reads whether edits remain. The mount function supplies a registry and returns its cleanup.
 
 Render general submission failures from `submit.result` in the application's own words. A field rejection and schema failure are available there too; showing a field message does not replace handling the whole result.
 
@@ -239,32 +229,19 @@ Optional `subscribe(key, listener)` reports the current serialized value, or `nu
 
 Outside React, pass a `session` from `draftSession(id)` in `@shivaedev/form/draftSession.ts` and call its `drop()` when the application replaces that session. Core forms without a session owner use only the application's key. `DraftSessionContext` supplies the owner to React integrations.
 
-### Field feedback and advisory checks
+### Field feedback
 
 An untouched invalid field initially has no visible message. Invalid submission reveals schema messages, and editing a field updates its feedback. A server rejection clears on an edit; a rejection that arrives after the field has changed does not attach to the new value.
 
-For `Schema.NonEmptyString`, an empty input's message is `Required`. Longer minimum-length checks retain Schema's message.
+A check that needs the server while someone types belongs in the schema, as a codec whose decoding is an Effect. Its message shows only for the value it was decoded from.
 
-```ts
-const profile = form(Schema.Struct({ name: Schema.String }), {
-	checks: {
-		name: (value) => Effect.succeed(value === "taken" ? "Name is taken" : undefined),
-	},
-	debounce: "300 millis",
-	initialValues: { name: "" },
-	onSubmit: Effect.succeed,
-});
-```
-
-This check produces advisory feedback after the configured debounce and completion. A message is shown only while its checked input is still the current field value. Pending checks, older results and a defective check do not show an earlier value's message. Checks can read services from the supplied runtime. Keep authoritative validation in the schema or handler.
-
-For a nested value held in one top-level field, `errorAt(["answers", index, "text"])` reads Schema feedback and handler rejections for that answer box. A blur or change of the top-level `answers` field, or a submission, reveals its nested messages. The path selects the first message at or beneath that path; a sibling message does not appear there. `error("answers")` retains the top-level summary. Advisory checks remain top-level. Use typed nested paths to edit individual members.
+For a nested value held in one top-level field, `errorAt(["answers", index, "text"])` reads Schema feedback and handler rejections for that answer box. A blur or change of the top-level `answers` field, or a submission, reveals its nested messages. The path selects the first message at or beneath that path; a sibling message does not appear there. `error("answers")` retains the top-level summary. Use typed nested paths to edit individual members.
 
 `fieldAt(["energy", "low"])` returns an encoded-value ref for a nested member. `changeAt(["energy", "low"], "12")` edits that member immutably, preserves its siblings and touches the top-level group for feedback. The schema still decodes the complete struct on submission. Receive, save and revert keep their existing top-level baseline semantics; nested fields do not create separate sessions.
 
 Paths stop at optional or nullable parents. Read the group ref to observe `undefined` or `null`, and create or replace the complete group with `change` or `changeAt`, supplying every required sibling.
 
-Use `omit("note")` to remove a top-level optional key, or `omitAt(["profile", "note"])` for an optional key below required parents. Omission preserves siblings and touches the top-level field. `change("note", undefined)` assigns a present key; Schema decides whether that value is valid. Dirty comparison distinguishes absence from a present `undefined`, and receive, save and revert preserve that distinction.
+`change("note", undefined)` assigns a present key; Schema decides whether that value is valid. `revert()` removes an optional key that was added since the last received values.
 
 React inputs use `useFieldAt` with the same typed path:
 
@@ -280,26 +257,26 @@ Whole-form Schema refinements are available through `errorAt([])` after submissi
 
 ### Map save rejections to fields
 
-`rejecting` from `@shivaedev/form/fieldRejection.ts` wraps a save with field feedback. It takes the form schema, the save function and a `rejectField` callback or `undefined`. With `undefined`, `fieldRejectionOf(schema)` uses `@shivaedev/errors` to recognize tagged string-field rejections and selects names in that schema. Other failures keep their original error, including a rejection that names no field of the form or carries no field. `useCreate` and `useEditor` in `@shivaedev/react` use the same default and take per-tag `failures` handlers instead of a callback.
-
-For a service whose rejection names a nested value, return a path tuple from the callback:
+A save that answers with a rejection of its own puts it on a field with `submitter.fail`, which takes a field's name or the path of a nested value:
 
 ```ts
-import { rejecting } from "@shivaedev/form/fieldRejection.ts";
-
 const profile = form(Profile, {
 	initialValues: { profile: { email: "alice@example.com", name: "Taken" } },
-	onSubmit: rejecting(Profile, saveProfile, (error) =>
-		error.field === "name" ? { field: ["profile", "name"] as const, message: error.message } : undefined,
-	),
+	onSubmit: (values, submitter) =>
+		saveProfile(values).pipe(
+			Effect.catchIf(
+				(error) => error.field === "name",
+				(error) => submitter.fail(["profile", "name"], error.message),
+			),
+		),
 });
 ```
 
-`Profile` is the application's struct with a nested `profile` value, and `saveProfile` is its Effect save function. The mapped message appears at `errorAt(["profile", "name"])`; the email sibling stays clear. Returning `undefined` leaves the save failure unchanged.
+`Profile` is the application's struct with a nested `profile` value, and `saveProfile` is its Effect save function. The message appears at `errorAt(["profile", "name"])`; every other failure stays the save's own. `useCreate` and `useEditor` in `@shivaedev/react` do this for a declared field rejection without any code.
 
-### Errors on array elements
+### Errors on rows
 
-Pass a path tuple to `submitter.fail` to reject one element or a property inside it. Paths use indices in the submitted encoded snapshot. Optional `arrayKeys` selectors receive encoded elements of top-level array fields and return their stable, unique keys:
+Pass a path tuple to `submitter.fail` to reject one row or a value inside it. The path uses the row's index in the submitted encoded snapshot:
 
 ```ts
 const answers = form(
@@ -307,32 +284,26 @@ const answers = form(
 		answers: Schema.Array(Schema.Struct({ id: Schema.String, text: Schema.NonEmptyString })),
 	}),
 	{
-		arrayKeys: { answers: (answer) => answer.id },
 		initialValues: { answers: [{ id: "question", text: "Yes" }] },
 		onSubmit: (_values, submitter) => submitter.fail(["answers", 0, "text"], "This answer is closed"),
 	},
 );
 ```
 
-`FieldFailure.path` keeps the top-level field name as a string. For a tuple rejection, optional `FieldFailure.segments` contains its submitted path.
+Read the message at the row's current index: in React, `useFieldAt(answers, ["answers", index, "text"])` returns it as `error`. A rejection follows its row by the row's `id`, a string or number that no other row of the field has: it moves with the row, also when it arrives after the move, and goes when that value changes or the row is removed. A row without an `id` keeps its rejection at its place for as long as the same value stands there, and rows that share an `id` lose it with the next change to any row of the field. This holds for the rows of a top-level array; rows inside a row go by their place.
 
-Read the message at the element's **current** index: in React, `useAtomValue(answers.errorAt(["answers", index, "text"]))` from `@effect/atom-react` renders it beside that answer. Schema messages update from current values. Keyed handler rejections follow insertion, removal and reorder, even when elements are recreated, and a late rejection follows its submitted key to the current index. Editing the rejected input or removing its element discards the rejection; editing a sibling or blurring the array preserves it. Duplicate keys cannot identify an element and discard its rejection.
-
-Without a selector for an array, handler errors fall back to index paths. They remain at that index while its input value matches, even if a different element with the same value moves there. Arrays nested inside an element also use index paths. Use immutable value updates and stable, unique keys for top-level arrays whose errors must follow elements.
-
-### Choices and nullable inputs
+### Nullable inputs
 
 ```ts
 import { Schema } from "effect";
 import { emptyAsNull } from "@shivaedev/form/emptyAsNull.ts";
 
 const fields = Schema.Struct({
-	visibility: Schema.Literals(["private", "public"]),
 	quantity: Schema.Trim.pipe(Schema.decodeTo(emptyAsNull(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))))),
 });
 ```
 
-For a form made with these fields, `order.choices("visibility")` returns the encoded literals `"private"` and `"public"`. Choices also stay encoded when the field's codec transforms those literals. `emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`. Trim before `emptyAsNull` so a whitespace-only input also decodes to `null`, and keep `Schema.NonEmptyString` before `Schema.FiniteFromString` inside it, because `Schema.FiniteFromString` alone decodes a blank to `0` and `Schema.NumberFromString` decodes text such as `"abc"` to `NaN`.
+`emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`. Trim before `emptyAsNull` so a whitespace-only input also decodes to `null`, and keep `Schema.NonEmptyString` before `Schema.FiniteFromString` inside it, because `Schema.FiniteFromString` alone decodes a blank to `0` and `Schema.NumberFromString` decodes text such as `"abc"` to `NaN`.
 
 ### Secret inputs
 
@@ -362,24 +333,20 @@ Import the module that defines a name; there is no root entry.
 | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `@shivaedev/form/form.ts`           | `form(schema, config)`                                                          |
 | `@shivaedev/form/shape.ts`          | `Form`, `Submitter`, `FieldFailure`, `Invalid` and the field types they use     |
-| `@shivaedev/form/fieldRejection.ts` | `rejecting`, `fieldRejectionOf`, `FieldRejection`, `RejectField`                |
+| `@shivaedev/form/fieldRejection.ts` | `fieldRejectionOf`, `FieldRejection`                                            |
 | `@shivaedev/form/react.ts`          | `useField`, `useSubmit`, `useDirty`, `usePersistedDraft`, `DraftSessionContext` |
 | `@shivaedev/form/draftSession.ts`   | `draftSession(id)`                                                              |
 | `@shivaedev/form/emptyAsNull.ts`    | `emptyAsNull`                                                                   |
 
 `form` takes a `Schema.Struct` and this configuration:
 
-| Option             | Type or role                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `initialValues`    | `Encoded<F>`                                                                                                                                               |
-| `runtime`          | Optional when no application services are needed; otherwise an atom runtime for handler/check and schema decoding services                                 |
-| `onSubmit`         | `(values, submitter, submitted) => Effect<A, E, R>`; the three arguments are decoded values, field failure helper and encoded snapshot                     |
-| `savedValues`      | Optional `(saved: A) => Encoded<F>`; normalizes successful submissions while preserving later edits and newer received baselines                           |
-| `requiredMessages` | Optional string messages keyed by top-level string field; customizes empty `Schema.NonEmptyString` feedback while explicit schema messages take precedence |
-| `checks`           | Optional functions keyed by field, from encoded input to an Effect of `string \| undefined`                                                                |
-| `arrayKeys`        | Optional `ArrayKeys<F>` selectors keyed by top-level array field, from encoded element to stable `PropertyKey`; retains nested feedback across reordering  |
-| `debounce`         | Optional Effect `Duration.Input` for checks                                                                                                                |
-| `persistedDraft`   | Optional `{ key, now, storage, maxBytes?, maxAgeMs?, session? }`; React's `usePersistedDraft` supplies session ownership                                   |
+| Option           | Type or role                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `initialValues`  | `Encoded<F>`                                                                                                                           |
+| `runtime`        | Optional when no application services are needed; otherwise an atom runtime for handler and schema decoding services                   |
+| `onSubmit`       | `(values, submitter, submitted) => Effect<A, E, R>`; the three arguments are decoded values, field failure helper and encoded snapshot |
+| `savedValues`    | Optional `(saved: A) => Encoded<F>`; normalizes successful submissions while preserving later edits and newer received baselines       |
+| `persistedDraft` | Optional `{ key, now, storage, maxBytes?, maxAgeMs?, session? }`; React's `usePersistedDraft` supplies session ownership               |
 
 The returned form exposes:
 
@@ -388,13 +355,10 @@ The returned form exposes:
 | `values`                   | `AtomRef<Encoded<F>>` for the whole input                                                     |
 | `field(name)`              | `AtomRef<Encoded<F>[K]>` for a field                                                          |
 | `change(name, value)`      | Write encoded input through the form's editing operation                                      |
-| `omit(name)`               | Remove an optional top-level key                                                              |
-| `omitAt(path)`             | Remove an optional nested key below required parents                                          |
 | `blur(name)`               | Field blur operation, supplied as `useField(...).onBlur`                                      |
 | `error(name)`              | Atom of `string \| undefined`                                                                 |
 | `errorAt([name, ...path])` | Atom of nested Schema feedback and handler rejections; visibility follows the top-level field |
 | `errorAt([])`              | Atom of whole-form Schema feedback, visible after validation or submission                    |
-| `choices(name)`            | Encoded choices or `undefined`                                                                |
 | `dirty`                    | Atom of `boolean`                                                                             |
 | `receive(values)`          | Merge received encoded values                                                                 |
 | `schema`                   | The `Schema.Struct` the form was made with                                                    |

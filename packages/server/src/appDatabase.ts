@@ -30,7 +30,7 @@ export interface AppDatabaseOptions<R = never, E = never> {
 }
 
 export interface DatabaseConfig extends PostgresOptions {
-	readonly changes?: Partial<Omit<PostgresChangesOptions, "client" | "listenerClient" | "connectionSetting" | "resync" | "synced">>;
+	readonly changes?: Partial<Omit<PostgresChangesOptions, "client" | "connectionSetting" | "resync" | "synced">>;
 	readonly clock?: Clock.Clock;
 	readonly databaseUrl?: Redacted.Redacted<string>;
 }
