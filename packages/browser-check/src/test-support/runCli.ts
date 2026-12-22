@@ -15,7 +15,6 @@ export const runCli = Effect.fn("BrowserStory.runCli")(function* (
 	url: string,
 	args: readonly string[],
 	credentials: SignIn | undefined,
-	browserCache?: string,
 ) {
 	const { exitCode, stderr, stdout } = yield* runCommand(
 		process.execPath,
@@ -25,7 +24,6 @@ export const runCli = Effect.fn("BrowserStory.runCli")(function* (
 			env: {
 				"BROWSER_CHECK_EMAIL": credentials?.email,
 				"BROWSER_CHECK_PASSWORD": credentials?.password,
-				...(browserCache === undefined ? {} : { "PLAYWRIGHT_BROWSERS_PATH": browserCache }),
 			},
 			extendEnv: true,
 		},
