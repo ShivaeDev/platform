@@ -12,7 +12,7 @@ export function verbs(engine: Workspace) {
 		shard: (index: number, count: number, discovery: "as found" | "reversed" = "as found") => {
 			const { vitest } = engine;
 			return vitest === undefined
-				? Effect.die("Declare the testFiles trait before splitting tests into shards")
+				? Effect.die("Declare the recordedSeconds trait before splitting tests into shards")
 				: Effect.promise(() => vitest.shard(index, count, discovery === "reversed"));
 		},
 	};
