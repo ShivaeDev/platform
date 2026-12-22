@@ -23,7 +23,6 @@ import { pageUpdate, takePageUpdate } from "@shivaedev/native/client/pageUpdate.
 import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
 import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
 import { TabBar } from "@shivaedev/native/client/TabBar.ts";
-import { useUnsavedWork } from "@shivaedev/native/client/useUnsavedWork.ts";
 
 const TABS = [
 	{ badge: 3, icon: createElement("svg", { viewBox: "0 0 24 24" }, createElement("rect", { height: 16, width: 16, x: 4, y: 4 })), id: "notes", title: "Notes" },
@@ -32,7 +31,6 @@ const TABS = [
 
 function Tabs() {
 	const [selected, setSelected] = useState("notes");
-	useUnsavedWork(selected === "tags");
 	const webTabs = TABS.map(({ id, title }) => createElement("button", { key: id, onClick: () => setSelected(id) }, title));
 	return createElement("div", null, createElement("p", null, selected), createElement(TabBar, { onSelect: setSelected, selected, tabs: TABS }, createElement("nav", null, webTabs)));
 }
