@@ -50,26 +50,21 @@ app.it(
 		}),
 	],
 	function* ({ checksDocumentation }) {
-		const [heading, ...problems] = (yield* checksDocumentation()).split("\n");
-		expect(heading).toBe("Published documentation API check failed:");
 		const readme = "(packages/contract/README.md)";
 		const guide = "(docs/framework/add-a-feature.md)";
-		expect(problems.toSorted()).toStrictEqual(
-			[
-				`@shivaedev/contract@0.1.0: import Streaming from @shivaedev/contract/operation.ts ${readme}: `,
-				`@shivaedev/contract@0.1.0: import Streamer from @shivaedev/contract/operation.ts ${readme}: `,
-				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/pause.ts ${readme}: `,
-				`@shivaedev/contract@0.1.0: import stream from @shivaedev/contract/operation.ts ${guide}: `,
-				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/makeLiveServer.ts ${guide}: `,
-				`@shivaedev/contract@0.1.0: import makeLiveServer from @shivaedev/contract/makeLiveServer.ts ${guide}: `,
-				`@shivaedev/unpinned@(no pinned version): import * from @shivaedev/unpinned/resource.ts ${guide}: `,
-				`@shivaedev/unpinned@(no pinned version): import query from @shivaedev/unpinned/resource.ts ${guide}: `,
-				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/them.css ${guide}: the package exports no such stylesheet`,
-				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/gone.css ${guide}: the package exports ./gone.css but does not contain it`,
-			]
-				.toSorted()
-				.map((problem) => expect.stringContaining(problem)),
-		);
+		expect((yield* checksDocumentation()).split("\n")).toStrictEqual([
+			"Published documentation API check failed:",
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import Streaming from @shivaedev/contract/operation.ts ${readme}: `),
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import Streamer from @shivaedev/contract/operation.ts ${readme}: `),
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/pause.ts ${readme}: `),
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import stream from @shivaedev/contract/operation.ts ${guide}: `),
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/makeLiveServer.ts ${guide}: `),
+			expect.stringContaining(`@shivaedev/contract@0.1.0: import makeLiveServer from @shivaedev/contract/makeLiveServer.ts ${guide}: `),
+			expect.stringContaining(`@shivaedev/unpinned@(no pinned version): import * from @shivaedev/unpinned/resource.ts ${guide}: `),
+			expect.stringContaining(`@shivaedev/unpinned@(no pinned version): import query from @shivaedev/unpinned/resource.ts ${guide}: `),
+			`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/them.css ${guide}: the package exports no such stylesheet`,
+			`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/gone.css ${guide}: the package exports ./gone.css but does not contain it`,
+		]);
 	},
 );
 
