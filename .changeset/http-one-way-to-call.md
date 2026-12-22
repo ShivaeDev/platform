@@ -4,7 +4,6 @@
 "@shivaedev/http": minor
 "@shivaedev/discord": patch
 "@shivaedev/server": patch
-"@shivaedev/agent-opencode": patch
 ---
 
 ### Breaking
@@ -21,4 +20,3 @@
 - `@shivaedev/http`: a body reads as empty when the response has none, instead of by its status and method. A HEAD or HTTP 304 answer whose `Content-Length` is over the limit now fails with `ResponseBodyTooLarge`.
 - `@shivaedev/discord`: use Effect's own timeout in place of the helper removed from `@shivaedev/http`.
 - `@shivaedev/server`: use Effect's own timeout in place of the helper removed from `@shivaedev/http`.
-- `@shivaedev/agent-opencode`: use Effect's own timeout in place of the helper removed from `@shivaedev/http`.
