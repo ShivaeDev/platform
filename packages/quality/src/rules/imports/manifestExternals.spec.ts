@@ -2,9 +2,10 @@ import { importsManifest } from "#rules/imports/manifest.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const DECLARED = {
+const PUBLISHED = {
 	dependencies: { aliased: "npm:other@1.0.0", shipped: "1.0.0" },
 	devDependencies: { "@types/shapes": "1.0.0", "build-tool": "1.0.0" },
+	name: "kit",
 };
 
 const USES = {
@@ -24,13 +25,14 @@ const USES = {
 
 const HOST = { content: 'declare module "host-runtime" { export const register: () => void; }', path: "src/host.d.ts" };
 
-function manifest(more: object) {
-	return { content: JSON.stringify({ name: "kit", ...DECLARED, ...more }), path: "package.json" };
-}
-
 ruleStory.it(
 	"imports/manifest reports an external package a published package does not declare or only develops with, and accepts aliases, declared types, built-ins and modules a host or bundler supplies",
-	[repositoryHas(manifest({}), HOST, USES, { content: 'import "build-tool";', path: "src/start.test.ts" })],
+	[
+		repositoryHas({ content: JSON.stringify(PUBLISHED), path: "package.json" }, HOST, USES, {
+			content: 'import "build-tool";',
+			path: "src/start.test.ts",
+		}),
+	],
 	function* ({ check }) {
 		const findings = yield* check(importsManifest);
 
@@ -43,7 +45,7 @@ ruleStory.it(
 
 ruleStory.it(
 	"imports/manifest accepts an external package from any dependency field of a private package, which nobody installs",
-	[repositoryHas(manifest({ private: true }), HOST, USES)],
+	[repositoryHas({ content: JSON.stringify({ ...PUBLISHED, private: true }), path: "package.json" }, HOST, USES)],
 	function* ({ check }) {
 		const findings = yield* check(importsManifest);
 
