@@ -17,11 +17,10 @@ function identity(key: Key) {
 }
 
 function subscriptionKeys<E, R>(subscription: QuerySubscription<E, R>, read: QueryRerun<E, R>, replaceKeys: (keys: readonly Key[]) => void) {
-	let scopes = subscription.scopes;
 	const recorded = subscription.queries.map((): readonly Key[] => []);
 	const recording = subscription.queries.map(() => new Map<string, Key>());
 	function merged() {
-		return scopes.map((declared, index) => [...declared, ...(recorded[index] ?? [])]);
+		return subscription.scopes.map((declared, index) => [...declared, ...(recorded[index] ?? [])]);
 	}
 	let registered = new Set(merged().flat().map(identity));
 	function register() {
@@ -70,11 +69,7 @@ function subscriptionKeys<E, R>(subscription: QuerySubscription<E, R>, read: Que
 			Effect.tap(() => keep(request, index, run)),
 		);
 	}
-	function replaceScopes(next: readonly (readonly Key[])[]) {
-		scopes = next;
-		register();
-	}
-	return { merged, recordingRead, register, replaceScopes };
+	return { merged, recordingRead, register };
 }
 
 function subscribeQueries<E, R>(
@@ -96,9 +91,6 @@ function subscribeQueries<E, R>(subscription: QuerySubscription<E, R>, read: Que
 						return [new QueryReadDenied({ message: "Read no longer allowed for subscribed queries" })];
 					}
 					const heard = keys.merged();
-					if (subscription.readScopes !== undefined) {
-						keys.replaceScopes(yield* subscription.readScopes);
-					}
 					const updates = yield* compare(hint, heard);
 					keys.register();
 					return updates;
