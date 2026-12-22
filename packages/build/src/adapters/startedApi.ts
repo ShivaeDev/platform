@@ -34,20 +34,22 @@ function entriesOf(folder: string, found: readonly Dirent[]): FileSystemEntries 
 // a run remembers are the very ones TypeScript chose from.
 export function startedApi() {
 	const listed = new Map<string, readonly string[]>();
-	const api = new API({
-		fs: {
-			...FROM_DISK,
-			getAccessibleEntries: (folder) => {
-				try {
-					const found = readdirSync(folder, { withFileTypes: true });
-					listed.set(folder, namesOf(found));
-					return entriesOf(folder, found);
-				} catch {
-					listed.set(folder, []);
-					return serverFS.useOS;
-				}
+	return {
+		api: new API({
+			fs: {
+				...FROM_DISK,
+				getAccessibleEntries: (folder) => {
+					try {
+						const found = readdirSync(folder, { withFileTypes: true });
+						listed.set(folder, namesOf(found));
+						return entriesOf(folder, found);
+					} catch {
+						listed.set(folder, []);
+						return serverFS.useOS;
+					}
+				},
 			},
-		},
-	});
-	return { api, listed };
+		}),
+		listed,
+	};
 }
