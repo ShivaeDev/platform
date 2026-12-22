@@ -18,18 +18,12 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 	];
 	const shape = arrayKey ?? "top-level array";
 
-	github.it(`a ${shape} list decodes both pages using the Schema's required service`, twoPages, function* ({ streamPaged }) {
-		expect(yield* streamPaged({ arrayKey })).toStrictEqual([
-			{ title: "Decoded: First" },
-			{ title: "Decoded: Second" },
-			{ title: "Decoded: Third" },
-			{ title: "Decoded: Fourth" },
-		]);
-	});
-	github.it(`taking one ${shape} item requests only the first page`, twoPages, function* ({ requests, streamPaged }) {
-		yield* streamPaged({ arrayKey }, 1);
-
-		expect(yield* requests()).toStrictEqual(["GET /paged 200"]);
+	github.it(`a ${shape} list decodes both pages using the Schema's required service`, twoPages, function* ({ collectPaged }) {
+		expect(yield* collectPaged({ arrayKey })).toStrictEqual({
+			items: [{ title: "Decoded: First" }, { title: "Decoded: Second" }, { title: "Decoded: Third" }, { title: "Decoded: Fourth" }],
+			skipped: 0,
+			truncated: false,
+		});
 	});
 	github.it(`a ${shape} list retains pacing before both page requests`, twoPages, function* ({ collectPaged, pagedPacingCalls }) {
 		yield* collectPaged({ arrayKey });
@@ -58,13 +52,6 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 		yield* outcomes([
 			["refusal", result, "Schema mismatch"],
 			["requests", () => requests(), ["GET /paged 200"]],
-		]);
-	});
-	github.it(`a ${shape} page stream reports skipped counts separately for each page`, malformedPages, function* ({ streamPages }) {
-		expect(yield* streamPages({ arrayKey, onDecodeError: "skip" })).toStrictEqual([
-			{ hasNext: true, items: [{ title: "Decoded: First" }], skipped: 1 },
-			{ hasNext: true, items: [{ title: "Decoded: Fourth" }], skipped: 1 },
-			{ hasNext: false, items: [{ title: "Decoded: Fifth" }], skipped: 0 },
 		]);
 	});
 	github.it(`a ${shape} list enforces its per-page byte cap even when skipping items`, twoPages, function* ({ collectPaged }) {

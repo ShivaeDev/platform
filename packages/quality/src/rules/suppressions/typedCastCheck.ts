@@ -6,10 +6,10 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { typeAt } from "#compiler/symbols.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { SQL_ROW_CAST } from "#rules/suppressions/hiddenCast.ts";
 import { readonlyWrite, writeCandidate } from "#rules/suppressions/readonlyWrite.ts";
 import { skipsUnsafeFolder } from "#rules/unsafeFindings.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
 
 const NATIVE_SQL = /(?:^|\/)effect\/(?:src|dist(?:\/[^/]+)?)\/sql\/(?:SqlClient|Statement)\.(?:d\.)?ts$/iu;
 

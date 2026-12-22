@@ -24,7 +24,7 @@ import type { Finding } from "#rule.ts";
 import { boundaryCalls } from "#rules/effect/boundaryCalls.ts";
 import { boundaryEntryPoint } from "#rules/effect/entryModule.ts";
 import { promiseBridge, UNNAMED_BRIDGE } from "#rules/effect/promiseBridge.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 function asyncConstruct(node: Node): string | undefined {
 	if (!(isFunctionLike(node) && canHaveModifiers(node) && node.getModifiers()?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword))) {

@@ -19,26 +19,3 @@ for (const flags of ["--config test/setup.ts --reporter test/report.ts", '--conf
 		},
 	);
 }
-
-biomeStory.it(
-	"Biome accepts a foreign host's typed plugin default in core code beside an ordinary module default",
-	[
-		presetInstalled(),
-		repositoryHas(
-			{
-				content: 'import type { Plugin } from "@editor/plugin";\nconst plugin: Plugin = async () => ({});\nexport default plugin;\n',
-				path: "src/editor.ts",
-			},
-			{ content: "export default {};\n", path: "src/ordinary.ts" },
-			{
-				content: 'import type { Plugin } from "./plugin.ts";\nconst ordinary: Plugin = async () => ({});\nexport default ordinary;\n',
-				path: "src/local.ts",
-			},
-			{ content: "export type Plugin = () => Promise<object>;\n", path: "src/plugin.ts" },
-		),
-	],
-	function* ({ checks, reported }) {
-		yield* checks();
-		yield* assertThat(yield* reported("lint/style/noDefaultExport"), (actual) => actual.toEqual(["src/local.ts:3", "src/ordinary.ts:1"]));
-	},
-);

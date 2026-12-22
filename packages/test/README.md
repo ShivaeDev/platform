@@ -108,7 +108,7 @@ effectApp("reads the harness", function* (token) {
 
 `around` receives the Effect that makes the harness and then runs the body. The wrapper also has the Layer's services. This is where a fixture composes its tracing or transaction boundary. The database package owns whether that transaction rolls back; this runner does not add a database policy. The later examples use the first token fixture, whose harness contains `token` and `name`.
 
-`@shivaedev/test-story` builds domain stories above it and owns traits, verbs, engine stepping and failure narration. Use those helpers when the test needs their vocabulary; use this runner when defining the fixture underneath. An application-owned story kit can lease PostgreSQL through its file Layer, use `around` for real-commit resets or local rollback, and acquire servers, native RPC clients and React roots through per-test Scope. The [order feature kit](https://github.com/ShivaeDev/platform/tree/main/packages/react/src/test-support/order-example) demonstrates that composition; [test-story’s kit guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#whole-stack-application-kits) explains the application’s isolation, seed and screen responsibilities.
+`@shivaedev/test-story` builds domain stories above it and owns traits, verbs, engine stepping and failure narration. Use those helpers when the test needs their vocabulary; use this runner when defining the fixture underneath. An application-owned story kit can lease PostgreSQL through its file Layer, use `around` for real-commit resets or local rollback, and acquire servers, native RPC clients and React roots through per-test Scope. The [order feature kit](https://github.com/ShivaeDev/platform/tree/main/packages/react/src/test-support/order-example) demonstrates that composition; [test-story’s kit guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md#an-app-on-its-own-database) explains the application’s isolation, seed and screen responsibilities.
 
 ### 2. In every test: the generator
 
@@ -176,7 +176,7 @@ Both test and live clock fixtures install a fresh native TestConsole for each te
 
 ### Waiting in live time without advancing TestClock
 
-Use `withLive(effect)` from `@shivaedev/test/withLive.ts` for a real-time sleep in a low-level test harness or hook. Stories instead use their [controlled clock and engine signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#pinning-time). Under TestClock it delegates to native `TestClock.withLive`; under a live clock it runs the Effect directly. The surrounding clock is restored afterward, so waiting for external work does not move virtual token expiry.
+Use `withLive(effect)` from `@shivaedev/test/withLive.ts` for a real-time sleep in a low-level test harness or hook. Stories instead use their [controlled clock and engine signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#start-at-a-certain-time). Under TestClock it delegates to native `TestClock.withLive`; under a live clock it runs the Effect directly. The surrounding clock is restored afterward, so waiting for external work does not move virtual token expiry.
 
 ```ts
 import { withLive } from "@shivaedev/test/withLive.ts";

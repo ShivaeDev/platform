@@ -19,8 +19,8 @@ import { readModules } from "#compiler/readModules.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { parses } from "#rules/parse.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { skipsUnsafeFolder, unsafeFindings } from "#rules/unsafeFindings.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
 
 const UNSAFE_NAME = /[a-z0-9]Unsafe$/u;
 

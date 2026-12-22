@@ -24,7 +24,6 @@ export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;
 	readonly activity?: ScreenSignal;
 	readonly clock?: ScreenClock;
-	readonly loadingTimeoutMs?: number;
 	readonly pending?: (() => boolean) | Stream.Stream<boolean> | ScreenSignal;
 	readonly root: HTMLElement | (() => HTMLElement);
 	readonly sync?: Effect.Effect<unknown, unknown>;
@@ -95,11 +94,11 @@ function unsynced(limit: number, screen: string | null) {
 }
 
 function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
-	const { root, pending, activity, transport, tell, act = directScreenAct, timeoutMs = 3000, loadingTimeoutMs = 10_000 } = options;
+	const { root, pending, activity, transport, tell, act = directScreenAct, timeoutMs = 3000 } = options;
 	const supplied = pending !== undefined || activity !== undefined || transport !== undefined;
 	const currentRoot = typeof root === "function" ? root : () => root;
 	const elements = screenElements(currentRoot, dialogs);
-	const waits = screenWaits({ ...options, act, loadingTimeoutMs, pending, root: currentRoot, timeoutMs }, elements, dialogs);
+	const waits = screenWaits({ ...options, act, pending, root: currentRoot, timeoutMs }, elements, dialogs);
 	const perform = screenPerform(act, tell);
 	function settle(settings?: { readonly timeoutMs?: number }) {
 		return supplied ? waits.settle(settings) : Effect.fail(new MissingScreenPending());

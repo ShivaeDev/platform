@@ -35,12 +35,7 @@ export const expectCaughtError = Effect.fnUntraced(function* (matches: (error: u
 function checked({ caughtErrors, consoleErrors, expectations }: Guard, recording: unknown) {
 	if (console.error !== recording) {
 		return Effect.die(
-			new Error(
-				[
-					"A capture still held console.error when the story ended.",
-					"help: acquire captureReactWarnings in the story's scope, or restore console.error in the kit's finalizer.",
-				].join("\n"),
-			),
+			new Error(["Something still replaced console.error when the story ended.", "help: restore console.error in the kit's finalizer."].join("\n")),
 		);
 	}
 	const [logged] = consoleErrors;
@@ -50,8 +45,8 @@ function checked({ caughtErrors, consoleErrors, expectations }: Guard, recording
 				[
 					`The story logged ${consoleErrors.length === 1 ? "one console error" : `${consoleErrors.length} console errors`}; the first:`,
 					consoleLine(logged),
-					"help: React reports warnings through console.error. Fix the component or the story; a kit that expects a warning reads it with",
-					"      captureReactWarnings, and a kit that calls React's act calls reactAct from client/reactAct.ts instead.",
+					"help: React reports warnings through console.error. A warning is a fault: fix the component or the story.",
+					"      A kit that calls React's act calls reactAct from client/reactAct.ts instead.",
 				].join("\n"),
 			),
 		);

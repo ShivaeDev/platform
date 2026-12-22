@@ -1,9 +1,12 @@
-import { Effect, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
+import { SqlClient } from "effect/sql";
+import { PgBoss } from "pg-boss";
+import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
-import { runningIn, startRuntime } from "#test/postgres/engine.ts";
-import type { Registration } from "#test/workers.ts";
+import { runningIn } from "#test/postgres/engine.ts";
+import { clientErrorLines } from "#test/postgres/readouts.ts";
 
 const Backend = Schema.Tuple([Schema.Struct({ pid: Schema.Number })]);
 
@@ -21,65 +24,62 @@ async function pidOf(db: ClientDatabase) {
 }
 
 export function connectionVerbs(engine: DatabaseEngine, tell: (line: string) => void) {
-	const held = new Map<string, () => Promise<void>>();
-	function returnHeld(name: string) {
-		return Effect.promise(async () => {
-			const release = held.get(name);
-			held.delete(name);
-			await release?.();
-		});
-	}
+	let unlock: Effect.Effect<unknown, unknown> = Effect.void;
 
 	return {
-		backendHeld: (name: string) => {
-			tell(`${name} checks its pooled connection out and keeps it in an open transaction`);
-			return Effect.acquireRelease(
-				Effect.promise(async () => {
-					const transaction = await databaseOf(engine, name).beginTransaction?.();
-					if (transaction === undefined) {
-						throw new Error(`${name}'s database opens no transactions`);
-					}
-					held.set(name, transaction.commit);
-					return pidOf(transaction.db);
-				}),
-				() => returnHeld(name),
+		clientReports: (name: string, message: string) => {
+			tell(`the pg-boss client of ${name} reports ${message}`);
+			return Effect.sync(() => {
+				const client = runningIn(engine, name).client;
+				if (client instanceof PgBoss) {
+					client.emit("error", new Error(message));
+				}
+			});
+		},
+		connectionDrops: (name: string) => {
+			tell(`PostgreSQL terminates a connection ${name} holds`);
+			return Effect.flatMap(
+				Effect.promise(() => pidOf(databaseOf(engine, name))),
+				(pid) => engine.sql`select pg_terminate_backend(${pid})`,
 			);
 		},
-		backendIsConnected: (pid: number) => engine.sql`select pid from pg_stat_activity where pid = ${pid}`.pipe(Effect.map((rows) => rows.length > 0)),
-		backendPid: (name: string) => Effect.promise(() => pidOf(databaseOf(engine, name))),
-		backendReturned: (name: string) => {
-			tell(`${name} commits and returns its connection to the pool`);
-			return returnHeld(name);
+		lockTable: (table: "job" | "version") => {
+			tell(`a second connection locks the ${table} table`);
+			return Effect.gen(function* () {
+				const context = yield* Layer.build(postgresLayer(engine.url, { maxConnections: 1 }));
+				const connection = yield* Context.get(context, SqlClient.SqlClient).reserve;
+				yield* connection.executeRaw("BEGIN", []);
+				yield* connection.executeRaw(`LOCK TABLE pgboss.${table} IN ACCESS EXCLUSIVE MODE`, []);
+				unlock = connection.executeRaw("ROLLBACK", []);
+				yield* Effect.addFinalizer(() => Effect.ignore(unlock));
+			});
 		},
-		connectionsOf: (applicationName: string) =>
-			engine.sql<{ readonly ssl: boolean }>`select s.ssl from pg_stat_activity a join pg_stat_ssl s using (pid)
-				where a.datname = current_database() and a.application_name = ${applicationName}`.pipe(
-				Effect.map((rows) => {
-					if (rows.length === 0) {
-						return "none";
-					}
-					if (rows.every(({ ssl }) => ssl)) {
-						return "all with TLS";
-					}
-					return rows.every(({ ssl }) => !ssl) ? "all without TLS" : "mixed";
-				}),
-			),
-		startWithSslMode: (name: string, jobs: readonly Registration[], mode: "require" | undefined) => {
-			tell(`${name} starts the jobs runtime with sslmode ${mode ?? "unset"}`);
-			const url = new URL(Redacted.value(engine.url));
-			url.searchParams.delete("sslmode");
-			url.searchParams.set("application_name", name);
-			if (mode !== undefined) {
-				url.searchParams.set("sslmode", mode);
-			}
-			return startRuntime(engine, name, jobs, { connectionString: Redacted.make(url.toString()) });
+		unlockTable: () => {
+			tell("the second connection lets the table go");
+			return Effect.suspend(() => unlock);
 		},
-		untilBackendDisconnects: (pid: number) => {
-			tell(`PostgreSQL reports backend ${pid} disconnected after the pool timeout`);
+		untilBlocked: (name: string) => {
+			tell(`wait until ${name} has a connection that waits for a lock`);
 			return observeUntil(
-				engine.sql`select pid from pg_stat_activity where pid = ${pid}`,
+				engine.sql`select pid from pg_stat_activity where datname = current_database() and application_name = ${name} and wait_event_type = 'Lock'`,
+				(rows) => rows.length > 0,
+				`a connection of ${name} to wait for a lock`,
+			);
+		},
+		untilClientErrors: (count: number) => {
+			tell(`wait until ${count} client errors are logged`);
+			return observeUntil(
+				Effect.sync(() => clientErrorLines(engine)),
+				(lines) => lines.length >= count,
+				`${count} logged client errors`,
+			);
+		},
+		untilDisconnected: (name: string) => {
+			tell(`wait until PostgreSQL holds no connection of ${name}`);
+			return observeUntil(
+				engine.sql`select pid from pg_stat_activity where datname = current_database() and application_name = ${name}`,
 				(rows) => rows.length === 0,
-				"the jobs backend to disconnect",
+				`every connection of ${name} to close`,
 			);
 		},
 	};

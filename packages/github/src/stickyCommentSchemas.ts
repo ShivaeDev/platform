@@ -9,7 +9,6 @@ export const PullRequestComment = Schema.Struct({
 
 export const StickyComment = Schema.Struct({
 	appId: Schema.optional(Schema.Number),
-	author: Schema.optional(Schema.String),
 	body: Schema.String,
 	marker: Schema.String,
 	number: Schema.Number,

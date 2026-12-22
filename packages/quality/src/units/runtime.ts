@@ -1,24 +1,56 @@
-import type ts from "typescript";
+import { isAccessExpression, type SourceFile as Tree } from "@typescript/native/ast";
 import { type Trail, walkFrom } from "#imports/fences/reach.ts";
 import type { ImportEdge } from "#imports/graph.ts";
+import { lineOf } from "#imports/sites.ts";
 import type { Finding } from "#rule.ts";
-import { runtimeOrigins } from "#units/runtimeOrigins.ts";
-import { firstRuntimeUse, type RuntimeUse } from "#units/runtimeUse.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
+import { type ImportedName, nameOf, takenNames } from "#units/importedNames.ts";
 
 export const PURE_REPAIR = "Exercise the Effect behaviour through the package story kit, or test an existing pure API without the runner.";
 
-export function runtime(checker: ts.TypeChecker, source: (path: string) => ts.SourceFile | undefined) {
-	const origin = runtimeOrigins(checker);
+const EFFECT_TESTS: ReadonlySet<string> = new Set(["effect", "live", "scoped", "scopedLive"]);
+
+interface RuntimeUse {
+	readonly line: number;
+	readonly what: string;
+}
+
+function runtimeOf(name: ImportedName | undefined): string | undefined {
+	const [head = "", member = ""] = name?.path ?? [];
+	if (name?.module === "@effect/vitest") {
+		return (head === "it" || head === "test") && EFFECT_TESTS.has(member) ? `${head}.${member}` : undefined;
+	}
+	if (name?.module !== "effect") {
+		return undefined;
+	}
+	if (head === "Clock" || head === "TestClock") {
+		return name.path.join(".");
+	}
+	return head === "Effect" && member.startsWith("run") ? `Effect.${member}` : undefined;
+}
+
+function firstRuntimeUse(tree: Tree): RuntimeUse | undefined {
+	const bindings = importBindings(tree);
+	const members = nodesWhere(tree, isAccessExpression).map((node) => ({ name: nameOf(node, bindings), node }));
+	const [first] = [...tree.statements.flatMap(takenNames), ...members]
+		.flatMap(({ name, node }) => {
+			const what = runtimeOf(name);
+			return what === undefined ? [] : [{ node, what }];
+		})
+		.sort((a, b) => a.node.pos - b.node.pos);
+	return first === undefined ? undefined : { line: lineOf(tree, first.node), what: first.what };
+}
+
+export function runtime(trees: ReadonlyMap<string, Tree>) {
 	const known = new Map<string, RuntimeUse | undefined>();
 
 	function runtimeUse(module: string): RuntimeUse | undefined {
-		if (known.has(module)) {
-			return known.get(module);
+		if (!known.has(module)) {
+			const tree = trees.get(module);
+			known.set(module, tree === undefined ? undefined : firstRuntimeUse(tree));
 		}
-		const syntax = source(module);
-		const first = syntax === undefined ? undefined : firstRuntimeUse(syntax, origin);
-		known.set(module, first);
-		return first;
+		return known.get(module);
 	}
 
 	function findings(file: string, visited: ReadonlyMap<string, Trail>): readonly Finding[] {

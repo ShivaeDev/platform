@@ -1,51 +1,63 @@
-import ts from "typescript";
-import { defineRule, type Finding } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
+import {
+	isBinaryExpression,
+	isConditionalExpression,
+	isIdentifier,
+	isJsxAttribute,
+	isJsxElement,
+	isJsxExpression,
+	isJsxFragment,
+	isJsxSelfClosingElement,
+	isNumericLiteral,
+	isParenthesizedExpression,
+	isStringLiteral,
+	type Node,
+	SyntaxKind,
+} from "@typescript/native/ast";
+import { defineRule } from "#rule.ts";
+import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
+
+const MAY_HOLD_JSX = /\.(?:tsx|[cm]?jsx?)$/u;
 
 const MESSAGE =
 	"This expression decides what to show. Extract a component that receives the data, decides with an if and an early return, and returns null when there is nothing to show.";
 
-const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
-	ts.SyntaxKind.AmpersandAmpersandToken,
-	ts.SyntaxKind.BarBarToken,
-	ts.SyntaxKind.QuestionQuestionToken,
-]);
+const LOGICAL: ReadonlySet<SyntaxKind> = new Set([SyntaxKind.AmpersandAmpersandToken, SyntaxKind.BarBarToken, SyntaxKind.QuestionQuestionToken]);
 
-function results(node: ts.Node): readonly ts.Node[] {
-	if (ts.isParenthesizedExpression(node)) {
+function results(node: Node): readonly Node[] {
+	if (isParenthesizedExpression(node)) {
 		return [node.expression];
 	}
-	if (ts.isConditionalExpression(node)) {
+	if (isConditionalExpression(node)) {
 		return [node.whenTrue, node.whenFalse];
 	}
-	return ts.isBinaryExpression(node) && LOGICAL.has(node.operatorToken.kind) ? [node.right] : [];
+	return isBinaryExpression(node) && LOGICAL.has(node.operatorToken.kind) ? [node.right] : [];
 }
 
-function isJsx(node: ts.Node): boolean {
-	return ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node) || results(node).some(isJsx);
+function isJsx(node: Node): boolean {
+	return isJsxElement(node) || isJsxSelfClosingElement(node) || isJsxFragment(node) || results(node).some(isJsx);
 }
 
-function isPlainLiteral(node: ts.Node): boolean {
-	return ts.isStringLiteral(node) || ts.isNumericLiteral(node);
+function isPlainLiteral(node: Node): boolean {
+	return isStringLiteral(node) || isNumericLiteral(node);
 }
 
-function fillsJsxChild(node: ts.Node): boolean {
+function fillsJsxChild(node: Node): boolean {
 	const { parent } = node;
-	return results(parent).includes(node) ? fillsJsxChild(parent) : ts.isJsxExpression(parent) && !ts.isJsxAttribute(parent.parent);
+	return results(parent).includes(node) ? fillsJsxChild(parent) : isJsxExpression(parent) && !isJsxAttribute(parent.parent);
 }
 
-function decidesWhatShows(node: ts.Node): boolean {
-	if (ts.isConditionalExpression(node)) {
+function decidesWhatShows(node: Node): boolean {
+	if (isConditionalExpression(node)) {
 		return isJsx(node) || (fillsJsxChild(node) && !results(node).every(isPlainLiteral));
 	}
-	if (!ts.isBinaryExpression(node)) {
+	if (!isBinaryExpression(node)) {
 		return false;
 	}
 	switch (node.operatorToken.kind) {
-		case ts.SyntaxKind.AmpersandAmpersandToken:
+		case SyntaxKind.AmpersandAmpersandToken:
 			return isJsx(node) || fillsJsxChild(node);
-		case ts.SyntaxKind.EqualsToken:
-			return ts.isIdentifier(node.left) && isJsx(node.right);
+		case SyntaxKind.EqualsToken:
+			return isIdentifier(node.left) && isJsx(node.right);
 		default:
 			return isJsx(node);
 	}
@@ -53,24 +65,11 @@ function decidesWhatShows(node: ts.Node): boolean {
 
 export const jsxConditionals = defineRule({
 	check: ({ sources }) =>
-		sources.flatMap((file) => {
-			const source = parse(file);
-			const findings: Finding[] = [];
-			function visit(node: ts.Node): void {
-				if (source !== undefined && decidesWhatShows(node)) {
-					findings.push({
-						file: file.path,
-						line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-						message: MESSAGE,
-					});
-				}
-				ts.forEachChild(node, visit);
-			}
-			if (source !== undefined) {
-				visit(source);
-			}
-			return findings;
-		}),
+		syntaxFindings(
+			sources.filter(({ path }) => MAY_HOLD_JSX.test(path)),
+			(source) => nodesWhere(source, decidesWhatShows),
+			MESSAGE,
+		),
 	description:
 		"A ternary, &&, || or ?? never has JSX as one of its results, and no assignment gives a variable JSX. In a JSX child, && and a ternary between computed values are reported too.",
 	id: "react/jsx-conditionals",

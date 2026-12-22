@@ -1,32 +1,35 @@
 import { posix } from "node:path";
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Expression,
+	isArrayLiteralExpression,
+	isCallExpression,
+	isIdentifier,
+	isMetaProperty,
+	isObjectLiteralExpression,
+	isPropertyAccessExpression,
+	isPropertyAssignment,
+	isSpreadElement,
+	isStringLiteralLikeNode,
+	type Node,
+} from "@typescript/native/ast";
 import { type BuildBindings, buildEntryValue, buildOption } from "#buildEntryValue.ts";
-import { importedCall } from "#importedCall.ts";
+import { importedName } from "#importedName.ts";
 
-function sourcePath(node: ts.Node, root: string): string {
-	return posix.resolve(root, node.getSourceFile().fileName);
+function ofThisModule(node: Expression, name: "dirname" | "url"): boolean {
+	return isPropertyAccessExpression(node) && isMetaProperty(node.expression) && node.name.text === name;
 }
 
-function pathFromCall(
-	node: ts.CallExpression,
-	cwd: string,
-	root: string,
-	paths: (expression: ts.Expression) => readonly string[],
-): readonly string[] {
+function pathFromCall(node: CallExpression, cwd: string, paths: (expression: Expression) => readonly string[]): readonly string[] {
 	if (node.expression.getText() === "process.cwd" && node.arguments.length === 0) {
 		return [cwd];
 	}
-	const imported = importedCall(node);
-	if (imported?.module === "node:url" && imported.name === "fileURLToPath" && node.arguments[0] !== undefined) {
-		const argument = node.arguments[0];
-		return ts.isPropertyAccessExpression(argument)
-			&& ts.isMetaProperty(argument.expression)
-			&& argument.expression.keywordToken === ts.SyntaxKind.ImportKeyword
-			&& argument.name.text === "url"
-			? [sourcePath(argument, root)]
-			: [];
+	const called = importedName(node.expression);
+	const [argument] = node.arguments;
+	if (called?.module === "node:url" && called.imported === "fileURLToPath" && argument !== undefined) {
+		return ofThisModule(argument, "url") ? [node.getSourceFile().fileName] : [];
 	}
-	if (imported === undefined || !/^(?:node:)?path$/u.test(imported.module) || !["join", "resolve", "dirname"].includes(imported.name)) {
+	if (called === undefined || !/^(?:node:)?path$/u.test(called.module) || !["join", "resolve", "dirname"].includes(called.imported)) {
 		return [];
 	}
 	const parts = node.arguments.map(paths);
@@ -34,52 +37,45 @@ function pathFromCall(
 		return [];
 	}
 	const values = parts.flat();
-	if (imported.name === "resolve") {
+	if (called.imported === "resolve") {
 		return [posix.resolve(cwd, ...values)];
 	}
-	if (imported.name === "dirname") {
-		return [posix.dirname(values[0] ?? "")];
-	}
-	return [posix.join(...values)];
+	return [called.imported === "dirname" ? posix.dirname(values[0] ?? "") : posix.join(...values)];
 }
 
-function valuesOf(node: ts.Expression): readonly ts.Expression[] {
-	if (ts.isArrayLiteralExpression(node)) {
+function valuesOf(node: Expression): readonly Expression[] {
+	if (isArrayLiteralExpression(node)) {
 		return node.elements;
 	}
-	if (!ts.isObjectLiteralExpression(node)) {
+	if (!isObjectLiteralExpression(node)) {
 		return [];
 	}
 	const input = buildOption(node, "in");
-	return input === undefined ? node.properties.flatMap((property) => (ts.isPropertyAssignment(property) ? [property.initializer] : [])) : [input];
+	return input === undefined ? node.properties.flatMap((property) => (isPropertyAssignment(property) ? [property.initializer] : [])) : [input];
 }
 
 export function buildEntryPaths(
-	expression: ts.Expression,
+	expression: Expression,
 	cwd: string,
-	root: string,
-	active: ReadonlySet<ts.Node> = new Set(),
 	bindings: BuildBindings = new Map(),
+	active: ReadonlySet<Node> = new Set(),
 ): readonly string[] {
-	const node = buildEntryValue(expression, new Set(), bindings);
+	const node = buildEntryValue(expression, bindings);
 	if (active.has(node)) {
 		return [];
 	}
 	const visited = new Set([...active, node]);
-	function paths(value: ts.Expression) {
-		return buildEntryPaths(value, cwd, root, visited, bindings);
+	function paths(value: Expression) {
+		return buildEntryPaths(value, cwd, bindings, visited);
 	}
-	if (ts.isStringLiteralLike(node)) {
+	if (isStringLiteralLikeNode(node)) {
 		return [node.text];
 	}
-	if (ts.isSpreadElement(node)) {
+	if (isSpreadElement(node)) {
 		return paths(node.expression);
 	}
-	if (
-		(ts.isIdentifier(node) && node.text === "__dirname")
-		|| (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.MetaProperty && node.name.text === "dirname")
-	) {
-		return [posix.dirname(sourcePath(node, root))];
+	if ((isIdentifier(node) && node.text === "__dirname") || ofThisModule(node, "dirname")) {
+		return [posix.dirname(node.getSourceFile().fileName)];
 	}
-	return ts.isCallExpression(node) ? pathFromCall(node, cwd, root, paths) : valuesOf(node).flatMap(paths);
+	return isCallExpression(node) ? pathFromCall(node, cwd, paths) : valuesOf(node).flatMap(paths);
 }

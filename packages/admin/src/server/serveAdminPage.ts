@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Layer, Option } from "effect";
 import type { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import type { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
@@ -43,21 +43,9 @@ export function serveAdminPage<const TPage extends AdminPage, const TModule exte
 	readonly page: TPage;
 };
 export function serveAdminPage(page: AdminPage, module: ServedModule): ServedAdminPage {
-	const handlers = Layer.unwrap(validateModule(page, module).pipe(Effect.as(moduleHandlers(module).pipe(Layer.provideMerge(pagePermission(page))))));
+	const handlers = moduleHandlers(module).pipe(Layer.provideMerge(pagePermission(page)));
 	return { group: withPermission(module, page), handlers, page };
 }
-
-function tagsOf(group: { readonly requests: ReadonlyMap<string, Rpc.Any> }) {
-	return new Set(group.requests.keys());
-}
-
-const validateModule = Effect.fnUntraced(function* (page: AdminPage, module: ServedModule) {
-	const pageTags = tagsOf(page.contract);
-	const moduleTags = tagsOf(module);
-	if (pageTags.size !== moduleTags.size || [...pageTags].some((tag) => !moduleTags.has(tag))) {
-		return yield* Effect.die(new Error(`Admin page ${page.route.path} is served by a module whose operations differ from the page's`));
-	}
-});
 
 function pagePermission(page: AdminPage) {
 	const middleware = Context.Service<unknown, RpcMiddleware.RpcMiddleware<Identity | SessionUser, IdentityFailures, never>>(page.permissionKey);

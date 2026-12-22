@@ -22,7 +22,6 @@ export const saves = storyKit(
 		"save session screen",
 		(): State => ({}),
 		(state, screen) => ({
-			alert: () => Effect.sync(() => text(state, '[role="alert"]')),
 			draft: () => Effect.sync(() => current(state).container.querySelector("input")?.value),
 			failure: () => Effect.sync(() => text(state, "[data-failure]")),
 			rechecks: () => Effect.sync(() => [...current(state).rechecks]),
@@ -34,26 +33,22 @@ export const saves = storyKit(
 	),
 );
 
-function openSave(kind: SaveKind, dies: boolean) {
+function openSave(kind: SaveKind) {
 	return function* ({ screen, state }: { readonly screen: Screen; readonly state: State }) {
 		const view = yield* screen.open();
-		state.view = yield* saveSession(view, kind, dies);
+		state.view = yield* saveSession(view, kind);
 	};
 }
 
 export function unauthorizedSave(kind: SaveKind) {
-	return saves.trait("screen", `a ${kind} form whose saves fail with Unauthorized: Session expired before saving`, openSave(kind, false));
+	return saves.trait("screen", `a ${kind} form whose saves fail with Unauthorized: Session expired before saving`, openSave(kind));
 }
 
 export function unauthorizedSaveAnswered(kind: SaveKind) {
 	return saves.trait("screen", `a ${kind} form saved Unsaved order, and the save failed with Unauthorized`, function* (engine) {
-		yield* openSave(kind, false)(engine);
+		yield* openSave(kind)(engine);
 		const { screen, state } = engine;
 		yield* screen.driver(current(state).container).enter('input[name="name"]', "Unsaved order");
 		yield* screen.driver(current(state).container).click({ name: "Save", role: "button" });
 	});
-}
-
-export function dyingSave(kind: SaveKind) {
-	return saves.trait("screen", `a ${kind} form whose saves die`, openSave(kind, true));
 }

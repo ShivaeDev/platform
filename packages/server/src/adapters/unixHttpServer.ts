@@ -1,8 +1,8 @@
-import { createServer } from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { Duration, Effect, FileSystem, Path, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { hostHttpServer } from "#adapters/hostHttpServer.ts";
 import { socketState } from "#adapters/socketState.ts";
 import { UnixSocketRequest } from "#UnixSocketRequest.ts";
 
@@ -40,7 +40,7 @@ export const unixHttpServer = Effect.fn("Server.unixHttpServer")(function* (path
 			// Short private names preserve owner-only access within the public pathname budget.
 			const staging = yield* fs.makeTempDirectoryScoped({ directory: root, prefix: ".s" });
 			const pending = paths.join(staging, "s");
-			const node = createServer();
+			const node = hostHttpServer();
 			const server = yield* NodeHttpServer.make(() => node, {
 				...options,
 				path: pending,

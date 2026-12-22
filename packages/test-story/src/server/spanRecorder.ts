@@ -8,7 +8,7 @@ function path(span: Tracer.AnySpan): string {
 	return Option.match(span.parent, { onNone: () => span.name, onSome: (parent) => `${path(parent)} > ${span.name}` });
 }
 
-export function describeSpan(span: Tracer.NativeSpan): string {
+function describeSpan(span: Tracer.NativeSpan): string {
 	const status = span.status._tag === "Ended" ? "ended" : "still open";
 	if (Option.isNone(span.parent)) {
 		return `a root span, ${status}`;

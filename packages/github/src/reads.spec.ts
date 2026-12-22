@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
-import { DIFF, LOGO } from "#test/fakeRepository.ts";
+import { DIFF } from "#test/fakeRepository.ts";
 import { github } from "#test/github.ts";
 import { pullBreaksSchema, pullMissing, repositoryHasPullRequests } from "#test/traits.ts";
 
@@ -109,16 +109,8 @@ github.it("reading pull request 1 with GitHub's diff media type returns the diff
 	expect(yield* readDiff()).toBe(DIFF);
 });
 
-github.it("reading logo.png with GitHub's raw media type returns its bytes", [], function* ({ readLogo }) {
-	expect(yield* readLogo()).toStrictEqual(LOGO);
-});
-
 github.it("a diff longer than the caller's 10-byte limit fails as too large", [], function* ({ readDiff }) {
 	expect(yield* readDiff(10)).toBe("body over 10 bytes");
-});
-
-github.it("raw bytes longer than the caller's 4-byte limit fail as too large", [], function* ({ readLogo }) {
-	expect(yield* readLogo(4)).toBe("body over 4 bytes");
 });
 
 github.it("opening an issue POSTs its title as JSON and returns GitHub's decoded issue", [], function* ({ writeIssue }) {

@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { PART_PLUGINS } from "#test/notesApp.ts";
 import { webBundle, withParts } from "#test/webBundle.ts";
 
 const EVERY_APP = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
@@ -33,19 +34,21 @@ webBundle.it(
 	},
 );
 
-const PARTS = [
-	["haptics", ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
-	["push", ["androidBridge", "Capacitor", "NativePush", "PushNotifications", "SecureStorage", "SystemBars"]],
-	["storeUpdates", ["androidBridge", "AppUpdateWeb", "Capacitor", "itunes.apple.com", "SecureStorage", "SystemBars"]],
-	["tabBar", ["androidBridge", "Capacitor", "NativeNavigation", "SecureStorage", "SystemBars"]],
-	["updates", ["androidBridge", "Capacitor", "CapacitorUpdater", "native-update+jwt", "SecureStorage", "SystemBars"]],
-] as const;
+webBundle.it("a part adds its own code to the phone's build and that of no other part", [withParts("haptics")], function* ({ builds, phoneCode }) {
+	yield* outcomes([
+		["build", () => builds("native"), "built"],
+		["phone code", () => phoneCode("native"), ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
+	]);
+});
 
-for (const [part, code] of PARTS) {
-	webBundle.it(`the phone's build of an app with the ${part} part adds that part and no other`, [withParts(part)], function* ({ builds, phoneCode }) {
-		yield* outcomes([
-			["build", () => builds("native"), "built"],
-			["phone code", () => phoneCode("native"), code],
-		]);
-	});
-}
+webBundle.it(
+	"Quality accepts every package that sync asks for, and reports the plugins once the app starts none of their parts",
+	[withParts("haptics", "push", "storeUpdates", "tabBar", "updates")],
+	function* ({ startsNoPart, unusedPackages }) {
+		expect(yield* unusedPackages()).toStrictEqual([]);
+
+		yield* startsNoPart();
+
+		expect(yield* unusedPackages()).toStrictEqual(Object.values(PART_PLUGINS).map((plugin) => `dependencies:${plugin}`));
+	},
+);

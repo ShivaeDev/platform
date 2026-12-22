@@ -2,7 +2,7 @@ import { getCombinedModifierFlags, isCallExpression, isTypeReferenceNode, Modifi
 import type { Checker } from "@typescript/native/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
 import { propertyOf, symbolAt, targetOf } from "#compiler/symbols.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 
 function declaredLayer(checker: Checker, declaration: SignatureDeclaration | undefined): boolean {
 	const type = declaration?.type;

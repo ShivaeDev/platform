@@ -50,8 +50,6 @@ const fixtureCommit = {
 };
 const ROOT = "/repos/acme/widgets";
 export const repositoryFixtures = new Map<string, unknown>([
-	["/users/alice", user],
-	["/user", user],
 	[`${ROOT}/issues/3`, issue],
 	[`${ROOT}/pulls/3`, mergedPullRequest],
 	[`${ROOT}/pulls/4`, draftPullRequest],
