@@ -54,13 +54,7 @@ export const appGithub = storyKit({
 		const recording = yield* telemetry;
 		const transport = appTransport();
 		const environment = Layer.mergeAll(transport.layer, Layer.succeed(GitHubConfig)({ apiUrl: server.url }));
-		function layer(
-			installation:
-				| { installationId: number; scope?: InstallationScope }
-				| { owner: string; repository: string }
-				| { installationId?: never; owner?: never; repository?: never },
-			privateKey = PRIVATE_KEY,
-		) {
+		function layer(installation: { installationId: number; scope?: InstallationScope } | { installationId?: never }, privateKey = PRIVATE_KEY) {
 			return GitHub.layer.pipe(
 				Layer.provide(githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(privateKey), ...installation }))),
 				Layer.provide(environment),
@@ -72,7 +66,6 @@ export const appGithub = storyKit({
 			background: yield* Layer.build(layer({ installationId: 7 })),
 			contents: yield* Layer.build(layer({ installationId: 7, scope: scopes.contents })),
 			pooled: yield* Layer.build(pooledApp(server.url)),
-			repository: yield* Layer.build(layer({ owner: "acme", repository: "widgets" })),
 		};
 		const decoded = { count: 0 };
 		const delivery = Schema.Struct({
@@ -164,8 +157,12 @@ export const appGithub = storyKit({
 					"the App lists its installations",
 					Effect.gen(function* () {
 						const service = yield* GitHub;
-						const pages = yield* service.listPages("/app/installations", Installation);
-						return yield* Stream.runCollect(Stream.flatMap(pages, (page) => Stream.fromIterable(page.items)));
+						const pages = yield* service.list("/app/installations");
+						return yield* pages.pipe(
+							Stream.mapEffect((page) => page.decode(Schema.Array(Installation))),
+							Stream.flattenIterable,
+							Stream.runCollect,
+						);
 					}).pipe(Effect.provide(contexts.app)),
 				),
 			pullReads: () => answersTo(PULL),
@@ -237,7 +234,6 @@ export const appGithub = storyKit({
 						readPullRequest.pipe(Effect.provide(layer({ installationId: 7 })), Effect.provideService(Clock.Clock, hostClock)),
 					);
 				}),
-			readRepositoryPull: () => attempt("a client for acme/widgets reads pull request 1", readPullRequest.pipe(Effect.provide(contexts.repository))),
 			readWithUnencodableScope: () =>
 				attempt(
 					"a client with an unencodable repository scope reads pull request 1",

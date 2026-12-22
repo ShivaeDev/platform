@@ -1,9 +1,9 @@
 import { Deferred, Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
-import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { until } from "#server/until.ts";
@@ -34,15 +34,15 @@ export const settlingPage = storyKit({
 			},
 		});
 		const transport = yield* domPage(files.url);
-		const view = yield* mountApp({ create: createSettlingApp(host.url), render: (app) => <SettlingApp app={app} /> });
-		const raw = yield* view.app.client.client;
-		return { files, host, raw, transport, view };
+		const app = yield* createSettlingApp(host.url);
+		const view = yield* render(<SettlingApp app={app} />);
+		const raw = yield* app.client.client;
+		return { app, files, host, raw, transport, view };
 	},
 	inspect: ({ view }) => view.container.textContent,
 	name: "combined screen completion",
 	stages: ["host"],
-	verbs: ({ files, host, raw, transport, view }, story) => {
-		const { app } = view;
+	verbs: ({ app, files, host, raw, transport, view }, story) => {
 		const activity = activityScreenSignal(clientActivity(app.client));
 		const screen = screenDriver({
 			act: reactAct,

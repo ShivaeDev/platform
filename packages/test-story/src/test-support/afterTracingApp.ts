@@ -1,9 +1,9 @@
-import { Effect, Layer, type Tracer } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
-import { spanRecorder } from "#server/spanRecorder.ts";
+import { type SpanRecorder, spanRecorder } from "#server/spanRecorder.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
-import { Recording, serverSpans, tracedAsTheStory } from "#test/spanRecording.ts";
+import { Recording, tracedAsTheStory } from "#test/spanRecording.ts";
 
 const host = Effect.gen(function* () {
 	const context = yield* Effect.context<never>();
@@ -47,13 +47,13 @@ export const afterTracingApp = storyKit({
 	name: "after tracing app",
 	stages: ["deployment", "ready"],
 	verbs: (engine, story) => ({
-		keepsSpans: (keep: (spans: readonly Tracer.NativeSpan[]) => void) => Effect.sync(() => keep(engine.recorder.spans)),
+		keepsRecorder: (keep: (recorder: SpanRecorder) => void) => Effect.sync(() => keep(engine.recorder)),
 		sendsRequest: () =>
 			Effect.promise(async () => {
 				story.tell("a caller sends a request");
 				await (await fetch(engine.url)).text();
 			}).pipe(Effect.withSpan("request verb")),
-		serverSpans: serverSpans(engine.recorder),
+		serverSpans: () => engine.recorder.spansNamed("GET"),
 		spansNamed: engine.recorder.spansNamed,
 	}),
 });

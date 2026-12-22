@@ -2040,9 +2040,6 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
-      '@shivaedev/errors':
-        specifier: workspace:*
-        version: link:../errors
       '@shivaedev/heavy-lock':
         specifier: workspace:*
         version: link:../heavy-lock
@@ -2080,6 +2077,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story

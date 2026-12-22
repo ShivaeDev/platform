@@ -16,6 +16,8 @@ type Options = Omit<ScreenDriverOptions, "act" | "root" | "timeoutMs" | "pending
 	readonly timeoutMs: number;
 };
 
+const LOADING_TIMEOUT_MS = 10_000;
+
 export function screenWaits(options: Options, elements: ReturnType<typeof screenElements>, dialogs: boolean) {
 	const { act, pending, root, tell, timeoutMs } = options;
 	const supplied = pending !== undefined || options.activity !== undefined || options.transport !== undefined;
@@ -37,7 +39,7 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 				Effect.andThen(
 					Effect.raceFirst(
 						waitForScreen({ ...options, act, pending, root }, attempt(read)),
-						loadingDeadline(root, loading, limit, timeout === undefined ? (options.loadingTimeoutMs ?? 10_000) : limit, expired),
+						loadingDeadline(root, loading, limit, timeout === undefined ? LOADING_TIMEOUT_MS : limit, expired),
 					),
 				),
 			),

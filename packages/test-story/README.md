@@ -57,7 +57,7 @@ app.it(
 - **The body** receives the kit's verbs and readouts. Write a generator and `yield*` each one that returns an Effect. Most do; a few, such as a screen's `text()`, return their value at once. A body that yields nothing can be a plain function.
 - **The options** are Vitest's own, or a number of milliseconds as the timeout. `clock` starts the story at a chosen instant. `it.only`, `it.skip` and `it.fails` work as in Vitest, and `it.runIf(requirement)` skips a story whose requirement is not met.
 
-For one result, use a plain `expect`. For several results of one act, use `outcomes`. Each row is a label, what was seen and what you expect. What was seen is either a value, such as `refused` or a readout that returns at once like `text()`, or a function that returns an Effect, such as `() => notesOf("alice").list()`. The rows run in the order you wrote them, and one diff shows every row that is wrong. Objects match partially at every depth, while arrays must have the same length and order.
+For one result, use a plain `expect`. For several results of one act, use `outcomes`. Each row is a label, what was seen and what you expect. What was seen is a value you already hold, such as `refused`, or a function that reads it, such as `() => notesOf("alice").list()` or `() => text()`. The rows run in the order you wrote them, and one diff shows every row that is wrong. Objects match partially at every depth, while arrays must have the same length and order.
 
 When the exact number does not matter, expect a limit instead:
 
@@ -66,7 +66,7 @@ import { atMost, lessThan } from "@shivaedev/test-story/server/outcomeMatchers.t
 
 yield* outcomes([
 	["bob's account", () => details("bob"), { account: { sessions: atMost(0) } }],
-	["request time", elapsed(), lessThan(100)],
+	["request time", () => elapsed(), lessThan(100)],
 ]);
 ```
 

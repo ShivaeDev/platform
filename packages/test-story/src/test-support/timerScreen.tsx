@@ -2,8 +2,8 @@ import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { screenPending } from "@shivaedev/react/screenPending.ts";
+import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { watchedClock } from "#server/watchedClock.ts";
@@ -14,7 +14,7 @@ export const timerScreen = storyKit({
 	*create() {
 		const clock = yield* watchedClock;
 		const runtime = Atom.runtime(Layer.succeed(Clock.Clock, clock));
-		const view = yield* mountApp({ create: Effect.succeed(runtime), render: (owner) => <TimerSearch runtime={owner} /> });
+		const view = yield* render(<TimerSearch runtime={runtime} />);
 		const pending = yield* screenPending().pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 		return { clock, pending, view };
 	},

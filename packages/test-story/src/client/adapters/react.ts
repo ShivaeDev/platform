@@ -4,45 +4,8 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Scope from "effect/Scope";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
-import { vi } from "vitest";
 import { actEnvironment } from "#client/adapters/actEnvironment.ts";
 import { mount, reactModules } from "#client/adapters/reactRoot.ts";
-
-type CaughtErrorHandler = NonNullable<RootOptions["onCaughtError"]>;
-
-export interface ReactWarningsReadout {
-	readonly caughtErrors: readonly unknown[];
-	readonly consoleErrors: readonly (readonly unknown[])[];
-}
-
-export interface ReactWarnings {
-	readonly onCaughtError: CaughtErrorHandler;
-	readonly read: () => ReactWarningsReadout;
-}
-
-const acquireReactWarnings = Effect.acquireRelease(
-	Effect.sync(() => {
-		const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-		let consoleErrors: readonly (readonly unknown[])[] | undefined;
-		const caughtErrors: unknown[] = [];
-		const capture: ReactWarnings = {
-			onCaughtError: (error) => {
-				caughtErrors.push(error);
-			},
-			read: () => ({ caughtErrors: [...caughtErrors], consoleErrors: consoleErrors ?? errors.mock.calls.map((args) => [...args]) }),
-		};
-		return {
-			capture,
-			restore: () => {
-				consoleErrors = capture.read().consoleErrors;
-				errors.mockRestore();
-			},
-		};
-	}),
-	({ restore }) => Effect.sync(restore),
-);
-
-export const captureReactWarnings = Effect.map(acquireReactWarnings, ({ capture }) => capture);
 
 export interface RenderOptions {
 	readonly transition?: boolean;
