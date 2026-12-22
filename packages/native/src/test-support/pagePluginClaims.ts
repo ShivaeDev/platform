@@ -1,25 +1,27 @@
 import { attributes } from "#test/projectText.ts";
 
-// The plugin that the page's controller registers, with the name by which the page calls it.
-function pagePlugin(text: string, controller: string) {
-	const registers = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*registerPluginInstance\\((?<value>\\w+)\\(\\)\\)`, "gu");
-	const [, plugin = ""] = text.split(`class ${attributes(text, registers).join("")}: CAPPlugin, CAPBridgedPlugin {`);
+// Of the plugins that the page's controller registers, the one that offers this method, with the name by which the page calls it.
+function pagePlugin(text: string, controller: string, method: string) {
+	const [body = ""] = attributes(text, new RegExp(`class ${controller}: CAPBridgeViewController \\{(?<value>[\\s\\S]*?)\\n\\}`, "gu"));
+	const plugins = attributes(body, /registerPluginInstance\((?<value>\w+)\(\)\)/gu).map((name) => {
+		const [, plugin = ""] = text.split(`class ${name}: CAPPlugin, CAPBridgedPlugin {`);
+		return plugin.split("\n}\n")[0] ?? "";
+	});
+	const plugin = plugins.find((candidate) => candidate.includes(`CAPPluginMethod(name: "${method}"`)) ?? "";
 	return { name: attributes(plugin, /let jsName = "(?<value>\w+)"/gu).join(""), plugin };
 }
 
 export function safeAreaClaim(text: string, controller: string) {
-	const { name, plugin } = pagePlugin(text, controller);
-	const answers =
-		plugin.includes('CAPPluginMethod(name: "safeArea"')
-		&& /let window = self\.bridge\?\.webView\?\.window[\s\S]*call\.resolve\(\["bottom": window\.safeAreaInsets\.bottom\]\)/u.test(plugin);
+	const { name, plugin } = pagePlugin(text, controller, "safeArea");
+	const answers = /let window = self\.bridge\?\.webView\?\.window[\s\S]*call\.resolve\(\["bottom": window\.safeAreaInsets\.bottom\]\)/u.test(plugin);
 	return { of: answers ? "the window" : "nothing", on: name };
 }
 
 // Which views the method of that plugin gives the page's theme, and whether the page itself keeps the phone's.
 export function tabBarThemeClaim(text: string, controller: string) {
-	const { name, plugin } = pagePlugin(text, controller);
+	const { name, plugin } = pagePlugin(text, controller, "tabBarTheme");
 	const [method = ""] = attributes(plugin, /@objc func tabBarTheme\(_ call: CAPPluginCall\) \{(?<value>[\s\S]*?)\n {4}\}\n/gu);
-	const named = plugin.includes('CAPPluginMethod(name: "tabBarTheme"') && /call\.getBool\("dark", false\) \? \.dark : \.light/u.test(method);
+	const named = /call\.getBool\("dark", false\) \? \.dark : \.light/u.test(method);
 	const views = [
 		[/Self\.controllerView\(of: bar\)\?\.overrideUserInterfaceStyle = style/u, "the bar's controller"],
 		[/page\.scrollView\.overrideUserInterfaceStyle = style/u, "the page's scroll view"],

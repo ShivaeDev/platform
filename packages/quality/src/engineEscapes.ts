@@ -1,14 +1,31 @@
 import { posix } from "node:path";
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Expression,
+	type Identifier,
+	isCallExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isNewExpression,
+	isPropertyAccessExpression,
+	isTypeNode,
+	isVariableDeclaration,
+	isYieldExpression,
+	type NewExpression,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
 import type { BodyReference } from "#bodyReference.ts";
-import { bodyReferences, storyBody } from "#bodyReferences.ts";
+import { bodyReferences } from "#bodyReferences.ts";
+import { symbolAt } from "#compiler/symbols.ts";
 import { isTestSupport, testName } from "#naming/testName.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
 import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 import { serviceAccess } from "#serviceAccess.ts";
+import { storyBody } from "#storyBody.ts";
 
 export interface EngineEscape {
-	readonly node: ts.Node;
+	readonly node: Node;
 	readonly reason: string;
 }
 
@@ -27,54 +44,54 @@ function constructorTest(file: string, reference: BodyReference): boolean {
 	return name !== undefined && target.endsWith(`/${posix.join(name.folder, name.stem)}${name.extension}`);
 }
 
-function constructorCall(node: ts.CallExpression | ts.NewExpression, called: BodyReference): boolean {
+function constructorCall(node: CallExpression | NewExpression, called: BodyReference): boolean {
 	const name = called.path.at(-1) ?? "";
 	return (
 		called.kind === "import"
 		&& production(called)
-		&& (ts.isNewExpression(node) || /^(?:(?:make|create|build)[A-Z]|make$|create$|build$|defineService$|layer(?:$|[A-Z]))/u.test(name))
+		&& (isNewExpression(node) || /^(?:(?:make|create|build)[A-Z]|make$|create$|build$|defineService$|layer(?:$|[A-Z]))/u.test(name))
 	);
 }
 
-export function engineEscapes(body: ts.Expression, checker: ts.TypeChecker, file: string) {
+export function engineEscapes(body: Expression, checker: Checker, file: string) {
 	const declaration = storyBody(body, checker);
-	if (declaration?.body === undefined) {
+	if (!(declaration !== undefined && "body" in declaration && declaration.body !== undefined)) {
 		return { drivesSubject: false, escapes: [] };
 	}
 	const reference = bodyReferences(declaration, checker);
 	const block = declaration.body;
 	const escapes: EngineEscape[] = [];
 	let drivesSubject = false;
-	function transactionHandle(node: ts.Node, value: BodyReference): boolean {
+	function transactionHandle(node: Node, value: BodyReference): boolean {
 		if (!((value.module === "effect/sql/SqlClient" || value.module === "effect/sql") && value.path.at(-1) === "SqlClient")) {
 			return false;
 		}
 		const yielded = node.parent;
 		const binding = yielded.parent;
-		if (!(ts.isYieldExpression(yielded) && ts.isVariableDeclaration(binding) && ts.isIdentifier(binding.name))) {
+		if (!(isYieldExpression(yielded) && isVariableDeclaration(binding) && isIdentifier(binding.name))) {
 			return false;
 		}
 		const name = binding.name;
-		const symbol = checker.getSymbolAtLocation(name);
-		const uses: ts.Identifier[] = [];
-		function collect(current: ts.Node): void {
-			if (ts.isIdentifier(current) && current !== name && checker.getSymbolAtLocation(current) === symbol) {
+		const symbol = symbolAt(checker, name);
+		const uses: Identifier[] = [];
+		function collect(current: Node): void {
+			if (isIdentifier(current) && current !== name && symbolAt(checker, current) === symbol) {
 				uses.push(current);
 			}
-			ts.forEachChild(current, collect);
+			current.forEachChild(collect);
 		}
 		collect(block);
 		return (
 			uses.length > 0
 			&& uses.every(
 				(use) =>
-					(ts.isPropertyAccessExpression(use.parent) || ts.isElementAccessExpression(use.parent))
+					(isPropertyAccessExpression(use.parent) || isElementAccessExpression(use.parent))
 					&& use.parent.expression === use
 					&& memberName(use.parent) === "withTransaction",
 			)
 		);
 	}
-	function accessReason(node: ts.Node): string | undefined {
+	function accessReason(node: Node): string | undefined {
 		const value = reference(node);
 		if (value?.kind === "told" && value.path[0] === "story" && value.path[1] === "engine") {
 			return "Reads story.engine";
@@ -88,7 +105,7 @@ export function engineEscapes(body: ts.Expression, checker: ts.TypeChecker, file
 		}
 		return "Reads a raw service handle";
 	}
-	function checkConstructor(node: ts.CallExpression | ts.NewExpression): void {
+	function checkConstructor(node: CallExpression | NewExpression): void {
 		const called = reference(unwrapped(node.expression));
 		if (called === undefined || !constructorCall(node, called)) {
 			return;
@@ -99,21 +116,21 @@ export function engineEscapes(body: ts.Expression, checker: ts.TypeChecker, file
 			escapes.push({ node, reason: "Calls a production constructor" });
 		}
 	}
-	function visit(node: ts.Node): void {
-		if (ts.isTypeNode(node)) {
+	function visit(node: Node): void {
+		if (isTypeNode(node)) {
 			return;
 		}
-		if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+		if (isIdentifier(node) || isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
 			const reason = accessReason(node);
 			if (reason !== undefined) {
 				escapes.push({ node, reason });
 				return;
 			}
 		}
-		if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+		if (isCallExpression(node) || isNewExpression(node)) {
 			checkConstructor(node);
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	visit(declaration.body);
 	return { drivesSubject, escapes: escapes.filter((found, index) => escapes.findIndex((other) => other.reason === found.reason) === index) };

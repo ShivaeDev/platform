@@ -1,52 +1,66 @@
-import ts from "typescript";
-import { bindsModule, type ImportBinding } from "#rules/stories/importBindings.ts";
+import {
+	type Expression,
+	isAsExpression,
+	isCallExpression,
+	isIdentifier,
+	isPropertyAccessExpression,
+	isQualifiedName,
+	isVariableDeclaration,
+	isYieldExpression,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt } from "#compiler/symbols.ts";
+import { bindsModule } from "#rules/stories/bindsModule.ts";
+import type { ImportBinding } from "#rules/stories/importBindings.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
 const SHAPES = ["Exit", "Cause", "Result"];
 
-export function shapeModule(node: ts.Expression, bindings: ReadonlyMap<string, ImportBinding>): boolean {
+export function shapeModule(node: Expression, bindings: ReadonlyMap<string, ImportBinding>): boolean {
 	const value = unwrapped(node);
-	return ts.isIdentifier(value) && SHAPES.some((shape) => bindsModule(bindings.get(value.text), shape, ["effect"]));
+	return isIdentifier(value) && SHAPES.some((shape) => bindsModule(bindings.get(value.text), shape, ["effect"]));
 }
 
-function shapeType(node: ts.Node | undefined, bindings: ReadonlyMap<string, ImportBinding>): boolean {
+function shapeType(node: Node | undefined, bindings: ReadonlyMap<string, ImportBinding>): boolean {
 	if (node === undefined) {
 		return false;
 	}
-	if (ts.isQualifiedName(node) && ts.isIdentifier(node.left) && shapeModule(node.left, bindings)) {
+	if (isQualifiedName(node) && isIdentifier(node.left) && shapeModule(node.left, bindings)) {
 		return true;
 	}
-	return ts.forEachChild(node, (child) => shapeType(child, bindings)) === true;
+	return node.forEachChild((child) => shapeType(child, bindings)) === true;
 }
 
 export function internalValue(
-	expression: ts.Expression,
+	expression: Expression,
 	bindings: ReadonlyMap<string, ImportBinding>,
-	checker: ts.TypeChecker,
-	seen = new Set<ts.Node>(),
+	checker: Checker,
+	seen = new Set<Node>(),
 ): boolean {
 	const value = unwrapped(expression);
 	if (seen.has(value)) {
 		return false;
 	}
 	seen.add(value);
-	if (ts.isYieldExpression(value) && value.expression !== undefined) {
+	if (isYieldExpression(value) && value.expression !== undefined) {
 		return internalValue(value.expression, bindings, checker, seen);
 	}
-	if (ts.isCallExpression(value)) {
+	if (isCallExpression(value)) {
 		const callee = unwrapped(value.expression);
-		if (ts.isPropertyAccessExpression(callee) && shapeModule(callee.expression, bindings)) {
+		if (isPropertyAccessExpression(callee) && shapeModule(callee.expression, bindings)) {
 			return true;
 		}
-		if (ts.isPropertyAccessExpression(callee) && ["exit", "result"].includes(callee.name.text) && ts.isIdentifier(callee.expression)) {
+		if (isPropertyAccessExpression(callee) && ["exit", "result"].includes(callee.name.text) && isIdentifier(callee.expression)) {
 			return bindsModule(bindings.get(callee.expression.text), "Effect", ["effect"]);
 		}
 	}
-	if (ts.isAsExpression(expression) && shapeType(expression.type, bindings)) {
+	if (isAsExpression(expression) && shapeType(expression.type, bindings)) {
 		return true;
 	}
-	if (ts.isIdentifier(value)) {
-		const declarations = (checker.getSymbolAtLocation(value)?.declarations ?? []).filter(ts.isVariableDeclaration);
+	if (isIdentifier(value)) {
+		const declarations = declarationsOf(symbolAt(checker, value)).filter(isVariableDeclaration);
 		return declarations.some(
 			(declaration) =>
 				shapeType(declaration.type, bindings)

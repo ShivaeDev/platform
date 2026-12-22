@@ -14,7 +14,7 @@ import {
 	SyntaxKind,
 } from "@typescript/native/ast";
 import { defineRule } from "#rule.ts";
-import { nodesWhere, syntaxFindings } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MAY_HOLD_JSX = /\.(?:tsx|[cm]?jsx?)$/u;
 

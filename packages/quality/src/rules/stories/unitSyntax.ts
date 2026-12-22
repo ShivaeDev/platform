@@ -1,7 +1,7 @@
 import { type Expression, isAccessExpression, isCallExpression, isIdentifier, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { lineOf } from "#imports/sites.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { type ImportedName, nameOf } from "#units/importedNames.ts";
 
 export interface Stand {

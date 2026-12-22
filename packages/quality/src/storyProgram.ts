@@ -1,63 +1,61 @@
-import { join } from "node:path";
+import { isCallExpression, isPropertyAccessExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
-import type { ImportGraph } from "#imports/graph.ts";
-import { projectsFor } from "#imports/projects.ts";
+import type { ModuleLink } from "#compiler/linkedProgram.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { Compiler } from "#compiler/service.ts";
+import { askSymbols } from "#compiler/symbols.ts";
+import { importGraph } from "#imports/graph.ts";
+import { installedModules } from "#installedModules.ts";
+import { isTestCode } from "#naming/testName.ts";
 import type { RuleInputs } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
+import type { Origin } from "#rules/stories/collectionOrigins.ts";
+import { declaresRoot, storyOrigins } from "#rules/stories/origins.ts";
+import { rootName } from "#rules/stories/rootName.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
-const programs = new WeakMap<RuleInputs["sources"], ts.Program>();
+export interface StoryProgram extends Pick<PackageProgram, "api" | "checker"> {
+	readonly origin: (node: Node) => Origin;
+	readonly trees: ReadonlyMap<string, Tree>;
+}
 
-export function storyProgram(inputs: RuleInputs, graph: ImportGraph): ts.Program {
+// Every story rule asks where the called names of the test code come from, so those answers come together, and then those of the members that a name declared in the sources leads to.
+function askCalls(compiled: PackageProgram, trees: readonly Tree[]): void {
+	const called = trees.flatMap((tree) => nodesWhere(tree, isCallExpression)).map(({ expression }) => expression);
+	askSymbols(
+		compiled,
+		called.flatMap((callee) => rootName(callee) ?? []),
+	);
+	askSymbols(
+		compiled,
+		called.flatMap((callee) => (isPropertyAccessExpression(callee) && declaresRoot(compiled.checker, callee) ? [callee.name] : [])),
+	);
+}
+
+const build = Effect.fn("Stories.build")(function* (inputs: RuleInputs) {
+	const compiler = yield* Compiler;
+	const graph = yield* importGraph(inputs);
+	const links = graph.edges.flatMap(({ from, specifier, to }): readonly ModuleLink[] =>
+		to.kind === "file" ? [{ from, specifier, to: to.path }] : [],
+	);
+	const installed = yield* installedModules(inputs, graph.edges);
+	const { compiled, trees } = yield* compiler.linkedProgram([...inputs.sources, ...installed.files], [...links, ...installed.links]);
+	askCalls(
+		compiled,
+		[...trees].flatMap(([path, tree]) => (isTestCode(path) ? [tree] : [])),
+	);
+	return { api: compiled.api, checker: compiled.checker, origin: storyOrigins(compiled.checker), trees };
+});
+
+type Program = ReturnType<typeof build>;
+const programs = new WeakMap<RuleInputs["sources"], Effect.Effect<StoryProgram, Effect.Error<Program>, Effect.Services<Program>>>();
+
+// The story rules run on one scan, so they share one program over its sources and what those import.
+export const storyProgram = Effect.fn("Stories.storyProgram")(function* (inputs: RuleInputs) {
 	const known = programs.get(inputs.sources);
 	if (known !== undefined) {
-		return known;
+		return yield* known;
 	}
-	const sources = new Map(inputs.sources.map((file) => [join(inputs.root, file.path), file]));
-	const targets = new Map(
-		graph.edges.flatMap((edge) =>
-			edge.to.kind === "file" ? [[`${join(inputs.root, edge.from)}:${edge.specifier}`, join(inputs.root, edge.to.path)] as const] : [],
-		),
-	);
-	const options: ts.CompilerOptions = { allowJs: true, noLib: true, types: [] };
-	const projectOf = projectsFor(inputs.root);
-	const host: ts.CompilerHost = {
-		...ts.createCompilerHost(options),
-		fileExists: (path) => sources.has(path) || ts.sys.fileExists(path),
-		getSourceFile: (path) => {
-			const file = sources.get(path);
-			const tree = file === undefined ? undefined : parse(file);
-			if (tree !== undefined) {
-				return tree;
-			}
-			const text = file?.text ?? ts.sys.readFile(path);
-			return text === undefined ? undefined : ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-		},
-		readFile: (path) => sources.get(path)?.text ?? ts.sys.readFile(path),
-		resolveModuleNames: (names, from) =>
-			names.map((name) => {
-				const path = targets.get(`${from}:${name}`);
-				if (path !== undefined) {
-					return { extension: ts.Extension.Ts, resolvedFileName: path };
-				}
-				if (!(name.startsWith("@shivaedev/") || name.startsWith(".") || name.startsWith("#"))) {
-					return undefined;
-				}
-				const project = projectOf(from);
-				return ts.resolveModuleName(name, from, project.options, host, project.cache).resolvedModule;
-			}),
-	};
-	const program = ts.createProgram([...sources.keys()], options, host);
+	const program = yield* Effect.cached(build(inputs));
 	programs.set(inputs.sources, program);
-	return program;
-}
-
-export function withStoryProgram<TValue, TError, TServices>(
-	inputs: RuleInputs,
-	rules: Effect.Effect<TValue, TError, TServices>,
-): Effect.Effect<TValue, TError, TServices> {
-	return Effect.ensuring(
-		rules,
-		Effect.sync(() => programs.delete(inputs.sources)),
-	);
-}
+	return yield* program;
+});

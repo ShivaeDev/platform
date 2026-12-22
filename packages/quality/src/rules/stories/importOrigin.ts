@@ -1,8 +1,8 @@
-import ts from "typescript";
+import { isImportDeclaration, isStringLiteral, type Node } from "@typescript/native/ast";
 
-export function importFrom(node: ts.Node): string | undefined {
-	for (let current: ts.Node | undefined = node; current !== undefined; current = current.parent) {
-		if (ts.isImportDeclaration(current) && ts.isStringLiteral(current.moduleSpecifier)) {
+export function importFrom(node: Node): string | undefined {
+	for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
+		if (isImportDeclaration(current) && isStringLiteral(current.moduleSpecifier)) {
 			return current.moduleSpecifier.text;
 		}
 	}
