@@ -1,4 +1,4 @@
-import { Effect, Stream } from "effect";
+import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { BucketRegistrationError, type RepositoryCollection } from "@shivaedev/sql/repositoryCollection.ts";
@@ -7,8 +7,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
-import { signedIn } from "#readPolicy.ts";
-import { answered, shown } from "#test/answers.ts";
+import { shown } from "#test/answers.ts";
 import { Workspace } from "#test/collectionContract.ts";
 import { collectionDatabase, collectionEngine, testDatabase } from "#test/collectionEngine.ts";
 import { settled } from "#test/settled.ts";
@@ -41,7 +40,7 @@ export const collectionStory = storyKit({
 	layer: collectionDatabase,
 	name: "permission-gated PostgreSQL collection reads",
 	runIf: testDatabase,
-	stages: ["policy", "page"],
+	stages: ["page"],
 	verbs: (current, story) => ({
 		delete: (id: number) => {
 			story.tell(`the repository deletes workspace ${id}`);
@@ -59,14 +58,6 @@ export const collectionStory = storyKit({
 			story.tell(`insert ${title} and check its published keys against its generated result`);
 			return write(current, current.repository.insert({ tenant, title }).pipe(expectPublished(keys)));
 		},
-		memberReads: () => {
-			story.tell("a member reads the all-workspaces query");
-			return answered(current.member("workspaces.all", undefined), (rows) => JSON.stringify(rows));
-		},
-		memberSubscribes: () => {
-			story.tell("a member without the admin permission subscribes to every workspace");
-			return answered(Stream.runHead(current.member("workspaces.$changes", { queries: [{ payload: undefined, query: "all" }] })), () => "subscribed");
-		},
 		register: (collection?: RepositoryCollection) => {
 			story.tell("register the workspace repository against its contract collection");
 			return makeRepository(Workspace, collection === undefined ? { tableName: "workspaces" } : { collection }).pipe(
@@ -74,10 +65,6 @@ export const collectionStory = storyKit({
 				Effect.as("registered"),
 				Effect.catchDefect(registrationRefusal),
 			);
-		},
-		revokePermission: () => {
-			story.tell("the admin loses the workspace management permission");
-			return Effect.sync(() => current.permissions.clear());
 		},
 		shown: () =>
 			Effect.map(settled(current.registry, current.query), (value) => shown(value, (rows) => rows.map((row) => `${row.tenant}: ${row.title}`))),
@@ -108,8 +95,4 @@ export const adminPage = collectionStory.trait("page", "an admin mounts the all-
 		name: "live admin collection query",
 	});
 	yield* settled(current.registry, current.query);
-});
-
-export const memberPolicy = collectionStory.trait("policy", "an untyped collection query declares only the signed-in member policy", (current) => {
-	Reflect.set(current.definition, "readPolicy", signedIn);
 });

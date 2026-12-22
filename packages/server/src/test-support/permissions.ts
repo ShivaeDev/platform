@@ -6,7 +6,6 @@ import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.t
 export const UseTools = permission("tools.use");
 export const ManageTools = permission("tools.manage");
 export class ToolsPermission extends permissionMiddleware<ToolsPermission>()("test/ToolsPermission", UseTools) {}
-export class ManagementPermission extends permissionMiddleware<ManagementPermission>()("test/ManagementPermission", ManageTools) {}
 export const TestRoles = roleSet(
 	role("user", []),
 	role("operator", [UseTools]),

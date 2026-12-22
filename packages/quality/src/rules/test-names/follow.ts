@@ -1,7 +1,6 @@
 import { posix } from "node:path";
 import { Effect, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
-import { packageTests } from "#naming/packageTests.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
@@ -21,12 +20,16 @@ const TestsFollowOptions = Schema.Struct({
 });
 
 function siblingsIn(files: readonly string[]): ReadonlySet<string> {
-	return new Set(files.filter((file) => CODE.test(file) && testName(file) === undefined).map((file) => file.replace(CODE, "")));
+	return new Set(files.map((file) => file.replace(CODE, "")));
+}
+
+function suffixOf({ modifiers }: TestName): string | undefined {
+	const [only = "", ...rest] = modifiers;
+	return rest.length === 0 && ENVIRONMENT_NAMES.has(only) ? `.${only}` : undefined;
 }
 
 function suffixMessage(file: string, name: TestName): string | undefined {
-	const [first, ...rest] = name.modifiers;
-	if (first === undefined || (rest.length === 0 && ENVIRONMENT_NAMES.has(first))) {
+	if (name.modifiers.length === 0 || suffixOf(name) !== undefined) {
 		return undefined;
 	}
 	if (name.modifiers.includes("unit") && name.modifiers.includes("dom")) {
@@ -39,15 +42,11 @@ function suffixMessage(file: string, name: TestName): string | undefined {
 	return `"${file}" has the suffixes ".${name.modifiers.join(".")}". ${GRAMMAR} An aspect of a module gets its own file in the module's folder, or a .spec.`;
 }
 
-function suffixOf(name: TestName): string {
-	const [only, ...rest] = name.modifiers;
-	return only !== undefined && rest.length === 0 && ENVIRONMENT_NAMES.has(only) ? `.${only}` : "";
-}
-
 function placeMessage(file: string, name: TestName, siblings: ReadonlySet<string>): string | undefined {
 	const covered = siblings.has(`${name.folder}/${name.stem}`);
-	const test = `${suffixOf(name)}.test${name.extension}`;
-	const spec = `checkoutFlow${suffixOf(name)}.spec${name.extension}`;
+	const suffix = suffixOf(name) ?? "";
+	const test = `${suffix}.test${name.extension}`;
+	const spec = `checkoutFlow${suffix}.spec${name.extension}`;
 	if (name.kind === "test") {
 		return covered
 			? undefined
@@ -69,31 +68,24 @@ function environmentMessage(file: string, name: TestName, usesDom: boolean): str
 
 interface Tests {
 	readonly siblings: ReadonlySet<string>;
-	readonly sourcePath: (path: string) => string | undefined;
 	readonly usingDom: ReadonlySet<string>;
 }
 
-function findingsOf({ path }: SourceFile, { siblings, sourcePath, usingDom }: Tests): readonly Finding[] {
+function findingsOf({ path }: SourceFile, { siblings, usingDom }: Tests): readonly Finding[] {
 	const name = testName(path);
 	if (name === undefined) {
 		return [];
 	}
 	const file = posix.basename(path);
-	const messages = [
-		suffixMessage(file, name),
-		placeMessage(file, { ...name, folder: posix.dirname(sourcePath(path) ?? path) }, siblings),
-		environmentMessage(file, name, usingDom.has(path)),
-	];
+	const messages = [suffixMessage(file, name), placeMessage(file, name, siblings), environmentMessage(file, name, usingDom.has(path))];
 	return messages.flatMap((message) => (message === undefined ? [] : [{ file: path, message }]));
 }
 
 export const testsFollow = defineRule({
-	check: Effect.fn("Tests.check")(function* (inputs) {
-		const { files, options, sources } = inputs;
-		const trees = yield* packageTests(inputs);
+	check: Effect.fn("Tests.check")(function* ({ files, options, sources }) {
 		const suites = gitignoreGlobs(globPatterns(options.suites));
 		const tests = sources.filter(({ path }) => testName(path) !== undefined && !PathFilter.excludes(suites, path));
-		const known = { siblings: siblingsIn(files), sourcePath: trees.sourcePath, usingDom: yield* domUsers(tests) };
+		const known = { siblings: siblingsIn(files), usingDom: yield* domUsers(tests) };
 		return tests.flatMap((test) => findingsOf(test, known));
 	}),
 	description:

@@ -2,26 +2,14 @@ import {
 	type Expression,
 	isArrowFunction,
 	isCallExpression,
-	isFunctionDeclaration,
 	isFunctionExpression,
-	isFunctionTypeNode,
 	isIdentifier,
-	isMethodDeclaration,
-	isObjectLiteralExpression,
-	isParameterDeclaration,
-	isPropertyAssignment,
-	isReturnStatement,
-	isVariableDeclaration,
 	type Node,
-	type ParameterDeclaration,
 	type SourceFile,
 } from "@typescript/native/ast";
 import type { Checker, Signature } from "@typescript/native/sync";
-import { callbackEscapes } from "#callbackEscapes.ts";
-import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
-import { symbolAt } from "#compiler/symbols.ts";
-import { contextualCallbackType } from "#foreignCallback.ts";
-import { frameworkOwner } from "#frameworkOwner.ts";
+import { signatureDeclaration } from "#compiler/nodes.ts";
+import { contextualCallbackType } from "#contextualCallbackType.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 
 function supplied(signature: Signature, local: ReadonlySet<SourceFile>): boolean {
@@ -47,85 +35,10 @@ function suppliedCallback(checker: Checker, node: Node, local: ReadonlySet<Sourc
 	return (contextual === undefined ? [] : checker.getNonNullableType(contextual).getCallSignatures()).some((signature) => supplied(signature, local));
 }
 
-export function frameworkCallback(checker: Checker, node: Node, local: ReadonlySet<SourceFile>, seen = new Set<Node>()): boolean {
-	if (seen.has(node)) {
-		return false;
+// A callback's caller chooses its arguments: the function it is handed to, or the outside signature it implements.
+export function frameworkCallback(checker: Checker, node: Node, local: ReadonlySet<SourceFile>): boolean {
+	if ((isArrowFunction(node) || isFunctionExpression(node)) && isCallExpression(node.parent)) {
+		return !wrapsEffectFunction(checker, node.parent.expression);
 	}
-	seen.add(node);
-	if (isMethodDeclaration(node) && suppliedCallback(checker, node, local)) {
-		return true;
-	}
-	if (!(isArrowFunction(node) || isFunctionExpression(node))) {
-		return false;
-	}
-	if (isCallExpression(node.parent)) {
-		if (wrapsEffectFunction(checker, node.parent.expression)) {
-			return false;
-		}
-		if (frameworkOwner(checker, node.parent.expression, local, (owner) => frameworkCallback(checker, owner, local, seen))) {
-			const parent = node.parent.parent;
-			return !(
-				(isVariableDeclaration(parent)
-					|| isReturnStatement(parent)
-					|| isPropertyAssignment(parent)
-					|| (isCallExpression(parent) && parent.expression === node.parent))
-				&& callbackEscapes(checker, node.parent, node)
-			);
-		}
-		return !callbackEscapes(checker, node.parent, node);
-	}
-	if (suppliedCallback(checker, node, local)) {
-		return true;
-	}
-	const property = node.parent;
-	const object = property.parent;
-	const call = object.parent;
-	return (
-		isPropertyAssignment(property)
-		&& isObjectLiteralExpression(object)
-		&& isCallExpression(call)
-		&& checker
-			.getTypeAtLocation(call.expression)
-			.getCallSignatures()
-			.some((signature) => supplied(signature, local))
-	);
-}
-
-function overloadedParameter(checker: Checker, parameter: ParameterDeclaration): ParameterDeclaration | undefined {
-	const fn = parameter.parent;
-	if ((isFunctionDeclaration(fn) || isMethodDeclaration(fn)) && fn.name !== undefined) {
-		const symbol = symbolAt(checker, fn.name);
-		const signature = declarationsOf(symbol).find(
-			(declaration) => (isFunctionDeclaration(declaration) || isMethodDeclaration(declaration)) && declaration.body === undefined,
-		);
-		if (signature !== undefined && (isFunctionDeclaration(signature) || isMethodDeclaration(signature))) {
-			return signature.parameters[fn.parameters.indexOf(parameter)];
-		}
-	}
-	return undefined;
-}
-
-export function parameterSite(checker: Checker, parameter: ParameterDeclaration, local: ReadonlySet<SourceFile>): ParameterDeclaration {
-	const fn = parameter.parent;
-	const overload = overloadedParameter(checker, parameter);
-	if (overload !== undefined) {
-		return overload;
-	}
-	if (!(isArrowFunction(fn) || isFunctionExpression(fn))) {
-		return parameter;
-	}
-	const contextual = checker.getContextualType(fn);
-	const signature = contextual === undefined ? undefined : checker.getNonNullableType(contextual).getCallSignatures()[0];
-	const declared = signatureDeclaration(signature);
-	if (declared !== undefined && declared !== fn && local.has(declared.getSourceFile())) {
-		const site = declared.parameters[fn.parameters.indexOf(parameter)];
-		if (site !== undefined && isParameterDeclaration(site)) {
-			return site;
-		}
-	}
-	const variable = fn.parent;
-	if (!(isVariableDeclaration(variable) && variable.type !== undefined && isFunctionTypeNode(variable.type))) {
-		return parameter;
-	}
-	return variable.type.parameters[fn.parameters.indexOf(parameter)] ?? parameter;
+	return suppliedCallback(checker, node, local);
 }

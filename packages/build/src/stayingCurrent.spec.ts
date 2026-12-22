@@ -5,6 +5,7 @@ import { NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { sharedSettings } from "#test/generatorGivens.ts";
 import { generatedOnce, notesApplication, project } from "#test/project.ts";
 
+const STORE = "src/modules/notes/store.ts";
 const STATS = "src/modules/notes/stats.ts";
 
 function caughtUp(text: string) {
@@ -28,8 +29,22 @@ project.it(
 			],
 			[
 				"a file that operations import",
-				() => catchesUpAfter(["src/modules/notes/store.ts", "readonly title: string;", "readonly title: bigint;"]),
+				() => catchesUpAfter([STORE, "readonly title: string;", "readonly title: bigint;"]),
 				caughtUp("Schema.Array(Schema.BigInt)"),
+			],
+			[
+				"an import, behind an operation, from a file the author has not written yet",
+				() =>
+					catchesUpAfter(
+						[STORE, "export interface StoredNote", 'import type { Title } from "#modules/notes/title.ts";\n\nexport interface StoredNote'],
+						[STORE, "readonly title: bigint;", "readonly title: Title;"],
+					),
+				{ problems: [`${STORE}: imports from "#modules/notes/title.ts", which resolves to nothing; write that file or correct the import`] },
+			],
+			[
+				"that file, once written",
+				() => Effect.andThen(writes({ "src/modules/notes/title.ts": "export type Title = boolean;\n" }), catchesUpAfter()),
+				caughtUp("Schema.Array(Schema.Boolean)"),
 			],
 			[
 				"a global type",
@@ -50,12 +65,6 @@ project.it(
 				"an upgraded package",
 				() => catchesUpAfter(["node_modules/@acme/priority/index.d.ts", '"high"', '"high" | "medium"'], ["pnpm-lock.yaml", "1.0.0", "1.1.0"]),
 				caughtUp('priority: Schema.Literals(["high", "low", "medium"])'),
-			],
-			[
-				"a file that an operation imported before the author wrote it",
-				() =>
-					Effect.andThen(writes({ "src/modules/notes/pinned.ts": "export interface Pinned {\n\treadonly pinnedBy: string;\n}\n" }), catchesUpAfter()),
-				caughtUp("pinnedBy: Schema.String"),
 			],
 			[
 				"the import names in package.json",
