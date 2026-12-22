@@ -1,0 +1,19 @@
+import { realpathSync } from "node:fs";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
+
+const PREFIX = "create-app: ";
+
+function withoutWorkspace(text: string, workspace: string) {
+	return text.replaceAll(realpathSync(workspace), "<workspace>").replaceAll(workspace, "<workspace>");
+}
+
+export function cliAnswer(result: CommandResult, workspace: string, success: (stdout: string) => string) {
+	if (result.exitCode === 0) {
+		return success(result.stdout);
+	}
+	const at = result.stderr.lastIndexOf(PREFIX);
+	if (result.exitCode === 1 && at !== -1) {
+		return withoutWorkspace(result.stderr.slice(at).trim(), workspace);
+	}
+	return `crashed with exit ${result.exitCode}: ${result.stdout}${result.stderr}`;
+}

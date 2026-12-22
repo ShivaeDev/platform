@@ -18,7 +18,7 @@ import { tokenlessPath } from "#tokenlessPath.ts";
 // Discord answers in well under a second, so an exchange still open after ten has hung and must give its route's queue back.
 const EXCHANGE_TIMEOUT = "10 seconds";
 const NESTED_ERRORS_EXCERPT_BYTES = 16 * 1024;
-const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 const SERVER_FAILURE_BACKOFF = backoff("500 millis", "2 seconds");
 // Discord's PATCH sets the given fields, so repeating it is as safe as a PUT; a repeated POST could create a second message.
 const REPEATABLE_METHODS = new Set<HttpMethod>(["DELETE", "GET", "HEAD", "PATCH", "PUT"]);
@@ -26,12 +26,8 @@ const Limited = Schema.Struct({ global: Schema.optional(Schema.Boolean), retryAf
 	Schema.encodeKeys({ retryAfter: "retry_after" }),
 );
 
-export interface RequestOptions {
-	readonly maxBodyBytes?: number | undefined;
-}
-
 export function request(queues: Effect.Success<typeof initialize>) {
-	return Effect.fn("DiscordRest.request")(function* (method: HttpMethod, path: string, body?: unknown, options: RequestOptions = {}) {
+	return Effect.fn("DiscordRest.request")(function* (method: HttpMethod, path: string, body?: unknown) {
 		const client = HttpClient.withScope(yield* HttpClient.HttpClient);
 		const token = yield* DiscordToken;
 		const config = yield* DiscordConfig;
@@ -39,7 +35,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 		const { global, major, route } = routeKey(method, path);
 		const label = tokenlessPath(path);
 		const url = `${config.apiUrl}${label}`;
-		const tokenBearing = label !== path.split("?")[0];
+		const tokenBearing = label.includes("/:token");
 		const tracerDisabledWhen = yield* HttpClient.TracerDisabledWhen;
 		let input = HttpClientRequest.make(method)(`${config.apiUrl}${path}`).pipe(
 			HttpClientRequest.setHeader("Authorization", `Bot ${Redacted.value(token)}`),
@@ -63,7 +59,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 				});
 			}
 			yield* checkStatus(response, { errorSchema: DiscordErrorBody, excerptBytes: NESTED_ERRORS_EXCERPT_BYTES, url });
-			return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES, Schema.Unknown);
+			return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, MAX_BODY_BYTES, Schema.Unknown);
 		}).pipe(
 			Effect.catchTag("HttpClientError", ({ reason }) =>
 				Effect.fail(

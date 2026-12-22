@@ -3,18 +3,16 @@ import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { JobsHealthMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueuePicker, JobsQueueView } from "#client/JobsQueueView.tsx";
-import type { JobsViewClient, RetryJob, RunScheduleNow } from "#client/jobsTypes.ts";
+import type { JobsViewClient } from "#client/jobsTypes.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
 
 export interface JobsViewProps {
 	readonly api: JobsViewClient;
 	readonly queues: readonly (string | QueueDisplay)[];
-	readonly retry?: RetryJob | undefined;
-	readonly runScheduleNow?: RunScheduleNow | undefined;
 	readonly schedules?: readonly { readonly name: string }[];
 }
 
-export function JobsView({ api, queues, retry, schedules, runScheduleNow }: JobsViewProps) {
+export function JobsView({ api, queues, schedules }: JobsViewProps) {
 	const definitions = queues.map((definition) => (typeof definition === "string" ? { name: definition } : definition));
 	const [name, selectQueue] = useState(definitions[0]?.name ?? "");
 	const queue = definitions.find((candidate) => candidate.name === name);
@@ -29,15 +27,12 @@ export function JobsView({ api, queues, retry, schedules, runScheduleNow }: Jobs
 					"div",
 					{ className: "min-w-0 space-y-6" },
 					createElement(JobsQueuePicker, { queues: definitions, select: selectQueue, value: name }),
-					runScheduleNow !== undefined && schedules?.some((schedule) => schedule.name === name)
-						? createElement(RunScheduleControl, { key: `run-${name}`, queue: name, run: runScheduleNow })
-						: null,
+					schedules?.some((schedule) => schedule.name === name) ? createElement(RunScheduleControl, { api, key: `run-${name}`, queue: name }) : null,
 					createElement(JobsQueueView, {
 						api,
 						key: name,
 						label: queue.label,
 						queue: name,
-						retry,
 						subject: queue.subject,
 					}),
 				),

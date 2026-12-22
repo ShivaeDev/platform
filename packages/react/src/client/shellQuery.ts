@@ -1,7 +1,6 @@
 import { type AnyRouteMatch, type AnyRouter, type RegisteredRouter, rootRouteId, useRouter, useRouterState } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import { createContext, createElement, type ReactNode, useContext } from "react";
-import type { FailureChoices } from "#client/failures.ts";
 import type { ShellQuery } from "#client/module.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";
 
@@ -28,8 +27,7 @@ function isShellQuery(options: unknown): options is ShellQuery {
 }
 
 function ShellData({ children, match, shell }: { readonly children: ReactNode; readonly match: AnyRouteMatch; readonly shell: ShellQuery }) {
-	const failures: FailureChoices["failures"] = shell.queryFailures;
-	const state = useLoadedQueryState(shell.matchQuery(match).atom, match.loaderData, { failures, keepPreviousData: undefined });
+	const state = useLoadedQueryState(shell.matchQuery(match).atom, match.loaderData, shell.queryFailures);
 	return createElement(ShellQueryContext.Provider, { value: state }, children);
 }
 

@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -39,6 +39,16 @@ export const developmentApp = storyKit({
 	verbs: (state, story) => ({
 		appConditions: () =>
 			Effect.sync(() => ({ server: state.ready.get("server")?.value ?? "not started", worker: state.ready.get("worker")?.value ?? "not started" })),
+		compiledCodeFolders: () =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				return yield* Effect.forEach(["server", "worker"], (kind) =>
+					Effect.map(
+						fs.readFileString(join(state.root, `${kind}.cache`)),
+						(folder) => `${kind}: ${folder === "none" ? folder : relative(state.root, dirname(folder))}`,
+					),
+				);
+			}),
 		runnerChildren: () =>
 			Effect.gen(function* () {
 				const listed = yield* runCommand("ps", ["-A", "-o", "ppid=,command="]);
@@ -66,7 +76,12 @@ export const developmentApp = storyKit({
 		*start(options: { readonly worker?: false } = {}) {
 			const entries = options.worker === false ? [] : ["worker.mjs"];
 			story.tell(`the development runner starts an application ${options.worker === false ? "without a worker" : "with a worker"}`);
-			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs", ...entries], { cwd: state.root });
+			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs", ...entries], {
+				cwd: state.root,
+				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
+				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root },
+				extendEnv: true,
+			});
 			state.runner.child = child;
 			yield* child.stderr.pipe(
 				Stream.runForEach((line) => Effect.sync(() => state.stderr.push(line))),

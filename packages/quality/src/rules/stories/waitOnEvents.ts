@@ -1,71 +1,35 @@
-import {
-	type CallExpression,
-	type Expression,
-	type Identifier,
-	isCallExpression,
-	isIdentifier,
-	isNewExpression,
-	isPropertyAccessExpression,
-	isWhileStatement,
-	isYieldExpression,
-	type Node,
-	type SourceFile,
-} from "@typescript/native/ast";
+import { isCallExpression, isNewExpression, isWhileStatement, isYieldExpression, type Node, type SourceFile } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
-import { bindsModule } from "#rules/stories/bindsModule.ts";
+import { calledName } from "#rules/stories/calledName.ts";
 import { eventConsumption, repeatedEventConsumption } from "#rules/stories/eventConsumption.ts";
-import { failingSleep } from "#rules/stories/failureDeadline.ts";
-import { type ImportBinding, importBindings } from "#rules/stories/importBindings.ts";
+import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
 import { realTime } from "#rules/stories/realTime.ts";
 import { storyWaitSources } from "#rules/stories/sources.ts";
-import { memberName, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
+import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	"Waits on time in a story or reachable test-support: a sleep, a real timer, a wall-clock read such as Date.now(), polling with repeated reads or waitFor, fake timers or a clock adjustment in the spec. Settle on the engine's own signal through a kit verb, such as a Deferred the engine completes, story.runUntil, screenDriver's settle() or navigatedAway() for a page departure. A deadline bounds a failure but does not prove completion; reaching it must fail the story. When time passing is the behaviour, name it in a kit verb that advances TestClock.";
 
-const VI_TIMING = /^(?:useFakeTimers|advanceTimers\w*|runAllTimers\w*|runOnlyPendingTimers\w*|runAllTicks|setSystemTime|waitFor|waitUntil)$/u;
-const REPEATED_READS = new Set(["repeat", "repeatUntil", "repeatWhile"]);
-const CLOCK_CHANGES = new Set(["adjust", "setTime"]);
+const TIMED = /^(?:Effect\.sleep|vi\.(?:useFakeTimers|advanceTimers\w*|run\w+Timers\w*|setSystemTime|waitFor|waitUntil))$/u;
+const CLOCK_CHANGE = /^TestClock\.(?:adjust|setTime)$/u;
 
-function receiverOf(callee: Expression): Identifier | undefined {
-	const receiver = isPropertyAccessExpression(callee) ? unwrapped(callee.expression) : undefined;
-	return receiver !== undefined && isIdentifier(receiver) ? receiver : undefined;
-}
-
-function vitestTiming(receiver: Identifier, bindings: ReadonlyMap<string, ImportBinding>): boolean {
-	const binding = bindings.get(receiver.text);
-	return binding === undefined ? receiver.text === "vi" : bindsModule(binding, "vi", ["vitest", "@effect/vitest"]);
-}
-
-function timedWait(call: CallExpression, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
-	const callee = unwrapped(call.expression);
-	if (isIdentifier(callee)) {
-		const binding = bindings.get(callee.text);
-		return (binding?.module === "effect/Effect" && binding.imported === "sleep" && !failingSleep(call, bindings)) || realTime(call, bindings);
+function timed(node: Node, bindings: ImportBindings, support: boolean): boolean {
+	if (!isCallExpression(node)) {
+		return isNewExpression(node) && realTime(node, bindings);
 	}
-	const member = memberName(callee) ?? "";
-	const receiver = receiverOf(callee);
-	if (receiver === undefined) {
-		return realTime(call, bindings);
-	}
-	const binding = bindings.get(receiver.text);
+	const name = calledName(node) ?? "";
 	return (
-		realTime(call, bindings)
-		|| (member === "sleep" && bindsModule(binding, "Effect", ["effect"]) && !failingSleep(call, bindings))
-		|| (REPEATED_READS.has(member) && bindsModule(binding, "Effect", ["effect"]) && !repeatedEventConsumption(call, bindings))
-		|| (VI_TIMING.test(member) && vitestTiming(receiver, bindings))
-		|| (!support && CLOCK_CHANGES.has(member) && bindsModule(binding, "TestClock", ["effect/testing"]))
+		TIMED.test(name)
+		|| realTime(node, bindings)
+		|| (name === "Effect.repeat" && !repeatedEventConsumption(node))
+		|| (!support && CLOCK_CHANGE.test(name))
 	);
 }
 
-function hasTimedCall(node: Node, bindings: ReadonlyMap<string, ImportBinding>, support: boolean): boolean {
-	return (
-		(isCallExpression(node) && timedWait(node, bindings, support))
-		|| (isNewExpression(node) && realTime(node, bindings))
-		|| node.forEachChild((child) => hasTimedCall(child, bindings, support)) === true
-	);
+function hasTimed(node: Node, bindings: ImportBindings, support: boolean): boolean {
+	return timed(node, bindings, support) || node.forEachChild((child) => hasTimed(child, bindings, support)) === true;
 }
 
 function readsInCondition(node: Node): boolean {
@@ -74,19 +38,12 @@ function readsInCondition(node: Node): boolean {
 
 function timedWaits(source: SourceFile, support: boolean): readonly Node[] {
 	const bindings = importBindings(source);
-	const found: Node[] = [];
-	function visit(node: Node): void {
-		if (
-			(isCallExpression(node) && timedWait(node, bindings, support))
-			|| (isNewExpression(node) && realTime(node, bindings))
-			|| (isWhileStatement(node) && readsInCondition(node.expression) && !eventConsumption(node, bindings) && !hasTimedCall(node, bindings, support))
-		) {
-			found.push(node);
-		}
-		node.forEachChild(visit);
-	}
-	visit(source);
-	return found;
+	return nodesWhere(
+		source,
+		(node) =>
+			timed(node, bindings, support)
+			|| (isWhileStatement(node) && readsInCondition(node.expression) && !eventConsumption(node) && !hasTimed(node, bindings, support)),
+	);
 }
 
 export const waitOnEvents = defineRule({

@@ -41,7 +41,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a button that turned into its opposite meanwhile waits for the first answer, which a refusal words as what she had pressed",
+	"a button that turned into its opposite meanwhile waits for the first answer, and each refusal is worded as what she pressed",
 	[notes, opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone, theServer }) {
 		yield* theServer.holdsNext("pin");
@@ -55,6 +55,10 @@ notesApp.it(
 			["disabled", () => alice.disabledButtons(), []],
 			["notices", () => alice.notices(), ["Pin: This note is locked."]],
 		]);
+
+		yield* theServer.fails("pin", "NoteLocked");
+		yield* alice.presses("Unpin");
+		expect(yield* alice.notices()).toStrictEqual(["Pin: This note is locked.", "Unpin: This note is locked."]);
 	},
 );
 

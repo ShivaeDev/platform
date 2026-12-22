@@ -69,7 +69,7 @@ export const Detail = query("job", {
 			return Option.none<JobsRow>();
 		}
 		const job = found.value;
-		const output = yield* readJobFailure(queue, job.output).pipe(Effect.mapError(() => new JobsPayloadInvalid({ queue })));
+		const output = readJobFailure(job.output);
 		const times = yield* Schema.decodeUnknownEffect(JobTimes)(job).pipe(Effect.mapError(() => new JobsPayloadInvalid({ queue })));
 		return Option.some(
 			new JobsRow({

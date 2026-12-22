@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { allowedList, githubEntries, mailIsDown, nativeHookRefuses, onlyMembersSignIn, roleSeedFailsFor } from "#test/app/signInTraits.ts";
+import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
+import { allowedList, githubEntries, nativeHookRefuses, onlyMembersSignIn, roleSeedFailsFor } from "#test/app/signInTraits.ts";
 import { app, passwordMember } from "#test/app/story.ts";
 
 const members = ["alice", "carol", "dana", "erin"];
@@ -44,7 +45,7 @@ app.it(
 
 app.it(
 	"when the confirmation email cannot be sent, the new user reads why, and the account is there for the next attempt",
-	[mailIsDown],
+	[sendsEmails(), confirmsSignUps, mailIsDown],
 	function* ({ clientSignUp, storedUsers }) {
 		yield* outcomes([
 			["dana's sign-up", () => clientSignUp("dana"), { code: "MAIL_UNAVAILABLE", wire: "MAIL_UNAVAILABLE" }],

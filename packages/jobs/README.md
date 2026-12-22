@@ -237,7 +237,7 @@ To read the queues in your own code, for a health check or an alert, or to follo
 
 ## Test it
 
-A story runs your real workers on its own database with [`makePgBossTesting`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#jobs): it waits until the queues are empty, moves the time forward and makes an enqueue fail.
+A story runs your real workers on its own database with [`makePgBossTesting`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md): it waits until the queues are empty, moves the time forward and makes an enqueue fail.
 
 ## Install
 

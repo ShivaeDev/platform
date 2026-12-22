@@ -59,10 +59,14 @@
 	},
 	"peerDependencies": {
 		"@effect/vitest": "catalog:",
-		"effect": "catalog:"
+		"effect": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@effect/vitest": {
+			"optional": true
+		},
+		"vitest": {
 			"optional": true
 		}
 	},

@@ -8,6 +8,7 @@ import type { AppParts } from "#test/notes/appParts.ts";
 import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
 import { Everything } from "#test/notes/Everything.tsx";
 import { Find } from "#test/notes/Find.tsx";
+import { Focus } from "#test/notes/Focus.tsx";
 import { Help } from "#test/notes/Help.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
@@ -19,7 +20,7 @@ import { ReadEverything } from "#test/notes/ReadEverything.ts";
 const Search = Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))) });
 
 export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
-	return clientModule({ notes: Notes }, ({ notes }) => ({
+	return clientModule({ notes: Notes }, ({ notes }, { runtime }) => ({
 		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
 		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
 		routes: (root) => {
@@ -35,6 +36,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				},
 				getParentRoute: () => root,
 				...listQuery,
+				head: () => ({ meta: [{ title: "Your notes" }, { content: "Every note you wrote", name: "description" }] }),
 				path: "/",
 				staticData: { signedIn: true, title: "Your notes" },
 			});
@@ -69,6 +71,12 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				getParentRoute: () => root,
 				path: "/help",
 			});
+			const focus = createRoute({
+				component: (): ReactElement => <Focus notes={notes} runtime={runtime} />,
+				getParentRoute: () => root,
+				path: "/focus",
+				staticData: { signedIn: true },
+			});
 			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
 				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
@@ -86,7 +94,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				staticData: { signedIn: true, title: "Find a note" },
 				validateSearch: Schema.toStandardSchemaV1(Search),
 			});
-			return [list, layout.addChildren([note]), notebooks, help, everything, find];
+			return [list, layout.addChildren([note]), notebooks, help, focus, everything, find];
 		},
 		warm: parts.own.has("warm list") ? [notes.list.query()] : [],
 	}));

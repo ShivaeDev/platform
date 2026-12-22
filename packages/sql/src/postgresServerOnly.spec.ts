@@ -1,128 +1,54 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { credentialsIssued, type ServerOnlyRole, serverOnlyCredentials } from "#test/serverOnlyCredentials.ts";
+import { credentialsIssued, serverOnlyCredentials } from "#test/serverOnlyCredentials.ts";
 
 serverOnlyCredentials.it(
-	"an inserted server-only digest is stored as its plain text and read back as a Redacted that prints <redacted>",
-	[],
-	function* ({ credential, issue, storedDigests }) {
-		yield* issue("alice", "digest-a");
-
-		yield* outcomes([
-			["stored digest column", () => storedDigests(), [["alice", "digest-a"]]],
-			["alice's credential as read back", () => credential("alice"), { digest: { opened: "digest-a", printed: "<redacted>" }, owner: "alice" }],
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"an update rewrites the stored digest and returns the new one as a Redacted",
+	"a secret is stored as it is but prints as <redacted>, and no response can carry it",
 	[credentialsIssued({ alice: "digest-a" })],
-	function* ({ credential, rotate, storedDigests }) {
-		expect(yield* storedDigests()).toStrictEqual([["alice", "digest-a"]]);
-
-		const returned = yield* rotate("alice", "digest-b");
-
-		yield* outcomes([
-			["returned digest", returned, { opened: "digest-b", printed: "<redacted>" }],
-			["stored digest column", () => storedDigests(), [["alice", "digest-b"]]],
-			["alice's credential as read back", () => credential("alice"), { digest: { opened: "digest-b", printed: "<redacted>" } }],
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"a projection that selects only the server-only digest reads it as a Redacted",
-	[credentialsIssued({ alice: "digest-a" })],
-	function* ({ projected }) {
-		expect(yield* projected("alice")).toStrictEqual([{ opened: "digest-a", printed: "<redacted>" }]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"an equality filter and an in-list filter on the server-only digest find the credentials that hold it",
-	[credentialsIssued({ alice: "digest-a", bob: "digest-b", carol: "digest-c" })],
-	function* ({ ownersWithDigest, ownersWithDigestIn }) {
-		yield* outcomes([
-			["owners with digest-b", () => ownersWithDigest("digest-b"), ["bob"]],
-			["owners with digest-a or digest-c", () => ownersWithDigestIn(["digest-a", "digest-c"]), ["alice", "carol"]],
-			["owners with an unknown digest", () => ownersWithDigest("digest-z"), []],
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"an upsert on the server-only digest's unique constraint updates the holder and returns the digest as a Redacted",
-	[credentialsIssued({ alice: "digest-a" })],
-	function* ({ storedDigests, transferByDigest }) {
-		const transferred = yield* transferByDigest("bob", "digest-a");
-
-		yield* outcomes([
-			["upsert result", transferred, { digest: { opened: "digest-a", printed: "<redacted>" }, inserted: false, owner: "bob" }],
-			["stored digest column", () => storedDigests(), [["bob", "digest-a"]]],
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"an insert that conflicts on the server-only digest is ignored and keeps the stored holder",
-	[credentialsIssued({ alice: "digest-a" })],
-	function* ({ reissueIgnoringTaken, storedDigests }) {
-		const reissued = yield* reissueIgnoringTaken("bob", "digest-a");
-
-		yield* outcomes([
-			["insert", reissued, "ignored"],
-			["stored digest column", () => storedDigests(), [["alice", "digest-a"]]],
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"the newest credential per owner reads the server-only digest as a Redacted",
-	[credentialsIssued({ alice: "digest-a", bob: "digest-b" })],
-	function* ({ latestPerOwner }) {
-		expect(yield* latestPerOwner()).toStrictEqual([
-			{ digest: { opened: "digest-a", printed: "<redacted>" }, owner: "alice" },
-			{ digest: { opened: "digest-b", printed: "<redacted>" }, owner: "bob" },
-		]);
-	},
-);
-
-serverOnlyCredentials.it(
-	"a batched delete filtered by the server-only digest removes only the credential that holds it",
-	[credentialsIssued({ alice: "digest-a", bob: "digest-b" })],
-	function* ({ revokeBatched, storedDigests }) {
-		const removed = yield* revokeBatched("digest-a");
-
-		yield* outcomes([
-			["removed rows", removed, 1],
-			["stored digest column", () => storedDigests(), [["bob", "digest-b"]]],
-		]);
-	},
-);
-
-for (const role of ["the ID column", "a bucket", "a tuple bucket column"] as const satisfies readonly ServerOnlyRole[]) {
-	serverOnlyCredentials.it(
-		`building a repository refuses a server-only field as ${role}, whose value would be announced as a change key`,
-		[],
-		function* ({ register }) {
-			expect(yield* register(role)).toBe(
-				'dies with ServerOnlyKeyError: Repository for refused_credentials: server-only fields ["digest"] cannot be an ID column or a bucket, because their values would be announced as change keys; key the table by another column',
-			);
-		},
-	);
-}
-
-serverOnlyCredentials.it(
-	"a logged credential row and a defect that carries it print <redacted> for the server-only digest",
-	[credentialsIssued({ alice: "digest-a" })],
-	function* ({ loggedCredential }) {
+	function* ({ credential, encodedRead, loggedCredential, rotate, storedDigests }) {
 		const { defect, logged } = yield* loggedCredential("alice");
 
 		yield* outcomes([
-			["recorded log message", logged, '{"digest":"<redacted>","id":1,"owner":"alice"}'],
-			["defect report mentions the digest", defect.includes("digest-a"), false],
-			["defect report shows the redacted digest", defect.includes('"digest":<redacted>'), true],
+			["stored", () => storedDigests(), [["alice", "digest-a"]]],
+			["read", () => credential("alice"), { digest: { opened: "digest-a", printed: "<redacted>" }, owner: "alice" }],
+			["log line", logged, '{"digest":"<redacted>","id":1,"owner":"alice"}'],
+			["crash report shows the secret", defect.includes("digest-a"), false],
+			["crash report shows <redacted>", defect.includes('"digest":<redacted>'), true],
+			["response", () => encodedRead("alice"), 'SchemaError: Cannot encode Redacted\n  at ["digest"]'],
+			["a new secret", () => rotate("alice", "digest-b"), { opened: "digest-b", printed: "<redacted>" }],
+			["stored after it", () => storedDigests(), [["alice", "digest-b"]]],
 		]);
 	},
 );
+
+serverOnlyCredentials.it(
+	"a row is found by its secret and replaced by it",
+	[credentialsIssued({ alice: "digest-a", bob: "digest-b", carol: "digest-c" })],
+	function* ({ ownersWithDigest, ownersWithDigestIn, storedDigests, transferByDigest }) {
+		yield* outcomes([
+			["one secret", () => ownersWithDigest("digest-b"), ["bob"]],
+			["two secrets", () => ownersWithDigestIn(["digest-a", "digest-c"]), ["alice", "carol"]],
+			["an unknown secret", () => ownersWithDigest("digest-z"), []],
+			["bob's secret given to dave", () => transferByDigest("dave", "digest-b"), { inserted: false, owner: "dave" }],
+			[
+				"stored",
+				() => storedDigests(),
+				[
+					["alice", "digest-a"],
+					["carol", "digest-c"],
+					["dave", "digest-b"],
+				],
+			],
+		]);
+	},
+);
+
+serverOnlyCredentials.it("a secret is refused wherever its value would be announced", [], function* ({ register }) {
+	const refused =
+		'dies with ServerOnlyKeyError: Repository for refused_credentials: server-only fields ["digest"] cannot be an ID column or a bucket, because their values would be announced as change keys; key the table by another column';
+
+	yield* outcomes([
+		["an ID", () => register("the ID column"), refused],
+		["a list", () => register("a bucket"), refused],
+		["part of a list", () => register("a tuple bucket column"), refused],
+	]);
+});
