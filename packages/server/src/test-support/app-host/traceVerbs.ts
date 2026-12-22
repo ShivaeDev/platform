@@ -1,10 +1,8 @@
 import { inspect } from "node:util";
-import { Cause, Context, Effect, Exit, Layer, ManagedRuntime, Option } from "effect";
-import { HttpBody, HttpClient } from "effect/http";
+import { Cause, Context, Effect, Exit, Option } from "effect";
 import { OtlpExporter } from "effect/observability";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
-import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
 import { ping } from "#test/app-host/ping.ts";
 import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
@@ -65,10 +63,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 			state.blobStorageUrl === undefined
 				? Effect.die(new Error("Configure the host with callbackDiagnostics before reading its blob storage URL"))
 				: Effect.succeed(state.blobStorageUrl),
-		collectorAnswers: (count: number) => {
-			tell(`the native OTLP HTTP client posts ${count} exports in a row to the collector`);
-			return io(() => collectorAnswers(state, count));
-		},
+		collectorAnswers: () => Effect.sync(() => state.receiver?.answers ?? []),
 		diagnosticLog: (message: string) =>
 			Effect.sync(() => state.logs.logs.find((entry) => logWords(entry).message.includes(message))?.annotations ?? `no log mentioning ${message}`),
 		diagnosticLogMentions: (message: string, ...texts: readonly string[]) =>
@@ -98,7 +93,6 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				const stack = exception === undefined ? undefined : attributesOf(exception.attributes)["exception.stacktrace"];
 				return typeof stack === "string" ? stack : `no exception stack on a span named ${name}`;
 			}),
-		exportContentTypes: () => Effect.sync(() => (state.receiver?.requests ?? []).map(({ contentType }) => contentType)),
 		exportedResource: () =>
 			Effect.sync(() => {
 				const span = (state.receiver?.spans ?? []).find(({ name }) => name === "POST /rpc");
@@ -120,18 +114,17 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				const bodies = (state.receiver?.requests ?? []).map(({ body }) => body).join("\n");
 				return texts.filter((text) => bodies.includes(text));
 			}),
-		exportPaths: () => Effect.sync(() => (state.receiver?.requests ?? []).map(({ path }) => path)),
 		exports: () => Effect.sync(() => state.receiver?.requests ?? []),
-		exportsMentioning: (text: string) => Effect.sync(() => (state.receiver?.requests ?? []).filter(({ body }) => body.includes(text)).length),
 		exportWarnings: () => Effect.sync(() => state.logs.logs.filter(({ level }) => level === "Warn").map(logWords)),
-		flushedRequest: () => {
+		flushedPing: () => {
 			tell("a traced RPC request is answered and the exporter flushes its batch");
 			return finishExports(
 				io(async () => {
 					const runtime = runtimeOf(state);
-					await ping(`${state.url}${state.rpcPath}`);
+					const answer = await ping(`${state.url}${state.rpcPath}`);
 					const context = await runtime.runPromise(Effect.context());
 					await runtime.runPromise(Option.getOrThrow(Context.getOption(context, OtlpExporter.Flusher)).flush);
+					return answer;
 				}),
 			);
 		},
@@ -189,24 +182,4 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 		spanAttributes: (name: string) =>
 			Effect.sync(() => (state.receiver?.spans ?? []).filter((span) => span.name === name).map((span) => attributesOf(span.attributes))),
 	};
-}
-
-async function collectorAnswers(state: HostState, count: number) {
-	const answers: string[] = [];
-	const runtime = ManagedRuntime.make(otlpHttpClient().pipe(Layer.provideMerge(state.logs.layer)));
-	try {
-		for (let attempt = 0; attempt < count; attempt += 1) {
-			const warnings = state.logs.logs.filter(({ level }) => level === "Warn").length;
-			const response = await runtime.runPromise(
-				Effect.flatMap(HttpClient.HttpClient, (client) =>
-					client.post(`${state.receiver?.url ?? ""}/v1/traces`, { body: HttpBody.jsonUnsafe({ resourceSpans: [] }) }),
-				),
-			);
-			const warned = state.logs.logs.filter(({ level }) => level === "Warn").length > warnings;
-			answers.push(`${response.status} ${warned ? "warned" : "quiet"}`);
-		}
-		return answers;
-	} finally {
-		await runtime.dispose();
-	}
 }

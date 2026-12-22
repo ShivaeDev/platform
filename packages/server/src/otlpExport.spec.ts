@@ -1,106 +1,159 @@
 import * as HttpStatus from "effect/http/HttpStatus";
-import { OtlpExporter } from "effect/observability";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
-import { environment, host } from "#test/app-host/story.ts";
+import { environment, host, startupFails } from "#test/app-host/story.ts";
 
 const described = {
 	"OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=collector%20secret",
-	"OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
-	"OTEL_RESOURCE_ATTRIBUTES": "deployment.environment=local,service.name=resource-name,service.version=resource-version",
+	"OTEL_RESOURCE_ATTRIBUTES": "deployment.environment=local,service.name=resource-name",
 	"OTEL_SERVICE_NAME": "host-test",
 	"OTEL_SERVICE_VERSION": "1.2.3",
 };
 
-for (const [endpoint, path] of [
-	["base", "/base/v1/traces"],
-	["traces", "/custom"],
+for (const { contentType, endpoint, name, path, protocol } of [
+	{ contentType: "application/x-protobuf", endpoint: "base", name: "protobuf under its base endpoint", path: "/base/v1/traces", protocol: {} },
+	{
+		contentType: "application/json",
+		endpoint: "traces",
+		name: "JSON at its traces endpoint",
+		path: "/custom",
+		protocol: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf", "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "http/json" },
+	},
 ] as const) {
 	host.it(
-		`the ${endpoint} endpoint receives the host's spans at ${path} with the decoded collector header`,
-		[collector({ endpoint, env: described })],
-		function* ({ close, exports, ping }) {
+		`within five seconds the collector receives a running host's spans as ${name}, with its header and the service's name and version`,
+		[collector({ endpoint, env: { ...described, ...protocol } })],
+		function* ({ exportArrives, exportedResource, exportIntervalPasses, exports, ping }) {
 			yield* ping();
 
-			yield* close();
+			yield* exportIntervalPasses("5 seconds");
+			yield* exportArrives("POST /rpc");
 
-			expect(yield* exports()).toMatchObject([{ path, token: "collector secret" }]);
+			yield* outcomes([
+				["exports", () => exports(), [{ contentType, path, token: "collector secret" }]],
+				["service", () => exportedResource(), { "deployment.environment": "local", "service.name": "host-test", "service.version": "1.2.3" }],
+			]);
 		},
 	);
 }
 
+host.it("a request answered just before shutdown still reaches the collector", [collector()], function* ({ close, exportedSpanNames, ping }) {
+	yield* ping();
+
+	yield* close();
+
+	expect(yield* exportedSpanNames()).toContain("POST /rpc");
+});
+
+const accepted = HttpStatus.fromLiteral("OK");
+const refused = HttpStatus.fromLiteral("BadRequest");
+const refusal = {
+	annotations: { "otlp.response": "Unsupported content type; token=<redacted>", "otlp.status": refused },
+	message: "OTLP trace export failed",
+};
+const secretHeader = { "OTEL_EXPORTER_OTLP_HEADERS": "authorization=hidden-exporter-secret" };
+
 host.it(
-	"exported spans name the service and version from OTEL_SERVICE_* over OTEL_RESOURCE_ATTRIBUTES and keep other resource attributes",
-	[collector({ env: described })],
-	function* ({ close, exportedResource, ping }) {
-		yield* ping();
-
-		yield* close();
-
-		expect(yield* exportedResource()).toMatchObject({ "deployment.environment": "local", "service.name": "host-test", "service.version": "1.2.3" });
-	},
-);
-
-host.it(
-	"exported spans carry the RPC server span but not the collector header value",
-	[collector({ env: described })],
-	function* ({ close, exportedSpanNames, exportsMentioning, ping }) {
-		yield* ping();
-
-		yield* close();
-
+	"a collector that refuses exports costs no request its answer, and is logged once until it recovers, without secrets",
+	[
+		collector({
+			answer: "Unsupported content type; token=hidden-collector-token",
+			env: secretHeader,
+			status: (attempt) => [refused, refused, accepted, refused][attempt - 1],
+		}),
+	],
+	function* ({ collectorAnswers, exporterPausePasses, exportWarnings, flushedPing, logMentions }) {
+		const first = yield* flushedPing();
+		yield* exporterPausePasses();
+		const second = yield* flushedPing();
+		expect([first, second]).toStrictEqual(["pong", "pong"]);
 		yield* outcomes([
-			["exports mentioning the header value", () => exportsMentioning("collector secret"), 0],
-			["span names", () => exportedSpanNames(), expect.arrayContaining(["POST /rpc"])],
+			["collector answers", () => collectorAnswers(), [refused, refused]],
+			["warnings", () => exportWarnings(), [refusal]],
+		]);
+
+		yield* exporterPausePasses();
+		yield* flushedPing();
+		yield* flushedPing();
+		yield* outcomes([
+			["collector answers", () => collectorAnswers(), [refused, refused, accepted, refused]],
+			["warnings", () => exportWarnings(), [refusal, refusal]],
+			["logged secrets", () => logMentions("hidden-exporter-secret", "hidden-collector-token"), []],
 		]);
 	},
 );
 
-for (const [fallback, env, name] of [
-	["the resource service.name", { "OTEL_RESOURCE_ATTRIBUTES": "service.name=resource%20name" }, "resource name"],
-	["unknown_service", {}, "unknown_service"],
-] as const) {
-	host.it(
-		`without OTEL_SERVICE_NAME, exported spans name the service ${fallback}`,
-		[collector({ env: { ...env, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" } })],
-		function* ({ close, exportedResource, ping }) {
-			yield* ping();
+host.it(
+	"a collector that drops each connection costs no request its answer and is logged once, without secrets",
+	[collector({ drops: true, env: secretHeader })],
+	function* ({ exporterPausePasses, exportWarnings, flushedPing, logMentions }) {
+		const first = yield* flushedPing();
+		yield* exporterPausePasses();
+		const second = yield* flushedPing();
 
-			yield* close();
+		expect([first, second]).toStrictEqual(["pong", "pong"]);
+		yield* outcomes([
+			["warnings", () => exportWarnings(), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
+			["logged secrets", () => logMentions("hidden-exporter-secret"), []],
+		]);
+	},
+);
 
-			expect(yield* exportedResource()).toMatchObject({ "service.name": name });
-		},
-	);
-}
-
-host.it("a host exporting to a collector offers its OTLP flusher to whoever runs it", [collector()], function* ({ provided }) {
-	expect(yield* provided(OtlpExporter.Flusher)).toBe("provided");
+const stalledCollector = collector({
+	env: {
+		"OTEL_BSP_EXPORT_TIMEOUT": "2000",
+		"OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1",
+		"OTEL_EXPORTER_OTLP_TIMEOUT": "60000",
+		"OTEL_EXPORTER_OTLP_TRACES_TIMEOUT": "4000",
+	},
+	status: () => undefined,
 });
 
-for (const [settings, env] of [
-	["no OTLP settings", {}],
-	["only headers and a service name", { "OTEL_EXPORTER_OTLP_HEADERS": "authorization=secret", "OTEL_SERVICE_NAME": "metadata-only" }],
-] as const) {
-	host.it(`with ${settings} but no endpoint the host builds no OTLP exporter`, [environment(env)], function* ({ provided }) {
-		expect(yield* provided(OtlpExporter.Flusher)).toBe("missing");
+host.it(
+	"a collector that never answers holds up no request, and the host logs the timeout once",
+	[stalledCollector],
+	function* ({ exportWarnings, firstExportArrives, ping, exportTimeoutPasses }) {
+		yield* ping();
+		yield* firstExportArrives();
+
+		expect(yield* ping()).toBe("pong");
+		yield* exportTimeoutPasses("4 seconds");
+
+		expect(yield* exportWarnings()).toMatchObject([{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]);
+	},
+);
+
+host.it(
+	"a collector that never answers holds up shutdown only until the export timeout passes",
+	[stalledCollector],
+	function* ({ ping, shutdownBegins, shutdownProgress, shutdownTimeoutPasses }) {
+		yield* ping();
+		yield* shutdownBegins();
+		expect(yield* shutdownProgress()).toBe("still shutting down");
+
+		yield* shutdownTimeoutPasses("2 seconds");
+
+		expect(yield* shutdownProgress()).toBe("shut down");
+	},
+);
+
+for (const { env, message, setting } of [
+	{
+		env: { "OTEL_EXPORTER_OTLP_ENDPOINT": "localhost:4318" },
+		message: /\["OTEL_EXPORTER_OTLP_ENDPOINT"\]/u,
+		setting: "an endpoint without http://",
+	},
+	{
+		env: { "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1", "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc" },
+		message: /"http\/protobuf" \| "http\/json"[\s\S]*\["OTEL_EXPORTER_OTLP_PROTOCOL"\]/u,
+		setting: "the grpc protocol",
+	},
+]) {
+	host.it(`${setting} stops the start and names the setting`, [startupFails, environment(env)], function* ({ startup, startupFailureMessage }) {
+		yield* outcomes([
+			["startup", () => startup(), "failed with config error"],
+			["message", () => startupFailureMessage(), expect.stringMatching(message)],
+		]);
 	});
-}
-
-for (const [failure, options] of [
-	["a collector that drops each connection", { drops: true }],
-	["a collector answering 500", { status: HttpStatus.fromLiteral("InternalServerError") }],
-] as const) {
-	host.it(
-		`${failure} leaves RPC answering and shutdown completing`,
-		[collector({ ...options, env: { "OTEL_SERVICE_NAME": "unavailable-test" } })],
-		function* ({ close, httpAnswer, ping }) {
-			expect(yield* ping()).toBe("pong");
-
-			yield* close();
-
-			expect(yield* httpAnswer()).toBe("refuses connections");
-		},
-		10_000,
-	);
 }

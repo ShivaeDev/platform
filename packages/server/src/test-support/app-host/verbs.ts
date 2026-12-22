@@ -15,9 +15,7 @@ import { receiveMaskedFailure } from "#test/app-host/maskedFailureApi.ts";
 import { pageReportVerbs } from "#test/app-host/pageReportVerbs.ts";
 import { requestLoggingVerbs } from "#test/app-host/requestLoggingVerbs.ts";
 import { requests } from "#test/app-host/requests.ts";
-import { runtimeVerbs } from "#test/app-host/runtime.ts";
 import type { HostState } from "#test/app-host/state.ts";
-import { subscriptionVerbs } from "#test/app-host/subscription.ts";
 import { timeoutVerbs } from "#test/app-host/timeoutVerbs.ts";
 import { traceVerbs } from "#test/app-host/traceVerbs.ts";
 import { wireAnswers } from "#test/app-host/wireAnswers.ts";
@@ -59,10 +57,8 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 		...fetchRouteVerbs(state, story.tell),
 		...databaseVerbs(state, story.tell),
 		...fieldScopeVerbs(state, story.tell),
-		...runtimeVerbs(state, story.tell),
 		...traceVerbs(state, story.tell),
 		...timeoutVerbs(state, story.tell),
-		...subscriptionVerbs(state, story.tell),
 		answerMentions: (...texts: readonly string[]) => Effect.sync(() => texts.filter((text) => (state.response?.body ?? "").includes(text))),
 		bindAddress: () => Effect.sync(() => state.bindAddress),
 		close: () => {
@@ -87,7 +83,6 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 		responseCacheControl: () => Effect.sync(() => (state.response === undefined ? "no response yet" : state.response.cacheControl)),
 		responseKind: () => Effect.sync(() => (state.response === undefined ? "no response yet" : statusKind(state.response.status))),
 		responseStatus: () => Effect.sync(() => state.response?.status ?? "no response yet"),
-		runtimeLifecycle: () => Effect.sync(() => [...state.runtimeLifecycle]),
 		serviceLifecycle: () => Effect.sync(() => [...state.lifecycle]),
 		sessionLookups: () => Effect.sync(() => [...state.lookups]),
 		startup: () => Effect.sync(() => (state.bootFailure === undefined ? "listening" : causeWords(state.bootFailure))),
