@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ConfigProvider, Effect, FileSystem, Option, Path, Queue } from "effect";
+import { Effect, FileSystem, Option, Path, Queue } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppViteOptions } from "#appViteConfig.ts";
 import { readIfPresent, writeAtomically } from "#files.ts";
@@ -19,14 +19,8 @@ interface ViteEngine {
 	devServer: Option.Option<DevServer>;
 	readonly edited: Set<string>;
 	listBefore: string;
-	readonly lock: string;
 	readonly root: string;
 	viteRoot: string;
-}
-
-// Only the story's lock file, so the lock is taken even on CI, where a set CI variable skips it.
-function onlyTheStoryLock(engine: ViteEngine) {
-	return Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env: { "HEAVY_PROCESS_LOCK": engine.lock } }));
 }
 
 const runningDevServer = Effect.fn("BuildStory.runningDevServer")(function* (engine: ViteEngine) {
@@ -36,12 +30,10 @@ const runningDevServer = Effect.fn("BuildStory.runningDevServer")(function* (eng
 export const vite = storyKit({
 	*create() {
 		const root = yield* emptyProject();
-		const path = yield* Path.Path;
 		const engine: ViteEngine = {
 			devServer: Option.none(),
 			edited: new Set(),
 			listBefore: "",
-			lock: path.join(root, "heavy-process.lock"),
 			root,
 			viteRoot: root,
 		};
@@ -138,11 +130,11 @@ export const vite = storyKit({
 		}),
 		runsVitest: () => {
 			story.tell("the application runs vitest");
-			return vitestRun(engine.root, engine.lock);
+			return vitestRun(engine.root);
 		},
 		runsVitestTwiceAtOnce: () => {
 			story.tell("two vitest runs start on the project at once");
-			return Effect.all([vitestRun(engine.root, engine.lock), vitestRun(engine.root, engine.lock)], { concurrency: 2 });
+			return Effect.all([vitestRun(engine.root), vitestRun(engine.root)], { concurrency: 2 });
 		},
 		startsTheDevServer: Effect.fn("BuildStory.startsTheDevServer")(function* () {
 			story.tell("the developer starts the vite dev server and the browser connects to it");
@@ -161,7 +153,6 @@ export const vite = storyKit({
 			generate(engine.root, { check: true }).pipe(
 				Effect.as("every generated file is up to date"),
 				Effect.catchTag("GenerateFailed", (failed) => Effect.succeed(failed.problems.join("\n"))),
-				onlyTheStoryLock(engine),
 			),
 		writesTheNotesClientModule: Effect.fn("BuildStory.writesTheNotesClientModule")(function* () {
 			const { path: file, text } = VITE_PROJECT.notesClientModule;
@@ -190,7 +181,7 @@ export function notesApplication() {
 
 export function generatedOnce() {
 	return vite.trait("generated", "generate has written the project's files", (engine) =>
-		generatedOncePerFile(engine.root, generate(engine.root, { check: false }).pipe(onlyTheStoryLock(engine))),
+		generatedOncePerFile(engine.root, generate(engine.root, { check: false })),
 	);
 }
 

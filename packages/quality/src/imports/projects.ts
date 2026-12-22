@@ -75,8 +75,8 @@ function parse(path: string, report: (diagnostic: ts.Diagnostic, config: string)
 	};
 }
 
-function nearestConfig(root: string, file: string): string | undefined {
-	for (let directory = dirname(file); !relative(root, directory).startsWith(".."); directory = dirname(directory)) {
+function nearestConfig(root: string, folder: string): string | undefined {
+	for (let directory = folder; !relative(root, directory).startsWith(".."); directory = dirname(directory)) {
 		const candidate = join(directory, CONFIG);
 		if (ts.sys.fileExists(candidate)) {
 			return candidate;
@@ -124,11 +124,12 @@ export function projectsFor(root: string): ((file: string) => Project) & { reado
 		const project = parsedAt(path);
 		return [project, ...project.references.flatMap((reference) => withReferences(reference, seen))];
 	}
+	const configAt = memo((folder) => nearestConfig(root, folder));
 	const familyAt = memo((config) => withReferences(config, new Set()));
 	const projects = new Map<string, Project>();
 	return Object.assign(
 		(file: string) => {
-			const config = nearestConfig(root, file);
+			const config = configAt(dirname(file));
 			const owner = config === undefined ? undefined : (familyAt(config).find((candidate) => candidate.files.has(file)) ?? parsedAt(config));
 			const key = owner?.key ?? "";
 			const project = projects.get(key) ?? projectOf(root, owner);

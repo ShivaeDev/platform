@@ -1,7 +1,9 @@
 import { rpcHandlers } from "#rules/effect/rpcHandlers.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
 import { assertThat } from "#testing/assertThat.ts";
+
+const repository = ruleCases.repository(effectResolves());
 
 const HOST = {
 	content:
@@ -33,9 +35,9 @@ for (const [shape, content] of [
 		`${GROUP}\nexport const handlers = Api.toLayer({ greet: () => Effect.void });\nexport const registered = register({ group: (Api), handlers });`,
 	],
 ] as const) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/rpc-handlers reports the native toLayer of ${shape}`,
-		[effectResolves(), repositoryHas(HOST, { content, path: "src/app.ts" })],
+		[repository.has(HOST, { content, path: "src/app.ts" })],
 		function* ({ check, locations }) {
 			yield* check(rpcHandlers);
 
@@ -46,11 +48,10 @@ for (const [shape, content] of [
 	);
 }
 
-ruleStory.it(
+ruleCases.it(
 	"effect/rpc-handlers reports a host-served group's native toLayer in another module",
 	[
-		effectResolves(),
-		repositoryHas(
+		repository.has(
 			HOST,
 			{ content: 'import { Rpc, RpcGroup } from "effect/rpc";\nexport const Api = RpcGroup.make(Rpc.make("greet"));', path: "src/Api.ts" },
 			{
@@ -72,11 +73,10 @@ ruleStory.it(
 	},
 );
 
-ruleStory.it(
+ruleCases.it(
 	"effect/rpc-handlers points a host-served group's native Layer to rpcHandlers",
 	[
-		effectResolves(),
-		repositoryHas(HOST, {
+		repository.has(HOST, {
 			content: `${GROUP}\nconst handlers = Api.toLayer({ greet: () => Effect.void });\nappHost({ modules: [{ group: Api, handlers }] });`,
 			path: "src/app.ts",
 		}),
@@ -98,9 +98,9 @@ for (const [shape, content] of [
 		'import { Effect, Layer } from "effect";\nimport { Rpc, RpcGroup, RpcServer } from "effect/rpc";\nconst Api = RpcGroup.make(Rpc.make("greet"));\nexport const served = RpcServer.layer(Api).pipe(Layer.provide(Api.toLayer({ greet: () => Effect.void })));',
 	],
 ] as const) {
-	ruleStory.it(
+	ruleCases.it(
 		`effect/rpc-handlers accepts the toLayer of ${shape}`,
-		[effectResolves(), repositoryHas(HOST, { content, path: "src/app.ts" })],
+		[repository.has(HOST, { content, path: "src/app.ts" })],
 		function* ({ check, findings }) {
 			yield* check(rpcHandlers);
 

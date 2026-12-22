@@ -2,15 +2,15 @@ import { expect } from "@effect/vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { hostServicesResolve } from "#test/hostServicesResolve.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { ruleCases } from "#test/ruleCases.ts";
+
+const repository = ruleCases.repository(effectResolves(), ...hostServicesResolve());
 
 for (const borrowed of [false, true]) {
-	ruleStory.it(
+	ruleCases.it(
 		`service parameters ${borrowed ? "rejects an environment request beside" : "accepts"} Node requests received through a host callback`,
 		[
-			effectResolves(),
-			...hostServicesResolve(),
-			repositoryHas({
+			repository.has({
 				content: `import { createServer, type IncomingMessage } from "node:http";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { Effect } from "effect";
