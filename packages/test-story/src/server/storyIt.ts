@@ -12,7 +12,7 @@ import { start } from "#server/adapters/start.ts";
 import { guardConsoleErrors } from "#server/consoleErrorGuard.ts";
 import { freshDocument, inDom } from "#server/domDocument.ts";
 import { failOnAtomFinalizerLog } from "#server/failOnAtomFinalizerLog.ts";
-import { genreOf } from "#server/genre.ts";
+import { genreOf } from "#server/genreOf.ts";
 import { type AnyEffect, hooked } from "#server/hooked.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { kitRuns, skipNotice } from "#server/runCondition.ts";
