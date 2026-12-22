@@ -29,10 +29,9 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    The Jobs page shows the `queues` that you pass here. [`server/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/registration.ts) collects them from every feature, so nobody has to remember this list.
 
-2. Give the host the pages and the list of users, in [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+2. Give the host the list of users, which the Users page reads, in [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
 
    ```ts
-   admin: modules.admin,
    services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
    ```
 
