@@ -8,6 +8,6 @@ language js(typescript, jsx)
 		`Layer.$member.pipe($...)`,
 		`Layer.$member($...).pipe($...)`
 	},
-	$name <: r"[A-Za-z0-9]*Live|[A-Za-z0-9]*Layer",
+	$name <: r"[A-Za-z0-9]*(?:Live|Layer)",
 	register_diagnostic(span=$name, message="A service's Layer is a static member of the service, read as ItemStore.layer, not an exported ItemStoreLive or ItemStoreLayer constant.")
 }
