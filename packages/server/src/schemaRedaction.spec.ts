@@ -63,13 +63,14 @@ host.it(
 );
 
 host.it(
-	"a middleware that crashes on an unreachable database answers the client with the database's credentials masked",
+	"a middleware that crashes on an unreachable database fails only its own call, like a crashing handler, and the log keeps the reason without the database's credentials",
 	[crashingMiddleware],
-	function* ({ callRpc, wireAnswers }) {
+	function* ({ callRpc, logMentions, wireAnswers }) {
 		yield* callRpc("guarded", null);
 
-		expect(yield* wireAnswers()).toStrictEqual({
-			connection: { "connection defect": { message: "Cannot reach postgres://<redacted>@localhost/db", name: "Error" } },
-		});
+		yield* outcomes([
+			["client answer", () => wireAnswers(), { "1": { failed: { _tag: "InternalServerError", message: "Something went wrong. Try again." } } }],
+			["log", () => logMentions("Cannot reach postgres://<redacted>@localhost/db", "hidden-"), ["Cannot reach postgres://<redacted>@localhost/db"]],
+		]);
 	},
 );

@@ -7,7 +7,6 @@ import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterA
 export const deployChild = Effect.fn("Test.deployChild")(function* (
 	kind: "worker" | "web" | "migrate",
 	url: Redacted.Redacted<string>,
-	port = 0,
 	env: Record<string, string> = {},
 	cwd?: string,
 ) {
@@ -28,7 +27,7 @@ export const deployChild = Effect.fn("Test.deployChild")(function* (
 				"DATABASE_URL": target.toString(),
 				"NODE_ENV": "test",
 				...env,
-				...(kind === "web" ? { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, "PORT": String(port) } : {}),
+				...(kind === "web" ? { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, "PORT": "0" } : {}),
 			},
 			extendEnv: false,
 			input: Stream.fromQueue(commands),

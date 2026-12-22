@@ -35,11 +35,11 @@ export function inspectionVerbs(engine: DatabaseEngine, tell: (line: string) => 
 				yield* watch.signal.waitForChange(watch.revision).pipe(Effect.timeout("20 seconds"));
 			});
 		},
-		watchInspection: (name: string, queue?: Pick<QueueDefinition, "name">) => {
-			tell(`${name} watches ${queue?.name ?? "all queues"} through inspection`);
+		watchInspection: (name: string) => {
+			tell(`${name} watches the queues through inspection`);
 			return Effect.gen(function* () {
 				const inspection = yield* runningIn(engine, name).jobs.inspection();
-				const signal = yield* inspection.changes(queue);
+				const signal = yield* inspection.changes();
 				engine.inspectionWatches.set(name, { revision: yield* signal.revision, signal });
 			});
 		},
