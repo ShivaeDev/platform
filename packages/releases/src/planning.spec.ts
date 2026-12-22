@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { asks, written } from "#test/edits.ts";
+import { asks, edited, written } from "#test/edits.ts";
 import { CORE, manifestText } from "#test/fixture.ts";
 import { guideExamples } from "#test/guideExamples.ts";
 import { changeset, pending, starting } from "#test/traits.ts";
@@ -109,6 +109,11 @@ workspace.it(
 				"a patch that breaks, next to a package that asks for minor",
 				() => checkWith(asks("shared", { [CORE]: "minor", "@test/api": "patch" }, "### Breaking\n\n- `@test/api`: Remove the old route.\n")),
 				"refused: shared.md: @test/api has a patch bump but its sections require at least minor; use minor for Added or Breaking before 1.0.",
+			],
+			[
+				"a prerelease version",
+				() => checkWith(edited("packages/core/package.json", "0.2.3", "0.3.0-beta.1")),
+				`refused: ${CORE}: use a stable major.minor.patch version before planning a release; found 0.3.0-beta.1.`,
 			],
 			[
 				"no frontmatter",
