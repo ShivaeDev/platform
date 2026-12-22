@@ -124,8 +124,8 @@ jobs:
           name: test-balancing
           path: .ci/test-balancing
       - run: pnpm db:setup
-      - name: Stop PostgreSQL from waiting for the disk, and log its checkpoints, lock waits and connections
-        run: node --conditions=@shivaedev/source script/ci/prepareTestServer.ts
+      - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
+        run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
       - name: Test workspace shard
         run: >-
           pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage $RELATED_TESTS

@@ -77,7 +77,7 @@ notesApp.it(
 			["bob after alice's note", afterAlice, ["Call mum", "Buy milk", WITHDRAWN]],
 			["bob after his own note", () => bob.heard(4), ["Call mum", "Buy milk", WITHDRAWN, WITHDRAWN]],
 			["erin", () => erin.heard(2), ["", "Water the plants"]],
-			["read for them", () => theServer.wasRead(), ["bob's notes", "alice's notes", "erin's notes", "erin's notes"]],
+			["read for them", () => theServer.wasRead(), ["bob's notes", "alice's notes", "erin's own notes", "erin's own notes"]],
 		]);
 	},
 );

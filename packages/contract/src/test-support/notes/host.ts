@@ -6,11 +6,14 @@ import { appHost as databaseHost } from "@shivaedev/server/appDatabase.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { Board, boardHandlers } from "#test/notes/Board.ts";
 import { type Directory, rosterOf } from "#test/notes/directory.ts";
 import { forgottenPolicies } from "#test/notes/forgottenPolicies.ts";
-import { migrations, Notes, ReadNotes } from "#test/notes/Notes.ts";
+import { Notes } from "#test/notes/Notes.ts";
+import { Readings } from "#test/notes/Readings.ts";
 import { Roster } from "#test/notes/Roster.ts";
+import { migrations } from "#test/notes/tables.ts";
 
 // The cookie names the person. It counts from the moment they have signed in.
 function sessions(signedIn: ReadonlySet<string>): SessionPolicy["Service"] {
@@ -28,9 +31,14 @@ function sessions(signedIn: ReadonlySet<string>): SessionPolicy["Service"] {
 	};
 }
 
-export const openHost = Effect.fnUntraced(function* (app: { directory: Directory; readNotes: string[]; signedIn: ReadonlySet<string> }) {
+export const openHost = Effect.fnUntraced(function* (app: {
+	directory: Directory;
+	logs: LogRecorder;
+	readings: Readings["Service"];
+	signedIn: ReadonlySet<string>;
+}) {
 	const database = yield* PostgresTestDatabase;
-	const services = Layer.merge(Layer.succeed(Roster, rosterOf(app.directory)), Layer.succeed(ReadNotes, app.readNotes));
+	const services = Layer.merge(Layer.succeed(Roster, rosterOf(app.directory)), Layer.succeed(Readings, app.readings));
 	const modules = yield* appModules(
 		[
 			{ migrations, module: Notes, services },
@@ -46,7 +54,7 @@ export const openHost = Effect.fnUntraced(function* (app: { directory: Directory
 			config: { databaseUrl: database.url, port: 0 },
 			postgresSettings: {},
 			sessions: Layer.succeed(SessionPolicy, sessions(app.signedIn)),
-		}),
+		}).pipe(Layer.provideMerge(app.logs.layer)),
 	);
 	const { address } = Context.get(host, HttpServer.HttpServer);
 	return NetAddress.isInetAddress(address) ? `http://127.0.0.1:${address.port}` : yield* Effect.die("Expected a TCP listener");

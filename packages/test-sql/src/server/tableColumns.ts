@@ -3,8 +3,6 @@ import { SqlClient } from "effect/sql";
 
 const Column = Schema.Struct({ name: Schema.String, type: Schema.String });
 
-export type PostgresColumn = typeof Column.Type;
-
 export const tableColumns = Effect.fn("PostgresTest.tableColumns")(function* (table: string) {
 	const sql = yield* SqlClient.SqlClient;
 	return yield* sql`
