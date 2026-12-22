@@ -25,8 +25,8 @@ const PAGE_STANDS = "2 seconds";
 const makeInstalledPhone = Effect.fnUntraced(function* <TClient>(options: Installation & (ConnectedStart<TClient> | UnconnectedStart)) {
 	const { app, parts = [], updates } = options;
 	const fake = yield* fakePhone({ ...options, app: updates?.app ?? app, parts: updates === undefined ? parts : [...parts, updates] });
-	const { closesAndReopens, layer, pending, reinstalls, reloadsPage, ...phone } = fake;
-	const page = yield* phonePage(options, layer);
+	const { closesAndReopens, pending, reinstalls, reloadsPage, ...phone } = fake;
+	const page = yield* phonePage(options, phone.layer);
 	let loaded = 0;
 	function restarted() {
 		return (updates?.restarts().length ?? 0) > loaded;
