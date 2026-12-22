@@ -7,7 +7,6 @@ import { defineRule } from "#rule.ts";
 import { storyOrigins } from "#rules/stories/origins.ts";
 import { storyPrerequisites } from "#rules/stories/prerequisites.ts";
 import { unitTests } from "#rules/stories/unitTests.ts";
-import { runtime } from "#units/runtime.ts";
 
 function namesTest(node: ts.Expression): boolean {
 	if (ts.isIdentifier(node)) {
@@ -63,7 +62,7 @@ export const storySpecs = defineRule({
 		const graph = yield* importGraph(inputs);
 		const exempt = yield* storyPrerequisites(inputs, graph.packages);
 		const origins = storyOrigins(inputs, graph);
-		const unit = unitTests(graph, inputs.sources, runtime(origins.checker, origins.source));
+		const unit = yield* unitTests(graph, inputs);
 		return inputs.sources.flatMap((file) => {
 			const name = testName(file.path);
 			if (name?.modifiers.includes("unit") === true) {

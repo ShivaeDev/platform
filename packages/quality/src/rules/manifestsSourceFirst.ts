@@ -1,7 +1,9 @@
 import { Effect } from "effect";
+import type { Json } from "#compiler/readJson.ts";
+import { Compiler } from "#compiler/service.ts";
 import { manifestEntry, manifestFiles } from "#manifestInventory.ts";
 import { defineRule, type Finding } from "#rule.ts";
-import { itemsOf, type Json, member, parseJsonc } from "#rules/suppressions/biome/json.ts";
+import { itemsOf, member } from "#rules/suppressions/biome/json.ts";
 
 function misplaced(path: string, field: string, value: unknown, node: Json | undefined): readonly Finding[] {
 	const conditions = typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
@@ -26,6 +28,7 @@ function misplaced(path: string, field: string, value: unknown, node: Json | und
 export const manifestsSourceFirst = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
+			const compiler = yield* Compiler;
 			const findings = yield* Effect.forEach(
 				manifestFiles(inputs),
 				(path) =>
@@ -35,7 +38,7 @@ export const manifestsSourceFirst = defineRule({
 							return [];
 						}
 						const { manifest, text } = entry;
-						const parsed = parseJsonc(path, text);
+						const parsed = yield* compiler.readJson(text);
 						const location = parsed._tag === "Parsed" ? parsed.json : undefined;
 						return ["exports", "imports"].flatMap((field) =>
 							misplaced(path, field, field === "exports" ? manifest.exports : manifest.imports, member(location, field)),

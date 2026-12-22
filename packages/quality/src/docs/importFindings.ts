@@ -1,15 +1,14 @@
 import { Effect } from "effect";
-import { type DocumentedImport, documentedImports } from "#docs/documentedImports.ts";
-import { type DocumentedModule, documentedModule } from "#docs/documentedModule.ts";
+import { Compiler } from "#compiler/service.ts";
+import { documentedModule } from "#docs/documentedModule.ts";
 import { exportsName } from "#docs/exportsName.ts";
+import type { DocumentedImport } from "#docs/proseImports.ts";
 import { packageNameOf } from "#imports/packageName.ts";
 import type { WorkspacePackage } from "#imports/workspace.ts";
-import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 
 export interface ImportContext {
 	readonly exports: ReadonlyMap<string, unknown>;
-	readonly owner: string | undefined;
 	readonly packages: ReadonlyMap<string, WorkspacePackage>;
 	readonly readText: RuleInputs["readText"];
 	readonly root: string;
@@ -21,38 +20,33 @@ function missingExport(specifier: string, path: string, name: string): string {
 		: `"${specifier}" does not export ${name}. Name an export of ${path}, or the module that exports ${name}.`;
 }
 
-function problem(
-	context: ImportContext,
-	entry: DocumentedImport,
-	module: DocumentedModule,
-	owner: WorkspacePackage,
-): Effect.Effect<string | undefined, FilesystemFailure> {
-	if (module.kind === "missing") {
-		return Effect.succeed(`"${entry.specifier}" names no module of ${owner.name}. Use the path of a module its package.json "exports" maps.`);
+const problem = Effect.fn("Docs.problem")(function* (context: ImportContext, { name, specifier }: DocumentedImport, owner: WorkspacePackage) {
+	const path = yield* documentedModule(context.root, owner, context.exports.get(owner.name), specifier);
+	if (path === undefined) {
+		return `"${specifier}" names no module of ${owner.name}. Use the path of a module its package.json "exports" maps.`;
 	}
-	const name = entry.name;
-	if (name === undefined) {
-		return Effect.succeed(undefined);
+	const text = name === undefined ? undefined : yield* context.readText(path);
+	if (name === undefined || text === undefined) {
+		return undefined;
 	}
-	return Effect.map(context.readText(module.path), (text) =>
-		text !== undefined && exportsName(module.path, text, name) === false ? missingExport(entry.specifier, module.path, name) : undefined,
-	);
-}
+	const compiler = yield* Compiler;
+	const [tree] = (yield* compiler.sourceTrees([{ path, text }])).values();
+	return tree !== undefined && exportsName(tree, name) === false ? missingExport(specifier, path, name) : undefined;
+});
 
-export function importFindings(context: ImportContext, file: string, markdown: string): Effect.Effect<readonly Finding[], FilesystemFailure> {
-	const entries = documentedImports(markdown, { owner: context.owner, packages: (name) => context.packages.has(name) });
-	const unique = [...new Map(entries.map((entry) => [`${entry.line} ${entry.specifier} ${entry.name ?? ""}`, entry])).values()];
-	return Effect.map(
-		Effect.forEach(unique, (entry) => {
-			const owner = context.packages.get(packageNameOf(entry.specifier));
-			if (owner === undefined) {
-				return Effect.succeed([]);
-			}
-			const module = documentedModule(context.root, owner, context.exports.get(owner.name), entry.specifier);
-			return Effect.map(problem(context, entry, module, owner), (message): readonly Finding[] =>
-				message === undefined ? [] : [{ file, line: entry.line, message, subject: entry.specifier }],
-			);
-		}),
-		(findings) => [...new Map(findings.flat().map((finding) => [`${finding.line} ${finding.message}`, finding])).values()],
-	);
-}
+export const importFindings = Effect.fn("Docs.importFindings")(function* (
+	context: ImportContext,
+	file: string,
+	entries: readonly DocumentedImport[],
+) {
+	const found = new Map<string, Finding>();
+	for (const entry of entries) {
+		const { line, specifier } = entry;
+		const owner = context.packages.get(packageNameOf(specifier));
+		const message = owner === undefined ? undefined : yield* problem(context, entry, owner);
+		if (message !== undefined) {
+			found.set(`${line} ${message}`, { file, line, message, subject: specifier });
+		}
+	}
+	return [...found.values()];
+});

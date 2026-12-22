@@ -26,7 +26,7 @@ import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { packageNameOf } from "#imports/packageName.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
+import { serviceProperty } from "#serviceAssemblySyntax.ts";
 
 function rootIdentifier(expression: Expression): Identifier | undefined {
 	if (isIdentifier(expression)) {
