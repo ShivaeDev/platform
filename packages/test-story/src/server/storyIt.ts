@@ -54,7 +54,7 @@ function declaring(definition: LooseDefinition, genre: string, declare: EffectTe
 
 export function storyIt(definition: LooseDefinition): LooseIt {
 	const genre = genreOf(definition.name);
-	const outbound = definition.outbound ?? (inDom() ? {} : undefined);
+	const outbound = definition.outbound ?? {};
 	const { effectApp } = makeEffectIt({
 		around: (effect) =>
 			Effect.gen(function* () {
