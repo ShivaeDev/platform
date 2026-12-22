@@ -6,7 +6,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, writeFiles, writePackages } from "#test/notesApp.ts";
-import { interruptRelease, type ReleaseOptions, runCli, runRelease } from "#test/release/run.ts";
+import { interruptRelease, type ReleaseOptions, runCli, runFromShell, runRelease } from "#test/release/run.ts";
 import { nameOf } from "#test/release/toolAnswers.ts";
 import { APPLE_KEY, KEYSTORE_PASSWORD, PLAY_KEY, type PlayApp, type ToolAnswer, type World } from "#test/release/World.ts";
 import { commitAll, writeWorld } from "#test/release/writeWorld.ts";
@@ -52,6 +52,10 @@ export const releases = storyKit({
 	name: "releases of the notes app",
 	stages: ["world"],
 	verbs: (world, story) => ({
+		addsAppToPlay: () => {
+			story.tell("the app's author makes the app in Play Console");
+			return Effect.sync(() => world.play.apps.set(world.app.id, { builds: [], draft: true, inReview: false, tracks: new Map() }));
+		},
 		builds: () => Effect.sync(() => world.calls.map(nameOf).filter((name) => ["-exportArchive", "archive", "gradle"].includes(name))),
 		interruptsRelease: (platform: Platform) => {
 			story.tell(`the app's author presses Ctrl-C while ${world.silent} does not answer`);
@@ -70,6 +74,12 @@ export const releases = storyKit({
 		releases: (platform: Platform, options: ReleaseOptions = {}) => {
 			story.tell(`the app's author releases ${platform} build ${options.build ?? 8}${options.dryRun === true ? " as a dry run" : ""}`);
 			return runRelease(world, platform, options);
+		},
+		releasesFromShell: (platform: Platform) => {
+			story.tell(
+				`the app's author releases ${platform} build 8 in a shell${world.silent === undefined ? "" : ` and presses Ctrl-C during ${world.silent}`}`,
+			);
+			return runFromShell(world, platform);
 		},
 		reviewRunning: () => Effect.sync(() => world.play.apps.get(world.app.id)?.inReview ?? false),
 		runs: (...args: readonly string[]) => {
@@ -140,12 +150,6 @@ export function keyInside(name: string) {
 	});
 }
 
-export function unreadable(name: string) {
-	return releases.trait("world", `${name} names a file that the user may not read`, (world) =>
-		Effect.flatMap(FileSystem.FileSystem, (fs) => fs.chmod(world.environment.get(name) ?? "", 0o000)),
-	);
-}
-
 export const nothingIgnored = releases.trait("world", "git does not ignore the generated projects yet", function* ({ root }) {
 	yield* writeFiles(root, { ".gitignore": "node_modules/\n" });
 	yield* commitAll(root);
@@ -190,12 +194,6 @@ export function keychainPassword(password: string) {
 	});
 }
 
-export function uploadCertificate(what: string, certificate: string) {
-	return given(`the upload key's certificate ${what}`, ({ keystore }) => {
-		keystore.certificate = certificate;
-	});
-}
-
 export function toolVersion(tool: "java" | "xcode", version: string) {
 	return given(`${tool} is version ${version}`, ({ versions }) => {
 		versions[tool] = version;
@@ -203,12 +201,14 @@ export function toolVersion(tool: "java" | "xcode", version: string) {
 }
 
 export function withoutTool(name: string) {
-	return releases.trait("world", `${name} is not installed`, function* ({ folder }) {
-		const fs = yield* FileSystem.FileSystem;
-		const path = yield* Path.Path;
-		yield* fs.remove(path.join(folder, name), { recursive: true });
-	});
+	return given(`${name} is not installed`, ({ notInstalled }) => notInstalled.add(name));
 }
+
+export const withoutAppleKeyFile = releases.trait(
+	"world",
+	"the file of the App Store Connect key is not where Apple's tools look for it",
+	({ folder }) => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.remove(`${folder}/home/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY.id}.p8`)),
+);
 
 export function builds(what: string, made: World["made"]) {
 	return given(`the build makes a file that ${what}`, (world) => {
@@ -228,13 +228,7 @@ export function neverAnswers(name: string) {
 	});
 }
 
-export const unknownToPlay = given("Google Play has no app with this id", ({ play }) => play.apps.clear());
-
-export const newestAsApk = given("the newest build in Google Play came as an APK", (world) => setPlayApp(world, { apks: [7] }));
-
-export const withoutBuilds = given("Google Play has the app and no build of it", ({ app, play }) => {
-	play.apps.set(app.id, { apks: [], builds: [], draft: true, inReview: false, tracks: new Map() });
-});
+export const unknownToPlay = given("nobody made the app in Play Console yet", ({ play }) => play.apps.clear());
 
 export const draftInPlay = given("Google Play counts the app as a draft", (world) => setPlayApp(world, { draft: true }));
 

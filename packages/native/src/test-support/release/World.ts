@@ -5,7 +5,6 @@ import type { LinkData } from "#projects/Part.ts";
 
 export interface ToolCall {
 	readonly args: readonly string[];
-	readonly cwd: string;
 	readonly input: string;
 	readonly password: string;
 	readonly temporary: string;
@@ -26,7 +25,6 @@ export interface PlayRelease {
 }
 
 export interface PlayApp {
-	readonly apks: readonly number[];
 	readonly builds: number[];
 	readonly draft: boolean;
 	inReview: boolean;
@@ -47,7 +45,7 @@ export interface AppleApp {
 }
 
 // Everything around the command: the files, what the Mac holds, what its tools make of the projects, and both stores. `broken` and
-// `silent` name a tool, or a request by its method and the end of its path; `made` is what the build makes otherwise than the project says, with `updater` for the plugin's settings, where undefined leaves one out, and `extension` for the one inside the iPhone app, where false leaves it out.
+// `silent` name a tool, or a request by its method and the end of its path; `made` is what the build makes otherwise than the project says, with `config` and `updater` for the page's settings and its plugin's, where undefined leaves one out, `loses` for classes, permissions and questions that are missing, and `extension` for the one inside the iPhone app.
 export interface World {
 	app: NativeApp;
 	readonly apple: { access: "admin" | "developer"; readonly apps: AppleApp[]; readonly uploads: Uint8Array[] };
@@ -58,18 +56,17 @@ export interface World {
 	feed: { readonly release: string | null } | number;
 	readonly folder: string;
 	readonly keychain: { identities: string[]; password: string | undefined };
-	readonly keystore: { certificate: string; readonly password: string };
+	readonly keystore: { readonly certificate: string; readonly password: string };
 	made: {
 		readonly addsClass?: string;
 		readonly build?: string;
-		readonly config?: string;
-		readonly debuggable?: boolean;
+		readonly config?: object;
 		readonly explanations?: readonly string[];
-		readonly extension?: { readonly properties?: Readonly<Record<string, unknown>>; readonly signature?: Readonly<Record<string, unknown>> } | false;
+		readonly extension?: { readonly properties?: Readonly<Record<string, unknown>>; readonly signature?: Readonly<Record<string, unknown>> };
 		readonly googleAppId?: string;
 		readonly id?: string;
 		readonly links?: readonly (readonly LinkData[])[];
-		readonly losesClass?: string;
+		readonly loses?: readonly string[];
 		readonly permissions?: readonly string[];
 		readonly signature?: Readonly<Record<string, unknown>>;
 		readonly signer?: string;
@@ -77,13 +74,13 @@ export interface World {
 		readonly updater?: Readonly<Record<string, unknown>>;
 		readonly version?: string;
 	};
+	readonly notInstalled: Set<string>;
 	readonly play: { readonly apps: Map<string, PlayApp>; readonly edits: Map<string, OpenEdit>; invited: boolean; opened: number };
 	produced: { readonly build: number; readonly content: Buffer } | undefined;
 	readonly reached: Deferred.Deferred<string>;
 	readonly requests: string[];
 	readonly root: string;
 	silent: string | undefined;
-	url: string;
 	readonly versions: { java: string; xcode: string };
 }
 
