@@ -14,7 +14,7 @@ A story is a promise to someone outside the code: when it fails, it tells the ne
 
 Before you add a story, name the person and the ordinary action that brings them there. Ask the same before you add the guard, limit, retry or option that the story would prove. Alice saving in two tabs counts. A stranger who posts a huge body to a public page counts. A developer who passes `NaN` does not, nor does our own log collector sending a hostile answer.
 
-If nobody realistic does it, leave out both the code and the story, and do not list the case in the pull request, because a list of skipped cases makes the reader settle them again. Do the same when a reload, a second try by hand or a redeploy puts it right. A name works better than a score for likelihood and severity: a score bends towards the work you already want to do.
+If nobody realistic does it, leave out both the code and the story, and do not list the case in the pull request, because a list of skipped cases makes the reader settle them again. Do the same when a reload, a second try by hand or a redeploy puts it right.
 
 Four kinds of harm survive a reload and deserve a story: a person sees or does what they may not, an outsider gains something by hostile input, data is lost, or an error stays hidden. The person is the one who is hurt, not the one who made the mistake. A setting that a developer mistypes needs no story when the mistake refuses everybody, because it shows itself.
 
@@ -68,7 +68,7 @@ Platform's own stories prove these already, so an app does not tell them again:
 - the start that is refused for a wrong setting of the host or of sign-in
 - jobs that finish before a stop, and the answer of `/health`
 
-An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule, which Platform cannot see. A route that the app writes itself, outside its calls, is the app's own promise, with its headers and its errors.
+An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule. A route that the app writes itself, outside its calls, is the app's own promise, with its headers and its errors.
 
 ## Stories to copy
 
