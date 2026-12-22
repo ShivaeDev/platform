@@ -12,7 +12,7 @@ import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity
 import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolverLayer.ts";
 import { boundedRpcRequest } from "#boundedRpcRequest.ts";
 import { boundedRpcSocket } from "#boundedRpcSocket.ts";
-import type { HostPolicy } from "#hostOptions.ts";
+import type { HostSessions } from "#hostOptions.ts";
 import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
 import type { hostTransport } from "#hostTransport.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
@@ -32,7 +32,7 @@ type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequ
 	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
 	readonly requestServices?: Layer.Layer<TRequestServices, never, TRequestRequirements>;
 	readonly rpcPath?: HttpRouter.PathInput;
-} & HostPolicy<never>;
+} & HostSessions<never>;
 
 export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
 	options: RouteOptions<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements> & { readonly policy: "loopback" },

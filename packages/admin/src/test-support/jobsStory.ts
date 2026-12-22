@@ -6,7 +6,9 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsPage } from "#jobs/Page.ts";
+import { Access } from "#test/Access.ts";
 import { answered } from "#test/answers.ts";
+import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
@@ -38,10 +40,10 @@ const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Membe
 		{
 			protocol,
 			roleNames: {},
+			session: { user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
 			sessionId: session.id,
 			signOut: Effect.void,
 			tell: () => undefined,
-			user: { id: user.id, role: TEAM[person] },
 		},
 		"/admin/jobs",
 	);
@@ -109,14 +111,29 @@ export const jobsStory = storyKit({
 					screenAct(reactAct, Effect.all([engine.network.restore, reconnected, clock.adjust("2 seconds"), sync], { discard: true })),
 				).pipe(Effect.andThen(driver.settle()));
 			},
+			opensAddress: (name: string, path: string) => {
+				story.tell(`${name} opens ${path}`);
+				return opensAddress(engine, name, path);
+			},
 			opensJob: (name: string) => clicks(idOf(engine, name)),
 			opensList: (name: "Dead-lettered" | "Failed" | "Running") => clicks(name, "tab"),
+			page: () =>
+				Effect.sync(() => {
+					const { address, container } = pageOf(engine);
+					const heading = container.querySelector("h1, output[aria-label='Admin title']")?.textContent;
+					return `${heading} at ${address()}`;
+				}),
 			paging: () => Effect.sync(() => shownPaging(pageOf(engine))),
 			pgBossStops: () => {
 				story.tell("pg-boss stops");
 				return engine.stopJobs;
 			},
 			queues: () => Effect.sync(() => shownQueues(pageOf(engine))),
+			readsQueuesDirectly: Effect.fnUntraced(function* (name: string) {
+				story.tell(`${name} sends the request that reads the queues`);
+				const rpc = yield* browserOf(engine, name).rpc(JobsPage.contract);
+				return yield* answered(Effect.map(rpc["admin.jobs.queues"](), (queues) => queues.length));
+			}, Effect.scoped),
 			refreshes: (section: "Jobs health" | "Queue counts" | "Job detail" | "Job list") => {
 				const { driver } = pageOf(engine);
 				const target = section === "Job list" ? '[role="tabpanel"]' : `section[aria-label="${section}"]`;
@@ -137,6 +154,10 @@ export const jobsStory = storyKit({
 				story.tell(`mail ${id} is sent`);
 				return enqueues(engine, id);
 			},
+			signsIn: (name: string) => {
+				story.tell(`${name} signs in`);
+				return signsIn(engine, name);
+			},
 			text: () => Effect.sync(() => pageOf(engine).container.textContent),
 			workersFinish: () => {
 				story.tell("the workers finish every job they can take");
@@ -148,6 +169,17 @@ export const jobsStory = storyKit({
 
 export function jobsOpen(person: Member) {
 	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person));
+}
+
+export function hasAccount(name: string, role: typeof Access.Role.Type) {
+	return jobsStory.trait("jobs", `${name}, whose role is ${role}, is signed in`, (engine) => joins(engine, name, role));
+}
+
+export function sessionEnded(name: string, role: typeof Access.Role.Type) {
+	return jobsStory.trait("jobs", `${name}, whose role is ${role}, was signed in until the session ended`, function* (engine) {
+		const id = yield* joins(engine, name, role);
+		yield* Effect.promise(() => engine.accounts.deleteUserSessions(id));
+	});
 }
 
 export function mailFails(...ids: readonly number[]) {

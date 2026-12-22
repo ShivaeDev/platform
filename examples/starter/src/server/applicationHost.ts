@@ -42,7 +42,6 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 						roleSeed: ownerSeed,
 					}).pipe(Effect.provideContext(serviceContext));
 					return {
-						admin: modules.admin,
 						assets: { root: "dist", spa: true },
 						browserErrors: { includeUserId: true, log: true, requireSession: true },
 						browserTraces: true,
