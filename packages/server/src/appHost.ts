@@ -76,8 +76,8 @@ function buildHttpHost<
 		TSessions
 	>,
 ) {
-	// Without a database the one host is every host, so its own live server confirms what each client sent.
-	const live = liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer));
+	// Without a database the one host is every host, so it confirms what each client sent; fresh, so an app's own live server keeps its own Reactivity.
+	const live = Layer.fresh(liveServerLayer).pipe(Layer.provideMerge(Reactivity.layer));
 	return appHostHttp(options).pipe(
 		Layer.provide(live),
 		Layer.provideMerge(hostPreflight(options.preflight, hostSensitiveKeys(options))),
