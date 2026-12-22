@@ -2,7 +2,7 @@ import type { Chain, Layer } from "#biome/configs.ts";
 import type { Json } from "#compiler/readJson.ts";
 import { scoped } from "#rules/suppressions/biome/declarations.ts";
 import { itemsOf, member, textOf } from "#rules/suppressions/biome/json.ts";
-import { type Setting, settingsOf, TOOLS } from "#rules/suppressions/biome/settings.ts";
+import { type Setting, settingsOf, TOOLS } from "#rules/suppressions/biome/settingsOf.ts";
 
 export interface Weakening {
 	readonly includes: readonly string[];
