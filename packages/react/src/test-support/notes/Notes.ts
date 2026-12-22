@@ -6,7 +6,7 @@ import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.t
 import { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { ItemRepeated, Note, NoteDraft, NoteLocked, NoteStore, NoteSyncing, notes, TitleTaken } from "#test/notes/Store.ts";
 
 const refusals = { AuthUnavailable, Conflict, Forbidden, NoteLocked, NoteSyncing, TooManyRequests };

@@ -6,7 +6,7 @@ import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { Connection } from "#test/notes/Connection.tsx";
 import { NoteCount } from "#test/notes/Count.tsx";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { SignOut } from "#test/notes/SignOut.tsx";
 
 interface ShellProps {

@@ -52,7 +52,10 @@ function ShellNotices({ children, parts, runtime }: NoticesProps) {
 }
 
 function Opening({ children, connection, parts }: Pick<NoticesProps, "children" | "parts"> & Pick<AppProps, "connection">) {
-	return parts.own.has("splash screen") ? <Splash connection={connection()}>{children}</Splash> : children;
+	if (!parts.own.has("splash screen")) {
+		return children;
+	}
+	return <Splash connection={connection()}>{children}</Splash>;
 }
 
 function routing({ auth: { signOut }, connection, parts, runtime }: AppProps) {

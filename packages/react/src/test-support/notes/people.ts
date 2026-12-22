@@ -1,13 +1,12 @@
 import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { Cookies, type Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { permission } from "@shivaedev/access/permission.ts";
 import { declaredNativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { AccountCall, StoreFaults } from "#test/notes/storeFaults.ts";
 
 export type Person = "alice" | "bob";
 
-export const ReadEverything = permission("notes.readEverything");
 export const INSTALLED_APP = "https://localhost";
 const SESSION = "session";
 const HOUR = 3_600_000;

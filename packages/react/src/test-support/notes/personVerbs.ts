@@ -5,6 +5,11 @@ import { remembered } from "#test/notes/browserAuth.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
 
+function titlesIn(results: readonly { readonly value: string }[]) {
+	const titles = results.flatMap(({ value }) => [...value.matchAll(/"title":"(?<title>[^"]*)"/gu)].map(({ groups }) => groups?.title));
+	return [...new Set(titles)];
+}
+
 export function personVerbs(world: World, person: Person) {
 	const browser = Effect.suspend(() => {
 		const open = world.browsers.get(person);
@@ -70,18 +75,7 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "New note" }),
 			})),
 		notesOnTheDevice: () =>
-			Effect.map(browser, ({ kept }) =>
-				Object.fromEntries(
-					[...kept].map(([user, results]) => [
-						user,
-						[
-							...new Set(
-								[...results.values()].flatMap(({ value }) => [...value.matchAll(/"title":"(?<title>[^"]*)"/gu)].map(({ groups }) => groups?.title)),
-							),
-						],
-					]),
-				),
-			),
+			Effect.map(browser, ({ kept }) => Object.fromEntries([...kept].map(([user, results]) => [user, titlesIn([...results.values()])]))),
 		notices: () => sees((_, container) => [...container.querySelectorAll("[data-notice] > p")].map((notice) => notice.textContent)),
 		noticesInFull: () =>
 			sees((_, container) =>

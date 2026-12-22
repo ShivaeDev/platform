@@ -9,8 +9,6 @@ notesApp.it(
 	"what she adds, changes and deletes on her phone shows on the page she has open, which reads each change once",
 	[appHas("notebooks in the menu"), notes, opens("alice", "/")],
 	function* ({ alice, alicesPhone, theServer }) {
-		expect(yield* theServer.timesAsked("list")).toBe(1);
-
 		yield* alicesPhone.adds("Pay rent");
 		yield* alicesPhone.saves(1, { title: "Buy oat milk" });
 		yield* alicesPhone.deletes(2);

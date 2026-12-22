@@ -15,6 +15,7 @@ import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
+import { hidesPage } from "#test/notes/hidesPage.ts";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -104,18 +105,6 @@ const openTab = Effect.fnUntraced(function* (
 	}
 	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, view };
 });
-
-// A browser hides a page before it goes, which is a page's last chance to keep something.
-function hidesPage() {
-	const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
-	Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-	document.dispatchEvent(new Event("visibilitychange"));
-	if (visibility === undefined) {
-		Reflect.deleteProperty(document, "visibilityState");
-	} else {
-		Object.defineProperty(document, "visibilityState", visibility);
-	}
-}
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;
 

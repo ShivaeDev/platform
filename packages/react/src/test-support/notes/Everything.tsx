@@ -1,15 +1,23 @@
-import { Option } from "effect";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import { useQuery } from "#client/resultState.ts";
-import type { Notes } from "#test/notes/Notes.ts";
+import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
+import type { Note } from "#test/notes/Store.ts";
 import { Titles } from "#test/notes/Titles.tsx";
 
-export function Everything({ notes }: { readonly notes: ContractClient<typeof Notes> }) {
-	const query = useQuery(notes.everything.query());
+interface EverythingProps<E> {
+	readonly query: LoadedQueryState<readonly Note[], E>;
+}
+
+function Found<E>({ query: { data, denied } }: EverythingProps<E>) {
+	if (denied) {
+		return <p role="alert">You may no longer see these notes.</p>;
+	}
+	return <Titles notes={data} />;
+}
+
+export function Everything<E>({ query }: EverythingProps<E>) {
 	return (
 		<main>
 			<h1>Everybody's notes</h1>
-			{query.denied ? <p role="alert">You may no longer see these notes.</p> : <Titles notes={Option.getOrElse(query.data, () => [])} />}
+			<Found query={query} />
 		</main>
 	);
 }

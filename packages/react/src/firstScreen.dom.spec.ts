@@ -34,8 +34,21 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a first page that reads nothing, or shows notes the browser kept, needs no splash screen",
-	[appHas("stored notes"), appHas("warm list"), app, opens("alice", "/")],
+	"a first page that reads nothing needs no splash screen, even while the app gets the list ready",
+	[appHas("warm list"), app, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("list");
+		yield* alice.reloads();
+		yield* outcomes([
+			["page", () => alice.page(), "Your account"],
+			["splash", () => alice.region("Splash screen"), ""],
+		]);
+	},
+);
+
+notesApp.it(
+	"a first page whose notes the browser kept needs no splash screen",
+	[appHas("stored notes"), app, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("list");
 		yield* alice.reloads();

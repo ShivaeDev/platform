@@ -14,7 +14,7 @@ import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 
 const Search = Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))) });
 
@@ -69,9 +69,11 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				getParentRoute: () => root,
 				path: "/help",
 			});
+			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
-				component: (): ReactElement => <Everything notes={notes} />,
+				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
 				getParentRoute: () => root,
+				...everythingQuery,
 				path: "/everything",
 				staticData: { permission: ReadEverything },
 			});
