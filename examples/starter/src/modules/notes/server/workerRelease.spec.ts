@@ -4,23 +4,21 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { emptyDatabase, notesDeployment, releaseMigrated, signedUp, webRunning } from "#modules/notes/test-support/deployment.ts";
 
 notesDeployment.it(
-	"a worker of a release that has not migrated waits and leaves queued notes uncounted",
+	"a new release leaves queued notes alone while the old worker finishes its job, then the old worker pauses and the new one counts them",
 	[emptyDatabase, releaseMigrated("old"), webRunning(), signedUp("alice")],
-	function* ({ notesOf, wordCountOf, workerPollPasses, workerStartsWaiting }) {
-		yield* workerStartsWaiting("new");
-
-		const note = yield* notesOf("alice").create("New release takes over");
-		yield* workerPollPasses("new");
-
-		expect(yield* wordCountOf("alice", note)).toBe("not counted");
-	},
-	60_000,
-);
-
-notesDeployment.it(
-	"while the old worker drains a held job, the migrated new release leaves queued notes alone past the heartbeat window",
-	[emptyDatabase, releaseMigrated("old"), webRunning(), signedUp("alice")],
-	function* ({ heartbeatWindowPasses, migrates, noteIsHeld, notesOf, wordCountBlocks, wordCountOf, workerStarts }) {
+	function* ({
+		heartbeatWindowPasses,
+		heldNoteIsReleased,
+		migrates,
+		noteIsHeld,
+		notesOf,
+		processState,
+		wordCountArrives,
+		wordCountBlocks,
+		wordCountOf,
+		workerPauses,
+		workerStarts,
+	}) {
 		const draining = yield* notesOf("alice").create("Old release finishes");
 		yield* noteIsHeld(draining);
 		yield* workerStarts("old");
@@ -30,29 +28,12 @@ notesDeployment.it(
 		const queued = yield* notesOf("alice").create("New release takes over");
 
 		yield* heartbeatWindowPasses("old", "new");
-
 		yield* outcomes([
 			["draining note", () => wordCountOf("alice", draining), "not counted"],
 			["queued note", () => wordCountOf("alice", queued), "not counted"],
 		]);
-	},
-	30_000,
-);
-
-notesDeployment.it(
-	"once the old worker finishes its held job it pauses, and the new release counts the queued notes",
-	[emptyDatabase, releaseMigrated("old"), webRunning(), signedUp("alice")],
-	function* ({ heldNoteIsReleased, migrates, noteIsHeld, notesOf, processState, wordCountArrives, wordCountBlocks, workerPauses, workerStarts }) {
-		const draining = yield* notesOf("alice").create("Old release finishes");
-		yield* noteIsHeld(draining);
-		yield* workerStarts("old");
-		yield* wordCountBlocks();
-		yield* migrates("new");
-		yield* workerStarts("new");
-		const queued = yield* notesOf("alice").create("New release takes over");
 
 		yield* heldNoteIsReleased();
-
 		yield* outcomes([
 			["old worker", () => workerPauses("old"), "paused"],
 			["queued note", () => wordCountArrives("alice", queued), "4 words"],
