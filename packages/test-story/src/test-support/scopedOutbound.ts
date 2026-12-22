@@ -42,11 +42,6 @@ export const scopedOutbound = storyKit({
 	}),
 });
 
-export const separateProviders = scopedOutbound.trait("ready", "two providers register separate hosts", function* ({ providers }) {
-	providers.set("first", yield* acquireProvider("first", "first.test"));
-	providers.set("second", yield* acquireProvider("second", "second.test"));
-});
-
 export const overlappingProviders = scopedOutbound.trait("ready", "two providers register the same host", function* ({ providers }) {
 	providers.set("first", yield* acquireProvider("first", "shared.test"));
 	providers.set("second", yield* acquireProvider("second", "shared.test"));

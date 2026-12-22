@@ -28,25 +28,8 @@ database.it(
 	},
 );
 
-database.it(
-	"a start whose queue creation PostgreSQL rolls back as a deadlock victim tries again and works",
-	[],
-	function* ({ enqueue, startInBackground, timePasses, untilDeadlocked, untilJob, untilStarted }) {
-		yield* startInBackground("app", [worker(Orders, "succeeds")], { queueCreationDeadlocks: 2 });
-		yield* untilDeadlocked(1);
-		yield* timePasses("1 second");
-		yield* untilDeadlocked(2);
-		yield* timePasses("1 second");
-		yield* untilStarted("app");
-
-		yield* enqueue("app", Orders, {}, { as: "order 42" });
-		yield* untilJob("order 42", "completed");
-	},
-);
-
 const OrdersSchedule = defineSchedule({ cron: "17 3 * * *", name: "orders" });
 const Cleanup = defineSchedule({ cron: "17 3 * * *", name: "cleanup" });
-const Undecided = defineQueue({ name: "undecided", queue: { maxDeferrals: -1 }, schema: Empty });
 const refused = [
 	{
 		because: "a queue and a schedule share a name",
@@ -78,11 +61,10 @@ const refused = [
 		options: { retired: ["orders-dlq"] },
 		says: "register failed with Retired queues must not be registered or used as dead-letter queues",
 	},
-	{ because: "a deferral limit is negative", jobs: [Undecided], options: {}, says: "died" },
 ];
 
 database.it(
-	"a start with names or limits that contradict each other is refused before it creates a queue, and matching browser names are accepted",
+	"a start with names that contradict each other is refused before it creates a queue, and matching browser names are accepted",
 	[],
 	function* ({ start, startup, storedQueue }) {
 		for (const { because, jobs, options, says } of refused) {

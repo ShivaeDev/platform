@@ -38,32 +38,12 @@ function priorityOf(job: Job<unknown>): number {
 	return "priority" in job && typeof job.priority === "number" ? job.priority : 0;
 }
 
-// PostgreSQL picks its deadlock victims itself, so a story that needs this process to be one has its client answer as PostgreSQL would.
-function deadlockQueueCreation(engine: DatabaseEngine, client: PgBossClient, times: number) {
-	const createQueue = client.createQueue.bind(client);
-	let left = times;
-	const deadlocked: Pick<PgBossClient, "createQueue"> = {
-		createQueue: (name, options) => {
-			if (left === 0) {
-				return createQueue(name, options);
-			}
-			left -= 1;
-			engine.deadlocks += 1;
-			notifyWork(engine.work);
-			return Promise.reject(Object.assign(new Error("deadlock detected"), { code: "40P01" }));
-		},
-	};
-	Object.assign(client, deadlocked);
-}
-
 export interface Observation {
 	readonly handsBatchesOver?: "by priority" | undefined;
-	readonly queueCreationDeadlocks?: number | undefined;
 }
 
-export function observed(engine: DatabaseEngine, client: PgBossClient, { handsBatchesOver, queueCreationDeadlocks = 0 }: Observation): PgBossClient {
+export function observed(engine: DatabaseEngine, client: PgBossClient, { handsBatchesOver }: Observation): PgBossClient {
 	engine.clientsCreated += 1;
-	deadlockQueueCreation(engine, client, queueCreationDeadlocks);
 	observeStops(engine, client);
 	return handsBatchesOver === undefined ? client : sortBatches(client);
 }

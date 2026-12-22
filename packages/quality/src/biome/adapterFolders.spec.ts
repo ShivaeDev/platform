@@ -17,7 +17,7 @@ const PATHS = [
 const CONTENT = 'export const later = (run: () => void) => setTimeout(run, 10);\nexport const draft = () => localStorage.getItem("draft");\n';
 
 biomeStory.it(
-	"the ambient-runtime plugin exempts exactly the paths that Quality's shared adapters/ and test-support/ matcher accepts",
+	"the ambient-runtime and browser-io plugins exempt exactly the paths that Quality's shared adapters/ and test-support/ matcher accepts",
 	[presetInstalled(), repositoryHas(...PATHS.map((path) => ({ content: CONTENT, path })))],
 	function* ({ checks, reported }) {
 		yield* checks();

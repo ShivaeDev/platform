@@ -5,11 +5,10 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { builtByVite, declaresUpdates, pageShowsSigningKey, publishedUpdates } from "#test/published/story.ts";
 
 publishedUpdates.it(
-	"a host serves the page that updates build made, signed for this app and whole, and nothing else from its folder",
-	[declaresUpdates(), builtByVite()],
-	function* ({ archive, builds, changesPage, feed, hostStarts, status }) {
-		yield* changesPage("The second page");
-		expect(yield* builds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
+	"a host's build without git leaves the site and one signed update whose page never saw the key, and the host serves nothing else from its folder",
+	[declaresUpdates(), builtByVite(), pageShowsSigningKey()],
+	function* ({ archive, builtSiteFiles, feed, hostBuilds, hostStarts, status }) {
+		expect(yield* hostBuilds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
 		yield* hostStarts();
 
 		const { cached, release } = yield* feed();
@@ -22,34 +21,16 @@ publishedUpdates.it(
 		expect(files.get("index.html")).toContain("<title>Notes</title>");
 		expect(files.get("index.html")).toContain("maximum-scale=1");
 		expect(files.get("index.html")).toContain(`<meta name="shivaedev-native-page" content="0.0.0+${release?.iat}-${release?.page}" />`);
-		expect([...files.values()].join("\n")).toContain("The second page");
+		const page = [...files.values()].join("\n");
+		expect(page).toContain("key: none");
+		expect(page).not.toContain("PRIVATE KEY");
 
 		yield* outcomes([
+			["built site files", () => builtSiteFiles(), expect.arrayContaining(["index.html"])],
 			["the record", () => status("/_platform/native-update/.shivaedev-native.json"), HttpStatus.fromLiteral("NotFound")],
 			["a path out of the folder", () => status("/_platform/native-update/..%2f..%2fpackage.json"), HttpStatus.fromLiteral("NotFound")],
 			["an archive that is not there", () => status(`/_platform/native-update/${"0".repeat(64)}.zip`), HttpStatus.fromLiteral("NotFound")],
 		]);
-	},
-);
-
-publishedUpdates.it(
-	"a host's build without git that holds the key leaves the site in dist/ and the signed update beside it, whose page never saw the key",
-	[declaresUpdates(), builtByVite(), pageShowsSigningKey()],
-	function* ({ archive, builtSiteFiles, feed, hostBuilds, hostStarts }) {
-		expect(yield* hostBuilds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
-
-		yield* hostStarts();
-		const { release } = yield* feed();
-		yield* outcomes([
-			["built site files", () => builtSiteFiles(), expect.arrayContaining(["index.html"])],
-			["update", release, { channel: "stable", minimumBuild: { android: 4, ios: 2 } }],
-		]);
-
-		const { files, sha256 } = yield* archive();
-		const page = [...files.values()].join("\n");
-		expect(sha256).toBe(release?.archive);
-		expect(page).toContain("key: none");
-		expect(page).not.toContain("PRIVATE KEY");
 	},
 );
 

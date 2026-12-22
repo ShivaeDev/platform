@@ -22,6 +22,7 @@ export class Payment extends Model.Class<Payment>("QueryPayment")({
 
 export class UtcPayment extends Model.Class<UtcPayment>("QueryUtcPayment")({
 	id: Schema.Int,
+	note: Schema.NullOr(Schema.String),
 	"settled_at": Schema.DateTimeUtcFromDate,
 }) {}
 
@@ -34,17 +35,10 @@ export const payment = {
 };
 
 export class InvoiceLine extends Model.Class<InvoiceLine>("QueryInvoiceLine")({
-	amount: Schema.NumberFromString,
+	amount: Schema.NumberFromString.check(Schema.isFinite()),
 	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
 	name: Schema.String,
 	note: Schema.NullOr(Schema.String),
-}) {}
-
-export class SourceRow extends Model.Class<SourceRow>("QuerySourceRow")({
-	amount: Schema.NumberFromString,
-	displayName: Schema.String,
-	sourceKey: Schema.Int,
-	status: Schema.String,
 }) {}
 
 export class PartialRow extends Model.Class<PartialRow>("QueryPartialRow")({

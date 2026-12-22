@@ -7,7 +7,7 @@ import type { RunSet } from "#engine/session.ts";
 export type Command =
 	| { readonly _tag: "Ci"; readonly coverage: boolean }
 	| { readonly _tag: "Setup"; readonly config: string | undefined }
-	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly set: RunSet | undefined }
+	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly rules: readonly string[]; readonly set: RunSet | undefined }
 	| { readonly _tag: "Fix"; readonly config: string | undefined; readonly rules: readonly string[] }
 	| { readonly _tag: "BaselineMerge"; readonly base: string; readonly ours: string; readonly theirs: string }
 	| { readonly _tag: "BaselineInstallDriver" }
@@ -16,7 +16,7 @@ export type Command =
 			readonly config: string | undefined;
 			readonly rules: readonly string[];
 	  }
-	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined; readonly against: string | undefined }
+	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined }
 	| { readonly _tag: "BaselineTighten"; readonly config: string | undefined; readonly staged: boolean }
 	| { readonly _tag: "HooksInstall"; readonly config: string | undefined; readonly force: boolean }
 	| { readonly _tag: "HooksUninstall" }
@@ -34,15 +34,11 @@ function parsed(command: Command): Parsed {
 	return { _tag: "Parsed", command };
 }
 
-function ref(against: string | undefined, command: Command): Parsed {
-	return against?.startsWith("-") === true ? usage(`--against takes a git ref, not "${against}".`) : parsed(command);
-}
-
 function runSetOf(values: Values): RunSet | undefined {
 	if (values.fast === true) {
 		return "fast";
 	}
-	return values.full === true ? "full" : undefined;
+	return values.full === true || values.rule !== undefined ? "full" : undefined;
 }
 
 function commandFor(name: string, values: Values): Parsed {
@@ -53,10 +49,10 @@ function commandFor(name: string, values: Values): Parsed {
 		case "setup":
 			return parsed({ _tag: "Setup", config });
 		case "lint":
-			if (values.fast === true && values.full === true) {
-				return usage("--fast and --full exclude each other.");
+			if (values.fast === true && runSetOf({ ...values, fast: false }) === "full") {
+				return usage("--fast excludes --full and --rule.");
 			}
-			return parsed({ _tag: "Lint", config, set: runSetOf(values) });
+			return parsed({ _tag: "Lint", config, rules: values.rule ?? [], set: runSetOf(values) });
 		case "fix":
 			return parsed({ _tag: "Fix", config, rules: values.rule ?? [] });
 		case "baseline install-driver":
@@ -68,7 +64,7 @@ function commandFor(name: string, values: Values): Parsed {
 				rules: values.rule ?? [],
 			});
 		case "baseline prune":
-			return ref(values.against, { _tag: "BaselinePrune", against: values.against, config });
+			return parsed({ _tag: "BaselinePrune", config });
 		case "baseline tighten":
 			return parsed({ _tag: "BaselineTighten", config, staged: values.staged === true });
 		case "hooks install":

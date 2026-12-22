@@ -1,40 +1,10 @@
-import { Config, Effect, Layer } from "effect";
-import { makeEffectIt } from "#adapters/makeEffectIt.ts";
-import { it } from "#it.ts";
-import type { BodyTester } from "#test/BodyTester.ts";
+import { Effect } from "effect";
+import { bodyTesters } from "#test/bodyTesters.ts";
 import { note } from "#test/lifecycleLog.ts";
 
-const { effectApp } = makeEffectIt({ layer: Layer.empty, makeHarness: () => Effect.void });
-const variant = Effect.runSync(Config.String("TESTER_VARIANT").pipe(Config.withDefault("default")));
-
-const testers: readonly (readonly [string, BodyTester])[] = [
-	["fixture", effectApp],
-	["it.effect", it.effect],
-	["it.live", it.live],
-];
-
-for (const [name, tester] of testers) {
-	const register = (() => {
-		switch (variant) {
-			case "fails":
-				return tester.fails;
-			case "only":
-				return tester.only;
-			case "runIf met":
-				return tester.runIf({ configured: true, requirement: "set nothing, since it is met" });
-			case "skip":
-				return tester.skip;
-			case "runIf unmet":
-				return tester.runIf({ configured: false, requirement: "set VARIANT_TEST_URL to run it" });
-			default:
-				return tester;
-		}
-	})();
-	function body(form: string) {
-		return Effect.andThen(note(`${name} ran its ${form} body`), variant === "fails" ? Effect.fail("the expected failure") : Effect.void);
-	}
-	register(`${name} generator`, function* () {
-		yield* body("generator");
-	});
-	register(`${name} Effect`, () => body("Effect"));
+for (const [name, tester] of bodyTesters) {
+	tester.fails(`${name} fails`, () => Effect.andThen(note(`${name} fails`), Effect.fail("the expected failure")));
+	tester.skip(`${name} skip`, () => note(`${name} skip`));
+	tester.runIf({ configured: true, requirement: "set nothing, since it is met" })(`${name} runIf met`, () => note(`${name} runIf met`));
+	tester.runIf({ configured: false, requirement: "set VARIANT_TEST_URL to run it" })(`${name} runIf unmet`, () => note(`${name} runIf unmet`));
 }

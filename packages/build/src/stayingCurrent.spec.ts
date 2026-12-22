@@ -1,149 +1,114 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { successOf } from "#test/generatedText.ts";
-import { extendsSharedConfigs, generatedFileAt, generatedOnce, generator, notesProject, ownFileInGenerated } from "#test/generator.ts";
+import { NOTES_CLIENT } from "#test/generateVerbs.ts";
+import { sharedSettings } from "#test/generatorGivens.ts";
+import { generatedOnce, notesApplication, project } from "#test/project.ts";
 
-const NOTES = "src/generated/modules/notes/notes.ts";
+const STATS = "src/modules/notes/stats.ts";
 
-generator.it(
-	"once the cache is removed, generate derives the module again and finds the file it wrote byte for byte current",
-	[notesProject(), generatedOnce()],
-	function* ({ generates, removesTheCache }) {
-		yield* removesTheCache();
+function caughtUp(text: string) {
+	return { problems: [`${NOTES_CLIENT} is stale; run \`pnpm generate\``], text: expect.stringContaining(text) };
+}
 
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
-	},
-);
-
-generator.it(
-	"after the project's declaration file widens the global NoteLevel, generate writes stats with the new level",
-	[notesProject(), generatedOnce()],
-	function* ({ edits, generatedFile, generates }) {
-		yield* edits("src/types/noteLevel.d.ts", "1 | 2 | 3", "1 | 2 | 3 | 4");
-
+project.it(
+	"after a change to anything that a client is made from, generate --check names the old file and generate brings it up to date, so no browser works with an old client",
+	[notesApplication(), sharedSettings(), generatedOnce()],
+	function* ({ catchesUpAfter }) {
 		yield* outcomes([
-			["generate", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
 			[
-				"stats' level",
-				() => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats").includes("level: Schema.Literals([1, 2, 3, 4])")),
-				true,
+				"an operation's payload",
+				() => catchesUpAfter(["src/modules/notes/rename.ts", "version: Schema.Number }", "version: Schema.Number, pinned: Schema.Boolean }"]),
+				caughtUp("version: Schema.Number, pinned: Schema.Boolean }"),
 			],
-		]);
-	},
-);
-
-generator.it(
-	"a setting changed in any config the tsconfig extends, one of several or a package's, reaches the generated file",
-	[notesProject(), extendsSharedConfigs(), generatedOnce()],
-	function* ({ edits, generatedFile, generates }) {
-		yield* edits("node_modules/@acme/tsconfig/tsconfig.json", "true", "false");
-		yield* outcomes([
-			["generate after the package's config changed", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
-			["stats", () => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats")), expect.stringContaining("latest: Schema.String")],
-		]);
-
-		yield* edits("tsconfig.shared.json", "{}", '{ "strictNullChecks": true }');
-		yield* outcomes([
-			["generate after the project's shared config changed", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
 			[
-				"stats",
-				() => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats")),
-				expect.stringContaining("latest: Schema.NullOr(Schema.String)"),
+				"what an operation returns",
+				() => catchesUpAfter([STATS, "readonly count: number;", "readonly count: string;"]),
+				caughtUp("count: Schema.String,"),
 			],
-		]);
-	},
-);
-
-generator.it(
-	"after stats starts returning count as a string, tsc fails on the notes module naming stats and pnpm generate until generate runs again",
-	[notesProject(), generatedOnce()],
-	function* ({ compiles, edits, generates }) {
-		yield* edits("src/modules/notes/stats.ts", "readonly count: number;", "readonly count: string;");
-		yield* edits("src/modules/notes/stats.ts", "count: rows.length,", "count: String(rows.length),");
-
-		expect(yield* compiles()).toContain(
-			`src/modules/notes/notes.ts(16,2): error TS2322: Type '"notes"' is not assignable to type '"notes" & NoInfer<WireSuccessStale<"stats", "the generated file is stale; run pnpm generate"`,
-		);
-		yield* generates();
-		expect(yield* compiles()).toBe("compiles cleanly");
-	},
-);
-
-generator.it(
-	"after create's invalidates changes, generate finds the file it wrote current, since the browser's contract carries no keys",
-	[notesProject(), generatedOnce()],
-	function* ({ edits, generates }) {
-		yield* edits("src/modules/notes/create.ts", "invalidates: () => [notes.list],", "invalidates: () => [notes.list, notes.item(1)],");
-
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
-	},
-);
-
-generator.it(
-	"after rename's payload gains a field, generate --check fails naming the stale file and pnpm generate, and the next generate writes the new payload",
-	[notesProject(), generatedOnce()],
-	function* ({ edits, generatedFile, generates, generatesWithCheck }) {
-		yield* edits("src/modules/notes/rename.ts", "version: Schema.Number },", "version: Schema.Number, pinned: Schema.Boolean },");
-
-		yield* outcomes([
 			[
-				"generate --check",
-				() => generatesWithCheck(),
-				{ files: { [NOTES]: "stale" }, problems: [`${NOTES} is stale; run \`pnpm generate\``], result: "failed" },
+				"a file that operations import",
+				() => catchesUpAfter(["src/modules/notes/store.ts", "readonly title: string;", "readonly title: bigint;"]),
+				caughtUp("Schema.Array(Schema.BigInt)"),
 			],
-			["generate", () => generates(), { files: { [NOTES]: "written" }, result: "succeeded" }],
 			[
-				"rename's payload",
-				() =>
-					Effect.map(generatedFile(NOTES), (text) =>
-						text
-							.split("\n")
-							.find((line) => line.includes("rename: { id"))
-							?.trim(),
-					),
-				"rename: { id: Schema.Number, title: Schema.String, version: Schema.Number, pinned: Schema.Boolean },",
+				"a global type",
+				() => catchesUpAfter(["src/types/noteLevel.d.ts", "1 | 2 | 3", "1 | 2 | 3 | 4"]),
+				caughtUp("level: Schema.Literals([1, 2, 3, 4])"),
+			],
+			[
+				"the compiler settings of a package",
+				() => catchesUpAfter(["node_modules/@acme/tsconfig/tsconfig.json", "true", "false"]),
+				caughtUp("latest: Schema.String,"),
+			],
+			[
+				"the application's own shared settings",
+				() => catchesUpAfter(["tsconfig.shared.json", "{}", '{ "strictNullChecks": true }']),
+				caughtUp("latest: Schema.NullOr(Schema.String)"),
+			],
+			[
+				"an upgraded package",
+				() => catchesUpAfter(["node_modules/@acme/priority/index.d.ts", '"high"', '"high" | "medium"'], ["pnpm-lock.yaml", "1.0.0", "1.1.0"]),
+				caughtUp('priority: Schema.mutableKey(Schema.Literals(["high", "low", "medium"]))'),
+			],
+			[
+				"the import names in package.json",
+				() => catchesUpAfter(["package.json", '"#*"', '"#notes/*": "./src/modules/notes/*",\n\t\t"#*"']),
+				caughtUp('from "#notes/model.ts"'),
 			],
 		]);
 	},
 );
 
 const NOTEBOOK = "src/generated/modules/notes/notebook.ts";
+const OTHER_CASE = "src/generated/modules/Notes/notebook.ts";
 const ROUTES = "src/generated/routes.ts";
 const ROUTES_TEXT = "export const routes = [];\n";
 
-generator.it(
-	"after the notes module is renamed, generate --check lists its old file as left from it, and generate removes that file but keeps one under src/generated that it did not write",
-	[notesProject(), ownFileInGenerated(ROUTES, ROUTES_TEXT), generatedOnce()],
-	function* ({ generatedFile, generates, generatesWithCheck, renames }) {
+project.it(
+	"after a module is renamed its old client goes, while a file that the author wrote there and one whose folder is spelled in another case stay",
+	[notesApplication(), generatedOnce()],
+	function* ({ anEarlierRunLeft, generatedFile, generates, generatesWithCheck, renames, writes }) {
+		yield* writes({ [ROUTES]: ROUTES_TEXT });
 		yield* renames("src/modules/notes/notes.ts", "src/modules/notes/notebook.ts");
+		yield* anEarlierRunLeft(OTHER_CASE, "src/modules/notes/notebook.ts");
 
 		yield* outcomes([
 			[
 				"generate --check",
 				() => generatesWithCheck(),
 				{
-					files: { [NOTEBOOK]: "missing", [NOTES]: "orphaned" },
-					problems: [
-						`${NOTEBOOK} is missing; run \`pnpm generate\``,
-						`${NOTES} is left from src/modules/notes/notes.ts, which defines no module any more; run \`pnpm generate\``,
-					],
-					result: "failed",
+					problems: expect.arrayContaining([
+						`${NOTES_CLIENT} is left from src/modules/notes/notes.ts, which defines no module any more; run \`pnpm generate\``,
+					]),
 				},
 			],
-			["generate", () => generates(), { files: { [NOTEBOOK]: "written", [NOTES]: "removed" }, problems: [], result: "succeeded" }],
-			["the old file", () => generatedFile(NOTES), "missing"],
-			["the application's own file", () => generatedFile(ROUTES), ROUTES_TEXT],
+			["generate", () => generates(), { files: { [NOTEBOOK]: "written", [NOTES_CLIENT]: "removed" }, problems: [] }],
+			["the old client", () => generatedFile(NOTES_CLIENT), "missing"],
+			["the author's own file", () => generatedFile(ROUTES), ROUTES_TEXT],
+			["the file in the other case", () => generatedFile(OTHER_CASE), expect.stringContaining("Generated by")],
 		]);
 	},
 );
 
-// On a case-insensitive file system both spellings name one file, as after a folder renamed by case alone; on a
-// case-sensitive one they are two files. Either way the module its header names still exists, so nothing is removed.
-generator.it(
-	"generate removes no file whose header names a module that still exists, even under a folder spelled in another case",
-	[notesProject(), generatedFileAt("src/generated/modules/Notes/notes.ts", "src/modules/notes/notes.ts")],
-	function* ({ generates }) {
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "written" }, problems: [], result: "succeeded" });
+project.it(
+	"generate starts no compiler while nothing changed, and writes the same client without its cache or with that of an older generator",
+	[notesApplication(), generatedOnce()],
+	function* ({ cacheIsFromAnOlderGenerator, generatedFile, generatesAndCountsCompilers, removes }) {
+		const written = yield* generatedFile(NOTES_CLIENT);
+		yield* outcomes([["nothing changed", () => generatesAndCountsCompilers(), { compilers: 0, files: { [NOTES_CLIENT]: "unchanged" } }]]);
+
+		yield* removes(NOTES_CLIENT);
+		yield* outcomes([
+			["the client was removed", () => generatesAndCountsCompilers(), { compilers: 0, files: { [NOTES_CLIENT]: "written" } }],
+			["the client that came back", () => generatedFile(NOTES_CLIENT), written],
+		]);
+
+		yield* removes("node_modules/.cache");
+		yield* outcomes([["the cache was removed", () => generatesAndCountsCompilers(), { compilers: 1, files: { [NOTES_CLIENT]: "current" } }]]);
+
+		yield* cacheIsFromAnOlderGenerator();
+		yield* outcomes([
+			["the cache is from an older generator", () => generatesAndCountsCompilers(), { compilers: 1, files: { [NOTES_CLIENT]: "current" } }],
+		]);
 	},
 );

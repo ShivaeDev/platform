@@ -67,9 +67,6 @@ export const tuplePredicate = Effect.fnUntraced(function* (
 	if (rows.length === 0) {
 		return sql`1 = 0`;
 	}
-	if (sql.onDialectOrElse({ orElse: () => false, pg: () => true })) {
-		const relation = yield* tupleUnnest(tuple.types, rows).pipe(Effect.provideService(SqlClient.SqlClient, sql));
-		return sql`(${columns}) in (select * from ${relation})`;
-	}
-	return sql.or(rows.map((row) => sql`(${columns}) = (${sql.csv(row.map((entry) => sql`${entry}`))})`));
+	const relation = yield* tupleUnnest(tuple.types, rows).pipe(Effect.provideService(SqlClient.SqlClient, sql));
+	return sql`(${columns}) in (select * from ${relation})`;
 });

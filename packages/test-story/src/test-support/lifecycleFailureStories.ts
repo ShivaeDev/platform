@@ -29,7 +29,7 @@ class Inventory extends Context.Service<Inventory, string>()("@shivaedev/test-st
 
 const closing = storyKit({
 	*create() {
-		const engine = { closed: false, inspection: "reads", sacks: 0 };
+		const engine = { closed: false, sacks: 0 };
 		yield* Effect.addFinalizer(() =>
 			Effect.sync(() => {
 				engine.closed = true;
@@ -41,14 +41,11 @@ const closing = storyKit({
 		Effect.gen(function* () {
 			yield* Effect.yieldNow;
 			const inventory = yield* Inventory;
-			if (engine.inspection === "fails") {
-				return yield* Effect.fail("inventory is closed");
-			}
 			return { closed: engine.closed, inventory, sacks: engine.sacks };
 		}),
 	layer: Layer.succeed(Inventory, "grain"),
 	name: "closing mill",
-	stages: ["yard"],
+	stages: [],
 	verbs: (engine, story) => ({
 		grind: (sacks: number) => {
 			story.tell(`the miller grinds ${sacks} sacks`);
@@ -57,15 +54,9 @@ const closing = storyKit({
 	}),
 });
 
-const closedInventory = closing.trait("yard", "the inventory is closed", (engine) => {
-	engine.inspection = "fails";
-});
-
 closing.it("cleanup fails", [], ({ grind }) => {
 	grind(2);
 });
-
-closing.it("cleanup and inspection fail", [closedInventory]);
 
 closing.it("the body and cleanup fail", [], function* ({ grind }) {
 	grind(3);

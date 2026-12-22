@@ -13,9 +13,7 @@ import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } fr
 export type Fixture =
 	| "atomFinalizerStories"
 	| "carriedDocumentStories"
-	| "composedDisabledStories"
 	| "compositionStories"
-	| "coreImportStories"
 	| "disabledStories"
 	| "enabledStories"
 	| "failingStories"
@@ -36,7 +34,6 @@ export type Fixture =
 	| "screenWaitStories"
 	| "timerStories"
 	| "tracingStories"
-	| "unlocatedStories"
 	| "uninspectedStories"
 	| "unroutedDomStories"
 	| "unroutedNodeStories";
@@ -53,14 +50,10 @@ function exactly(name: string) {
 	return `^${name.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&")}$`;
 }
 
-function ran(runner: Runner): StoryResult {
-	if (runner.story === undefined) {
-		throw new Error("Run one story with runStory before reading its outcome.");
+function named(runner: Runner, name = runner.story): StoryResult {
+	if (name === undefined) {
+		throw new Error("Name the story to read, or run one story with runStory.");
 	}
-	return named(runner, runner.story);
-}
-
-function named(runner: Runner, name: string): StoryResult {
 	const result = runner.last?.stories.find((story) => story.name === name);
 	if (result === undefined) {
 		throw new Error(`The last run has no story named "${name}".`);
@@ -103,12 +96,12 @@ export const storyRunner = storyKit({
 			});
 		}
 		return {
-			cause: () => Effect.sync(() => ran(runner).causes[0]),
-			changedRows: () => Effect.sync(() => (ran(runner).diffs[0] ?? "").split("\n").filter((line) => /^[-+]\s+"/u.test(line))),
-			diff: () => Effect.sync(() => ran(runner).diffs[0] ?? ""),
-			failedAt: () =>
+			cause: (name?: string) => Effect.sync(() => named(runner, name).causes[0]),
+			changedRows: (name?: string) => Effect.sync(() => (named(runner, name).diffs[0] ?? "").split("\n").filter((line) => /^[-+]\s+"/u.test(line))),
+			diff: (name?: string) => Effect.sync(() => named(runner, name).diffs[0] ?? ""),
+			failedAt: (name?: string) =>
 				Effect.sync(() =>
-					outcomeOf(ran(runner))
+					outcomeOf(named(runner, name))
 						.split("\n")
 						.find((line) => /^\s*at \S+:\d+:\d+$/u.test(line))
 						?.trim(),
@@ -119,12 +112,12 @@ export const storyRunner = storyKit({
 					return bakery.orders.at(-1);
 				}),
 			lifetime: () => Effect.sync(() => (existsSync(runner.log) ? readFileSync(runner.log, "utf8").trimEnd().split("\n") : [])),
-			message: () => Effect.sync(() => outcomeOf(ran(runner)).split("\n\n")[0]),
-			outcome: (name?: string) => Effect.sync(() => outcomeOf(name === undefined ? ran(runner) : named(runner, name))),
+			message: (name?: string) => Effect.sync(() => outcomeOf(named(runner, name)).split("\n\n")[0]),
+			outcome: (name?: string) => Effect.sync(() => outcomeOf(named(runner, name))),
 			rerun: () =>
 				Effect.gen(function* () {
 					story.tell("paste the reported rerun command into the shell");
-					runner.last = yield* rerunStory(outcomeOf(ran(runner)));
+					runner.last = yield* rerunStory(outcomeOf(named(runner)));
 				}),
 			results: () =>
 				Effect.sync(() => [
@@ -140,9 +133,9 @@ export const storyRunner = storyKit({
 				story.tell(`run the story "${name}" from ${fixture}`);
 				return run(fixture, { ...options, testNamePattern: exactly(name) }, name);
 			},
-			shownEngine: () =>
+			shownEngine: (name?: string) =>
 				Effect.sync(() =>
-					outcomeOf(ran(runner))
+					outcomeOf(named(runner, name))
 						.split("\n")
 						.find((line) => / when the test failed/u.test(line)),
 				),

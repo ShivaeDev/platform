@@ -14,9 +14,6 @@ export function listJobs(client: PgBossClient, schema: string): Context.Service.
 		Effect.tryPromise({
 			catch: (error) => toPgBossError(listing, error, queue),
 			try: async () => {
-				if (client.getDb === undefined) {
-					throw new TypeError("This pg-boss client does not support getDb");
-				}
 				const quoted = quotedSchema(schema);
 				const query = Statement.fragment([
 					Statement.literal(`SELECT

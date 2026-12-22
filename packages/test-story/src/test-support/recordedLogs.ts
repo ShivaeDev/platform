@@ -73,11 +73,11 @@ export const recordedLogs = storyKit({
 				const exit = yield* Fiber.await(wait);
 				return Exit.isSuccess(exit) ? exit.value.message : `the wait failed: ${Cause.prettyErrors(exit.cause)[0]?.message.split("\n")[0]}`;
 			}),
-		waitsForLine: (message: string, deadline: `${number} millis` | `${number} seconds` = "2 seconds") => {
-			story.tell(`a kit starts waiting up to ${deadline} until the recorder holds "${message}"`);
+		waitsForLine: (message: string) => {
+			story.tell(`a kit starts waiting until the recorder holds "${message}"`);
 			return Effect.gen(function* () {
 				waits.push(
-					yield* recorder.untilLogged((log) => log.message === message, { name: `${message} logged`, timeout: deadline }).pipe(Effect.forkScoped),
+					yield* recorder.untilLogged((log) => log.message === message, { name: `${message} logged`, timeout: "2 seconds" }).pipe(Effect.forkScoped),
 				);
 				yield* Effect.yieldNow;
 			});

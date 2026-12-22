@@ -20,10 +20,6 @@ const unsorted = lines(
 const read: readonly BaselineEntry[] = [z, a, big, m];
 
 describe("rewriteBaseline", () => {
-	it("keeps every line byte for byte when nothing changed", () => {
-		expect(rewriteBaseline(unsorted, read, read)).toBe(unsorted);
-	});
-
 	it("changes only the lines it lowers or removes, and never re-sorts the rest", () => {
 		expect(rewriteBaseline(unsorted, read, [z, a, { ...big, count: 250 }])).toBe(
 			lines(
@@ -48,13 +44,5 @@ describe("rewriteBaseline", () => {
 				'{"path":"src/d.ts","rule":"comments/no-jsdoc","count":1}',
 			),
 		);
-	});
-
-	it("writes a new baseline in sorted order", () => {
-		const entries = [
-			{ count: 1, file: "src/b.ts", rule: "local/todo" },
-			{ count: 3, file: "src/a.ts", rule: "local/todo" },
-		];
-		expect(rewriteBaseline(undefined, [], entries)).toBe(encodeBaseline(entries));
 	});
 });

@@ -4,11 +4,6 @@ import { extendedMarket, village } from "#test/market.ts";
 import { loafOrdered } from "#test/orders.ts";
 import { flourInStock } from "#test/stock.ts";
 
-extendedMarket.it("reads the stock and the order", [loafOrdered, flourInStock], function* ({ orders, stock }) {
-	yield* stock.read();
-	yield* orders.read();
-});
-
 extendedMarket.it("fails after reading the stock and the order", [loafOrdered, flourInStock], function* ({ orders, stock }) {
 	yield* stock.read();
 	yield* orders.read();

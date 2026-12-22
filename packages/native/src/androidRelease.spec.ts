@@ -60,16 +60,27 @@ releases.it(
 );
 
 releases.it(
-	"before its first build is in Google Play, an app gets a signed file for the upload by hand from a dry run, and a release stops before the build",
-	[unknownToPlay],
-	function* ({ addsAppToPlay, builds: built, playTracks, releases: release, signedFiles }) {
+	"an author without a Google Play key gets the signed file from a dry run, and uploads the first build by hand before a release can start",
+	[unknownToPlay, setTo("PLAY_SERVICE_ACCOUNT_FILE", ""), withoutAssociation],
+	function* ({ addsAppToPlay, builds: built, playTracks, releases: release, savesPlayKey, signedFiles, storeRequests }) {
+		expect(yield* release("android", { dryRun: true })).toMatch(
+			/android\/releases\/app\.acme\.notes-1\.2\.0-8\.aab\nThis was a dry run, so nothing was uploaded\. Without --dry-run that file goes to Google Play's internal testing\.\nThis dry run asked Google Play nothing, because PLAY_SERVICE_ACCOUNT_FILE is not set, so it skipped two checks: that Google Play has no build 8 or higher of app\.acme\.notes, and that no release waits in Play Console/u,
+		);
+		yield* outcomes([
+			["signed files", () => signedFiles(), [KEPT]],
+			["requests to the stores", () => storeRequests(), []],
+			["builds", () => built(), ["gradle"]],
+		]);
+
+		yield* savesPlayKey();
+
 		yield* outcomes([
 			[
 				"release",
 				() => release("android"),
 				expect.stringMatching(/^refused: [\s\S]*Upload the first build by hand in Play Console[\s\S]*with --dry-run makes the file/u),
 			],
-			["builds", () => built(), []],
+			["builds", () => built(), ["gradle"]],
 		]);
 
 		yield* addsAppToPlay();
@@ -80,22 +91,7 @@ releases.it(
 				() => release("android", { dryRun: true }),
 				expect.stringContaining("Google Play has no build of app.acme.notes yet. Upload the first build by hand"),
 			],
-			["signed files", () => signedFiles(), [KEPT]],
 			["tracks", () => playTracks(), {}],
-		]);
-	},
-);
-
-releases.it(
-	"a dry run without a Google Play key makes the signed file, asks Google Play nothing and names the checks it skipped",
-	[setTo("PLAY_SERVICE_ACCOUNT_FILE", ""), withoutAssociation],
-	function* ({ releases: release, signedFiles, storeRequests }) {
-		expect(yield* release("android", { dryRun: true })).toMatch(
-			/android\/releases\/app\.acme\.notes-1\.2\.0-8\.aab\nThis was a dry run, so nothing was uploaded\. Without --dry-run that file goes to Google Play's internal testing\.\nThis dry run asked Google Play nothing, because PLAY_SERVICE_ACCOUNT_FILE is not set, so it skipped two checks: that Google Play has no build 8 or higher of app\.acme\.notes, and that no release waits in Play Console/u,
-		);
-		yield* outcomes([
-			["signed files", () => signedFiles(), [KEPT]],
-			["requests to the stores", () => storeRequests(), []],
 		]);
 	},
 );

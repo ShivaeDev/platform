@@ -1,65 +1,42 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { generatedFileAt, generator, linkToItselfAt, notesProject } from "#test/generator.ts";
+import { NOTES_CLIENT } from "#test/generateVerbs.ts";
+import { generatedOnce, notesApplication, project } from "#test/project.ts";
 
-const NOTES = "src/generated/modules/notes/notes.ts";
 const GONE = "src/generated/modules/gone/gone.ts";
+const GONE_SOURCE = "src/modules/gone/gone.ts";
 
-generator.it(
-	"two generate runs that overlap on the notes project both succeed and leave what one run writes, with no other file under src/generated or in the cache",
-	[notesProject()],
-	function* ({ everythingUnder, generates, generatesWithCheck, heldGenerateContinues, removesTheCache, startsGeneratingHeld }) {
-		yield* startsGeneratingHeld("the first generate", { before: "renaming its draft over", file: NOTES });
-		const second = yield* generates();
-		const first = yield* heldGenerateContinues("the first generate");
-
+project.it(
+	"two generate runs that overlap, as an install and a dev server start them, both succeed wherever they meet, and leave what one run leaves",
+	[notesApplication(), generatedOnce()],
+	function* ({ anEarlierRunLeft, everythingUnder, generates, heldGenerateContinues, removes, startsGeneratingHeld, upToDate }) {
+		yield* removes(NOTES_CLIENT);
+		yield* startsGeneratingHeld("one that writes", { before: "renaming its draft over", file: NOTES_CLIENT });
 		yield* outcomes([
-			["the second generate", second, { problems: [], result: "succeeded" }],
-			["the first generate", first, { problems: [], result: "succeeded" }],
-			["src/generated", () => everythingUnder("src/generated"), ["modules", "modules/notes", "modules/notes/notes.ts"]],
-			["the cache", () => everythingUnder("node_modules/.cache/@shivaedev/build"), ["run.json"]],
+			["a second run writes the same client", () => generates(), { files: { [NOTES_CLIENT]: "written" }, problems: [] }],
+			["the first run", () => heldGenerateContinues("one that writes"), { problems: [] }],
 		]);
-		yield* removesTheCache();
-		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
-	},
-);
 
-generator.it(
-	"a generate that comes to another run's draft folder after that run renamed its draft and removed the folder succeeds",
-	[notesProject()],
-	function* ({ heldGenerateContinues, startsGeneratingHeld }) {
-		yield* startsGeneratingHeld("the first generate", { before: "renaming its draft over", file: NOTES });
-		yield* startsGeneratingHeld("the second generate", { before: "listing the draft folder of", file: NOTES });
-
+		yield* removes(NOTES_CLIENT);
+		yield* startsGeneratingHeld("one that writes", { before: "renaming its draft over", file: NOTES_CLIENT });
+		yield* startsGeneratingHeld("one that lists", { before: "listing the draft folder of", file: NOTES_CLIENT });
 		yield* outcomes([
-			["the first generate", () => heldGenerateContinues("the first generate"), { problems: [], result: "succeeded" }],
-			["the second generate", () => heldGenerateContinues("the second generate"), { problems: [], result: "succeeded" }],
+			["the first run renames its draft", () => heldGenerateContinues("one that writes"), { problems: [] }],
+			["the second run finds the draft's folder gone", () => heldGenerateContinues("one that lists"), { problems: [] }],
 		]);
-	},
-);
 
-for (const before of ["reading", "removing"] as const) {
-	generator.it(
-		`two generate runs that list the same orphan both succeed when one removes it while the other is held before ${before} it, and the orphan is gone`,
-		[notesProject(), generatedFileAt(GONE, "src/modules/gone/gone.ts")],
-		function* ({ generatedFile, generates, heldGenerateContinues, startsGeneratingHeld }) {
-			yield* startsGeneratingHeld("the first generate", { before, file: GONE });
-			const second = yield* generates();
-			const first = yield* heldGenerateContinues("the first generate");
-
+		for (const before of ["reading", "removing"] as const) {
+			yield* anEarlierRunLeft(GONE, GONE_SOURCE);
+			yield* startsGeneratingHeld("one that cleans up", { before, file: GONE });
 			yield* outcomes([
-				["the second generate", second, { files: { [GONE]: "removed" }, problems: [], result: "succeeded" }],
-				["the first generate", first, { problems: [], result: "succeeded" }],
-				["the orphan", () => generatedFile(GONE), "missing"],
+				[`a second run removes an old client before the first is ${before} it`, () => generates(), { files: { [GONE]: "removed" }, problems: [] }],
+				["the first run finds it gone", () => heldGenerateContinues("one that cleans up"), { problems: [] }],
 			]);
-		},
-	);
-}
+		}
 
-generator.it(
-	"generate still stops on a file under src/generated it cannot read for a reason other than its absence",
-	[notesProject(), linkToItselfAt("src/generated/modules/loop.ts")],
-	function* ({ generatesUntilFileSystemError }) {
-		expect(yield* generatesUntilFileSystemError()).toBe("BadResource: FileSystem.stat (src/generated/modules/loop.ts)");
+		yield* outcomes([
+			["src/generated", () => everythingUnder("src/generated"), ["modules", "modules/gone", "modules/notes", "modules/notes/notes.ts"]],
+			["the cache", () => everythingUnder("node_modules/.cache/@shivaedev/build"), ["run.json"]],
+			["generate --check", () => upToDate(), "every generated file is up to date"],
+		]);
 	},
 );

@@ -7,6 +7,7 @@ import { packArchive } from "#package-check/archive.ts";
 import { workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
 import { writeJson } from "#package-check/io.ts";
+import { decodeManifest } from "#package-check/model.ts";
 import { localConsumerWorkspace } from "#package-check/test-support/localConsumerWorkspace.ts";
 
 const decodeObservations = Schema.decodeUnknownEffect(
@@ -33,7 +34,7 @@ export const consumers = storyKit({
 		yield* localConsumerWorkspace(root);
 		yield* writeJson(join(root, "packages/probe/package.json"), {
 			bin: { "packed-probe": "./cli.js" },
-			name: "packed-probe",
+			name: "@shivaedev/probe",
 			type: "module",
 			version: "1.0.0",
 		});
@@ -85,5 +86,27 @@ ${stage === "scenario" ? 'throw new Error("scenario defect");' : 'console.log("b
 `;
 			yield* fs.writeFileString(join(root, path), stage === "bin" ? `#!/usr/bin/env node\n${source}` : source);
 		}
+	},
+);
+
+// The names sit in an object type argument of an import type, where the compiler reports none of them.
+export const undeclaredNames = consumers.trait(
+	"workspace",
+	"the package's declarations use globalThis, and name a type, a value and an imported type that nothing declares",
+	function* ({ root }) {
+		const fs = yield* FileSystem.FileSystem;
+		const folder = join(root, "packages/probe");
+		const manifest = decodeManifest(yield* fs.readFileString(join(folder, "package.json")));
+		yield* writeJson(join(folder, "package.json"), {
+			...manifest,
+			exports: { "./*.ts": { default: "./*.js", types: "./*.d.ts" } },
+		});
+		yield* fs.writeFileString(join(folder, "service.js"), "export {};\n");
+		yield* fs.writeFileString(join(folder, "service.d.ts"), "export interface Service<Shape> {\n\treadonly shape: Shape;\n}\n");
+		yield* fs.writeFileString(join(folder, "client.js"), "export const client = {};\n");
+		yield* fs.writeFileString(
+			join(folder, "client.d.ts"),
+			'export declare const client: import("./service.js").Service<{\n\treadonly decode: (schema: TSchema_1) => void;\n\treadonly global: typeof globalThis;\n\treadonly limit: typeof defaultLimit;\n\treadonly page: import("./service.js").Page;\n}>;\n',
+		);
 	},
 );
