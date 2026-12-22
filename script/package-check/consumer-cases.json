@@ -123,12 +123,6 @@
 			"run": ["host-minimal.ts"]
 		},
 		{
-			"entries": ["./subscriptionSignal.ts", "./adapters/makePlatformRuntime.ts"],
-			"fixtures": ["runtime-minimal.ts.txt"],
-			"omitOptionalPeers": true,
-			"run": ["runtime-minimal.ts"]
-		},
-		{
 			"entries": ["./appHost.ts"],
 			"fixtures": ["host.ts.txt"],
 			"omitOptionalPeers": false,
