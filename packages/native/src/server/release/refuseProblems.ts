@@ -5,13 +5,7 @@ function problemsOf(failure: unknown): readonly string[] {
 	if (failure instanceof ReleaseRefused) {
 		return failure.problems;
 	}
-	if (!PlatformError.isPlatformError(failure)) {
-		return [];
-	}
-	const { reason } = failure;
-	return reason._tag === "PermissionDenied" && reason.pathOrDescriptor !== undefined
-		? [`Let your user read ${String(reason.pathOrDescriptor)}; the check was denied access to it`]
-		: [`Remove the cause of this error, then run the command again: ${failure.message}`];
+	return PlatformError.isPlatformError(failure) ? [`Remove the cause of this error, then run the command again: ${failure.message}`] : [];
 }
 
 // Refuses with the problems of every check that found one, so the person sees them all at once.

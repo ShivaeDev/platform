@@ -1,50 +1,50 @@
-import { Deferred, Effect, Path } from "effect";
-import { startCommand } from "@shivaedev/command/runCommand.ts";
+import { Console, Deferred, Effect, Fiber } from "effect";
+import * as TestConsole from "effect/testing/TestConsole";
 import type { Platform } from "#projects/platform.ts";
+import { startRelease } from "#test/release/start.ts";
+import { storyComputer } from "#test/release/storyComputer.ts";
 import type { World } from "#test/release/World.ts";
+import { commandInStory, runInStory } from "#test/runInStory.ts";
 
 export interface ReleaseOptions {
 	readonly build?: number;
 	readonly dryRun?: boolean;
-	readonly version?: string;
 }
 
-const started = Effect.fn("ReleaseStory.started")(function* (world: World, args: readonly string[]) {
-	const path = yield* Path.Path;
-	const cli = yield* path.fromFileUrl(new URL("../../../tooling/source.ts", import.meta.url));
-	const stores = new URL(`fakeStores.ts?world=${world.url}`, import.meta.url).href;
-	return yield* startCommand(path.join(world.folder, "bin/node"), ["--conditions=@shivaedev/source", "--import", stores, cli, ...args], {
-		cwd: world.root,
-		env: Object.fromEntries(world.environment),
-	});
-});
-
-function releaseArgs(platform: Platform, { build = 8, dryRun = false, version = "1.2.0" }: ReleaseOptions): readonly string[] {
-	return ["release", platform, "--build", String(build), "--version", version, ...(dryRun ? ["--dry-run"] : [])];
+function releaseArgs(platform: Platform, { build = 8, dryRun = false }: ReleaseOptions = {}): readonly string[] {
+	return ["release", platform, "--build", String(build), "--version", "1.2.0", ...(dryRun ? ["--dry-run"] : [])];
 }
 
-interface Printed {
-	readonly exitCode: number;
-	readonly stderr: string;
-	readonly stdout: string;
-}
-
-function answered({ exitCode, stderr, stdout }: Printed): string {
-	return exitCode === 0 ? stdout.trim() : `refused: ${stderr.trim()}`;
+function inStory(world: World, args: readonly string[]) {
+	return [world.root, args, Object.fromEntries(world.environment), storyComputer(world)] as const;
 }
 
 export const runCli = Effect.fn("ReleaseStory.runCli")(function* (world: World, args: readonly string[]) {
-	const { result } = yield* started(world, args);
-	return answered(yield* result);
-}, Effect.scoped);
+	const printed = yield* runInStory(...inStory(world, args));
+	return typeof printed === "string" ? printed : printed.join("\n");
+});
 
-export const runRelease = Effect.fn("ReleaseStory.runRelease")((world: World, platform: Platform, options: ReleaseOptions) =>
-	runCli(world, releaseArgs(platform, options)),
+export function runRelease(world: World, platform: Platform, options?: ReleaseOptions) {
+	return runCli(world, releaseArgs(platform, options));
+}
+
+// Stops the release once its call to the silent tool or store has gone out.
+export const interruptRelease = Effect.fn("ReleaseStory.interruptRelease")(
+	function* (world: World, platform: Platform) {
+		const release = yield* Effect.forkChild(commandInStory(...inStory(world, releaseArgs(platform))));
+		yield* Deferred.await(world.reached);
+		yield* Fiber.interrupt(release);
+		return `refused: ${(yield* TestConsole.errorLines).join("\n")}`;
+	},
+	Effect.provideServiceEffect(Console.Console, TestConsole.make),
 );
 
-// Stops the release the way Ctrl-C does, at the moment its call to the silent tool or store has gone out.
-export const interruptRelease = Effect.fn("ReleaseStory.interruptRelease")(function* (world: World, platform: Platform) {
-	const { result, signal } = yield* started(world, releaseArgs(platform, {}));
-	const [printed] = yield* Effect.all([result, Deferred.await(world.reached).pipe(Effect.andThen(signal("SIGINT")))], { concurrency: "unbounded" });
-	return answered(printed);
+// The program itself, started as a shell does. A story that names a silent call presses Ctrl-C once it has gone out.
+export const runFromShell = Effect.fn("ReleaseStory.runFromShell")(function* (world: World, platform: Platform) {
+	const { result, signal } = yield* startRelease(world, releaseArgs(platform));
+	if (world.silent !== undefined) {
+		yield* Effect.forkScoped(Effect.andThen(Deferred.await(world.reached), signal("SIGINT")));
+	}
+	const { exitCode, stderr, stdout } = yield* result;
+	return exitCode === 0 ? stdout.trim() : `refused: ${stderr.trim()}`;
 }, Effect.scoped);
