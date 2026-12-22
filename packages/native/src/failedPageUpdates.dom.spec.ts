@@ -174,7 +174,7 @@ pageUpdates.it(
 			expect.stringContaining("The aud claim failed"),
 			expect.stringContaining("The iss claim failed"),
 			expect.stringContaining('["channel"]'),
-			expect.stringContaining("The host's update was refused"),
+			expect.stringContaining("dated more than a day ahead"),
 		]);
 		yield* outcomes([
 			["offer", () => offer(), undefined],

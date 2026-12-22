@@ -39,7 +39,7 @@ database.it(
 		waiting("quota"),
 	],
 	function* ({ deferrals, inspectionChanged, inspectJobs, open, untilInspectionChanges, watchInspection }) {
-		yield* watchInspection("producer", Reports);
+		yield* watchInspection("producer");
 		expect(yield* inspectionChanged("producer")).toBe(false);
 
 		yield* open("quota");
@@ -53,19 +53,5 @@ database.it(
 				[expect.objectContaining({ data: { id: 42 }, expireInSeconds: 45, job: "report", state: "retry" })],
 			],
 		]);
-	},
-);
-
-database.it(
-	"a queue inspection signal ignores another queue's committed change",
-	[running("reports observer", [Reports], { controller: "none" }), running("all observer", [Emails], { controller: "none" })],
-	function* ({ enqueue, inspectionChanged, untilInspectionChanges, watchInspection }) {
-		yield* watchInspection("reports observer", Reports);
-		yield* watchInspection("all observer");
-
-		yield* enqueue("all observer", Emails, { id: 7 }, { as: "email" });
-		yield* untilInspectionChanges("all observer");
-
-		expect(yield* inspectionChanged("reports observer")).toBe(false);
 	},
 );

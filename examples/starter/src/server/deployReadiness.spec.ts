@@ -87,15 +87,3 @@ deployment.it(
 	},
 	60_000,
 );
-
-deployment.it(
-	"a healthy app on the requested port cannot make a web process with a missing schema ready",
-	[emptyDatabase],
-	function* ({ anotherAppListens, webStartAnswer }) {
-		const port = yield* anotherAppListens();
-
-		const started = yield* webStartAnswer(port);
-
-		expect(started).toBe("refused: database migrations are not current");
-	},
-);

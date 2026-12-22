@@ -16,7 +16,7 @@ export type PgBossInspectionService = ReturnType<typeof inspectionReads> & {
 	) => Effect.Effect<Job<TPayload["Type"]>[], PgBossError | PgBossPayloadError, TPayload["DecodingServices"]>;
 } & Pick<PgBossService, "activeJobs" | "counts" | "deadLetteredJobs" | "failedJobs" | "getJob"> & {
 		readonly health: (queues: readonly { readonly name: string }[]) => ReturnType<PgBossService["health"]>;
-		readonly changes: (queue?: { readonly name: string }) => ReturnType<typeof inspectionChanges>;
+		readonly changes: () => ReturnType<typeof inspectionChanges>;
 	};
 
 const Inspection = Context.Service<"@shivaedev/jobs/PgBossInspection", PgBossInspectionService>("@shivaedev/jobs/PgBossInspection");
