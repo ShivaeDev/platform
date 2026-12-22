@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.13 - 2026-12-21
+
+### Changed
+
+- `quality ci` runs every step after one fails, then lists the failed steps with their exit codes and exits 1, so one run shows everything to fix. It stopped at the first failure before.
+
 ## 0.100.12 - 2026-12-21
 
 ### Changed
