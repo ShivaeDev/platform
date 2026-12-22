@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
-import { Conflict } from "@shivaedev/errors/taxonomy.ts";
+import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { ItemRepeated, Note, NoteStore, notes, type Owned, TitleTaken } from "#test/notes/Store.ts";
 
 const INFERRED = { inferred: true };
@@ -15,6 +15,10 @@ function capitalized(title: string) {
 export const memoryStore = Effect.gen(function* () {
 	const reactivity = yield* Reactivity.Reactivity;
 	const stored = new Map<number, Owned<Note>>();
+	let added = 0;
+	function changed({ id, owner }: Owned<Note>) {
+		return reactivity.invalidate(invalidationKeys([notes.item(id), notes.bucket.owner(owner)]));
+	}
 	const write = Effect.fnUntraced(function* ({ owner, ...note }: Owned<Note>) {
 		const title = capitalized(note.title);
 		for (const other of stored.values()) {
@@ -24,7 +28,7 @@ export const memoryStore = Effect.gen(function* () {
 		}
 		const saved = new Note({ ...note, title });
 		stored.set(note.id, { ...saved, owner });
-		yield* reactivity.invalidate(invalidationKeys([notes.item(note.id), notes.bucket.owner(owner)]));
+		yield* changed({ ...saved, owner });
 		return saved;
 	});
 	function owned(id: number, owner: string) {
@@ -37,7 +41,8 @@ export const memoryStore = Effect.gen(function* () {
 			if (index !== -1) {
 				return yield* new ItemRepeated({ index, message: `${texts[index]} is already on this note.` });
 			}
-			return yield* write({ ...draft, id: stored.size + 1, version: 1 });
+			added += 1;
+			return yield* write({ ...draft, id: added, version: 1 });
 		}),
 		list: (owner) =>
 			recordRead([notes.bucket.owner(owner)], INFERRED).pipe(
@@ -45,6 +50,16 @@ export const memoryStore = Effect.gen(function* () {
 			),
 		read: (id, owner) =>
 			recordRead([notes.item(id)], INFERRED).pipe(Effect.andThen(Effect.sync(() => Option.map(owned(id, owner), (note) => new Note(note))))),
+		remove: Effect.fnUntraced(function* (id, owner) {
+			const note = Option.getOrUndefined(owned(id, owner));
+			if (note === undefined) {
+				return yield* new NotFound({ message: "This note is no longer here." });
+			}
+			stored.delete(id);
+			yield* changed(note);
+			return new Note(note);
+		}),
+		restore: write,
 		save: Effect.fnUntraced(function* (note) {
 			const current = Option.getOrUndefined(owned(note.id, note.owner));
 			if (current?.version !== note.version) {

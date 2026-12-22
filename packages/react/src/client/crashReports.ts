@@ -1,5 +1,5 @@
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useLayoutEffect } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 
 interface Reported {
@@ -32,7 +32,7 @@ export function forgetCrash(router: AnyRouter): void {
 }
 
 // Wraps every error screen. A page that fails again replaces the screen with a new one in the same commit, whose layout effects run before
-// this passive cleanup; if none has mounted by then, a page rendered.
+// this passive cleanup; if none has mounted by then, a page rendered. Strict Mode mounts the same screen again after it, which takes that back.
 export function FailingPage({ children }: { readonly children?: ReactNode }): ReactNode {
 	const router = useRouter<AnyRouter>();
 	useLayoutEffect(() => {
@@ -41,13 +41,17 @@ export function FailingPage({ children }: { readonly children?: ReactNode }): Re
 			failing.delete(router);
 		};
 	}, [router]);
-	useEffect(
-		() => () => {
+	const forgottenRef = useRef<Reported | undefined>(undefined);
+	useEffect(() => {
+		if (forgottenRef.current !== undefined) {
+			reported.set(router, forgottenRef.current);
+		}
+		return () => {
+			forgottenRef.current = failing.has(router) ? undefined : reported.get(router);
 			if (!failing.has(router)) {
 				forgetCrash(router);
 			}
-		},
-		[router],
-	);
+		};
+	}, [router]);
 	return children;
 }

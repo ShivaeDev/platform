@@ -1,0 +1,12 @@
+import type { FailureLayout } from "#client/QueryView.ts";
+import { type AppParts, breaks } from "#test/notes/appParts.ts";
+
+export function FailureScreen({ heading, message, parts }: FailureLayout & { readonly parts: AppParts }) {
+	breaks(parts, "failure screen");
+	return (
+		<main>
+			<h1>{heading ?? "The app"} is having a bad day</h1>
+			<p role="alert">{message}</p>
+		</main>
+	);
+}
