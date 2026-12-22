@@ -77,7 +77,6 @@ Follow [Add a resource to the starter](./add-a-feature.md) to build a feature in
 The [starter quickstart](./quickstart.md) begins with a runnable app, and its notes module is the reference composition: Schema, migrated SQL, operations in a defined module, authenticated native RPC, atoms, an editor, a background job and open lists the server pushes each committed change to. Use each package's README for its mental model and API.
 
 - [Native RPC](./native-rpc.md) explains handlers, middleware and transport.
-- [MCP tools](./mcp.md) shows an endpoint with separate user and administrator toolkits and identity-backed OAuth.
 - [Request context](./request-context.md) explains errors, session resolution, Origin policy and redacted request diagnostics; [BetterAuth at the RPC boundary](./auth-boundary.md) shows the session provider.
 - [Commit-bound changes](./changes.md) connects transaction bindings to application change vocabularies.
 - [Live updates](./live-updates.md) explains default query refresh and explicit hint-stream coordination.
