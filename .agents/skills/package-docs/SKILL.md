@@ -70,4 +70,4 @@ Quality's `docs/references` rule checks links, heading anchors, documented modul
 - [ ] A `packages/<name>/docs/north-star.md`, if present, adds to `AGENTS.md` rather than repeating it.
 - [ ] No doc keeps a roadmap, a status list or an inventory of files or tests.
 - [ ] No install command or sentence names a package version.
-- [ ] Each claim in the README has a test behind it.
+- [ ] The README holds nothing that no reader needs, and no test exists only to back up one of its sentences.
