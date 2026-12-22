@@ -11,12 +11,12 @@ import type { NoticeFeedback } from "#client/notices.ts";
 import type { DecodingServicesOption, FieldsOption, FixedOption, FormFields, NoFixed, Unfixed } from "#client/operationForm.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
-import { type SubmissionConfig, submission } from "#submission.ts";
-export type CreateOptions<TFields extends Fields, TCreated, TSaveError, R, TRuntimeError> = {
-	readonly persistedDraft?: PersistedDraftConfig | undefined;
+import { submission } from "#submission.ts";
+export interface CreateOptions<TFields extends Fields, TCreated, R> {
 	readonly initialValues: Encoded<TFields>;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TCreated, Services<TFields, R>>;
-} & Pick<SubmissionConfig<TFields, TCreated, TSaveError, R, TRuntimeError>, "requiredMessages" | "checks" | "debounce" | "arrayKeys">;
+	readonly persistedDraft?: PersistedDraftConfig | undefined;
+}
 export interface Create<TFields extends Fields, TCreated, TSaveError, TRuntimeError> extends SaveState<TSaveError | TRuntimeError> {
 	readonly created: Option.Option<TCreated>;
 	readonly form: Form<TFields, TCreated, TSaveError | FieldFailure, TRuntimeError>;
@@ -38,7 +38,7 @@ export type UseCreate = <
 	TSilent extends boolean = false,
 >(
 	operation: BoundOperation<TInput, TCreated, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
-	options: NoInfer<CreateOptions<FormFields<TPayload, TFixed, TFields>, TCreated, TSaveError, R, TRuntimeError>> &
+	options: NoInfer<CreateOptions<FormFields<TPayload, TFixed, TFields>, TCreated, R>> &
 		FieldsOption<TPayload, TFields> &
 		FixedOption<TInput, TFixed, Unfixed<TInput, FormFields<TPayload, TFixed, TFields>, TFixed>> &
 		NoInfer<DecodingServicesOption<FormFields<TPayload, TFixed, TFields>, R>> &
@@ -46,8 +46,7 @@ export type UseCreate = <
 ) => Create<FormFields<TPayload, TFixed, TFields>, TCreated, TSaveError, TRuntimeError>;
 export type LooseCreate = (
 	operation: LooseOperation,
-	options: CreateOptions<Fields, unknown, unknown, unknown, unknown> &
-		FailureChoices & { readonly fields?: Schema.Struct<Fields>; readonly fixed?: object },
+	options: CreateOptions<Fields, unknown, unknown> & FailureChoices & { readonly fields?: Schema.Struct<Fields>; readonly fixed?: object },
 ) => Create<Fields, unknown, unknown, unknown>;
 const useLooseCreate: LooseCreate = (operation, options) => {
 	const { fixed, initialValues } = options;

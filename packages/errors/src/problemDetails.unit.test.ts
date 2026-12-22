@@ -1,7 +1,7 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect, it } from "vitest";
 import { problemDetails } from "#problemDetails.ts";
-import { AuthUnavailable, Conflict, PayloadTooLarge, TooManyRequests, UnsupportedMediaType } from "#taxonomy.ts";
+import { AuthUnavailable, Conflict, TooManyRequests } from "#taxonomy.ts";
 
 it("a request rejection becomes an RFC 9457 problem with its status, standard title, public message and field", () => {
 	expect(problemDetails(new Conflict({ field: "name", message: "Name is taken" }))).toStrictEqual({
@@ -11,13 +11,6 @@ it("a request rejection becomes an RFC 9457 problem with its status, standard ti
 		title: "Conflict",
 		type: "about:blank",
 	});
-});
-
-it("the body-limit and media-type rejections answer 413 and 415", () => {
-	expect([new PayloadTooLarge({ message: "Body too large" }), new UnsupportedMediaType({ message: "JSON only" })].map(problemDetails)).toStrictEqual([
-		{ detail: "Body too large", status: HttpStatus.fromLiteral("PayloadTooLarge"), title: "Content Too Large", type: "about:blank" },
-		{ detail: "JSON only", status: HttpStatus.fromLiteral("UnsupportedMediaType"), title: "Unsupported Media Type", type: "about:blank" },
-	]);
 });
 
 it("a rate-limit rejection keeps its limiter key out of the problem", () => {

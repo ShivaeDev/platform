@@ -16,7 +16,7 @@ import { CurrentViewer } from "#readPolicy.ts";
 import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-export type Person = "alice" | "bob" | "anonymous";
+export type Person = "alice" | "bob";
 // The notes app words its own outages once and hands them to the host with its handlers, as appModules does.
 const outageWording = Layer.succeed(BoundaryWording, {
 	message: "The notes store broke. We have been told.",
@@ -27,7 +27,7 @@ export type Outage = "none" | "unavailable" | "defect";
 
 export const moduleEngine = Effect.gen(function* () {
 	const stored = yield* Ref.make<readonly StoredNote[]>([]);
-	const state: { lookups: number; outage: Outage } = { lookups: 0, outage: "none" };
+	const state: { outage: Outage } = { outage: "none" };
 	const reactivity = yield* Reactivity.make;
 	const heard: string[] = [];
 	for (const id of [1, 2]) {
@@ -45,10 +45,7 @@ export const moduleEngine = Effect.gen(function* () {
 	});
 	const store = NotesStore.of({
 		find: (id) =>
-			Effect.sync(() => {
-				state.lookups += 1;
-			}).pipe(
-				Effect.andThen(available),
+			available.pipe(
 				Effect.andThen(Ref.get(stored)),
 				Effect.map((notes) => Option.fromNullishOr(notes.find((note) => note.id === id))),
 			),
@@ -97,7 +94,7 @@ export const moduleEngine = Effect.gen(function* () {
 	});
 	const url = yield* serve(Notes);
 	function viewerHeaders(person: Person): Readonly<Record<string, string>> {
-		return person === "anonymous" ? {} : { viewer: person };
+		return { viewer: person };
 	}
 	function overHttp(person: Person) {
 		const protocol = RpcClient.layerProtocolHttp({

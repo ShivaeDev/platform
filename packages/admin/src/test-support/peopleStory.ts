@@ -12,9 +12,9 @@ import { type AppAuth, startHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
 import { appAuth, renamedAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
-import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
-import { type OpenPage, openPeoplePage } from "#test/openPeoplePage.tsx";
+import { type OpenPage, openAdminPage } from "#test/openAdminPage.tsx";
 import { alertOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
@@ -73,7 +73,7 @@ const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, p
 	);
 	engine.open.set(
 		person,
-		yield* openPeoplePage(
+		yield* openAdminPage(
 			{
 				protocol: browser.protocol,
 				roleNames: engine.roleNames,

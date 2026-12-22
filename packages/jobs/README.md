@@ -118,6 +118,7 @@ const database = appDatabase({
 		components: [pgBossSchema({ schema: "app_jobs" })],
 		mode: "migrate",
 	},
+	postgresSettings: {},
 });
 ```
 

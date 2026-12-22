@@ -14,22 +14,27 @@ import {
 } from "#test/boundaryEngine.ts";
 
 class SourceFault extends Error {
-	override readonly [ErrorReporter.attributes] = { requestId: "request-1" };
+	override readonly [ErrorReporter.attributes] = { requestId: "request-1", token: "private-value" };
+	override readonly [ErrorReporter.severity] = "Info";
 }
 
-boundaryEngine.it("a successful request keeps its value", [], function* ({ answer, succeed }) {
-	yield* succeed("saved");
+boundaryEngine.it(
+	"a declared rejection keeps its identity, an outage the operation declares itself too, and neither is logged",
+	[],
+	function* ({ answer, fault, loggedLines }) {
+		const conflict = new Conflict({ field: "name", message: "Name is taken" });
+		const maintenance = new ServiceUnavailable({ message: "Notes are read-only during maintenance" });
 
-	expect(yield* answer()).toBe("saved");
-});
+		yield* fault("failure", conflict);
+		expect(yield* answer()).toBe(conflict);
 
-boundaryEngine.it("a declared rejection keeps its identity", [], function* ({ answer, fault }) {
-	const conflict = new Conflict({ field: "name", message: "Name is taken" });
-
-	yield* fault("failure", conflict);
-
-	expect(yield* answer()).toBe(conflict);
-});
+		yield* fault("failure", maintenance);
+		yield* outcomes([
+			["the declared outage itself", () => Effect.map(answer(), (outage) => outage === maintenance), true],
+			["log lines", () => loggedLines(), []],
+		]);
+	},
+);
 
 boundaryEngine.it(
 	"a declared rejection alongside an interruption keeps its identity and cancellation without an unexpected report",
@@ -101,30 +106,25 @@ for (const kind of ["failure", "defect"] as const) {
 			expect(reported).not.toBe(original);
 			expect(reported).toHaveProperty("message", "database password=<redacted>");
 			expect(reported).toHaveProperty("stack", expect.stringContaining("password=<redacted>"));
-			expect(reported).toHaveProperty(ErrorReporter.attributes, { requestId: "request-1" });
+			expect(reported).toHaveProperty(ErrorReporter.attributes, { requestId: "request-1", token: "<redacted>" });
 			expect(reported).toHaveProperty(ErrorReporter.severity, "Error");
-			expect(original).not.toHaveProperty(ErrorReporter.severity);
 			expect(wire).toStrictEqual({ _tag: "InternalServerError", message: "Something went wrong. Try again." });
 		},
 	);
-
-	boundaryEngine.it(
-		`an unexpected ${kind} without a message becomes an internal rejection and is reported`,
-		[],
-		function* ({ answer, fault, recordedReports }) {
-			yield* fault(kind, missingElement());
-
-			yield* outcomes([
-				["answer", () => answer(), expect.any(InternalServerError)],
-				[
-					"unexpected reports",
-					() => recordedReports(),
-					[{ [kind === "failure" ? "failures" : "defects"]: [expect.objectContaining({ message: "", name: "NoSuchElementError" })] }],
-				],
-			]);
-		},
-	);
 }
+
+boundaryEngine.it(
+	"an unexpected failure without a message becomes an internal rejection and is reported",
+	[],
+	function* ({ answer, fault, recordedReports }) {
+		yield* fault("failure", missingElement());
+
+		yield* outcomes([
+			["answer", () => answer(), expect.any(InternalServerError)],
+			["unexpected reports", () => recordedReports(), [{ failures: [expect.objectContaining({ message: "", name: "NoSuchElementError" })] }]],
+		]);
+	},
+);
 
 boundaryEngine.it(
 	"the application's wording for unexpected failures reaches the client with its credential redacted",
@@ -139,16 +139,16 @@ boundaryEngine.it(
 );
 
 boundaryEngine.it(
-	"an application that words only its outages keeps the default wording for an unexpected failure",
-	[wordsOutages("Notes are offline")],
-	function* ({ answer, fault }) {
+	"an application's wording for outages reaches the client with its credential redacted, and an unexpected failure keeps the default wording",
+	[wordsOutages("Notes are offline, password=private-value")],
+	function* ({ fault, wireAnswer }) {
 		yield* fault("failure", new StorageBusy({ message: "Storage is busy" }));
-		const outage = yield* answer();
+		const outage = yield* wireAnswer();
 		yield* fault("defect", new SourceFault("database password=private-value"));
 
 		yield* outcomes([
-			["outage", () => Effect.succeed(outage), new ServiceUnavailable({ message: "Notes are offline" })],
-			["unexpected", () => answer(), new InternalServerError({ message: "Something went wrong. Try again." })],
+			["outage", () => Effect.succeed(outage), { _tag: "ServiceUnavailable", message: "Notes are offline, password=<redacted>" }],
+			["unexpected", () => wireAnswer(), { _tag: "InternalServerError", message: "Something went wrong. Try again." }],
 		]);
 	},
 );

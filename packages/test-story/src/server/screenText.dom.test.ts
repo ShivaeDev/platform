@@ -1,34 +1,18 @@
-import { expect } from "vitest";
-import { card, hiddenBlock, inlineSentence, lineBreak, spacedBlocks, styledDisplays, surroundedBlock, textScreen } from "#test/textScreen.ts";
+import { outcomes } from "#server/outcomes.ts";
+import { textScreen } from "#test/textScreen.ts";
 
-textScreen.it("reads a card's title, message and action as separate parts", [card], ({ text }) => {
-	expect(text("article")).toBe("Today's news\nRead the latest stories.\nRead more");
-});
-
-textScreen.it("keeps an inline sentence with emphasis joined", [inlineSentence], ({ text }) => {
-	expect(text("p")).toBe("Read today's news!");
-});
-
-textScreen.it("reads block boundaries through a scoped screen", [card], ({ within }) => {
-	expect(within({ name: "News", role: "article" }).text()).toBe("Today's news\nRead the latest stories.\nRead more");
-});
-
-textScreen.it("separates blocks from surrounding inline text across the whole screen", [surroundedBlock], ({ text }) => {
-	expect(text()).toBe("Before\nInside\nAfter");
-});
-
-textScreen.it("uses CSS display to distinguish block spans from inline paragraphs", [styledDisplays], ({ text }) => {
-	expect(text()).toBe("First\nSecond\nJoinedTogether");
-});
-
-textScreen.it("separates text at an explicit line break", [lineBreak], ({ text }) => {
-	expect(text("p")).toBe("First\nSecond");
-});
-
-textScreen.it("keeps hidden blocks out of an inline sentence", [hiddenBlock], ({ text }) => {
-	expect(text("p")).toBe("Readmore");
-});
-
-textScreen.it("keeps existing whitespace between blocks without adding another separator", [spacedBlocks], ({ text }) => {
-	expect(text()).toBe("First Second");
-});
+textScreen.it(
+	"reads text as it shows on the screen: a block starts a line, inline text stays joined and hidden text is left out",
+	[],
+	function* ({ text }) {
+		yield* outcomes([
+			["a card", () => text("article"), "Today's news\nRead the latest stories.\nRead more"],
+			["an inline sentence", () => text("#inline"), "Read today's news!"],
+			["a block between text", () => text("#surrounded"), "Before\nInside\nAfter"],
+			["blocks and inline text by their CSS display", () => text("#styled"), "First\nSecond\nJoinedTogether"],
+			["a line break", () => text("#broken"), "First\nSecond"],
+			["a hidden block", () => text("#hidden"), "Readmore"],
+			["blocks that already end in a space", () => text("#spaced"), "First Second"],
+		]);
+	},
+);

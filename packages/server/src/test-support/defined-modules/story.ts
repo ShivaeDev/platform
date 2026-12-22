@@ -1,19 +1,17 @@
-import { ConfigProvider, Effect, Layer, Option, Predicate, type Scope } from "effect";
+import { ConfigProvider, Effect, Layer, Option, type Scope } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { COLUMN_KEY_CONFIG, ColumnKeyError } from "@shivaedev/sql/ColumnKey.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { appModules } from "#appModules.ts";
 import { type Construction, constructionVerbs, logDuringConstruction, makeConstruction } from "#test/defined-modules/constructionLogs.ts";
-import { Api, draftsModule, handWrittenNotesModule, notesModule, replacedNotesModule } from "#test/defined-modules/features.ts";
-import { Greetings, greetingsModule } from "#test/defined-modules/greetings.ts";
 import { maskedDiagnosticsVerbs } from "#test/defined-modules/maskedDiagnostics.ts";
 import { membersModule } from "#test/defined-modules/members.ts";
 import { OwnedData, ownedDataModule } from "#test/defined-modules/ownedData.ts";
@@ -21,30 +19,19 @@ import { ProviderTokensModule, providerTokensModule } from "#test/defined-module
 import { readingsModule } from "#test/defined-modules/readings.ts";
 import { rpcClient } from "#test/defined-modules/rpcClient.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
-import { remindersModule, UsagePage, usageModule } from "#test/defined-modules/usage.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { workerHost } from "#workerHost.ts";
-
-type Caller = "alice" | "a visitor";
-
-const draftsQueue = { name: "drafts.publish" };
 
 interface State {
 	collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
 	columnKey: string | undefined;
 	readonly construction: Construction;
-	drafts: typeof draftsModule | (typeof draftsModule & { readonly queues: readonly (typeof draftsQueue)[] });
 	readonly env: Record<string, string>;
-	greetings: typeof greetingsModule | (typeof greetingsModule & { readonly queues: readonly (typeof draftsQueue)[] });
 	host: "app" | "application" | "worker";
 	readonly logs: LogRecorder;
-	notes: typeof notesModule | typeof handWrittenNotesModule | typeof replacedNotesModule;
-	reminders: { readonly queues: readonly { readonly name: string }[] };
 	sensitiveKeys: readonly string[];
 	startup: string;
 	url: string;
-	usage: typeof usageModule | (typeof usageModule & { readonly queues: readonly (typeof draftsQueue)[] });
-	wording: { readonly unavailable?: string };
 }
 
 function columnKeyRefusal(defect: unknown) {
@@ -55,32 +42,7 @@ export const definedModulesHost = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state: State) {
 			const database = yield* PostgresTestDatabase;
-			const composed = yield* appModules(
-				[
-					state.drafts,
-					state.notes,
-					membersModule,
-					state.greetings,
-					ownedDataModule,
-					providerTokensModule,
-					readingsModule,
-					state.usage,
-					state.reminders,
-				],
-				{ wording: state.wording },
-			).pipe(
-				Effect.map(Option.some),
-				Effect.catchTag("DuplicateModuleQueue", (refusal) =>
-					Effect.sync(() => {
-						state.startup = refusal.message;
-						return Option.none();
-					}),
-				),
-			);
-			if (Option.isNone(composed)) {
-				return;
-			}
-			const modules = composed.value;
+			const modules = yield* appModules([membersModule, ownedDataModule, providerTokensModule, readingsModule]);
 			const configured = Layer.mergeAll(
 				state.logs.layer,
 				ConfigProvider.layerAdd(
@@ -121,18 +83,12 @@ export const definedModulesHost = storyKit({
 						return Option.none();
 					}),
 				),
-				Effect.catchTags({
-					HandWrittenModuleHandlers: (refusal) =>
-						Effect.sync(() => {
-							state.startup = refusal.message;
-							return Option.none();
-						}),
-					SensitiveFieldConflict: (refusal) =>
-						Effect.sync(() => {
-							state.startup = refusal.message;
-							return Option.none();
-						}),
-				}),
+				Effect.catchTag("SensitiveFieldConflict", (refusal) =>
+					Effect.sync(() => {
+						state.startup = refusal.message;
+						return Option.none();
+					}),
+				),
 			);
 			if (Option.isNone(started)) {
 				return;
@@ -152,136 +108,44 @@ export const definedModulesHost = storyKit({
 		return {
 			columnKey: Base64.encode(globalThis.crypto.getRandomValues(new Uint8Array(32))),
 			construction: makeConstruction(),
-			drafts: draftsModule,
 			env: {},
-			greetings: greetingsModule,
 			host: "app",
 			logs: yield* logRecorder,
-			notes: notesModule,
-			reminders: remindersModule,
 			sensitiveKeys: [],
 			startup: "not built",
 			url: "",
-			usage: usageModule,
-			wording: {},
 		};
 	},
 	layer: postgres,
 	name: "defined modules",
 	runIf: testDatabase,
 	stages: ["configured"],
-	verbs: (state, story) => {
-		function client(caller: Caller) {
-			return rpcClient(Api, state.url, caller === "alice" ? "alice" : "");
-		}
-		return {
-			...constructionVerbs(state.construction, state.logs.logs, story),
-			...maskedDiagnosticsVerbs(state, story),
-			createNote: (title: string, caller: Caller = "alice") => {
-				story.tell(`${caller} creates the note ${title} through notes.create`);
-				return answered(Effect.flatMap(client(caller), (call) => call("notes.create", { title })));
-			},
-			greet: (name: string) => {
-				story.tell(`alice greets ${name} through greetings.greet`);
-				return answered(Effect.flatMap(rpcClient(Greetings, state.url), (call) => call("greetings.greet", { name })));
-			},
-			greetDuringConflict: () => {
-				story.tell("alice waves through greetings.wave, whose write PostgreSQL refuses with a serialization failure");
-				return answered(
-					Effect.flatMap(rpcClient(Greetings, state.url), (call) => call("greetings.wave", {})),
-					(error) => `${errorWords(error)}: ${Predicate.hasProperty(error, "message") ? String(error.message) : ""}`,
-				);
-			},
-			ownedModels: () => {
-				story.tell("an operation served by the host reads the owned models its repositories reported");
-				return answered(
-					Effect.flatMap(rpcClient(OwnedData, state.url), (call) =>
-						Effect.map(call("ownedData.owned", {}), (owned) => [...owned].sort((left, right) => (left.table < right.table ? -1 : 1))),
-					),
-				);
-			},
-			readDraft: (title: string) => {
-				story.tell(`a visitor reads the draft ${title} through drafts.read`);
-				return answered(Effect.flatMap(client("a visitor"), (call) => call("drafts.read", { title })));
-			},
-			readNote: (id: number, caller: Caller = "alice") => {
-				story.tell(`${caller} reads note ${id} through notes.get`);
-				return answered(Effect.flatMap(client(caller), (call) => call("notes.get", { id })));
-			},
-			readProviderToken: (id: number) => {
-				story.tell(`a visitor reads provider token ${id} back through providerTokens.reveal`);
-				return answered(Effect.flatMap(rpcClient(ProviderTokensModule, state.url), (call) => call("providerTokens.reveal", { id })));
-			},
-			readUsage: () => {
-				story.tell("alice reads every note's title through the usage admin page's admin.usage.titles");
-				return answered(Effect.flatMap(rpcClient(UsagePage.contract, state.url, "alice"), (call) => call("admin.usage.titles", undefined)));
-			},
-			startup: () => Effect.sync(() => state.startup),
-			storeProviderToken: (token: string) => {
-				story.tell(`a visitor stores the provider token ${token} through providerTokens.store`);
-				return answered(Effect.flatMap(rpcClient(ProviderTokensModule, state.url), (call) => call("providerTokens.store", { token })));
-			},
-		};
-	},
+	verbs: (state, story) => ({
+		...constructionVerbs(state.construction, state.logs.logs, story),
+		...maskedDiagnosticsVerbs(state, story),
+		ownedModels: () => {
+			story.tell("an operation served by the host reads the owned models its repositories reported");
+			return answered(
+				Effect.flatMap(rpcClient(OwnedData, state.url), (call) =>
+					Effect.map(call("ownedData.owned", {}), (owned) => [...owned].sort((left, right) => (left.table < right.table ? -1 : 1))),
+				),
+			);
+		},
+		readProviderToken: (id: number) => {
+			story.tell(`a visitor reads provider token ${id} back through providerTokens.reveal`);
+			return answered(Effect.flatMap(rpcClient(ProviderTokensModule, state.url), (call) => call("providerTokens.reveal", { id })));
+		},
+		startup: () => Effect.sync(() => state.startup),
+		storeProviderToken: (token: string) => {
+			story.tell(`a visitor stores the provider token ${token} through providerTokens.store`);
+			return answered(Effect.flatMap(rpcClient(ProviderTokensModule, state.url), (call) => call("providerTokens.store", { token })));
+		},
+	}),
 });
 
-export const handWrittenNotes = definedModulesHost.trait(
-	"configured",
-	"the application serves the notes module through hand-written handlers",
-	(state) => {
-		state.notes = handWrittenNotesModule;
-	},
-);
-
-export const replacedNotes = definedModulesHost.trait(
-	"configured",
-	"a test fake replaces the notes module's handlers through replacedModuleHandlers",
-	(state) => {
-		state.notes = replacedNotesModule;
-	},
-);
-
-export const queueSharedWithGreetings = definedModulesHost.trait(
-	"configured",
-	"the drafts module and the greetings module both declare the queue drafts.publish",
-	(state) => {
-		state.drafts = { ...draftsModule, queues: [draftsQueue] };
-		state.greetings = { ...greetingsModule, queues: [draftsQueue] };
-	},
-);
-
-export function queueSharedWithDrafts(owner: "the usage report" | "the reminders registration") {
-	return definedModulesHost.trait(
-		"configured",
-		`the drafts module and ${owner}, which has no name, both declare the queue drafts.publish`,
-		(state) => {
-			state.drafts = { ...draftsModule, queues: [draftsQueue] };
-			if (owner === "the usage report") {
-				state.usage = { ...usageModule, queues: [draftsQueue] };
-			} else {
-				state.reminders = { queues: [...remindersModule.queues, draftsQueue] };
-			}
-		},
-	);
-}
-
-export function columnKey(configured: "missing" | "16 random bytes in base64") {
-	return definedModulesHost.trait(
-		"configured",
-		`COLUMN_ENCRYPTION_KEY is ${configured === "missing" ? "not set" : `set to ${configured}`}`,
-		(state) => {
-			state.columnKey = configured === "missing" ? undefined : Base64.encode(globalThis.crypto.getRandomValues(new Uint8Array(16)));
-		},
-	);
-}
-
-export const worded = definedModulesHost.trait(
-	"configured",
-	'the application words its outages "The greetings are resting. Try again in a minute." through appModules',
-	(state) => {
-		state.wording = { unavailable: "The greetings are resting. Try again in a minute." };
-	},
-);
+export const withoutColumnKey = definedModulesHost.trait("configured", "COLUMN_ENCRYPTION_KEY is not set", (state) => {
+	state.columnKey = undefined;
+});
 
 export const servedByWorkerHost = definedModulesHost.trait("configured", "the modules are served by workerHost in place of appHost", (state) => {
 	state.host = "worker";

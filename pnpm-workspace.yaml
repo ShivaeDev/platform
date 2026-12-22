@@ -51,7 +51,6 @@ catalog:
   "@effect/atom-react": 4.2.1
   "@effect/platform-node": 4.2.1
   "@effect/platform-node-shared": 4.2.1
-  "@effect/sql-sqlite-node": 4.2.1
   "@effect/sql-pg": 4.2.1
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0

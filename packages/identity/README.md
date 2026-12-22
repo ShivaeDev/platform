@@ -371,7 +371,7 @@ Missing, empty, non-string, overlong and incorrect passwords are refused with HT
 
 Password resets revoke existing sessions by default. Set `emailAndPassword.revokeSessionsOnPasswordReset: false` in the Better Auth options to retain them explicitly. These defaults sit alongside the mount's rate limiting; application plugins and the provider's email-change settings remain in effect.
 
-The mount resolves the client address from the host's one `HostClientAddress` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serving-a-fetch-api-handler), which `appHost` provides from `TRUSTED_PROXY` and `AUTH_CLIENT_IP_HEADER`; the mount reads no proxy settings of its own. An untrusted transport peer loses `forwarded`, `x-forwarded-for`, `x-real-ip` and the configured client-IP header before Better Auth sees the request. `AUTH_CLIENT_IP_HEADER` defaults to `x-forwarded-for`. Without a trusted proxy, auth rate limiting uses the connection peer address, so different peers have separate buckets and Better Auth receives a client IP without a missing-IP warning. A trusted peer's configured forwarded header takes precedence over the peer address. A mount served outside `appHost` provides `HostClientAddress` itself; without it nothing is trusted and every request uses its peer address.
+The mount resolves the client address from the host's one `HostClientAddress` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), which `appHost` provides from `TRUSTED_PROXY` and `AUTH_CLIENT_IP_HEADER`; the mount reads no proxy settings of its own. An untrusted transport peer loses `forwarded`, `x-forwarded-for`, `x-real-ip` and the configured client-IP header before Better Auth sees the request. `AUTH_CLIENT_IP_HEADER` defaults to `x-forwarded-for`. Without a trusted proxy, auth rate limiting uses the connection peer address, so different peers have separate buckets and Better Auth receives a client IP without a missing-IP warning. A trusted peer's configured forwarded header takes precedence over the peer address. A mount served outside `appHost` provides `HostClientAddress` itself; without it nothing is trusted and every request uses its peer address.
 
 On Railway, set `AUTH_CLIENT_IP_HEADER=x-real-ip` and `TRUSTED_PROXY=100.64.0.0/10`; `@shivaedev/deploy`'s `webService` sets both. Session addresses and auth rate limiting then use Railway's edge-written `X-Real-IP` and ignore client-sent `X-Forwarded-For`. Proxy trust still applies: an untrusted peer or a trusted peer without `X-Real-IP` uses its connection address.
 
@@ -379,7 +379,7 @@ The auth HTTP server span records where the rate-limit address resolved from the
 
 For email sign-in through `appHost`, the session record's `ipAddress` follows the same rule. With a trusted peer, `AUTH_CLIENT_IP_HEADER=x-real-ip` stores `X-Real-IP` even if `X-Forwarded-For` supplies a different address; the default header selects the rightmost untrusted address in the `X-Forwarded-For` chain, ignoring trusted proxy hops on the right. With an untrusted peer, neither header can supply the stored address. Sign-in attempts from an untrusted peer share one bucket per path; with a trusted peer and `x-real-ip`, changing `X-Forwarded-For` does not change the bucket, while changing `X-Real-IP` does.
 
-The mount serves Better Auth through `fetchRoute` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serving-a-fetch-api-handler), so auth request bodies are bounded by the server's `HttpIncomingMessage.MaxBodySize`, which `appHost` provides from `maxBodySize` or `MAX_BODY_SIZE`. A larger body is answered 413 before Better Auth runs. A mount served outside `appHost` provides `MaxBodySize` itself: without it every auth request that carries a body is refused 413, as `readBoundedBody` refuses it, while GET and HEAD requests still reach Better Auth.
+The mount serves Better Auth through `fetchRoute` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), so auth request bodies are bounded by the server's `HttpIncomingMessage.MaxBodySize`, which `appHost` provides from `maxBodySize` or `MAX_BODY_SIZE`. A larger body is answered 413 before Better Auth runs. A mount served outside `appHost` provides `MaxBodySize` itself: without it every auth request that carries a body is refused 413, as `readBoundedBody` refuses it, while GET and HEAD requests still reach Better Auth.
 
 #### Application database hooks
 
@@ -685,7 +685,7 @@ The same module exports `loopbackOnly(effect)` for local page routes, reading `H
 
 `trustedProxyPeer(trustedProxy?)` compiles the guard's proxy address list into an `(address: string) => boolean` predicate. Use it with the transport's remote address when another route needs the same proxy trust decision. It supports the same IP addresses, CIDR ranges and IPv4-mapped IPv6 peers as `appHost`; absent or malformed configuration matches no peer. It does not read forwarded headers.
 
-Client-address resolution behind a trusted proxy, `clientAddress` and `clientIpHeaderConfig`, lives in [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serving-a-fetch-api-handler) beside `fetchRoute`, which Better Auth's routes and the application host share.
+Client-address resolution behind a trusted proxy, `clientAddress` and `clientIpHeaderConfig`, lives in [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler) beside `fetchRoute`, which Better Auth's routes and the application host share.
 
 Declare expected refusals with the shared tagged error schemas from [`@shivaedev/errors`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#readme). They work with native RPC without authentication middleware.
 
@@ -1161,7 +1161,6 @@ Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adap
 Use `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -1178,7 +1177,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
+	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",

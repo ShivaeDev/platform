@@ -60,10 +60,8 @@ export const screenApp = storyKit({
 					yield* Effect.addFinalizer(() => hold.release);
 					return hold;
 				}),
-			narration: () => Effect.sync(() => story.lines),
 			output: () => Effect.sync(() => driver.text("output")),
 			repaints: (count: number) => Effect.promise(() => repaints(count)),
-			screenText: () => Effect.sync(() => driver.text().replace(/\s+/gu, " ")),
 			settled: () => settling.finished("settle"),
 			settling: () => settling.progress("settle", "still settling"),
 			startsSettling: () => settling.starts("settle", driver.settle()),
@@ -72,21 +70,14 @@ export const screenApp = storyKit({
 	},
 });
 
-export function hiddenScreen(style: string, ancestor: boolean) {
-	return screenApp.trait("screen", `the ${ancestor ? "screen ancestor" : "targets"} have ${style}`, ({ root }) => {
-		const targets = ancestor ? [root] : root.querySelectorAll<HTMLElement>("button,input,textarea,form,output");
-		for (const target of targets) {
-			if (style === "hidden") {
-				target.hidden = true;
-			} else {
-				target.style.cssText = style;
-			}
-		}
-	});
-}
+export const hiddenTargets = screenApp.trait("screen", "every control and readout is hidden", ({ root }) => {
+	for (const target of root.querySelectorAll<HTMLElement>("button,input,textarea,form,output")) {
+		target.hidden = true;
+	}
+});
 
-export const inertForm = screenApp.trait("screen", "the sign-in form has an inert ancestor", ({ root }) => {
-	root.inert = true;
+export const inertForm = screenApp.trait("screen", "an inert region holds a form", ({ root }) => {
+	root.insertAdjacentHTML("beforeend", '<div inert><form id="inert-form"></form></div>');
 });
 
 export const labelledControl = screenApp.trait("screen", "a control has a visible label and a conflicting aria-label", ({ root }) => {
@@ -96,17 +87,9 @@ export const labelledControl = screenApp.trait("screen", "a control has a visibl
 	);
 });
 
-export const fieldAndButtonShareName = screenApp.trait("screen", "a Search field sits beside a Search button", ({ root }) => {
-	root.insertAdjacentHTML("beforeend", '<input aria-label="Search"><button type="button">Search</button>');
-});
-
-export const fieldsShareLabel = screenApp.trait("screen", "two fields are both labelled Note", ({ root }) => {
-	root.insertAdjacentHTML("beforeend", "<label>Note <input></label><label>Note <textarea></textarea></label>");
-});
-
-export const styledText = screenApp.trait("screen", "a readout has styled blocks and hidden text", ({ root }) => {
+export const sharedLabels = screenApp.trait("screen", "a Search field sits beside a Search button and two fields are labelled Note", ({ root }) => {
 	root.insertAdjacentHTML(
 		"beforeend",
-		'<section id="styled" style="text-transform: uppercase"><p>First</p><p>Second</p><span style="display:none">Hidden</span><svg><text>Icon</text></svg></section>',
+		'<input aria-label="Search"><button type="button">Search</button><label>Note <input></label><label>Note <textarea></textarea></label>',
 	);
 });
