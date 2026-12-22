@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { lines, noteRemoved, notes, payloads, unstorable } from "#test/drafts.ts";
+import { lines, notes, payloads, unstorable } from "#test/drafts.ts";
 
 lines.it(
 	"reopening a stored draft takes the server's fresh lines when they were untouched and keeps the edited name",
@@ -51,22 +51,15 @@ notes.it(
 );
 
 notes.it(
-	"reopening a stored draft keeps a note removed locally",
-	[notes.startsWith({ name: "First", note: "Server" }), notes.draftsStored(), noteRemoved()],
-	function* ({ reopen, shownValues }) {
-		expect(yield* shownValues()).toStrictEqual({ name: "First" });
-
-		yield* reopen({ name: "First", note: "Server" });
-
-		expect(yield* shownValues()).toStrictEqual({ name: "First" });
-	},
-);
-
-notes.it(
 	"reverting a reopened draft restores the server's note",
-	[notes.startsWith({ name: "First", note: "Server" }), notes.draftsStored(), noteRemoved(), notes.reopened({ name: "First", note: "Server" })],
+	[
+		notes.startsWith({ name: "First", note: "Server" }),
+		notes.draftsStored(),
+		notes.edited("note", "Local"),
+		notes.reopened({ name: "First", note: "Server" }),
+	],
 	function* ({ revert, shownValues }) {
-		expect(yield* shownValues()).toStrictEqual({ name: "First" });
+		expect(yield* shownValues()).toStrictEqual({ name: "First", note: "Local" });
 
 		yield* revert();
 

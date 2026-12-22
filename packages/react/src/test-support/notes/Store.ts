@@ -20,7 +20,7 @@ export class Note extends Schema.Class<Note>("Note")({
 export const NoteDraft = Schema.Struct({
 	items: Note.fields.items,
 	notebook: Note.fields.notebook,
-	title: Schema.Trim.check(Schema.isNonEmpty()),
+	title: Schema.Trim.check(Schema.isNonEmpty({ message: "Give your note a title" })),
 });
 
 export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", fieldRejection(NoteDraft, ["title"])) {}
