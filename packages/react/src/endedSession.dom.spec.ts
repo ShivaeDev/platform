@@ -106,6 +106,19 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a visitor who comes back while the app cannot ask who they are keeps the page they had",
+	[visits("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+
+		yield* alice.comesBack();
+		yield* alice.waits("2 seconds");
+
+		expect(yield* alice.page()).toBe("Sign in");
+	},
+);
+
+notesApp.it(
 	"rights she got and lost while the app was open count once she comes back to it, and what she had typed stays",
 	[opens("alice", "/")],
 	function* ({ alice, theServer }) {
@@ -144,7 +157,7 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
-			["page", () => alice.page(), "Checking your session…"],
+			["page", () => alice.page(), "We cannot check who you are right now."],
 		]);
 
 		yield* theServer.answersAgain();
