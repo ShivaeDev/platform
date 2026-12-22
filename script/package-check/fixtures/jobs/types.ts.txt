@@ -1,6 +1,8 @@
 import { Context, Effect, Layer, Redacted, Schema } from "effect"
+import { decodeJob } from "@shivaedev/jobs/server/decodeJobs.ts"
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts"
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts"
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts"
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts"
 
 class Mail extends Context.Service<Mail, { send(id: number): Effect.Effect<void> }>()("@consumer/Mail") {}
@@ -40,10 +42,11 @@ Effect.runPromise(Effect.asVoid(Jobs).pipe(Effect.provide(otherLayer)))
 const program = Effect.gen(function* () {
   const jobs = yield* Jobs
   yield* jobs.enqueue(Queue, { id: 1 })
-  yield* jobs.health()
-  yield* jobs.counts(Queue)
   yield* jobs.retry(Queue, "job-id")
-  const job = yield* jobs.getJob(Queue, "job-id")
+  const inspection = yield* PgBossInspection
+  yield* inspection.health([Queue])
+  yield* inspection.counts(Queue)
+  const job = yield* inspection.getJob(Queue, "job-id").pipe(Effect.flatMap(decodeJob(Queue)))
   if (job._tag === "Some") {
     const data: unknown = job.value.data
     // @ts-expect-error Masked inspection data must be narrowed before reading fields.

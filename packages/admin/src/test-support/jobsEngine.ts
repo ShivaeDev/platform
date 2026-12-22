@@ -1,5 +1,6 @@
 import { Context, Data, Deferred, Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -43,16 +44,19 @@ export const jobsEngine = Effect.gen(function* () {
 	const holdDelivery = Deferred.succeed(heldMail.delivering, undefined).pipe(Effect.andThen(Deferred.await(heldMail.released)));
 	const cleansUp = Effect.sync(() => scheduledRuns.push("nightly cleanup")).pipe(Effect.andThen(Effect.fail(new WorkerRejected({ id: 0 }))));
 	const context = yield* Layer.build(
-		Jobs.layer({
-			jobs: [
-				Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id))),
-				Sync,
-				Private,
-				ScheduledWorker.run(cleansUp),
-				Weekly.run(Effect.void),
-			],
-		}).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url })),
+		Layer.merge(
+			PgBossInspection.layer,
+			Jobs.layer({
+				jobs: [
+					Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id))),
+					Sync,
+					Private,
+					ScheduledWorker.run(cleansUp),
+					Weekly.run(Effect.void),
+				],
+			}),
+		).pipe(
+			Layer.provideMerge(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(
 				Layer.succeed(JobsClientFactory, (options) => {
 					boss.client = testing.clientFactory(options);
@@ -64,7 +68,7 @@ export const jobsEngine = Effect.gen(function* () {
 	// Finalizers run in reverse, so this releases a held delivery before the jobs Layer drains its workers.
 	yield* Effect.addFinalizer(() => Deferred.succeed(heldMail.released, undefined));
 	const jobs = Context.get(context, Jobs);
-	const host = yield* startHost(appAuth, pgBossQueues(Jobs, ...queues).pipe(Layer.provide(Layer.succeed(Jobs, jobs))));
+	const host = yield* startHost(appAuth, pgBossQueues(Jobs, ...queues).pipe(Layer.provide(Layer.succeedContext(context))));
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
 	const visit = Effect.fnUntraced(function* (person: Member) {
@@ -86,6 +90,7 @@ export const jobsEngine = Effect.gen(function* () {
 			}),
 		heldMail,
 		ids: new Map<string, string>(),
+		inspection: Context.get(context, PgBossInspection),
 		jobs,
 		names: new Map<string, string>(),
 		network: {

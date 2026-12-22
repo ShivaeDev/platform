@@ -1,4 +1,4 @@
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
 import { can } from "#can.ts";
 import type { ModuleParts } from "#client/module.ts";
@@ -6,7 +6,7 @@ import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { Connection } from "#test/notes/Connection.tsx";
 import { NoteCount } from "#test/notes/Count.tsx";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { SignOut } from "#test/notes/SignOut.tsx";
 
 interface ShellProps {
@@ -25,6 +25,7 @@ function EverythingLink({ allowed }: { readonly allowed: boolean }) {
 function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 	const { pathname } = useLocation();
 	breaks(parts, "menu");
+	const opening = useRouterState({ select: ({ isLoading }) => isLoading });
 	const { modules, session } = useRouter().options.context;
 	const extras: readonly ModuleParts[] = modules;
 	const viewer = session();
@@ -41,6 +42,7 @@ function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 			<NoteCount />
 			<SignOut action={signOut} />
 			<Connection />
+			<output aria-label="Opening">{opening ? "Opening…" : ""}</output>
 		</nav>
 	);
 }

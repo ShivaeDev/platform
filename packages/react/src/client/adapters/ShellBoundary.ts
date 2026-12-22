@@ -40,11 +40,12 @@ function unchanged() {
 
 // Catches what the application's own `shell` or `notices` throws. A page's error never gets here: its route catches it.
 export function ShellBoundary({ children }: { readonly children: ReactNode }): ReactNode {
+	const registry = useContext(RegistryContext);
 	const router = useRouter<AnyRouter>();
 	return createElement(CatchBoundary, {
 		children,
 		errorComponent: ShellFailure,
 		getResetKey: unchanged,
-		onCatch: (error) => reportCrash(router, error),
+		onCatch: (error) => reportCrash(router, registry, error),
 	});
 }

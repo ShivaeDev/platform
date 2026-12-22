@@ -53,7 +53,7 @@ const enqueues = Effect.fnUntraced(function* (engine: JobsEngine, id: number, se
 });
 
 const namesDeadLetters = Effect.fnUntraced(function* (engine: JobsEngine) {
-	const copies = yield* engine.jobs.deadLetteredJobs(Mail, { limit: 100 });
+	const copies = yield* engine.inspection.deadLetteredJobs(Mail, { limit: 100 });
 	for (const { id, sourceId } of copies.jobs) {
 		named(engine, id, `the dead letter of ${nameOf(engine, Option.getOrThrow(sourceId))}`);
 	}
@@ -185,7 +185,7 @@ export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that
 export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
 	yield* engine.testing.timePasses("1 second");
-	const { jobs } = yield* engine.jobs.failedJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
+	const { jobs } = yield* engine.inspection.failedJobs(Scheduled, { limit: 10 });
 	for (const { id } of jobs) {
 		named(engine, id, "last night's run");
 	}
@@ -201,3 +201,10 @@ export function olderAppFails(name: string, what: string, output: object, data: 
 		yield* engine.testing.timePasses("1 second");
 	});
 }
+
+export const staleSyncFails = olderAppFails(
+	"sync 7",
+	"a payload that the queue no longer accepts",
+	{ _tag: "LegacyRejected", message: "sync rejected" },
+	{ invalid: "payload" },
+);

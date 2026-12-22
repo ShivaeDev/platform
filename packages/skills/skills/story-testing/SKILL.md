@@ -99,17 +99,17 @@ signInPolicy.it(
 );
 ```
 
-A race is two people who act at once on the real database. A race that you can only show by pausing a chosen line of code has no person in it ([source](https://github.com/ShivaeDev/platform/blob/main/packages/sql/src/postgresConcurrency.spec.ts)):
+A race is two people who act at once on the real database. A race that you can only show by pausing a chosen line of code has no person in it ([source](https://github.com/ShivaeDev/platform/blob/main/packages/sql/src/staleEdits.spec.ts)):
 
 ```ts
 versions.it(
-	"two writers renaming the same version concurrently save once, fail once with a stale conflict, and the stored document is the winner's",
+	"of two people who edit the same version at once, one saves and the other is told",
 	[documentSaved("Draft")],
 	function* ({ raceEndings, storedDocumentWriter, writersRace }) {
 		yield* writersRace();
 
 		yield* outcomes([
-			["race endings", () => raceEndings(), ["failed with a stale version conflict for 1 at version 0", "saved at version 1"]],
+			["endings", () => raceEndings(), ["failed with a stale version conflict for 1 at version 0", "saved at version 1"]],
 			["stored document", () => storedDocumentWriter(), "the winning writer"],
 		]);
 	},

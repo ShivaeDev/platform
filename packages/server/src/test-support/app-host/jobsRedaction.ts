@@ -56,10 +56,11 @@ export const registeredJobs = jobsRedaction.trait(
 		const sessions = { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } };
 		const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 		const services = Jobs.layer({ jobs: [Mail.handle(() => Effect.fail(new Error("private job failure detail")))] }).pipe(
-			Layer.provide(pgBossLayer({ connectionString: database.url })),
+			Layer.provideMerge(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 		);
-		const jobs = Context.get(yield* Layer.build(services), Jobs);
+		const context = yield* Layer.build(services);
+		const jobs = Context.get(context, Jobs);
 		const id = Option.getOrThrow(yield* jobs.enqueue(Mail, { recipient: "private-recipient@example.test" }, { retryLimit: 0 }));
 		yield* testing.runUntilIdle();
 		const handlers = Layer.mergeAll(
@@ -72,7 +73,7 @@ export const registeredJobs = jobsRedaction.trait(
 						Effect.flatMap((job) => Effect.fail(Option.getOrThrow(job))),
 					),
 			}),
-		).pipe(Layer.provide(pgBossQueues(Jobs, Mail).pipe(Layer.provide(Layer.succeed(Jobs, jobs)))));
+		).pipe(Layer.provide(pgBossQueues(Jobs, Mail).pipe(Layer.provide(Layer.succeedContext(context)))));
 		state.build = () =>
 			appHost({
 				config: state.config,

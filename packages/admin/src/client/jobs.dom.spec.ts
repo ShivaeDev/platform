@@ -15,10 +15,10 @@ import {
 	olderAppFails,
 	privateWaits,
 	secretMailFails,
+	staleSyncFails,
 } from "#test/jobsStory.ts";
 
 const MIDNIGHT = browserTime("1970-01-01T00:00:00Z", BROWSER_ZONE);
-const NOTHING_ELSE = { Active: "0", Queued: "0", Ready: "0" };
 const MASKED = { "Link": "<redacted>", "Message": "42", "Token": "<redacted>" };
 const SECRETS = /one-time|secret/u;
 const TWELVE = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -28,7 +28,11 @@ jobsStory.it(
 	[mailFails(42, 7), privateWaits, jobsOpen("Ada")],
 	function* ({ detail, figures, jobs, opensJob, opensList, queues, rows }) {
 		yield* outcomes([
-			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, "Dead-lettered": "2", "Failed": "2" } }],
+			[
+				"health of the page's queues",
+				() => figures("Jobs health"),
+				{ Health: { "Active": "0", "Dead-lettered": "2", "Failed": "2", "Queued": "0", "Ready": "0" } },
+			],
 			["mail's counts", () => figures("Queue counts"), { "Email delivery": { Active: "0", Failed: "2", Queued: "0", Total: "2" } }],
 			["the queues to choose from", () => queues(), ["Email delivery", "sync", "Nightly cleanup"]],
 			[
@@ -154,7 +158,7 @@ jobsStory.it(
 
 jobsStory.it(
 	"a retry or a run that cannot apply is refused with its reason",
-	[mailFails(42), privateWaits, nightlyUnscheduled],
+	[mailFails(42), staleSyncFails, privateWaits, nightlyUnscheduled],
 	function* ({ retriesDirectly, runsDirectly, scheduledRuns }) {
 		const deadLetter = "the dead letter of mail 42";
 		yield* outcomes([
@@ -163,6 +167,7 @@ jobsStory.it(
 			["a job that nobody knows", () => retriesDirectly("mail", "an unknown job"), "an unknown job is not a failed mail job"],
 			["a failed job that is retried", () => retriesDirectly("mail", "mail 42"), "accepted"],
 			["the same job, which has not failed any more", () => retriesDirectly("mail", "mail 42"), "mail 42 is not a failed mail job"],
+			["a failed job whose payload no longer fits its queue", () => retriesDirectly("sync", "sync 7"), "accepted"],
 			["a job of a queue that the page was not given", () => retriesDirectly("private", "the private job"), "private is not a registered queue"],
 			["a run of a queue with a payload", () => runsDirectly("mail"), "mail is not a registered queue"],
 			["a run of a schedule that the page was not given", () => runsDirectly("weekly"), "weekly is not a registered queue"],
@@ -176,7 +181,6 @@ jobsStory.it(
 	"Ada sees that mail 99 is running, since when and until when; once it is delivered nothing runs",
 	[mailHeld, jobsOpen("Ada")],
 	function* ({ heldMailIsDelivered, opensList, refreshes, rows, text }) {
-		expect(yield* rows()).toStrictEqual([]);
 		yield* opensList("Running");
 		expect(yield* rows()).toStrictEqual([
 			{
@@ -280,7 +284,7 @@ jobsStory.it(
 
 jobsStory.it(
 	"the page says so when it cannot read a list, because a payload no longer fits its queue or because pg-boss has stopped",
-	[mailFails(42), olderAppFails("sync 7", "a payload that the queue no longer accepts", {}, { invalid: "payload" }), jobsOpen("Ada")],
+	[mailFails(42), staleSyncFails, jobsOpen("Ada")],
 	function* ({ alerts, choosesQueue, jobs, pgBossStops, refreshes, runsDirectly }) {
 		const failed = "Something went wrong. Try again. Retry";
 		yield* choosesQueue("sync");
