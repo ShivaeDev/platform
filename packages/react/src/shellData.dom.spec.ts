@@ -44,6 +44,20 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"two parts of the app that show the same notes share one read of them",
+	[menuCounts, opens("alice", "/account")],
+	function* ({ alice, alicesPhone, theServer }) {
+		yield* alicesPhone.adds("Pay rent");
+
+		yield* outcomes([
+			["menu", () => alice.region("Note count"), "2 notes"],
+			["account", () => alice.region("Written"), "You wrote 2 notes"],
+			["times the server read them", () => theServer.timesAsked("list"), 2],
+		]);
+	},
+);
+
 notesApp.it("an address nobody knows keeps the menu with its data", [menuCounts, opens("alice", "/nowhere")], function* ({ alice }) {
 	yield* outcomes([
 		["count", () => alice.region("Note count"), "1 notes"],

@@ -4,6 +4,7 @@ import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppParts, appParts } from "#test/notes/appParts.ts";
 import { appVerbs } from "#test/notes/appVerbs.ts";
 import { browserDevice, installedDevice } from "#test/notes/devices.ts";
+import { notesInMemory } from "#test/notes/inMemory.ts";
 import { type Browser, openBrowser } from "#test/notes/openBrowser.tsx";
 import { type Host, openHost } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -20,46 +21,58 @@ export interface World {
 	tell: (line: string) => void;
 }
 
+export const openWorld = Effect.fnUntraced(function* (host: Host) {
+	const clock = yield* watchedClock;
+	const parts = appParts();
+	const browsers = new Map<Person, Browser>();
+	function settingOf(person: Person) {
+		return { clock, host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
+	}
+	const world: World = {
+		browserOf: Effect.fnUntraced(function* (person) {
+			const browser = browsers.get(person) ?? (yield* openBrowser(settingOf(person), yield* browserDevice(host)));
+			browsers.set(person, browser);
+			return browser;
+		}),
+		browsers,
+		host,
+		installs: Effect.fnUntraced(function* (person) {
+			const app = yield* openBrowser(settingOf(person), yield* installedDevice(host, person));
+			browsers.set(person, app);
+			return app;
+		}),
+		parts,
+		tell: () => undefined,
+	};
+	return world;
+});
+
+export function screensIn({ browsers }: World) {
+	return Object.fromEntries([...browsers].map(([person, browser]) => [person, browser.tabs.map(({ view }) => view.container.textContent)]));
+}
+
+export function appStoryVerbs(world: World) {
+	return {
+		alice: personVerbs(world, "alice"),
+		alicesPhone: phoneVerbs(world, "alice"),
+		bob: personVerbs(world, "bob"),
+		theApp: appVerbs(world),
+		theServer: serverVerbs(world),
+	};
+}
+
+export const STAGES = ["server", "browser", "screen"] as const;
+
 export const notesApp = storyKit({
 	clock: "test",
 	*create() {
-		const clock = yield* watchedClock;
-		const host = yield* openHost;
-		const parts = appParts();
-		const browsers = new Map<Person, Browser>();
-		function settingOf(person: Person) {
-			return { clock, host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
-		}
-		const world: World = {
-			browserOf: Effect.fnUntraced(function* (person) {
-				const browser = browsers.get(person) ?? (yield* openBrowser(settingOf(person), yield* browserDevice(host)));
-				browsers.set(person, browser);
-				return browser;
-			}),
-			browsers,
-			host,
-			installs: Effect.fnUntraced(function* (person) {
-				const app = yield* openBrowser(settingOf(person), yield* installedDevice(host, person));
-				browsers.set(person, app);
-				return app;
-			}),
-			parts,
-			tell: () => undefined,
-		};
-		return world;
+		return yield* openWorld(yield* openHost(notesInMemory));
 	},
-	inspect: ({ browsers }) =>
-		Object.fromEntries([...browsers].map(([person, browser]) => [person, browser.tabs.map(({ view }) => view.container.textContent)])),
+	inspect: screensIn,
 	name: "a notes app",
-	stages: ["server", "browser", "screen"],
+	stages: STAGES,
 	verbs: (world, story) => {
 		world.tell = story.tell;
-		return {
-			alice: personVerbs(world, "alice"),
-			alicesPhone: phoneVerbs(world, "alice"),
-			bob: personVerbs(world, "bob"),
-			theApp: appVerbs(world),
-			theServer: serverVerbs(world),
-		};
+		return appStoryVerbs(world);
 	},
 });

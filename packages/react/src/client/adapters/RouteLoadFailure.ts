@@ -1,10 +1,10 @@
 import { RegistryContext } from "@effect/atom-react";
-import { type AnyRoute, type AnyRouteMatch, type AnyRouter, isNotFound, notFound, useMatch, useRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouteMatch, type AnyRouter, isNotFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
+import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
@@ -74,8 +74,8 @@ function noField(): undefined {
 }
 
 // A loader that failed and a page that threw while rendering show the application's one failure screen. A rejection the app declared reads as the
-// route's handler words its refresh notice; anything else is worded as a notice would be. A refusal answers as a page that does not exist, and an
-// error thrown while rendering goes to the nearest route above that has an error screen of its own.
+// route's handler words its refresh notice; anything else is worded as a notice would be. An error thrown
+// while rendering goes to the nearest route above that has an error screen of its own.
 export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactNode {
 	const router = useRouter<AnyRouter>();
 	const loadFailed = useMatch({ select: (match) => match.status === "error" && match.error === error, strict: false });
@@ -91,9 +91,6 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	});
 	const word = useFailureWording();
 	useTransientRecovery(error, loadFailed);
-	if (isForbidden(error)) {
-		throw notFound();
-	}
 	if (isNotFound(error) || (!loadFailed && screenAbove(router, routeId))) {
 		throw error;
 	}
