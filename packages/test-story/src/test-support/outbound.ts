@@ -33,7 +33,7 @@ const realAddress = real.address();
 if (fakeAddress === null || typeof fakeAddress === "string" || realAddress === null || typeof realAddress === "string") {
 	throw new Error("outbound test servers need TCP addresses");
 }
-export const fakeUrl = `http://127.0.0.1:${fakeAddress.port}`;
+const fakeUrl = `http://127.0.0.1:${fakeAddress.port}`;
 export const outbound: Record<string, string> = { "127.0.0.1": fakeUrl, "api.github.com": fakeUrl, "github.com": fakeUrl };
 const realPort = realAddress.port;
 

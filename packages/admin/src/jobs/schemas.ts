@@ -9,7 +9,11 @@ export interface JobsQueue {
 
 export class JobsUnavailable extends Schema.TaggedError<JobsUnavailable>()("JobsUnavailable", {
 	operation: Schema.String,
-}) {}
+}) {
+	get isTransient(): true {
+		return true;
+	}
+}
 
 export class JobsPayloadInvalid extends Schema.TaggedError<JobsPayloadInvalid>()("JobsPayloadInvalid", {
 	queue: Schema.String,

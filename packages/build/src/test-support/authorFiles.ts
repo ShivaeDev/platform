@@ -21,6 +21,22 @@ console.log(Notes, Tags);
 `,
 };
 
+// A screen that imports the server's code: a module, an operation and a file under server/.
+export const SCREEN_USING_SERVER_CODE: Readonly<Record<string, string>> = {
+	"src/client/main.ts": `import { screen } from "#screens/notes.ts";
+
+console.log(screen);
+`,
+	"src/screens/notes.ts": `import { List } from "#modules/notes/list.ts";
+import { Notes } from "#modules/notes/notes.ts";
+import { sessionCookie } from "#server/session.ts";
+
+export const screen = [List, Notes, sessionCookie];
+`,
+	"src/server/session.ts": `export const sessionCookie = "session";
+`,
+};
+
 export const TAGS_MODULE: Readonly<Record<string, string>> = {
 	"src/modules/tags/tags.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";

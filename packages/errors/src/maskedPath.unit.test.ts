@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { maskedAddress, maskedPath } from "#maskedPath.ts";
+import { maskedAddress, maskedPath, replaceWhole } from "#maskedPath.ts";
 
 it("maskedPath keeps the words of a path and shows each identifier segment as :id", () => {
 	expect(
@@ -30,4 +30,10 @@ it("maskedAddress shows a matched route instead of the path, masks the path unde
 		"file:///orders/:id",
 		"not an address 12345",
 	]);
+});
+
+it("replaceWhole shows a masked path wherever it stands whole, and leaves a longer path that begins with it alone", () => {
+	expect(replaceWhole("GET /orders/1 failed, see /orders/12 and /orders/1", "/orders/1", "/orders/:id")).toBe(
+		"GET /orders/:id failed, see /orders/12 and /orders/:id",
+	);
 });

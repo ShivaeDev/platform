@@ -57,7 +57,7 @@ notesApp.it(
 		yield* alice.types("Find", "rent");
 		yield* outcomes([
 			["found", () => alice.list(), ["Call mum"]],
-			["screen", () => alice.failureScreen(), { heading: "Find a note", says: `${OUTAGE} Retry` }],
+			["notices", () => alice.noticesInFull(), [[OUTAGE, "Retry"]]],
 		]);
 	},
 );

@@ -1,22 +1,25 @@
 import { createConnection, createServer, type Socket } from "node:net";
 import { Effect, Latch } from "effect";
-import { notificationFilter } from "#server/adapters/notificationFilter.ts";
-import type { DisconnectProxyOptions } from "#server/disconnectProxy.ts";
+import { notificationFilter } from "#test/notificationFilter.ts";
 
-export function openDisconnectProxy(destination: string, options: DisconnectProxyOptions) {
-	return Effect.promise(() => listen(destination, options));
+interface DisconnectProxyOptions {
+	readonly dropNotifications?: boolean;
+	readonly holdDisconnects?: boolean;
+}
+
+export function disconnectProxy(destination: string, options: DisconnectProxyOptions = {}) {
+	return Effect.acquireRelease(
+		Effect.promise(() => listen(destination, options)),
+		(proxy) => proxy.close,
+	);
 }
 
 async function listen(destination: string, options: DisconnectProxyOptions) {
 	const target = new URL(destination);
-	const address = {
-		host: target.searchParams.get("host") || target.hostname,
-		port: Number(target.searchParams.get("port") || target.port || 5432),
-	};
+	const address = { host: target.hostname, port: Number(target.port || 5432) };
 	const sockets = new Set<Socket>();
 	const clients = new Set<Socket>();
 	const pending = new Set<Socket>();
-	const disconnecting = Latch.makeUnsafe(false);
 	const allHeld = Latch.makeUnsafe(false);
 	const dropped = Latch.makeUnsafe(false);
 	let held = options.holdDisconnects === true;
@@ -26,12 +29,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 	function disconnect() {
 		for (const socket of sockets) {
 			socket.destroy();
-		}
-	}
-	function release() {
-		held = false;
-		for (const socket of pending) {
-			socket.end();
 		}
 	}
 	const server = createServer({ allowHalfOpen: true }, (client) => {
@@ -60,7 +57,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 		client.on("close", () => clients.delete(client));
 		upstream.on("end", () => {
 			pending.add(client);
-			disconnecting.openUnsafe();
 			if (pending.size === upstreams) {
 				allHeld.openUnsafe();
 			}
@@ -81,8 +77,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 	if (listening === null || typeof listening === "string") {
 		throw new Error("Expected a TCP listener");
 	}
-	target.searchParams.delete("host");
-	target.searchParams.delete("port");
 	target.hostname = "127.0.0.1";
 	target.port = String(listening.port);
 	if (options.dropNotifications === true) {
@@ -96,11 +90,14 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 				server.close(() => resolve());
 			});
 		}),
-		disconnect,
-		disconnecting: disconnecting.await,
 		dropped: dropped.await,
 		openClients: () => clients.size,
-		release,
+		release: () => {
+			held = false;
+			for (const socket of pending) {
+				socket.end();
+			}
+		},
 		setReachable: (value: boolean) => {
 			reachable = value;
 			if (!value) {

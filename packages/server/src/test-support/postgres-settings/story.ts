@@ -1,7 +1,7 @@
 import { Effect, Redacted } from "effect";
-import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres } from "#test/postgres.ts";
 import { settingsEngine } from "#test/postgres-settings/engine.ts";
 import { settingWarnings } from "#test/postgres-settings/warnings.ts";

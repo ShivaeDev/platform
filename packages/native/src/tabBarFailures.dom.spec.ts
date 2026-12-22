@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, phoneTabs } from "#test/tabbed/story.ts";
+import { installed, phoneTabs } from "#test/tabbed/story.tsx";
 
 const WEB_TABS = ["Notes", "Tags & lists"];
 

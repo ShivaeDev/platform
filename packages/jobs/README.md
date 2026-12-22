@@ -215,23 +215,25 @@ Logs and the Jobs page then mask the link. **PostgreSQL stores it readable**, so
 
 ## See what the jobs do
 
-The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. Its browser code must not import `defineQueue`, so keep the name and Schema in a file of their own and use them on both sides:
+The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. `label` and `subject` say what it shows for a queue and for each of its jobs:
 
 ```ts
-// queue.ts
-export const welcomeQueue = {
+export const SendWelcome = defineQueue({
 	name: "send-welcome",
 	label: "Welcome emails",
 	schema: Schema.Struct({ userId: Schema.Number }),
 	subject: [{ field: "userId", label: "User" }],
-} as const;
-
-// server/jobs.ts
-export const SendWelcome = defineQueue(welcomeQueue);
-export const Jobs = makePgBoss("app/MailJobs", [welcomeQueue.name]);
+});
 ```
 
-`label` and `subject` are what the page shows for a queue and its jobs. Startup fails when the names given to `makePgBoss` and the names in a `jobs` list differ, so none is forgotten. A schedule that only the worker lists therefore needs a `makePgBoss` of its own.
+The page shows only the queues and schedules you give it, so add each new one there:
+
+```ts
+import { Layer } from "effect";
+import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
+
+export const shownQueues = pgBossQueues(Jobs, SendWelcome, RemoveDrafts).pipe(Layer.provideMerge(Jobs.layer({ jobs: [] })));
+```
 
 To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 

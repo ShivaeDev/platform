@@ -451,46 +451,6 @@ Use Effect's HTTP client with the client and bounded body helpers of [`@shivaede
 
 A native RPC host serves what `appHost` serves through two pieces. `yield* servedGroup(group, websocket)` from `@shivaedev/server/servedGroup.ts` returns the `group` to serve, with the read policy guard and the command guard in place, and the `guards` Layer to provide: a host with `websocket: false` refuses `$changes` calls with `WebSocketRequired`, as `appHost`'s HTTP route does. `servedHandlers(group, handlers, buildVersion?)` from `@shivaedev/server/servedHandlers.ts` adds the group's change stream, the host version and live sync to the application's handlers; the change stream depends on the ordinary handlers because a subscription runs the authorized query to produce its first result. A command announces what it changed only where the host provides both `Reactivity` and `LiveServer`. `appHost` composes all of it itself.
 
-### Stories against a child host
-
-`hostProcess(options)` from `@shivaedev/test-kits/host/process.ts` is a scoped kit for an application's real Node host process. It starts `options.module` on the parent's Node through `@shivaedev/command`, with `args`, `cwd`, an explicit child environment in `env` and Node flags in `execArgv`, so it needs `ChildProcessSpawner` from `effect/process`, for example `NodeServices.layer` from `@effect/platform-node/NodeServices`. Parent and child talk over `@shivaedev/command`'s channel on file descriptor 3, and the kit waits for the child's readiness message there; stdout is discarded and stderr is written to the parent's stderr. Closing the owning Effect scope kills the child and waits for its exit. `stop()` does the same when a story needs to restart the host sooner.
-
-In the child entry point, build the app host Layer, then run `reportHostReady` from `@shivaedev/test-kits/host/processChild.ts` with that Layer's context. It reads `HttpServer`, reports the listening URL and process ID over the channel, and fails if the parent opened no channel. The child must install its signal handlers before reporting readiness. After a handler finishes its work, run `acknowledgeHostSignal(signal)` from the same module. `signal(signal)` in the parent sends the OS signal and waits for that signal's acknowledgement on the channel. Deliver signals sequentially, using signals the child handles; signals that kill or suspend a process cannot be acknowledged.
-
-Wrap the kit in the application's story vocabulary:
-
-```ts
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect } from "vitest";
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
-
-const host = storyKit({
-	name: "application host",
-	clock: "test",
-	stages: [],
-	layer: NodeServices.layer,
-	create: () => hostProcess({ module: new URL("./host.ts", import.meta.url) }),
-	verbs: (process) => ({
-		health: process.health,
-		headers: process.headers,
-		reload: () => process.signal("SIGUSR2"),
-	}),
-});
-
-host.it("the running application answers health checks", [], function* ({ health }) {
-	expect(yield* health()).toMatchObject({ status: 200, body: "" });
-});
-```
-
-`health()` requests `/health` and returns `{ status, body, headers }`. `headers(path)` returns the named path's response headers as a lowercase-keyed record. Both use real HTTP and leave redirects visible. The host's normal health semantics apply: reachable PostgreSQL produces 200; a host without a database produces 503. `url` and `pid` identify the ready child. Launch, signal and HTTP failures use the typed `HostProcessError` from `@shivaedev/test-kits/host/ProcessError.ts`, with `operation` and the original `cause`. A child exit before readiness or signal acknowledgement fails the waiting action. A live child that never reports the expected message stays pending until its owning story is interrupted or times out.
-
-For lifecycle observations, acquire `hostProcessReadouts` from `@shivaedev/test-kits/host/processReadouts.ts` in the child before reporting readiness. Keep its scope open until shutdown reporting finishes. Wrap a running Effect with `readouts.work(name, effect)` and a finalizer's Effect with `readouts.finalizer(name, effect)`. These wrappers observe the Effects the application runs; they do not discover uninstrumented work or finalizers. The parent's `activeWork()` returns names in start order, removing each item when it ends, including interrupted work and overlapping items with the same name. `finalizers()` returns names in completion order.
-
-Wrap disposal of the host scope or runtime with `readouts.shutdown(dispose)`, then acknowledge the application's shutdown signal. `shutdownDuration()` returns `null` before shutdown completes and elapsed milliseconds afterwards, including finalizer time. The parent retains the completed shutdown's readouts after the child process and its owning scope close; `activeWork()` then returns the work that was active when shutdown began. Forced termination without a completed shutdown report cannot provide these observations.
-
-To run the child against PostgreSQL, pass a redacted `databaseUrl` to `hostProcess`. The kit gives the child that URL through `DATABASE_URL`; the child must use that setting. This mode uses the explicit `env` record plus `DATABASE_URL` as the child's environment.
-
 ### PostgreSQL server settings
 
 Every `appDatabase`, database-backed `appHost` and `workerHost` requires `postgresSettings`. Omitting the declaration is a TypeScript error; `{}` explicitly requests no server changes. The declaration uses PostgreSQL names and string values, separate from client pool options such as `config.maxConnections`.
