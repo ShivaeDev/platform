@@ -1,6 +1,6 @@
 import { tokenlessPath } from "#tokenlessPath.ts";
 
-// Discord paces each interaction's callback on its own and outside the bot's global limit, because Discord gives the bot three seconds to answer it.
+// Discord paces each interaction's callback on its own and outside the bot's global limit, because the bot has three seconds to answer it.
 const MAJOR = new Set(["channels", "guilds", "interactions", "webhooks"]);
 
 export function routeKey(method: string, path: string) {
