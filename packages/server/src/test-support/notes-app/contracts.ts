@@ -6,9 +6,9 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { Authenticated, AuthenticatedUser, MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser, MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
-import { actsForAccount, ReadNotes } from "#test/notes-app/access.ts";
+import { actsForAccount, OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
 import { Ledger } from "#test/notes-app/ledger.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
@@ -28,7 +28,7 @@ export const Theme = contract("theme", {
 	commands: [command("save", { invalidates: () => [settings.item("theme")], payload: { theme: Schema.String } })],
 	keyScope: "session",
 	queries: [query("current", { payload: {}, readPolicy: signedIn, reads: () => [settings.item("theme")], success: Schema.String })],
-}).middleware(Authenticated);
+}).middleware(OwnSignIn);
 
 export const Notes = contract("notes", {
 	commands: [command("write", { invalidates: () => [], payload: { list: Schema.String, text: Schema.String } })],
@@ -67,7 +67,7 @@ export const Visits = contract("visits", {
 					({ visitor }) => visitor !== "nobody",
 				),
 			reads: () => [],
-			success: Schema.Struct({ account: Schema.String, person: Schema.String, visitor: Schema.String }),
+			success: Schema.String,
 		}),
 	],
 	subject: selfSubject,

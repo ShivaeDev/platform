@@ -7,7 +7,7 @@ import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "#appDatabase.ts";
 import { appModules } from "#appModules.ts";
 import { databaseOf, type HostState } from "#test/app-host/state.ts";
-import { Roles } from "#test/notes-app/access.ts";
+import { ownSignIn, Roles } from "#test/notes-app/access.ts";
 import { Api } from "#test/notes-app/contracts.ts";
 import { handlers } from "#test/notes-app/handlers.ts";
 import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
@@ -53,7 +53,7 @@ function sessions(members: Members): SessionPolicy["Service"] {
 export function notesModule(ledger: string[]) {
 	return {
 		group: Api,
-		handlers: handlers.pipe(Layer.provideMerge(authenticatedUserLayer())),
+		handlers: handlers.pipe(Layer.provideMerge(Layer.merge(authenticatedUserLayer(), ownSignIn))),
 		migrations,
 		name: "notes",
 		requestServices: visitService.layer,

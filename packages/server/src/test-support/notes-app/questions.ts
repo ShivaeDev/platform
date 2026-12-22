@@ -5,7 +5,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import type { Page } from "#test/notes-app/page.ts";
 
-export type Question = "diary" | "every note" | "journal" | "notes" | "published notes" | "theme" | "title" | "unguarded notes";
+export type Question = "diary" | "every note" | "journal" | "notes" | "published notes" | "theme" | "title" | "unguarded notes" | "visit";
 
 export interface Asked {
 	readonly headers?: Readonly<Record<string, string>>;
@@ -32,6 +32,8 @@ export function ask(page: Page, question: Question, asked: Asked): Effect.Effect
 			return page.call((client) => client("accounts.title", undefined, options));
 		case "unguarded notes":
 			return page.call((client) => client("unguarded.everything", {}, options));
+		case "visit":
+			return page.call((client) => client("visits.read", { together: false }, options));
 	}
 }
 
@@ -54,5 +56,7 @@ export function live({ api }: Page, question: Question, { headers, of, subject }
 			return api.accounts.title.query(undefined, options);
 		case "unguarded notes":
 			return api.unguarded.everything.query({}, options);
+		case "visit":
+			return api.visits.read.query({ together: false }, options);
 	}
 }

@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp, signedIn, withoutSessions, wrote } from "#test/notes-app/story.ts";
 
 notesApp.it(
-	"a visitor can ask for the app's version but is refused alice's notes, a save and a page without a sign-in check, by post and by socket, before anything of the app runs",
+	"a visitor can ask for the app's version but is refused alice's notes, a save, a visit and a page without a sign-in check, by post and by socket, before anything of the app runs",
 	[wrote("alice", "Buy milk")],
 	function* ({ noticed, reads, readsVersion, savesTheme }) {
 		yield* outcomes([
@@ -10,6 +10,7 @@ notesApp.it(
 			["notes by socket", () => reads("a visitor", "notes", "alice", "socket"), "failed with unauthorized"],
 			["save by post", () => savesTheme("a visitor", "dark", "post"), "failed with unauthorized"],
 			["save by socket", () => savesTheme("a visitor", "dark", "socket"), "failed with unauthorized"],
+			["a visit of their own", () => reads("a visitor", "visit"), "failed with unauthorized"],
 			["unguarded page by post", () => reads("a visitor", "unguarded notes", undefined, "post"), "failed with query read denied"],
 			["unguarded page by socket", () => reads("a visitor", "unguarded notes", undefined, "socket"), "failed with query read denied"],
 			["version by post", () => readsVersion("post"), "notes 1.0"],
@@ -62,10 +63,7 @@ notesApp.it(
 		const byPost = yield* visitTogether(["alice", "bob"], "post");
 		const bySocket = yield* visitTogether(["alice", "bob"], "socket");
 
-		const each = [
-			{ account: "alice", person: "alice", visitor: "alice" },
-			{ account: "bob", person: "bob", visitor: "bob" },
-		];
+		const each = ["alice visits alice as alice", "bob visits bob as bob"];
 		yield* outcomes([
 			["by post", byPost, each],
 			["by socket", bySocket, each],
@@ -86,7 +84,7 @@ notesApp.it(
 		yield* outcomes([
 			["with bob's cookie", () => claims("alice", { cookie: "session=bob" }, "theme"), "alice's theme is light"],
 			["with the owner's credential", () => claims("alice", { authorization: "Bearer olivia" }, "title", "bob"), "failed with not your account"],
-			["with bob's account", () => claims("alice", { "x-platform-subject": "bob" }, "theme"), "alice's theme is light"],
+			["with bob's account", () => claims("alice", { "x-platform-subject": "bob" }, "visit"), "alice visits alice as alice"],
 		]);
 	},
 );

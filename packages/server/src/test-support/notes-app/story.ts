@@ -146,6 +146,10 @@ export const notesApp = storyKit({
 						Effect.sync(() => opened.shown(named(question, of))),
 					),
 				),
+			signsIn: (person: string, device: string) => {
+				story.tell(`${person} signs in on ${device}`);
+				return Effect.sync(() => app.members.devices.set(device, person));
+			},
 			signsOut: (device: string) => {
 				story.tell(`${device} signs out`);
 				return Effect.sync(() => app.members.devices.delete(device));

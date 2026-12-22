@@ -78,7 +78,7 @@ const visits = Layer.unwrap(
 						yield* (yield* Ref.updateAndGet(inside, (count) => count + 1)) === 2 ? Deferred.succeed(both, undefined) : Deferred.await(both);
 					}
 					const { visitor } = yield* visitService.use((visit) => visit.read());
-					return { account: (yield* Subject).id, person: (yield* SessionUser).name, visitor };
+					return `${(yield* SessionUser).name} visits ${(yield* Subject).id} as ${visitor}`;
 				}),
 		});
 	}),

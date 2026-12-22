@@ -44,8 +44,26 @@ notesApp.it(
 );
 
 notesApp.it(
-	"when the session store goes down, alice's next read says so, her open page ends with that reason and her phone's socket closes as unavailable",
+	"what alice left open in a browser and on a phone ends at the next check once bob has signed in there",
 	[signedIn("alice", "alice's phone"), wrote("alice", "Buy milk")],
+	function* ({ ended, revalidationPasses, signsIn, socketClosed, watches }) {
+		for (const device of ["alice", "alice's phone"]) {
+			yield* watches(device, "notes");
+			yield* signsIn("bob", device);
+		}
+
+		yield* revalidationPasses();
+
+		yield* outcomes([
+			["her page", () => ended("alice", "notes"), ["Buy milk", "failed with unauthorized"]],
+			["the phone's socket", () => socketClosed("alice's phone"), "closed with 1008: Authentication required"],
+		]);
+	},
+);
+
+notesApp.it(
+	"when the session store goes down, alice's next read and a page she opens now say so, her open page ends with that reason and her phone's socket closes as unavailable",
+	[signedIn("alice", "alice's phone", "alice's tablet"), wrote("alice", "Buy milk")],
 	function* ({ ended, reads, revalidationPasses, socketClosed, storeGoesDown, watches }) {
 		yield* watches("alice", "notes");
 		yield* watches("alice's phone", "notes");
@@ -56,6 +74,7 @@ notesApp.it(
 		yield* outcomes([
 			["open page", () => ended("alice", "notes"), ["Buy milk", "failed with auth unavailable"]],
 			["next read", () => reads("alice", "notes"), "failed with auth unavailable"],
+			["a page she opens now", () => reads("alice's tablet", "notes"), "failed with auth unavailable"],
 			["phone's socket", () => socketClosed("alice's phone"), "closed with 1011: Authentication unavailable"],
 		]);
 	},
