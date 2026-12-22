@@ -11,8 +11,6 @@ export function skillActions(target: () => string, story: { tell: (line: string)
 				story.tell(`the app edits its managed ${name} skill`);
 				appendFileSync(join(target(), ".agents/skills", name, "SKILL.md"), "\nApp-specific instructions.\n");
 			}),
-		installedSkill: (name: string) =>
-			Effect.sync(() => readFileSync(join(target(), "node_modules/@shivaedev/skills/skills", name, "SKILL.md"), "utf8")),
 		skillSelection: () => Effect.sync(() => selection(readFileSync(join(target(), "package.json"), "utf8")).shivaedevSkills ?? []),
 	};
 }
