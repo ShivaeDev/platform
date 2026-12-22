@@ -144,7 +144,7 @@ const application = Effect.gen(function* () {
 		{ origin: { allow: ["https://app.example.com"], missing: "allow" } },
 	);
 	const grants = betterAuthOauthGrants({ auth: mounted.auth, admitsUser: mounted.admitsUser });
-	const oauth = yield* betterAuthMcp({ mounted, resource, roles: Roles }).pipe(Effect.provide(grants));
+	const oauth = yield* betterAuthMcp({ mounted, resource }).pipe(Effect.provide(grants));
 	return appHost({
 		group: Api,
 		handlers: Handlers,
@@ -164,35 +164,21 @@ const application = Effect.gen(function* () {
 });
 ```
 
-`Api` and `Handlers` are the application's existing RPC group and handlers. `betterAuthMcp` takes the whole mount and admits the browser origins of its `sessions.origin`, so the OAuth endpoints and the cookie sessions share the one list the mount's `origin` declares; the mount opens Better Auth on the application's SQL client. Run the Better Auth migrations with the OAuth and JWT plugins included. For existing role management, keep the application's existing role plugin and `RoleSet` in this configuration.
+`Api` and `Handlers` are the application's existing RPC group and handlers. `betterAuthMcp` takes the whole mount and admits the browser origins of its `sessions.origin`, so the OAuth endpoints and the cookie sessions share the one list the mount's `origin` declares; it also takes the roles and the signing keys from the mount; the mount opens Better Auth on the application's SQL client. Run the Better Auth migrations with the OAuth and JWT plugins included. For existing role management, keep the application's existing role plugin and `RoleSet` in this configuration.
 
 The edge adapter verifies access-token signatures, issuer, endpoint audience, `mcp` scope and the `grant_id` reference, then asks identity’s `OauthGrants` service to resolve that exact grant. The identity Better Auth Layer loads the current user and referenced consent, requires `mcp` in the consent’s current scopes and checks `mounted.admitsUser` afresh on every request. Admission changes apply to the next request with the same token. A failed admission lookup answers a `503` problem without an OAuth challenge. Denied or banned users and clients without the referenced consent receive the same unauthorized response as invalid tokens. Identity resolves the stored role on each request. An invalid token receives a `401` problem with a `WWW-Authenticate` protected-resource metadata pointer. Refusals carry RFC 9457 `application/problem+json` bodies from `@shivaedev/errors`. The metadata names the authorization server and its discovery endpoint, so a client can start OAuth. The protected-resource and authorization-server metadata documents answer with `cache-control: no-store`, as `401` refusals do. MCP bearer credentials are separate from browser session cookies. The OAuth session policy refuses requests carrying a Cookie header, including requests that also carry a valid bearer token. Provide the OAuth policy Layer to the MCP routes before merging them with a cookie-authenticated host.
 
 ### Diagnose token refusals
 
-A refused token always answers the ordinary `401` resource challenge, whatever is wrong with it. When a claim is the reason, the adapter logs a warning that names it: `iss`, `aud`, `exp`, `sub`, `client_id`, `grant_id` or `scope`, or `cnf`, because the endpoint accepts no token bound to a key. Claim values and tokens stay out of the log. When the key set or the list of admitted accounts cannot be read, the endpoint answers `503` without a challenge, so a client tries again instead of signing in again, and the log holds the redacted cause.
+A refused token always answers the ordinary `401` resource challenge, whatever is wrong with it. When a claim is the reason, the adapter logs a warning that names it: `iss`, `aud`, `exp`, `sub`, `client_id`, `grant_id` or `scope`, or `cnf`, because the endpoint accepts no token bound to a key. Claim values and tokens stay out of the log. When the signing keys or the list of admitted accounts cannot be read, the endpoint answers `503` without a challenge, so a client tries again instead of signing in again, and the log holds the redacted cause.
 
 ### Manage client grants
 
 Identity owns grant listing and revocation through its [`OauthGrants` service](https://github.com/ShivaeDev/platform/tree/main/packages/identity#oauth-grants). Provide `betterAuthOauthGrants({ auth: mounted.auth, admitsUser: mounted.admitsUser })` to Effects that use that service. The application authorizes grant management operations.
 
-### Dynamic origins and local keys
+### Dynamic origins
 
 When Better Auth uses a dynamic `baseURL`, give it a `fallback`, for example `{ allowedHosts: ["app.example.com"], fallback: "https://app.example.com" }`. The adapter loads OAuth metadata outside a request, so Better Auth needs that origin to determine the issuer.
-
-By default verification fetches the authorization server's JWKS URL. Pass `jwks` to use an in-process public key source instead, including on story hosts whose public origin has no HTTP route:
-
-```ts
-// In a module under adapters/, because getJwks returns Better Auth's Promise.
-const oauth = yield* betterAuthMcp({
-	mounted,
-	resource,
-	roles: Roles,
-	jwks: () => mounted.auth.api.getJwks(),
-}).pipe(Effect.provide(grants));
-```
-
-The callback returns the public JWK set from the JWT plugin. Signature, issuer, audience and `mcp` scope checks still apply. Signing keys stay with the auth instance.
 
 ### Install and limits
 
