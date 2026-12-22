@@ -1,10 +1,10 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { authMigrations, tablesOfTheApp } from "#test/better-auth/authMigrations.ts";
+import { schemaMigrations, tablesOfTheApp } from "#test/better-auth/schemaMigrations.ts";
 
 const ROLE = { defaultValue: "member", required: true, type: "string" } as const;
 
-authMigrations.it(
+schemaMigrations.it(
 	"a saved auth migration needs only Effect and builds the same tables on a fresh database after the options changed",
 	[],
 	function* ({ declareUserFields, migrate, migratesFreshDatabase, savesAuthMigration, storedSchema }) {
@@ -19,7 +19,7 @@ authMigrations.it(
 	},
 );
 
-authMigrations.it(
+schemaMigrations.it(
 	"the guard names a new field and another default role until the next saved migration adds them, also on a fresh database that runs them all at once",
 	[],
 	function* ({ checkSchema, declareUserFields, migrate, migratesFreshDatabase, savesAuthMigration, savesNotesMigration, storedSchema }) {
@@ -40,7 +40,7 @@ authMigrations.it(
 	},
 );
 
-authMigrations.it(
+schemaMigrations.it(
 	"the guard names every column whose type or nullability no longer matches the options",
 	[],
 	function* ({ checkSchema, declareUserFields, migrate, savesAuthMigration }) {
@@ -68,7 +68,7 @@ column user.nickname requires NOT NULL`,
 	},
 );
 
-authMigrations.it(
+schemaMigrations.it(
 	"the guard accepts the app's own tables with a column it does not know, and names the column and the table they lose",
 	[tablesOfTheApp],
 	function* ({ checkSchema, loses }) {

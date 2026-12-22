@@ -5,6 +5,7 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import { type Host, mountAuth } from "#test/app/host.ts";
 import { emailOf } from "#test/app/people.ts";
@@ -56,7 +57,8 @@ export function transactionVerbs(state: State, tell: (line: string) => void) {
 				const sql = yield* SqlClient.SqlClient;
 				yield* migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options });
 				yield* signUp(yield* ownAuth, name);
-				yield* sql`insert into registrations (name) select name || ', ' || role from "user" where name = ${name}`;
+				const [member] = yield* (yield* authTestDatabase).userRoles;
+				yield* sql`insert into registrations (name) values (${`${name}, ${member?.role ?? "no role"}`})`;
 			});
 			return yield* migratePostgres({
 				loader: Migrator.fromRecord({ "0003_register": Effect.scoped(register).pipe(Effect.provide(Reactivity.layer)) }),

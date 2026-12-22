@@ -17,9 +17,6 @@ export default defineConfig({
 			"files": [
 				"packages/identity/src/server/better-auth/sessionAdministration.ts",
 				"packages/identity/src/server/better-auth/sweepExpiredSessions.ts",
-				"packages/identity/src/server/better-auth/test-support/accountDeletion.ts",
-				"packages/identity/src/server/better-auth/test-support/exportAccounts.ts",
-				"packages/identity/src/server/better-auth/test-support/foreignSchema.ts",
 				"packages/identity/src/server/better-auth/testDatabase.ts",
 			],
 			"reason": "Identity owns Better Auth storage and provider integration.",

@@ -24,7 +24,7 @@ export function accountDataVerbs(host: Host, { account, named }: Callers, tell: 
 	function reasonOr<A, E extends { readonly message: string }, R>(run: Effect.Effect<unknown, E, R>, done: A) {
 		return run.pipe(
 			Effect.as(done),
-			Effect.catch(({ message }) => Effect.succeed(message)),
+			Effect.catch((error) => Effect.succeed(error.message)),
 		);
 	}
 	return {

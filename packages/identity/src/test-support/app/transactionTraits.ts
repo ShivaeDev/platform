@@ -26,6 +26,11 @@ export function hooksWriteNotes({ refuse }: { readonly refuse?: string } = {}) {
 				return yield* Effect.fail({ code: "ACCOUNT_REFUSED", message: "Account registration refused" });
 			}
 		});
+		function remember({ name }: { readonly name: string }) {
+			return Effect.sync(() => {
+				joining = name;
+			});
+		}
 		settings.mount = {
 			...settings.mount,
 			databaseHooks: {
@@ -33,10 +38,7 @@ export function hooksWriteNotes({ refuse }: { readonly refuse?: string } = {}) {
 				user: {
 					create: {
 						after: ({ name }) => note(`the user ${name}`),
-						before: ({ name }) =>
-							Effect.sync(() => {
-								joining = name;
-							}),
+						before: remember,
 					},
 				},
 			},

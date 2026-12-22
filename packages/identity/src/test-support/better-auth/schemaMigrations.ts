@@ -39,7 +39,7 @@ const storedSchema = Effect.gen(function* () {
 	};
 });
 
-export const authMigrations = storyKit({
+export const schemaMigrations = storyKit({
 	around: withIdentityDatabase,
 	clock: storyClock,
 	*create() {
@@ -96,7 +96,7 @@ export const authMigrations = storyKit({
 	},
 });
 
-export const tablesOfTheApp = authMigrations.trait(
+export const tablesOfTheApp = schemaMigrations.trait(
 	"schema",
 	"the app's own tables are called User, Session, Account and Verification, and users have a column of the app",
 	function* (engine) {

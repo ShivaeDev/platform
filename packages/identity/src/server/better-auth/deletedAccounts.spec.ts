@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
 import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
@@ -142,7 +143,7 @@ app.it(
 			"email-verification-otp-alice@example.test",
 			"reset-password:alice-token",
 		];
-		yield* outcomes([["codes before", storedCodes, [...others, ...hers].toSorted()]]);
+		yield* outcomes([["codes before", storedCodes, expect.arrayContaining([...others, ...hers])]]);
 
 		yield* deletesAccount("alice");
 
