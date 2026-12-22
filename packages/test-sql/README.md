@@ -18,7 +18,7 @@ The next test still sees the original name. Tests that must observe a committed 
 
 ## Choose how a test keeps its writes apart
 
-`makePostgresTestLayer` prepares the database once per test file worker: it runs the application's migrations and the fixtures in a template and copies that. From then on a test has two ways:
+`makePostgresTestLayer` prepares the database once per test file: it runs the application's migrations and the fixtures in a template and copies that. From then on a test has two ways:
 
 | The test                                                                                                      | Use                                                          | What happens to its writes                           |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
