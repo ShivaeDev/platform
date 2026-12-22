@@ -321,8 +321,6 @@ Each module's inputs are the contents of every project file in its import graph,
 
 A run in the dev server after a save that changes a module's inputs builds a program again, and later programs of one process reuse the declaration files the first one parsed. On a developer laptop, the first run takes about 0.8 s and each regeneration about 0.15 s for this package's fixture notes module of seven operations; for the starter's notes module written as a defined module, nine operations over SQL, identity and rate limiting, the first run takes about 1.4 s and each regeneration about 0.4 s.
 
-A run that builds a program takes the machine-wide [heavy lock](https://github.com/ShivaeDev/platform/tree/main/packages/heavy-lock), so it waits while another heavy run holds it; an unchanged run does not.
-
 `ClientMatchesModule` compares the operations and their payloads, successes and rejections. A changed key scope changes the generated file, so `generate --check` reports the file stale and the next `generate` writes the change. A changed `invalidates` or `reads` leaves the generated file as it is, so `generate` reports it `current`.
 
 ### Limits
