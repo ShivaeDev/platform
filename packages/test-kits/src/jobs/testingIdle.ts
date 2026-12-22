@@ -51,7 +51,8 @@ const newFailures = Effect.fnUntraced(function* (queues: readonly string[], repo
 	const found: FailedJob[] = [];
 	for (const { deferred, failure = "no failure recorded", id, queue, retryCount, state } of yield* storedJobs(queues)) {
 		const attempt = `${id} ${retryCount} ${state}`;
-		if (!((state === "failed" || (state === "retry" && !deferred)) && !reported.has(attempt))) {
+		const failed = state === "failed" || (state === "retry" && !deferred);
+		if (!failed || reported.has(attempt)) {
 			continue;
 		}
 		reported.add(attempt);
