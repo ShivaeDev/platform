@@ -7,13 +7,11 @@ import { Settings } from "#test/shell/client/Settings.tsx";
 import { SignIn } from "#test/shell/client/SignIn.tsx";
 import { Notes } from "#test/shell/notes.ts";
 
-// The landing page, sign-in and the page that explains the app stand in one module, as they do in an application that never split them.
+// The landing page and sign-in stand in one module, as they do in an application that never split them.
 export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
 		createRoute({ component: () => <h1>Notes for everyone</h1>, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
-		createRoute({ component: () => <h1>What Notes does</h1>, getParentRoute: () => root, path: "/about", staticData: { marketing: true } }),
 		createRoute({ component: () => <SignIn auth={root.useRouteContext().auth} />, getParentRoute: () => root, path: "/sign-in" }),
-		createRoute({ component: () => <h1>Choose a new password</h1>, getParentRoute: () => root, path: "/reset-password" }),
 	],
 }));
 

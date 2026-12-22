@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { Cause, ConfigProvider, Effect, Layer, ManagedRuntime } from "effect";
+import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
@@ -29,10 +29,6 @@ const options = {
 	logger: { disabled: true },
 } satisfies BetterAuthOptions;
 
-function person(name: string) {
-	return { email: `${name}@app.test`, name };
-}
-
 const notesHandlers = Notes.application.toLayer({
 	"notes.list": () =>
 		Effect.gen(function* () {
@@ -52,9 +48,16 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
 	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } })),
+		),
 	);
 	const recorder = yield* logRecorder;
+	let earlierLogs = 0;
+	let stories = 0;
+	function person(name: string) {
+		return { email: `${name}.${stories}@app.test`, name };
+	}
 	const host = yield* Effect.acquireRelease(
 		Effect.sync(() =>
 			ManagedRuntime.make(
@@ -77,13 +80,24 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	);
 	const { address } = yield* Effect.promise(() => host.runPromise(HttpServer.HttpServer));
 	return {
+		beginsStory: Effect.suspend(() => {
+			stories += 1;
+			earlierLogs = recorder.logs.length;
+			return Effect.promise(() =>
+				worker.runPromise(
+					Effect.flatMap(SqlClient.SqlClient, (sql) => Effect.andThen(sql`delete from notes`, sql`insert into notes (title) values ('Buy milk')`)),
+				),
+			);
+		}),
 		credentialFor: Effect.fnUntraced(function* (name: string) {
 			const { cookies } = yield* signedInUser(mounted.auth, person(name));
 			return decodeURIComponent(sessionCookie(cookies)?.value ?? "");
 		}),
+		emailOf: (name: string) => person(name).email,
 		register: (name: string) => passwordUser(mounted.auth, { ...person(name), password: PASSWORD }),
 		reportedErrors: () =>
 			recorder.logs
+				.slice(earlierLogs)
 				.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
 				.map(({ cause }) => {
 					const error = Cause.squash(cause);
@@ -105,3 +119,5 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 });
 
 export type NotesServer = Effect.Success<ReturnType<typeof openHost>>;
+
+export class SharedHost extends Context.Service<SharedHost, NotesServer>()("@shivaedev/native/test-support/SharedHost") {}

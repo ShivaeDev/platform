@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect } from "react";
 import type { RegisteredAuth } from "@shivaedev/react/client/module.ts";
@@ -32,7 +31,6 @@ export function SignIn({ auth }: { readonly auth: RegisteredAuth }) {
 				</label>
 				<button type="submit">Sign in</button>
 			</form>
-			<Link to="/about">What is Notes?</Link>
 		</main>
 	);
 }
