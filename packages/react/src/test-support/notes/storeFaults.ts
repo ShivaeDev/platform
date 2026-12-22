@@ -1,4 +1,4 @@
-import { Deferred, Effect, SubscriptionRef } from "effect";
+import { Deferred, Effect, Stream, SubscriptionRef } from "effect";
 import { NoteStore, type StoreCall, StoreDown } from "#test/notes/Store.ts";
 
 export type HoldPoint = "before it runs" | "after it is stored";
@@ -45,6 +45,7 @@ export const storeFaults = Effect.gen(function* () {
 				save: (note) => through("save", store.save(note)),
 			}),
 		held,
+		holds: (call: StoreCall) => armed.has(call) || SubscriptionRef.getUnsafe(held).has(call),
 		holdsNext: (call: StoreCall, at: HoldPoint) => Effect.map(Deferred.make<void>(), (released) => armed.set(call, { at, released })),
 		// The hold is forgotten before its call goes on, so a screen that waits for its work never takes the call for one that still stands.
 		letsGo: Effect.fnUntraced(function* (call: StoreCall) {
@@ -55,6 +56,7 @@ export const storeFaults = Effect.gen(function* () {
 			yield* forget(call, hold);
 			yield* Deferred.succeed(hold.released, undefined);
 		}),
+		reaches: (call: StoreCall) => Stream.runHead(Stream.filter(SubscriptionRef.changes(held), (waiting) => waiting.has(call))),
 		recovers: Effect.sync(() => down.clear()),
 	};
 });

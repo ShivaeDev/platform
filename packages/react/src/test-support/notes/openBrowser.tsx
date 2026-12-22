@@ -40,7 +40,8 @@ const openTab = Effect.fnUntraced(function* (host: Host, visitor: Visitor, path:
 		activity: work.activity,
 		pending: () => {
 			const { registry } = view;
-			return registry.get(auth.session.atom).waiting || registry.get(auth.signIn).waiting || registry.get(auth.signOut).waiting;
+			const saving = view.container.querySelector("[aria-busy=true]") !== null && !(host.faults.holds("add") || host.faults.holds("save"));
+			return saving || registry.get(auth.session.atom).waiting || registry.get(auth.signIn).waiting || registry.get(auth.signOut).waiting;
 		},
 		root: view.container,
 		sync: work.sync,

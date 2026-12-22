@@ -6,5 +6,9 @@ function wording({ dirty, saving }: { readonly dirty: boolean; readonly saving: 
 }
 
 export function SaveStatus(state: { readonly dirty: boolean; readonly saving: boolean }) {
-	return <p aria-live="polite">{wording(state)}</p>;
+	return (
+		<p aria-busy={state.saving} aria-live="polite">
+			{wording(state)}
+		</p>
+	);
 }

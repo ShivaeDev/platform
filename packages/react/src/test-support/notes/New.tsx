@@ -63,7 +63,9 @@ export function NewNote({ draft, existing, notes }: NewNoteProps) {
 			<NotebookPicker notebook={notebook} onPick={setNotebook} />
 			<Checklist form={create.form} />
 			<button type="submit">Add note</button>
-			<p aria-live="polite">{wording(create)}</p>
+			<p aria-busy={create.saving} aria-live="polite">
+				{wording(create)}
+			</p>
 		</form>
 	);
 }

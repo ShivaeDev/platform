@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { Notes } from "#test/notes/Notes.ts";
@@ -13,7 +13,7 @@ export const openPhone = Effect.fnUntraced(function* (host: Host, person: Person
 	const notes = yield* makeClient({ notes: Notes }, { protocol: visitor.protocol }).client;
 	return {
 		saves: Effect.fnUntraced(function* (id: number, change: Partial<Pick<Note, "text" | "title">>) {
-			const note = yield* notes["notes.get"]({ id });
+			const note = Option.getOrThrow(yield* host.store.read(id, person));
 			return yield* notes["notes.save"]({ id, text: note.text, title: note.title, version: note.version, ...change });
 		}),
 	};
