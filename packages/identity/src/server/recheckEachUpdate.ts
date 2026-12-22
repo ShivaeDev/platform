@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Option } from "effect";
+import { Context, Deferred, Effect, Option, Queue } from "effect";
 import { type Rpc, RpcSchema } from "effect/rpc";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
@@ -36,12 +36,16 @@ export function recheckEachUpdate<TSession extends SessionShape, TLookupError, T
 			return effect;
 		}
 		return Effect.gen(function* () {
-			const services = yield* Effect.context<TLookupServices>();
 			const outer = yield* SessionRecheck;
-			const refused = yield* Deferred.make<never, Effect.Error<typeof check>>();
-			const recheck = check.pipe(
-				Effect.provideContext(services),
-				Effect.catch((error) => Effect.andThen(Deferred.fail(refused, error), Effect.never)),
+			const asked = yield* Queue.unbounded<Deferred.Deferred<Context.Context<never>>>();
+			const recheck = Effect.gen(function* () {
+				const answer = yield* Deferred.make<Context.Context<never>>();
+				yield* Queue.offer(asked, answer);
+				return yield* Deferred.await(answer);
+			});
+			const answers = Queue.take(asked).pipe(
+				Effect.flatMap((answer) => Effect.flatMap(check, (now) => Deferred.succeed(answer, now))),
+				Effect.forever,
 			);
 			return yield* Effect.raceFirst(
 				Effect.provideService(
@@ -49,7 +53,7 @@ export function recheckEachUpdate<TSession extends SessionShape, TLookupError, T
 					SessionRecheck,
 					Effect.zipWith(outer, recheck, (before, now) => Context.merge(before, now)),
 				),
-				Deferred.await(refused),
+				answers,
 			);
 		});
 	};
