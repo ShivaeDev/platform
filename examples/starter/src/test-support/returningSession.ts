@@ -1,10 +1,10 @@
 import { DateTime, Effect, Exit, Scope } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const returningSession = storyKit({
@@ -13,7 +13,7 @@ export const returningSession = storyKit({
 	*create() {
 		const serving = yield* Scope.fork(yield* Scope.Scope);
 		const host = yield* Scope.provide(startHost(), serving);
-		return { alice: yield* signedInVisitor(host, "alice"), host, serving };
+		return { alice: yield* httpVisitor(host.baseUrl), host, serving };
 	},
 	inspect: ({ host }) => ({ baseUrl: host.baseUrl }),
 	layer: postgres,
