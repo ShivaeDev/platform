@@ -15,6 +15,6 @@ export const fakeHttpRuntime = Effect.fnUntraced(function* (options: FakeHttpSer
 	const server = createServer((request, response) => fakeHttpReceive(request, response, options, requests, controls, tell, signals.record));
 	const url = yield* loopbackServer(server);
 	yield* Effect.addFinalizer(() => Effect.sync(signals.close));
-	yield* Effect.addFinalizer(controls.close);
+	yield* Effect.addFinalizer(() => controls.close);
 	return { controls, requests, signals, url };
 });

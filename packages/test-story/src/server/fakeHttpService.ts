@@ -36,7 +36,6 @@ export interface FakeHttpHoldOptions extends FakeHttpScope {
 }
 
 export interface FakeHttpScriptOptions extends FakeHttpScope {
-	readonly phase?: "before" | "after";
 	readonly repeat?: boolean;
 }
 
@@ -44,19 +43,16 @@ export interface FakeHttpScript {
 	readonly lift: Effect.Effect<void>;
 }
 
-export type FakeHttpRoute = {
+export interface FakeHttpRoute {
 	readonly guard?: (request: FakeHttpRequest) => boolean;
 	readonly method?: string;
 	readonly path: string;
-} & (
-	| { readonly reply: (request: FakeHttpRequest) => FakeHttpReply; readonly pages?: never }
-	| { readonly pages: readonly (readonly unknown[])[]; readonly reply?: never }
-);
+	readonly reply: (request: FakeHttpRequest) => FakeHttpReply;
+}
 
 export interface FakeHttpServiceOptions {
 	readonly guard?: (request: FakeHttpRequest) => boolean;
 	readonly routes: Readonly<Record<string, FakeHttpRoute>>;
-	readonly tell?: (line: string) => void;
 }
 
 export interface FakeHttpHold {
@@ -80,7 +76,7 @@ const checkRestParameters = Effect.fnUntraced(function* (routes: FakeHttpService
 
 export const fakeHttpService = Effect.fnUntraced(function* (options: FakeHttpServiceOptions) {
 	yield* checkRestParameters(options.routes);
-	let narrate = options.tell;
+	let narrate: ((line: string) => void) | undefined;
 	function tell(line: string) {
 		narrate?.(line);
 	}
@@ -94,24 +90,17 @@ export const fakeHttpService = Effect.fnUntraced(function* (options: FakeHttpSer
 	});
 	return {
 		completed: signals.completed,
-		fault: (route: string, fault: FakeHttpFault, scope?: FakeHttpScope) =>
-			checkRoute(route).pipe(Effect.andThen(controls.fault(route, fault, scope))),
-		hold: (route: string, holdOptions?: FakeHttpHoldOptions) => checkRoute(route).pipe(Effect.andThen(controls.hold(route, holdOptions))),
+		hold: (route: string, holdOptions?: FakeHttpHoldOptions) => checkRoute(route).pipe(Effect.andThen(controls.holds.make(route, holdOptions))),
 		narrate: (sink: (line: string) => void) => {
 			narrate = sink;
 		},
 		received: signals.received,
-		releaseOnArrival: (route: string, arrival: string, scope?: FakeHttpScope) =>
-			Effect.gen(function* () {
-				yield* checkRoute(route);
-				yield* checkRoute(arrival);
-			}).pipe(Effect.andThen(controls.releaseOnArrival(route, arrival, scope))),
 		get requests(): readonly FakeHttpRequestRecord[] {
 			return requests.slice();
 		},
 		scriptFault: (route: string, fault: FakeHttpFault, scriptOptions?: FakeHttpScriptOptions) =>
-			checkRoute(route).pipe(Effect.andThen(controls.scriptFault(route, fault, scriptOptions))),
-		stall: (route: string, scope?: FakeHttpScope) => checkRoute(route).pipe(Effect.andThen(controls.stall(route, scope))),
+			checkRoute(route).pipe(Effect.andThen(controls.scripts.make(route, fault, scriptOptions))),
+		stall: (route: string, scope?: FakeHttpScope) => checkRoute(route).pipe(Effect.andThen(controls.stalls.make(route, scope))),
 		untilAbandoned: (matches: (request: FakeHttpRequestRecord) => boolean, wait: UntilOptions) => until(signals.abandoned, matches, wait),
 		url,
 	};

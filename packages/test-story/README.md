@@ -407,7 +407,7 @@ For timeout stories, return `undefined` from the `status` callback to accept an 
 
 #### Faking an outbound HTTP API
 
-Use `fakeHttpService` from `@shivaedev/test-story/server/fakeHttpService.ts` in a kit's scoped `create` hook. Like the OTLP receiver, it listens on an allocated loopback port and closes with the scope. Routes have names for controls, a method (default `GET`), and a path whose `:segments` become decoded `request.params`. Plain `:name` matches exactly one segment. A final `:name*` matches one or more remaining segments, decodes each segment and joins them with `/` in `params.name`: `/repos/:owner/:repo/contents/:path*` matches nested content such as `contents/a/b/package.json`. Acquiring the service with a rest parameter before the last segment dies with a message naming the route. A reply receives the request and returns a JSON `body` (or a `Uint8Array`/Buffer sent as raw bytes), optional `status` (default 200), and optional response `headers`. A reply with a `body` or `chunks` is sent as `content-type: application/json` unless its `headers` name another type; a reply with neither, such as `{ status: 204 }`, sends no content type unless its `headers` name one.
+`fakeHttpService` stands in for an outside API. Open it in the kit's scoped `create` hook with a named route for each endpoint, then point the application's real HTTP client at `api.url` or send its hostname there with [`outbound`](#routing-outbound-http). It listens on a loopback port and closes with the story.
 
 ```ts
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -415,88 +415,40 @@ import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts
 const api = yield* fakeHttpService({
   guard: ({ headers }) => headers.authorization === "Bearer story-key",
   routes: {
-    user: { path: "/users/:id", reply: ({ params }) => ({ body: { id: params.id } }) },
-    items: { path: "/items", pages: [["paper", "ink"], ["pens"]] },
+    comment: { method: "POST", path: "/pulls/:number/comments", reply: () => ({ status: 201, body: { stored: true } }) },
+    pull: { path: "/pulls/:number", reply: ({ params }) => ({ body: { number: params.number, title: "Draft" } }) },
   },
 });
 ```
 
-Point the application's real HTTP client at `api.url`, or use the kit's `outbound` map to route its external hostname there. A service-wide `guard` returns a boolean; a missing or wrong credential gets 401 before holds or scripted replies are consumed. Each route can also declare a `guard(request)`; both guards must accept the request before holds, arrival scripts or faults run. A route's guard applies only to that route, so an installation token check can sit beside public routes. Omit the guard for a public fake. Unmatched paths and methods that pass the service guard get 404, and a malformed percent-encoded path gets 400.
-
-If a fake handler throws, the service records the failure and closes the connection. Scope close fails the story with the request and the thrown value, even if the application handles the connection error. Return an error `status` or script a fault to simulate an upstream failure.
-
-In `verbs`, bind `api.narrate(story.tell)` to tell received requests, replies, rejections and hold controls through the story. An optional `tell` callback can also be supplied at acquisition. The service keeps request headers and bytes in `api.requests`. Each entry has a `status`: the numeric status of a completed response, `"pending"` while waiting (including a stalled body), or `"unanswered"` when the connection closes without completing a response. Dropped connections, resets after headers and clients that hang up are unanswered. Statuses include guard rejections, unmatched routes and replies replaced by faults. Readouts can format entries as `GET /repos/o/r/actions/runs/7/artifacts 500`. Narration of normal requests includes only method, path and status.
+In `verbs`, `narrate` puts every request, hold and failure into the story. The story's own verbs script the rest by route name:
 
 ```ts
 api.narrate(story.tell);
-yield* api.scriptFault("user", { kind: "status", reply: { status: 502, body: { error: "try again" } } });
-const paused = yield* api.hold("user");
-const pending = yield* Effect.forkChild(application.loadUser("alice"));
-yield* paused.waiting;
-yield* paused.release;
-const user = yield* Fiber.join(pending);
+return {
+  commentFailsOnce: () => api.scriptFault("comment", { kind: "status", reply: { status: 502 } }),
+  holdPull: () => api.hold("pull"),
+};
 ```
 
-`application.loadUser` is the application's real client call. `scriptFault` affects the next authorized matching request to that named route, then the route answers normally. `hold` pauses delivery until `release`; the route's reply handler runs when the request arrives, so a held reply sees the request and state at arrival. `waiting` completes when the first request reaches the hold. For several arrivals, observe `received` as described under [waiting for a signal](#waiting-for-a-signal). Other routes still answer. HTTP stories use the kit’s controlled clock and wait for request or response signals; the same clock controls the fake’s reply time.
+The rest, by what the story needs:
 
-Use the controls through kit verbs after acquiring the service. `scriptFault(route, { kind: "status", reply })` scripts the next authorized reply, including raw bytes or `chunks`, a synchronous or asynchronous iterable of strings and byte arrays. Set `headers["content-type"]` to the story's media type; the default is JSON. Chunks are written in iteration order as they become available, so an async iterable can wait between pieces.
+| You want                         | Write                                                                          | What it does                                                                                                                                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A reply                          | `reply: (request) => ({ status, headers, body, chunks })`                      | All four are optional. `body` is sent as JSON, or as raw bytes when it is a `Uint8Array`. `chunks` is an iterable or async iterable of strings and byte arrays, sent piece by piece. The content type is JSON unless `headers` names another, and a reply without a body has none. |
+| Something from the request       | `request.params`, `query`, `headers`, `method`, `path`, `body`                 | `:name` in a route's path matches one segment, and a final `:name*` matches all that remain, joined with `/`. Both are decoded. `body` is a Buffer.                                                                                                                                |
+| A credential for one route       | `guard: (request) => boolean` on the route                                     | A request that fails this guard or the service's gets 401 and uses up no hold or failure. A path or method without a route gets 404.                                                                                                                                               |
+| A lost connection                | `scriptFault(route, { kind: "drop" })`                                         | The next request loses its connection before any headers. `{ kind: "reset" }` loses it after the headers of a 200. The route's `reply` does not run for a scripted failure of any kind.                                                                                            |
+| A failure that knows the request | `{ kind: "status", reply: (request, now) => ({ status: 429, … }) }`            | `now` is the story clock's time in milliseconds when the request arrives.                                                                                                                                                                                                          |
+| A failure that stays             | `const outage = yield* scriptFault(route, fault, { repeat: true })`            | Every request fails until `yield* outage.lift`.                                                                                                                                                                                                                                    |
+| A request that waits             | `const held = yield* hold(route)`                                              | `held.waiting` completes when a request has arrived, and `held.release` answers all that wait. Each reply is made when its request arrives. `{ once: true }` holds only the first request.                                                                                         |
+| Headers without a body           | `const stalled = yield* stall(route)`                                          | The same two controls, but the status and the headers are sent before the wait.                                                                                                                                                                                                    |
+| Only one resource                | `{ params: { number: "7" } }` in the options of `hold`, `stall`, `scriptFault` | Requests with other parameters are answered as usual.                                                                                                                                                                                                                              |
+| A waiting request that fails     | `scriptFault(route, fault)`, then `hold(route)`                                | The request waits, and fails when the hold is released.                                                                                                                                                                                                                            |
+| An order between two requests    | `until(api.received, …)`, then `held.release`                                  | [Wait for the request](#waiting-for-process-output-spans-and-requests) that comes first, then let the other one go.                                                                                                                                                                |
+| What the application sent        | `api.requests`                                                                 | Every request so far, refused ones too. Its `status` is a number, `"pending"` while it waits, or `"unanswered"` when the connection closed before the reply was complete.                                                                                                          |
 
-```ts
-yield* api.scriptFault("download", {
-  kind: "status",
-  reply: {
-    body: Uint8Array.from([0, 255, 128]),
-    headers: { "content-type": "application/octet-stream" },
-  },
-});
-const stalled = yield* api.stall("download");
-const pending = yield* Effect.forkChild(application.download());
-yield* stalled.waiting;
-yield* stalled.release;
-const bytes = yield* Fiber.join(pending);
-```
-
-`stall(route)` sends the reply's status and headers, then pauses its body. Its `waiting` effect completes at that pause. Its `release` lets the body continue; a client that gives up also stops waiting on the server. Like a hold, a stall remains installed for matching requests until released. Holds pause before headers. `releaseOnArrival(heldRoute, arrivingRoute, scope?)` releases the current hold when an authorized request reaches the named route; script it before that arrival. Rejected requests do not trigger release.
-
-`fault(route, fault)` acts on an arrived request in the required phase. `{ kind: "status", reply: { status: 503, body: { error: "unavailable" } } }` replaces a held reply before headers. `{ kind: "drop" }` drops a connection before headers. `{ kind: "reset" }` terminates a reply after headers, including after body chunks have arrived. Wait for the hold, stall or client observation before injecting the fault. A fault fails with guidance when no request is in the required phase; it does not queue a failure for a future call. Use `scriptFault` to queue a reply for a future call.
-
-`hold(route, scope)`, `stall(route, scope)`, `fault(route, fault, scope)`, `scriptFault(route, fault, options)` accept an optional `{ params: { number: "7" } }`. Every supplied parameter must equal the decoded request parameter. Other resources on the same named route answer normally and do not consume the scoped reply. Scoped holds and stalls return `waiting` and `release`. `hold(route, { once: true, params: { number: "7" } })` holds only the first matching request; later matching requests answer while it remains held. Omit `params` to hold only the first request across the route. Omit `once` to keep holding every matching request until release. Pass the same parameter scope as the third argument to `releaseOnArrival` to release that hold.
-
-Use `scriptFault(route, fault, options)` to install a fault for future authorized matching requests. It returns a control with a narrated `lift` effect. The default strikes once before the route's reply runs; `{ repeat: true }` keeps it installed until lifted. Status faults can repeat too.
-
-A status fault’s `reply` can be a fixed `FakeHttpReply` or a function `(request, now) => FakeHttpReply`. A scripted function runs at arrival, before any hold, using the arriving request and milliseconds from the Effect `Clock` captured when the service was created. A repeating fault rebuilds its reply for every request. An immediate `fault` evaluates its function when injected, using the waiting request and the clock at injection. TestClock stories therefore get deterministic refusal times:
-
-```ts
-yield* api.scriptFault("user", {
-  kind: "status",
-  reply: (request, now) => ({
-    status: 429,
-    headers: { "x-ratelimit-reset": String(now + 60_000) },
-    body: { user: request.params.id },
-  }),
-});
-```
-
-```ts
-const outage = yield* api.scriptFault("pull", { kind: "drop" }, {
-  params: { number: "7" },
-  repeat: true,
-});
-yield* application.loadPull("7");
-yield* outage.lift;
-
-yield* api.scriptFault("comment", {
-  kind: "status",
-  reply: { status: 503, body: { error: "try later" } },
-}, { params: { number: "7" }, phase: "after" });
-yield* application.postComment("7", "Ready for review");
-```
-
-With `phase: "after"`, the route's reply function runs and applies its effects before the fault strikes. A status fault replaces the reply, a drop closes before headers, and a reset sends the route's status and headers then closes its unfinished body. The comment therefore exists even though the client sees a failure. This lets an application story check retry behavior after a side effect. The default `phase: "before"` skips the reply function when the fault strikes.
-
-All controls validate route names and narrate through the service's story sink. Closing the scope closes active connections and releases holds, stalls and arrival scripts.
-
-A `pages` route accepts a one-based `?page=` query and returns `{ items, next }`, with `next: null` on the last page. No query means page 1; a page past the end returns an empty list; a non-positive or non-integer page gets 400. `api.requests` reads a snapshot of the request log, including rejected and held requests, with `method`, `path` (including query), raw `body` Buffer, `headers`, `params` and `query`.
+Headers, credentials and bodies stay out of what the story tells; read them from `api.requests`. A handler or guard that throws fails the story with the value it threw, even when the application survives the lost connection, so return an error status or script a failure to simulate one.
 
 ### 2. Once per feature: traits and verbs
 
@@ -794,7 +746,7 @@ const ready = yield* untilAtom(status, (value) => value === "ready", { name: "wo
 
 It releases the subscription on success, timeout or interruption. An `AsyncResult` failure fails the wait with `AtomFailed`, carrying the signal's `name` and native `cause`. A missing match uses the same `SignalNotReceived` diagnostics as `until`.
 
-### Waiting for process output, spans and abandoned requests
+### Waiting for process output, spans and requests
 
 Acquire `lineSignals(child.stdout)` or `lineSignals(child.stderr)` in the kit's scoped `create` hook before driving the child. Its `untilLine(matches, options)` waits for a complete line and returns it; `lines` reads the captured lines. It handles lines split across writes, CRLF, UTF-8 characters split across writes, and the final line without a newline. Closing the story scope closes the line reader; the kit owns the child process lifetime.
 
@@ -817,18 +769,13 @@ const completed = yield* receiver.untilSpan(
 );
 ```
 
-`fakeHttpService` exposes two Effect streams of `FakeHttpRequestRecord`: `received` emits once the request body is read and path parameters are decoded, before guards and holds; `completed` emits when the server finishes writing the response, including its body. Receipt includes guard rejections, unmatched routes and malformed path parameters. A held request has arrived without completing; a stalled body has sent headers without completing. Each record's `status` reflects its current state, just like `requests`.
+`fakeHttpService` has two Effect streams of its requests: `received` emits when a request has arrived, refused ones too, and `completed` when its whole reply is sent. A held or stalled request has arrived without completing.
 
 ```ts
 const arrived = yield* until(
 	service.received,
 	(request) => request.path === "/orders/42",
 	{ name: "order request received" },
-);
-const completed = yield* until(
-	service.completed,
-	(request) => request.path === "/orders/42",
-	{ name: "order response completed" },
 );
 ```
 
@@ -842,9 +789,7 @@ const arrivals = service.received.pipe(
 yield* collectUntil(arrivals, (requests) => requests.length === 3, { name: "three order requests received" });
 ```
 
-Both streams replay observations from acquisition to each subscriber independently. A wait can therefore start before or after arrival or completion; observing one request does not consume another observer's signal. Use different predicates to wait for individual requests, or drop earlier observations as above when requests share a path. These waits use `until`'s live-time deadline and `SignalNotReceived` diagnostics.
-
-`untilAbandoned(matches, options)` returns the request record when the connection closes before its response finishes, including a held request or a stalled response body. Completed responses do not emit this signal, and abandoned responses do not emit `completed`. An unfinished connection closed by a scripted fault also qualifies; the signal observes the connection, not who closed it.
+`untilAbandoned(matches, options)` returns the request whose connection closed before its reply was complete, because the client hung up or a scripted failure cut it.
 
 ```ts
 const abandoned = yield* service.untilAbandoned(
