@@ -1,6 +1,6 @@
 // Capacitor's template hands the window to SwiftUI, and iOS then asks SwiftUI and not the page for the color of the status bar's text. The app
 // keeps a window of UIKit's own with the page as its root, so these two files stand where the template has its SwiftUI app and an empty delegate.
-export const APP_ENTRY = `import UIKit
+export const APP_SWIFT = `import UIKit
 
 @main
 @MainActor
@@ -11,7 +11,7 @@ enum PhoneApp {
 }
 `;
 
-export const SCENE_DELEGATE = `import Capacitor
+export const SCENE_DELEGATE_SWIFT = `import Capacitor
 import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {

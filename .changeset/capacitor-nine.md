@@ -10,3 +10,7 @@
 - `@shivaedev/native`: Two lines under `overrides` in `pnpm-workspace.yaml` keep one copy of Capacitor in the app, because the storage plugin still asks for Capacitor 8: `"@aparajita/capacitor-secure-storage>@capacitor/app": 9.0.2` and `"@aparajita/capacitor-secure-storage>@capacitor/core": 9.2.0`. It works without them.
 - `@shivaedev/native`: `sync` points the `Package.swift` of a native plugin of your own at the app's Capacitor. Commit that change once.
 - `@shivaedev/test-kits`: The Capacitor peers move to `@capacitor/core` 9.2.0, `@capacitor/haptics` 9.0.0, `@capacitor/push-notifications` 9.0.2, `@capawesome/capacitor-app-update` 9.0.0, `@capgo/capacitor-native-navigation` 9.2.2 and `@capgo/capacitor-updater` 9.1.3. Install the ones your app uses.
+
+### Changed
+
+- `@shivaedev/native`: An iPhone gives a light touch when the person switches tabs in the `tabBar` part, and Android release builds are smaller, because they leave out unused code.

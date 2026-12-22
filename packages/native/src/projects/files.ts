@@ -5,7 +5,6 @@ import type { NativeApp } from "#NativeApp.ts";
 import { androidManifest } from "#projects/androidManifest.ts";
 import { androidResources } from "#projects/androidResources.ts";
 import { appBuildGradle } from "#projects/appBuildGradle.ts";
-import { APP_ENTRY, SCENE_DELEGATE } from "#projects/appEntry.ts";
 import { developmentPart } from "#projects/developmentPart.ts";
 import { infoPlist } from "#projects/infoPlist.ts";
 import { LAUNCH_IMAGE, launchScreen } from "#projects/launchScreen.ts";
@@ -18,6 +17,7 @@ import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
 import { supplied } from "#projects/supplied.ts";
+import { APP_SWIFT, SCENE_DELEGATE_SWIFT } from "#projects/swift.ts";
 import { editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
 import type { SyncedApp } from "#SyncedApp.ts";
 
@@ -49,12 +49,12 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	return {
 		...Object.assign({}, ...parts.map(({ ios }) => ios?.files)),
 		...(Object.keys(entitlements).length === 0 ? {} : { "App/App/App.entitlements": plist(entitlements) }),
-		"App/App/App.swift": APP_ENTRY,
+		"App/App/App.swift": APP_SWIFT,
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),
 		"App/App/CapacitorView.swift": pageViewController(parts),
 		"App/App/Info.plist": infoPlist(app, parts),
 		"App/App/PrivacyInfo.xcprivacy": privacyManifest(app),
-		"App/App/SceneDelegate.swift": SCENE_DELEGATE,
+		"App/App/SceneDelegate.swift": SCENE_DELEGATE_SWIFT,
 		// The file name Capacitor's icon set lists.
 		[`${CATALOG}/AppIcon.appiconset/AppIcon-512@2x.png`]: artwork.icon,
 		[`${CATALOG}/${LAUNCH_IMAGE}.imageset/Contents.json`]: `${JSON.stringify(launchImage, undefined, "\t")}\n`,

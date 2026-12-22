@@ -102,7 +102,6 @@ export const putVite = Effect.fn("NativeStory.putVite")(function* (root: string)
 	yield* fs.symlink(path.dirname(DEPENDENCIES.vite), folder);
 });
 
-// An application with a page, its two pictures and the declaration, and nothing generated yet.
 export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (root: string, app: NativeApp) {
 	yield* writePackages(root, app);
 	yield* writeFiles(root, {
