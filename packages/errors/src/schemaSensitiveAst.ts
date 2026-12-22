@@ -88,9 +88,6 @@ export function sensitiveEncoding(ast: SchemaAST.AST, keys: ReadonlySet<string>)
 	return false;
 }
 function fixedOutput(ast: SchemaAST.AST): boolean {
-	if (ast._tag === "Union") {
-		return ast.types.every(fixedOutput);
-	}
 	return ast._tag === "Objects" && ast.indexSignatures.length === 0;
 }
 export function maskedValue(ast: SchemaAST.AST, keys: ReadonlySet<string>, seen = new Set<SchemaAST.AST>()): boolean {

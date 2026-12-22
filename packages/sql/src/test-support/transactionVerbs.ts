@@ -1,205 +1,153 @@
-import { Cause, Deferred, Effect, Exit, Fiber, Queue, Result } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { SqlClient } from "effect/sql";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { Body, Step } from "#test/body.ts";
-import { attempt, failureOf, outcomeOf } from "#test/outcome.ts";
+import { attempt, outcomeOf } from "#test/outcome.ts";
 import { onSqlError, Rejected, type TransactionEngine } from "#test/transactionEngine.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
+
+const HELD_ORDER = 7;
 
 function isList(keys: InvalidationKeys): keys is readonly unknown[] {
 	return Array.isArray(keys);
 }
 
-function described(keys: InvalidationKeys) {
-	if (isList(keys)) {
-		return keys.join(", ");
-	}
-	return Object.entries(keys)
-		.map(([name, ids]) => `${name} ${ids.map(String).join(", ")}`)
-		.join("; ");
-}
-
-function idsOf(rows: ReadonlyArray<{ readonly id: string }>) {
-	return rows.map(({ id }) => {
-		const value = BigInt(id);
-		return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
-	});
+function printed(keys: InvalidationKeys) {
+	return JSON.stringify(isList(keys) ? keys : Object.entries(keys));
 }
 
 function onClient(client: SqlClient.SqlClient) {
 	return Effect.provideService(SqlClient.SqlClient, client);
 }
 
-export function transactionVerbs(engine: TransactionEngine, tell: (line: string) => void) {
-	const { main, other, tables } = engine;
+function ending(exit: Exit.Exit<unknown, unknown>) {
+	return Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
+}
+
+export function transactionVerbs({ announced, logs, main, other, tables }: TransactionEngine, tell: (line: string) => void) {
 	function transactOn<A, E, R>(client: SqlClient.SqlClient, effect: Effect.Effect<A, E, R>) {
 		return transact(effect, { onSqlError }).pipe(onClient(client));
 	}
 	function ordersOn(client: SqlClient.SqlClient, table: string) {
-		return Effect.map(client<{ readonly id: string }>`select cast(id as text) as id from ${client(table)} order by id`, idsOf).pipe(Effect.orDie);
+		return Effect.map(client<{ readonly id: number }>`select id from ${client(table)} order by id`, (rows) => rows.map(({ id }) => id));
 	}
-	function ended(exit: Exit.Exit<unknown, unknown>) {
-		const ending = Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
-		engine.endings.push(ending);
-		return ending;
+	function saveOn(client: SqlClient.SqlClient, table: string, id: number) {
+		return client`insert into ${client(table)} (id) values (${id})`;
 	}
-	function postgresOnly() {
-		return engine.database === "PostgreSQL" ? Effect.void : Effect.die(new Error("This verb needs the PostgreSQL transaction kit"));
+	function writeNote(orderId: number) {
+		return main`insert into ${main(tables.notes)} (order_id) values (${orderId})`;
 	}
 	return {
 		announce: (keys: InvalidationKeys) =>
 			Effect.suspend(() => {
-				tell(`the body announces ${described(keys)}`);
+				tell(`${printed(keys)} is announced`);
 				return invalidateOnCommit(keys);
 			}),
-		announced: () => Effect.sync(() => [...engine.announced]),
+		announceAfterCommit: (keys: InvalidationKeys) =>
+			Effect.gen(function* () {
+				tell(`a fiber forked inside a transaction announces ${printed(keys)} once the transaction has committed`);
+				const committed = yield* Deferred.make<void>();
+				const late = yield* transactOn(main, Effect.forkChild(Effect.andThen(Deferred.await(committed), invalidateOnCommit(keys))));
+				yield* Deferred.succeed(committed, undefined);
+				return outcomeOf(yield* Fiber.await(late));
+			}),
+		announced: () => Effect.sync(() => announced.splice(0)),
 		announceForOther: (keys: InvalidationKeys) =>
 			Effect.suspend(() => {
-				tell(`the body announces ${described(keys)} for the other client`);
+				tell(`${printed(keys)} is announced for the other client`);
 				return invalidateOnCommit(keys).pipe(onClient(other));
 			}),
-		endings: () => Effect.sync(() => [...engine.endings]),
-		inNativeTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
+		inForeignTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
-				tell("the main client begins a native sql.withTransaction that transact does not own");
+				tell("the main client begins sql.withTransaction, which transact does not own");
 				return attempt(main.withTransaction(Effect.gen(body)));
 			}),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the other client begins a transaction");
-				return Effect.map(Effect.exit(transactOn(other, Effect.gen(body))), ended);
+				return Effect.map(Effect.exit(transactOn(other, Effect.gen(body))), ending);
 			}),
 		inTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the main client begins a transaction");
-				return Effect.map(Effect.exit(transactOn(main, Effect.gen(body))), ended);
+				return Effect.map(Effect.exit(transactOn(main, Effect.gen(body))), ending);
 			}),
-		interruptCommit: () =>
+		interruptAfter: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.gen(function* () {
-				const committing = engine.committing;
-				if (committing === undefined) {
-					return yield* Effect.die(new Error("Start a held commit before interrupting it"));
-				}
-				tell("the caller interrupts the transaction while its COMMIT is in flight");
-				yield* Effect.sync(() => committing.fiber.interruptUnsafe());
-				yield* engine.commitGate?.release ?? Effect.die(new Error("Hold COMMIT on a lock first"));
-				return ended(yield* Fiber.await(committing.fiber));
-			}),
-		interruptTransactionAfter: <TStep extends Step, A>(body: Body<TStep, A>) =>
-			Effect.gen(function* () {
-				tell("the main client begins a transaction, and the caller interrupts it once its body has run");
+				tell("the main client begins a transaction, and its caller stops waiting once the body has run");
 				const ran = yield* Deferred.make<void>();
 				const fiber = yield* Effect.forkChild(
 					transactOn(main, Effect.andThen(Effect.gen(body), Effect.andThen(Deferred.succeed(ran, undefined), Effect.never))),
 				);
 				yield* Effect.raceFirst(Deferred.await(ran), Effect.asVoid(Fiber.await(fiber)));
 				yield* Fiber.interrupt(fiber);
-				return ended(yield* Fiber.await(fiber));
+				return ending(yield* Fiber.await(fiber));
 			}),
+		interruptDuringCommit: <TStep extends Step, A>(body: Body<TStep, A>) =>
+			Effect.gen(function* () {
+				tell("the main client begins a transaction, and its caller stops waiting while PostgreSQL still works on the COMMIT");
+				yield* saveOn(main, tables.orders, HELD_ORDER);
+				const held = yield* Deferred.make<void>();
+				const release = yield* Deferred.make<void>();
+				// The deferred foreign key locks its order at COMMIT, so a session that holds the order holds the COMMIT.
+				const holder = yield* other`select id from ${other(tables.orders)} where id = ${HELD_ORDER} for update`.pipe(
+					Effect.andThen(Deferred.succeed(held, undefined)),
+					Effect.andThen(Deferred.await(release)),
+					other.withTransaction,
+					Effect.forkChild,
+				);
+				yield* Deferred.await(held);
+				const backend = yield* Deferred.make<number>();
+				const fiber = yield* Effect.gen(function* () {
+					yield* Effect.gen(body);
+					yield* writeNote(HELD_ORDER);
+					const [row] = yield* main<{ readonly pid: number }>`select pg_backend_pid() as pid`;
+					yield* Deferred.succeed(backend, row?.pid ?? -1);
+				}).pipe((transaction) => transactOn(main, transaction), Effect.forkChild);
+				const pid = yield* Deferred.await(backend);
+				yield* observeUntil(
+					other<{ readonly blocked: boolean }>`select cardinality(pg_blocking_pids(${pid})) > 0 as blocked`,
+					([row]) => row?.blocked === true,
+					"COMMIT to wait for the held order",
+					{ clock: "test" },
+				);
+				yield* Effect.sync(() => fiber.interruptUnsafe());
+				yield* Deferred.succeed(release, undefined);
+				yield* Fiber.join(holder);
+				return ending(yield* Fiber.await(fiber));
+			}).pipe(Effect.orDie),
 		inUnmappedTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the main client begins a transaction that maps no SqlError");
-				let raised: unknown;
-				const watched = Effect.tapError(Effect.gen(body), (error) =>
-					Effect.sync(() => {
-						raised = error;
-					}),
-				);
-				return Effect.map(Effect.exit(transact(watched).pipe(onClient(main))), (exit) => {
-					const failure = Exit.isFailure(exit) ? Cause.findError(exit.cause) : undefined;
-					if (failure !== undefined && Result.isSuccess(failure) && failure.success === raised) {
-						const ending = `failed with the body's own failure, ${failureOf(raised)}`;
-						engine.endings.push(ending);
-						return ending;
-					}
-					return ended(exit);
-				});
+				return Effect.map(Effect.exit(transact(Effect.gen(body)).pipe(onClient(main))), ending);
 			}),
 		loggedErrors: () =>
 			Effect.sync(() =>
-				engine.logs
+				logs
 					.filter(({ level }) => level === "Error")
-					.map(({ annotations, cause, message }) => {
-						const reason = Cause.pretty(cause)
-							.split("\n")[0]
-							?.replace(/^Error: /u, "");
-						return `${String(message)}: ${reason} (${String(annotations.changes)} changes on ${String(annotations.channel)})`;
-					}),
+					.map(({ annotations, cause }) => `${Cause.pretty(cause).split("\n")[0]} (${String(annotations.changes)} changes)`),
 			),
-		nextQueryResult: () =>
-			Effect.suspend(() => {
-				const results = engine.liveOrders;
-				return results === undefined ? Effect.die(new Error("Query the orders from the other pool first")) : Queue.take(results);
-			}).pipe(Effect.orDie),
 		orders: () => ordersOn(main, tables.orders),
 		otherOrders: () => ordersOn(other, tables.others),
-		queryOrdersFromOtherPool: () =>
-			Effect.gen(function* () {
-				yield* postgresOnly();
-				tell("the other client runs a live query of the orders, refreshed by the orders key");
-				engine.liveOrders = yield* engine.reactivity.query(["orders"], ordersOn(other, tables.orders));
-			}),
 		rejects: () =>
 			Effect.suspend(() => {
 				tell("the body rejects its work");
 				return Effect.fail(new Rejected({ message: "rejected" }));
 			}),
-		saveOrder: (id: number | bigint) =>
+		saveOrder: (id: number) =>
 			Effect.suspend(() => {
-				tell(`order ${id} is saved to the main client`);
-				return main`insert into ${main(tables.orders)} (id, name) values (${String(id)}, ${`order ${id}`})`;
-			}),
-		saveOrderLeavingStraggler: (id: number, keys: InvalidationKeys) =>
-			Effect.gen(function* () {
-				tell(`order ${id} is saved in a transaction, and a fiber it forked waits to announce ${described(keys)}`);
-				const release = yield* Deferred.make<void>();
-				const fiber = yield* transactOn(
-					main,
-					Effect.andThen(
-						main`insert into ${main(tables.orders)} (id, name) values (${id}, ${`order ${id}`})`,
-						Effect.forkChild(Effect.andThen(Deferred.await(release), invalidateOnCommit(keys))),
-					),
-				);
-				engine.straggler = { fiber, release: Deferred.succeed(release, undefined) };
+				tell(`order ${id} is saved`);
+				return saveOn(main, tables.orders, id);
 			}),
 		saveOtherOrder: (id: number) =>
 			Effect.suspend(() => {
 				tell(`order ${id} is saved to the other client`);
-				return other`insert into ${other(tables.others)} (id) values (${id})`;
+				return saveOn(other, tables.others, id);
 			}),
-		startHeldCommit: <TStep extends Step, A>(body: Body<TStep, A>) =>
-			Effect.gen(function* () {
-				yield* postgresOnly();
-				tell("the main client begins a transaction whose COMMIT waits on the kit's advisory lock");
-				const backend = yield* Deferred.make<number>();
-				const pid = Effect.flatMap(main<{ readonly pid: number }>`select pg_backend_pid() as pid`, ([row]) =>
-					Deferred.succeed(backend, row?.pid ?? -1),
-				);
-				const fiber = yield* Effect.forkChild(transactOn(main, Effect.andThen(Effect.gen(body), pid)));
-				const committing = other<{ readonly committing: boolean }>`select exists (
-					select 1 from pg_stat_activity where pid = ${yield* Deferred.await(backend)} and state = 'active' and query = 'COMMIT'
-					and cardinality(pg_blocking_pids(pid)) > 0
-				) as committing`;
-				yield* observeUntil(committing, ([row]) => row?.committing === true, "COMMIT to block in the deferred trigger", { clock: "test" }).pipe(
-					Effect.orDie,
-				);
-				engine.committing = { fiber };
-			}),
-		stragglerAnnounces: () =>
-			Effect.gen(function* () {
-				const straggler = engine.straggler;
-				if (straggler === undefined) {
-					return yield* Effect.die(new Error("Save an order leaving a straggler before resuming it"));
-				}
-				tell("the forked fiber announces its keys after the transaction committed");
-				yield* straggler.release;
-				return outcomeOf(yield* Fiber.await(straggler.fiber));
-			}),
-		visibleOrders: () => Effect.andThen(postgresOnly(), ordersOn(other, tables.orders)),
 		writeNoteForMissingOrder: () =>
 			Effect.suspend(() => {
-				tell("the body writes a note for order 99, which does not exist, under a foreign key checked at COMMIT");
-				return main`insert into ${main(tables.notes)} (id, order_id) values (1, 99)`;
+				tell("a note is written for order 99, which does not exist, under a foreign key checked at COMMIT");
+				return writeNote(99);
 			}),
 	};
 }

@@ -10,15 +10,17 @@ import { instrumentedClient } from "#test/changeFeedListener.ts";
 import { endingOf } from "#test/outcome.ts";
 
 export function startFeed(engine: ChangeFeedEngine, channel: string, client: PostgresChangeClient) {
-	const { events } = engine;
-	const resync = Effect.as(Queue.offer(events.resyncs, undefined), 0);
+	const resync = Effect.sync(() => {
+		engine.heard.push("everything");
+		return 0;
+	});
 	function synced(token: SyncToken) {
-		return Effect.sync(() => engine.announced.push(`sync token ${token.id} of ${token.client}`));
+		return Effect.sync(() => engine.heard.push(`sync token ${token.id} of ${token.client}`));
 	}
-	return Layer.build(postgresChanges({ ...engine.timing, channel, client, resync, synced })).pipe(
+	return Layer.build(postgresChanges({ ...engine.timing.current, channel, client, resync, synced })).pipe(
 		Effect.tap((binding) =>
 			Effect.sync(() => {
-				engine.binding = binding;
+				engine.binding.current = binding;
 			}),
 		),
 		Effect.provideService(Scope.Scope, engine.feedScope),
@@ -64,10 +66,10 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				tell("the application closes the change feed while the listener cleanup stalls");
 				const closing = yield* Effect.forkChild(Scope.close(engine.feedScope, Exit.void));
 				yield* Queue.take(events.cleanups);
-				yield* TestClock.adjust(engine.timing.heartbeatTimeout);
+				yield* TestClock.adjust(engine.timing.current.heartbeatTimeout);
 				return Exit.isSuccess(yield* Fiber.await(closing)) ? "closed" : "failed to close";
 			}),
-		listenerLog: () => Effect.sync(() => engine.logs.map(logLine)),
+		listenerLog: () => Effect.sync(() => engine.logs.filter(({ level }) => level !== "Debug").map(logLine)),
 		listenTimes: () => Effect.sync(() => controls.listenTimes.map((at) => `${(at - (controls.listenTimes[0] ?? at)) / 1000} s`)),
 		loseListener: () =>
 			Effect.suspend(() => {
@@ -79,11 +81,12 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 			Effect.gen(function* () {
 				tell(`PostgreSQL accepts LISTEN again, and the listener reconnects after a wait of ${Duration.format(Duration.fromInputUnsafe(wait))}`);
 				controls.refusing = false;
+				controls.silent = false;
 				yield* untilTimer(wait);
 				yield* TestClock.adjust(wait);
 				yield* Queue.take(events.listeners);
 				// The monitor sleeps to its next heartbeat only after its own heartbeat confirmed the connection.
-				yield* untilTimer(engine.timing.heartbeatInterval);
+				yield* untilTimer(engine.timing.current.heartbeatInterval);
 			}),
 		reconnectWaitsPass: (...waits: readonly Duration.Input[]) =>
 			Effect.forEach(
@@ -94,12 +97,20 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				},
 				{ discard: true },
 			),
+		silenceListener: () =>
+			Effect.gen(function* () {
+				const { heartbeatInterval, heartbeatTimeout } = engine.timing.current;
+				tell("the listener's connection dies without a word, and PostgreSQL refuses every LISTEN after it");
+				controls.silent = true;
+				controls.refusing = true;
+				yield* TestClock.adjust(heartbeatInterval);
+				yield* untilTimer(heartbeatTimeout);
+				yield* TestClock.adjust(heartbeatTimeout);
+			}),
 		startFeedListeningOn: (channel: string) =>
 			Effect.suspend(() => {
 				tell(`the change feed starts listening on ${JSON.stringify(channel)}`);
-				return Effect.tap(endingOf(startFeed(engine, channel, instrumentedClient(client, controls, events, engine.stalledCleanup))), (ending) =>
-					Effect.sync(() => engine.endings.push(ending)),
-				);
+				return endingOf(startFeed(engine, channel, instrumentedClient(client, controls, events, engine.stalledCleanup)));
 			}),
 		startFeedWhoseListenStalls: (phase: "acquisition" | "heartbeat") =>
 			Effect.gen(function* () {
@@ -107,7 +118,7 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				const stalled = yield* Deferred.make<void>();
 				const starting = yield* Effect.forkChild(endingOf(startFeed(engine, engine.channel, stallingClient(engine, phase, stalled))));
 				yield* Deferred.await(stalled);
-				yield* TestClock.adjust(engine.timing.heartbeatTimeout);
+				yield* TestClock.adjust(engine.timing.current.heartbeatTimeout);
 				return yield* Fiber.join(starting);
 			}),
 	};

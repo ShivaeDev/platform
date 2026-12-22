@@ -47,8 +47,8 @@ ${otherCall}`,
 				message: expect.stringContaining("Parameter state carries a service."),
 			});
 			expect(findings).toStrictEqual([
-				expect.objectContaining({ file: "src/inventory/read.ts", line: 5, message: expect.stringContaining("Parameter scope carries a service.") }),
 				...(otherCall ? [stateFinding] : []),
+				expect.objectContaining({ file: "src/inventory/read.ts", line: 5, message: expect.stringContaining("Parameter scope carries a service.") }),
 			]);
 		},
 	);
@@ -140,9 +140,9 @@ export const borrowed = (scope: Scope.Scope) => scope;`,
 		const findings = yield* check(serviceParameters);
 
 		expect(findings).toStrictEqual([
+			expect.objectContaining({ file: "src/inventory/read.ts", line: 5 }),
 			expect.objectContaining({ file: "src/inventory/read.ts", line: 7 }),
 			expect.objectContaining({ file: "src/inventory/read.ts", line: 9 }),
-			expect.objectContaining({ file: "src/inventory/read.ts", line: 5 }),
 		]);
 	},
 );

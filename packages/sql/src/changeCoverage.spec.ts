@@ -1,79 +1,113 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { changeKeys } from "#test/changeKeys.ts";
 
-const UNANNOUNCED = "failed with unannounced writes to the buckets table";
-
-const uncovered = [
-	{ declares: [], records: ["record 1"], title: "records its record key and declares nothing" },
-	{ declares: ["record 1"], records: ["another:domain"], title: "declares its record key and records an unrelated key" },
-	{
-		declares: ["record 1", "list 1", "owner alice"],
-		records: ["record 1"],
-		title: "declares its record and buckets and records only the record key",
-	},
-] as const;
-
-for (const { declares, records, title } of uncovered) {
-	changeKeys.it(`coverage rolls back a raw write that ${title}`, [], function* ({ endings, record, storedRecords, underCoverage, writeRaw }) {
-		yield* underCoverage(function* () {
-			yield* writeRaw();
-			yield* record(records);
-		}, declares);
-
-		yield* outcomes([
-			["coverage endings", () => endings(), [UNANNOUNCED]],
-			["stored records", () => storedRecords(), []],
-		]);
-	});
-}
-
-const covered = [
-	{ keys: ["record 1"], title: "declares and records its record key" },
-	{ keys: ["record 1", "list 1", "owner alice"], title: "declares and records its record and bucket keys" },
-] as const;
-
-for (const { keys, title } of covered) {
-	changeKeys.it(`coverage commits a raw write that ${title}`, [], function* ({ endings, record, storedRecords, underCoverage, writeRaw }) {
-		yield* underCoverage(function* () {
-			yield* writeRaw();
-			yield* record(keys);
-		}, keys);
-
-		yield* outcomes([
-			["coverage endings", () => endings(), ["covered"]],
-			["stored records", () => storedRecords(), ["record 1 in list 1 for alice"]],
-		]);
-	});
-}
+const UNANNOUNCED = "unannounced writes to the table";
+const ALL = ["record 1", "list 1", "owner alice"];
 
 changeKeys.it(
-	"coverage rolls back a raw write beside a repository write when the body records only the table",
+	"the coverage check rolls back a raw write that its author forgot to announce",
 	[],
-	function* ({ endings, insertRecord, record, storedRecords, underCoverage, writeRaw }) {
-		yield* underCoverage(function* () {
-			yield* insertRecord(2, "bob");
-			yield* writeRaw();
-			yield* record(["the table"]);
-		});
+	function* ({ checkAnnounced, insertRecord, insertRecordWithRawSql, record, storedRecords }) {
+		function rawWrite(id: number, announces: readonly string[]) {
+			return function* () {
+				yield* insertRecordWithRawSql(id);
+				yield* record(announces);
+			};
+		}
 
 		yield* outcomes([
-			["coverage endings", () => endings(), [UNANNOUNCED]],
+			["it announces only its record and declares nothing", () => checkAnnounced(rawWrite(1, ["record 1"])), UNANNOUNCED],
+			["it declares its record and announces something else", () => checkAnnounced(rawWrite(1, ["another:domain"]), ["record 1"]), UNANNOUNCED],
+			["it declares its lists and announces only its record", () => checkAnnounced(rawWrite(1, ["record 1"]), ALL), UNANNOUNCED],
+			[
+				"it hides behind a repository write to the same table",
+				() =>
+					checkAnnounced(function* () {
+						yield* insertRecord(2, "bob");
+						yield* insertRecordWithRawSql(100);
+						yield* record(["the table"]);
+					}),
+				UNANNOUNCED,
+			],
 			["stored records", () => storedRecords(), []],
+			["it declares and announces its record and lists", () => checkAnnounced(rawWrite(1, ALL), ALL), "succeeded"],
+			["it declares and announces its record", () => checkAnnounced(rawWrite(50, ["record 50"]), ["record 50"]), "succeeded"],
+			["records stored since", () => storedRecords(), [1, 50]],
+		]);
+	},
+);
+
+changeKeys.it("the coverage check accepts a repository write as it is", [], function* ({ announced, checkAnnounced, insertRecord }) {
+	yield* outcomes([
+		[
+			"coverage",
+			() =>
+				checkAnnounced(function* () {
+					yield* insertRecord(1, "alice");
+				}),
+			"succeeded",
+		],
+		["announced", () => announced(), ["list 1", "owner alice", "record 1", "the table"]],
+	]);
+});
+
+changeKeys.it(
+	"expectPublished names the difference between the expected and the published keys",
+	[],
+	function* ({ announced, expectingPublished, insertRecord, inTransaction, record, rejects, storedRecords }) {
+		yield* outcomes([
+			[
+				"the keys of a saved record",
+				() =>
+					expectingPublished(ALL, function* () {
+						yield* insertRecord(1, "alice");
+					}),
+				"succeeded",
+			],
+			["announced to the observer around it", () => announced(), ["list 1", "owner alice", "record 1", "the table"]],
+			[
+				"no keys for a transaction that rolls back",
+				() =>
+					expectingPublished([], function* () {
+						yield* inTransaction(function* () {
+							yield* insertRecord(1, "alice");
+							yield* rejects();
+						});
+					}),
+				"succeeded",
+			],
+			[
+				"a missing key",
+				() =>
+					expectingPublished(["activity:missing"], function* () {
+						yield* record(["activity:recent"]);
+					}),
+				'failed with Expected published keys ["activity:missing"]; actual published keys ["activity:recent"]',
+			],
+			["stored records", () => storedRecords(), [1]],
 		]);
 	},
 );
 
 changeKeys.it(
-	"coverage commits a repository insert from the record and bucket keys the repository declares itself",
+	"a capture tells what was recorded, dropped with a savepoint and published",
 	[],
-	function* ({ endings, insertRecord, publishedKeys, underCoverage }) {
-		yield* underCoverage(function* () {
+	function* ({ announced, discarded, insertRecord, inTransaction, recorded, rejects }) {
+		const alice = ["list 1", "owner alice", "record 1", "the table"];
+		const bob = ["list 2", "owner bob", "record 2", "the table"];
+
+		yield* inTransaction(function* () {
 			yield* insertRecord(1, "alice");
+			yield* inTransaction(function* () {
+				yield* insertRecord(2, "bob");
+				yield* rejects();
+			});
 		});
 
 		yield* outcomes([
-			["coverage endings", () => endings(), ["covered"]],
-			["published keys", () => publishedKeys(), ["listId 1", 'owner "alice"', "record 1", "the table"]],
+			["recorded", () => recorded(), [alice, bob]],
+			["discarded", () => discarded(), [bob]],
+			["published", () => announced(), alice],
 		]);
 	},
 );

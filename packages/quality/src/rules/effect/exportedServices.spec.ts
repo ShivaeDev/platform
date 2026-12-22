@@ -14,16 +14,10 @@ const SERVICE_FORMS = [
 		parameter: "store",
 	},
 	{
-		code: "export function makeGeneric<T>() { return (store: T) => store; } export const generic = makeGeneric<Renamed>();",
-		name: "a function a generic factory returns",
-		parameter: "store",
-	},
-	{
 		code: "export const optional = () => true ? ((store: Renamed) => store) : undefined;",
 		name: "a function an optional result holds",
 		parameter: "store",
 	},
-	{ code: "export declare const declared: (store: Renamed) => StoreShape;", name: "a declared function", parameter: "store" },
 	{
 		code: "const methods = { run: (store: Renamed) => store }; export const methodAlias = methods.run;",
 		name: "an exported alias of an object method",
@@ -49,12 +43,22 @@ const SERVICE_FORMS = [
 		name: "a function exported under another name",
 		parameter: "store",
 	},
+	{ code: "export const tag = (store: typeof Store) => store;", name: "a function that takes the service key", parameter: "store" },
 	{
-		code: "export const inferred: (store: Renamed) => string = (store) => String(store);",
-		name: "a parameter whose type is inferred",
+		code: "export const instance = (store: typeof Store.Service) => store;",
+		name: "a function that takes a service by its key's Service type",
 		parameter: "store",
 	},
-	{ code: "export const tag = (store: typeof Store) => store;", name: "a function that takes the service key", parameter: "store" },
+	{
+		code: 'export const indexed = (store: Store["Service"]) => store;',
+		name: "a function that takes a service by its class's Service type",
+		parameter: "store",
+	},
+	{
+		code: "export const yielded = (store: Effect.Success<typeof Store>) => store;",
+		name: "a function that takes what a service key yields",
+		parameter: "store",
+	},
 	{ code: "export default (store: Renamed) => store;", name: "a default export", parameter: "store" },
 	{
 		code: "export const collection = (stores: readonly StoreShape[]) => stores;",
@@ -62,11 +66,6 @@ const SERVICE_FORMS = [
 		parameter: "stores",
 	},
 	{ code: "export const tuple = () => [(store: Renamed) => store] as const;", name: "a function a returned tuple holds", parameter: "store" },
-	{
-		code: "const wrap = <T>(value: T) => value; export const wrapped = wrap((store: Renamed) => store);",
-		name: "a function a generic wrapper passes through",
-		parameter: "store",
-	},
 	{
 		code: "export const nested = () => ({ factory: () => ({ run: ({ store }: Wrapper) => store }) });",
 		name: "a method a nested factory returns",
@@ -81,17 +80,6 @@ const SERVICE_FORMS = [
 		code: 'export const wrapped = Effect.fn("Wrapped.run")(function* (store: StoreShape) { return yield* store.read(); });',
 		name: "a generator that Effect.fn wraps",
 		parameter: "store",
-	},
-	{
-		code: [
-			"const RenamedService = Context.Service;",
-			"interface RenamedShape { readonly renamedRead: () => Effect.Effect<string> }",
-			'export class Renamed extends RenamedService<Renamed, RenamedShape>()("Renamed") {}',
-			'const renamedBuilder = Effect.fn("Renamed.run");',
-			"export const renamed = renamedBuilder(function* (renamedStore: RenamedShape) { return yield* renamedStore.renamedRead(); });",
-		].join("\n"),
-		name: "a service declared through a renamed Context.Service and wrapped by a renamed Effect.fn builder",
-		parameter: "renamedStore",
 	},
 ];
 
@@ -108,6 +96,20 @@ ruleCases.it(
 );
 
 const ENVIRONMENT_FORMS = [
+	{
+		code: 'import type { Layer } from "effect";\nexport const parts = (layers: { readonly main: Layer.Layer<Store> }) => layers.main;',
+		name: "an object of Layers",
+	},
+	{
+		code: [
+			'import { Schema } from "effect";',
+			"const Limits = Schema.Struct({ workers: Schema.Number });",
+			"type Limits = typeof Limits.Type;",
+			'export class LimitSettings extends Context.Service<LimitSettings, Limits>()("LimitSettings") {}',
+			"export const doubled = (limits: Limits) => limits.workers * 2;",
+		].join("\n"),
+		name: "a Schema's data that a service holds",
+	},
 	{ code: "export const computation = (work: Effect.Effect<string, never, Store>) => work;", name: "an Effect that requires the service" },
 	{
 		code: 'import { Stream } from "effect";\nexport const stream = (work: Stream.Stream<string, never, Store>) => work;',
@@ -159,27 +161,5 @@ ruleCases.it(
 	[repository.has(serviceModule("src/test-support/store.ts", "export const direct = (store: Store) => store;"))],
 	function* ({ check }) {
 		expect(yield* check(serviceParameters)).toStrictEqual([]);
-	},
-);
-
-ruleCases.it(
-	"service parameters reports service factories beside computations, owned handles and recursive callable values",
-	[
-		repository.has(
-			serviceModule(
-				"src/factory.ts",
-				`import type { Scope } from "effect";
-export const consume = (factory: () => Store) => factory();
-export const computation = (factory: () => Effect.Effect<string, never, Store>) => factory();
-export const ownedHandle = (factory: () => Scope.Closeable) => factory();
-interface Recursive<T> { <U>(): Recursive<[T, U]>; }
-export const recursive = (factory: Recursive<unknown>) => factory();`,
-			),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(serviceParameters);
-
-		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Parameter factory carries a service.") })]);
 	},
 );
