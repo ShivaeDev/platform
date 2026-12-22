@@ -36,6 +36,11 @@ export function shellVerbs(host: Host, shell: NativeShell, { account, named }: C
 			return checkSession;
 		},
 		shellCredentialsModes: () => Effect.sync(() => [...shell.modes]),
+		shellHolds: (name: string) =>
+			Effect.sync(() => {
+				tell(`the shell holds a session of ${name}'s that began without the shell`);
+				shell.credential.stored.value = account(name).credential;
+			}),
 		shellLocks: () =>
 			Effect.sync(() => {
 				tell("the phone locks, and its storage reads as empty");

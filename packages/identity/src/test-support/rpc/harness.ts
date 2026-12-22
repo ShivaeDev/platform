@@ -4,7 +4,7 @@ import { type Rpc, RpcClient, type RpcGroup, RpcSerialization, RpcServer } from 
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 
-export const ORIGIN = "http://localhost:3000";
+const ORIGIN = "http://localhost:3000";
 
 export const recorder = Effect.gen(function* () {
 	const logging = yield* logRecorder;
@@ -12,8 +12,6 @@ export const recorder = Effect.gen(function* () {
 	const layer = Layer.mergeAll(logging.layer, tracing.layer, Layer.succeed(References.MinimumLogLevel, "All"));
 	return { layer, logs: logging.logs, spans: tracing.spans };
 });
-
-export type Recorder = Effect.Success<typeof recorder>;
 
 export function rpcHttp<TRpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<TRpcs>) {
 	return RpcServer.layerHttp({ group, path: "/rpc", protocol: "http" });
