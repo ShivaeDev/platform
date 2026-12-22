@@ -86,7 +86,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
-		defaultOnCatch: (error) => reportCrash(router, error),
+		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, session, shell }),

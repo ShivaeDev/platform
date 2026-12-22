@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
+import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { lists, records, TimelineData, Unavailable } from "#test/derivedReadsContract.ts";
@@ -29,16 +30,15 @@ export const derivedReadsData = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const reactivity = yield* Reactivity.Reactivity;
 	const data = Layer.succeed(TimelineData, {
-		keys: (scope) =>
-			sql<{ id: number }>`select id from lists where scope = ${scope}`.pipe(
-				Effect.map((rows) => rows.map(({ id }) => records.bucket.listId(id))),
-				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-			),
 		load: (scope) =>
-			sql<{ body: string }>`select r.body from records r join lists l on r.list_id = l.id where l.scope = ${scope} order by r.id`.pipe(
-				Effect.map((rows) => rows.map(({ body }) => body)),
-				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-			),
+			Effect.gen(function* () {
+				const joined = yield* sql<{ id: number }>`select id from lists where scope = ${scope}`;
+				yield* recordRead(joined.map(({ id }) => records.bucket.listId(id)));
+				const rows = yield* sql<{
+					body: string;
+				}>`select r.body from records r join lists l on r.list_id = l.id where l.scope = ${scope} order by r.id`;
+				return rows.map(({ body }) => body);
+			}).pipe(Effect.catchTag("SqlError", () => Effect.fail(new Unavailable()))),
 	});
 	const create = Effect.fnUntraced(function* ({ id, scope, body }: { id: number; scope: string; body: string }) {
 		yield* sql

@@ -3,7 +3,6 @@ import type { Key } from "@shivaedev/changes/keys.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Command, OperationShape, PayloadSchema, Query, Streaming } from "#operation.ts";
 import type { CollectionReads } from "#permissionReadPolicy.ts";
-import type { QueryServerReads } from "#QueryServerReads.ts";
 import type { Viewer } from "#readPolicy.ts";
 import { type MatchingTags, type RejectedBy, type RejectionSpecs, rejectionSet } from "#rejection.ts";
 import type { WithAutomatic } from "#runProof.ts";
@@ -44,7 +43,6 @@ export type QueryDeclaration<
 > = Declaration<TPayload, TSuccess, TSpecs> &
 	CollectionReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R> & {
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-		readonly serverReads?: QueryServerReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R>;
 	};
 
 export type CommandDeclaration<

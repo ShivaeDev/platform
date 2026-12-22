@@ -15,7 +15,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 		run();
 		receiving = false;
 	}
-	function restore(restored: StoredValues<TValues> | undefined) {
+	function restore(restored: StoredValues<TValues> | undefined, late: boolean) {
 		const held = state.value;
 		const incoming = restored
 			? merged(
@@ -28,6 +28,13 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 				)
 			: held.baseline;
 		withoutWriting(() => state.update((value) => ({ ...value, current: mergeObserved(value.current, incoming, local) })));
+		// What she typed before the storage answered has replaced the stored draft, so the rest of that draft is stored again.
+		if (restored && late && local.size > 0) {
+			for (const name of restored.edited) {
+				local.add(name);
+			}
+			store(state.value);
+		}
 		return local.size === 0;
 	}
 	const mounted = Atom.readable((get) => {

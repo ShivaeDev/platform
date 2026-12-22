@@ -14,8 +14,8 @@ function buttonCases(actions: NonNullable<Push["actions"]>): string {
 		.join("");
 }
 
-// A notification stands under the tag of its message, so a repeated delivery replaces it, and one with the same collapse id too. A button that
-// opens the app starts its activity directly, because Android 12 and later let no receiver do so.
+// A notification stands under the tag of its message, so a repeated delivery replaces it. A button that opens the app
+// starts its activity directly, because Android 12 and later let no receiver do so.
 export function javaNotices(app: NativeApp, { actions = {}, channel }: Push): string {
 	return `package ${app.id};
 

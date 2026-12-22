@@ -13,7 +13,7 @@ function wording(update: StoreUpdate) {
 			return { text: update.progress === undefined ? "Downloading" : `Downloading, ${Math.round(update.progress * 100)}%` };
 		case "ready":
 			return { button: "Restart", text: "The new version is ready" };
-		default:
+		case "none":
 			return undefined;
 	}
 }

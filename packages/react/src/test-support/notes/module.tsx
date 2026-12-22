@@ -1,17 +1,22 @@
 import { createRoute, Outlet } from "@tanstack/react-router";
+import { Effect, Schema } from "effect";
 import type { ReactElement } from "react";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
+import { Everything } from "#test/notes/Everything.tsx";
+import { Find } from "#test/notes/Find.tsx";
 import { Help } from "#test/notes/Help.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
+
+const Search = Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))) });
 
 export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }) => ({
@@ -45,7 +50,8 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 			const note = createRoute({
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
-					return <NotePage draft={{ ...persistence, key: `note-${loaded.loaded.id}` }} note={loaded} notes={notes} />;
+					const { data } = noteQuery.useQuery();
+					return <NotePage draft={{ ...persistence, key: `note-${data.id}` }} note={loaded} notes={notes} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,
@@ -63,13 +69,25 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				getParentRoute: () => root,
 				path: "/help",
 			});
+			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
-				component: (): ReactElement => <h1>Everybody's notes</h1>,
+				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
 				getParentRoute: () => root,
+				...everythingQuery,
 				path: "/everything",
 				staticData: { permission: ReadEverything },
 			});
-			return [list, layout.addChildren([note]), notebooks, help, everything];
+			const findQuery = queryRoute(({ search }: { search: { text: string } }) => notes.find.query(search));
+			const find = createRoute({
+				component: (): ReactElement => <Find asked={find.useSearch().text} notes={notes} />,
+				getParentRoute: () => root,
+				...findQuery,
+				path: "/find",
+				staticData: { signedIn: true, title: "Find a note" },
+				validateSearch: Schema.toStandardSchemaV1(Search),
+			});
+			return [list, layout.addChildren([note]), notebooks, help, everything, find];
 		},
+		warm: parts.own.has("warm list") ? [notes.list.query()] : [],
 	}));
 }

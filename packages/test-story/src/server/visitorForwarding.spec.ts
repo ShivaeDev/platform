@@ -20,9 +20,11 @@ visitorApp.it(
 );
 
 visitorApp.it(
-	"the app sees the visitor's request at its public address, or at its local one, with an Origin on every write",
+	"the app sees the visitor's request at its public address, or at its local one, with an Origin on every write, also after a page replaced the global fetch",
 	[visitor("ada"), visitor("bob", {})],
-	function* ({ as }) {
+	function* ({ as, pageReplacesFetch }) {
+		yield* pageReplacesFetch();
+
 		const local = yield* as("bob").asks("/notes", { method: "DELETE" });
 		expect(local).toMatchObject({ host: local.forwardedHost, origin: `http://${local.forwardedHost}`, scheme: "http" });
 

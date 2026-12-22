@@ -25,6 +25,10 @@ export const subscriptionClients = storyKit({
 			const scope = clients.get(name);
 			return scope === undefined ? Effect.die(`No client named ${name}`) : Scope.close(scope, Exit.void);
 		},
+		endsSubscriptions: () => {
+			story.tell("the server ends each open subscription without a value");
+			return Deferred.succeed(held, "end");
+		},
 		openClient: (name: string) =>
 			Effect.gen(function* () {
 				story.tell(`${name} opens a live page subscription`);
@@ -39,10 +43,6 @@ export const subscriptionClients = storyKit({
 				);
 				yield* PubSub.take(openings);
 			}),
-		releasePage: () => {
-			story.tell("the server delivers the held page hint");
-			return Deferred.succeed(held, "hint");
-		},
 		startWaiting: () =>
 			Effect.gen(function* () {
 				story.tell("wait for all subscription openings to settle");

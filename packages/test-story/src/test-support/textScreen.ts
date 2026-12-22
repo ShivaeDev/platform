@@ -1,57 +1,23 @@
-import { createElement, type ReactNode } from "react";
-import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { Effect } from "effect";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 
 export const textScreen = storyKit({
-	clock: "test",
 	*create() {
-		const view = yield* render(createElement("main"));
-		return { view };
+		const root = document.createElement("main");
+		root.innerHTML = `<article><header><h2>Today's news</h2></header><p>Read the latest stories.</p><footer><button>Read more</button></footer></article>
+			<p id="inline">Read <em>today's</em> news<strong>!</strong></p>
+			<section id="surrounded">Before<div>Inside</div>After</section>
+			<section id="styled" style="text-transform: uppercase"><span style="display: block">First</span><span style="display: block">Second</span><p style="display: inline">Joined</p><p style="display: inline">Together</p><svg><text>Icon</text></svg></section>
+			<p id="broken">First<br>Second</p>
+			<p id="hidden">Read<span style="display: none"><span style="display: block">Hidden</span></span>more</p>
+			<section id="spaced"><p>First </p><p>Second</p></section>`;
+		document.body.append(root);
+		yield* Effect.addFinalizer(() => Effect.sync(() => root.remove()));
+		return { root };
 	},
-	inspect: ({ view }) => ({ screen: view.container.innerHTML }),
+	inspect: ({ root }) => ({ screen: root.innerHTML }),
 	name: "screen text",
-	stages: ["screen"],
-	verbs: ({ view }, story) => screenDriver({ root: view.container, tell: story.tell }),
+	stages: [],
+	verbs: ({ root }, story) => screenDriver({ root, tell: story.tell }),
 });
-
-function showing(...content: readonly ReactNode[]) {
-	return textScreen.trait("screen", "the screen shows the readout", ({ view }) => view.render(createElement("main", null, ...content)));
-}
-
-export const card = showing(
-	createElement(
-		"article",
-		{ "aria-label": "News" },
-		createElement("header", null, createElement("h2", null, "Today's news")),
-		createElement("p", null, "Read the latest stories."),
-		createElement("footer", null, createElement("button", { type: "button" }, "Read more")),
-	),
-);
-
-export const inlineSentence = showing(
-	createElement("p", null, "Read ", createElement("em", null, "today's"), " news", createElement("strong", null, "!")),
-);
-
-export const surroundedBlock = showing("Before", createElement("div", null, "Inside"), "After");
-
-export const styledDisplays = showing(
-	createElement("span", { style: { display: "block" } }, "First"),
-	createElement("span", { style: { display: "block" } }, "Second"),
-	createElement("p", { style: { display: "inline" } }, "Joined"),
-	createElement("p", { style: { display: "inline" } }, "Together"),
-);
-
-export const lineBreak = showing(createElement("p", null, "First", createElement("br"), "Second"));
-
-export const hiddenBlock = showing(
-	createElement(
-		"p",
-		null,
-		"Read",
-		createElement("span", { style: { display: "none" } }, createElement("span", { style: { display: "block" } }, "Hidden")),
-		"more",
-	),
-);
-
-export const spacedBlocks = showing(createElement("p", null, "First "), createElement("p", null, "Second"));
