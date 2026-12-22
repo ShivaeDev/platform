@@ -1,6 +1,6 @@
 # A channel of your own
 
-Applications on PostgreSQL use `transact` and `invalidateOnCommit` from [`@shivaedev/sql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#transactions-and-invalidation), which are built on this. Make a channel only for a store that SQL does not cover.
+Applications on PostgreSQL use `transact` and `invalidateOnCommit` from [`@shivaedev/sql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#save-several-things-together), which are built on this. Make a channel only for a store that SQL does not cover.
 
 ```ts
 import { Effect } from "effect";
