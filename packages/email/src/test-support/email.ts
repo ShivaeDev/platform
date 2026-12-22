@@ -77,7 +77,8 @@ export const email = storyKit({
 			failedOutputs: () =>
 				Effect.gen(function* () {
 					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-					return (yield* jobs.failedJobs(Emails.queue, { limit: 10 })).jobs.map(({ output }) => output);
+					const failed = yield* jobs.failedJobs(Emails.queue, { limit: 10 });
+					return Object.fromEntries(failed.jobs.map(({ id, output }) => [id, output]));
 				}),
 			loggedFailures: () =>
 				Effect.sync(() =>

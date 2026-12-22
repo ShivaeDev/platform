@@ -27,7 +27,11 @@ email.it(
 
 		yield* outcomes(sent.map(({ failure, id, status }) => [failure, () => resendStatuses(id), [status]] as const));
 		yield* outcomes([
-			["stored failures", () => failedOutputs(), sent.map(({ failure }) => ({ _tag: "PermanentFailure", message: failure }))],
+			[
+				"stored failures",
+				() => failedOutputs(),
+				Object.fromEntries(sent.map(({ failure, id }) => [id, { _tag: "PermanentFailure", message: failure }])),
+			],
 			["logged failures", () => loggedFailures(), sent.map(({ failure }) => [failure])],
 			["recipient in the log", () => logs(), expect.not.stringContaining("alice@example.test")],
 			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
