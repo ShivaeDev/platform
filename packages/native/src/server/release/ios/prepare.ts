@@ -7,14 +7,15 @@ import { checkXcode } from "#server/release/ios/checkXcode.ts";
 import { highestTestFlightBuild } from "#server/release/ios/highestTestFlightBuild.ts";
 import { signingTeam } from "#server/release/ios/signingTeam.ts";
 import { uploadToTestFlight } from "#server/release/ios/uploadToTestFlight.ts";
+import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
 import { refuseProblems } from "#server/release/refuseProblems.ts";
-import { refuseUsedBuild } from "#server/release/refuseUsedBuild.ts";
+import { usedBuild } from "#server/release/usedBuild.ts";
 
 const checkAppStoreConnect = Effect.fn("Native.checkAppStoreConnect")(function* ({ app, build, root }: ReleaseRequest) {
 	const key = yield* apiKey(root);
-	yield* refuseUsedBuild("App Store Connect", build, yield* highestTestFlightBuild(app, key));
-	return key;
+	const used = usedBuild("App Store Connect", build, yield* highestTestFlightBuild(app, key));
+	return used.length === 0 ? key : yield* refuse(...used);
 });
 
 export const prepareIos = Effect.fn("Native.prepareIos")(function* (request: ReleaseRequest) {

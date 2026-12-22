@@ -37,6 +37,18 @@ for (const marker of [
 	);
 }
 
+const MODULES = ["src/work.cjs", "src/work.cts", "src/work.mjs", "src/work.mts"];
+
+ruleCases.it(
+	"effect/boundary reports a core runner in .cjs, .cts, .mjs and .mts modules too",
+	[repository.has(...MODULES.map((path) => ({ content: 'import { Effect } from "effect";\nexport const result = Effect.runSync(work);', path })))],
+	function* ({ check }) {
+		const findings = yield* check(effectBoundary);
+
+		yield* assertThat(findings, (actual) => actual.toEqual(MODULES.map((path) => usesAt(path, 2, "effect.Effect.runSync outside an entry point"))));
+	},
+);
+
 ruleCases.it(
 	"effect/boundary follows a repository's imported Promise callback alias",
 	[

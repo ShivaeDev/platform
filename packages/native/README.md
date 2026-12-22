@@ -541,7 +541,7 @@ The signed file stays in `android/releases/` or `ios/releases/`, which git ignor
 
 `--dry-run` does all of this but the upload, and says where the file would go. Use it to try out your keys. On iOS the signature still comes from Apple, so also a dry run may make a certificate or a provisioning profile in your Apple account.
 
-The command refuses a checkout with changes that are in no commit, a project left over from development whose page comes from another host, and an id, origin or team that is an example, such as `com.example.notes`. `sync` may add lines to `.gitignore`, and the command stops when it does, so run `sync` and commit that file before the first release.
+The command refuses a checkout with changes that are in no commit, a project left over from development whose page comes from another host, and an origin that is an example, such as `https://notes.example.com`. `sync` may add lines to `.gitignore`, and the command stops when it does, so run `sync` and commit that file before the first release.
 
 #### Where the keys live
 

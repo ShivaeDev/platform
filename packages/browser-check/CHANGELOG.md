@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-22
+
+### Breaking
+
+- `page.watchSocket` and `BrowserSocket` are gone. To check that a page shows a change made elsewhere, make the change and use `page.checkText`.
+
 ## 0.8.7 - 2026-12-22
 
 ### Changed
