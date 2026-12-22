@@ -67,12 +67,6 @@ function advanceContext(context: SqlContext, token: string, index: number, previ
 		if (EXPRESSION_FROM.has(previous?.toLowerCase() ?? "")) {
 			context.expressionFromDepths.add(context.depth);
 		}
-	}
-	if (token === "(") {
-		context.depth += 1;
-		if (EXPRESSION_FROM.has(previous?.toLowerCase() ?? "")) {
-			context.expressionFromDepths.add(context.depth);
-		}
 	} else if (token === ")") {
 		context.tablesAtDepth.delete(context.depth);
 		context.expressionFromDepths.delete(context.depth);

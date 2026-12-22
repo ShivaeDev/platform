@@ -22,6 +22,7 @@ sql\`SELECT * FROM ONLY (public."user")\`; // reported
 sql\`SELECT * FROM (SELECT * FROM verification) AS records\`; // reported
 sql\`SELECT (SELECT id FROM "session") FROM notes\`; // reported
 sql\`SELECT extract(epoch FROM (SELECT created_at FROM account)) FROM notes\`; // reported
+sql\`SELECT trim(name) FROM "user"\`; // reported
 sql\`WITH removed AS (DELETE FROM "session" RETURNING id) SELECT * FROM removed\`; // reported
 sql\`DELETE FROM \${sql("session")}\`; // reported
 sql\`UPDATE ONLY (public.account) SET token = NULL\`; // reported
