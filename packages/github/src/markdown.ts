@@ -1,10 +1,3 @@
-function plainText(text: string): string {
-	return text.replace(/[!-/:-@[-`{-~]/gu, (character) => {
-		const separator = character === "@" || character === "#" ? "&#8203;" : "";
-		return `&#${character.charCodeAt(0)};${separator}`;
-	});
-}
-
 export function codeSpan(text: string): string {
 	const content = text.replace(/\r\n|\r|\n/gu, " ");
 	if (content === "") {
@@ -19,7 +12,6 @@ export function codeSpan(text: string): string {
 	return `${fence}${pad}${content}${pad}${fence}`;
 }
 
-export function tableCell(text: string, format: "text" | "code" = "text"): string {
-	const content = text.replace(/\r\n|[\r\n\u2028\u2029]/gu, " ");
-	return format === "code" ? codeSpan(content.replaceAll("|", "\\|")) : plainText(content);
+export function tableCell(text: string): string {
+	return codeSpan(text.replace(/\r\n|[\r\n\u2028\u2029]/gu, " ").replaceAll("|", "\\|"));
 }

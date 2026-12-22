@@ -2,344 +2,14 @@
 
 GitHub integrations should share one client instead of repeating token headers, page loops and quota handling in every application. This package turns GitHub REST and GraphQL responses into Schema-decoded Effects and streams while keeping rate limits typed.
 
-## Read GitHub with less application code
+## One report on a pull request
 
-Describe the response you need and read it. Unchanged responses reuse their decoded value after ETag revalidation; paged lists fetch as you consume them.
-
-```ts
-import { Effect, Schema } from "effect";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-
-const Repository = Schema.Struct({ name: Schema.String });
-const repository = Effect.gen(function* () {
-	const github = yield* GitHub;
-	return yield* github.read("/repos/acme/widgets").pipe(Effect.flatMap((response) => response.decode(Repository)));
-});
-```
-
-## Using the client
-
-`GitHub` is a native Context service declared with `defineService`. Its Layer owns the conditional response cache and resource observations. Operations yield transport, token, refresh hook and configuration from their declared environment; initializer state contains only owned caches and quota state. Paginated streams keep that bound environment when consumed later. Provide an Effect `HttpClient` and a `GitHubToken` once, then decode the representations that `read`, `write` and `graphql` return, or use the Schema-aware `listPages` and `listBounded`. Schema decoding services remain visible in their requirements.
-
-```ts
-import { Effect, Layer, Schema, Stream } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
-
-const github = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.layer()));
-const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String });
-const program = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const issue = yield* github.read("/repos/acme/widgets/issues/1").pipe(Effect.flatMap((response) => response.decode(Issue)));
-	const pages = yield* github.listPages("/repos/acme/widgets/issues", Issue);
-	const first = yield* pages.pipe(
-		Stream.flatMap((page) => Stream.fromIterable(page.items)),
-		Stream.take(1),
-		Stream.runCollect,
-	);
-	const created = yield* github
-		.write("POST", "/repos/acme/widgets/issues", { title: "A new issue" })
-		.pipe(Effect.flatMap((response) => response.decode(Issue)));
-	return { issue, first, created };
-});
-
-await Effect.runPromise(program.pipe(Effect.provide(github)));
-```
-
-`GitHubToken.layer()` is the one way to provide the token. By default it reads `GH_TOKEN`, then `GITHUB_TOKEN`, through Effect Config, and if neither is set, requests are unauthenticated. An application whose variable has another name passes that `Config`, such as `GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")))`; a fixed token is `Config.succeed(Option.some(Redacted.make(token)))`, and anonymous access is `Config.succeed(Option.none())`. Requests send `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`.
-
-`GitHubToken.layerOrCli()` takes the same `Config` and default, then runs `gh auth token` through [`@shivaedev/command`](https://github.com/ShivaeDev/platform/tree/main/packages/command#readme) when neither variable is set. Provide Effect's `ChildProcessSpawner`, such as `NodeServices.layer` from `@effect/platform-node`, with this Layer. Authentication failure is a typed `GitHubTokenError` with a string `reason` (`config`, `command` or `refused`) and a non-enumerable `cause`.
-
-The default base URL is `https://api.github.com`. Provide `GitHubConfig` from `@shivaedev/github/GitHubConfig.ts` with `{ apiUrl }` for another GitHub API endpoint.
-
-The service's `graphql(query, variables, options?)` returns a representation whose `decode(dataSchema)` gives `{ data, errors }`: Schema-decoded `data` together with typed `{ message: string }` error entries. Clean responses have an empty `errors` array. Partial data succeeds when it matches the caller's Schema; describe inaccessible nodes with nullable fields. Errors with absent or null data fail with `GitHubGraphqlError` from `errors.ts`; its `errors` carry the messages and its `message` joins them with semicolons. Invalid data fails with `Schema.SchemaError`, and decoding services stay in the caller's requirements.
-
-GraphQL shares REST authentication, quota observations, bounded responses and the single installation-token refresh. The configured API base selects `/graphql`, or `/api/graphql` for an Enterprise `/api/v3` base, with either trailing-slash form supported.
-
-```ts
-const Viewer = Schema.Struct({ viewer: Schema.Struct({ login: Schema.String }) });
-const viewer = Effect.gen(function* () {
-	const github = yield* GitHub;
-	return yield* github.graphql("query { viewer { login } }", {}).pipe(Effect.flatMap((response) => response.decode(Viewer)));
-});
-```
-
-`decodeGraphqlData(body, dataSchema)` from `graphqlRequests.ts` returns the same `{ data, errors }` result from a raw body. The Schema describes `data` directly, without the envelope. `GraphqlOptions` from `graphqlRequests.ts` accepts `responseByteLimit` for a per-request cap and `apiUrl` to override the configured REST base for that call. GraphQL and REST core quotas stay separate. The representation also exposes the raw JSON `body` for transport adapters.
-
-The service's `listPages(path, itemSchema, options?)` returns decoded pages across GitHub's Link pages, and stops fetching when consumption stops. Use `listBounded(path, itemSchema, pageCap, options?)` to collect a prefix within a page cap. `write(method, path, body)` sends JSON with `POST`, `PATCH`, `PUT` or `DELETE`. Pass `undefined` for a bodyless request, and decode a 204 response with `Schema.Void`. These mutations share authentication, quota observations and the single installation-token refresh. JSON response bodies default to a 1 MiB cap. Set `GitHubConfig.responseByteLimit` once for a client, or cap one request with the trailing byte-limit argument of `read`, `write`, `text` or `bytes`; lists take `{ responseByteLimit }` in their options instead. The cap applies to each list page and is enforced while reading, before Schema decoding; exceeding it fails with typed `ResponseBodyTooLarge` without buffering the complete body. The conditional cache holds up to 1000 representations and keeps decoded values separate for each Schema.
-
-For large comparisons and listings, allow up to 16 MiB through the same bounded, Schema-decoded path instead of maintaining a separate fetch, body reader and decoder in the application.
-
-```ts
-import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
-
-const largeGithub = GitHub.layer.pipe(
-	Layer.provide(FetchHttpClient.layer),
-	Layer.provide(GitHubToken.layer()),
-	Layer.provide(
-		Layer.succeed(GitHubConfig)({
-			apiUrl: "https://api.github.com",
-			responseByteLimit: 16 * 1024 * 1024,
-		}),
-	),
-);
-const Comparison = Schema.Struct({ total_commits: Schema.Number });
-const comparison = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const response = yield* github.read("/repos/acme/widgets/compare/main...feature", 16 * 1024 * 1024);
-	return yield* response.decode(Comparison);
-});
-```
-
-`largeGithub` raises the client default; the byte limit passed to `read` in `comparison` overrides the cap for that request, including when using a client with the default cap. A per-request cap can also lower the client default.
-
-For diff text and other raw bodies, obtain the service and call `text(path, accept, byteLimit)` or `bytes(path, accept, byteLimit)`. Both bound the body before returning it and use your chosen media type.
-
-```ts
-const diff = Effect.gen(function* () {
-	const github = yield* GitHub;
-	return yield* github.text("/repos/acme/widgets/pulls/1", "application/vnd.github.diff", 256 * 1024);
-});
-```
-
-The service's `read(path)` and `write(method, path, body)` return a representation with a generic `decode(schema)` method. Its `list(path)` returns an Effect containing a Stream of page representations. These methods accept the same trailing byte limit: `read(path, byteLimit)`, `write(method, path, body, byteLimit)` and `list(path, beforeRequest, byteLimit)`; pass `undefined` for `beforeRequest` when no pacing callback is needed. Each page representation exposes `hasNext`, which reports whether its Link header names a next page without fetching it. A caller with a pacing policy can pass `github.list(path, beforeRequest)`: the callback receives the resource name before each page request, and its typed failure stops the stream. `github.resource(path)` returns the observed resource for that path, defaulting to core or search before the first response.
-
-Use the service's `listBounded(path, itemSchema, pageCap, options?)` to collect a prefix within a positive page cap. It returns `{ items, skipped, truncated }`; `truncated` is true exactly when the last fetched page names a next page. It never requests or decodes a page beyond the cap, and uses the same pagination and per-page byte limits as `list`.
-
-```ts
-const issues = Effect.flatMap(GitHub, (github) => github.listBounded("/repos/acme/widgets/issues", Issue, 2));
-```
-
-### Enveloped lists and partial decoding
-
-`listPages` and `listBounded` accept a `ListOptions` object (from `@shivaedev/github/pagedLists.ts`) as their last argument. Set `arrayKey` to read an array inside an envelope, such as `check_runs` or `artifacts`. The options also accept `responseByteLimit` and the `beforeRequest` pacing callback. Item Schemas retain their decoding service requirements.
-
-```ts
-const checks = Effect.flatMap(GitHub, (github) =>
-	github.listBounded("/repos/acme/widgets/commits/main/check-runs", CheckRun, 2, {
-		arrayKey: "check_runs",
-		onDecodeError: "skip",
-		responseByteLimit: 2 * 1024 * 1024,
-	}),
-);
-```
-
-Import `CheckRun` from `@shivaedev/github/checkRunSchemas.ts`. Decoding fails at the first invalid item by default. With `onDecodeError: "skip"`, valid items keep their order and `skipped` counts rejected items across the fetched pages. Invalid JSON, a missing envelope key, a non-array value, HTTP failures and byte-limit failures still fail the read. A page containing only rejected items still follows its next Link. The page cap counts fetched pages, including empty pages, and never counts pages beyond the cap.
-
-`listPages(path, itemSchema, options?)` returns an Effect containing a Stream of `{ items, skipped, hasNext }` pages for consumers that need streaming counts. Flatten decoded items with `Stream.flatMap((page) => Stream.fromIterable(page.items))`. Both list operations fetch only while consumed.
-
-### Daily repository reads
-
-The `GitHub` service includes Schema-decoded reads for common repository work:
-
-| Method                                                         | Result                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `getIssue(owner, repo, number, byteLimit?)`                    | `Issue`, including GitHub's optional `stateReason`                 |
-| `getPullRequest(owner, repo, number, byteLimit?)`              | `PullRequest`, including `merged`, head and base refs and SHAs     |
-| `getUser(username, byteLimit?)`                                | `User`                                                             |
-| `getCollaboratorPermission(owner, repo, username, byteLimit?)` | `CollaboratorPermission`                                           |
-| `getCommit(owner, repo, ref, byteLimit?)`                      | `CommitDetail`, including stats and optional files                 |
-| `compareCommits(owner, repo, base, head, byteLimit?)`          | `Comparison`, including commits, optional files and `totalCommits` |
-| `getTree(owner, repo, ref, options?)`                          | `GitTree`, including GitHub's `truncated` flag                     |
-| `listIssues(owner, repo, options?)`                            | Effect containing a Stream of decoded issue pages                  |
-| `listPullRequestFiles(owner, repo, number, options?)`          | Effect containing a Stream of decoded file pages                   |
-| `listCommits(owner, repo, options?)`                           | Effect containing a Stream of decoded commit pages                 |
-
-The Schemas live in `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`. Results use camelCase field names. An issue's `stateReason` is GitHub's `state_reason`: `null` on an open issue and a string such as `not_planned` on a closed one, in `getIssue` and `listIssues` alike. A pull request's `merged` tells whether it merged; `closedAt` and `mergedAt` stay null until it closes or merges, and `mergeCommitSha` can hold GitHub's test-merge SHA while it is open. Commit authors can be null, file patches can be absent for binary files, and renamed files expose `previousFilename`. Strings decode as GitHub sends them, at any length; the response byte limit bounds the answer as a whole.
-
-```ts
-const review = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const issue = yield* github.getIssue("acme", "widgets", 3);
-	const pages = yield* github.listPullRequestFiles("acme", "widgets", 3, { responseByteLimit: 2 * 1024 * 1024 });
-	const files = yield* pages.pipe(
-		Stream.flatMap((page) => Stream.fromIterable(page.items)),
-		Stream.runCollect,
-	);
-	return { issue, files };
-});
-```
-
-These reads share the client's authentication, conditional representations and body caps. List options accept `query` for GitHub filters such as issue `state` or commit `sha`, along with the decoding and pacing options above. Lists request `per_page=100` unless overridden in `query`. Tree options accept `recursive` and `responseByteLimit`. Refs containing slashes are encoded as path segments. Compare and single-commit reads return one GitHub response; use `totalCommits` and GitHub's endpoint limits when choosing whether the response is sufficient for your application.
-
-### Acting as a GitHub App
-
-Provide `githubApp(config)` as the `GitHubToken` Layer. Its `Config` yields the credentials. With just the App ID and a PEM private key wrapped in `Redacted`, the client signs App JWTs for App-level requests. Add an installation ID for installation requests. Both use the same Schema-aware `read` and paginated `list` functions.
-
-The Layer signs with `Signature` from `effect/crypto`, so it requires that service. The application host provides it through `NodeCrypto.layer`; elsewhere, such as a CLI or script, provide `NodeCrypto.layerSignature` from `@effect/platform-node/NodeCrypto`. The private key is the PKCS#1 PEM that GitHub issues, or the same key as PKCS#8. The Layer decodes it once while it is built, whichever `Config` supplied it, and signs every App JWT with that decoded key. A key that is not an RSA private key in either PEM fails building the Layer with `Config.ConfigError` naming `GITHUB_APP_PRIVATE_KEY`, before any request, and the error carries no part of the key. A built Layer therefore holds a usable key, so startup code does not need to request a token to check it.
-
-`githubApp()` without a `Config` reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. Both IDs must be positive integers. When the App ID or key is missing or empty, or either ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
-
-`GitHubApp.appId()` returns the configured App ID as a number. Pass it to `upsertStickyComment`, `findLatestCheckRun` and `upsertCheckRun` to recognise the App's own comments and check runs, instead of reading `GITHUB_APP_ID` again.
-
-```ts
-import { Config, Effect, Layer, Redacted, Schema, Stream } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-import { githubApp } from "@shivaedev/github/githubApp.ts";
-
-const clients = (privateKey: Redacted.Redacted<string>) => {
-	const credentials = { appId: 123456, privateKey };
-	const client = (auth: ReturnType<typeof githubApp>) => GitHub.layer.pipe(Layer.provide(auth), Layer.provide(FetchHttpClient.layer));
-	return {
-		app: client(githubApp(Config.succeed(credentials))),
-		background: client(githubApp(Config.succeed({ ...credentials, installationId: 7 }))),
-		accessCheck: client(
-			githubApp(
-				Config.succeed({
-					...credentials,
-					installationId: 7,
-					scope: { repositoryIds: [42], permissions: { metadata: "read" } },
-				}),
-			),
-		),
-	};
-};
-const appInfo = Effect.flatMap(GitHub, (github) => github.read("/app")).pipe(
-	Effect.flatMap((response) => response.decode(Schema.Struct({ id: Schema.Number, slug: Schema.String }))),
-);
-const installations = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const pages = yield* github.listPages("/app/installations", Schema.Struct({ id: Schema.Number }));
-	return yield* pages.pipe(
-		Stream.flatMap((page) => Stream.fromIterable(page.items)),
-		Stream.runCollect,
-	);
-});
-const repository = Effect.flatMap(GitHub, (github) => github.read("/repos/acme/widgets")).pipe(
-	Effect.flatMap((response) => response.decode(Schema.Struct({ id: Schema.Number, name: Schema.String }))),
-);
-```
-
-Provide `clients(privateKey).app` to `appInfo` or `installations`, and `.accessCheck` to `repository`, using `Effect.provide`. The `.background` client receives a full installation token. These Layers replace application-written JWT signing, installation-token exchanges, expiry timers and the resource-401 refresh wrapper; provide the client Layer once around the application or job for each installation and scope to share its token cache.
-
-A single `githubApp(config)` Layer also provides `GitHubApp`, whose `installation(id)` method returns a cached `GitHub` client. Provide it as `GitHub` to run the usual GitHub operations for a selected installation without maintaining client Layers in the application:
-
-```ts
-import { Config, Effect, Layer, Redacted, Schema } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { GitHubApp } from "@shivaedev/github/app/service.ts";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-import { githubApp } from "@shivaedev/github/githubApp.ts";
-
-const app = (privateKey: Redacted.Redacted<string>) =>
-	githubApp(Config.succeed({ appId: 123456, privateKey })).pipe(Layer.provide(FetchHttpClient.layer));
-const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
-const repositories = (installationId: number) =>
-	Effect.gen(function* () {
-		const github = yield* (yield* GitHubApp).installation(installationId);
-		const response = yield* github.read("/installation/repositories");
-		return yield* response.decode(Repositories);
-	});
-const bothInstallations = Effect.all([repositories(7), repositories(8)]);
-```
-
-Provide `app(privateKey)` once around `bothInstallations` or the application. `githubApp` supplies the `GitHubClients` provider required by `GitHubApp.layer`; consumers do not assemble installation-client Layers themselves. Each installation has its own full-access token, conditional representations and rate-limit state. A 401 refreshes only that installation's rejected token; a rate limit blocks only that installation's resource. Existing scoped single-installation Layers remain available for access checks.
-
-The shared cache holds at most 100 installation clients and evicts the least recently used client when full. Selecting a client renews its 30-minute idle lifetime; a client idle for that interval is replaced on its next selection. Expiry is lazy, with no background timer. Eviction discards the client's token and request state, and its next request exchanges a new token. Select the client for each operation instead of keeping it, so each selection uses the cache's current client.
-
-To narrow an installation's token, pass a scope: `GitHubApp.installation(7, { scope: { permissions: { contents: "read" }, repositories: ["widgets"] } })`. The scope takes the same `permissions`, `repositories` and `repositoryIds` as the single-installation Layer below and goes into the token exchange's request body. Clients are cached per installation and scope, so a full-access client and each scoped client of one installation keep separate tokens, conditional representations and rate-limit state; a scope written with its keys or repositories in another order selects the same client. A scoped client's token is exchanged again with the same scope when it expires. Scoped clients share the 100-client limit and 30-minute idle lifetime above.
-
-### Repositories visible to an account
-
-Pass the target GitHub account to `GitHubApp.viewerRepositories(account)`. A number is a GitHub account ID; a string is a login. Provide the same `githubApp(config)` Layer as above. The account is the target of the lookup, not the acting caller. The package has no dependency on your session or identity service.
+A job that runs on every push should keep one comment up to date instead of adding another. Name the report with a marker: the first run posts the comment, and every later run edits it.
 
 ```ts
 import { Effect } from "effect";
-import { GitHubApp } from "@shivaedev/github/app/service.ts";
-
-const access = Effect.gen(function* () {
-	const app = yield* GitHubApp;
-	return yield* app.viewerRepositories(12345);
-});
-```
-
-The result contains `readable` and `administrable` arrays. Each entry has `id`, `name`, `owner.login`, `htmlUrl`, `private` and `installationId`. Only repositories installed for this App are included, across all installation and repository pages. Public repositories are readable even without a collaborator grant. Private repositories require GitHub's `read`, `triage`, `write`, `maintain` or `admin` permission; only `admin` grants administration. A permission lookup returning 404 means no collaborator grant. Other lookup failures fail the operation instead of returning partial access. The App needs repository Metadata read permission for these lookups.
-
-Successful results are cached for 60 seconds, across at most 100 account keys, evicting the least recently used key when full. Login casing shares a key. Reads do not extend the lifetime. After expiry, the next call revalidates installation lists, repository lists and permissions, so revoked access, changed roles and removed repositories remain cached for at most that interval. Failed lookups are immediately eligible for another attempt. These are cached observations of GitHub access; the application chooses its authorization policy.
-
-`scope` accepts `repositoryIds` or `repositories` (repository names), and a `permissions` record of GitHub permission names to `"read"`, `"write"` or `"admin"`. Omit `scope` for the installation's full access. Explicit `{ permissions: { metadata: "read" } }` requests a metadata-only token for access checks. GitHub decides whether the requested scope is allowed.
-
-Alternatively, pass `{ appId, privateKey, owner: "acme", repository: "widgets", scope? }`. The Layer resolves the installation through `GET /repos/{owner}/{repo}/installation` before exchanging the App JWT for an installation token. The RS256 JWT carries the App ID as `iss`, `iat` 60 seconds before the current time, and `exp` nine minutes after the current time, a ten-minute window that ends a minute inside GitHub's documented limit. GitHub's documentation allows an `exp` no more than ten minutes into the future and recommends an `iat` in the past against clock drift; under that rule the JWT stays valid while the host clock runs less than a minute ahead of GitHub's or less than nine minutes behind it.
-
-`GitHubToken` accepts a static Option or a lazy Effect returning one; the client resolves it on each request. Code that reads the service directly must evaluate an Effect value before inspecting the Option, using `Effect.isEffect(value) ? yield* value : value`.
-
-An installation token is fetched on the first request and reused until five minutes before `expires_at`, using Effect's Clock. Concurrent requests through the same Layer share the in-flight exchange, including at refresh. A resource 401 invalidates only the rejected cached token and retries once with a newly exchanged token; simultaneous 401s share that exchange. A second 401 fails with typed `RemoteUnauthorized`. App-level JWTs and custom tokens are not automatically retried.
-
-Installation lookups and token exchanges follow the same primary and secondary rate-limit rules as resource and App-level requests: they fail with `GitHubRateLimited` and block further authentication requests locally until `retryAt`. Retry scheduling belongs to the caller.
-
-Other App authentication failures use `GitHubAppError` from `errors.ts`. Its string `reason` distinguishes `"encode"` (request body encoding), `"transport"` (sending or reading the response), `"status"` (an HTTP refusal) and `"response"` (invalid or oversized response data). When GitHub refuses an exchange or installation lookup with 401, or an exchange for a suspended installation with 403, the error carries the status and GitHub's own `message` from the response body as `detail`. GitHub answering `{ "message": "Bad credentials" }` with 401 fails with `{ detail: "Bad credentials", reason: "status", status: 401 }` and the error message `GitHub refused the App request with HTTP 401: Bad credentials`; a suspended installation fails with `{ detail: "This installation has been suspended", reason: "status", status: 403 }`. `detail` is read from the response excerpt after the same redaction every excerpt gets, so an App JWT GitHub echoes reads `<redacted>`. Caught failures remain available as a non-enumerable `cause`, excluded from JSON serialization; causes can contain credentials from the underlying HTTP request, so keep them in trusted diagnostics. The serialized errors, logs and spans exclude the private key, App JWT and installation token.
-
-### Downloading and extracting workflow artifacts
-
-The package includes the ZIP reader needed to extract artifacts.
-
-Call `downloadArtifactArchive` with the artifact ID and a download byte cap. It requests GitHub's ZIP endpoint with the current installation token, reads the 302 Location explicitly, and issues a fresh request to storage without the GitHub Authorization or API-version headers. Fetch requests use manual redirects and omit ambient credentials; provide an HTTP client without automatic redirect middleware.
-
-```ts
-import { Effect } from "effect";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 
-const files = Effect.gen(function* () {
-	const github = yield* GitHub;
-	return yield* github.downloadArtifactArchive({
-		owner: "acme",
-		repo: "widgets",
-		artifactId: 7,
-		byteLimit: 10 * 1024 * 1024,
-		totalSizeLimit: 100 * 1024 * 1024,
-	});
-});
-```
-
-Provide an installation client such as `clients(privateKey).background` from the GitHub App example above. The result is an array of `{ path, bytes }` files (`ArtifactFile` from `artifactExtraction.ts`), with relative POSIX paths and `Uint8Array` contents. Directory entries are omitted from the result. Extraction happens in memory and writes no files. The ZIP reader loads on demand.
-
-`byteLimit` caps the downloaded ZIP while streaming and fails with `GitHubArtifactTooLarge({ limit })` from `errors.ts`. `totalSizeLimit` caps the extracted contents of all files together and defaults to 100 MiB. An archive with more than 10,000 files and directories, or with an entry that unpacks to more than 100 times its compressed size, is always refused. Every entry is checked before the first one is unpacked, and an entry that unpacks to more than it declares fails as an invalid archive. No partial file list is returned after a refusal.
-
-Extraction failures come from `artifactErrors.ts`:
-
-| Error                                             | Refusal                                                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GitHubArtifactPathTraversal({ path })`           | Absolute paths, drive paths, backslashes, colons, NUL, empty or dot path components, and parent traversal |
-| `GitHubArtifactSymlink({ path })`                 | Symbolic links                                                                                            |
-| `GitHubArtifactDuplicateEntry({ path })`          | Duplicate paths and file/directory conflicts                                                              |
-| `GitHubArtifactCompressionRatio({ path, limit })` | An entry unpacks to more than 100 times its compressed size                                               |
-| `GitHubArtifactExtractedTooLarge({ limit })`      | Combined extracted contents exceed the total cap                                                          |
-| `GitHubArtifactTooManyEntries({ limit })`         | More than 10,000 files and directories                                                                    |
-| `GitHubArtifactExtractionError({ reason })`       | Missing reader (`"reader-unavailable"`) or malformed ZIP (`"invalid-archive"`)                            |
-
-Paths remain case-sensitive.
-
-A missing (404) or expired (410) artifact fails with `GitHubArtifactError({ stage: "redirect", status })`. A storage HTTP failure uses the same error with `stage: "download"`. Transport and GitHub rate-limit failures retain their usual typed errors.
-
-### Verifying webhooks
-
-Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme) to receive deliveries through the application host with receipts, deduplication and transactional job enqueueing. This package owns signature verification only.
-
-Pass the raw request bytes and the `X-Hub-Signature-256` header to `verifyWebhook` before parsing the body. It checks the HMAC SHA-256 tag with `Mac.verify` from `effect/crypto`, which compares in constant time, then decodes JSON with your Schema. A missing or malformed header, tampered body, wrong or empty secret fails with `GitHubWebhookSignatureError` before Schema decoding. The Effect requires `Mac`: the application host provides it through `NodeCrypto.layer`, and code outside a host provides `NodeCrypto.layerMac` from `@effect/platform-node/NodeCrypto`.
-
-```ts
-import { Redacted, Schema } from "effect";
-import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
-
-const WorkflowRun = Schema.Struct({
-	action: Schema.String,
-	workflowRun: Schema.Struct({ id: Schema.Number, conclusion: Schema.String }),
-}).pipe(Schema.encodeKeys({ workflowRun: "workflow_run" }));
-const receiveWorkflowRun = (rawBody: Uint8Array, signature: string | undefined, secret: Redacted.Redacted<string>) =>
-	verifyWebhook(rawBody, signature, secret, WorkflowRun);
-```
-
-Omit the Schema argument to verify the signature only, without decoding the body. With a Schema, this decodes a signed `workflow_run` delivery with the fields the application needs. Keep the body bytes as received: parsing and reserializing JSON changes what was signed.
-
-### Sticky comments and check runs
-
-Use the service's `upsertStickyComment` to keep a report in one pull-request comment. Pass a marker name; the method prefixes the body with `<!-- name -->`, searches comment pages, and edits the first match. It creates a comment when no match exists. By default the marker can appear anywhere in the existing body. An optional `author` login restricts matching to that author's comments, leaving another author's report alone.
-
-For a GitHub App, pass its numeric `appId`. Matching then requires the body to start with the marker, `performed_via_github_app.id` to equal that App ID, and `user.type` to be `"Bot"`. This replaces an application-owned comment scan and ownership predicate. The optional `author` login further restricts matching when supplied.
-
-```ts
 const report = Effect.gen(function* () {
 	const github = yield* GitHub;
 	return yield* github.upsertStickyComment({
@@ -347,75 +17,48 @@ const report = Effect.gen(function* () {
 		repo: "widgets",
 		number: 1,
 		marker: "coverage",
-		appId: 123456,
 		body: "Coverage: 90%",
 	});
 });
 ```
 
-`createCheckRun(owner, repo, input)` creates a check for `headSha` with a name and status. `updateCheckRun(owner, repo, id, input)` moves it to `in_progress` or `completed`; both creation and update with `status: "completed"` require a conclusion, including runtime validation before any request. Output contains `title`, `summary` and optional `text`. An optional `detailsUrl` on creation and either update shape links to an external report; the returned `CheckRun.detailsUrl` is the GitHub URL or `null` when none exists. It is sent and decoded as `details_url`. Request and response Schemas are exported from `checkRunSchemas.ts`.
+## Using the client
 
-`findLatestCheckRun(owner, repo, { headSha, name?, appId? })` pages the commit's check runs and returns an `Option<CheckRun>`. Supply a name, an app ID, or both; both filters must match when supplied together. It selects the greatest run ID across all pages. `CheckRun.app` exposes the app ID when GitHub supplies it. Read statuses include GitHub Actions-only `waiting`, `requested` and `pending`, so another app's run in one of those states does not prevent ownership lookup.
-
-`upsertCheckRun(owner, repo, input, appId?)` uses the same name and commit lookup, then updates the latest match or creates a run when none exists. Pass the app ID to keep another app's same-named check untouched. Without an app ID, use a name unique to your app. A lookup failure propagates without creating a run. Lookup and mutation are separate GitHub requests, so concurrent callers can create duplicates; callers own serialization.
+`GitHub` is an Effect service. Its Layer holds the cache of unchanged responses and the rate limits GitHub reported, so provide it once around the application or job. It needs an Effect `HttpClient` and a `GitHubToken`.
 
 ```ts
-const publishCheck = (headSha: string) =>
-	Effect.gen(function* () {
-		const github = yield* GitHub;
-		return yield* github.upsertCheckRun(
-			"acme",
-			"widgets",
-			{
-				headSha,
-				name: "Coverage",
-				status: "completed",
-				conclusion: "success",
-				output: { title: "Coverage", summary: "90% covered" },
-			},
-			123456,
-		);
-	});
+import { Effect, Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { GitHub } from "@shivaedev/github/github/service.ts";
+import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
+
+const client = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.layer()));
+
+await Effect.runPromise(report.pipe(Effect.provide(client)));
 ```
 
-```ts
-const check = (headSha: string) =>
-	Effect.gen(function* () {
-		const github = yield* GitHub;
-		const created = yield* github.createCheckRun("acme", "widgets", {
-			headSha,
-			name: "Coverage",
-			status: "queued",
-			detailsUrl: "https://reports.example/coverage",
-		});
-		yield* github.updateCheckRun("acme", "widgets", created.id, {
-			status: "in_progress",
-			output: { title: "Coverage", summary: "Measuring" },
-		});
-		return yield* github.updateCheckRun("acme", "widgets", created.id, {
-			status: "completed",
-			conclusion: "success",
-			output: { title: "Coverage", summary: "90% covered", text: "All targets measured" },
-		});
-	});
-```
+`GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`, through Effect Config; if neither is set, requests are unauthenticated. An application whose variable has another name passes that `Config`, such as `GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")))`. To act as a GitHub App, provide [`githubApp`](#acting-as-a-github-app) instead.
 
-### Rendering untrusted text
+`GitHubToken.layerOrCli()` also runs `gh auth token` when neither variable is set, for commands on a developer's machine. It needs Effect's `ChildProcessSpawner`, such as `NodeServices.layer` from `@effect/platform-node`, and fails with a typed `GitHubTokenError` when `gh` is missing or signed out.
 
-Use the pure helpers from `markdown.ts` for test names and error messages. `codeSpan` chooses a backtick fence longer than any run in the input and flattens line endings to spaces. `tableCell` flattens line endings and protects pipes; by default it encodes ASCII punctuation as HTML entities, including HTML delimiters and link syntax, and adds a zero-width separator after `@` and `#` to prevent mentions and issue references. Pass `"code"` for a code span inside a table cell. Emoji are preserved.
+The default base URL is `https://api.github.com`. For GitHub Enterprise, provide `GitHubConfig` from `@shivaedev/github/GitHubConfig.ts` with `{ apiUrl }`.
+
+### Commenting on a pull request
+
+`upsertStickyComment` prefixes the body with `<!-- marker -->`, searches the pull request's comments across all pages, and edits the first one that contains the marker anywhere. It creates a comment when none does.
+
+Anyone can write that marker into a comment. A GitHub App passes its numeric `appId`, and the method then edits only a comment that the App itself wrote and that starts with the marker. `GitHubApp.appId()` returns the configured ID.
+
+Test names and error messages in a report can come from anyone who opens a pull request. Render them with the helpers from `markdown.ts`: `codeSpan` puts text in a code span that no backtick in it can end, and `tableCell` does the same for a table cell, where it also protects pipes. Both flatten line endings, and nothing inside mentions a person or renders as HTML.
 
 ```ts
 import { tableCell } from "@shivaedev/github/markdown.ts";
 
-const rows = failures.map(({ name, error }) => `| ${tableCell(name)} | ${tableCell(error, "code")} |`);
+const rows = failures.map(({ name, error }) => `| ${tableCell(name)} | ${tableCell(error)} |`);
 const summary = ["| Test | Error |", "| --- | --- |", ...rows].join("\n");
 ```
 
-### Rate limits and failures
-
-`github.observations()` returns the latest `resource`, `limit`, `remaining`, `used` and UTC `reset` from response headers, including conditional and failed responses. Core and search budgets remain separate. A primary or secondary rate limit fails with `GitHubRateLimited` from `@shivaedev/github/errors.ts`; its `retryAt` is a UTC `DateTime` usable directly by a job scheduler. Requests to a blocked resource fail locally until that instant. Each rate-limited failure records a log and span event with the request path and budget, excluding credentials and query strings.
-
-A 403 with `"Resource not accessible by integration"` fails with `GitHubPermissionDenied`; a locked-conversation 403 fails with `GitHubConversationLocked`. Both come from `@shivaedev/github/errors.ts` and carry the request `path`. Rate-limit detection takes precedence. Other 403s remain `RemoteHttpError`. Applications can handle these tags instead of parsing GitHub error messages:
+A token without permission and a locked conversation have their own errors in `@shivaedev/github/errors.ts`, each with the request `path`:
 
 ```ts
 const publishReport = report.pipe(
@@ -424,7 +67,178 @@ const publishReport = report.pipe(
 );
 ```
 
-Other HTTP status failures use the typed `RemoteNotFound`, `RemoteUnauthorized` and other errors from `@shivaedev/http/errors.ts`. An oversized body fails with `ResponseBodyTooLarge`; invalid response data fails with `Schema.SchemaError`. Transport failures use `GitHubTransportError`, which contains only the request path. A REST response or body that GitHub has not delivered after thirty seconds also fails with `GitHubTransportError`, so a hung call never holds its caller forever.
+### Reading and writing
+
+`read(path)` and `write(method, path, body)` reach any REST endpoint and return a response whose `decode(schema)` gives the data. `list(path)` gives a Stream of such responses, one per page, and requests a page only when it is consumed.
+
+```ts
+import { Effect, Schema, Stream } from "effect";
+import { GitHub } from "@shivaedev/github/github/service.ts";
+
+const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String });
+const issues = Effect.gen(function* () {
+	const github = yield* GitHub;
+	const issue = yield* github.read("/repos/acme/widgets/issues/1").pipe(Effect.flatMap((response) => response.decode(Issue)));
+	const created = yield* github
+		.write("POST", "/repos/acme/widgets/issues", { title: "A new issue" })
+		.pipe(Effect.flatMap((response) => response.decode(Issue)));
+	const pages = yield* github.list("/repos/acme/widgets/issues");
+	const newest = yield* pages.pipe(
+		Stream.mapEffect((page) => page.decode(Schema.Array(Issue))),
+		Stream.flattenIterable,
+		Stream.take(1),
+		Stream.runCollect,
+	);
+	return { issue, created, newest };
+});
+```
+
+`write` sends JSON with `POST`, `PATCH`, `PUT` or `DELETE`. Pass `undefined` for a request without a body, and decode a 204 response with `Schema.Void`. A repeated `read` or `list` asks GitHub whether the answer changed and reuses the decoded value when it did not.
+
+`listBounded(path, itemSchema, pageCap, options?)` collects at most `pageCap` pages into `{ items, skipped, truncated }`; `truncated` says whether GitHub has more. `arrayKey` names the array inside an envelope. Decoding fails at the first invalid item unless `onDecodeError` is `"skip"`, which leaves invalid items out and counts them in `skipped`.
+
+```ts
+const Artifact = Schema.Struct({ id: Schema.Number, name: Schema.String });
+const artifacts = Effect.flatMap(GitHub, (github) =>
+	github.listBounded("/repos/acme/widgets/actions/artifacts", Artifact, 2, { arrayKey: "artifacts", onDecodeError: "skip" }),
+);
+```
+
+`text(path, accept, byteLimit)` returns a body in a media type of your choice, such as a pull request with `application/vnd.github.diff`.
+
+A caller that paces itself passes `beforeRequest` to `list` or in the options of `listBounded`. It receives the name of the rate limit before each page request, and its typed failure stops the list. `resource(path)` returns that name for a path.
+
+#### Common repository reads
+
+These methods come with their Schemas, from `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`, with camelCase field names:
+
+| Method                                                         | Result                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `getIssue(owner, repo, number, byteLimit?)`                    | `Issue`, including GitHub's optional `stateReason`                 |
+| `getPullRequest(owner, repo, number, byteLimit?)`              | `PullRequest`, including `merged`, head and base refs and SHAs     |
+| `getCollaboratorPermission(owner, repo, username, byteLimit?)` | `CollaboratorPermission`                                           |
+| `getCommit(owner, repo, ref, byteLimit?)`                      | `CommitDetail`, including stats and optional files                 |
+| `compareCommits(owner, repo, base, head, byteLimit?)`          | `Comparison`, including commits, optional files and `totalCommits` |
+| `getTree(owner, repo, ref, options?)`                          | `GitTree`, including GitHub's `truncated` flag                     |
+| `listIssues(owner, repo, options?)`                            | Stream of pages of issues                                          |
+| `listPullRequestFiles(owner, repo, number, options?)`          | Stream of pages of files                                           |
+| `listCommits(owner, repo, options?)`                           | Stream of pages of commits                                         |
+
+Each page of a list is `{ items, skipped, hasNext }`. The lists take the options of `listBounded` and `query` for GitHub's filters, such as issue `state` or commit `sha`. `getTree` takes `recursive`. While a pull request is open, `mergeCommitSha` can hold GitHub's test merge, so read `merged` to know whether it merged. GitHub limits how many commits and files one comparison returns; compare `totalCommits` with what you received.
+
+#### GraphQL
+
+`graphql(query, variables, options?)` returns a response whose `decode(dataSchema)` gives `{ data, errors }`. Partial data succeeds when it matches your Schema, so describe nodes that may be inaccessible as nullable. Errors without data fail with `GitHubGraphqlError`.
+
+```ts
+const Viewer = Schema.Struct({ viewer: Schema.Struct({ login: Schema.String }) });
+const viewer = Effect.flatMap(GitHub, (github) => github.graphql("query { viewer { login } }", {})).pipe(
+	Effect.flatMap((response) => response.decode(Viewer)),
+);
+```
+
+`decodeGraphqlData(body, dataSchema)` from `graphqlRequests.ts` gives the same result for a body received another way.
+
+#### Response size
+
+A JSON response may hold 1 MiB; a larger one fails with `ResponseBodyTooLarge` while it is read. Set `GitHubConfig.responseByteLimit` for a whole client, or cap one request: `read`, `write` and `list` take a trailing byte limit, and the other methods take a `byteLimit` argument or a `responseByteLimit` option. A list's limit applies to each page.
+
+### Acting as a GitHub App
+
+`githubApp()` provides the token of a GitHub App. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` and an optional `GITHUB_APP_INSTALLATION_ID`. With an installation ID the client acts as that installation. Without one it signs App JWTs, for App-level requests such as `/app/installations`. Pass a `Config` to read the credentials from somewhere else.
+
+```ts
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import { Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { GitHub } from "@shivaedev/github/github/service.ts";
+import { githubApp } from "@shivaedev/github/githubApp.ts";
+
+const appClient = GitHub.layer.pipe(Layer.provide(githubApp()), Layer.provide(FetchHttpClient.layer), Layer.provide(NodeCrypto.layerSignature));
+```
+
+Inside the application host, `Signature` is already provided. The private key is the PEM file that GitHub issues, or the same key as PKCS#8. A missing setting or a key that cannot be used fails while the Layer is built with a `Config.ConfigError` that names the variable, so an application that started has a usable key.
+
+An installation token is fetched on the first request, shared by concurrent requests, and renewed five minutes before it ends. When GitHub answers 401, the client exchanges a new token and tries once more; a second 401 fails with `RemoteUnauthorized`. GitHub refuses an App JWT when the host's clock runs a minute or more ahead of GitHub's.
+
+Pass a `scope` with the installation ID to ask for less than the installation's full access: `permissions` maps GitHub permission names to `"read"`, `"write"` or `"admin"`, and `repositories` or `repositoryIds` names the repositories.
+
+#### Many installations
+
+`githubApp` also provides `GitHubApp`, whose `installation(id, { scope }?)` returns a `GitHub` client for one installation:
+
+```ts
+import { Effect, Schema } from "effect";
+import { GitHubApp } from "@shivaedev/github/app/service.ts";
+
+const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
+const repositories = (installationId: number) =>
+	Effect.gen(function* () {
+		const github = yield* (yield* GitHubApp).installation(installationId);
+		const response = yield* github.read("/installation/repositories");
+		return yield* response.decode(Repositories);
+	});
+```
+
+Each installation and scope has its own token, cached responses and rate limits, so neither data nor trouble crosses from one to another. The App keeps the 100 most recently used clients, each for 30 idle minutes. Call `installation` for each operation instead of keeping its client.
+
+#### When GitHub refuses the App
+
+A token exchange that fails gives `GitHubAppError` from `errors.ts`, or `GitHubRateLimited` when GitHub limits it. Its `reason` is `"status"` (GitHub refused), `"transport"`, `"response"` (unreadable answer) or `"encode"` (unusable scope). A refusal carries `status` and GitHub's own message as `detail`, such as `Bad credentials` or `This installation has been suspended`. The `cause` stays out of JSON, but it can hold credentials, so keep it in trusted diagnostics.
+
+### Downloading workflow artifacts
+
+`downloadArtifactArchive` downloads an artifact and unpacks it in memory into `{ path, bytes }` files, with relative POSIX paths. GitHub's token never reaches the storage host that GitHub redirects to. `FetchHttpClient` works as it is; another HTTP client must not follow redirects by itself.
+
+```ts
+const files = Effect.flatMap(GitHub, (github) =>
+	github.downloadArtifactArchive({
+		owner: "acme",
+		repo: "widgets",
+		artifactId: 7,
+		byteLimit: 10 * 1024 * 1024,
+	}),
+);
+```
+
+`byteLimit` caps the download and fails with `GitHubArtifactTooLarge`. `totalSizeLimit` caps the unpacked files together and defaults to 100 MiB. A missing (404) or expired (410) artifact fails with `GitHubArtifactError` and its `status`.
+
+Whoever can open a pull request can often choose what an artifact contains. Every entry is checked before the first one is unpacked, and an archive with one bad entry gives no files at all. The errors come from `artifactErrors.ts`:
+
+| Error                             | Refusal                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GitHubArtifactPathTraversal`     | A path that is absolute, climbs out, or holds a drive, backslash, colon, NUL or empty segment |
+| `GitHubArtifactSymlink`           | A symbolic link                                                                               |
+| `GitHubArtifactDuplicateEntry`    | The same path twice, or a file where a folder is                                              |
+| `GitHubArtifactCompressionRatio`  | An entry that unpacks to more than 100 times its compressed size                              |
+| `GitHubArtifactExtractedTooLarge` | Unpacked files over `totalSizeLimit`                                                          |
+| `GitHubArtifactTooManyEntries`    | More than 10,000 files and folders                                                            |
+| `GitHubArtifactExtractionError`   | A malformed ZIP, or an entry that unpacks to more than it declares                            |
+
+### Verifying webhooks
+
+To receive deliveries through the application host with receipts, deduplication and jobs, use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). This package only verifies the signature.
+
+Pass the raw request bytes and the `X-Hub-Signature-256` header to `verifyWebhook`. It checks the signature before it decodes the body with your Schema; without a Schema it only verifies. A missing or wrong signature fails with `GitHubWebhookSignatureError`.
+
+```ts
+import { Redacted, Schema } from "effect";
+import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
+
+const WorkflowRun = Schema.Struct({ action: Schema.String, workflow_run: Schema.Struct({ id: Schema.Number }) });
+const receiveWorkflowRun = (rawBody: Uint8Array, signature: string | undefined, secret: Redacted.Redacted<string>) =>
+	verifyWebhook(rawBody, signature, secret, WorkflowRun);
+```
+
+Keep the body bytes as received: parsing and writing JSON again changes what was signed. The Effect needs `Mac`, which the application host provides; elsewhere, provide `NodeCrypto.layerMac`.
+
+### Rate limits and failures
+
+A primary or secondary rate limit fails with `GitHubRateLimited` from `errors.ts`, whose `retryAt` is a `DateTime` a job scheduler can use. Until then, requests to the same limit fail without reaching GitHub. Core, search and GraphQL limits stay separate. `observations()` returns the latest `limit`, `remaining`, `used` and `reset` of each.
+
+Other HTTP failures are the typed errors of `@shivaedev/http/errors.ts`, such as `RemoteNotFound` and `RemoteUnauthorized`. Data that does not match your Schema fails with `Schema.SchemaError`. A connection failure, or an answer that is not complete after thirty seconds, fails with `GitHubTransportError`.
+
+Serialized failures, logs and spans hold no credentials and no query strings.
 
 ### Install and limits
 
@@ -432,4 +246,4 @@ Other HTTP status failures use the typed `RemoteNotFound`, `RemoteUnauthorized` 
 pnpm add @shivaedev/github effect
 ```
 
-`effect` is a peer dependency, and the package needs Node.js 24 or later. Choose and provide an Effect HTTP client appropriate to your runtime. Scheduling, retries beyond the single installation-token refresh, and application policy stay with the caller.
+`effect` is a peer dependency, and the package needs Node.js 24 or later. Scheduling, retries beyond the single token renewal, and application policy stay with the caller.

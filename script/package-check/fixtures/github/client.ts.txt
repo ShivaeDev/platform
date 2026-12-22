@@ -35,8 +35,8 @@ try {
     const github = yield* GitHub;
     const item: { readonly name: string } = yield* github.read("/item").pipe(Effect.flatMap((response) => response.decode(Item)));
     assert.equal(item.name, "packed");
-    const pages = yield* github.listPages("/items", Item);
-    assert.deepEqual(yield* pages.pipe(Stream.flatMap((page) => Stream.fromIterable(page.items)), Stream.runCollect), [item]);
+    const pages = yield* github.list("/items");
+    assert.deepEqual(yield* pages.pipe(Stream.mapEffect((page) => page.decode(Schema.Array(Item))), Stream.runCollect), [[item]]);
     assert.deepEqual(yield* github.write("PATCH", "/item", { name: "packed" }).pipe(Effect.flatMap((response) => response.decode(Item))), item);
     assert.deepEqual(yield* github.observations(), []);
     const files = yield* github.downloadArtifactArchive({ artifactId: 7, byteLimit: 1024, owner: "acme", repo: "widgets" });
