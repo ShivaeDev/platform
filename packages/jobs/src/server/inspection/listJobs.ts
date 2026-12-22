@@ -71,13 +71,12 @@ export const listJobs = Effect.fnUntraced(function* (listing: "deadLetteredJobs"
 			),
 		tieBreaker: { column: "id", direction: "desc", value: (cursor) => cursor[1] },
 	});
-	const jobs = yield* Effect.forEach(
-		page.rows,
-		Effect.fnUntraced(function* ({ cursorAt: _, data, ...row }) {
-			const output = yield* readJobFailure(queue, row.output);
-			const sourceOutput = yield* readJobFailure(queue, row.sourceOutput);
-			return { ...row, attempt: Option.isSome(row.startedOn) ? row.retryCount + 1 : 0, data: Redacted.make(data), output, sourceOutput };
-		}),
-	);
+	const jobs = page.rows.map(({ cursorAt: _, data, ...row }) => ({
+		...row,
+		attempt: Option.isSome(row.startedOn) ? row.retryCount + 1 : 0,
+		data: Redacted.make(data),
+		output: readJobFailure(row.output),
+		sourceOutput: readJobFailure(row.sourceOutput),
+	}));
 	return { jobs, next: Option.map(page.next, Schema.encodeSync(ListingCursor)) };
 });
