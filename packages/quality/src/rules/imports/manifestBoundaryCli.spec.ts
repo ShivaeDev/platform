@@ -6,7 +6,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { config } from "#testing/adapters/tree.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
-const UNDECLARED = 'Imports workspace package "plain-kit" without declaring it in modules/app/package.json';
+const UNDECLARED = 'Imports package "plain-kit" without declaring it in modules/app/package.json';
 
 const APP = { content: 'import "plain-kit";\nexport const app = 1;', path: "modules/app/src/app.ts" };
 
@@ -102,13 +102,13 @@ repositoryStory.it(
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["declared import", () => stdout(), expect.not.stringContaining('Imports workspace package "plain-kit" without declaring it')],
+				["declared import", () => stdout(), expect.not.stringContaining('Imports package "plain-kit" without declaring it')],
 				["exit", () => outcome(), "rejected"],
 				["manifest findings", () => stdout(), expect.stringContaining("error imports/manifest (1)")],
 				[
 					"undeclared import",
 					() => stdout(),
-					expect.stringContaining('Imports workspace package "@acme/app" without declaring it in modules/kit/package.json'),
+					expect.stringContaining('Imports package "@acme/app" without declaring it in modules/kit/package.json'),
 				],
 			]),
 		);

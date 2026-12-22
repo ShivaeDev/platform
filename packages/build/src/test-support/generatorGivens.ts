@@ -32,7 +32,7 @@ export function everyWireShape() {
 export function sharedSettings() {
 	return project.trait(
 		"page",
-		"the notes module returns a type of an installed package and one that extends a file the author has not written yet, and the tsconfig extends a package's config and tsconfig.shared.json",
+		"the notes module returns a type of an installed package, a declaration file describes two of its imports, and the tsconfig extends a package's config and tsconfig.shared.json",
 		({ root }) =>
 			writeFiles(root, {
 				"node_modules/@acme/priority/index.d.ts": 'export type Priority = "high" | "low";\n',
@@ -42,11 +42,12 @@ export function sharedSettings() {
 				"pnpm-lock.yaml": "'@acme/priority@1.0.0': {}\n",
 				"src/modules/notes/pin.ts": `import { Schema } from "effect";
 import type { Priority } from "@acme/priority";
+import { ring } from "@acme/bell";
+import paper from "#modules/notes/paper.svg";
 import { command } from "@shivaedev/contract/operation.ts";
 import { NotesStore } from "#modules/notes/store.ts";
-import type { Pinned } from "#modules/notes/pinned.ts";
 
-interface PinnedNote extends Pinned {
+interface PinnedNote {
 	readonly priority: Priority;
 }
 
@@ -54,12 +55,15 @@ export const Pin = command("pin", {
 	payload: { id: Schema.Number },
 	*run({ id }) {
 		yield* (yield* NotesStore).find(id);
+		ring(paper);
 		const priority: Priority = "high";
-		const note: PinnedNote = { pinnedBy: "alice", priority };
+		const note: PinnedNote = { priority };
 		return note;
 	},
 });
 `,
+				"src/types/untyped.d.ts":
+					'declare module "@acme/bell";\n\ndeclare module "*.svg" {\n\tconst address: string;\n\texport default address;\n}\n',
 				"tsconfig.json": `${JSON.stringify({
 					...TSCONFIG,
 					extends: [TSCONFIG.extends, "@acme/tsconfig", "./tsconfig.shared.json"],
