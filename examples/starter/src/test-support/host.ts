@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
