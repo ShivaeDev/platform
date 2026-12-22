@@ -1,4 +1,4 @@
-import { ADMIN_INDEX } from "#matchAdminRoute.ts";
+import { ADMIN_INDEX } from "#adminIndex.ts";
 import type { AdminPage, AdminRoute } from "#page.ts";
 
 function overlaps(left: string, right: string): boolean {
