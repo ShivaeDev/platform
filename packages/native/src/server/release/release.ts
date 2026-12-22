@@ -4,28 +4,26 @@ import type { Arrival } from "#server/release/Arrival.ts";
 import { prepareAndroid } from "#server/release/android/prepare.ts";
 import { checkUpdates } from "#server/release/checkUpdates.ts";
 import { cleanCheckout } from "#server/release/cleanCheckout.ts";
-import { exampleValues } from "#server/release/exampleValues.ts";
 import { ReleaseFailed } from "#server/release/Failed.ts";
 import { prepareIos } from "#server/release/ios/prepare.ts";
-import { ReleaseRefused } from "#server/release/Refused.ts";
+import { refuse } from "#server/release/Refused.ts";
 import { type ReleaseRequest, released } from "#server/release/Request.ts";
 import { refuseDevelopmentProject } from "#server/release/refuseDevelopmentProject.ts";
 import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { sync } from "#sync.ts";
 
-const checkDeclaration = Effect.fn("Native.checkDeclaration")(function* ({ app }: ReleaseRequest) {
-	const problems = exampleValues(app);
-	if (problems.length > 0) {
-		return yield* new ReleaseRefused({ problems });
-	}
-});
+// Both stores refuse an example's id by themselves, and nobody but the people who install the app would notice its origin.
+const EXAMPLE_ORIGIN = /[./]example\.com$/u;
 
 const prepare = Effect.fn("Native.prepare")(function* (platform: Platform, request: ReleaseRequest) {
+	const { app, root } = request;
 	const checks = yield* Effect.all(
 		{
-			commit: cleanCheckout(request.root),
-			declaration: checkDeclaration(request),
-			project: refuseDevelopmentProject(request.root, platform),
+			commit: cleanCheckout(root),
+			origin: EXAMPLE_ORIGIN.test(app.origin)
+				? refuse(`Declare the origin people use in src/nativeApp.ts; no phone reaches ${app.origin}`)
+				: Effect.void,
+			project: refuseDevelopmentProject(root, platform),
 			store: platform === "android" ? prepareAndroid(request) : prepareIos(request),
 			updates: checkUpdates(platform, request),
 		},
