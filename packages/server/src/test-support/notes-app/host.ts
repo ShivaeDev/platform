@@ -16,6 +16,7 @@ import { migrations } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 
 export const PHONE_ORIGIN = "capacitor://localhost";
+export const UNLISTED_HOSTNAME = "localhost";
 
 export interface Members {
 	// The sessions the store holds, each named after the device that signed in, with the member it belongs to.
@@ -33,7 +34,7 @@ function deviceOf(headers: Headers.Headers) {
 function sessions(members: Members): SessionPolicy["Service"] {
 	return {
 		nativeOrigins: Schema.decodeSync(NativeOrigins)([PHONE_ORIGIN]),
-		origin: () => true,
+		origin: ({ origin }) => !Option.exists(origin, (from) => new URL(from).hostname === UNLISTED_HOSTNAME),
 		provider: {
 			get: Effect.fnUntraced(function* (headers) {
 				const device = deviceOf(headers);

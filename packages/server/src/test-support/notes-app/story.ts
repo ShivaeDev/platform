@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
-import { hostWithoutSessions, type Members, notesHost } from "#test/notes-app/host.ts";
+import { hostWithoutSessions, type Members, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
 import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
@@ -25,6 +25,7 @@ export interface NotesApp {
 	readonly onSecondHost: Set<string>;
 	readonly pages: Map<string, Page>;
 	readonly second: HostState;
+	readonly unlisted: Set<string>;
 	withoutSessions: boolean;
 }
 
@@ -56,6 +57,7 @@ export const notesApp = storyKit({
 			onSecondHost: new Set(),
 			pages: new Map(),
 			second: { ...(yield* emptyHost), database },
+			unlisted: new Set(),
 			withoutSessions: false,
 		};
 		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie));
@@ -74,7 +76,8 @@ export const notesApp = storyKit({
 				return existing;
 			}
 			const host = app.onSecondHost.has(device) ? app.second : app.first;
-			const opened = yield* openPage(host.url, device === "a visitor" ? undefined : device, door);
+			const url = app.unlisted.has(device) ? host.url.replace("127.0.0.1", UNLISTED_HOSTNAME) : host.url;
+			const opened = yield* openPage(url, device === "a visitor" ? undefined : device, door);
 			app.pages.set(key, opened);
 			return opened;
 		});
@@ -218,6 +221,12 @@ export function onSecondHost(...devices: readonly string[]) {
 		for (const device of devices) {
 			app.onSecondHost.add(device);
 		}
+	});
+}
+
+export function onUnlistedAddress(device: string) {
+	return notesApp.trait("configured", `${device} opened the app at an address its session policy does not list`, ({ unlisted }) => {
+		unlisted.add(device);
 	});
 }
 

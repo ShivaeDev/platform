@@ -47,7 +47,9 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 	const sockets: string[] = [];
 	const webSocketConstructor = Layer.succeed(Socket.WebSocketConstructor, (address) => {
 		sockets.push(address);
-		const socket = new NodeWs.WebSocket(address, { headers: door === "phone" ? { origin: PHONE_ORIGIN } : cookieOf(device) });
+		const socket = new NodeWs.WebSocket(address, {
+			headers: door === "phone" ? { origin: PHONE_ORIGIN } : { ...cookieOf(device), origin: new URL(url).origin },
+		});
 		socket.addEventListener("close", ({ code, reason }) => Effect.runSync(Deferred.succeed(closed, `closed with ${code}: ${reason}`)));
 		return socket;
 	});

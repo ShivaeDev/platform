@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { behindProxy, notesApp, signedIn, wrote } from "#test/notes-app/story.ts";
+import { behindProxy, notesApp, onUnlistedAddress, signedIn, wrote } from "#test/notes-app/story.ts";
 
 const REFUSED = "closed with 1008: Authentication required";
 
@@ -39,13 +39,17 @@ notesApp.it(
 const byProxy = { host: "internal.example", "x-forwarded-host": "notes.example", "x-forwarded-proto": "https" };
 
 notesApp.it(
-	"another site cannot open a socket with alice's cookie, and neither can somebody who only claims to be the app's proxy",
-	[signedIn("alice")],
-	function* ({ opensSocket }) {
+	"another site cannot open a socket with alice's cookie, nor can somebody who only claims to be the app's proxy, and her page at an address the app does not list is forbidden each call and live view",
+	[signedIn("alice", "alice's tablet"), onUnlistedAddress("alice's tablet")],
+	function* ({ ended, opensSocket, reads, watches }) {
+		yield* watches("alice's tablet", "theme");
+
 		yield* outcomes([
 			["her own page", () => opensSocket("alice", {}), "opened"],
 			["another site", () => opensSocket("alice", { origin: "https://evil.example" }), "refused with 403"],
 			["a claimed proxy", () => opensSocket("alice", { ...byProxy, origin: "https://notes.example" }), "refused with 403"],
+			["a call from an unlisted address", () => reads("alice's tablet", "theme"), "failed with forbidden"],
+			["a live view from there", () => ended("alice's tablet", "theme"), ["failed with forbidden"]],
 		]);
 	},
 );
