@@ -2,7 +2,7 @@ import { Cause, Effect, Option, Predicate } from "effect";
 import type { QueueDefinition } from "#server/definition.ts";
 import { deadLetterQueueName } from "#server/health.ts";
 import type { Job } from "#server/job.ts";
-import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
+import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { admin, anyRuntime, errorOf, labelOf, runningIn } from "#test/postgres/engine.ts";
 import { annotationsOf, messageOf, runtimeOf, timelineLines } from "#test/postgres/runtimeLogs.ts";
 import { deadLetterSources, idOf, lookup } from "#test/postgres/verbs.ts";
@@ -39,13 +39,17 @@ function loggedFailure(cause: Cause.Cause<unknown>): unknown {
 	return { ...Object.fromEntries(Object.entries(failure)), ...(Predicate.isError(failure) ? { message: failure.message } : {}) };
 }
 
+export function clientErrorLines(engine: DatabaseEngine): string[] {
+	return engine.logs.logs.flatMap((log) => {
+		const message = messageOf(log);
+		return Predicate.isObject(message) && Reflect.get(message, "event") === "pg_boss_error"
+			? [`${log.level}: ${String(Reflect.get(message, "message"))}`]
+			: [];
+	});
+}
+
 export function readouts(engine: DatabaseEngine) {
 	return {
-		applicationLoggedJob: (as: string) =>
-			Effect.sync(() => {
-				const { id, queue } = idOf(engine, as);
-				return engine.timeline.some(({ line }) => line === `${queue.name} ran ${id}`);
-			}),
 		attemptCounts: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() => {
 				const counts: Record<string, number> = {};
@@ -98,17 +102,7 @@ export function readouts(engine: DatabaseEngine) {
 					.filter((log) => runtime === undefined || runtimeOf(log) === runtime)
 					.map((log) => ({ level: log.level, message: messageOf(log) })),
 			),
-		loggedClientErrors: () =>
-			Effect.sync(() =>
-				engine.logs.logs
-					.map(messageOf)
-					.flatMap((message) =>
-						typeof message === "object" && message !== null && Reflect.get(message, "event") === "pg_boss_error"
-							? [Reflect.get(message, "message")]
-							: [],
-					),
-			),
-		mostRunningAtOnce: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => engine.work.peaks.get(queue.name) ?? 0),
+		loggedClientErrors: () => Effect.sync(() => clientErrorLines(engine)),
 		overlappingAttempts: () => Effect.sync(() => engine.work.overlaps.map((id) => labelOf(engine, id))),
 		recordedJobLog: (as: string) =>
 			Effect.sync(() => {
@@ -148,18 +142,6 @@ export function readouts(engine: DatabaseEngine) {
 				const { id, queue } = idOf(engine, as);
 				const job = yield* Effect.promise(() => client.getJobById(queue.name, id));
 				return job === null ? "missing" : job.output;
-			}),
-		storedPayloads: <const TPayload extends StoryPayload>(queue: QueueDefinition<string, TPayload>) =>
-			Effect.gen(function* () {
-				const client = yield* admin(engine);
-				const stored = yield* Effect.promise(() => client.findJobs(queue.name));
-				const jobs = anyRuntime(engine).jobs;
-				return yield* Effect.forEach(stored, (job) =>
-					Effect.map(
-						jobs.getJob(queue, job.id),
-						Option.map(({ data }) => data),
-					),
-				);
 			}),
 		storedQueue: (name: string) =>
 			Effect.gen(function* () {

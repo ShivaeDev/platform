@@ -1,0 +1,217 @@
+import { Schema } from "effect";
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { defineQueue } from "#server/definition.ts";
+import { database } from "#test/postgres/database.ts";
+import { deletedOutside, enqueued, failedByAnOlderWriter, holds, running, storedTogether, waiting } from "#test/postgres/traits.ts";
+import { worker, workerBy } from "#test/workers.ts";
+
+const Numbered = Schema.Struct({ id: Schema.Number });
+const Active = defineQueue({
+	name: "active-reports",
+	queue: { expireInSeconds: 45, retryBackoff: false, retryDelay: 0, retryLimit: 1 },
+	schema: Numbered,
+	worker: { batchSize: 1, localConcurrency: 2 },
+});
+
+database.it(
+	"active jobs page oldest start first, each with its attempt, its deadline and the time left on PostgreSQL's clock",
+	[
+		running("app", [workerBy(Active, ({ id }) => ({ waitsFor: `report ${id}` }))]),
+		enqueued(Active, { id: 2 }, { as: "report 2", startAfter: 5 }),
+		enqueued(Active, { id: 1 }, { as: "report 1" }),
+		waiting("report 1", "report 1 is running"),
+	],
+	function* ({ activeListed, activePages, pgBossClockPasses, untilWaiting }) {
+		yield* pgBossClockPasses("5 seconds");
+		yield* untilWaiting("report 2");
+		yield* pgBossClockPasses("10 seconds");
+
+		const listed = { attempt: 1, deadline: "45s after its start", queue: "active-reports" };
+		yield* outcomes([
+			[
+				"active jobs",
+				() => activeListed("app", Active),
+				{
+					jobs: [
+						{ ...listed, job: "report 1", timeLeft: "35s" },
+						{ ...listed, job: "report 2", timeLeft: "40s" },
+					],
+					next: "no further page",
+				},
+			],
+			["pages of one", () => activePages("app", Active, 1), [["report 1"], ["report 2"]]],
+		]);
+	},
+);
+
+const Paged = defineQueue({ name: "paged", queue: { retryLimit: 0 }, schema: Numbered });
+const together = [1, 3, 2, 5, 4];
+
+database.it(
+	"failed jobs and dead letters page without skipping or repeating one, also when created together or while more fail",
+	[
+		storedTogether(
+			Paged,
+			together.map((id) => ({ as: `job ${id}`, data: { id }, deadLetter: "paged-dlq", id: `00000000-0000-4000-8000-00000000000${id}` })),
+		),
+		running("app", [worker(Paged, { fails: "Rejected" })]),
+	],
+	function* ({ enqueue, firstPage, listedNames, remainingPages, untilDeadLettered, untilJob }) {
+		yield* untilDeadLettered(Paged, together.length);
+		expect(yield* firstPage("app", "failed", Paged, 2)).toStrictEqual(["job 5", "job 4"]);
+		yield* enqueue("app", Paged, { id: 6 }, { as: "job 6" });
+		yield* untilJob("job 6", "failed");
+
+		yield* outcomes([
+			["failed jobs from the start", () => listedNames("app", "failed", Paged), ["job 6", "job 5", "job 4", "job 3", "job 2", "job 1"]],
+			["remaining pages", () => remainingPages(), [["job 3", "job 2"], ["job 1"]]],
+		]);
+
+		const [newest, ...copies] = [yield* firstPage("app", "dead-lettered", Paged, 1), ...(yield* remainingPages())].flat();
+		expect([newest, ...copies.sort((left, right) => left.localeCompare(right))]).toStrictEqual([
+			"copy of job 6",
+			...[1, 2, 3, 4, 5].map((id) => `copy of job ${id}`),
+		]);
+	},
+);
+
+const Stored = defineQueue({ name: "stored", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
+const Renamed = defineQueue({ name: "stored", schema: Schema.Struct({ title: Schema.String }) });
+const diagnostics = { cause: { message: "cause-secret" }, stack: "stack-secret" };
+
+database.it(
+	"a failure an older version stored reads as its tag and message without its secrets, and a job or failure that no longer decodes is a typed error",
+	[
+		running("app", [Stored]),
+		enqueued(Stored, {}, { as: "rejected job" }),
+		failedByAnOlderWriter("rejected job", { ...diagnostics, _tag: "LegacyRejected", message: "rejected: password=stored-secret" }),
+		enqueued(Stored, {}, { as: "timed-out job" }),
+		failedByAnOlderWriter("timed-out job", { value: { ...diagnostics, message: "job timed out" } }),
+	],
+	function* ({ answered, ask, askForJob, deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listedOutputs, listedSourceOutputs }) {
+		const rejected = { _tag: "LegacyRejected", message: "rejected: password=<redacted>" };
+		const timedOut = { _tag: "Error", message: "job timed out" };
+		yield* outcomes([
+			["dead letter", () => deadLetterSourceOutput("rejected job"), rejected],
+			["job", () => jobOutput("rejected job"), rejected],
+			["listed dead letters", () => listedSourceOutputs("app", Stored), [timedOut, rejected]],
+			["listed failures", () => listedOutputs("app", "failed", Stored), [timedOut, rejected]],
+		]);
+
+		yield* ask("app", "list failed jobs under a schema they do not fit", (jobs) => jobs.failedJobs(Renamed, { limit: 10 }));
+		expect(yield* answered()).toBe('decode stored payload failed with Missing key\n  at ["title"]');
+
+		yield* enqueue("app", Stored, {}, { as: "garbled job" });
+		yield* failsAsAnOlderWriter("garbled job", { value: { message: 42 } });
+		yield* askForJob("garbled job");
+		expect(yield* answered()).toMatch(/^decode stored payload failed with /u);
+	},
+);
+
+const Followed = defineQueue({ name: "followed", queue: { retryBackoff: false, retryDelay: 60, retryLimit: 1 }, schema: Numbered });
+
+database.it(
+	"counts and details follow a job from waiting through running and retrying to done, and an unknown job has no details",
+	[running("app", [workerBy(Followed, (_job, attempt) => (attempt === 0 ? { afterwards: { fails: "Busy" }, waitsFor: "run" } : "succeeds"))])],
+	function* ({ answered, ask, enqueue, job, open, timePasses, untilJob, untilWaiting }) {
+		const counts = { activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 };
+		const described = { data: { id: 42 }, retryLimit: 1 };
+		yield* enqueue("app", Followed, { id: 42 }, { as: "job 42", startAfter: 60 });
+		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* outcomes([
+			["counts while waiting", () => answered(), { ...counts, queuedCount: 1 }],
+			["job while waiting", () => job("job 42"), expect.objectContaining({ ...described, error: "none", retryCount: 0, state: "created" })],
+		]);
+
+		yield* timePasses("1 minute");
+		yield* untilWaiting("run");
+		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* outcomes([
+			["counts while running", () => answered(), { ...counts, activeCount: 1 }],
+			["job while running", () => job("job 42"), expect.objectContaining({ ...described, state: "active" })],
+		]);
+
+		yield* open("run");
+		yield* untilJob("job 42", "retry");
+		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* outcomes([
+			["counts while retrying", () => answered(), { ...counts, queuedCount: 1 }],
+			["job while retrying", () => job("job 42"), expect.objectContaining({ ...described, error: "Error: Busy", state: "retry" })],
+		]);
+
+		yield* timePasses("1 minute");
+		yield* untilJob("job 42", "completed");
+		yield* ask("app", "count jobs", (jobs) => jobs.counts(Followed));
+		yield* outcomes([
+			["counts when done", () => answered(), counts],
+			["job when done", () => job("job 42"), expect.objectContaining({ ...described, retryCount: 1, state: "completed" })],
+		]);
+
+		yield* ask("app", "look up an unknown job", (jobs) => jobs.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
+		expect(yield* answered()).toBe("nothing");
+	},
+);
+
+const First = defineQueue({ name: "first", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
+const Second = defineQueue({ name: "second", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
+const Deleted = defineQueue({ name: "deleted", schema: Schema.Struct({}) });
+
+database.it(
+	"health reports each queue's jobs and their totals once its statistics are refreshed, also for a named queue of another process, and a deleted queue as empty",
+	[
+		running("app", [First, Deleted], { supervise: false }),
+		running("worker", [Second], { supervise: false }),
+		holds(First, { active: 1, failed: 1, later: 1, ready: 2 }),
+		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
+		deletedOutside("deleted", "deleted-dlq"),
+	],
+	function* ({ answered, ask }) {
+		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0 };
+		const first = { activeCount: 1, deadLetteredCount: 1, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
+		const second = { activeCount: 2, deadLetteredCount: 2, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
+
+		yield* ask("app", "refresh the first queue's statistics", (jobs) => jobs.refreshQueueStats(First));
+		yield* ask("app", "report health", (jobs) => jobs.health([First, Second]));
+		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 2 }, { readyCount: 0 }] });
+
+		yield* ask("app", "refresh every queue's statistics", (jobs) => jobs.refreshQueueStats());
+		yield* ask("app", "report health", (jobs) => jobs.health([First, Second]));
+		expect(yield* answered()).toStrictEqual({
+			activeTotal: 3,
+			deadLetteredTotal: 3,
+			failedTotal: 3,
+			jobs: [first, second],
+			queuedTotal: 6,
+			readyTotal: 3,
+		});
+
+		yield* ask("app", "report its own health", (jobs) => jobs.health());
+		expect(yield* answered()).toMatchObject({ jobs: [first, deleted] });
+	},
+);
+
+const Quoted = defineQueue({ name: "quoted", queue: { expireInSeconds: 45 }, schema: Schema.Struct({ id: Schema.NumberFromString }) });
+
+database.it(
+	"a reader in the app's own schema is told when another process changes a job, and reads its deferral and stored state",
+	[
+		running("dashboard", [Quoted], { controller: "none", schema: "custom_jobs" }),
+		running("worker", [worker(Quoted, { afterwards: { defers: "Quota", until: "tomorrow" }, waitsFor: "quota" })], { schema: "custom_jobs" }),
+		enqueued(Quoted, { id: 42 }, { as: "report", by: "dashboard" }),
+		waiting("quota", "the worker runs the report"),
+	],
+	function* ({ deferrals, inspectionChanged, inspectJobs, open, untilInspectionChanges, watchInspection }) {
+		yield* watchInspection("dashboard");
+		expect(yield* inspectionChanged("dashboard")).toBe(false);
+
+		yield* open("quota");
+		yield* untilInspectionChanges("dashboard");
+
+		const report = { data: { id: 42 }, expireInSeconds: 45, job: "report", state: "retry" };
+		yield* outcomes([
+			["deferrals", () => deferrals("dashboard", Quoted), [{ at: "the time the worker asked for", reason: "Quota" }]],
+			["stored jobs", () => inspectJobs("dashboard", Quoted), [expect.objectContaining(report)]],
+		]);
+	},
+);
