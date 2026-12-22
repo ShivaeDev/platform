@@ -18,7 +18,7 @@ const CALLER = "x-story-caller";
 export const sqlInterruptHost = Effect.gen(function* () {
 	// These stories read what Better Auth writes to the console, which the app itself keeps quiet.
 	const options = { ...appOptions, "baseURL": ORIGIN, database: yield* betterAuthDatabase(), logger: {} };
-	const env = { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": AUTH_TEST_SECRET };
+	const env = { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET };
 	const mounted = yield* betterAuthMount({ defaultRole: DEFAULT_ROLE, options, roles: Roles }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),

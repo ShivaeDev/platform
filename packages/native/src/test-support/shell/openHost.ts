@@ -28,6 +28,8 @@ const options = {
 	"baseURL": "http://127.0.0.1",
 	emailAndPassword: { enabled: true },
 	logger: { disabled: true },
+	// Every person of a story signs in from one address, more often than the default limit lets through.
+	rateLimit: { customRules: { "/**": false } },
 } satisfies BetterAuthOptions;
 
 const notesHandlers = Notes.application.toLayer({
@@ -45,9 +47,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
 	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } })),
-		),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);
 	const recorder = yield* logRecorder;
 	let earlierLogs = 0;
