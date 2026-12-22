@@ -1,58 +1,68 @@
-import ts from "typescript";
+import {
+	type Declaration,
+	type Expression,
+	isFunctionDeclaration,
+	isMethodDeclaration,
+	isParenthesizedExpression,
+	isPropertyAccessExpression,
+	isShorthandPropertyAssignment,
+	isVariableDeclaration,
+	type Node,
+	SyntaxKind,
+} from "@typescript/native/ast";
+import type { Checker, Type, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { propertyOf, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { unwrapExpression } from "#serviceAssemblySyntax.ts";
+import { unwrapExpression } from "#ts7/serviceAssemblySyntax.ts";
 
-export function effectApi(checker: ts.TypeChecker, node: ts.Node, name: string): boolean {
-	if (ts.isParenthesizedExpression(node)) {
+const EFFECT = /\/effect\/(?:src|dist(?:\/dts)?)\/Effect\.(?:d\.)?ts$/iu;
+
+export function effectApi(checker: Checker, node: Node, name: string): boolean {
+	if (isParenthesizedExpression(node)) {
 		return effectApi(checker, node.expression, name);
 	}
-	if (ts.isPropertyAccessExpression(node) && node.name.text !== name) {
+	if (isPropertyAccessExpression(node) && node.name.text !== name) {
 		return false;
 	}
 	const reference = boundaryReference(checker, node);
 	if (reference === `effect.Effect.${name}` || reference === `effect/Effect.${name}`) {
 		return true;
 	}
-	const declaration = declarationOf(checker, node);
-	if (declaration === undefined) {
-		return false;
-	}
-	const path = declaration.getSourceFile().fileName.replaceAll("\\", "/");
+	const target = referred(checker, node);
 	return (
-		/\/effect\/(?:src|dist(?:\/dts)?)\/Effect\.(?:d\.)?ts$/u.test(path)
-		&& (ts.isVariableDeclaration(declaration) || ts.isFunctionDeclaration(declaration))
-		&& declaration.name !== undefined
-		&& ts.isIdentifier(declaration.name)
-		&& declaration.name.text === name
+		target?.name === name
+		&& target.declarations.some(
+			({ kind, path }) => (kind === SyntaxKind.VariableDeclaration || kind === SyntaxKind.FunctionDeclaration) && EFFECT.test(path),
+		)
 	);
 }
 
-export function declarationOf(checker: ts.TypeChecker, node: ts.Node): ts.Declaration | undefined {
-	const symbol = ts.isShorthandPropertyAssignment(node.parent)
-		? checker.getShorthandAssignmentValueSymbol(node.parent)
-		: checker.getSymbolAtLocation(node);
-	if (symbol === undefined) {
-		return;
-	}
-	const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	return target.valueDeclaration ?? target.declarations?.[0];
+function referred(checker: Checker, node: Node): TypeScriptSymbol | undefined {
+	const symbol = isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
+	return symbol === undefined ? undefined : targetOf(checker, symbol);
 }
 
-export function resolvedValue(checker: ts.TypeChecker, expression: ts.Expression, seen = new Set<ts.Node>()): ts.Node {
+export function declarationOf(checker: Checker, node: Node): Declaration | undefined {
+	const target = referred(checker, node);
+	return target?.valueDeclaration?.resolve() ?? declarationsOf(target)[0];
+}
+
+export function resolvedValue(checker: Checker, expression: Expression, seen = new Set<Node>()): Node {
 	const value = unwrapExpression(expression);
 	if (seen.has(value)) {
 		return value;
 	}
 	seen.add(value);
 	const declaration = declarationOf(checker, value);
-	if (declaration !== undefined && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+	if (declaration !== undefined && isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 		return resolvedValue(checker, declaration.initializer, seen);
 	}
-	return declaration !== undefined && (ts.isFunctionDeclaration(declaration) || ts.isMethodDeclaration(declaration)) ? declaration : value;
+	return declaration !== undefined && (isFunctionDeclaration(declaration) || isMethodDeclaration(declaration)) ? declaration : value;
 }
 
-export function effectSuccess(checker: ts.TypeChecker, type: ts.Type): ts.Type | undefined {
-	const brand = type.getProperty("~effect/Effect");
-	const success = brand === undefined ? undefined : checker.getTypeOfSymbol(brand).getProperty("_A");
-	return success === undefined ? undefined : checker.getTypeOfSymbol(success).getCallSignatures()[0]?.getReturnType();
+export function effectSuccess(checker: Checker, type: Type): Type | undefined {
+	const brand = propertyOf(type, "~effect/Effect");
+	const success = brand === undefined ? undefined : typeOf(checker, brand).getProperty("_A");
+	return success === undefined ? undefined : typeOf(checker, success).getCallSignatures()[0]?.getReturnType();
 }

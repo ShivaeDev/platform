@@ -13,7 +13,7 @@ import type { Checker } from "@typescript/native/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSignatures, signatureAt, symbolAt } from "#compiler/symbols.ts";
-import { resolvedValue } from "#ts7/serviceModelSyntax.ts";
+import { resolvedValue } from "#serviceModelSyntax.ts";
 
 function callsIn(source: SourceFile): readonly CallExpression[] {
 	const calls: CallExpression[] = [];

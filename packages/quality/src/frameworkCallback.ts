@@ -22,7 +22,7 @@ import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { contextualCallbackType } from "#foreignCallback.ts";
 import { frameworkOwner } from "#frameworkOwner.ts";
-import { effectApi, resolvedValue } from "#ts7/serviceModelSyntax.ts";
+import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 
 function supplied(signature: Signature, local: ReadonlySet<SourceFile>): boolean {
 	const declaration = signatureDeclaration(signature);

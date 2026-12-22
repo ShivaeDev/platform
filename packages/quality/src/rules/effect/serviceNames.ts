@@ -11,7 +11,7 @@ import {
 	type Node,
 	type SourceFile,
 } from "@typescript/native/ast";
-import { SERVICE_NAMES } from "#ts7/rules/effect/serviceOrigin.ts";
+import { SERVICE_NAMES } from "#rules/effect/serviceOrigin.ts";
 
 function nameOf(node: Node): Node | undefined {
 	if (isCallExpression(node)) {

@@ -1,18 +1,18 @@
-import ts from "typescript";
+import { type Type, TypeFlags } from "@typescript/native/sync";
 import { browserLibraryType } from "#browserLibraryType.ts";
 
-export function valueType(type: ts.Type): boolean {
+export function valueType(type: Type): boolean {
 	return (
 		browserLibraryType(type)
 		|| (type.flags
-			& (ts.TypeFlags.Any
-				| ts.TypeFlags.Unknown
-				| ts.TypeFlags.Never
-				| ts.TypeFlags.StringLike
-				| ts.TypeFlags.NumberLike
-				| ts.TypeFlags.BooleanLike
-				| ts.TypeFlags.ESSymbolLike
-				| ts.TypeFlags.BigIntLike))
+			& (TypeFlags.Any
+				| TypeFlags.Unknown
+				| TypeFlags.Never
+				| TypeFlags.StringLike
+				| TypeFlags.NumberLike
+				| TypeFlags.BooleanLike
+				| TypeFlags.ESSymbolLike
+				| TypeFlags.BigIntLike))
 			!== 0
 	);
 }

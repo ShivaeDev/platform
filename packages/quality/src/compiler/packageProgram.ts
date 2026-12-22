@@ -21,13 +21,14 @@ export interface PackageProgram {
 
 type State = Effect.Success<typeof initializeCompiler>;
 
-const CHECKED = { allowJs: true, jsx: JsxEmit.Preserve, skipLibCheck: true, strict: true, target: ScriptTarget.ESNext, types: [] };
+const CHECKED = { allowJs: true, jsx: JsxEmit.Preserve, skipLibCheck: true, strict: true, target: ScriptTarget.ESNext };
 
 const UNCONFIGURED = {
 	customConditions: ["@shivaedev/source"],
 	module: ModuleKind.ESNext,
 	moduleResolution: ModuleResolutionKind.Bundler,
 	resolveJsonModule: true,
+	types: [],
 };
 
 const nearestConfig = Effect.fn("Compiler.nearestConfig")(function* (root: string, directory: string) {
@@ -40,6 +41,7 @@ const nearestConfig = Effect.fn("Compiler.nearestConfig")(function* (root: strin
 function resolution({
 	allowArbitraryExtensions,
 	allowImportingTsExtensions,
+	configFilePath,
 	customConditions,
 	module,
 	moduleResolution,
@@ -48,10 +50,12 @@ function resolution({
 	preserveSymlinks,
 	resolveJsonModule,
 	rootDirs,
+	types = [],
 }: CompilerOptions) {
 	return {
 		allowArbitraryExtensions,
 		allowImportingTsExtensions,
+		configFilePath,
 		customConditions,
 		module,
 		moduleResolution,
@@ -61,10 +65,11 @@ function resolution({
 		preserveSymlinks,
 		resolveJsonModule,
 		rootDirs,
+		types,
 	};
 }
 
-// A program has one set of options, so a package resolves its imports the way its own tsconfig does.
+// A program has one set of options, so a package resolves its imports and loads its ambient types the way its own tsconfig does.
 export function packageProgram({ api }: State) {
 	return Effect.fn("Compiler.packageProgram")(function* (root: string, directory: string, files: readonly SourceFile[]) {
 		const config = yield* nearestConfig(root, join(root, directory));

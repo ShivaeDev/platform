@@ -1,53 +1,57 @@
 import { isAbsolute, relative } from "node:path";
-import ts from "typescript";
+import {
+	type ArrowFunction,
+	type CallExpression,
+	type Expression,
+	type FunctionExpression,
+	findAncestor,
+	isArrowFunction,
+	isFunctionExpression,
+	isReturnStatement,
+} from "@typescript/native/ast";
+import { type Checker, type NodeHandle, type Signature, type Type, TypeFlags } from "@typescript/native/sync";
+import { isFunctionLike } from "#compiler/nodes.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
-import { INSTALLED, libraryDeclared, thenable, unwrapped } from "#rules/effect/libraryPromise.ts";
+import { INSTALLED, thenable, unwrapped } from "#rules/effect/libraryPromise.ts";
 
-const NOTHING = ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void;
+const NOTHING = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void;
 
-function adapterPath(root: string, declaration: ts.Node): string | undefined {
-	const path = relative(root, declaration.getSourceFile().fileName);
-	return path.startsWith("..") || isAbsolute(path) || path.includes(INSTALLED.slice(1)) || !inAdapters(path) ? undefined : path;
+function adapterPath(root: string, handle: NodeHandle): string | undefined {
+	const file = inAdapters(handle.path) && !handle.path.includes(INSTALLED) ? handle.resolve()?.getSourceFile() : undefined;
+	const path = file === undefined ? ".." : relative(root, file.fileName);
+	return path.startsWith("..") || isAbsolute(path) || !inAdapters(path) ? undefined : path;
 }
 
-function returnedFrom(node: ts.CallExpression): ts.ArrowFunction | ts.FunctionExpression | undefined {
+function returnedFrom(node: CallExpression): ArrowFunction | FunctionExpression | undefined {
 	const outer = unwrapped(node);
-	if (ts.isArrowFunction(outer.parent) && outer.parent.body === outer) {
+	if (isArrowFunction(outer.parent) && outer.parent.body === outer) {
 		return outer.parent;
 	}
-	const owner = ts.isReturnStatement(outer.parent) ? ts.findAncestor(outer.parent, ts.isFunctionLike) : undefined;
-	return owner !== undefined && (ts.isArrowFunction(owner) || ts.isFunctionExpression(owner)) ? owner : undefined;
+	const owner = isReturnStatement(outer.parent) ? findAncestor(outer.parent, isFunctionLike) : undefined;
+	return owner !== undefined && (isArrowFunction(owner) || isFunctionExpression(owner)) ? owner : undefined;
 }
 
 // A function the repository's adapters/ declares hands its Promise to the caller just as a library's does, unless the caller returns it straight to a library or adapter that asked for one through a callback type, such as Vitest's test function.
-export function adapterPromise(program: ts.Program, workspace: ReadonlySet<string>, root: string) {
-	const checker = program.getTypeChecker();
-	function declaredIn(signature: ts.Signature): string | undefined {
-		return signature.declaration === undefined ? undefined : adapterPath(root, signature.declaration);
+export function adapterPromise(checker: Checker, library: (declaration: NodeHandle) => boolean, root: string) {
+	function declaredIn({ declaration }: Signature): string | undefined {
+		return declaration === undefined ? undefined : adapterPath(root, declaration);
 	}
 	// A ReactNode includes a Promise, so a return type counts only when every member it can hand back is one.
-	function promised(type: ts.Type): boolean {
-		const members = (type.isUnion() ? type.types : [type]).filter((member) => (member.flags & NOTHING) === 0);
+	function promised(type: Type): boolean {
+		const members = (type.isUnionType() ? type.getTypes() : [type]).filter((member) => (member.flags & NOTHING) === 0);
 		return members.length > 0 && members.every((member) => thenable(checker, member));
 	}
-	function requested(callback: ts.Expression): boolean {
+	function requested(callback: Expression): boolean {
 		const contextual = checker.getContextualType(callback);
-		if (contextual === undefined) {
-			return false;
-		}
-		const expected = checker.getNonNullableType(contextual);
-		return (expected.isUnion() ? expected.types : [expected])
-			.flatMap((member) => member.getCallSignatures())
-			.some(
-				({ declaration }) =>
-					declaration !== undefined && (libraryDeclared(program, workspace, declaration) || adapterPath(root, declaration) !== undefined),
-			);
+		return (contextual?.isUnionType() ? contextual.getTypes() : [contextual])
+			.flatMap((member) => member?.getCallSignatures() ?? [])
+			.some(({ declaration }) => declaration !== undefined && (library(declaration) || adapterPath(root, declaration) !== undefined));
 	}
 	return {
-		declares: (signature: ts.Signature) => declaredIn(signature) !== undefined,
-		finding: (node: ts.CallExpression, signature: ts.Signature): string | undefined => {
+		declares: (signature: Signature) => declaredIn(signature) !== undefined,
+		finding: (node: CallExpression, signature: Signature): string | undefined => {
 			const path = declaredIn(signature);
-			if (path === undefined || !promised(checker.getReturnTypeOfSignature(signature))) {
+			if (path === undefined || !promised(signature.getReturnType())) {
 				return undefined;
 			}
 			const callback = returnedFrom(node);

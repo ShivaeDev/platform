@@ -1,5 +1,6 @@
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import { directScreenAct } from "#server/adapters/screenAct.ts";
 import { waitForScreen } from "#server/waitForScreen.ts";
 
 export const loadingDeadline = Effect.fnUntraced(function* <A>(
@@ -16,7 +17,7 @@ export const loadingDeadline = Effect.fnUntraced(function* <A>(
 		return yield* expired();
 	}
 	return yield* waitForScreen(
-		{ act: (action) => action(), pending: undefined, root },
+		{ act: directScreenAct, pending: undefined, root },
 		Effect.suspend(() => (loading() ? Effect.fail(undefined) : Effect.void)),
 	).pipe(Effect.andThen(expired), Effect.timeoutOrElse({ duration: remaining, orElse: expired }));
 });
