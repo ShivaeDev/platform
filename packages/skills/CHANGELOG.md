@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.8 - 2026-12-22
+
+### Changed
+
+- The story-testing skill names `layerLiveMemoryProtocol` as the fake host that confirms commands on live queries.
+
 ## 0.10.7 - 2026-12-22
 
 ### Changed
