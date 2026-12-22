@@ -1,12 +1,9 @@
 import { basename, dirname, join } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
-import { FetchHttpClient } from "effect/http";
 import { plainOutput } from "#package-check/adapters/plainOutput.ts";
 import { checkServer } from "#package-check/adapters/server.ts";
 import { command, requireThat } from "#package-check/io.ts";
-import { bins, decodeVersions, type Package, Versions } from "#package-check/model.ts";
-import { pinnedTarballs } from "#package-check/pinnedTarballs.ts";
-import { packedInstaller } from "#starter-published/packedInstaller.ts";
+import { bins, type Package, Versions } from "#package-check/model.ts";
 
 const Case = Schema.Struct({
 	absent: Schema.optional(Schema.Array(Schema.String)),
@@ -17,12 +14,10 @@ const Case = Schema.Struct({
 	files: Versions,
 	git: Schema.optional(Schema.Boolean),
 	output: Schema.optional(Schema.String),
-	packedInstall: Schema.optional(Schema.Boolean),
 	pages: Schema.optional(Versions),
-	typecheck: Schema.optional(Schema.String),
 });
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Case)));
-export const checkBins = Effect.fn("Packed.checkBins")(function* (root: string, pkg: Package, consumer: string, packages: readonly Package[]) {
+export const checkBins = Effect.fn("Packed.checkBins")(function* (root: string, pkg: Package, consumer: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const cases = decode(yield* fs.readFileString(join(root, "script/package-check/bin-cases.json")));
 	for (const name of Object.keys(bins(pkg.manifest))) {
@@ -40,15 +35,12 @@ export const checkBins = Effect.fn("Packed.checkBins")(function* (root: string, 
 		const bin = join(consumer, "node_modules/.bin", name);
 		yield* checkVersion(consumer, bin, pkg.manifest.version, scenario.checkVersion);
 		if (scenario.pages === undefined) {
-			const output = yield* runBin(root, consumer, bin, scenario, packages);
+			const output = yield* runBin(consumer, bin, scenario);
 			yield* requireThat(output.includes(scenario.output ?? ""), `${name}: missing output ${scenario.output}`);
 		} else {
 			yield* checkServer(consumer, bin, scenario.args, scenario.pages);
 		}
 		yield* checkResults(consumer, name, scenario);
-		if (scenario.typecheck !== undefined) {
-			yield* command(join(consumer, scenario.typecheck), "pnpm", ["run", "typecheck"]);
-		}
 	}
 });
 
@@ -79,21 +71,8 @@ const checkVersion = Effect.fn("Packed.checkVersion")(function* (consumer: strin
 	);
 });
 
-const runBin = Effect.fn("Packed.runBin")(function* (
-	root: string,
-	consumer: string,
-	bin: string,
-	scenario: typeof Case.Type,
-	packages: readonly Package[],
-) {
-	let env = scenario.env;
-	if (scenario.packedInstall) {
-		const fs = yield* FileSystem.FileSystem;
-		const pins = decodeVersions(yield* fs.readFileString(join(root, "examples/starter/published-versions.json")));
-		const tarballs = yield* pinnedTarballs(root, packages, pins).pipe(Effect.provide(FetchHttpClient.layer));
-		env = { ...env, "PATH": yield* packedInstaller(root, consumer, tarballs) };
-	}
-	const environment = Object.entries(env ?? {});
+const runBin = Effect.fn("Packed.runBin")(function* (consumer: string, bin: string, scenario: typeof Case.Type) {
+	const environment = Object.entries(scenario.env ?? {});
 	const unset = environment.filter(([, value]) => value === null).flatMap(([key]) => ["-u", key]);
 	const set = environment.flatMap(([key, value]) => (value === null ? [] : [`${key}=${value.replaceAll("{consumer}", consumer)}`]));
 	return yield* command(consumer, "env", [...unset, ...set, bin, ...scenario.args]);

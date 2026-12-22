@@ -57,7 +57,7 @@ export interface World {
 	// What the app's own host answers a phone that asks for an update, or the status it refuses with.
 	feed: { readonly release: string | null } | number;
 	readonly folder: string;
-	readonly keychain: { identities: string[]; locked: boolean; password: string | undefined };
+	readonly keychain: { identities: string[]; password: string | undefined };
 	readonly keystore: { certificate: string; readonly password: string };
 	made: {
 		readonly addsClass?: string;
