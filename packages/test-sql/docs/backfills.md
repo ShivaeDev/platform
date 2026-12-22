@@ -5,35 +5,48 @@ For someone who tests a migration that moves existing rows. A backfill proves no
 `migrationSteps` runs the application's migrations up to a name. Here `002_backfill_emails` copies each contact's address into a table of its own, and `003_drop_email` drops the old column:
 
 ```ts
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { migrationSteps } from "@shivaedev/test-sql/server/migrationSteps.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { appMigrations } from "./migrations.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { serverModules } from "#server/modules.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
-const migrationLayer = makePostgresTestLayer({
-	url,
-	migrations: appMigrations,
-	prepare: false,
+const deployments = storyKit({
+	name: "deployments",
+	around: (story) => withIsolatedDatabase(story, { template: "empty" }),
+	layer: postgres,
+	runIf: testDatabase,
+	stages: ["old schema"],
+	*create() {
+		const { migrations } = yield* serverModules;
+		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps({ ...migrations, lockTimeout: "5 seconds" }) };
+	},
+	verbs: ({ sql, steps }, story) => ({
+		addresses: () => sql`select contact_id, address from emails`,
+		deploys: Effect.fn("Deployments.deploys")(function* () {
+			story.tell("the new version is deployed");
+			yield* steps.migrateToLatest;
+		}),
+	}),
 });
 
-const { effectApp: migrationTest } = makeEffectIt({
-	layer: migrationLayer,
-	clock: "live",
-	around: withIsolatedDatabase,
-	makeHarness: () => migrationSteps(appMigrations),
-});
+const savedContact = (id: number, email: string) =>
+	deployments.trait("old schema", `contact ${id} was saved with ${email}`, function* ({ sql, steps }) {
+		yield* steps.migrateTo("001_create_contacts");
+		yield* sql`insert into contacts ${sql.insert({ email, id })}`;
+	});
+```
 
-migrationTest("preserves contact emails in the new table", function* (steps) {
-	yield* steps.migrateTo("001_create_contacts");
-	const sql = yield* SqlClient.SqlClient;
-	yield* sql`insert into contacts (id, email) values (1, 'alice@example.test')`;
-	yield* steps.migrateToLatest;
-	expect(yield* sql`select contact_id, address from emails`).toStrictEqual([{ contact_id: 1, address: "alice@example.test" }]);
+```ts
+deployments.it("a contact keeps its address", [savedContact(1, "alice@example.test")], function* ({ addresses, deploys }) {
+	yield* deploys();
+
+	expect(yield* addresses()).toStrictEqual([{ address: "alice@example.test", contactId: 1 }]);
 });
 ```
 
-- `prepare: false` leaves the database empty until the first step.
 - `migrateTo` takes the migration's file name without its extension, or its number.
 - `migrateToLatest` applies the rest and finishes as a deployment does, with the schema's current components and the release record. `migrateTo` does neither, even for the last migration.
 - A name that does not exist, a step backwards and a step inside a transaction fail with `MigrationError`.
-
-In a story kit, use the same Layer with `around: withIsolatedDatabase`, acquire `migrationSteps(appMigrations)` in `create`, let traits call `migrateTo` and write the old rows, and give the rest to a verb.

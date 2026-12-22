@@ -36,11 +36,14 @@ orders.it(
 );
 
 orders.it(
-	"a password is never in a draft, and starts blank after a reload",
+	"a password is never in a draft, also when its field is plain text, and starts blank after a reload",
 	[keepsDrafts],
 	function* ({ fields, passwordsReceived, reloads, saves, storedDraft, types }) {
 		yield* types("Password", "correct horse");
 		yield* types("Password again", "correct horse");
+		yield* types("Current password", "old horse");
+		expect(yield* storedDraft()).toBeUndefined();
+
 		yield* types("Name", "Grace");
 		yield* outcomes([
 			["stored draft", () => storedDraft(), expect.stringContaining("Grace")],
@@ -51,7 +54,7 @@ orders.it(
 		yield* saves();
 
 		yield* outcomes([
-			["fields", () => fields(), { Name: "Grace", Password: "", "Password again": "" }],
+			["fields", () => fields(), { "Current password": "", Name: "Grace", Password: "", "Password again": "" }],
 			["passwords received", () => passwordsReceived(), [""]],
 		]);
 	},

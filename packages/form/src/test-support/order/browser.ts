@@ -2,10 +2,12 @@ import { Deferred, Effect, Queue } from "effect";
 import { browserDraftStorage } from "#adapters/browserDraftStorage.ts";
 import { type DraftStorage, DraftStorageProvider } from "#persistence.ts";
 
-export const DRAFT_KEY = "order";
-
 function openWindow() {
 	return Effect.runSync(DraftStorageProvider.pipe(Effect.provide(browserDraftStorage)));
+}
+
+function drafts() {
+	return Object.keys(globalThis.localStorage).map((key) => ({ key, raw: globalThis.localStorage.getItem(key) ?? "" }));
 }
 
 export function browser() {
@@ -32,12 +34,19 @@ export function browser() {
 	return {
 		// happy-dom announces no change to other windows, so this one has not heard yet of what is typed in the other.
 		anotherWindow: openWindow(),
-		// Both the slow write and the one that waited behind it have reached the storage.
-		finishesTheSlowWrite: Effect.andThen(Deferred.succeed(slow, undefined), Queue.takeN(written, 2)),
+		finishesTheSlowWrite: (writes: number) => Effect.andThen(Deferred.succeed(slow, undefined), Queue.takeN(written, writes)),
 		slowsDownTheNextWrite: () => {
 			slowsDown = true;
 		},
+		spoils: () => {
+			for (const { key, raw } of drafts()) {
+				globalThis.localStorage.setItem(key, raw.slice(0, 40));
+			}
+		},
 		storage,
-		stored: () => globalThis.localStorage.getItem(DRAFT_KEY) ?? undefined,
+		stored: () =>
+			drafts()
+				.map(({ raw }) => raw)
+				.join("\n") || undefined,
 	};
 }

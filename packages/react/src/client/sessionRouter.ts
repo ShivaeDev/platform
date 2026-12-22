@@ -83,6 +83,8 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultErrorComponent: RouteLoadFailure,
 		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
+		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
+		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...(history === undefined ? {} : { history }),

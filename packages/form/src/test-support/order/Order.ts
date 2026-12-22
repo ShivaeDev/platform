@@ -16,6 +16,8 @@ const Name = Schema.String.pipe(
 export const Order = Schema.Struct({
 	again: Schema.Redacted(Schema.String),
 	boxes: Schema.Struct({ least: RequiredNumber, most: RequiredNumber }),
+	// Somebody forgot Redacted here.
+	currentPassword: Schema.optionalKey(Schema.String),
 	name: Name,
 	note: Schema.optionalKey(Schema.String),
 	parts: Schema.Array(
