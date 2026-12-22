@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import sortPackageJson from "sort-package-json";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
-import { shellWords } from "#hooks/command.ts";
+import { shellWords } from "#hooks/shellWords.ts";
 import { formatTree } from "#test/qualityTree.ts";
 import { qualityArgs } from "#testing/adapters/cli.ts";
 import { commitAll, git, isolatedEnvironment } from "#testing/adapters/git.ts";

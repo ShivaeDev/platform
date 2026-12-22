@@ -1,5 +1,7 @@
 import { relative } from "node:path";
 import process from "node:process";
+import * as CommandLine from "effect/process/CommandLine";
+import * as Result from "effect/Result";
 import { locate } from "#server/adapters/callSite.ts";
 import { engineSnapshot } from "#server/adapters/engineSnapshot.ts";
 import type { Narration, Subject } from "#server/narration.ts";
@@ -55,12 +57,12 @@ function storyRows(narration: Narration, test: FailedTest): string[] {
 	];
 }
 
-function rerun(test: FailedTest): string {
-	const run = `Rerun: vitest run ${shellQuote(relative(process.cwd(), test.file))}`;
-	const filter = `-t ${shellQuote(test.name.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&"))}`;
-	return run.length + 1 + filter.length > WIDTH ? `${run} \\\n  ${filter}` : `${run} ${filter}`;
+function shellWord(word: string): string {
+	return Result.getOrThrow(CommandLine.quote(word));
 }
 
-function shellQuote(value: string): string {
-	return `'${value.replaceAll("'", "'\\''")}'`;
+function rerun(test: FailedTest): string {
+	const run = `Rerun: vitest run ${shellWord(relative(process.cwd(), test.file))}`;
+	const filter = `-t ${shellWord(test.name.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&"))}`;
+	return run.length + 1 + filter.length > WIDTH ? `${run} \\\n  ${filter}` : `${run} ${filter}`;
 }
