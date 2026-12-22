@@ -1,18 +1,15 @@
-import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { HOLDER_ID_ENV } from "#holder.ts";
 import { cli } from "#test/cli.ts";
-import { acquireInScope, commandVerbs, startCommand } from "#test/commands.ts";
-import { draft } from "#test/draft.ts";
-import { cleanupFails, draftWriteFails } from "#test/fileFaults.ts";
-import { createLock, type HolderProcess, lockDirectory, lockVerbs, readLock, seedHolder, writeLock } from "#test/lock.ts";
+import { commandVerbs, startCommand } from "#test/commands.ts";
+import { createLock, lockDirectory, lockVerbs, readLock, seedHolder, writeLock } from "#test/lock.ts";
 import { protocolVerbs, writeReference } from "#test/protocol.ts";
-import { reclamation } from "#test/reclamation.ts";
 
 export const CLI_TIMEOUT_MS = 20_000;
 
@@ -25,47 +22,26 @@ export const lockStory = storyKit({
 	stages: ["configuration", "holder", "command"],
 	verbs: (engine, story) => ({
 		cli: cli(engine, story.tell),
-		draft: draft(engine, story.tell),
 		...commandVerbs(engine, story.tell),
 		lock: lockVerbs(engine, story.tell),
 		protocol: protocolVerbs(engine, story.tell),
-		reclamation: reclamation(engine, story.tell),
 	}),
 });
 
-export function partialDraftWrite() {
-	return lockStory.trait("configuration", "the filesystem runs out of space after writing part of a draft", (engine) => {
-		engine.fileSystem = draftWriteFails(engine.fileSystem);
-	});
+export function heldBy(name: string) {
+	return lockStory.trait("holder", `${name} holds the lock, running pnpm ${name} in /repo`, (engine) => seedHolder(engine, name, "live"));
 }
 
-export function failingCleanup(resource: "draft" | "lock" | "gate") {
-	return lockStory.trait("configuration", `the filesystem refuses to remove the ${resource}`, (engine) => {
-		engine.fileSystem = cleanupFails(engine.fileSystem, engine.lock, resource);
-	});
-}
-
-const LEFT_BY = {
-	exited: "a process that has exited",
-	live: "its live process",
-	reused: "a pid that a newer process now uses",
-} satisfies Record<HolderProcess, string>;
-
-export function heldBy(name: string, kind: HolderProcess = "live") {
-	return lockStory.trait("holder", `${name} holds the lock, running pnpm ${name} in /repo with ${LEFT_BY[kind]}`, (engine) =>
-		seedHolder(engine, name, kind, 0),
+export function leftFromBeforeReboot(contents: "reused pid" | "cut short") {
+	const described = contents === "reused pid" ? "its pid is now another process's" : "the power failure cut it short";
+	return lockStory.trait("holder", `a lock is left from before a reboot and ${described}`, (engine) =>
+		contents === "reused pid" ? seedHolder(engine, "build", "reused") : Effect.sync(() => writeLock(engine.lock, '{"id":"bui')),
 	);
 }
 
-export function heldSincePastLastDate(name: string) {
-	return lockStory.trait("holder", `${name} holds the lock with a recorded start past the last date a DateTime holds`, (engine) =>
-		seedHolder(engine, name, "live", 9_000_000_000_000_000),
-	);
-}
-
-export function ci(value: string) {
-	return lockStory.trait("configuration", value === "" ? "CI is set but empty" : `CI is "${value}"`, (engine) => {
-		engine.env.CI = value;
+export function ci() {
+	return lockStory.trait("configuration", "CI is set", (engine) => {
+		engine.env.CI = "true";
 	});
 }
 
@@ -76,34 +52,11 @@ export function inheritsHolderIdOf(name: string) {
 	});
 }
 
-export function locale(value: string) {
-	return lockStory.trait("configuration", `LANG and LC_ALL are ${value}`, (engine) => {
-		engine.env.LANG = value;
-		engine.env.LC_ALL = value;
-	});
-}
-
-export function noCommandOption() {
-	return lockStory.trait("configuration", "no command is given", (engine) => {
+export function noSettings() {
+	return lockStory.trait("configuration", "only HOME is set and the program describes no command", (engine) => {
+		Reflect.deleteProperty(engine.env, "HEAVY_PROCESS_LOCK");
+		engine.env.HOME = engine.home;
 		engine.omitsCommand = true;
-	});
-}
-
-export function idBytes(byte: number) {
-	return lockStory.trait("configuration", `Effect's SecureRandom service supplies id bytes filled with ${byte}`, (engine) => {
-		engine.random = SecureRandom.make((size) => new Uint8Array(size).fill(byte));
-	});
-}
-
-export function lockPathsFrom(sources: readonly ("HEAVY_PROCESS_LOCK" | "HOME")[]) {
-	const described = sources.length === 0 ? "neither HEAVY_PROCESS_LOCK nor HOME is set" : `lock paths come from ${sources.join(", ")}`;
-	return lockStory.trait("configuration", described, (engine) => {
-		if (!sources.includes("HEAVY_PROCESS_LOCK")) {
-			Reflect.deleteProperty(engine.env, "HEAVY_PROCESS_LOCK");
-		}
-		if (sources.includes("HOME")) {
-			engine.env.HOME = engine.home;
-		}
 	});
 }
 
@@ -123,32 +76,8 @@ export function processArguments(...args: readonly string[]) {
 	);
 }
 
-export function unreadableConfiguration() {
-	return lockStory.trait("configuration", "reading the CI setting fails because CI is a symbolic link to itself", (engine) => {
-		symlinkSync("CI", join(engine.directory, "CI"));
-		engine.unreadable = true;
-	});
-}
-
-export function unreadableLock() {
-	return lockStory.trait("holder", "the lock path is a directory that cannot be read as a holder file", (engine) => {
-		mkdirSync(engine.lock, { recursive: true });
-	});
-}
-
-export function invalidHolder(kind: "without a process start time" | "that is not JSON") {
-	return lockStory.trait("holder", `the lock holds a holder ${kind}`, (engine) => {
-		writeLock(
-			engine.lock,
-			kind === "that is not JSON"
-				? "not a holder"
-				: JSON.stringify({ command: "pnpm ready", cwd: "/repo", id: "crashed", pid: process.pid, startedAtMs: 0 }),
-		);
-	});
-}
-
-export function referenceLock(owner: "the reference pid" | "this process") {
-	return lockStory.trait("holder", `the lock holds the reference file, naming ${owner}`, (engine) => writeReference(engine, owner));
+export function referenceLock() {
+	return lockStory.trait("holder", "the lock holds the reference file, naming this live process", writeReference);
 }
 
 export function workingDirectory(cwd: string) {
@@ -157,9 +86,22 @@ export function workingDirectory(cwd: string) {
 	});
 }
 
+export function inRepository(branch: string) {
+	return lockStory.trait("configuration", `the CLI runs in a Git repository on ${branch}`, (engine) =>
+		Effect.gen(function* () {
+			const cwd = join(engine.directory, "repository");
+			mkdirSync(cwd);
+			const git = yield* isolatedGit(cwd, ["init", "--quiet", "--initial-branch", branch]);
+			if (git.exitCode !== 0) {
+				return yield* Effect.die(new Error(`git init failed: ${git.stderr}`));
+			}
+			engine.cliOptions.cwd = cwd;
+		}),
+	);
+}
+
 const PS_FAILURES = {
 	"missing": { described: "ps is not on the PATH", script: undefined },
-	"prints nothing": { described: "ps prints no start time", script: "exit 0" },
 	"rejects -p": {
 		described: `ps rejects -p the way BusyBox ps does, printing "unrecognized option: p" and exiting 1`,
 		script: `echo "ps: unrecognized option: p" >&2\nexit 1`,
@@ -179,27 +121,19 @@ export function psFails(how: keyof typeof PS_FAILURES) {
 	});
 }
 
-function started(name: string, expected: "running" | "waiting", inside?: string) {
+function started(name: string, expected: "running" | "waiting") {
 	return function* (engine: Effect.Success<typeof createLock>) {
-		const command = yield* startCommand(engine, name, inside);
+		const command = yield* startCommand(engine, name);
 		if (command.state !== expected) {
 			return yield* Effect.die(new Error(`${name} was meant to be ${expected} but is ${command.state}.`));
 		}
 	};
 }
 
-export function running(name: string, { inside }: { readonly inside?: string } = {}) {
-	return lockStory.trait(
-		"command",
-		inside === undefined ? `${name} holds the lock and runs` : `${name} runs inside ${inside}'s hold`,
-		started(name, "running", inside),
-	);
+export function running(name: string) {
+	return lockStory.trait("command", `${name} holds the lock and runs`, started(name, "running"));
 }
 
 export function waiting(name: string) {
 	return lockStory.trait("command", `${name} waits for the lock`, started(name, "waiting"));
-}
-
-export function acquiredInScope(name: string) {
-	return lockStory.trait("command", `${name} acquires the lock in a scope it keeps open`, (engine) => acquireInScope(engine, name));
 }
