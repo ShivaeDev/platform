@@ -96,5 +96,8 @@ export interface TransientFailure {
 	readonly isTransient: true;
 }
 export function isTransientFailure(value: unknown): value is TransientFailure {
-	return Predicate.hasProperty(value, "isTransient") && value.isTransient === true;
+	if (!Predicate.hasProperty(value, "isTransient")) {
+		return false;
+	}
+	return value.isTransient === true;
 }
