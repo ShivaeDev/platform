@@ -7,6 +7,7 @@ import type { ProjectConfig } from "#compiler/projectConfig.ts";
 export interface ProgramFile {
 	readonly imports: readonly string[];
 	readonly text: string;
+	readonly unresolved: readonly string[];
 }
 
 export interface ModuleProgram {
@@ -21,14 +22,19 @@ function filesOf(api: API, program: Program): ReadonlyMap<string, ProgramFile> {
 	const trees = api.batch(...names.map((name) => program.getSourceFile.gen(name))).filter((tree) => tree !== undefined);
 	const specifiers = trees.flatMap((tree) => tree.imports.filter(isStringLiteral).map((specifier) => ({ specifier, tree })));
 	const resolved = api.batch(...specifiers.map(({ specifier, tree }) => program.getResolvedModuleFromModuleSpecifier.gen(specifier, tree.fileName)));
-	const imports = new Map<SourceFile, string[]>(trees.map((tree) => [tree, []]));
-	for (const [index, { tree }] of specifiers.entries()) {
+	const { checker } = program.getProject();
+	const imports = new Map<SourceFile, { readonly found: string[]; readonly unresolved: string[] }>(
+		trees.map((tree) => [tree, { found: [], unresolved: [] }]),
+	);
+	for (const [index, { specifier, tree }] of specifiers.entries()) {
 		const file = resolved[index]?.resolvedFileName;
 		if (file !== undefined) {
-			imports.get(tree)?.push(file);
+			imports.get(tree)?.found.push(file);
+		} else if (checker.getSymbolAtLocation(specifier) === undefined) {
+			imports.get(tree)?.unresolved.push(specifier.text);
 		}
 	}
-	return new Map([...imports].map(([tree, found]) => [tree.fileName, { imports: found, text: tree.text }]));
+	return new Map([...imports].map(([tree, { found, unresolved }]) => [tree.fileName, { imports: found, text: tree.text, unresolved }]));
 }
 
 // Every module is a root each time, so a dev server's next program finds each file that did not change already parsed.
