@@ -21,22 +21,6 @@ export const serverNames = formStories(() => Schema.Struct({ name: Schema.String
 	}),
 });
 
-export const visibility = formStories(() => Schema.Struct({ visibility: Schema.Literals(["private", "public"]) }), {
-	...none,
-	config: () => ({ initialValues: { visibility: "private" as const }, onSubmit: Effect.succeed, runtime }),
-});
-
-const YesNo = Schema.Literals(["yes", "no"]).pipe(
-	Schema.decodeTo(Schema.Boolean, {
-		decode: SchemaGetter.transform((value) => value === "yes"),
-		encode: SchemaGetter.transform((value) => (value ? "yes" : "no")),
-	}),
-);
-export const agreement = formStories(() => Schema.Struct({ agreed: YesNo }), {
-	...none,
-	config: () => ({ initialValues: { agreed: "yes" as const }, onSubmit: Effect.succeed, runtime }),
-});
-
 export const prototypeNamed = formStories(() => Schema.Struct({ toString: Schema.NonEmptyString }), {
 	...none,
 	config: () => ({ initialValues: { toString: "" }, onSubmit: Effect.succeed, runtime }),

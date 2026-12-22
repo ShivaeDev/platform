@@ -27,9 +27,7 @@ expectTypeOf<OptionalFields["described"]["failure"]>().toEqualTypeOf<Option.Opti
 
 type Checked<E> = FormFailuresOption<Fields, E, never, false>;
 // A rejection the app declared needs a handler unless it can only name one of the form's fields.
-expectTypeOf<{ initialValues: { title: string } }>().not.toExtend<
-	CreateOptions<Fields, never, StaleRejected, never, never> & Checked<StaleRejected>
->();
-expectTypeOf<{ query: typeof query }>().not.toExtend<EditorOptions<Fields, Row, never, Row, StaleRejected, never, never> & Checked<StaleRejected>>();
-expectTypeOf<{ initialValues: { title: string } }>().toExtend<CreateOptions<Fields, never, Conflict, never, never> & Checked<Conflict>>();
-expectTypeOf<{ initialValues: { title: string } }>().toExtend<CreateOptions<Fields, never, NameRejected, never, never> & Checked<NameRejected>>();
+expectTypeOf<{ initialValues: { title: string } }>().not.toExtend<CreateOptions<Fields, never, never> & Checked<StaleRejected>>();
+expectTypeOf<{ query: typeof query }>().not.toExtend<EditorOptions<Fields, Row, never, Row, never> & Checked<StaleRejected>>();
+expectTypeOf<{ initialValues: { title: string } }>().toExtend<CreateOptions<Fields, never, never> & Checked<Conflict>>();
+expectTypeOf<{ initialValues: { title: string } }>().toExtend<CreateOptions<Fields, never, never> & Checked<NameRejected>>();

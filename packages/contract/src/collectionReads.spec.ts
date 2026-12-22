@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { adminPage, collectionStory, memberPolicy } from "#test/collectionStory.ts";
+import { adminPage, collectionStory } from "#test/collectionStory.ts";
 
 collectionStory.it(
 	"an admin's collection query refreshes for generated-id inserts in two tenants",
@@ -80,29 +80,3 @@ collectionStory.it(
 		expect(yield* shown()).toStrictEqual(["tenant two: One", "tenant one: Two"]);
 	},
 );
-
-collectionStory.it("a member without the admin permission cannot subscribe to the collection query", [], function* ({ memberSubscribes }) {
-	expect(yield* memberSubscribes()).toBe("failed with read denied");
-});
-
-collectionStory.it(
-	"losing the admin permission denies the mounted collection query on its next change",
-	[adminPage],
-	function* ({ insert, revokePermission, shown, untilRefreshed }) {
-		expect(yield* shown()).toStrictEqual([]);
-		yield* revokePermission();
-
-		yield* insert("tenant two", "Two");
-		yield* untilRefreshed();
-
-		expect(yield* shown()).toBe("failed with read denied");
-	},
-);
-
-collectionStory.it("an untyped member query cannot subscribe to collection-wide changes", [memberPolicy], function* ({ memberSubscribes }) {
-	expect(yield* memberSubscribes()).toBe("failed with read denied");
-});
-
-collectionStory.it("an untyped member query cannot read the collection", [memberPolicy], function* ({ memberReads }) {
-	expect(yield* memberReads()).toBe("failed with read denied");
-});

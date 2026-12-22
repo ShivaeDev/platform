@@ -1,68 +1,38 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { auth } from "#test/auth/story.ts";
+import { NOBODY } from "#test/app/directoryVerbs.ts";
+import { app, signedIn } from "#test/app/story.ts";
 
-auth.it("a profile lookup returns only the known users' ids, names and images", [], function* ({ lookupProfiles, signInProfile }) {
-	const ada = yield* signInProfile({ email: "ada@example.test", image: "https://example.test/ada.png", name: "Ada" });
-	const grace = yield* signInProfile({ email: "grace@example.test", name: "Grace" });
+app.it(
+	"a profile shows a person's name and image as they are now and nothing else, and one lookup reads the storage once",
+	[signedIn("alice", "bob")],
+	function* ({ profileReads, profilesOf, renames }) {
+		yield* renames("alice", "Alice Liddell", "https://example.test/alice.png");
+		const alice = { id: "alice", image: "https://example.test/alice.png", name: "Alice Liddell" };
 
-	expect(yield* lookupProfiles([ada.user.id, "unknown-user", grace.user.id])).toStrictEqual([
-		{ id: ada.user.id, image: "https://example.test/ada.png", name: "Ada" },
-		{ id: grace.user.id, image: null, name: "Grace" },
-	]);
-});
+		yield* outcomes([
+			["nobody", () => profilesOf(), []],
+			["the reads for nobody", () => profileReads(), []],
+		]);
+		const profiles = yield* profilesOf("alice", "bob", "alice", "nobody");
 
-auth.it("a Better Auth rename appears on Ada's next profile lookup", [], function* ({ lookupProfiles, renameProfile, signInProfile }) {
-	const ada = yield* signInProfile({ email: "ada@example.test", name: "Ada" });
-	expect(yield* lookupProfiles([ada.user.id])).toStrictEqual([{ id: ada.user.id, image: null, name: "Ada" }]);
-
-	yield* renameProfile(ada.headers, "Ada Lovelace");
-
-	expect(yield* lookupProfiles([ada.user.id])).toStrictEqual([{ id: ada.user.id, image: null, name: "Ada Lovelace" }]);
-});
-
-auth.it(
-	"a profile batch with a duplicate id reads storage once for the distinct ids",
-	[],
-	function* ({ lookupProfiles, profileQueries, signInProfile }) {
-		const ada = yield* signInProfile({ email: "ada@example.test", name: "Ada" });
-		const grace = yield* signInProfile({ email: "grace@example.test", name: "Grace" });
-
-		yield* lookupProfiles([ada.user.id, grace.user.id, ada.user.id]);
-
-		expect(yield* profileQueries()).toStrictEqual([[ada.user.id, grace.user.id, 2]]);
+		expect(profiles).toStrictEqual([alice, { id: "bob", image: null, name: "bob" }]);
+		yield* outcomes([["the reads", () => profileReads(), [["alice", "bob", NOBODY]]]]);
 	},
 );
 
-auth.it("an empty profile lookup returns no profiles without a storage query", [], function* ({ lookupProfiles, profileQueries }) {
-	const profiles = yield* lookupProfiles([]);
-
-	yield* outcomes([
-		["profiles", profiles, []],
-		["storage queries", () => profileQueries(), []],
-	]);
-});
-
-auth.it(
-	"during an auth storage outage, a profile lookup fails as auth unavailable, logs the provider failure and keeps the provider cause out of the failure",
-	[],
-	function* ({ lookupFailure, lookupProfiles, providerLogs, signInProfile, stopAuthStorage }) {
-		const ada = yield* signInProfile({ email: "ada@example.test", name: "Ada" });
-		yield* stopAuthStorage();
-
-		expect(yield* lookupProfiles([ada.user.id])).toBe("failed with auth unavailable");
+app.it(
+	"while the provider is down a profile lookup says only that, and the log keeps the reason without its secrets",
+	[signedIn("alice")],
+	function* ({ loggedFailures, profilesOf, providerFails }) {
+		yield* providerFails();
 
 		yield* outcomes([
-			["failure", () => lookupFailure(), { cause: "none", text: "AuthUnavailable: Authentication is temporarily unavailable" }],
+			["the answer", () => profilesOf("alice"), { cause: undefined, failure: "AuthUnavailable: Authentication is temporarily unavailable" }],
 			[
-				"provider logs",
-				() => providerLogs(),
-				[
-					[
-						"Authentication provider failed",
-						expect.objectContaining({ _tag: "SqlError", reason: expect.objectContaining({ _tag: "ConnectionError" }) }),
-					],
-				],
+				"the log",
+				() => loggedFailures(),
+				[{ cause: "password=<redacted>", cookie: "<redacted>", message: "The provider is down: token=<redacted>" }],
 			],
 		]);
 	},
