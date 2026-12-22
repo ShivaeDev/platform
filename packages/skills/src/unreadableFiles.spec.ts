@@ -38,10 +38,10 @@ skills.it(
 );
 
 skills.it(
-	"the check command logs an unreadable skill as a permission failure and exits unsuccessfully",
+	"the check command reports an unreadable skill on stderr as a permission failure and exits unsuccessfully",
 	[selected("alpha"), synced, unreadable(".agents/skills/alpha/SKILL.md")],
 	function* ({ cli }) {
 		const result = yield* cli.check();
-		expect(result).toStrictEqual({ exit: 1, stderr: "", stdout: expect.stringContaining("PermissionDenied:") });
+		expect(result).toStrictEqual({ exit: 1, stderr: expect.stringContaining("shivaedev-skills: PermissionDenied:"), stdout: "" });
 	},
 );

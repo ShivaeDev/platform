@@ -14,7 +14,7 @@
 - `@shivaedev/create-app`: A failure of `create-app` with a cause prints the message of each cause in place of a stack trace.
 - `@shivaedev/pr-watch`: A failure of `pr-watch` begins with `pr-watch: `.
 - `@shivaedev/releases`: A failure of `releases` begins with `releases: ` and ends with the message of each cause.
-- `@shivaedev/skills`: A failure of `shivaedev-skills` ends with the message of each cause.
+- `@shivaedev/skills`: A failure of `shivaedev-skills` ends with the message of each cause. A file that it cannot read is reported on stderr with a plain message, not logged on stdout.
 
 ### Breaking
 
