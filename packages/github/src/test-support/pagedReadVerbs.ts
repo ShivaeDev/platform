@@ -2,7 +2,7 @@ import { Context, Effect, Schema, SchemaGetter, Stream } from "effect";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { GitHub } from "#github/service.ts";
 import type { ListOptions } from "#pagedLists.ts";
-import { answered } from "#test/outcome.ts";
+import { answered } from "#test/answered.ts";
 
 class TitlePrefix extends Context.Service<TitlePrefix, string>()("@shivaedev/github/test/TitlePrefix") {}
 const Item = Schema.Struct({ title: Schema.String }).pipe(
