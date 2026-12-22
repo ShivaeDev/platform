@@ -4,7 +4,7 @@
 
 When a worker process is told to stop, it takes no new jobs and waits up to 65 seconds for the running ones. Then it interrupts them, and those jobs are tried again later.
 
-Give the process longer than that before your hosting kills it, for example 75 seconds, as `workerService` from `@shivaedev/deploy/railway/workerService.ts` does. When your hosting waits less, the process is killed in the middle of a job.
+Give the process longer than that before your hosting kills it, for example 75 seconds, as `webService` and `workerService` from `@shivaedev/deploy` do. When your hosting waits less, the process is killed in the middle of a job.
 
 A job that must never be interrupted by a deployment has to end within those 65 seconds, so set its queue's `expireInSeconds` to 60 at most.
 

@@ -2,7 +2,7 @@ import { postgres, type ServiceConfigInput } from "railway/iac";
 import { expect, it } from "vitest";
 import { webService } from "#railway/webService.ts";
 
-it("web services carry migration and proxy defaults alongside application settings", () => {
+it("web services carry migration, draining and proxy defaults alongside application settings", () => {
 	const database = postgres("database");
 	const web = webService("api", {
 		build: { buildCommand: "pnpm compile", builder: "RAILPACK" },
@@ -14,6 +14,7 @@ it("web services carry migration and proxy defaults alongside application settin
 	expect(web).toMatchObject({
 		build: { buildCommand: "pnpm compile", builder: "RAILPACK" },
 		deploy: {
+			drainingSeconds: 75,
 			limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
 			preDeployCommand: ["pnpm migrate"],
 			startCommand: "pnpm serve",

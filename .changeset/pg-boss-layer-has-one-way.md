@@ -1,5 +1,6 @@
 ---
 "@shivaedev/jobs": minor
+"@shivaedev/deploy": patch
 ---
 
 ### Breaking
@@ -9,4 +10,5 @@
 
 ### Changed
 
-- `@shivaedev/jobs`: A stop gives running jobs 65 seconds to finish, in place of 30, before it interrupts them. Give the host more time than that to stop, such as the 75 seconds of `workerService` from `@shivaedev/deploy/railway/workerService.ts`.
+- `@shivaedev/jobs`: A stop gives running jobs 65 seconds to finish, in place of 30, before it interrupts them. `webService` and `workerService` from `@shivaedev/deploy` give the process 75. Another host needs more than 65 too.
+- `@shivaedev/deploy`: `webService` sets `deploy.drainingSeconds` to 75, as `workerService` does. Delete your own `drainingSeconds`; a service that runs jobs and keeps a value below 65, such as 60, is killed in the middle of a job.
