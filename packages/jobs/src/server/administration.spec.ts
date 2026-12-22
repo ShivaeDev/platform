@@ -106,7 +106,7 @@ database.it(
 );
 
 database.it(
-	"deleting a queue removes it and stops its worker while other queues stay, and a missing or still needed queue is refused",
+	"deleting a queue removes it and stops its worker while other queues stay, and a missing or still needed queue is refused, as is a job sent to a deleted one",
 	[running("app", [worker(Legacy, "succeeds"), worker(Current, "succeeds")])],
 	function* ({ answered, ask, storedQueue, workingQueues }) {
 		yield* ask("app", "delete a dead-letter queue in use", (jobs) => jobs.deleteQueue({ name: "legacy-dlq" }));
@@ -123,5 +123,8 @@ database.it(
 
 		yield* ask("app", "delete the legacy queue again", (jobs) => jobs.deleteQueue(Legacy));
 		expect(yield* answered()).toBe("deleteQueue refused: Queue legacy does not exist");
+
+		yield* ask("app", "enqueue into the deleted queue", (jobs) => jobs.enqueue(Legacy, { id: 1 }));
+		expect(yield* answered()).toBe("enqueue legacy failed with Queue legacy does not exist");
 	},
 );
