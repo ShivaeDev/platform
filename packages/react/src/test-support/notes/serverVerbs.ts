@@ -8,6 +8,15 @@ export function serverVerbs(world: World) {
 	const { faults, people } = world.host;
 	return {
 		answersAgain: () => faults.recovers,
+		deploys: Effect.fnUntraced(function* (build: string) {
+			world.tell(`the ${build} build of the app is deployed`);
+			const pages = [...world.browsers.values()];
+			yield* world.host.deploys(
+				build,
+				Effect.forEach(pages, (page) => page.becomes("reconnecting"), { discard: true }),
+			);
+			yield* Effect.forEach(pages, (page) => page.becomes("live"), { discard: true });
+		}),
 		doubtsTheSessionsOf: (person: Person) => Effect.sync(() => people.doubts(person)),
 		endsTheSessionsOf: (person: Person) => Effect.sync(() => people.endsSessions(person)),
 		errorsHeard: () => world.host.browserErrors,
@@ -21,6 +30,14 @@ export function serverVerbs(world: World) {
 		makesAdmin: (person: Person, admin: boolean) => Effect.sync(() => people.makesAdmin(person, admin)),
 		stopsAnswering: (call: HostCall) => faults.breaks(call),
 		timesAsked: (call: HostCall) => Effect.sync(() => faults.timesAsked(call)),
+		tracesOf: (action: string) =>
+			Effect.sync(() => {
+				const { spans } = world.host.spans;
+				const clicks = spans.filter(({ name }) => name === action);
+				return clicks.map(({ traceId }) =>
+					spans.filter((span) => span.traceId === traceId && span.name.startsWith("Notes.")).map(({ name }) => name),
+				);
+			}),
 		trustsTheSessionsAgain: () => Effect.sync(() => people.doubts(undefined)),
 	};
 }

@@ -9,8 +9,6 @@ export interface MigrationEngine {
 	readonly bodiesRun: string[];
 	competing: Fiber.Fiber<Applied | string> | undefined;
 	readonly componentEvents: string[];
-	readonly firstRunStarted: { at: number | undefined };
-	readonly lockTimeouts: string[];
 	readonly logs: readonly RecordedLog[];
 	readonly pause: { readonly entered: Deferred.Deferred<void>; readonly resume: Deferred.Deferred<void> };
 	paused: Fiber.Fiber<Applied | string> | undefined;
@@ -18,7 +16,6 @@ export interface MigrationEngine {
 	readonly runs: Array<Applied | string>;
 	readonly sql: SqlClient.SqlClient;
 	readonly tables: { readonly audit: string; readonly ledger: string; readonly orders: string };
-	readonly verdicts: string[];
 }
 
 export const migrationEngine = Effect.fnUntraced(function* () {
@@ -35,8 +32,6 @@ export const migrationEngine = Effect.fnUntraced(function* () {
 		bodiesRun: [],
 		competing: undefined,
 		componentEvents: [],
-		firstRunStarted: { at: undefined },
-		lockTimeouts: [],
 		logs: (yield* StoryLogs).logs,
 		pause: { entered: yield* Deferred.make<void>(), resume: yield* Deferred.make<void>() },
 		paused: undefined,
@@ -44,7 +39,6 @@ export const migrationEngine = Effect.fnUntraced(function* () {
 		runs: [],
 		sql,
 		tables,
-		verdicts: [],
 	};
 	return engine;
 });

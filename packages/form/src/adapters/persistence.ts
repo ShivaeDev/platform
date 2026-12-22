@@ -61,12 +61,11 @@ export function persistence<TSchema extends Schema.Constraint>(
 		observe: (receive) => {
 			let stopped = false;
 			function changed(raw: string | null, loaded = false) {
-				const known = revision.value === (raw ?? undefined);
-				if (stopped || !active() || (known && !loaded)) {
+				if (stopped || !active()) {
 					return;
 				}
 				const parsed = read(raw);
-				if (parsed && receive(parsed.values, loaded && !known)) {
+				if (parsed && receive(parsed.values, loaded)) {
 					revision = { value: raw ?? undefined };
 				}
 			}

@@ -1,6 +1,6 @@
 import { Deferred, Effect, Fiber } from "effect";
 
-export type HoldPoint = "the allowed list" | "the app's sign-in hook" | "the app's reset hook";
+export type HoldPoint = "the allowed list" | "the app's sign-in hook" | "the app's reset hook" | "the app's mail service";
 
 // The app waits at one named point until its caller gives up, so a story sees whether the wait ends with the caller.
 export function holdPoints() {

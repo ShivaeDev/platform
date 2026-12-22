@@ -140,7 +140,7 @@ rerunStory.it(
 );
 
 rerunStory.it(
-	"a filter that matches no file and a rerun count that is not a whole number each fail the run and say so",
+	"a filter that matches no file and a rerun count that is not a whole number each fail the run and say so, and --help only prints the usage",
 	[flaky()],
 	function* ({ exitCode, printed, runs, testsRun }) {
 		yield* runs("missing.spec.ts");
@@ -154,6 +154,14 @@ rerunStory.it(
 
 		yield* outcomes([
 			["exit code", () => exitCode(), 2],
+			["message", () => printed(/^Usage: vitest-rerun \[--reruns <whole number>\]/u), ["Usage: vitest-rerun [--reruns <whole number>]"]],
+			["tests run in each attempt", () => testsRun(), [[]]],
+		]);
+
+		yield* runs("--help");
+
+		yield* outcomes([
+			["exit code", () => exitCode(), 0],
 			["message", () => printed(/^Usage: vitest-rerun \[--reruns <whole number>\]/u), ["Usage: vitest-rerun [--reruns <whole number>]"]],
 			["tests run in each attempt", () => testsRun(), [[]]],
 		]);
