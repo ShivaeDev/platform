@@ -5,6 +5,20 @@ import { missed } from "#release/test-support/traits.ts";
 
 const DRAFT = changeset("platform", "patch", "### Fixed\n\n- Keep a saved draft.");
 const APPROVED = ["@shivaedev/create-app@0.9.1", "@shivaedev/platform@0.15.1"];
+const APPROVED_NOTES = `No breaking changes or new or stricter quality rules in this release.
+
+## @shivaedev/create-app 0.9.1
+
+### Changed
+
+- Generated apps use the latest released starter dependencies.
+
+## @shivaedev/platform 0.15.1
+
+### Fixed
+
+- Keep a saved draft.
+`;
 
 releasePullRequest.it(
 	"an approved release publishes exactly the versions it raised, with their notes, and leaves a later changeset to the next release",
@@ -24,20 +38,7 @@ releasePullRequest.it(
 
 		yield* outcomes([
 			["npm", publications, APPROVED],
-			[
-				"GitHub release",
-				gitHub,
-				{
-					releases: [
-						{
-							body: expect.stringMatching(
-								/^No breaking changes or new or stricter quality rules in this release\.\n\n## @shivaedev\/create-app 0\.9\.1\n\n### Changed\n\n- Generated apps use .*\n\n## @shivaedev\/platform 0\.15\.1\n\n### Fixed\n\n- Keep a saved draft\.\n$/u,
-							),
-							targetCommitish: yield* main(),
-						},
-					],
-				},
-			],
+			["GitHub release", gitHub, { releases: [{ body: APPROVED_NOTES, targetCommitish: yield* main() }] }],
 			["next release", run, "updated"],
 			["react notes", () => onRelease("packages/react/CHANGELOG.md"), expect.stringContaining("- Follow the later feature.")],
 			["platform version", () => onRelease("packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],
@@ -48,17 +49,22 @@ releasePullRequest.it(
 releasePullRequest.it(
 	"publishing the same push again ships only what npm misses, and nothing once npm has it all",
 	[],
-	function* ({ gitHub, main, merges, publications, publish, pushMain, run }) {
+	function* ({ gitHub, main, merges, npmHas, publications, publish, pushMain, run }) {
 		yield* pushMain(".changeset/draft.md", DRAFT);
 		yield* run();
 		const before = yield* main();
 		yield* merges();
-		yield* publish(before);
+		yield* npmHas("@shivaedev/create-app", "0.9.1");
+		const missing = ["@shivaedev/platform@0.15.1"];
+		const releases = [{ body: expect.not.stringContaining("create-app") }];
 
 		yield* outcomes([
-			["second attempt", () => publish(before), "published"],
-			["npm", publications, APPROVED],
-			["GitHub releases", gitHub, { releases: [{ body: expect.stringContaining("## @shivaedev/platform 0.15.1") }] }],
+			["publishing after an attempt that broke off", () => publish(before), "published"],
+			["npm gets", publications, missing],
+			["GitHub releases", gitHub, { releases }],
+			["publishing once more", () => publish(before), "published"],
+			["npm got", publications, missing],
+			["GitHub releases again", gitHub, { releases }],
 		]);
 	},
 );

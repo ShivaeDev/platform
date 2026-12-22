@@ -86,6 +86,10 @@ export const releasePullRequest = storyKit({
 				yield* git("push", "origin", "main");
 				api.state.open = false;
 			}),
+			npmHas: (name: string, version: string) =>
+				Effect.sync(() => {
+					registry.add(name, version);
+				}),
 			onRelease: (path: string) => git("show", `origin/release/next:${path}`),
 			publications: () => Effect.sync(() => [...registry.publications]),
 			publish: (before: string) =>
