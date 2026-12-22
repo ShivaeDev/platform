@@ -1,5 +1,6 @@
 import { Cause, Effect, Schema } from "effect";
 import type { Rpc, RpcGroup } from "effect/rpc";
+import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { contract } from "#contract.ts";
 import { type CommandShape, command, query, type StreamShape, stream } from "#operation.ts";
@@ -7,8 +8,15 @@ import { signedIn } from "#readPolicy.ts";
 import { operationsFor } from "#test/operationsFor.ts";
 import { validateReadPolicies } from "#validateReadPolicies.ts";
 
-type InvalidDeclaration =
-	"duplicate queries" | "duplicate query and command" | "duplicate streams" | "reserved query" | "reserved command" | "reserved stream";
+type Declaration =
+	| "duplicate queries"
+	| "duplicate query and command"
+	| "duplicate streams"
+	| "reserved query"
+	| "reserved command"
+	| "reserved stream"
+	| "a query named $changesExtra"
+	| "a member policy reading a collection";
 
 function failureMessage<R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>) {
 	return Effect.exit(validateReadPolicies(group)).pipe(
@@ -27,7 +35,7 @@ export const declarationStory = storyKit({
 	name: "contract declaration validation",
 	stages: [],
 	verbs: (_state, story) => ({
-		validate: (kind: InvalidDeclaration) => {
+		validate: (kind: Declaration) => {
 			story.tell(`the server validates a contract with ${kind}`);
 			switch (kind) {
 				case "duplicate queries": {
@@ -52,6 +60,13 @@ export const declarationStory = storyKit({
 					return failureMessage(contract("notes", operationsFor("command", "$changes")));
 				case "reserved stream":
 					return failureMessage(contract("notes", operationsFor("stream", "$changes")));
+				case "a query named $changesExtra":
+					return failureMessage(contract("notes", operationsFor("query", "$changesExtra")));
+				case "a member policy reading a collection": {
+					const member = query("all", { readPolicy: signedIn, reads: () => [] });
+					Reflect.set(member, "readsCollections", [collection("workspaces", Schema.Int)]);
+					return failureMessage(contract("workspaces", { queries: [member] }));
+				}
 			}
 		},
 	}),
