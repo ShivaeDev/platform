@@ -8,7 +8,7 @@ import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { openApp } from "#test-support/appScreen.tsx";
-import { startHost, startMailingWorker } from "#test-support/host.ts";
+import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
@@ -19,7 +19,7 @@ export const passwordReset = storyKit({
 		const mail = yield* inbox();
 		const host = yield* startHost();
 		yield* mintUser(AppAuth, host, "alice");
-		const worker = yield* startMailingWorker();
+		const worker = yield* startWorker();
 		const visitor = yield* httpVisitor(host.baseUrl);
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},

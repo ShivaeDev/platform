@@ -16,5 +16,5 @@
 
 ### Changed
 
-- `@shivaedev/create-app`: In a new app, a story whose worker runs a job that crashes fails with the job's error. The app's story kit can run the worker with `workerFinishesJobs()` and read a person's emails with `emailsTo(name)`.
+- `@shivaedev/create-app`: In a new app, a story whose worker runs a job that crashes fails with the job's error. `startWorker()` sends its emails to a story's `inbox()` instead of logging them. The app's story kit can run the worker with `workerFinishesJobs()` and read a person's emails with `emailsTo(name)`.
 - `@shivaedev/skills`: The story-testing skill says which helper to use for an email, a job and a refusal.

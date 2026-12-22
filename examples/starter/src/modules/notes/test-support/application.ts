@@ -7,7 +7,7 @@ import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { startHost, startMailingWorker } from "#test-support/host.ts";
+import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
@@ -44,7 +44,7 @@ export const app = storyKit({
 			sourceRequests: () => Effect.sync(() => sourceApi.requests.map(({ method, path }) => `${method} ${path}`)),
 			workerFinishesJobs: Effect.fn("NotesStory.workerFinishesJobs")(function* () {
 				story.tell("the worker starts and finishes every job that waits");
-				const worker = yield* startMailingWorker();
+				const worker = yield* startWorker();
 				yield* worker.finishesJobs();
 			}),
 		};
