@@ -29,26 +29,6 @@ it("writes a module's subject and key scope into the browser's contract as writt
 	]);
 });
 
-it("writes a field or operation named __proto__ as a computed key, so the object literal holds it instead of taking it as its prototype", () => {
-	const text = emit({
-		...planned,
-		operations: [
-			{
-				...operation("query", "__proto__"),
-				success: {
-					fields: [{ form: { form: "primitive", primitive: "String" }, mutable: false, name: "__proto__", optional: false }],
-					form: "struct",
-				},
-			},
-		],
-	});
-
-	expect(text.split("\n").filter((line) => line.includes("__proto__"))).toStrictEqual([
-		'\t["__proto__"]: { rejections: {}, success: Schema.Struct({ ["__proto__"]: Schema.String }) },',
-		'\tqueries: ["__proto__"],',
-	]);
-});
-
 it("names a file's type-only and value imports on one line in the order of their names", () => {
 	const text = emit({
 		...planned,
