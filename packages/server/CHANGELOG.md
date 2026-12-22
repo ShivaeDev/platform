@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.64.0 - 2026-12-22
+
+### Added
+
+- A missing or malformed setting stops the host, the worker and the migration with one line in the log in place of a stack, such as `DATABASE_URL is not set` or `MAX_BODY_SIZE needs a finite number`. The line never holds the value. The start needs no change: `NodeRuntime.runMain` prints the new `WrongSetting` failure this way.
+
+### Changed
+
+- `publishCommand` announces what a command changed only where the host provides both `Reactivity` and `LiveServer`. Before, `Reactivity` alone was enough. Every host that `appHost` builds provides both or neither.
+- `development` and `runDevelopment` restart the server and the worker about half a second sooner after a saved file, because Node reads the code it compiled before. The compiled code lies in Node's own folder in the system's temporary directory. A `NODE_COMPILE_CACHE` that you set is kept.
+- use Effect's own timeout in place of the helper removed from `@shivaedev/http`.
+
+### Fixed
+
+- An app that is open on a phone asks its person to sign in when a reconnect finds the session ended. It used to stay on "reconnecting" until the person left the app and came back.
+- A page that opens while the session store is down gets `AuthUnavailable` as the answer to its calls. Its socket used to be refused before the first call, which left the page with a connection error that named no reason. In the same way, a page at an address that the session policy does not trust gets `Forbidden` with its reason as the answer to each call and live view, instead of a refused socket.
+
+### Breaking
+
+- The host's `assets` option takes only the options object, no longer a folder name. Write `assets: { root: "./public" }` instead of `assets: "./public"`.
+- `SESSION_LOOKUP_TIMEOUT` is no longer exported from `@shivaedev/server/prerenderedPages.ts`. The welcome page still waits one second for the session store.
+- A host without a database serves every contract's `$changes` stream itself, as a host with a database already did. It no longer uses a `$changes` handler that the application passes. Remove that handler and pass the handlers of `Api.application`. An application that must answer `$changes` itself serves the contract on its own RPC server.
+- The host no longer closes a phone's open socket when its session ends, and a socket whose first frame names an ended or unknown session opens. Each call and live query on it answers `Unauthorized`, or `AuthUnavailable` while the session storage is down, as in a browser. Code that waited for close code 1011, or for 1008 after a sign-out, reads those failures instead.
+- `hostAssets` and its module are gone. Take `hostAssets({ root: "dist", spa: true })` out of `routes` and give the host the same options as `assets: { root: "dist", spa: true }`. With a deferred `application`, `assets` goes beside `routes` in what it returns.
+- The type `AppLocalHostOptions` is gone. Pass the options to `appHost` with `policy: "loopback"`, which checks them.
+- A setting that has the wrong form fails the start with `WrongSetting` from `@shivaedev/server/WrongSetting.ts`, where it failed with Effect's `ConfigError`. Code that catches `ConfigError` around a host catches `WrongSetting` too. A `DATABASE_URL` that is no URL and a `PORT` outside 0 to 65535 fail this way before anything uses them.
+
 ## 0.63.0 - 2026-12-22
 
 ### Changed

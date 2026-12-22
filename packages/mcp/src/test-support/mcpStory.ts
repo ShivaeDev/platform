@@ -200,6 +200,13 @@ function appStory(address: Address) {
 					yield* connects(engine, person);
 					return "renewed";
 				}),
+				setsNewPassword: (person: Member) => {
+					story.tell(`${person} forgot the password and sets a new one`);
+					return Effect.promise(async () => {
+						await engine.auth.api.requestPasswordReset({ body: { email: `${person.toLowerCase()}@app.test` } });
+						await engine.auth.api.resetPassword({ body: { newPassword: "a-new-password", token: engine.resetTokens.get(person) ?? "" } });
+					});
+				},
 				startsReading: Effect.fnUntraced(function* (person: Member) {
 					story.tell(`${person} asks for the file, which takes long`);
 					engine.reading.call = yield* Effect.forkScoped(callTool(held(engine.clients, person), "readFile", { slowly: true }));

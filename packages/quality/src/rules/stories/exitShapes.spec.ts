@@ -24,6 +24,7 @@ orders.it("a shipped order stays", [], function* ({ cancel, cause, message, outc
 	expect(third._tag).toBe("Failure"); // reported
 	const fourth = yield* Effect.result(cancel());
 	expect(fourth._tag).toBe("Failure"); // reported
+	expect((yield* Effect.result(cancel()))._tag).toBe("Failure"); // reported
 	expect(again).toMatchObject({ _tag: "Failure", failure: { _tag: "OrderShipped" } }); // reported
 	expect(again).toMatchObject({ _tag: "Success" }); // reported
 
