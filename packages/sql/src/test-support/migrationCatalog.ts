@@ -1,8 +1,7 @@
 import { Deferred, Effect } from "effect";
-import { type Migrator, SqlClient } from "effect/sql";
+import type { Migrator } from "effect/sql";
 import { readPostgresRelease } from "#postgresRelease.ts";
 import type { SchemaComponent } from "#SchemaComponent.ts";
-import { sqlScript } from "#sqlScript.ts";
 import type { MigrationEngine } from "#test/migrationEngine.ts";
 
 export type MigrationName =
@@ -10,17 +9,12 @@ export type MigrationName =
 	| "add_order_three"
 	| "add_order_two"
 	| "add_printer_paper"
-	| "add_printer_paper_twice"
 	| "append_four"
 	| "append_three"
 	| "create_audit_and_add_printer_paper"
 	| "create_orders"
 	| "pause_then_add_printer_paper"
-	| "read_lock_timeout"
-	| "record_first"
-	| "record_second"
-	| "script_failing_second"
-	| "script_orders";
+	| "record_first";
 
 export type Migration = `${number}_${MigrationName}`;
 
@@ -32,9 +26,6 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 	function add(name: string) {
 		return sql`insert into ${orders} (name) values (${name})`;
 	}
-	function script(text: string) {
-		return Effect.provideService(sqlScript(text), SqlClient.SqlClient, sql);
-	}
 	function append(suffix: string) {
 		return sql`update ${orders} set name = name || ${suffix}`;
 	}
@@ -43,7 +34,6 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 		["add_order_three", add("three")],
 		["add_order_two", add("two")],
 		["add_printer_paper", add("Printer paper")],
-		["add_printer_paper_twice", sql`insert into ${orders} (name) values ('Printer paper'), ('Printer paper')`],
 		["append_four", append("-four")],
 		["append_three", append("-three")],
 		["create_audit_and_add_printer_paper", Effect.andThen(sql`create table ${sql(tables.audit)} (name text)`, add("Printer paper"))],
@@ -55,26 +45,7 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 				Effect.andThen(add("Printer paper")),
 			),
 		],
-		[
-			"read_lock_timeout",
-			Effect.map(sql<{ readonly timeout: string }>`select current_setting('lock_timeout') as timeout`, ([row]) => {
-				engine.lockTimeouts.push(row?.timeout ?? "unset");
-			}),
-		],
 		["record_first", Effect.void],
-		["record_second", Effect.void],
-		[
-			"script_failing_second",
-			script(`create table "${tables.audit}" (name text);
-insert into "${tables.audit}" (missing) values ('lost');
-insert into "${tables.audit}" (name) values ('never');`),
-		],
-		[
-			"script_orders",
-			script(`create table "${tables.orders}" (name text primary key);
-insert into "${tables.orders}" (name) values ('Printer''s $$paper$$');
-select count(*) from "${tables.orders}";`),
-		],
 	]);
 }
 

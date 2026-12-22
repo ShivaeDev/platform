@@ -18,7 +18,6 @@ export const migrations = {
 				yield* sql`create table lists (id text primary key, owner text not null)`;
 				yield* sql`create table notes (id text primary key, "listId" text not null references lists, text text not null)`;
 				yield* sql`create table themes (owner text primary key, theme text not null)`;
-				yield* sql`create table titles (account text primary key, title text not null)`;
 			}),
 		),
 	}),

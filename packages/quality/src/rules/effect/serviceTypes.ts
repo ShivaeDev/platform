@@ -1,11 +1,12 @@
 import { isObjectLiteralExpression } from "@typescript/native/ast";
-import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
+import { SymbolFlags, type Type } from "@typescript/native/sync";
 import { callerContextData } from "#callerContextData.ts";
-import { declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
+import { declarationsOf, declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
-import { borrowedData } from "#rules/effect/borrowedData.ts";
+import { serviceKey } from "#rules/effect/serviceKey.ts";
+import { shapeOwner } from "#rules/effect/serviceShape.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
@@ -15,36 +16,26 @@ const SCOPE = "~effect/Scope";
 
 export function serviceTypes(compiled: PackageProgram) {
 	const { checker } = compiled;
-	const shapes = new Set<Type>();
-	const contextData = new Set<Type>();
 	const carried = new Map<Type, boolean>();
 	const computations = new Map<Type, boolean>();
 	function propertyType(type: Type, name: string): Type | undefined {
 		const property = propertyOf(type, name);
 		return property === undefined ? undefined : typeOf(checker, property);
 	}
-	function remember(type: Type, name?: string): void {
-		if (propertyOf(type, SERVICE) === undefined) {
-			return;
-		}
+	function caller(type: Type): boolean {
 		const shape = propertyType(type, "Service");
-		if (name !== undefined && shape !== undefined && callerContextData(checker, shape, name)) {
-			contextData.add(type);
-			contextData.add(shape);
-			shapes.delete(shape);
-			return;
-		}
-		if (shape === undefined || contextData.has(shape) || borrowedData(checker, type, shape, name)) {
-			return;
-		}
-		if (
-			shape.flags & TypeFlags.Object
-			&& (shape.getProperties().length > 0 || shape.getCallSignatures().length > 0)
-			&& checker.getIndexInfosOfType(shape).length === 0
-			&& (shape.getCallSignatures().length === 0 || propertyOf(type, "~effect/Context/Reference") === undefined)
-		) {
-			shapes.add(shape);
-		}
+		return shape !== undefined && callerContextData(checker, shape, type.getSymbol()?.name ?? "");
+	}
+	function named(type: Type | undefined): boolean {
+		return [type?.getSymbol(), type?.getAliasSymbol()].some((symbol) => {
+			if (symbol === undefined) {
+				return false;
+			}
+			const owner = declarationsOf(symbol)
+				.map(shapeOwner)
+				.find((name) => name !== undefined);
+			return owner === undefined ? serviceKey(checker, symbol) : type === undefined || !callerContextData(checker, type, owner);
+		});
 	}
 	function computation(type: Type): boolean {
 		const known = computations.get(type) ?? computes(type);
@@ -61,19 +52,18 @@ export function serviceTypes(compiled: PackageProgram) {
 		);
 	}
 	function implementation(type: Type): boolean {
-		if (shapes.has(type)) {
+		if (named(type)) {
 			return true;
 		}
 		const declaration = type.getSymbol()?.valueDeclaration?.resolve();
-		const contextual = declaration !== undefined && isObjectLiteralExpression(declaration) ? checker.getContextualType(declaration) : undefined;
-		return contextual !== undefined && shapes.has(contextual);
+		return declaration !== undefined && isObjectLiteralExpression(declaration) && named(checker.getContextualType(declaration));
 	}
 	function someCarries(types: readonly Type[], seen: Set<Type>): boolean {
 		askProperties(compiled, types, [SERVICE, CONTEXT, ...HANDLES, SCOPE]);
 		return types.some((type) => carries(type, seen));
 	}
 	function carries(type: Type, seen = new Set<Type>()): boolean {
-		if (seen.has(type) || contextData.has(type) || valueType(type)) {
+		if (seen.has(type) || valueType(type)) {
 			return false;
 		}
 		seen.add(type);
@@ -81,7 +71,7 @@ export function serviceTypes(compiled: PackageProgram) {
 			return someCarries(type.getTypes(), seen);
 		}
 		if (propertyOf(type, SERVICE) !== undefined) {
-			return true;
+			return !caller(type);
 		}
 		const context = propertyType(type, CONTEXT);
 		if (context !== undefined) {
@@ -118,6 +108,5 @@ export function serviceTypes(compiled: PackageProgram) {
 		},
 		computation,
 		implementation,
-		remember,
 	};
 }

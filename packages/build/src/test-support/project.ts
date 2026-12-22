@@ -7,7 +7,7 @@ import { Compiler } from "#compiler/service.ts";
 import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, DEPENDENCY_ENTRIES } from "#test/browserPages.ts";
-import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test/fixtureProject.ts";
+import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
@@ -261,6 +261,6 @@ export function pricingPageWithLoader() {
 
 export function generatedOnce() {
 	return project.trait("generated", "generate has written the application's files", ({ root }) =>
-		generatedOncePerFile(root, generateIn(root, false)),
+		generatedOncePerWorker(root, generateIn(root, false)),
 	);
 }

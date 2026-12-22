@@ -27,16 +27,12 @@ export const settingsCluster = storyKit({
 	}),
 });
 
-export const replicaOnCluster = settingsCluster.trait(
-	"configured",
-	"Railway supplies RAILWAY_REPLICA_ID and the app reaches its own cluster over a private Unix socket",
-	(engine) => {
-		engine.state.env = { ...engine.state.env, "RAILWAY_REPLICA_ID": "replica-1" };
-	},
-);
+export const onRailway = settingsCluster.trait("configured", "the app runs on Railway with a cluster of its own", (engine) => {
+	engine.state.env = { "RAILWAY_REPLICA_ID": "replica-1" };
+});
 
-export function declares(name: string, value: string) {
-	return settingsCluster.trait("configured", `the app declares ${name} = ${value}`, (engine) => {
-		engine.state.settings = { ...engine.state.settings, [name]: value };
+export function declares(settings: Readonly<Record<string, string>>) {
+	return settingsCluster.trait("configured", `the app declares ${JSON.stringify(settings)}`, (engine) => {
+		engine.state.settings = settings;
 	});
 }
