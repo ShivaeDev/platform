@@ -47,7 +47,7 @@ const DROPPED = "quality: removed 1 entry and lowered 0 entries in quality-basel
 const CARRIED = "quality: removed 0 entries, lowered 0 entries and carried 1 entry to moved files in quality-baseline.jsonl.\n";
 
 repositoryStory.it(
-	"when Git cannot tell where a branch left main, pruning follows no moves and names the command that repairs it",
+	"when Git cannot tell where a branch left the default branch, pruning follows no moves and names the command that repairs it",
 	[
 		qualityInstalled(),
 		repositoryHas(
@@ -63,6 +63,7 @@ repositoryStory.it(
 		yield* git("mv", "src/old.ts", "src/new.ts");
 		yield* commits("Move");
 		yield* git("switch", "--quiet", "main");
+		yield* git("branch", "--move", "trunk");
 		yield* git("clone", "--quiet", "--no-local", "--depth=1", "--no-single-branch", "--branch=work", ".", "clone");
 		const pruneClone = ["baseline", "prune", "--config", "clone/quality.config.ts"];
 
