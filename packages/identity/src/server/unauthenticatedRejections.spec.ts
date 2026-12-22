@@ -20,26 +20,24 @@ rejections.it(
 
 for (const fault of ["fails", "crashes"] as const) {
 	rejections.it(
-		`when storage ${fault} with a secret, an anonymous caller gets a bare internal server error`,
+		`when storage ${fault} with a secret, an anonymous caller gets a bare internal server error, while the trace, one ERROR log and the error reporter tell the operator why`,
 		[storageError(fault, "password=private-value")],
-		function* ({ rejection, rejectionCause, rejectionMentions, save }) {
+		function* ({ rejection, rejectionCause, rejectionMentions, reportedFailures, requestLogs, save, tracedCause }) {
 			yield* save();
 
+			const stack = expect.stringMatching(/Error: Storage failed with password=<redacted>\n\s+at .*saveFixture/u);
 			yield* outcomes([
 				["the caller's rejection", () => rejection(), "InternalServerError: Something went wrong. Try again."],
 				["the cause sent to the caller", () => rejectionCause(), "none"],
 				["the secret in the caller's answer", () => rejectionMentions("private-value"), false],
+				["the original error in the trace", () => tracedCause(), ["Storage failed with password=private-value"]],
+				["the log", () => requestLogs(), [{ level: "Error", message: "RPC defect", stacks: [stack] }]],
+				[
+					"the error reporter",
+					() => reportedFailures(),
+					[{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }],
+				],
 			]);
-		},
-	);
-
-	rejections.it(
-		`when storage ${fault} with a secret, the server trace keeps the original storage error`,
-		[storageError(fault, "password=private-value")],
-		function* ({ save, tracedCause }) {
-			yield* save();
-
-			expect(yield* tracedCause()).toStrictEqual(["Storage failed with password=private-value"]);
 		},
 	);
 }
@@ -49,36 +47,6 @@ rejections.it("a declared rejection is logged once at INFO", [nameTaken], functi
 
 	expect(yield* requestLogs()).toStrictEqual([{ level: "Info", message: "RPC failure", stacks: [] }]);
 });
-
-for (const fault of ["fails", "crashes"] as const) {
-	rejections.it(
-		`when storage ${fault}, one ERROR log carries its redacted message and stack`,
-		[storageError(fault, "password=private-value")],
-		function* ({ save, requestLogs }) {
-			yield* save();
-
-			expect(yield* requestLogs()).toStrictEqual([
-				{
-					level: "Error",
-					message: "RPC defect",
-					stacks: [expect.stringMatching(/Error: Storage failed with password=<redacted>\n\s+at .*saveFixture/u)],
-				},
-			]);
-		},
-	);
-}
-
-for (const fault of ["fails", "crashes"] as const) {
-	rejections.it(
-		`when storage ${fault}, the error reporter receives the original failure once at Error severity with secrets redacted before the caller receives its rejection`,
-		[storageError(fault, "password=private-value")],
-		function* ({ save, reportedFailures }) {
-			yield* save();
-
-			expect(yield* reportedFailures()).toStrictEqual([{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }]);
-		},
-	);
-}
 
 rejections.it(
 	"an undeclared string failure reaches the error reporter at Error severity with secrets redacted before the caller receives its rejection",

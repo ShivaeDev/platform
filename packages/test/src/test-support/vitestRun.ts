@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DateTime, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { runVitest, type VitestTest } from "#adapters/runVitest.ts";
+import { runVitest, type VitestRunResult } from "#adapters/runVitest.ts";
 import { LIFECYCLE_LOG } from "#test/lifecycleLog.ts";
 
 const COMPLETE = "Vitest reported the file complete";
@@ -21,6 +21,8 @@ type Fixture =
 	| "tableFixture"
 	| "unhandledFixture"
 	| "variantFixture";
+
+type VitestTest = VitestRunResult["tests"][number];
 
 interface VitestRun {
 	lifecycle: readonly string[];

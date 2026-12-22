@@ -8,6 +8,7 @@ import { Connection } from "#test/notes/Connection.tsx";
 import { NoteCount } from "#test/notes/Count.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { SignOut } from "#test/notes/SignOut.tsx";
+import { ThemePicker } from "#test/notes/ThemePicker.tsx";
 
 interface ShellProps {
 	readonly children: ReactNode;
@@ -20,6 +21,13 @@ function EverythingLink({ allowed }: { readonly allowed: boolean }) {
 		return null;
 	}
 	return <Link to="/everything">Everybody's notes</Link>;
+}
+
+function Theme({ parts: { theme } }: Pick<ShellProps, "parts">) {
+	if (theme === undefined) {
+		return null;
+	}
+	return <ThemePicker />;
 }
 
 function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
@@ -42,6 +50,7 @@ function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 			<NoteCount />
 			<SignOut action={signOut} />
 			<Connection />
+			<Theme parts={parts} />
 			<output aria-label="Opening">{opening ? "Opening…" : ""}</output>
 		</nav>
 	);

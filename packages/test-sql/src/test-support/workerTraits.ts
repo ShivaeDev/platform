@@ -6,9 +6,10 @@ import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { PostgresTestDatabase } from "#server/database.ts";
 import { databaseId } from "#server/databaseOwner.ts";
+import { observeUntil } from "#server/observeUntil.ts";
 import { currentDatabase } from "#test/postgres.ts";
 import { roleOf, storyRole } from "#test/storyRole.ts";
-import { databasesOf, startWorker, type WorkerEngine, worker } from "#test/worker.ts";
+import { databasesOf, diskSettings, startWorker, type WorkerEngine, worker } from "#test/worker.ts";
 
 const ownRole = Effect.fnUntraced(function* (engine: WorkerEngine, limit?: number) {
 	const url = yield* storyRole(limit).pipe(Effect.provideService(Scope.Scope, engine.roleScope));
@@ -34,6 +35,27 @@ export const noFreeConnection = worker.trait("configuration", "another client ho
 	yield* ownRole(engine, 1);
 	yield* PgClient.makeClient({ url: engine.options.url }).pipe(Effect.provideService(Scope.Scope, engine.roleScope));
 });
+
+export const onGithubActions = worker.trait("configuration", "the worker runs in a GitHub Actions job", (engine) => {
+	engine.environment = { "GITHUB_ACTIONS": "true" };
+});
+
+// Other spec files of the same run turn these settings off at any time, so the trait sets them again until it sees them.
+export const serverWaitsForDisk = worker.trait("configuration", "the server makes every write wait for the disk", (engine) =>
+	observeUntil(
+		Effect.gen(function* () {
+			const admin = engine.admin;
+			yield* admin`alter system set fsync = on`;
+			yield* admin`alter system set full_page_writes = on`;
+			yield* admin`alter system set synchronous_commit = on`;
+			yield* admin`select pg_reload_conf()`;
+			return yield* diskSettings(engine);
+		}),
+		(settings) => settings.every((setting) => setting.endsWith("=on")),
+		"the server to wait for the disk",
+		{ stableReads: 1 },
+	),
+);
 
 export const failingFixtures = worker.trait("configuration", 'the fixtures fail with "no such customer"', (engine) => {
 	engine.options = {

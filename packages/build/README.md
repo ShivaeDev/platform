@@ -209,6 +209,12 @@ For a service worker, `dist/prerendered.json` lists the paths that it must leave
 
 `vite build --mode native` writes none of these pages, because an [installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) starts from its own bundle.
 
+## Light and dark
+
+Write `data-theme="system"` on the `<html>` of your `index.html`, or `"light"` or `"dark"`. Every page then gets a small script in its head that turns it [light or dark](https://github.com/ShivaeDev/platform/tree/main/packages/react#light-and-dark) before the first paint, so it never flashes in the wrong color. That holds for the dev server, the built page, the prerendered pages and an installed app.
+
+Without the attribute there is no script. If your app sends a `script-src` content security policy, allow this one, because it is inline.
+
 ## When something is wrong
 
 | You see                                         | Why, and what to do                                                                                   |

@@ -13,23 +13,21 @@ interface DecodedQueue<TPayload> {
 	readonly schema: TPayload;
 }
 
-const decoded = Effect.fnUntraced(function* <TPayload extends JobPayloadSchema | typeof Schema.Null, TJob extends StoredPayload>(
-	queue: DecodedQueue<TPayload>,
-	job: TJob,
-) {
-	const { data: stored, ...details } = job;
-	const data: unknown = redact(yield* decodeStoredData(queue, Redacted.value(stored)));
-	return { ...details, data };
-});
+// A payload that no longer fits its queue is left out, because without its Schema nothing knows which of its fields are secret.
+function decoded<TPayload extends JobPayloadSchema | typeof Schema.Null>(queue: DecodedQueue<TPayload>) {
+	return <TJob extends StoredPayload>({ data: stored, ...details }: TJob) =>
+		decodeStoredData(queue, Redacted.value(stored)).pipe(
+			Effect.map((data): unknown => redact(data)),
+			Effect.option,
+			Effect.map((data) => ({ ...details, data })),
+		);
+}
 
 export function decodeJob<TPayload extends JobPayloadSchema | typeof Schema.Null>(queue: DecodedQueue<TPayload>) {
-	return <TJob extends StoredPayload>(job: Option.Option<TJob>) => Effect.transposeOption(Option.map(job, (found) => decoded(queue, found)));
+	return <TJob extends StoredPayload>(job: Option.Option<TJob>) => Effect.transposeOption(Option.map(job, decoded(queue)));
 }
 
 export function decodeJobs<TPayload extends JobPayloadSchema | typeof Schema.Null>(queue: DecodedQueue<TPayload>) {
 	return <TJob extends StoredPayload>({ jobs, next }: JobPage<TJob>) =>
-		Effect.map(
-			Effect.forEach(jobs, (job) => decoded(queue, job)),
-			(read) => ({ jobs: read, next }),
-		);
+		Effect.map(Effect.forEach(jobs, decoded(queue)), (read) => ({ jobs: read, next }));
 }

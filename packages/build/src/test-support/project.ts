@@ -48,6 +48,11 @@ export const project = storyKit({
 			);
 			return answers.every(Boolean) ? "loaded" : "failed";
 		}),
+		browserOpensThePage: Effect.fn("BuildStory.browserOpensThePage")(function* () {
+			story.tell("the browser opens the page the dev server serves");
+			const { url } = yield* runningDevServer(engine);
+			return yield* Effect.promise(() => fetch(url).then((response) => response.text()));
+		}),
 		// A reload for an earlier write, such as one of the fixture's own that macOS reports late, answers no question of the story.
 		browserReceives: Effect.fn("BuildStory.browserReceives")(function* () {
 			const { browser } = yield* runningDevServer(engine);
