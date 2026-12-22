@@ -566,7 +566,7 @@ export const authClient = createAuthClient({
 	plugins: [sessionCredentialPlugin(shellCredential), preferencesPlugin()],
 });
 nameHost({ origin: "https://notes.example.com", bearerToken: Effect.provide(storedCredential, shellCredential) });
-const client = makeClient(contracts, { registry });
+const client = makeClient(contracts);
 ```
 
 The plugin sends every auth request with `credentials: "omit"` and the stored credential as `Authorization: Bearer <credential>`, stores the `set-auth-token` header of a sign-in answer, and clears the credential when sign-out succeeds or a `get-session` check answers signed out. An answer changes the stored credential only when its request carried the credential stored at the moment it answers, so a session check sent before sign-in that answers signed out after it leaves the new credential in place. A check that carried no credential clears nothing, so a login stays stored when a locked phone could not read it. The application never reads or writes the token itself. Browser responses keep HttpOnly cookies and omit the plugin's token header and JSON token fields. Clients without a bundled Origin receive cookie responses.
@@ -935,9 +935,9 @@ The middleware resolves and checks the session on every request before invoking 
 
 To enforce a grant inside a handler, call `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`. It reads `SessionUser` from the environment and fails with `Forbidden` when the session's resolved grants lack the permission; permission middleware runs this same check before the handler and again before each update of a live query. An operation on one record reads that record's owner and calls `yield* requirePermission(record.ownerId === user.id ? UseTools : UseTools.any)` with the session's `user`: the owner needs the `own` grant, everyone else its `any` override. Keep these resource decisions in the handler or domain service. Browser interfaces ask `can(session, permission)` from `@shivaedev/react/can.ts`, or `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts`, over the client session's grants; the server always resolves its own grants.
 
-### Session-scoped contract keys
+### Keys of an account's own records
 
-For self-only features, define the module with `keyScope: "session"` and `subject: selfSubject`, as in `defineModule({ keyScope: "session", name: "preferences", operations, subject: selfSubject, wire })`. The client registry owns cache isolation. Server subscriptions use the same plain record, list and bucket keys as repository writes. Handlers read their owner from `Subject`, and queries need no additional session keys. Matching keys trigger each subscriber's read policy before it can receive a hint or result; shared dependencies can cause authorized rechecks across accounts.
+For self-only features, define the module with `subject: selfSubject`, as in `defineModule({ name: "preferences", operations, subject: selfSubject, wire })`. Server subscriptions use the same plain record, list and bucket keys as repository writes. Handlers read their owner from `Subject`. Matching keys trigger each subscriber's read policy before it can receive a hint or result; shared dependencies can cause authorized rechecks across accounts.
 
 The host's generated `$changes` handler accepts `{ queries: [{ query: "get", payload: { id: "theme" } }] }` and resolves the declared query dependencies during that subscription invocation. It accepts no physical subscription keys or caller-selected scope.
 

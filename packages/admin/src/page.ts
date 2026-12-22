@@ -42,15 +42,14 @@ export function adminPage<
 	TRpcs extends Rpc.AnyWithProps,
 	const TStreams extends readonly StreamShape[],
 	TMiddleware extends RpcMiddleware.AnyService & PagePermission,
-	const TScope extends "session" | undefined = undefined,
 >(page: {
 	readonly route: TRoute;
 	readonly permission: TMiddleware;
-	readonly contract: Contract<TName, TQueries, TCommands, TRpcs, TStreams, TScope>;
+	readonly contract: Contract<TName, TQueries, TCommands, TRpcs, TStreams>;
 }): AdminPage & {
 	readonly route: TRoute & { readonly permission: Permission };
 	readonly permissionKey: TMiddleware["key"];
-	readonly contract: Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TMiddleware>, TStreams, TScope>;
+	readonly contract: Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TMiddleware>, TStreams>;
 };
 // The page's path is its identity: the browser routes and the server guards its documents by it, and serveAdminPage serves its contract.
 export function adminPage(page: {

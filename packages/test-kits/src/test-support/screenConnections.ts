@@ -51,8 +51,7 @@ export const screenConnections = storyKit({
 		const network = yield* heldReplies(host);
 		const connected = yield* connectionActivity(
 			{
-				connect: (session: string, sessionRegistry: AtomRegistry.AtomRegistry) =>
-					makeClient({ board: Board }, { protocol: network.protocol, registry: sessionRegistry, url: `memory://board/${session}` }),
+				connect: (session: string) => makeClient({ board: Board }, { protocol: network.protocol, url: `memory://board/${session}` }),
 			},
 			network.activity,
 		);
