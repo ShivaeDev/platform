@@ -38,9 +38,6 @@ export function makeAggregate(
 					columns.push(sql`${sql(key)}`);
 				}
 				for (const [name, expression] of Object.entries(query.aggregates)) {
-					if (groups.includes(name)) {
-						return yield* Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([name], new SchemaIssue.UnexpectedKey(model.ast, name))));
-					}
 					const selected = yield* selectAggregate(name, expression);
 					ordering.set(name, selected.order);
 					columns.push(selected.column);
