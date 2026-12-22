@@ -27,6 +27,7 @@
 	"@shivaedev/mcp": "0.15.12",
 	"@shivaedev/native": "0.10.8",
 	"@shivaedev/platform": "0.72.3",
+	"@shivaedev/push": "0.0.0",
 	"@shivaedev/quality": "0.100.12",
 	"@shivaedev/rate-limit": "0.9.9",
 	"@shivaedev/react": "0.80.1",
