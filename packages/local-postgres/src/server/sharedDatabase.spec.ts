@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { dockerRunning, psqlNotInstalled, sharedDatabase } from "#test/sharedDatabase.ts";
+import { psqlNotInstalled, sharedContainer, sharedDatabase } from "#test/sharedDatabase.ts";
 
 sharedDatabase.it(
 	"preparing creates the app's missing database, and preparing it again keeps its rows",
@@ -29,7 +29,7 @@ sharedDatabase.it(
 	},
 );
 
-sharedDatabase.it.runIf(dockerRunning)(
+sharedDatabase.it.runIf(sharedContainer)(
 	"without psql, a failing query through the container's own client shows PostgreSQL's message, and neither that failure nor the command line shows the password",
 	[psqlNotInstalled],
 	function* ({ failure, passwordShown, runsFailingQuery }) {

@@ -11,7 +11,7 @@ const SERVER = `${LOCAL_SERVER}/postgres`;
 const PASSWORD = "query-role-%+:@/password";
 const setup = localPostgres({});
 
-export const dockerRunning = await environmentGate("a local Docker daemon", "docker", ["info"]);
+export const sharedContainer = await environmentGate("the shared container development-postgres", "docker", ["inspect", "development-postgres"]);
 
 export const sharedDatabase = storyKit({
 	clock: "test",
