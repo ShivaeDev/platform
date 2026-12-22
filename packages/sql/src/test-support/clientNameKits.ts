@@ -10,7 +10,7 @@ import { jsonb } from "#jsonb.ts";
 import { postgresLayer } from "#postgresLayer.ts";
 import { makeRepository } from "#repository.ts";
 import { postgresOptions, testDatabase } from "#test/postgres.ts";
-import { ownTable, records, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 class DatedRow extends Model.Class<DatedRow>("DatedRow")({
 	createdAt: Schema.Date,
@@ -38,8 +38,9 @@ function datedEngine(column: string) {
 		const sql = yield* SqlClient.SqlClient;
 		const tableName = uniqueTable("client_names");
 		yield* ownTable(sql, tableName, sql`id integer primary key, ${sql.literal(`"${column}"`)} timestamptz not null`);
+		const returned: unknown[] = [];
 		return {
-			records: records(),
+			returned,
 			rows: yield* makeRepository(DatedRow, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "DatedRow", tableName }),
 			sql,
 			tableName,
@@ -49,7 +50,7 @@ function datedEngine(column: string) {
 
 type DatedEngine = Effect.Success<ReturnType<ReturnType<typeof datedEngine>>>;
 
-function datedVerbs({ records: { returned }, rows, sql, tableName }: DatedEngine, tell: (line: string) => void) {
+function datedVerbs({ returned, rows, sql, tableName }: DatedEngine, tell: (line: string) => void) {
 	function keep<A>(value: A) {
 		returned.push(value);
 	}

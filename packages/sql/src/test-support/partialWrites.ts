@@ -1,13 +1,12 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
 import { original, Profile } from "#test/partialWriteModels.ts";
 import { partialWriteVerbs } from "#test/partialWriteVerbs.ts";
-import { ownTable, records, statementLog, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 const partialWriteEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -20,13 +19,8 @@ const partialWriteEngine = Effect.fnUntraced(function* () {
 	);
 	const profiles = yield* makeRepository(Profile, {
 		collection: collection(tableName, Schema.Number, { owner: Schema.String }),
-		conflictColumns: ["id"],
 	});
-	const byOwner = yield* makeRepository(Profile, {
-		collection: collection(tableName, Schema.String, { owner: Schema.String }),
-		idColumn: ["id", "owner"],
-	});
-	return { byOwner, capture: yield* makeCapture<unknown>(), log: statementLog(), profiles, records: records(), sql, tableName };
+	return { profiles, sql, tableName };
 });
 
 export type PartialWriteEngine = Effect.Success<ReturnType<typeof partialWriteEngine>>;

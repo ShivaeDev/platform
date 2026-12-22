@@ -8,9 +8,9 @@ import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt, failureOf } from "#test/outcome.ts";
 import { PullRequest, revision } from "#test/revisionModels.ts";
-import { ownTable, readEndings, recorded, records, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
-export type RevisionCondition = UpsertFilter<typeof PullRequest>;
+type RevisionCondition = UpsertFilter<typeof PullRequest>;
 
 const whenNewer = {
 	updateColumns: ["title", "updatedAt"],
@@ -25,7 +25,6 @@ const revisionEngine = Effect.fnUntraced(function* () {
 	return {
 		announced,
 		pulls: yield* makeRepository(PullRequest, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "PullRequest", tableName: table }),
-		records: records(),
 		table,
 	};
 });
@@ -40,28 +39,20 @@ function reported(result: UpsertResult<PullRequest>) {
 	return "row" in result ? `${result.inserted ? "inserted" : "updated"} ${revisionText(result.row)}` : "unchanged";
 }
 
-function revisionVerbs({ announced, pulls, records: log }: RevisionEngine, tell: (line: string) => void) {
-	function record<E, R>(write: Effect.Effect<string, E, R>) {
-		return recorded(
-			log,
-			Effect.catch(write, (error) => Effect.succeed(`failed with ${failureOf(error)}`)),
-		);
-	}
+function revisionVerbs({ announced, pulls }: RevisionEngine, tell: (line: string) => void) {
 	return {
 		announcedChanges: () => Effect.sync(() => [...announced]),
-		endings: () => readEndings(log),
-		pull: (id = 1) => Effect.map(attempt(pulls.findById(id)), (row) => (typeof row === "string" ? row : revisionText(row))),
 		pulls: () =>
 			Effect.map(pulls.findMany({ orderBy: { direction: "asc", field: "id" } }), (rows) => rows.map((row) => `${row.id}: ${revisionText(row)}`)),
 		syncPull: (hour: number) =>
 			Effect.suspend(() => {
 				tell(`a revision at ${hour}:00 of pull request 1 is synced, replacing only an older stored revision`);
-				return record(Effect.map(pulls.upsert(revision(hour), whenNewer), reported));
+				return attempt(Effect.map(pulls.upsert(revision(hour), whenNewer), reported));
 			}),
 		syncPulls: (synced: readonly (readonly [hour: number, id: number])[]) =>
 			Effect.suspend(() => {
 				tell(`a batch syncs revisions ${synced.map(([hour, id]) => `${hour}:00 of pull request ${id}`).join(", ")}`);
-				return record(
+				return attempt(
 					Effect.map(
 						pulls.upsertMany(
 							synced.map(([hour, id]) => revision(hour, id)),
@@ -74,7 +65,7 @@ function revisionVerbs({ announced, pulls, records: log }: RevisionEngine, tell:
 		syncPullWhere: (hour: number, updateWhere: RevisionCondition) =>
 			Effect.suspend(() => {
 				tell(`a revision at ${hour}:00 of pull request 1 is upserted, updating updatedAt only where ${JSON.stringify(updateWhere)}`);
-				return record(Effect.map(pulls.upsert(revision(hour), { updateColumns: ["updatedAt"], updateWhere }), reported));
+				return attempt(Effect.map(pulls.upsert(revision(hour), { updateColumns: ["updatedAt"], updateWhere }), reported));
 			}),
 		syncPullWhileNewerRevisionLocked: (hour: number, lockedHour: number) =>
 			Effect.gen(function* () {
@@ -85,11 +76,9 @@ function revisionVerbs({ announced, pulls, records: log }: RevisionEngine, tell:
 					lock: pulls.upsert(revision(lockedHour), whenNewer),
 					release: "commit",
 				});
-				log.endings.push(
-					waiting === undefined
-						? "never ran"
-						: Result.match(waiting, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: reported }),
-				);
+				return waiting === undefined
+					? "never ran"
+					: Result.match(waiting, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: reported });
 			}),
 	};
 }

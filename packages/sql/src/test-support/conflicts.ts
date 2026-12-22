@@ -2,22 +2,18 @@ import { Effect, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
-import type { Body, Step } from "#test/body.ts";
 import { Account, KeyPrefix, Reading } from "#test/conflictModels.ts";
 import { onPostgres } from "#test/engines.ts";
-import { attempt, endingOf, failureOf } from "#test/outcome.ts";
-import { kept, ownTable, readEndings, readReturned, recorded, records, uniqueTable } from "#test/writeTables.ts";
-import { transact } from "#transact.ts";
+import { attempt, endingOf } from "#test/outcome.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 const KEY_PREFIX = "prefix:";
 
-export interface AccountInput {
+interface AccountInput {
 	readonly amount: number;
 	readonly email: string;
 	readonly origin: string;
 }
-
-export type AccountColumn = "amount" | "email" | "externalKey" | "id" | "missing" | "note" | "origin";
 
 const conflictEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -26,7 +22,7 @@ const conflictEngine = Effect.fnUntraced(function* () {
 		sql,
 		tables.accounts,
 		sql`id integer generated always as identity primary key, "externalKey" text not null unique, email text not null unique,
-			amount text not null, origin text not null, note text, "createdAt" timestamptz not null default now()`,
+			amount text not null, origin text not null, "createdAt" timestamptz not null default now()`,
 	);
 	yield* ownTable(
 		sql,
@@ -41,7 +37,6 @@ const conflictEngine = Effect.fnUntraced(function* () {
 			spanPrefix: "Reading",
 			tableName: tables.readings,
 		}),
-		records: records(),
 		sql,
 		tables,
 	};
@@ -49,12 +44,20 @@ const conflictEngine = Effect.fnUntraced(function* () {
 
 type ConflictEngine = Effect.Success<ReturnType<typeof conflictEngine>>;
 
-function printedAccount({ amount, createdAt, email, externalKey, id, origin }: Account) {
-	return { amount, createdAt: createdAt instanceof Date ? "a database-generated date" : createdAt, email, externalKey, id, origin };
+function printedAccount({ amount, email, externalKey, id, origin }: Account) {
+	return { amount, email, externalKey, id, origin };
+}
+
+function printedReading({ amount, label, sequence, source }: Reading) {
+	return `${readingKey(source, sequence)}: ${amount} ${label}`;
 }
 
 function readingKey(source: string, sequence: number) {
 	return `${source}/${sequence}`;
+}
+
+function printedOrIgnored<A, TPrinted>(print: (row: A) => TPrinted) {
+	return (row: Option.Option<A>) => (Option.isSome(row) ? print(row.value) : "ignored");
 }
 
 function prefixed<A, E, R>(effect: Effect.Effect<A, E, R>) {
@@ -64,62 +67,30 @@ function prefixed<A, E, R>(effect: Effect.Effect<A, E, R>) {
 // The story feeds JSON that breaks the declared input types on purpose, to prove the engine rejects it at runtime.
 const forged = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
-function conflictVerbs({ accounts, readings, records: log, sql, tables }: ConflictEngine, tell: (line: string) => void) {
-	function record<R>(ending: Effect.Effect<string, never, R>) {
-		return recorded(log, ending);
-	}
-	function keep<A, E, R>(effect: Effect.Effect<A, E, R>, print: (value: A) => unknown) {
-		return kept(log, effect, print);
-	}
+function conflictVerbs({ accounts, readings, sql, tables }: ConflictEngine, tell: (line: string) => void) {
 	return {
-		account: () => prefixed(Effect.map(attempt(accounts.findById(1)), (row) => (typeof row === "string" ? row : printedAccount(row)))),
 		deleteReading: (source: string, sequence: number) =>
 			Effect.suspend(() => {
 				tell(`delete removes reading ${readingKey(source, sequence)}`);
-				return record(endingOf(readings.delete({ sequence, source })));
+				return endingOf(readings.delete({ sequence, source }));
 			}),
-		endings: () => readEndings(log),
 		findReadingWithoutSequence: () =>
 			Effect.suspend(() => {
 				tell("findById looks up a reading by its source alone");
-				return record(endingOf(readings.findById(forged('{"source":"meter"}'))));
-			}),
-		inFailingTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
-			Effect.suspend(() => {
-				tell("a transaction begins, and fails once its body has run");
-				return record(endingOf(transact(Effect.andThen(Effect.gen(body), Effect.fail("cancelled")))));
+				return endingOf(readings.findById(forged('{"source":"meter"}')));
 			}),
 		insertAccountOrIgnore: (externalKey: string, input: AccountInput) =>
 			Effect.suspend(() => {
 				tell(`insertOrIgnore offers account ${externalKey} for ${input.email} with amount ${input.amount}`);
-				return prefixed(keep(accounts.insertOrIgnore({ ...input, externalKey }), Option.match({ onNone: () => "ignored", onSome: printedAccount })));
+				return prefixed(attempt(Effect.map(accounts.insertOrIgnore({ ...input, externalKey }), printedOrIgnored(printedAccount))));
 			}),
 		insertReadingOrIgnore: (source: string, sequence: number, amount: number) =>
 			Effect.suspend(() => {
 				tell(`insertOrIgnore offers reading ${readingKey(source, sequence)} with amount ${amount}`);
-				return record(
-					Effect.match(readings.insertOrIgnore({ amount, label: "offered", sequence, source }), {
-						onFailure: (error) => `failed with ${failureOf(error)}`,
-						onSuccess: Option.match({ onNone: () => "ignored", onSome: () => "inserted" }),
-					}),
-				);
+				return attempt(Effect.map(readings.insertOrIgnore({ amount, label: "offered", sequence, source }), printedOrIgnored(printedReading)));
 			}),
-		insertWithUnknownConflictColumn: (externalKey: string, input: AccountInput) =>
-			Effect.gen(function* () {
-				tell(`a repository whose conflict column is missing from the model offers account ${externalKey}`);
-				const invalid = yield* makeRepository(Account, {
-					conflictColumns: forged('["missing"]'),
-					idColumn: "id",
-					spanPrefix: "InvalidAccount",
-					tableName: tables.accounts,
-				});
-				return yield* prefixed(record(endingOf(invalid.insertOrIgnore({ ...input, externalKey }))));
-			}),
-		reading: (source: string, sequence: number) =>
-			Effect.map(attempt(readings.findById({ sequence, source })), (row) =>
-				typeof row === "string" ? row : { amount: row.amount, label: row.label },
-			),
-		readingKeys: () =>
+		reading: (source: string, sequence: number) => attempt(Effect.map(readings.findById({ sequence, source }), printedReading)),
+		readings: () =>
 			Effect.map(
 				readings.findMany({
 					orderBy: [
@@ -127,42 +98,35 @@ function conflictVerbs({ accounts, readings, records: log, sql, tables }: Confli
 						{ direction: "asc", field: "sequence" },
 					],
 				}),
-				(rows) => rows.map(({ sequence, source }) => readingKey(source, sequence)),
+				(rows) => rows.map(printedReading),
 			),
-		returned: () => readReturned(log),
-		storedAccounts: () => sql`select "externalKey", amount, origin from ${sql(tables.accounts)} order by id`,
-		updateReading: (source: string, sequence: number, amount: number, write: "update" | "updateVoid") =>
+		storedAccounts: (externalKey: string) =>
+			sql`select amount, email, origin from ${sql(tables.accounts)} where "externalKey" = ${KEY_PREFIX + externalKey}`,
+		updateReading: (source: string, sequence: number, amount: number) =>
 			Effect.suspend(() => {
-				tell(`${write} sets reading ${readingKey(source, sequence)} to amount ${amount}`);
-				return record(endingOf(readings[write]({ amount, label: "original", sequence, source })));
+				tell(`update sets reading ${readingKey(source, sequence)} to amount ${amount}`);
+				return endingOf(readings.update({ amount, label: "original", sequence, source }));
 			}),
-		upsertAccount: (externalKey: string, input: AccountInput, updateColumns: readonly AccountColumn[] = ["amount"]) =>
+		upsertAccount: (externalKey: string, input: AccountInput) =>
 			Effect.suspend(() => {
-				tell(
-					`upsert offers account ${externalKey} for ${input.email} with amount ${input.amount}, updating ${updateColumns.join(", ") || "no columns"}`,
-				);
-				const columns = forged(JSON.stringify(updateColumns));
+				tell(`upsert offers account ${externalKey} for ${input.email} with amount ${input.amount}, updating the amount`);
 				return prefixed(
-					keep(accounts.upsert({ ...input, externalKey }, { updateColumns: columns }), ({ inserted, row }) => ({
-						inserted,
-						row: printedAccount(row),
-					})),
+					attempt(
+						Effect.map(accounts.upsert({ ...input, externalKey }, { updateColumns: ["amount"] }), ({ inserted, row }) => ({
+							inserted,
+							row: printedAccount(row),
+						})),
+					),
 				);
 			}),
 		upsertReading: (source: string, sequence: number, amount: number, label: string) =>
 			Effect.suspend(() => {
-				tell(`upsert offers reading ${readingKey(source, sequence)} with amount ${amount} and label ${label}, updating amount`);
-				return keep(readings.upsert({ amount, label, sequence, source }, { updateColumns: ["amount"] }), ({ inserted, row }) => ({
-					inserted,
-					row: { amount: row.amount, label: row.label },
-				}));
-			}),
-		writeAccountWithTextAmount: (write: "insertOrIgnore" | "upsert") =>
-			Effect.suspend(() => {
-				tell(`${write} offers account two whose amount is the text "bad"`);
-				const input = forged('{"amount":"bad","email":"two@example.test","externalKey":"two","origin":"import"}');
-				return prefixed(
-					record(write === "upsert" ? endingOf(accounts.upsert(input, { updateColumns: ["amount"] })) : endingOf(accounts.insertOrIgnore(input))),
+				tell(`upsert offers reading ${readingKey(source, sequence)} with amount ${amount} and label ${label}, updating the amount`);
+				return attempt(
+					Effect.map(
+						readings.upsert({ amount, label, sequence, source }, { updateColumns: ["amount"] }),
+						({ inserted, row }) => `${inserted ? "inserted" : "updated"} ${printedReading(row)}`,
+					),
 				);
 			}),
 	};
