@@ -13,7 +13,6 @@ import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
 import { passwordResetOptions } from "#server/better-auth/adapters/passwordResetOptions.ts";
-import { providerOnlyOptions } from "#server/better-auth/adapters/providerOnlyOptions.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
@@ -21,8 +20,6 @@ import { fromStorage, type PolicyStorage, type SignInPolicy, signInGate } from "
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
-import { closeAccountDeletion } from "#server/better-auth/closeAccountDeletion.ts";
-import { closeRoleEndpoints } from "#server/better-auth/closeRoleEndpoints.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
@@ -42,7 +39,6 @@ export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly emails?: BetterAuthEmails<R> | undefined;
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
 	readonly origin?: TrustedOriginsOptions | undefined;
-	readonly preset?: "provider-only";
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
 	readonly signIn?: SignInPolicy<E, R> | undefined;
 }
@@ -72,19 +68,17 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const reset = passwordResetOptions(preferences, mount.onPasswordReset, runtime);
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
-	const closed = closeAccountDeletion(hooked);
-	const configured = declaration.roles === undefined ? closed : storedRoleOptions(closeRoleEndpoints(closed), declaration);
+	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
 	const gated = yield* signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context);
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
 	const seeded = roleSeedOptions(gate.active ? { ...configured, ...gated } : configured, seed);
 	const base = { ...configured, databaseHooks: seeded.databaseHooks };
-	const preset = mount.preset === "provider-only" ? providerOnlyOptions(base) : base;
 	const rateLimit = options.rateLimit;
 	const prefix = `/${(options.basePath || "/api/auth").replace(/^\/|\/+$/gu, "")}` as const;
 	const basePath = prefix === "/" ? "" : prefix;
 	const customStorage = yield* rateLimitStorage;
 	const { auth, profiles } = yield* acquireAuth({
-		...withHardening(withBearerSessions(preset, nativeOrigins !== undefined)),
+		...withHardening(withBearerSessions(base, nativeOrigins !== undefined)),
 		...authOptions,
 		rateLimit: {
 			...rateLimit,
