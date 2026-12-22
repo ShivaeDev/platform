@@ -1,0 +1,57 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { behindProxy, notesApp, signedIn, wrote } from "#test/notes-app/story.ts";
+
+const REFUSED = "closed with 1008: Authentication required";
+
+notesApp.it(
+	"alice's phone, which signs in with its socket's first message, shows her notes and the one she writes later in her browser",
+	[signedIn("alice", "alice's phone"), wrote("alice", "Buy milk")],
+	function* ({ shown, socketsOpened, watches, writes }) {
+		yield* watches("alice's phone", "notes");
+
+		yield* writes("alice", "Call mum");
+
+		yield* outcomes([
+			["her phone", () => shown("alice's phone", "notes"), ["Buy milk", "Buy milk, Call mum"]],
+			["sockets it opened", () => socketsOpened("alice's phone"), 1],
+		]);
+	},
+);
+
+notesApp.it(
+	"a phone's socket is closed before the app hears from it when it says nothing, sends something unreadable or names nobody's session",
+	[signedIn("alice")],
+	function* ({ noticed, phoneSaysNothing, phoneSends }) {
+		yield* outcomes([
+			["nothing for five seconds", () => phoneSaysNothing(), REFUSED],
+			["something unreadable", () => phoneSends("something unreadable", "not JSON"), REFUSED],
+			["nobody's session", () => phoneSends("a credential of nobody", '{ "_tag": "Authenticate", "token": "mallory" }'), REFUSED],
+			["what the app noticed", () => noticed(), []],
+		]);
+	},
+);
+
+const byProxy = { host: "internal.example", "x-forwarded-host": "notes.example", "x-forwarded-proto": "https" };
+
+notesApp.it(
+	"another site cannot open a socket with alice's cookie, and neither can somebody who only claims to be the app's proxy",
+	[signedIn("alice")],
+	function* ({ opensSocket }) {
+		yield* outcomes([
+			["her own page", () => opensSocket("alice", {}), "opened"],
+			["another site", () => opensSocket("alice", { origin: "https://evil.example" }), "refused with 403"],
+			["a claimed proxy", () => opensSocket("alice", { ...byProxy, origin: "https://notes.example" }), "refused with 403"],
+		]);
+	},
+);
+
+notesApp.it(
+	"through the proxy the app trusts, alice's page opens its socket and another site still cannot",
+	[signedIn("alice"), behindProxy],
+	function* ({ opensSocket }) {
+		yield* outcomes([
+			["her own page", () => opensSocket("alice", { ...byProxy, origin: "https://notes.example" }), "opened"],
+			["another site", () => opensSocket("alice", { ...byProxy, origin: "https://evil.example" }), "refused with 403"],
+		]);
+	},
+);
