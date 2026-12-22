@@ -3,12 +3,12 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTraceExport, hiddenBytes } from "#test/app-host/browserTraceExport.ts";
-import { takesPageTraces, traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
+import { traced } from "#test/notes-app/traced.ts";
 import { trustsProxy } from "#test/notes-app/traits.ts";
 
 const PROBLEM = "application/problem+json";
-const proxied = [traced({ env: { "OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=server-side-token" } }), takesPageTraces];
+const proxied = [traced({ env: { "OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=server-side-token" } })];
 
 notesApp.it(
 	"a page's trace reaches the collector under the app's own credentials, with the secrets, quoted text and ids masked in every place a span can hold them",
@@ -66,7 +66,7 @@ notesApp.it(
 
 notesApp.it(
 	"an app without a collector takes its pages' traces and drops them, and still refuses another site's",
-	[takesPageTraces, trustsProxy("127.0.0.1")],
+	[trustsProxy("127.0.0.1")],
 	function* ({ pagePosts, postsPageTrace }) {
 		yield* outcomes([
 			["its page's", () => postsPageTrace(browserTraceExport), { status: HttpStatus.fromLiteral("NoContent") }],
@@ -74,10 +74,3 @@ notesApp.it(
 		]);
 	},
 );
-
-notesApp.it("an app that did not ask for its pages' traces passes none on to its collector", [traced()], function* ({ exports, postsPageTrace }) {
-	yield* outcomes([
-		["answer", () => postsPageTrace(browserTraceExport), { status: HttpStatus.fromLiteral("NotFound") }],
-		["collector exports", () => exports(), []],
-	]);
-});

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { close, start } from "#test/app-host/lifecycle.ts";
-import { notesHost } from "#test/notes-app/host.ts";
+import { releasedHost } from "#test/notes-app/host.ts";
 import { releases } from "#test/notes-app/releases.ts";
 import { startupOf } from "#test/notes-app/startupOf.ts";
 import type { NotesApp } from "#test/notes-app/story.ts";
@@ -31,9 +31,9 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 					.filter((message) => message.startsWith("Committed command")),
 			),
 		releases: (release: keyof typeof releases) => {
-			tell(`a second host starts with the ${release} release, which writes a note into alice's list while it migrates`);
+			tell(`the ${release} release migrates the database, writing a note into alice's list as it does, and then starts a second host`);
 			return Effect.suspend(() => {
-				app.second.build = notesHost(app.modules, app.members, app.ledger, releases[release]);
+				app.second.build = releasedHost(app.modules, app.members, app.ledger, releases[release]);
 				app.second.expectBootFailure = release === "broken";
 				app.second.bootFailure = undefined;
 				return start(app.second).pipe(Effect.andThen(Effect.sync(() => startupOf(app.second))));
@@ -42,8 +42,6 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 		restarts: () => {
 			tell("the host stops and a new one starts at the same address");
 			return Effect.suspend(() => {
-				const { port: _any, ...config } = app.first.config;
-				app.first.config = config;
 				app.first.env.PORT = new URL(app.first.url).port;
 				return Effect.andThen(close(app.first), start(app.first));
 			});

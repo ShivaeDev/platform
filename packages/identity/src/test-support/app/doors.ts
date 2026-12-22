@@ -4,12 +4,11 @@ import { query } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { SessionUser } from "#identity.ts";
 import { requirePermission } from "#server/requirePermission.ts";
-import { accountSubject, Subject } from "#subject.ts";
-import { BooksPermission, KeepBooks, NotesPermission, ReadNotes } from "#test/app/roles.ts";
+import { delegatedSubject, Subject } from "#subject.ts";
+import { NotYourNotes } from "#test/app/NotYourNotes.ts";
+import { BooksPermission, KeepBooks, NotesPermission } from "#test/app/roles.ts";
 
 export const HANDLER_RAN = "A guarded handler ran";
-
-class NotYourNotes extends Schema.TaggedError<NotYourNotes>()("NotYourNotes", { owner: Schema.String }) {}
 
 function open<const TName extends string>(name: TName) {
 	return query(name, { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
@@ -23,7 +22,11 @@ const Books = contract("books", { queries: [open("read")] }).middleware(BooksPer
 
 const Desk = contract("desk", {
 	queries: [open("read")],
-	subject: accountSubject({ deny: (owner) => new NotYourNotes({ owner }), permission: ReadNotes, refusal: NotYourNotes }),
+	subject: delegatedSubject({
+		deny: (owner) => new NotYourNotes({ owner }),
+		refusal: NotYourNotes,
+		service: "@shivaedev/identity/test/app/DeskRule",
+	}),
 });
 
 const Vault = contract("vault", { queries: [open("read")] })
