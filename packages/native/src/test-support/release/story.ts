@@ -52,6 +52,10 @@ export const releases = storyKit({
 	name: "releases of the notes app",
 	stages: ["world"],
 	verbs: (world, story) => ({
+		addsAppToPlay: () => {
+			story.tell("the app's author makes the app in Play Console");
+			return Effect.sync(() => world.play.apps.set(world.app.id, { builds: [], draft: true, inReview: false, tracks: new Map() }));
+		},
 		builds: () => Effect.sync(() => world.calls.map(nameOf).filter((name) => ["-exportArchive", "archive", "gradle"].includes(name))),
 		interruptsRelease: (platform: Platform) => {
 			story.tell(`the app's author presses Ctrl-C while ${world.silent} does not answer`);
@@ -224,11 +228,7 @@ export function neverAnswers(name: string) {
 	});
 }
 
-export const unknownToPlay = given("Google Play has no app with this id", ({ play }) => play.apps.clear());
-
-export const withoutBuilds = given("Google Play has the app and no build of it", ({ app, play }) => {
-	play.apps.set(app.id, { builds: [], draft: true, inReview: false, tracks: new Map() });
-});
+export const unknownToPlay = given("nobody made the app in Play Console yet", ({ play }) => play.apps.clear());
 
 export const draftInPlay = given("Google Play counts the app as a draft", (world) => setPlayApp(world, { draft: true }));
 

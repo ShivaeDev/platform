@@ -49,10 +49,14 @@ function bodyOf({ body }: HttpClientRequest.HttpClientRequest): Uint8Array {
 export function storyComputer(world: World) {
 	const files = Layer.effect(
 		FileSystem.FileSystem,
-		Effect.map(FileSystem.FileSystem, (fs) => ({
-			...fs,
-			makeTempDirectoryScoped: (options) => fs.makeTempDirectoryScoped({ directory: `${world.folder}/temporary`, ...options }),
-		})),
+		Effect.map(FileSystem.FileSystem, (fs) => {
+			const directory = `${world.folder}/temporary`;
+			return {
+				...fs,
+				makeTempDirectory: (options) => fs.makeTempDirectory({ directory, ...options }),
+				makeTempDirectoryScoped: (options) => fs.makeTempDirectoryScoped({ directory, ...options }),
+			};
+		}),
 	);
 	const programs = Layer.effect(
 		ChildProcessSpawner.ChildProcessSpawner,

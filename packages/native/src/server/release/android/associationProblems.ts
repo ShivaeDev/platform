@@ -15,7 +15,7 @@ export function associationProblems(app: NativeApp, manifest: BundleManifest, st
 	const expected = android.map((part) => part.metaData?.[STATEMENTS]).find((value) => value !== undefined);
 	const actual = manifest.statements === undefined ? undefined : strings.get(manifest.statements.replace(/^@string\//u, ""))?.join(", ");
 	return [
-		...difference("its verified links", links, declared),
+		...difference("its list of verified links", links, declared),
 		...(expected === undefined ? [] : difference(`its ${STATEMENTS} entry`, actual, expected)),
 	];
 }

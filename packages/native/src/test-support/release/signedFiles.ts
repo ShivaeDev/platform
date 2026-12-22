@@ -34,14 +34,16 @@ const projectText = Effect.fn("ReleaseStory.projectText")(function* (world: Worl
 	return yield* fs.readFileString(path.join(world.root, file));
 });
 
-function bundled(text: string, { updater }: World["made"]): string {
-	if (updater === undefined) {
-		return text;
-	}
-	const config: { readonly plugins?: { readonly CapacitorUpdater?: object } } = JSON.parse(text);
-	const settings = { ...config.plugins?.CapacitorUpdater, ...updater };
-	return JSON.stringify({ ...config, plugins: { ...config.plugins, CapacitorUpdater: settings } });
+function remaining(names: readonly string[], { loses = [] }: World["made"]): readonly string[] {
+	return names.filter((name) => !loses.includes(name));
 }
+
+const bundledConfig = Effect.fn("ReleaseStory.bundledConfig")(function* (world: World, file: string) {
+	const config: { readonly plugins?: { readonly CapacitorUpdater?: object } } = JSON.parse(yield* projectText(world, file));
+	const { config: changed, updater } = world.made;
+	const settings = { ...config.plugins?.CapacitorUpdater, ...updater };
+	return JSON.stringify({ ...config, ...changed, plugins: { ...config.plugins, CapacitorUpdater: settings } });
+});
 
 const googleAppId = Effect.fn("ReleaseStory.googleAppId")(function* ({ made, root }: World, id: string) {
 	const text = yield* textOf(root, "android/app/google-services.json");
@@ -90,15 +92,15 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	const statement = made.statements ?? statements[0];
 	const manifest = manifestBytes({
 		build,
-		classes: [...classes.filter((name) => name !== made.losesClass), ...(made.addsClass === undefined ? [] : [made.addsClass])],
+		classes: [...remaining(classes, made), ...(made.addsClass === undefined ? [] : [made.addsClass])],
 		id,
 		links: made.links ?? verified,
-		permissions: [...permissions, ...brought, ...(made.permissions ?? [])],
+		permissions: [...remaining([...permissions, ...brought], made), ...(made.permissions ?? [])],
 		...(statement === undefined ? {} : { statements: "@string/asset_statements" }),
 		version: made.version ?? argument(call, "-PappVersion"),
 	});
 	yield* writeFiles(folder, {
-		"base/assets/capacitor.config.json": made.config ?? bundled(yield* projectText(world, "android/app/src/main/assets/capacitor.config.json"), made),
+		"base/assets/capacitor.config.json": yield* bundledConfig(world, "android/app/src/main/assets/capacitor.config.json"),
 		"base/manifest/AndroidManifest.xml": manifest,
 		"base/resources.pb": resourcesBytes(id, {
 			...(statement === undefined ? {} : { "asset_statements": statement }),
@@ -114,11 +116,17 @@ export const xcodeArchive = Effect.fn("ReleaseStory.xcodeArchive")(function* (wo
 	const { made } = world;
 	const project = yield* projectText(world, "ios/App/App.xcodeproj/project.pbxproj");
 	const { purposes } = yield* iosClaims(world.root);
-	const explanations = [...purposes.map(([name]) => name), ...(made.explanations ?? [])];
+	const explanations = [
+		...remaining(
+			purposes.map(([name]) => name),
+			made,
+		),
+		...(made.explanations ?? []),
+	];
 	const app = `${argument(call, "-archivePath")}/Products/Applications/App.app`;
 	yield* xcodeExtension(world, call, app);
 	yield* writeFiles(app, {
-		"capacitor.config.json": made.config ?? bundled(yield* projectText(world, "ios/App/App/capacitor.config.json"), made),
+		"capacitor.config.json": yield* bundledConfig(world, "ios/App/App/capacitor.config.json"),
 		"Info.plist": JSON.stringify({
 			"CFBundleIdentifier": made.id ?? /PRODUCT_BUNDLE_IDENTIFIER = (?<id>[^;]+);/u.exec(project)?.groups?.id,
 			"CFBundleShortVersionString": made.version ?? argument(call, "MARKETING_VERSION"),

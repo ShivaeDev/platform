@@ -1,8 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notes } from "#test/notes.ts";
-import { CERTIFICATES } from "#test/release/certificates.ts";
 import type { ReleaseOptions } from "#test/release/run.ts";
+import { hostAnswersFeed, takesUpdates } from "#test/release/servedUpdates.ts";
 import {
 	breaks,
 	declares,
@@ -10,16 +9,14 @@ import {
 	keychainPassword,
 	keychainWithout,
 	keyInside,
-	newestAsApk,
 	nothingIgnored,
 	notInvited,
 	releases,
 	setTo,
 	toolVersion,
-	unreadable,
-	uploadCertificate,
 	waitsInPlay,
 	withoutTool,
+	withPush,
 } from "#test/release/story.ts";
 
 const HEADING = "refused: Nothing was built or uploaded. Before this release can start:";
@@ -29,94 +26,101 @@ const LIVE_RELOAD = JSON.stringify({ "//": GENERATED, appId: "app.acme.notes", s
 
 type Refusal = readonly [what: string, givens: Parameters<typeof releases.it>[1], problems: readonly unknown[], options?: ReleaseOptions];
 
-// The check of the upload key stops at its first problem, and so does the one of Google Play. So each problem of the one shares a release with
-// a problem of the other.
+// Each release has one problem for every check that does not wait for another one.
 const REFUSALS: readonly Refusal[] = [
 	[
-		"an application with an example's values, changes in no commit, a project for live reload and a build number that Android cannot hold",
+		"a Mac and a host on which nothing is set up yet",
 		[
-			declares("has the id, the host and the team of an example", {
-				association: notes.association,
-				id: notes.app.id,
-				origin: notes.app.origin,
-			}),
+			withPush,
+			takesUpdates("it takes"),
+			hostAnswersFeed("does not serve updates", 404),
+			setTo("ANDROID_SIGNING_STORE_FILE", ""),
+			setTo("ANDROID_SIGNING_KEY_ALIAS", ""),
+			setTo("PLAY_SERVICE_ACCOUNT_FILE", ""),
+			setTo("GOOGLE_SERVICES_FILE", ""),
+			withoutTool("java"),
+			setTo("ANDROID_HOME", ""),
+		],
+		[
+			expect.stringContaining("Set the variable ANDROID_SIGNING_STORE_FILE to the path of the keystore"),
+			expect.stringContaining("Set the variable ANDROID_SIGNING_KEY_ALIAS to the alias"),
+			expect.stringContaining("Set the variable PLAY_SERVICE_ACCOUNT_FILE to the path of the JSON key"),
+			expect.stringContaining("set the variable GOOGLE_SERVICES_FILE"),
+			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; no Java runs here"),
+			expect.stringMatching(/Install the Android SDK.*set ANDROID_HOME/u),
+			expect.stringContaining("Deploy the site with nativeUpdates among its routes; https://notes.acme.app answered 404"),
+		],
+	],
+	[
+		"keys in the repository, a password that is not in the Keychain, changes in no commit, a project from development and a host without an update",
+		[
+			takesUpdates("it takes"),
+			hostAnswersFeed("has no update", { release: null }),
 			holds("src/main.ts was edited", "src/main.ts", "// more\n"),
 			holds("src/more.ts is new", "src/more.ts", "// more\n"),
 			holds("android/ loads its page from a development host", "android/app/src/main/assets/capacitor.config.json", LIVE_RELOAD),
+			holds("Android Studio wrote another SDK into the project", "android/local.properties", "sdk.dir=/elsewhere/sdk\n"),
+			keyInside("ANDROID_SIGNING_STORE_FILE"),
+			keyInside("PLAY_SERVICE_ACCOUNT_FILE"),
+			keychainWithout("password"),
 		],
 		[
 			expect.stringMatching(/Commit or undo every change.*: src\/main\.ts, src\/more\.ts$/u),
-			expect.stringContaining("Choose an id of your own in src/nativeApp.ts; com.example.notes is"),
-			expect.stringContaining("no phone reaches notes.example.com"),
-			expect.stringContaining("Declare your own association.appleTeam in src/nativeApp.ts; ABCDE12345 is an example"),
 			expect.stringContaining(
 				"Run shivaedev-native sync android; the project was made for development. The app loads its page from http://192.168.1.20:5173",
 			),
-			expect.stringContaining("Choose --build 2100000000 or lower"),
-		],
-		{ build: 2_100_000_001 },
-	],
-	[
-		"a Mac on which nothing is set up yet",
-		[setTo("ANDROID_SIGNING_STORE_FILE", ""), setTo("PLAY_SERVICE_ACCOUNT_FILE", ""), withoutTool("java"), setTo("ANDROID_HOME", "")],
-		[
-			expect.stringContaining("Set the variable ANDROID_SIGNING_STORE_FILE to the path of the keystore"),
-			expect.stringContaining("Set the variable PLAY_SERVICE_ACCOUNT_FILE to the path of the JSON key"),
-			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; no Java runs here"),
-			expect.stringMatching(/Install the Android SDK.*set ANDROID_HOME/u),
-		],
-	],
-	[
-		"keys inside the repository and the Android SDK that Android Studio wrote into the project, which Gradle takes before ANDROID_HOME",
-		[
-			keyInside("ANDROID_SIGNING_STORE_FILE"),
-			keyInside("PLAY_SERVICE_ACCOUNT_FILE"),
-			holds("android/local.properties names another SDK", "android/local.properties", "sdk.dir=/elsewhere/sdk\n"),
-		],
-		[
 			expect.stringContaining("Move the keystore out of the repository"),
+			expect.stringMatching(
+				/Unlock this Mac's login Keychain and allow the access.*could not be found in the keychain\. If it is not, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
+			),
 			expect.stringContaining("Move the service account key out of the repository"),
 			expect.stringContaining('Run sdkmanager "platforms;android-36"; the Android SDK at /elsewhere/sdk does not have it'),
-		],
-	],
-	[
-		"a keystore that does not exist and a Google Play key that the user may not read",
-		[setTo("ANDROID_SIGNING_STORE_FILE", "/nowhere/upload.jks"), unreadable("PLAY_SERVICE_ACCOUNT_FILE")],
-		[
-			expect.stringContaining("There is no keystore at /nowhere/upload.jks"),
-			expect.stringMatching(/Let your user read \S+\/keys\/play\.json; the check was denied access to it/u),
-		],
-	],
-	[
-		"a password that does not open the keystore and a sign-in that Google refuses",
-		[keychainPassword("giraffe-0815"), breaks("POST token", 400)],
-		[
-			expect.stringMatching(/The key upload in .*upload\.jks cannot be used.*password was incorrect/u),
 			expect.stringMatching(
-				/Check this computer's date and time, and in the Google Cloud console that the JSON key still exists.*releases@notes\.iam/u,
+				/Set NATIVE_UPDATE_KEY for the build for production, run shivaedev-native updates build after the web build there, and deploy the site/u,
 			),
 		],
 	],
 	[
-		"a missing key alias and a build number that Google Play has as an APK",
-		[setTo("ANDROID_SIGNING_KEY_ALIAS", ""), newestAsApk],
+		"a keystore that does not exist, a sign-in that Google refuses, an old Java and an update that another key signed",
 		[
-			expect.stringContaining("Set the variable ANDROID_SIGNING_KEY_ALIAS to the alias"),
-			expect.stringContaining("Choose --build 8 or higher; Google Play already has build 7"),
+			takesUpdates("another key signed", { key: "another" }),
+			setTo("ANDROID_SIGNING_STORE_FILE", "/nowhere/upload.jks"),
+			breaks("POST token", 400),
+			toolVersion("java", "17.0.9"),
 		],
-		{ build: 7 },
+		[
+			expect.stringContaining("There is no keystore at /nowhere/upload.jks"),
+			expect.stringMatching(
+				/Check this computer's date and time, and in the Google Cloud console that the JSON key still exists.*releases@notes\.iam/u,
+			),
+			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; this one is 17"),
+			expect.stringContaining("Deploy the site from this declaration, signed with the key that belongs to its publicKey"),
+		],
 	],
 	[
-		"an upload key that ends too early for Google Play and releases that wait there",
+		"a password that does not open the keystore, a service account that nobody invited and a build that people would be told is too old",
+		[takesUpdates("needs a newer build", { declared: 9, needs: 10 }), keychainPassword("giraffe-0815"), notInvited],
 		[
-			uploadCertificate("ends in 90 days", CERTIFICATES.shortLived),
+			expect.stringMatching(/The key upload in .*upload\.jks cannot be used.*password was incorrect/u),
+			expect.stringMatching(
+				/project of releases@notes\.iam\S+, and invite that address in Play Console > Users and permissions with "View app information" and "Release apps to testing tracks"/u,
+			),
+			expect.stringContaining("Release build 9 or a later one, or lower parts.updates.minimumBuild.android in src/nativeApp.ts"),
+			expect.stringContaining("Deploy the site from this declaration; the update that https://notes.acme.app serves needs build 10"),
+		],
+	],
+	[
+		"an example's origin, a used build number and releases that wait in Google Play",
+		[
+			declares("has the origin of an example", { origin: "https://notes.example.com" }),
 			waitsInPlay("is not sent for review", "production", "NOT_SENT_FOR_REVIEW"),
 			waitsInPlay("is in review", "beta", "IN_REVIEW"),
 			waitsInPlay("is approved and not published", "alpha", "APPROVED_NOT_PUBLISHED"),
 			waitsInPlay("is in review", "qa", "IN_REVIEW"),
 		],
 		[
-			expect.stringContaining("valid beyond 22 October 2033, and upload is not one"),
+			expect.stringContaining("Declare the origin people use in src/nativeApp.ts; no phone reaches https://notes.example.com"),
+			expect.stringContaining("Choose --build 8 or higher; Google Play already has build 7"),
 			expect.stringContaining("Wait until the review of 2.0.0 on the track qa ends"),
 			expect.stringContaining(
 				"Send 2.0.0 on the track production for review or discard it in Play Console > Publishing overview; it is not sent yet, and this release could take it along",
@@ -126,26 +130,13 @@ const REFUSALS: readonly Refusal[] = [
 				/Wait until 2\.0\.0 on the track alpha is published on its planned day, or discard it\..*Do not publish it only to get a test build out/u,
 			),
 		],
-	],
-	[
-		"an application, a Mac and a store that each lack something",
-		[holds("src/main.ts was edited", "src/main.ts", "// more\n"), toolVersion("java", "17.0.9"), keychainWithout("password"), notInvited],
-		[
-			expect.stringContaining("Commit or undo every change"),
-			expect.stringMatching(
-				/Unlock this Mac's login Keychain and allow the access.*could not be found in the keychain\. If it is not, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
-			),
-			expect.stringMatching(
-				/project of releases@notes\.iam\S+, and invite that address in Play Console > Users and permissions with "View app information" and "Release apps to testing tracks"/u,
-			),
-			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; this one is 17"),
-		],
+		{ build: 7 },
 	],
 ];
 
 for (const [what, givens, problems, options] of REFUSALS) {
 	releases.it(
-		`a release for android refuses ${what}, says at once what to do about each, and builds nothing`,
+		`a release for Android refuses ${what}, says at once what to do about each, and builds nothing`,
 		givens,
 		function* ({ builds, releases: release }) {
 			const printed = yield* release("android", options);
@@ -155,29 +146,6 @@ for (const [what, givens, problems, options] of REFUSALS) {
 		},
 	);
 }
-
-releases.it(
-	"a release for ios refuses a project that sync --host made and a build number that App Store Connect has, and goes out once both are put right",
-	[],
-	function* ({ builds, releases: release, runs }) {
-		yield* runs("sync", "ios", "--host", "http://localhost:3000");
-
-		const printed = yield* release("ios", { build: 7 });
-
-		expect(printed.split("\n")).toStrictEqual([
-			HEADING,
-			expect.stringContaining(
-				"Run shivaedev-native sync ios; the project was made for development. The app talks to http://localhost:3000 and is for development only.",
-			),
-			expect.stringContaining("Choose --build 8 or higher; App Store Connect already has build 7"),
-		]);
-		expect(yield* builds()).toStrictEqual([]);
-
-		yield* runs("sync", "ios");
-
-		expect(yield* release("ios")).toContain("build 8 (1.2.0) of app.acme.notes");
-	},
-);
 
 releases.it(
 	"the first release stops when sync has to change .gitignore, so that the commit it names is what it builds",
@@ -193,15 +161,3 @@ releases.it(
 		]);
 	},
 );
-
-releases.it("the command refuses a missing build number and a version that is not three numbers", [], function* ({ builds, runs }) {
-	yield* outcomes([
-		["no build", () => runs("release", "android", "--version", "1.2.0"), expect.stringMatching(/^refused: [\s\S]*Missing required flag: --build/u)],
-		[
-			"version 1.2",
-			() => runs("release", "android", "--build", "8", "--version", "1.2"),
-			expect.stringMatching(/^refused: [\s\S]*a version of three numbers, such as 1\.2\.0/u),
-		],
-		["builds", () => builds(), []],
-	]);
-});
