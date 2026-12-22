@@ -16,6 +16,9 @@ export const declaredOrigins = defineAuth({ options: { trustedOrigins: ["https:/
 // @ts-expect-error Better Auth's trusted origins come from the mount's browser origin policy.
 export const inlineOrigins = betterAuthMount({ options: { trustedOrigins: ["https://app.example.test"] } });
 
+// @ts-expect-error Every client reaches auth at /api/auth.
+export const movedPath = defineAuth({ options: { basePath: "/auth" } });
+
 // @ts-expect-error Sessions live in the application's PostgreSQL alone.
 export const secondStore = defineAuth({ options: { secondaryStorage: { delete: () => undefined, get: () => null, set: () => undefined } } });
 
@@ -32,14 +35,14 @@ export function appAuth<const TOptions extends DeclaredOptions>(options: TOption
 const AppAuth = defineAuth({ options: { emailAndPassword: { enabled: true } } });
 
 // An app that mounts its declared options with a host setting spreads them, as Both's web host does.
-export const spreadMount = betterAuthMount(defineAuth({ options: { ...AppAuth.options, basePath: "/auth" } }));
+export const spreadMount = betterAuthMount(defineAuth({ options: { ...AppAuth.options, appName: "Tally" } }));
 expectTypeOf<keyof typeof AppAuth.options>().toEqualTypeOf<"emailAndPassword">();
-expectTypeOf<Effect.Success<typeof spreadMount>["auth"]["options"]["basePath"]>().toEqualTypeOf<"/auth">();
+expectTypeOf<Effect.Success<typeof spreadMount>["auth"]["options"]["appName"]>().toEqualTypeOf<"Tally">();
 
 const RoleAuth = defineAuth({ defaultRole: "user", options: { emailAndPassword: { enabled: true } }, roles: TestRoles });
 
 export const roleSpreadMount = betterAuthMount(
-	defineAuth({ defaultRole: "user", options: { ...RoleAuth.options, basePath: "/auth" }, roles: TestRoles }),
+	defineAuth({ defaultRole: "user", options: { ...RoleAuth.options, appName: "Tally" }, roles: TestRoles }),
 );
 expectTypeOf<keyof typeof RoleAuth.options>().toEqualTypeOf<"emailAndPassword">();
-expectTypeOf<Effect.Success<typeof roleSpreadMount>["auth"]["options"]["basePath"]>().toEqualTypeOf<"/auth">();
+expectTypeOf<Effect.Success<typeof roleSpreadMount>["auth"]["options"]["appName"]>().toEqualTypeOf<"Tally">();

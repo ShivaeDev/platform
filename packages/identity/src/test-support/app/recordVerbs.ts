@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import type { Caller, Callers } from "#test/app/callers.ts";
+import { type Caller, type Callers, spanOf } from "#test/app/callers.ts";
 import { client } from "#test/app/clients.ts";
 import type { Host } from "#test/app/host.ts";
 
@@ -88,7 +88,8 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 		sees: (caller: Caller) =>
 			Effect.gen(function* () {
 				tell(`${words(caller)} calls a handler that returns all it sees of the caller`);
-				return yield* answered((yield* client(host, headersOf(caller)))("members.profile", undefined));
+				const answer = answered((yield* client(host, headersOf(caller)))("members.profile", undefined));
+				return yield* caller.requestId === undefined ? answer : Effect.withParentSpan(answer, spanOf(caller.requestId));
 			}),
 		// What a caller could put inside a message when its request carries no credential.
 		smuggled: (name: string) =>

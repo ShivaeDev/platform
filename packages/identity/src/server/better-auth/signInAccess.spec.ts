@@ -1,151 +1,136 @@
+import { Duration } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
-	admittedSession,
-	allowed,
-	applicationRefusesNewSessions,
-	membershipChecksDown,
-	moreThanOnePageOfUnlistedUsers,
-	organizationRule,
-	signInPolicy,
-} from "#test/sign-in-policy/story.ts";
+	allowedList,
+	gitHubAnswers,
+	githubEntries,
+	nativeHookHandsSessionsTo,
+	signUpsStayOut,
+	strangersWithSessions,
+} from "#test/app/signInTraits.ts";
+import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
-signInPolicy.it(
-	"with only alice on the list she signs in with GitHub and her next request succeeds, while bob's GitHub sign-in and dana's email sign-up are refused before a user is stored for them",
-	[allowed("alice")],
-	function* ({ request, signIn, signUpWithEmail, storedUsers }) {
+const REFUSED = "sign_in_refused";
+const AUTH_UNAVAILABLE = "failed with auth unavailable";
+const UNAUTHORIZED = "failed with unauthorized";
+
+app.it(
+	"with only alice on the list she signs in with GitHub and reads her linked account, and nobody else is even stored as a user",
+	[allowedList(" github : 1001 , custom-provider:1002 , custom-provider:opaque:account-id "), gitHubAnswers, signUpsStayOut],
+	function* ({ accountReads, gitHubSignIn, signUp, storedUsers }) {
+		const accounts = [{ accountId: "1001", providerId: "github" }];
 		yield* outcomes([
-			["alice's sign-in", () => signIn("alice"), "signed in"],
-			["bob's sign-in", () => signIn("bob"), "refused"],
-			["dana's sign-up", () => signUpWithEmail("dana"), "refused"],
-			["alice's next request", () => request("alice"), "ok"],
-			["stored users", () => storedUsers(), ["alice"]],
+			["alice's sign-in", () => gitHubSignIn("alice"), "signed in"],
+			["alice's accounts", () => accountReads({ cookie: "alice" }), [accounts, accounts, accounts]],
+			["bob's sign-in", () => gitHubSignIn("bob"), REFUSED],
+			["dana's sign-up by email, which does not tell her whether she may", () => signUp("dana"), "signed up"],
+			["users", () => storedUsers(), ["alice"]],
 		]);
 	},
 );
 
-signInPolicy.it(
-	"removing bob from the list refuses his next request and his next sign-in, ends both his sessions, and leaves alice signed in",
-	[allowed("alice", "bob"), admittedSession("alice"), admittedSession("bob", ["laptop", "phone"])],
-	function* ({ remove, request, signIn, storedSessions }) {
-		expect(yield* storedSessions("bob")).toStrictEqual(["laptop", "phone"]);
+app.it(
+	"taking bob off the list ends his sessions at his next request and refuses his next sign-in, and alice stays signed in",
+	[allowedList(githubEntries("alice", "bob")), gitHubAnswers, signedIn("alice", "bob")],
+	function* ({ accountReads, agentActsFor, allowedAccountsBecome, gitHubSignIn, hostStops, logged, sees, storedSessions }) {
+		yield* outcomes([
+			["bob's sign-in", () => gitHubSignIn("bob"), "signed in"],
+			["bob's sessions", () => storedSessions("bob"), ["valid", "valid"]],
+			["an agent of bob's", () => agentActsFor("bob"), true],
+		]);
 
-		yield* remove("bob");
+		yield* allowedAccountsBecome(githubEntries("alice"));
 
 		yield* outcomes([
-			["alice's next request", () => request("alice"), "ok"],
-			["bob signs in again", () => signIn("bob"), "refused"],
-			["bob's next request", () => request("bob"), "unauthorized"],
-			["bob's stored sessions", () => storedSessions("bob"), []],
+			["alice", () => sees({ cookie: "alice" }), { user: { name: "alice" } }],
+			["an agent of bob's", () => agentActsFor("bob"), false],
+			["bob", () => sees({ cookie: "bob", requestId: "bob-comes-back" }), UNAUTHORIZED],
+			["bob's accounts", () => accountReads({ cookie: "bob" }), UNAUTHORIZED],
+			["bob's sessions", () => storedSessions("bob"), []],
+			["bob's sign-in", () => gitHubSignIn("bob"), REFUSED],
+		]);
+		yield* hostStops();
+		expect(yield* logged("The sign-in policy revoked a user's sessions")).toStrictEqual([
+			{ method: "members.profile", requestId: "bob-comes-back", traced: true, user: "bob" },
 		]);
 	},
 );
 
-signInPolicy.it(
-	"after alice leaves the organization her access lasts until the recheck interval passes, and then her request and her next sign-in are refused and her session ends",
-	[organizationRule, admittedSession("alice")],
-	function* ({ leaveOrganization, recheckIntervalPasses, request, signIn, storedSessions }) {
-		yield* leaveOrganization("alice");
+app.it(
+	"when the app starts it ends the sessions of everyone the list leaves out, however many they are, and a second run ends none",
+	[allowedList(githubEntries("alice")), strangersWithSessions(120), signedIn("alice", "bob")],
+	function* ({ revokesUnlisted, sessionHolders }) {
 		yield* outcomes([
-			["alice's request within the interval", () => request("alice"), "ok"],
-			["alice's stored sessions within the interval", () => storedSessions("alice"), ["browser"]],
-		]);
-
-		yield* recheckIntervalPasses();
-
-		yield* outcomes([
-			["alice signs in again", () => signIn("alice"), "refused"],
-			["alice's next request", () => request("alice"), "unauthorized"],
-			["alice's stored sessions", () => storedSessions("alice"), []],
+			["the first run", () => revokesUnlisted(), { sessions: 121, users: 121 }],
+			["who is still signed in", () => sessionHolders(), ["alice"]],
+			["the second run", () => revokesUnlisted(), { sessions: 0, users: 0 }],
 		]);
 	},
 );
 
-signInPolicy.it(
-	"while GitHub cannot answer membership checks, alice's request and sign-in and carol's first sign-in are answered unavailable, revoking stops, alice keeps her session and no user is stored for carol",
-	[organizationRule, admittedSession("alice"), membershipChecksDown],
-	function* ({ recheckIntervalPasses, request, revoke, signIn, storedSessions, storedUsers }) {
-		yield* recheckIntervalPasses();
-
+app.it(
+	"an app without a list ends nobody's session when it starts",
+	[signedIn("alice", "bob")],
+	function* ({ agentActsFor, revokesUnlisted, sessionHolders }) {
 		yield* outcomes([
-			["alice's next request", () => request("alice"), "auth unavailable"],
-			["alice signs in again", () => signIn("alice"), "unavailable"],
-			["carol's first sign-in", () => signIn("carol"), "unavailable"],
-			["the revocation", () => revoke(), "stopped by a failed policy check"],
-			["alice's stored sessions", () => storedSessions("alice"), ["browser"]],
-			["stored users", () => storedUsers(), ["alice"]],
+			["the run", () => revokesUnlisted(), { sessions: 0, users: 0 }],
+			["who is still signed in", () => sessionHolders(), ["alice", "bob"]],
+			["an agent of bob's", () => agentActsFor("bob"), true],
 		]);
 	},
 );
 
-signInPolicy.it(
-	"revoking after bob and carol leave the list ends their three sessions and keeps alice's, and revoking again ends none",
-	[allowed("alice", "bob", "carol"), admittedSession("alice"), admittedSession("bob", ["laptop", "phone"]), admittedSession("carol")],
-	function* ({ remove, revoke, storedSessions }) {
-		yield* outcomes([
-			["bob's stored sessions before", () => storedSessions("bob"), ["laptop", "phone"]],
-			["carol's stored sessions before", () => storedSessions("carol"), ["browser"]],
-		]);
-
-		yield* remove("bob", "carol");
+app.it(
+	"while the list cannot be read, everyone is told that sign-in is unavailable, and nobody loses a session or is let in",
+	[allowedList(githubEntries("alice")), gitHubAnswers, passwordMember("alice")],
+	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, identity, passwordSignIn, revokesUnlisted, sessionHolders, storedUsers }) {
+		yield* allowedAccountsBecome("github");
 
 		yield* outcomes([
-			["the revocation", () => revoke(), { sessions: 3, users: 2 }],
-			["alice's stored sessions", () => storedSessions("alice"), ["browser"]],
-			["bob's stored sessions", () => storedSessions("bob"), []],
-			["carol's stored sessions", () => storedSessions("carol"), []],
-			["a second revocation", () => revoke(), { sessions: 0, users: 0 }],
+			["alice", () => identity({ cookie: "alice" }), AUTH_UNAVAILABLE],
+			["an agent of alice's", () => agentActsFor("alice"), AUTH_UNAVAILABLE],
+			["alice's sign-in", () => passwordSignIn("alice"), "sign_in_unavailable"],
+			["bob's first sign-in", () => gitHubSignIn("bob"), "sign_in_unavailable"],
+			["the run at the next start", () => revokesUnlisted(), "failed with config error"],
+			["who is still signed in", () => sessionHolders(), ["alice"]],
+			["users", () => storedUsers(), ["alice"]],
 		]);
 	},
 );
 
-signInPolicy.it(
-	"revoking reaches unlisted users beyond the first page it reads and keeps alice's session",
-	[allowed("alice"), admittedSession("alice"), moreThanOnePageOfUnlistedUsers],
-	function* ({ revoke, sessionHolders }) {
+app.it(
+	"whoever refuses consent at GitHub, or comes back with a code that has expired, is not signed in",
+	[gitHubAnswers],
+	function* ({ gitHubConsentEnds, gitHubSignIn, storedUsers }) {
+		const late = yield* gitHubSignIn("alice", Duration.minutes(2));
+		yield* gitHubConsentEnds();
+
 		yield* outcomes([
-			["the revocation", () => revoke(), { sessions: 120, users: 120 }],
-			["users still holding a session", () => sessionHolders(), ["alice"]],
+			["alice, two minutes late", late, "invalid_code"],
+			["bob, without consent", () => gitHubSignIn("bob"), "access_denied"],
+			["users", () => storedUsers(), []],
 		]);
 	},
 );
 
-signInPolicy.it(
-	"after the list turns malformed, alice's next request is answered auth unavailable, revoking stops with a configuration error and her session is kept",
-	[allowed("alice"), admittedSession("alice")],
-	function* ({ configureAccounts, request, revoke, storedSessions }) {
-		yield* configureAccounts("github");
+app.it(
+	"when alice's session ends while the app answers her, her linked accounts stay closed as they do for a stranger",
+	[signedIn("alice")],
+	function* ({ accountReads, sessionEndsDuringAccountRead }) {
+		yield* sessionEndsDuringAccountRead();
 
-		yield* outcomes([
-			["alice's next request", () => request("alice"), "auth unavailable"],
-			["the revocation", () => revoke(), "stopped by a configuration error"],
-			["alice's stored sessions", () => storedSessions("alice"), ["browser"]],
-		]);
+		expect(yield* accountReads({ cookie: "alice" })).toStrictEqual(["Unauthorized", "Unauthorized", "Unauthorized"]);
 	},
 );
 
-signInPolicy.it(
-	"the application's own session hook still refuses alice's next sign-in under an allowed list, so she gets no new session",
-	[allowed("alice"), admittedSession("alice"), applicationRefusesNewSessions],
-	function* ({ signIn, storedSessions }) {
+app.it(
+	"when the app's own hook hands a session to somebody else, the list decides about the person who receives it",
+	[allowedList(githubEntries("alice")), nativeHookHandsSessionsTo("bob"), passwordMember("alice", "bob")],
+	function* ({ passwordSignIn, storedSessions }) {
 		yield* outcomes([
-			["alice's sign-in", () => signIn("alice"), "failed: unable_to_create_session"],
-			["alice's stored sessions", () => storedSessions("alice"), ["browser"]],
-		]);
-	},
-);
-
-signInPolicy.it(
-	"without an allowed list or rule, bob signs in with GitHub, dana signs up by email, and revoking ends neither's session",
-	[],
-	function* ({ request, revoke, signIn, signUpWithEmail, storedSessions }) {
-		yield* outcomes([
-			["bob's sign-in", () => signIn("bob"), "signed in"],
-			["bob's next request", () => request("bob"), "ok"],
-			["dana's sign-up", () => signUpWithEmail("dana"), "signed up"],
-			["the revocation", () => revoke(), { sessions: 0, users: 0 }],
-			["bob's stored sessions", () => storedSessions("bob"), ["browser"]],
-			["dana's stored sessions", () => storedSessions("dana"), ["browser"]],
+			["alice's sign-in", () => passwordSignIn("alice"), REFUSED],
+			["bob's sessions", () => storedSessions("bob"), ["valid"]],
 		]);
 	},
 );

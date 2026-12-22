@@ -6,7 +6,6 @@ import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
-import { withBearerSessions } from "#server/better-auth/adapters/bearerSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
@@ -19,6 +18,7 @@ import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts
 import { fromStorage, type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/adapters/signInGate.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
+import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
@@ -40,7 +40,7 @@ export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
 	readonly origin?: TrustedOriginsOptions | undefined;
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
-	readonly signIn?: SignInPolicy<E, R> | undefined;
+	readonly signIn?: SignInPolicy | undefined;
 }
 
 type AuthDatabase<TOptions extends BetterAuthOptions> = TOptions extends { readonly database: object } ? never : SqlClient.SqlClient;
@@ -57,11 +57,10 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
 	const { authOptions, origin, rateLimitEnabled } = yield* mountSettings(options, mount.origin, nativeOrigins);
-	const policy = mount.signIn ?? {};
-	if (policy.accounts !== undefined) {
-		yield* policy.accounts;
+	if (mount.signIn !== undefined) {
+		yield* mount.signIn.accounts;
 	}
-	const gate = yield* signInGate(policy);
+	const gate = mount.signIn === undefined ? undefined : signInGate(mount.signIn);
 	const runtime = yield* hookRuntime<R>();
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
@@ -71,11 +70,9 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
 	const gated = yield* signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context);
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
-	const seeded = roleSeedOptions(gate.active ? { ...configured, ...gated } : configured, seed);
+	const seeded = roleSeedOptions(gated, seed);
 	const base = { ...configured, databaseHooks: seeded.databaseHooks };
 	const rateLimit = options.rateLimit;
-	const prefix = `/${(options.basePath || "/api/auth").replace(/^\/|\/+$/gu, "")}` as const;
-	const basePath = prefix === "/" ? "" : prefix;
 	const customStorage = yield* rateLimitStorage;
 	const { auth, profiles } = yield* acquireAuth({
 		...withHardening(withBearerSessions(base, nativeOrigins !== undefined)),
@@ -85,29 +82,21 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 			customStorage,
 			enabled: rateLimitEnabled,
 		},
-		user: gate.active ? gated.user : configured.user,
+		user: gated.user,
 	});
 	const authRoutes = mountRoutes.pipe(
 		Layer.provide(
 			Layer.succeed(AuthRouteHandler, {
-				basePath,
-				handle: authRouteHandler(auth, {
-					basePath,
-					ipv6Subnet: options.advanced?.ipAddress?.ipv6Subnet,
-					nativeOrigins,
-					roles: declaration.roles,
-					runRequest: runtime.runRequest,
-				}),
+				handle: authRouteHandler(auth, { nativeOrigins, roles: declaration.roles, runRequest: runtime.runRequest }),
 			}),
 		),
 	);
-	const admission = yield* signInGate({ ...policy, recheckInterval: 0 });
 	const admitsUser = Effect.fn("Identity.admitsUser")(function* (userId: string) {
-		if (!admission.active) {
+		if (gate === undefined) {
 			return true;
 		}
 		const storage = yield* fromStorage(() => auth.$context);
-		return yield* admission.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
+		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
 	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins, origin };
