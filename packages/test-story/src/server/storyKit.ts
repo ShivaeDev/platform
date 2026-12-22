@@ -59,7 +59,6 @@ export interface StoryKitDefinition<
 	readonly layer?: Layer.Layer<TProvided, unknown, never>;
 	readonly name: string;
 	readonly outbound?: Readonly<Record<string, string>>;
-	readonly outboundPassthrough?: boolean;
 	readonly run?: RunHooks<TEngine, TStep, TFailed, TDiagnose>;
 	readonly runIf?: NonNullable<LooseDefinition["runIf"]>;
 	readonly stages: readonly TStage[];

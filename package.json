@@ -31,6 +31,7 @@
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/create-app": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/local-postgres": "workspace:*",

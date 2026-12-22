@@ -59,5 +59,6 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			const found = yield* readRole(id).pipe(Effect.mapError(unavailable));
 			return Option.isSome(found) ? found.value.role : yield* new NotFound({ message: "This user no longer exists." });
 		}),
+		roles: () => Effect.succeed(access.Role.literals),
 	};
 });

@@ -32,16 +32,13 @@ dispatchers.it(
 	function* ({ endsRouting, opensRouting, sends, sent }) {
 		yield* opensRouting();
 		yield* sends("https://github.com");
-		yield* sends("https://example.com");
 		yield* endsRouting();
 		yield* sends("https://github.com");
 
 		expect(yield* sent()).toStrictEqual([
 			"slot 1 sent http://127.0.0.1:4321",
-			"slot 1 sent https://example.com",
 			"slot 1 sent https://github.com",
 			"slot 2 sent http://127.0.0.1:4321",
-			"slot 2 sent https://example.com",
 			"slot 2 sent https://github.com",
 		]);
 	},

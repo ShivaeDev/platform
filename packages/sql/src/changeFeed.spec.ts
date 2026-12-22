@@ -5,6 +5,8 @@ import { changeFeed, feedListens, readersOf } from "#test/changeFeed.ts";
 // Nineteen of these keys fill exactly 8,000 bytes, the first size that PostgreSQL refuses.
 const WIDE_KEYS = [..."abcdefghijklmnopqrstuvwx"].map((letter) => `${letter}:${"é".repeat(208)}`);
 
+const UNSENDABLE = "é".repeat(3998);
+
 changeFeed.it(
 	"a raw write reaches every process once it has committed",
 	[feedListens(), readersOf("row 1", "list 10", "list 20")],
@@ -107,7 +109,7 @@ changeFeed.it(
 		yield* outcomes([
 			[
 				"a key wider than one payload",
-				() => saveAnnouncing(["orders", "é".repeat(3998)]),
+				() => saveAnnouncing(["orders", UNSENDABLE]),
 				"failed with storage unavailable after A PostgreSQL invalidation key exceeds the NOTIFY payload limit",
 			],
 			[
@@ -122,16 +124,40 @@ changeFeed.it(
 );
 
 changeFeed.it(
-	"an announcement without a transaction on the feed's database stays in this process",
-	[feedListens(), readersOf("orders", "invoices")],
+	"a write without a transaction reaches every process at once",
+	[feedListens(), readersOf("row 1", "list 10", "list 20", UNSENDABLE)],
+	function* ({ announce, heard, listenerLog, sent, writerSaves }) {
+		yield* writerSaves(1, "shared");
+		yield* outcomes([
+			["heard", () => heard(), ["row 1", "list 10"]],
+			["sent", () => sent(), [["row 1", "the table", "list 10"]]],
+		]);
+
+		yield* writerSaves(2, "local");
+		yield* outcomes([
+			["a local write is heard", () => heard(), ["list 20"]],
+			["and not sent", () => sent(), []],
+		]);
+
+		yield* announce([UNSENDABLE]);
+		yield* outcomes([
+			["a key that cannot be sent is still heard here", () => heard(), [UNSENDABLE]],
+			["sent", () => sent(), []],
+			["logged", () => listenerLog(), [expect.stringContaining("exceeds the NOTIFY payload limit")]],
+		]);
+	},
+);
+
+changeFeed.it(
+	"an announcement on another database stays in this process",
+	[feedListens(), readersOf("invoices")],
 	function* ({ announce, heard, inOtherTransaction, sent }) {
-		yield* announce(["orders"]);
 		yield* inOtherTransaction(function* () {
 			yield* announce(["invoices"]);
 		});
 
 		yield* outcomes([
-			["heard", () => heard(), ["orders", "invoices"]],
+			["heard", () => heard(), ["invoices"]],
 			["sent", () => sent(), []],
 		]);
 	},

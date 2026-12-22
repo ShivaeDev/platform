@@ -3,9 +3,9 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository } from "#test/checkoutVerbs.ts";
+import { withBareWorktree, withScripts, withWorktree, writes } from "#test/hookRepository.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
-import { withBareWorktree, withScripts, withWorktree, writes } from "#testing/adapters/hookRepository.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 function pathsOf(files: readonly SeedFile[]): string {

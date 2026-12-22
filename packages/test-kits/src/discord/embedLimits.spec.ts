@@ -20,14 +20,14 @@ const limits: readonly (readonly [string, readonly object[], readonly object[]])
 	],
 ];
 
-for (const [limit, allowed, over] of limits) {
-	messageStory.it(`Discord accepts ${limit} and refuses one more with code 50035`, [chatHistory], function* ({ send }) {
-		yield* outcomes([
-			["at the limit", () => send({ embeds: allowed }), expect.objectContaining({ embeds: allowed.map((embed) => ({ type: "rich", ...embed })) })],
-			["one more", () => send({ embeds: over }), REFUSED],
-		]);
-	});
-}
+messageStory.it("Discord accepts an embed at each limit and refuses one more with code 50035", [chatHistory], function* ({ send }) {
+	yield* outcomes(
+		limits.flatMap(([limit, allowed, over]) => [
+			[limit, () => send({ embeds: allowed }), expect.objectContaining({ embeds: allowed.map((embed) => ({ type: "rich", ...embed })) })] as const,
+			[`more than ${limit}`, () => send({ embeds: over }), REFUSED] as const,
+		]),
+	);
+});
 
 messageStory.it("Discord leaves the space around an embed's text out of its limits", [chatHistory], function* ({ send }) {
 	const embeds = [{ description: `${"d".repeat(4096)}\n`, title: ` ${"t".repeat(256)} ` }, { description: `${"d".repeat(1648)}\n` }];

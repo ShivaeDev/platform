@@ -1,15 +1,23 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { useState } from "react";
+import { form } from "@shivaedev/form/form.ts";
+import { useField, useSubmit } from "@shivaedev/form/react.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
-import { useUnsavedWork } from "#client/useUnsavedWork.ts";
+import type { NotesClient } from "#test/updates/removals.ts";
 
 const WORDS = {
 	downloading: { button: undefined, text: "Getting the new version" },
 	none: undefined,
 	ready: { button: "Restart", text: "The new version is ready" },
 	tooOld: { button: "Open the store", text: "This app is too old" },
+} as const;
+
+const WAITS = {
+	nothing: WORDS.ready.text,
+	saving: "The new version waits until your change is saved",
+	typing: "The new version waits until you save",
 } as const;
 
 function Step({ button }: { readonly button: string | undefined }) {
@@ -33,7 +41,7 @@ function UpdateBar() {
 	if (words === undefined) {
 		return null;
 	}
-	const text = update.status === "ready" && update.unsaved ? "The new version waits until you save" : words.text;
+	const text = update.status === "ready" ? WAITS[update.waitsFor] : words.text;
 	return (
 		<aside>
 			<p>{text}</p>
@@ -42,19 +50,38 @@ function UpdateBar() {
 	);
 }
 
-// One screen of the notes app, the same on the web and on a phone, where a person writes a note.
-export function DraftScreen() {
-	const [draft, setDraft] = useState("");
-	useUnsavedWork(draft !== "");
+function NoteForm() {
+	const [note] = useState(() => form(Schema.Struct({ text: Schema.String }), { initialValues: { text: "" }, onSubmit: () => Effect.void }));
+	const text = useField(note, "text");
+	const { run: handleSave } = useSubmit(note);
 	return (
-		<main>
+		<>
 			<label>
 				Note
-				<input onChange={({ target }) => setDraft(target.value)} value={draft} />
+				<input onChange={({ target }) => text.onChange(target.value)} value={text.value} />
 			</label>
-			<button onClick={() => setDraft("")} type="button">
+			<button onClick={handleSave} type="button">
 				Save note
 			</button>
+		</>
+	);
+}
+
+function RemoveNote({ client }: { readonly client: NotesClient }) {
+	const { dispatch } = useAction(client.api.notes.remove);
+	return (
+		<button onClick={() => dispatch({ id: 1 })} type="button">
+			Remove note
+		</button>
+	);
+}
+
+// One screen of the notes app, the same on the web and on a phone, where a person writes a note or removes one.
+export function DraftScreen({ client }: { readonly client: NotesClient }) {
+	return (
+		<main>
+			<NoteForm />
+			<RemoveNote client={client} />
 			<UpdateBar />
 		</main>
 	);
