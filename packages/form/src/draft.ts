@@ -2,6 +2,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRef from "effect/reactivity/AtomRef";
 import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, untouched } from "#draftValues.ts";
 import type { Persistence, StoredValues } from "#persistence.ts";
+import { holdUnsavedWork } from "#unsavedWork.ts";
 
 export function draft<TValues extends Entries>(initial: TValues, persistence?: Persistence<TValues>) {
 	const none: Entries = {};
@@ -73,11 +74,18 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 			}
 		});
 	}
+	const edited = Atom.readable((get) => {
+		get(mounted);
+		get.addFinalizer(state.subscribe((value) => get.setSelf(changed(value))));
+		return changed(state.value);
+	});
 	return {
 		dirty: Atom.readable((get) => {
-			get(mounted);
-			get.addFinalizer(state.subscribe((value) => get.setSelf(changed(value))));
-			return changed(state.value);
+			const unsaved = get(edited);
+			if (unsaved) {
+				get.addFinalizer(holdUnsavedWork());
+			}
+			return unsaved;
 		}),
 		mounted,
 		receive: (incoming: TValues): void => {
