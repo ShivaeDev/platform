@@ -3,10 +3,8 @@ import process from "node:process";
 import { Effect, Option } from "effect";
 import { decodeHolder, type Holder } from "#holder.ts";
 import { tryAcquire } from "#lockFile.ts";
-import { type Lock, readLock, writeLock } from "#test/lock.ts";
+import { type Lock, type LockPath, readLock, writeLock } from "#test/lock.ts";
 import { startTime } from "#test/startTime.ts";
-
-export const REFERENCE_HOLDER = "the reference holder";
 
 const reference = readFileSync(new URL("./fixtures/reference-holder.lock", import.meta.url), "utf8");
 const referenceHolder: Holder = {
@@ -18,41 +16,29 @@ const referenceHolder: Holder = {
 	startedAtMs: 1_790_409_600_123,
 };
 
-function startedAtMsFirst({ startedAtMs, ...rest }: Holder): Holder {
-	return { startedAtMs, ...rest };
-}
-
-export const writeReference = Effect.fn("LockStory.writeReference")(function* (engine: Lock, owner: "the reference pid" | "this process") {
-	engine.names.set(referenceHolder.id, REFERENCE_HOLDER);
-	const { pid, processStartedAt } = yield* thisProcess;
+export const writeReference = Effect.fn("LockStory.writeReference")(function* (engine: Lock) {
+	const processStartedAt = yield* startTime(process.pid);
 	writeLock(
 		engine.lock,
-		owner === "the reference pid"
-			? reference
-			: reference.replace(`"pid":${referenceHolder.pid}`, `"pid":${pid}`).replace(referenceHolder.processStartedAt, processStartedAt),
+		reference.replace(`"pid":${referenceHolder.pid}`, `"pid":${process.pid}`).replace(referenceHolder.processStartedAt, processStartedAt),
 	);
 });
 
-const thisProcess = Effect.map(startTime(process.pid), (processStartedAt) => ({ cwd: process.cwd(), pid: process.pid, processStartedAt }));
-
 export function protocolVerbs(engine: Lock, tell: (line: string) => void) {
 	return {
-		publishes: ({ startedAtMs }: { readonly startedAtMs: "last" | "first" }) =>
+		publishesReference: () =>
 			Effect.gen(function* () {
-				tell(`the reference holder is published with startedAtMs as its ${startedAtMs} field`);
-				engine.names.set(referenceHolder.id, REFERENCE_HOLDER);
-				const blocker = yield* tryAcquire(engine.lock, startedAtMs === "first" ? startedAtMsFirst(referenceHolder) : referenceHolder);
+				tell("the reference holder is published");
+				const blocker = yield* tryAcquire(engine.lock, referenceHolder);
 				if (Option.isSome(blocker)) {
 					return yield* Effect.die(new Error("The reference holder found the lock already held."));
 				}
 			}),
-		recordedHolder: () =>
+		recordedHolder: (path: LockPath) =>
 			Effect.sync(() => {
-				const content = readLock(engine.lock);
+				const content = readLock(engine.paths[path]);
 				return content === undefined ? "nothing" : Option.getOrElse(decodeHolder(content), () => "an unreadable holder");
 			}),
 		reference,
-		referenceHolder,
-		thisProcess: () => thisProcess,
 	};
 }

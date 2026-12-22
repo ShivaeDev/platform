@@ -5,7 +5,7 @@ import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { errorBody } from "#errorBody.ts";
-import { InvalidBodyLimit, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
+import { isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { logRequest } from "#logRequest.ts";
@@ -16,7 +16,7 @@ import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBu
 export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiClientError", {
 	bodyExcerpt: Schema.optionalKey(Schema.String),
 	errorBody: Schema.optionalKey(Schema.Unknown),
-	reason: Schema.Literals(["timeout", "body-too-large", "status", "decode", "transport", "invalid-limit", "circuit-open", "circuit-store"]),
+	reason: Schema.Literals(["timeout", "body-too-large", "status", "decode", "transport", "circuit-open", "circuit-store"]),
 	retryAfter: Schema.optionalKey(Schema.DateTimeUtc),
 	source: Schema.String,
 	status: Schema.optionalKey(Schema.Number),
@@ -56,8 +56,6 @@ function exchangeFailure(
 	let reason: ApiClientError["reason"] = "transport";
 	if (error instanceof ResponseBodyTooLarge) {
 		reason = "body-too-large";
-	} else if (error instanceof InvalidBodyLimit) {
-		reason = "invalid-limit";
 	} else if (error instanceof Schema.SchemaError) {
 		reason = "decode";
 	}

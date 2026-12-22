@@ -1,4 +1,4 @@
-import { Cause, Clock, Console, Context, Deferred, Duration, Effect, Exit, Fiber, Queue, Scope } from "effect";
+import { Cause, Clock, Console, Context, Deferred, Duration, Effect, Exit, type Fiber, Queue } from "effect";
 import { TestClock } from "effect/testing";
 import { HeavyLockError } from "#error.ts";
 import { HeldLock } from "#HeldLock.ts";
@@ -13,19 +13,12 @@ type Observation =
 
 export interface Command {
 	readonly done: Deferred.Deferred<void, string>;
-	failure?: unknown;
-	failureReport?: string;
 	fiber?: Fiber.Fiber<void, unknown>;
 	held?: Context.Context<HeldLock>;
 	readonly observations: Queue.Queue<Observation>;
 	readonly printed: string[];
 	state: string;
 	wakesAt?: number;
-}
-
-export interface Hold {
-	readonly env: Readonly<Record<string, string>>;
-	readonly scope: Scope.Closeable;
 }
 
 function failureOf(error: unknown) {
@@ -44,9 +37,7 @@ function settle(command: Command) {
 		} else if (Cause.hasInterruptsOnly(observation.exit.cause)) {
 			command.state = "interrupted";
 		} else {
-			command.failure = Cause.squash(observation.exit.cause);
-			command.failureReport = Cause.pretty(observation.exit.cause);
-			command.state = failureOf(command.failure);
+			command.state = failureOf(Cause.squash(observation.exit.cause));
 		}
 	});
 }
@@ -91,7 +82,7 @@ export const startCommand = Effect.fn("LockStory.startCommand")(function* (engin
 		yield* Queue.offer(command.observations, { kind: "runs" });
 		yield* Deferred.await(command.done);
 	});
-	const locked = configured(engine, withHeavyLock(body, engine.omitsCommand ? engine.options : { ...engine.options, command: `pnpm ${name}` }));
+	const locked = configured(engine, withHeavyLock(body, engine.omitsCommand ? {} : { command: `pnpm ${name}` }));
 	command.fiber = yield* (parent === undefined ? locked : Effect.provide(locked, parent)).pipe(
 		Effect.provideService(Clock.Clock, observedClock),
 		Effect.provideService(Console.Console, printing),
@@ -107,41 +98,6 @@ function commandOf(engine: Lock, name: string) {
 	return command === undefined ? Effect.die(new Error(`${name} was never started in this story.`)) : Effect.succeed(command);
 }
 
-// The hold lasts until the story closes this scope, so the kit keeps withHeavyLock's work waiting on it.
-export const acquireInScope = Effect.fn("LockStory.acquireInScope")(function* (engine: Lock, name: string) {
-	const scope = yield* Scope.fork(yield* Effect.scope);
-	const acquired = yield* Deferred.make<Readonly<Record<string, string>>, unknown>();
-	yield* configured(
-		engine,
-		withHeavyLock(
-			Effect.andThen(
-				Effect.flatMap(HeldLock, (held) => Deferred.succeed(acquired, held.env)),
-				Effect.never,
-			),
-			{
-				...engine.options,
-				command: `pnpm ${name}`,
-			},
-		),
-	).pipe(
-		Effect.onError((cause) => Deferred.failCause(acquired, cause)),
-		Effect.forkIn(scope),
-	);
-	const env = yield* Deferred.await(acquired);
-	remember(engine, name, env);
-	engine.holds[name] = { env, scope };
-});
-
-function holdOf(engine: Lock, name: string) {
-	const hold = engine.holds[name];
-	return hold === undefined ? Effect.die(new Error(`${name} never acquired the lock in a scope of its own.`)) : Effect.succeed(hold);
-}
-
-function envOf(engine: Lock, name: string) {
-	const held = engine.commands[name]?.held;
-	return held === undefined ? engine.holds[name]?.env : Context.get(held, HeldLock).env;
-}
-
 export function commandVerbs(engine: Lock, tell: (line: string) => void) {
 	function ends(name: string, change: (command: Command) => Effect.Effect<unknown>) {
 		return Effect.gen(function* () {
@@ -152,35 +108,24 @@ export function commandVerbs(engine: Lock, tell: (line: string) => void) {
 			}
 		});
 	}
-	function closes(name: string) {
-		return Effect.flatMap(holdOf(engine, name), ({ scope }) => Scope.close(scope, Exit.void));
-	}
 	return {
-		closesScope: (name: string) => {
-			tell(`the scope ${name} acquired the lock in closes`);
-			return closes(name);
-		},
 		fails: (name: string, error: string) => {
 			tell(`${name}'s work fails with "${error}"`);
 			return ends(name, (command) => Deferred.fail(command.done, error));
 		},
-		failureCauseOf: (name: string) =>
-			Effect.map(commandOf(engine, name), ({ failure }) =>
-				failure instanceof HeavyLockError ? String(failure.cause).replaceAll(engine.directory, "<story directory>") : "no heavy-lock error",
-			),
-		failureReportOf: (name: string) => Effect.map(commandOf(engine, name), ({ failureReport }) => failureReport ?? "no failure"),
 		finishes: (name: string) => {
 			tell(`${name} finishes its work`);
 			return ends(name, (command) => Deferred.succeed(command.done, undefined));
 		},
 		holderIdGivenTo: (name: string) =>
 			Effect.sync(() => {
-				const id = envOf(engine, name)?.[HOLDER_ID_ENV];
+				const held = engine.commands[name]?.held;
+				const id = held === undefined ? undefined : Context.get(held, HeldLock).env[HOLDER_ID_ENV];
 				return id === undefined ? "no holder id" : `${nameOf(engine, id)}'s holder id`;
 			}),
-		interrupts: (name: string) => {
-			tell(`${name} is interrupted`);
-			return ends(name, (command) => (command.fiber === undefined ? Effect.void : Fiber.interrupt(command.fiber)));
+		laptopSleeps: (milliseconds: number) => {
+			tell(`the laptop sleeps for ${Duration.format(Duration.millis(milliseconds))}, so nobody polls`);
+			return passesUnpolled(engine, milliseconds);
 		},
 		printedBy: (name: string) =>
 			Effect.map(commandOf(engine, name), ({ printed }) =>
@@ -191,6 +136,11 @@ export function commandVerbs(engine: Lock, tell: (line: string) => void) {
 			return Effect.asVoid(startCommand(engine, name, inside));
 		},
 		stateOf: (name: string) => Effect.map(commandOf(engine, name), ({ state }) => state),
+		statesOf: (...names: readonly string[]) =>
+			Effect.map(
+				Effect.forEach(names, (name) => Effect.map(commandOf(engine, name), ({ state }) => [name, state] as const)),
+				(states): Record<string, string> => Object.fromEntries(states),
+			),
 		timePasses: (milliseconds: number) =>
 			Effect.gen(function* () {
 				tell(`${Duration.format(Duration.millis(milliseconds))} pass`);
@@ -208,6 +158,15 @@ export function commandVerbs(engine: Lock, tell: (line: string) => void) {
 			}),
 	};
 }
+
+// One jump of the clock wakes each waiter once, late, as a laptop does when its lid opens.
+const passesUnpolled = Effect.fn("LockStory.passesUnpolled")(function* (engine: Lock, milliseconds: number) {
+	yield* TestClock.adjust(milliseconds);
+	yield* Effect.forEach(
+		Object.values(engine.commands).filter(({ state }) => state === "waiting"),
+		settle,
+	);
+});
 
 function nextWakeup(engine: Lock, target: number) {
 	let next: { readonly command: Command; readonly wakesAt: number } | undefined;

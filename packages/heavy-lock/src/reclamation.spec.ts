@@ -1,53 +1,35 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { heldBy, lockStory } from "#test/kit.ts";
+import { heldBy, leftFromBeforeReboot, lockStory, waiting } from "#test/kit.ts";
 
 lockStory.it(
-	"two reclaimers of crashed's old lock leave build's live hold in place and both contenders blocked by build",
-	[heldBy("crashed", "exited")],
-	function* ({ lock, reclamation }) {
-		yield* lock.tries("build");
-		expect(yield* lock.holder()).toBe("build");
-		yield* reclamation.starts("crashed");
+	"when build is killed while four commands wait, one of them takes over its lock and the others go on waiting",
+	[heldBy("build"), waiting("lint"), waiting("test"), waiting("typecheck"), waiting("ready")],
+	function* ({ lock, statesOf, timePasses }) {
+		yield* lock.isLeftBehindBy("build");
 
-		yield* lock.reclaims("crashed");
-		yield* lock.tries("second");
-		yield* reclamation.continues();
-		yield* lock.tries("first");
+		yield* timePasses(1000);
 
+		const states = yield* statesOf("lint", "test", "typecheck", "ready");
+		expect(Object.values(states).toSorted()).toStrictEqual(["running", "waiting", "waiting", "waiting"]);
 		yield* outcomes([
-			["lock holder", () => lock.holder(), "build"],
-			["first's answer", () => lock.answerOf("first"), "blocked by build"],
-			["second's answer", () => lock.answerOf("second"), "blocked by build"],
+			["state of the lock's holder", () => Effect.map(lock.holder(), (holder) => states[holder]), "running"],
 			["files beside the lock", () => lock.filesBesideLock(), ["heavy-process.lock"]],
 		]);
 	},
 );
 
-lockStory.it("reclaiming a holder still alive leaves its lock and no temporary files", [heldBy("build")], function* ({ lock }) {
-	yield* lock.reclaims("build");
-
-	yield* outcomes([
-		["lock holder", () => lock.holder(), "build"],
-		["files beside the lock", () => lock.filesBesideLock(), ["heavy-process.lock"]],
-	]);
-});
-
-lockStory.it(
-	"a second reclaimer leaves crashed's lock and the first reclaimer's gate alone until the first finishes removing the lock",
-	[heldBy("crashed", "exited")],
-	function* ({ lock, reclamation }) {
-		yield* reclamation.starts("crashed", "removing");
-
-		yield* lock.reclaims("crashed");
+for (const [described, contents] of [
+	["whose pid now belongs to another process", "reused pid"],
+	["that the power failure cut short", "cut short"],
+] as const) {
+	lockStory.it(`ready takes over a lock from before a reboot ${described}`, [leftFromBeforeReboot(contents)], function* ({ lock, starts, stateOf }) {
+		yield* starts("ready");
 
 		yield* outcomes([
-			["lock holder", () => lock.holder(), "crashed"],
-			["files beside the lock", () => lock.filesBesideLock(), ["heavy-process.lock", "heavy-process.lock.reclaim"]],
+			["lock holder", () => lock.holder(), "ready"],
+			["ready", () => stateOf("ready"), "running"],
 		]);
-
-		yield* reclamation.continues();
-
-		expect(yield* lock.filesBesideLock()).toStrictEqual([]);
-	},
-);
+	});
+}
