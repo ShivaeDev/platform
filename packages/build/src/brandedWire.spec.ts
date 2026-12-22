@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { successOf } from "#test/generatedText.ts";
@@ -12,42 +11,34 @@ generator.it(
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(CATALOG);
 		yield* outcomes([
-			["item", () => Effect.succeed(successOf(text, "item")), "ItemId"],
-			["code", () => Effect.succeed(successOf(text, "code")), "ItemCode"],
-			["lookup", () => Effect.succeed(successOf(text, "lookup")), "ItemLookup"],
-			["slug", () => Effect.succeed(successOf(text, "slug")), "ItemSlug"],
-			["stored", () => Effect.succeed(successOf(text, "stored")), "StoredComputed"],
-			["attachment", () => Effect.succeed(successOf(text, "attachment")), "Blob"],
-			["price", () => Effect.succeed(successOf(text, "price")), "ItemPrice"],
-			["handPrice, the operations' own alias of the price", () => Effect.succeed(successOf(text, "handPrice")), "ItemPrice"],
-			["node", () => Effect.succeed(successOf(text, "node")), "NodeId"],
-			[
-				"links",
-				() => Effect.succeed(successOf(text, "links")),
-				"Schema.Struct({ parent: Schema.NullOr(NodeId), child: Schema.optionalKey(NodeId) })",
-			],
+			["item", successOf(text, "item"), "ItemId"],
+			["code", successOf(text, "code"), "ItemCode"],
+			["lookup", successOf(text, "lookup"), "ItemLookup"],
+			["slug", successOf(text, "slug"), "ItemSlug"],
+			["stored", successOf(text, "stored"), "StoredComputed"],
+			["attachment", successOf(text, "attachment"), "Blob"],
+			["price", successOf(text, "price"), "ItemPrice"],
+			["handPrice, the operations' own alias of the price", successOf(text, "handPrice"), "ItemPrice"],
+			["node", successOf(text, "node"), "NodeId"],
+			["links", successOf(text, "links"), "Schema.Struct({ parent: Schema.NullOr(NodeId), child: Schema.optionalKey(NodeId) })"],
 			[
 				"the ids' import from the file that declares them, though item's id is imported through a renaming re-export and the node id is written as the operations' own alias",
-				() => Effect.succeed(text.split("\n").find((line) => line.includes("#modules/catalog/model.ts"))),
+				text.split("\n").find((line) => line.includes("#modules/catalog/model.ts")),
 				'import { Blob, ItemCode, ItemId, ItemLookup, ItemPrice, ItemSlug, NodeId, StoredComputed } from "#modules/catalog/model.ts";',
 			],
-			[
-				"prices",
-				() => Effect.succeed(successOf(text, "prices")),
-				"Schema.Record(ItemCode, Schema.mutableKey(Schema.Number)).check(Schema.isPropertyNames(ItemCode))",
-			],
-			["document", () => Effect.succeed(successOf(text, "document")), "Schema.Json"],
-			["settings", () => Effect.succeed(successOf(text, "settings")), "Schema.JsonObject"],
-			["history", () => Effect.succeed(successOf(text, "history")), "Schema.Array(Schema.Json)"],
-			["blank, a record with no keys", () => Effect.succeed(successOf(text, "blank")), "Schema.Struct({})"],
+			["prices", successOf(text, "prices"), "Schema.Record(ItemCode, Schema.mutableKey(Schema.Number)).check(Schema.isPropertyNames(ItemCode))"],
+			["document", successOf(text, "document"), "Schema.Json"],
+			["settings", successOf(text, "settings"), "Schema.JsonObject"],
+			["history", successOf(text, "history"), "Schema.Array(Schema.Json)"],
+			["blank, a record with no keys", successOf(text, "blank"), "Schema.Struct({})"],
 			[
 				"empties, an empty object, interface, Partial of one and mapped type",
-				() => Effect.succeed(successOf(text, "empties")),
+				successOf(text, "empties"),
 				"Schema.Struct({ object: Schema.Struct({}), unmarked: Schema.Struct({}), partial: Schema.Struct({}), keyless: Schema.Struct({}) })",
 			],
 			[
 				"answer",
-				() => Effect.succeed(successOf(text, "answer")),
+				successOf(text, "answer"),
 				"Schema.Struct({ answer: Schema.Union([Schema.String, Schema.Boolean]), score: Schema.Union([Schema.Number, Schema.Literal(true)]), note: Schema.optionalKey(Schema.Json) })",
 			],
 		]);
@@ -61,7 +52,7 @@ generator.it(
 		const outcome = yield* generates();
 
 		yield* outcomes([
-			["generate", () => Effect.succeed(outcome), { files: { [CATALOG]: "written" }, problems: [], result: "succeeded" }],
+			["generate", outcome, { files: { [CATALOG]: "written" }, problems: [], result: "succeeded" }],
 			["type check", () => compiles(), "compiles cleanly"],
 		]);
 	},

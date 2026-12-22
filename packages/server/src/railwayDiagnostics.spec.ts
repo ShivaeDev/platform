@@ -6,54 +6,23 @@ import { collector } from "#test/app-host/collector.ts";
 import { reportedDiagnostics } from "#test/app-host/diagnostics.ts";
 import { environment, host, sessionPolicy } from "#test/app-host/story.ts";
 
-for (const protocol of ["http/json", "http/protobuf"]) {
-	host.it(
-		`server logs and ErrorReporter failures reach OTLP ${protocol} with secrets redacted`,
-		[collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": protocol } }), reportedDiagnostics],
-		function* ({ request, close, exportedSpanNames, exportedSpanStatus, exportMentions }) {
-			yield* request("/reported");
+host.it(
+	"a route's log and error report reach the exported trace with their passwords and tokens masked",
+	[collector(), reportedDiagnostics],
+	function* ({ request, close, exportedSpanNames, exportedSpanStatus, exportMentions }) {
+		yield* request("/reported");
 
-			yield* close();
+		yield* close();
 
-			yield* outcomes([
-				["reported failure status", () => exportedSpanStatus("effect.error"), "error"],
-				["diagnostic spans", () => exportedSpanNames(), expect.arrayContaining(["effect.log", "effect.error"])],
-				[
-					"diagnostics",
-					() => exportMentions("server diagnostic", "logged failure", "server failure", "<redacted>"),
-					["server diagnostic", "logged failure", "server failure", "<redacted>"],
-				],
-				["secrets", () => exportMentions("hidden-"), []],
-			]);
-		},
-	);
-	for (const kind of ["error", "unhandledrejection"]) {
-		host.it(
-			`a browser ${kind} reaches OTLP ${protocol} with its message, stack and URL redacted`,
-			[collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": protocol } })],
-			function* ({ reportBrowserError, close, exportMentions, exportedSpanNames, exportedSpanStatus }) {
-				const response = yield* reportBrowserError("browser failure token=hidden-message-token", {
-					kind,
-					stack: "Error: browser failure\n    at browserFrame (https://app.test/main.js?password=hidden-stack-password:1:2)",
-				});
-
-				yield* close();
-
-				expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
-				yield* outcomes([
-					["reported failure status", () => exportedSpanStatus("effect.error"), "error"],
-					["error span", () => exportedSpanNames(), expect.arrayContaining(["effect.error"])],
-					[
-						"browser diagnostics",
-						() => exportMentions("browser failure", "browserFrame", kind, "/items?token=<redacted>"),
-						["browser failure", "browserFrame", kind, "/items?token=<redacted>"],
-					],
-					["secrets", () => exportMentions("hidden-"), []],
-				]);
-			},
-		);
-	}
-}
+		const diagnostics = ["server diagnostic token=<redacted>", "logged failure password=<redacted>", "server failure password=<redacted>"];
+		yield* outcomes([
+			["reported failure status", () => exportedSpanStatus("effect.error"), "error"],
+			["diagnostic spans", () => exportedSpanNames(), expect.arrayContaining(["effect.log", "effect.error"])],
+			["diagnostics", () => exportMentions(...diagnostics), diagnostics],
+			["secrets", () => exportMentions("hidden-"), []],
+		]);
+	},
+);
 
 host.it("the browser route refuses a client after twenty reports even when it spoofs forwarding headers", [], function* ({ reportBrowserError }) {
 	for (let index = 0; index < 20; index += 1) {

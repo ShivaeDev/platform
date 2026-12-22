@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -20,7 +19,7 @@ authEmailApp.it(
 		const landing = yield* followsConfirmationLink();
 
 		yield* outcomes([
-			["landing page", () => Effect.succeed(landing), "/sign-in"],
+			["landing page", landing, "/sign-in"],
 			["alice's account", account, "verified"],
 		]);
 	},

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { clockReads, noteStored, watchingList, wireStory } from "#test/wireStory.ts";
@@ -10,7 +9,7 @@ wireStory.it(
 		const answer = yield* create("Groceries");
 
 		yield* outcomes([
-			["browser's answer", () => Effect.succeed(answer), "note 1 Groceries created at 2026-11-10T09:30:00.000Z as a Date"],
+			["browser's answer", answer, "note 1 Groceries created at 2026-11-10T09:30:00.000Z as a Date"],
 			["stored creation time", () => storedCreation(), ["note 1 stored at 2026-11-10T09:30:00.000Z"]],
 		]);
 	},

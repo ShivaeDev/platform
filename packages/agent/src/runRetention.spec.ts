@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { runRegistry } from "#test/runRegistry.ts";
 
@@ -35,10 +34,10 @@ runRegistry.it(
 		yield* timePasses("2 hours");
 
 		yield* outcomes([
-			["resubmission within a day", () => Effect.succeed(withinDay), "scripted: operation already attempted; reconcile instead"],
+			["resubmission within a day", withinDay, "scripted: operation already attempted; reconcile instead"],
 			[
 				"evidence within a day",
-				() => Effect.succeed(evidenceWithinDay),
+				evidenceWithinDay,
 				{ receipt: { backend: "scripted", operationId: "change", reference: { value: "run:change", version: 1 } }, type: "accepted" },
 			],
 			["evidence after a day", () => reconcile("change"), { operationId: "change", reason: yield* unknownReason(), type: "uncertain" }],

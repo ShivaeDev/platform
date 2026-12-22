@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { isSensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -16,7 +15,7 @@ tracing.it("a caller's request id reaches the handler, its logs and the RPC serv
 	const seen = yield* echo("trace-7f3a");
 
 	yield* outcomes([
-		["handler", () => Effect.succeed(seen), "trace-7f3a"],
+		["handler", seen, "trace-7f3a"],
 		["handler's logs", () => echoLogs(), [{ requestId: "trace-7f3a", "rpc.method": "Echo" }]],
 		["server span", () => serverSpanAttributes(), [{ "request.id": "trace-7f3a", "rpc.method": "Echo" }]],
 	]);
@@ -38,7 +37,7 @@ tracing.it(
 		const answer = yield* register();
 
 		yield* outcomes([
-			["caller", () => Effect.succeed(answer), "failed with Conflict on email: Email already registered"],
+			["caller", answer, "failed with Conflict on email: Email already registered"],
 			["failure logs", () => failureLogs(), [{ failure: "Conflict", method: "Register", payload: redactedRegistration }]],
 			["defect logs", () => defectLogs(), []],
 			["secrets in the logs", () => secretsInLogs(), []],
@@ -53,7 +52,7 @@ tracing.it(
 		const answer = yield* externalRejection();
 
 		yield* outcomes([
-			["caller", () => Effect.succeed(answer), "failed with upstream rate limit"],
+			["caller", answer, "failed with upstream rate limit"],
 			["failure logs", () => failureLogs(), [{ failure: "unknown", method: "ExternalRejection" }]],
 			["defect logs", () => defectLogs(), []],
 		]);
@@ -67,7 +66,7 @@ tracing.it(
 		const answer = yield* crash();
 
 		yield* outcomes([
-			["caller", () => Effect.succeed(answer), "died with boom"],
+			["caller", answer, "died with boom"],
 			["defect logs", () => defectLogs(), [{ method: "Crash", payload: redactedRegistration }]],
 			["failure logs", () => failureLogs(), []],
 			["secrets in the logs", () => secretsInLogs(), []],
@@ -82,7 +81,7 @@ tracing.it(
 		const answer = yield* cancel();
 
 		yield* outcomes([
-			["caller", () => Effect.succeed(answer), "interrupted"],
+			["caller", answer, "interrupted"],
 			["defect logs", () => defectLogs(), []],
 			["failure logs", () => failureLogs(), []],
 		]);

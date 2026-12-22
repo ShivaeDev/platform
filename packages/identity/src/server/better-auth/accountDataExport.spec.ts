@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ownedData } from "#test/better-auth/ownedData.ts";
@@ -13,18 +12,14 @@ ownedData.it(
 		yield* outcomes([
 			[
 				"owned rows",
-				() => Effect.succeed(data.owned.map(({ rows, table }) => ({ rows, table }))),
+				data.owned.map(({ rows, table }) => ({ rows, table })),
 				[
 					{ rows: [{ title: "alice's bookmark" }], table: "bookmarks" },
 					{ rows: [{ title: "alice's note" }], table: "notes" },
 				],
 			],
-			[
-				"note fields",
-				() => Effect.succeed(Object.keys(new Object(data.owned[1]?.rows[0])).sort((left, right) => left.localeCompare(right))),
-				["id", "title", "userId"],
-			],
-			["share token anywhere in the export", () => Effect.succeed(JSON.stringify(data).includes("share-token")), false],
+			["note fields", Object.keys(new Object(data.owned[1]?.rows[0])).sort((left, right) => left.localeCompare(right)), ["id", "title", "userId"]],
+			["share token anywhere in the export", JSON.stringify(data).includes("share-token"), false],
 		]);
 	},
 );
@@ -33,17 +28,17 @@ ownedData.it("alice's export includes her profile, account and session without c
 	const { account } = yield* exportAccount("alice");
 
 	yield* outcomes([
-		["profile", () => Effect.succeed(account.users), [{ email: "alice@export.test", name: "alice" }]],
-		["linked account", () => Effect.succeed(account.accounts), [{ accountId: "alice", providerId: "credential" }]],
-		["session owner", () => Effect.succeed(account.sessions.map(({ userId }) => userId)), account.users.map(({ id }) => id)],
+		["profile", account.users, [{ email: "alice@export.test", name: "alice" }]],
+		["linked account", account.accounts, [{ accountId: "alice", providerId: "credential" }]],
+		["session owner", account.sessions.map(({ userId }) => userId), account.users.map(({ id }) => id)],
 		[
 			"account fields",
-			() => Effect.succeed(Object.keys(account.accounts[0] ?? {}).sort((left, right) => left.localeCompare(right))),
+			Object.keys(account.accounts[0] ?? {}).sort((left, right) => left.localeCompare(right)),
 			["accountId", "createdAt", "id", "providerId", "updatedAt", "userId"],
 		],
 		[
 			"session fields",
-			() => Effect.succeed(Object.keys(account.sessions[0] ?? {}).sort((left, right) => left.localeCompare(right))),
+			Object.keys(account.sessions[0] ?? {}).sort((left, right) => left.localeCompare(right)),
 			["createdAt", "expiresAt", "id", "ipAddress", "updatedAt", "userAgent", "userId"],
 		],
 	]);

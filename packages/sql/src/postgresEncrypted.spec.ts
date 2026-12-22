@@ -30,7 +30,7 @@ encryptedTokens.it(
 
 		const [alice, bob] = [yield* storedToken("alice"), yield* storedToken("bob")];
 		yield* outcomes([
-			["alice's and bob's stored bytes are equal", () => Effect.succeed(alice.base64 === bob.base64), false],
+			["alice's and bob's stored bytes are equal", alice.base64 === bob.base64, false],
 			["alice's token", () => token("alice"), { opened: "shared-token" }],
 			["bob's token", () => token("bob"), { opened: "shared-token" }],
 		]);
@@ -83,7 +83,7 @@ for (const { configured, refusal } of refusedKeys) {
 			const built = yield* buildRepository();
 
 			yield* outcomes([
-				["repository", () => Effect.succeed(built), `dies with ColumnKeyError: ${refusal}`],
+				["repository", built, `dies with ColumnKeyError: ${refusal}`],
 				["defect holds the configured text", () => Effect.map(configuredValue(), (value) => built.includes(value)), false],
 			]);
 		},

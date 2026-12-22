@@ -238,7 +238,7 @@ discord.it(
 		const message = yield* createMessageWithTokenFrom({ "DISCORD_TOKEN": "story-discord-token" });
 
 		yield* outcomes([
-			["message", () => Effect.succeed(message), "from the environment"],
+			["message", message, "from the environment"],
 			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
 		]);
 	},
@@ -251,7 +251,7 @@ discord.it(
 		const message = yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
 
 		yield* outcomes([
-			["message", () => Effect.succeed(message), "from the environment"],
+			["message", message, "from the environment"],
 			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
 		]);
 	},

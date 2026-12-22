@@ -6,6 +6,8 @@ for (const [shape, field, sensitiveSchema, publicSchema] of [
 	["publicEncoded", "state", "Read.success.state", "Read.error.encoded.state"],
 	["bothEncoded", "wireState", "Read.success.encoded.wireState", "Read.error.encoded.wireState"],
 	["nestedEncoded", "state", "Read.success.state", "Read.error.details.encoded.state"],
+	["keyed", "state", "Read.success.state", "Read.error.details[state]"],
+	["middleware", "state", "Read.success.state", "Read.middleware[0].error.state"],
 ] as const) {
 	fieldScope.it(`a ${shape} sensitivity conflict refuses registration and names both paths`, [], function* ({ register }) {
 		const registration = yield* register(shape);
@@ -84,6 +86,15 @@ fieldScope.it(
 		expect(yield* maskedNames("a Redacted refresh beside null", ["refresh", "scope"])).toStrictEqual(["refresh"]);
 	},
 );
+
+for (const holder of [
+	"a sensitive output whose state shares its name with a public state",
+	"an optional answer with a sensitive output whose state shares its name with a public state",
+] as const) {
+	fieldScope.it(`an RPC whose success is ${holder} registers and masks only the output`, [], function* ({ maskedNames }) {
+		expect(yield* maskedNames(holder, ["output", "state"])).toStrictEqual(["output"]);
+	});
+}
 
 fieldScope.it(
 	"an RPC whose success is a folder of folders, with an outline of nested outlines, registers and masks only the Redacted key's name",

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, signedIn } from "#modules/notes/test-support/application.ts";
@@ -26,7 +25,7 @@ app.it(
 		const second = yield* answer(notesOf("alice").create("Over quota"));
 
 		yield* outcomes([
-			["alice's second create", () => Effect.succeed(second), "too many requests"],
+			["alice's second create", second, "too many requests"],
 			["alice's notes", () => notesOf("alice").list(), [first]],
 		]);
 	},
@@ -39,7 +38,7 @@ app.it(
 		const created = yield* answer(notesOf("alice").create("Rejected by the replacement queue"));
 
 		yield* outcomes([
-			["alice's create", () => Effect.succeed(created), "internal server error"],
+			["alice's create", created, "internal server error"],
 			["alice's notes", () => notesOf("alice").list(), []],
 		]);
 	},

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { answersInText, answersWithoutBody, unansweredPromotion } from "#test/http-client/promotionAnswers.ts";
@@ -46,7 +45,7 @@ readApis.it(
 		const failed = [yield* promotes("tmdb"), yield* promotes("tmdb")];
 
 		yield* outcomes([
-			["first two promotions", () => Effect.succeed(failed), ["tmdb: status 503", "tmdb: status 503"]],
+			["first two promotions", failed, ["tmdb: status 503", "tmdb: status 503"]],
 			["third promotion", () => promotes("tmdb"), "tmdb: circuit-open"],
 			["search", () => read("tmdb"), "tmdb: circuit-open"],
 			["outside promotions", promotions, ["POST", "POST"]],

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app, signedIn } from "#modules/notes/test-support/application.ts";
@@ -13,7 +12,7 @@ app.it(
 		const opened = yield* refusal(notesOf("bob").open(note));
 
 		yield* outcomes([
-			["bob opening alice's note", () => Effect.succeed(opened), "not found: Note not found"],
+			["bob opening alice's note", opened, "not found: Note not found"],
 			["bob opening a missing note", () => refusal(notesOf("bob").open({ id: -1 })), "not found: Note not found"],
 		]);
 	},

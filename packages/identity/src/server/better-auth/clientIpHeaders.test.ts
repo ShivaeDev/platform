@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -93,7 +92,7 @@ clientIp.it("without a proxy, a second peer has its own sign-in limit and stored
 	const status = yield* signIn({ "x-forwarded-for": "198.51.100.30" }, "127.0.0.2");
 
 	yield* outcomes([
-		["second peer's sign-in", () => Effect.succeed(status), HttpStatus.fromLiteral("OK")],
+		["second peer's sign-in", status, HttpStatus.fromLiteral("OK")],
 		["stored addresses", () => storedSessions(), expect.arrayContaining([{ ipAddress: "127.0.0.1" }, { ipAddress: "127.0.0.2" }])],
 	]);
 });

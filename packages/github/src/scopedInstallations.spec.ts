@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { manyInstallations } from "#test/manyInstallations.ts";
@@ -67,7 +66,7 @@ manyInstallations.it(
 		const renewed = yield* readScope(7, reviewer);
 
 		yield* outcomes([
-			["renewed token scope", () => Effect.succeed(renewed), reviewer],
+			["renewed token scope", renewed, reviewer],
 			[
 				"token exchanges",
 				() => tokenExchanges(),

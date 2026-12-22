@@ -2,6 +2,11 @@ import { Schema, SchemaIssue } from "effect";
 import { expect, it } from "vitest";
 import { redact, redactWire } from "#redact.ts";
 
+const maskers = [
+	["redact", redact],
+	["redactWire", redactWire],
+] as const;
+
 it("credential-shaped keys are redacted whatever their casing or separator", () => {
 	const keys = [
 		"jwt",
@@ -83,7 +88,33 @@ it("cyclic payloads stop at the depth limit while nearby secrets are redacted", 
 	expect(redact(payload)).toStrictEqual(expected);
 });
 
-it.each([redact, redactWire])("%s masks native issue inputs without hiding application fields named input", (mask) => {
+it.each(maskers)(
+	"%s keeps the public fields of an error inside a value and masks its sensitive message with the stack that repeats it",
+	(_name, mask) => {
+		const failure = Object.assign(new Error("private words", { cause: new Error("private cause") }), { step: "charge" });
+		expect(mask({ failure }, (key) => key === "message")).toStrictEqual({
+			failure: {
+				cause: { message: "<redacted>", name: "Error", stack: "<redacted>" },
+				message: "<redacted>",
+				name: "Error",
+				stack: "<redacted>",
+				step: "charge",
+			},
+		});
+	},
+);
+it("failure data for a client keeps every item, field, level and character that is not sensitive", () => {
+	const deep = Array.from({ length: 20 }).reduce<unknown>((child) => ({ child }), "leaf");
+	const data = {
+		deep,
+		items: Array.from({ length: 500 }, (_, index) => index),
+		note: "public detail ".repeat(300),
+		wide: Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`k${index}`, index])),
+	};
+	expect(redactWire({ ...data, password: "hunter2" })).toStrictEqual({ ...data, password: "<redacted>" });
+});
+
+it.each(maskers)("%s masks native issue inputs without hiding application fields named input", (_name, mask) => {
 	const issue = new SchemaIssue.InvalidType(Schema.Number.ast, "private note", { reportInput: true });
 	expect(mask({ input: "public field", issue }, () => false)).toMatchObject({ input: "public field", issue: { input: "<redacted>" } });
 });

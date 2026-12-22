@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ownedData } from "#test/better-auth/ownedData.ts";
 import { forgottenTable, memoTables, ownedCycle, restrictChain } from "#test/better-auth/ownedTables.ts";
@@ -11,10 +10,7 @@ ownedData.it(
 	function* ({ erase, storedOwners }) {
 		const erased = yield* erase("alice");
 
-		yield* outcomes([
-			["erase", () => Effect.succeed(erased), "erased"],
-			...CHAIN.map((table) => [`stored ${table} owners`, () => storedOwners(table), ["bob"]] as const),
-		]);
+		yield* outcomes([["erase", erased, "erased"], ...CHAIN.map((table) => [`stored ${table} owners`, () => storedOwners(table), ["bob"]] as const)]);
 	},
 );
 
@@ -25,7 +21,7 @@ ownedData.it(
 		const outcome = yield* eraseInFailedTransaction("alice");
 
 		yield* outcomes([
-			["transaction", () => Effect.succeed(outcome), "rolled back"],
+			["transaction", outcome, "rolled back"],
 			...CHAIN.map((table) => [`stored ${table} owners`, () => storedOwners(table), ["alice", "bob"]] as const),
 		]);
 	},
@@ -38,7 +34,7 @@ ownedData.it(
 		const erased = yield* erase("alice");
 
 		yield* outcomes([
-			["erase", () => Effect.succeed(erased), { cycle: ["public.drafts", "public.revisions"] }],
+			["erase", erased, { cycle: ["public.drafts", "public.revisions"] }],
 			["stored drafts owners", () => storedOwners("drafts"), ["alice"]],
 			["stored revisions owners", () => storedOwners("revisions"), ["alice"]],
 			["stored labels owners", () => storedOwners("labels"), ["alice"]],
@@ -53,7 +49,7 @@ ownedData.it(
 		const erased = yield* erase("alice");
 
 		yield* outcomes([
-			["erase", () => Effect.succeed(erased), { uncovered: [{ column: "owner_id", schema: "public", table: "forgotten" }] }],
+			["erase", erased, { uncovered: [{ column: "owner_id", schema: "public", table: "forgotten" }] }],
 			["stored projects owners", () => storedOwners("projects"), ["alice", "bob"]],
 		]);
 	},
@@ -66,7 +62,7 @@ ownedData.it(
 		const erased = yield* erase("alice");
 
 		yield* outcomes([
-			["erase", () => Effect.succeed(erased), "erased"],
+			["erase", erased, "erased"],
 			["stored memos owners", () => storedOwners("memos"), ["bob"]],
 			["stored archived_memos owners", () => storedOwners("archived_memos"), ["bob"]],
 		]);

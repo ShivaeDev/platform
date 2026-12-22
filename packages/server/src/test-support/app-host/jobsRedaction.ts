@@ -21,7 +21,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { hostOptions } from "#test/app-host/story.ts";
-import { TypedFailures, typedFailure, typedFailureHandlers } from "#test/app-host/typedFailures.ts";
+import { Names, nameHandlers, takeName } from "#test/app-host/takenNames.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const Jobs = makePgBoss("test/JobsRedaction");
@@ -41,9 +41,9 @@ export const jobsRedaction = storyKit({
 	runIf: testDatabase,
 	verbs: (state, story) => ({
 		...hostOptions().verbs(state, story),
-		typedFailure: (failure: "Forbidden" | "Conflict" | "QueryReadDenied") => {
-			story.tell(`the native client receives the application's ${failure} failure beside the registered Jobs page`);
-			return typedFailure(state.url, failure);
+		takeName: () => {
+			story.tell("the native client asks the application beside the Jobs page for a name that is taken");
+			return takeName(state.url);
 		},
 	}),
 });
@@ -64,7 +64,7 @@ export const registeredJobs = jobsRedaction.trait(
 		yield* testing.runUntilIdle();
 		const handlers = Layer.mergeAll(
 			registration.handlers,
-			typedFailureHandlers,
+			nameHandlers,
 			rpcHandlers(JobDetails, {
 				jobFailure: () =>
 					Detail.run({ id, queue: Mail.name }).pipe(
@@ -76,7 +76,7 @@ export const registeredJobs = jobsRedaction.trait(
 		state.build = () =>
 			appHost({
 				config: state.config,
-				group: registration.group.merge(TypedFailures, JobDetails),
+				group: registration.group.merge(Names, JobDetails),
 				handlers,
 				services: Layer.empty,
 				sessions: Layer.succeed(SessionPolicy, sessions),

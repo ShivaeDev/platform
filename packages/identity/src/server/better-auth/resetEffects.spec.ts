@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bobAccount, bobResetEmail, bobSessions, passwordResets, waitingReset } from "#test/better-auth/passwordReset.ts";
@@ -12,7 +11,7 @@ passwordResets.it(
 		const response = yield* resetPassword("bob");
 
 		yield* outcomes([
-			["reset response", () => Effect.succeed(response), { status: 200 }],
+			["reset response", response, { status: 200 }],
 			["recorded reset hooks", () => recordedResetHooks(), ["native bob", "effect bob"]],
 		]);
 	},
@@ -32,7 +31,7 @@ for (const direct of [false, true]) {
 			const response = yield* resetPassword("bob", "alice", direct);
 
 			yield* outcomes([
-				["reset refusal", () => Effect.succeed(response), { code: "MEMBERS_ONLY", message: "Membership is required", status: 403 }],
+				["reset refusal", response, { code: "MEMBERS_ONLY", message: "Membership is required", status: 403 }],
 				["stored sessions after refusal", () => storedSessions(), []],
 				["browser session after refusal", () => existingSession("browser"), "signed out"],
 				["phone session after refusal", () => existingSession("phone"), "signed out"],

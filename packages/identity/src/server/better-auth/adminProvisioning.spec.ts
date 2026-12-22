@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { demoSeedStory } from "#test/demo-seed/story.ts";
 
@@ -47,7 +46,7 @@ for (const [kind, password] of [
 			const answer = yield* provisionAdmin("alice@admin.test", password);
 
 			yield* outcomes([
-				["admin step", () => Effect.succeed(answer), "ADMIN_PASSWORD must be 8 to 128 characters long"],
+				["admin step", answer, "ADMIN_PASSWORD must be 8 to 128 characters long"],
 				["stored users", () => storedUsers(), []],
 			]);
 		},
@@ -63,11 +62,7 @@ demoSeedStory.it(
 		const answer = yield* provisionAdmin("alice@admin.test", "alice-admin-password");
 
 		yield* outcomes([
-			[
-				"admin step",
-				() => Effect.succeed(answer),
-				"ADMIN_EMAIL alice@admin.test belongs to an account whose address is not verified; verify it or choose another address",
-			],
+			["admin step", answer, "ADMIN_EMAIL alice@admin.test belongs to an account whose address is not verified; verify it or choose another address"],
 			["stored users", () => storedUsers(), [{ email: "alice@admin.test", role: "reader" }]],
 		]);
 	},
