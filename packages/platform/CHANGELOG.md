@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.74.0 - 2026-12-22
+
+### Breaking
+
+- The `pg-boss` peer moves from 12.40.1 to 12.42.1. Install `pg-boss@12.42.1`.
+- `@shivaedev/github`: The response Schemas no longer cap the length of a login, name, SHA, URL, path or other string that GitHub answers with; the response byte limit bounds the answer. `@shivaedev/github/answerStrings.ts` and its `Login`, `Word`, `Name`, `AuthoredName`, `Url`, `Sha` and `Path` are removed. Use `Schema.String` instead.
+- `@shivaedev/github`: `downloadArtifactArchive` no longer takes `entryLimit` and `compressionRatioLimit`. Remove both. An archive over 10,000 entries, or with an entry that unpacks to more than 100 times its compressed size, is always refused. `totalSizeLimit` and `byteLimit` stay.
+- `@shivaedev/github`: `GitHubArtifactExtractionError` no longer has the reason `"invalid-limits"`. Remove its handling.
+- `@shivaedev/jobs`: The `pg-boss` peer moves from 12.40.1 to 12.42.1. Install `pg-boss@12.42.1`. Its schema moves from version 48 to 49: the first deploy runs one migration, which adds an index to the job tables, and a host in check mode reports the pg-boss component as pending until it runs. A process of the previous release that restarts after that migration refuses to start with `migrate: false`, so finish the deploy instead of restarting old processes.
+- `@shivaedev/jobs`: pg-boss itself now wakes a worker when a deferred or retried job comes due, so the adapter's own wake is gone. This works on queues with `queue: { notify: true }` and a client with `useListenNotify: true`. On any other queue a retry or deferral now starts at the worker's next poll, two seconds apart by default; turn both options on where a long polling interval must not delay a retry.
+- `@shivaedev/jobs`: `@shivaedev/jobs/server/adapters/defaultClientFactory.ts` is gone. Replace `defaultClientFactory(options)` with `new PgBoss(options)` from `pg-boss`.
+- `@shivaedev/agent-claude-code`: The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.335 to 0.3.347. Install `@anthropic-ai/claude-agent-sdk@0.3.347`. The SDK now ends a run as failed when auto mode could not check one of its actions; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to keep the old outcome.
+- `@shivaedev/identity`: The `better-auth` and `@better-auth/oauth-provider` peers move from 1.7.29 to 1.7.30. Install both at 1.7.30.
+- `@shivaedev/mcp`: The `better-auth` peer moves from 1.7.29 to 1.7.30. Install `better-auth@1.7.30`.
+- `@shivaedev/native`: The `@capgo/capacitor-updater` peer moves from 8.54.0 to 8.54.3. Install `@capgo/capacitor-updater@8.54.3`. Its native half reaches phones with your next store build.
+- `@shivaedev/server`: The `better-auth` peer moves from 1.7.29 to 1.7.30. Install `better-auth@1.7.30`.
+- `@shivaedev/identity`: An auth declaration's options no longer accept `session.cookieCache`. Sessions are read from PostgreSQL on every request, so a revoked session is refused at its next one. Delete the line, usually `session: { cookieCache: { enabled: false } }`; Better Auth keeps the cache off without it.
+- `@shivaedev/identity`: An auth declaration's options no longer accept `secondaryStorage`, because sessions live in PostgreSQL and nowhere else. Delete the option; people whose sessions were kept only there sign in again.
+- `@shivaedev/identity`: A function generic over the declaration's options constrains them with `TOptions extends DeclaredOptions` instead of `Omit<BetterAuthOptions, "secret" | "trustedOrigins">`.
+
 ## 0.73.1 - 2026-12-22
 
 ### Changed

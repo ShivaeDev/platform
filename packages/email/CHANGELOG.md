@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.2 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.2.0 to 0.2.1.
+- Update `@shivaedev/http` from 0.18.0 to 0.18.1.
+- Update `@shivaedev/identity` from 0.56.1 to 0.57.0.
+- Update `@shivaedev/jobs` from 0.54.0 to 0.55.0.
+- Update `@shivaedev/service` from 0.10.0 to 0.10.1.
+
 ## 0.12.1 - 2026-12-21
 
 ### Changed

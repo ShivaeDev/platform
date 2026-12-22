@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.64.0 - 2026-12-22
+
+### Added
+
+- `PostgresServices` in `postgresLayer.ts` names the services that `postgresLayer` provides.
+
 ## 0.63.2 - 2026-12-21
 
 ### Changed
