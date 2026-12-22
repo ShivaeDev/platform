@@ -9,7 +9,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
-import { quickPasswords } from "#test/passwords.ts";
+import { quickPasswords } from "#test/quickPasswords.ts";
 
 export const DEFAULT_ROLE = "member";
 
