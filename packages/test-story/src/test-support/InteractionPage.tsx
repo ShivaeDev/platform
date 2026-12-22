@@ -40,6 +40,9 @@ export function InteractionPage() {
 					Paris, France
 				</option>
 			</select>
+			<select aria-label="Archived destination" disabled>
+				<option value="rom">Rome</option>
+			</select>
 		</main>
 	);
 }

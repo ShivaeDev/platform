@@ -17,12 +17,12 @@ import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { reportCrash } from "#client/crashReports.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
+import { guardBranch } from "#client/guardBranch.ts";
 import { installedPage } from "#client/hostOrigin.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { SessionShell } from "#client/SessionShell.ts";
-import { guardBranch } from "#client/sessionGuards.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
 import { signInRedirect } from "#signInRedirect.ts";
@@ -86,7 +86,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
-		defaultOnCatch: (error) => reportCrash(router, error),
+		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, session, shell }),

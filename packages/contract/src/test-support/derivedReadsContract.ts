@@ -1,7 +1,6 @@
 import { Context, Effect, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
-import { collection, type Key } from "@shivaedev/changes/keys.ts";
-import { contract } from "#contract.ts";
+import { collection } from "@shivaedev/changes/keys.ts";
 import { command, query } from "#operation.ts";
 import { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 
@@ -11,7 +10,6 @@ export class Unavailable extends Schema.TaggedError<Unavailable>()("Unavailable"
 export class TimelineData extends Context.Service<
 	TimelineData,
 	{
-		readonly keys: (scope: string) => Effect.Effect<readonly Key[], Unavailable>;
 		readonly load: (scope: string) => Effect.Effect<readonly string[], Unavailable>;
 	}
 >()("@shivaedev/contract/test/TimelineData") {}
@@ -23,7 +21,6 @@ export const Timeline = query("timeline", {
 	readPolicy: ({ scope }, viewer) => Effect.succeed(Option.exists(viewer, ({ id }) => id === scope)),
 	reads: ({ scope }) => [lists.bucket.scope(scope)],
 	rejections: { Unavailable },
-	serverReads: ({ scope }) => Effect.flatMap(TimelineData, (data) => data.keys(scope)),
 	success: Schema.Array(Schema.String),
 });
 export const Edit = command("edit", {
@@ -37,4 +34,3 @@ export const Create = command("create", {
 	payload: { body: Schema.String, id: Schema.Number, scope: Schema.String },
 	rejections: { Unavailable },
 });
-export const Timelines = contract("timelines", { commands: [Edit, Create], queries: [Timeline] }).middleware(Guard);

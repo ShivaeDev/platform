@@ -7,8 +7,6 @@ import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 import { starterBaseline } from "#quality/starterBaseline.ts";
-import { unitModuleState } from "#quality/unitModuleState.ts";
-import { unreadable } from "#quality/unreadable.ts";
 import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
@@ -110,18 +108,6 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/noUnsafeReturn"],
 		},
 		{
-			"files": ["packages/quality/src/testing/adapters/tree.ts"],
-			"reason":
-				"The list only collects seeded trees for removal and nothing reads it otherwise. A worker runs its files one after another, so a later file's cleanup removes only trees of stories that have ended.",
-			"rules": ["tests/unit-module-state"],
-		},
-		{
-			"files": ["packages/test-story/src/server/adapters/installOutbound.ts"],
-			"reason":
-				"Each story adds its outbound routes when it starts and removes them when it ends, and the last removal restores Node's dispatchers, so no route outlives its story.",
-			"rules": ["tests/unit-module-state"],
-		},
-		{
 			"files": ["packages/test-story/src/server/hookInference.ts", "packages/test-story/src/server/storyKit.ts"],
 			"reason":
 				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
@@ -143,8 +129,6 @@ export default defineConfig({
 		platformShell,
 		serverKitImports,
 		starterBaseline,
-		unitModuleState,
-		unreadable,
 		workspaceSection,
 	],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],

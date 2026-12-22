@@ -23,6 +23,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as HttpClient from "effect/http/HttpClient";
 interface StoreShape { readonly read: () => Effect.Effect<string> }
 export class Store extends Context.Service<Store, StoreShape>()("app/Store") {}
+export class Ledger extends Context.Service<Ledger, Pick<StoreShape, "read">>()("app/Ledger") {}
 export class Settings extends Context.Service<Settings, { readonly endpoint: string }>()("app/Settings") {}
 export class OptionalSettings extends Context.Service<OptionalSettings, { readonly endpoint?: string }>()("app/OptionalSettings") {}
 export class Prefix extends Context.Service<Prefix, string>()("app/Prefix") {}

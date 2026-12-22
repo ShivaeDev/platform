@@ -1,7 +1,6 @@
-import { Clock, ConfigProvider, Context, Effect, Exit, Layer, ManagedRuntime, Option, References } from "effect";
+import { Clock, ConfigProvider, Effect, Exit, Layer, ManagedRuntime, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
 import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
 import { clockedLayer } from "#test/clockedLayer.ts";
@@ -53,15 +52,6 @@ export function teardown(state: HostState) {
 		await state.receiver?.close();
 	}).pipe(Effect.andThen(close(state)));
 }
-export const useForwardingProxy = Effect.fnUntraced(function* (state: HostState) {
-	const proxy = yield* forwardingProxy(state.url, {
-		headers: { host: "internal.test", "x-forwarded-host": "app.example", "x-forwarded-proto": "https" },
-	});
-	state.url = proxy.url;
-});
 export function context(state: HostState) {
 	return io(() => runtimeOf(state).runPromise(Effect.context()));
-}
-export function hasService<TIdentifier, TService>(state: HostState, service: Context.Key<TIdentifier, TService>) {
-	return context(state).pipe(Effect.map((services) => Option.isSome(Context.getOption(services, service))));
 }

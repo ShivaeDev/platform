@@ -2,7 +2,7 @@ import type { Effect } from "effect";
 import { expectTypeOf } from "vitest";
 import { type DeclaredOptions, defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
-import { TestRoles } from "#test/auth/permissions.ts";
+import { Roles } from "#test/app/roles.ts";
 
 // @ts-expect-error The secret reaches the mount only through BETTER_AUTH_SECRET.
 export const declared = defineAuth({ options: { secret: "typecheck-only-secret-at-least-32-characters" } });
@@ -39,10 +39,10 @@ export const spreadMount = betterAuthMount(defineAuth({ options: { ...AppAuth.op
 expectTypeOf<keyof typeof AppAuth.options>().toEqualTypeOf<"emailAndPassword">();
 expectTypeOf<Effect.Success<typeof spreadMount>["auth"]["options"]["appName"]>().toEqualTypeOf<"Tally">();
 
-const RoleAuth = defineAuth({ defaultRole: "user", options: { emailAndPassword: { enabled: true } }, roles: TestRoles });
+const RoleAuth = defineAuth({ defaultRole: "member", options: { emailAndPassword: { enabled: true } }, roles: Roles });
 
 export const roleSpreadMount = betterAuthMount(
-	defineAuth({ defaultRole: "user", options: { ...RoleAuth.options, appName: "Tally" }, roles: TestRoles }),
+	defineAuth({ defaultRole: "member", options: { ...RoleAuth.options, appName: "Tally" }, roles: Roles }),
 );
 expectTypeOf<keyof typeof RoleAuth.options>().toEqualTypeOf<"emailAndPassword">();
 expectTypeOf<Effect.Success<typeof roleSpreadMount>["auth"]["options"]["appName"]>().toEqualTypeOf<"Tally">();

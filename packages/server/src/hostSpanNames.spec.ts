@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
-import { postgresFeature } from "#test/app-host/database.ts";
+import { postgresFeature } from "#test/app-host/postgresFeature.ts";
 import { postgresHost } from "#test/app-host/story.ts";
 
 postgresHost.it(

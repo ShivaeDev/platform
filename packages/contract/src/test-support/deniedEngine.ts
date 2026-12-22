@@ -1,4 +1,4 @@
-import { Clock, Effect, Layer, Option, Stream } from "effect";
+import { Clock, Effect, Layer, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -51,13 +51,14 @@ export const deniedEngine = Effect.gen(function* () {
 	const connection = makeClient(
 		{ records: Records },
 		{
-			protocol: (identity) => {
-				const viewer = Option.map(Option.fromUndefinedOr(identity), (id) => ({ id }));
-				const guard = Layer.succeed(Guard, (effect) =>
-					Effect.provideService(effect, CurrentViewer, viewer).pipe(Effect.provideService(Access, access)),
-				);
-				return layerMemoryProtocol(Records).pipe(Layer.provide(Layer.merge(handlers, guard)));
-			},
+			protocol: layerMemoryProtocol(Records).pipe(
+				Layer.provide(
+					Layer.merge(
+						handlers,
+						Layer.succeed(Guard, (effect) => Effect.provideService(effect, Access, access)),
+					),
+				),
+			),
 			runtime,
 		},
 	);

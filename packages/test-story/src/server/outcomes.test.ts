@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { expect } from "vitest";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
@@ -28,35 +28,50 @@ outcomeTable.it(
 			["a Set inside a matcher", () => collections(), expect.objectContaining({ tags: new Set(["counted"]) })],
 			["a Map inside a matcher", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 2]])])],
 			["a value that refers to itself", () => loop(), looped],
+			["an empty object", {}, {}],
 		]);
 	},
 );
 
-outcomeTable.it("finds a difference inside a Set, a Map or a value that refers to itself", [], function* ({ collections, loop }) {
-	const looped = yield* loop();
+outcomeTable.it(
+	"finds a difference inside a Set, a Map, an error or a value that refers to itself, and a list for an object",
+	[],
+	function* ({ collections, loop }) {
+		const looped = yield* loop();
+		const list: unknown = ["counted"];
 
-	yield* outcomes([
-		[
-			"Set",
-			() => refusal(outcomes([["tags", () => collections(), expect.objectContaining({ tags: new Set(["other"]) })]])),
-			expect.stringMatching(MISMATCH),
-		],
-		[
-			"Map",
-			() =>
-				refusal(
-					outcomes([["readings", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 1]])])]]),
-				),
-			expect.stringMatching(MISMATCH),
-		],
-		["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
-	]);
-});
+		yield* outcomes([
+			[
+				"Set",
+				() => refusal(outcomes([["tags", () => collections(), expect.objectContaining({ tags: new Set(["other"]) })]])),
+				expect.stringMatching(MISMATCH),
+			],
+			[
+				"Map",
+				() =>
+					refusal(
+						outcomes([["readings", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 1]])])]]),
+					),
+				expect.stringMatching(MISMATCH),
+			],
+			["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
+			["list", () => refusal(outcomes([["list", list, { length: 1 }]])), expect.stringMatching(MISMATCH)],
+			[
+				"the message of an error in a partial object",
+				() =>
+					refusal(
+						outcomes([["order", { error: new Cause.NoSuchElementError("sold out"), id: 1 }, { error: new Cause.NoSuchElementError("closed") }]]),
+					),
+				expect.stringMatching(MISMATCH),
+			],
+		]);
+	},
+);
 
 storyRunner.it(
-	"shows only the wrong rows, with their labels, at the line of the outcomes call",
+	"shows only the wrong rows, with their labels, at the line of the outcomes call, and stops at a readout that fails",
 	[],
-	function* ({ changedRows, diff, failedAt, run }) {
+	function* ({ changedRows, diff, failedAt, outcome, run }) {
 		yield* run("outcomeStories");
 
 		yield* outcomes([
@@ -87,20 +102,22 @@ storyRunner.it(
 				() => changedRows("Outcome Table Story: atLeast mismatch"),
 				['-     "counter reading": atLeast(2),', '+     "counter reading": 1,'],
 			],
+			[
+				"an empty object where something was seen",
+				() => changedRows("Outcome Table Story: an empty object where something was seen"),
+				['-       "counter": {},', '+       "counter": {', '+         "reading": {', '+           "value": 1,', '+         "status": "ready",'],
+			],
 			["fields that match", () => diff("Outcome Table Story: nested partial mismatch"), expect.not.stringContaining('"status"')],
 			[
 				"the nested difference",
 				() => diff("Outcome Table Story: nested partial mismatch"),
 				expect.stringMatching(/- +"value": 10,\n\+ +"value": 1,/u),
 			],
+			[
+				"a readout that fails before the next row",
+				() => outcome("Outcome Table Story: unavailable readout"),
+				expect.stringMatching(/^the counter is unavailable\n.*the test failed before the story told a line/su),
+			],
 		]);
 	},
 );
-
-storyRunner.it("stops at a readout that fails, before it reads the next row", [], function* ({ outcome, run }) {
-	yield* run("outcomeStories");
-
-	const failure = yield* outcome("Outcome Table Story: unavailable readout");
-	expect(failure).toMatch(/^the counter is unavailable\n/u);
-	expect(failure).toContain("the test failed before the story told a line");
-});

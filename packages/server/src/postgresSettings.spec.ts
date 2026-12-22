@@ -1,43 +1,22 @@
-import { Effect } from "effect";
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { developmentPort, forwardedPort, postgresSettings, railwayReplica, refusedSetting } from "#test/postgres-settings/story.ts";
+import { postgresSettings, refusedSetting } from "#test/postgres-settings/story.ts";
 
 postgresSettings.it(
-	"with RAILWAY_REPLICA_ID off port 55432, startup sends the declared setting to PostgreSQL, warns that it was refused and still starts",
-	[refusedSetting, railwayReplica, forwardedPort],
-	function* ({ liveSetting, recordedSettingWarnings, start }) {
-		const before = yield* liveSetting("log_min_duration_sample");
-
-		const answer = yield* start();
+	"an app tries the PostgreSQL settings it declares only on Railway and never on the development server, and starts although one is refused",
+	[refusedSetting],
+	function* ({ liveSetting, refusals, starts }) {
+		const live = `${yield* liveSetting("log_min_duration_sample")} ms`;
 
 		yield* outcomes([
-			["query after startup", () => Effect.succeed(answer), [{ answer: 1 }]],
+			["on a developer's machine", () => starts("elsewhere", "another server"), "started"],
+			["on Railway against the development server", () => starts("on Railway", "the development server"), "started"],
+			["the settings tried so far", () => refusals(), []],
+			["on Railway", () => starts("on Railway", "another server"), "started"],
 			[
-				"recorded setting warnings",
-				() => recordedSettingWarnings(),
-				[{ live: `${before?.setting} ms`, message: "Could not apply PostgreSQL setting", setting: "log_min_duration_sample", wanted: "-5" }],
+				"the settings tried now",
+				() => refusals(),
+				[{ live, message: "Could not apply PostgreSQL setting", setting: "log_min_duration_sample", wanted: "-5" }],
 			],
 		]);
-	},
-);
-
-postgresSettings.it(
-	"without RAILWAY_REPLICA_ID, startup off port 55432 leaves the declared setting untried",
-	[refusedSetting, forwardedPort],
-	function* ({ recordedSettingWarnings, start }) {
-		yield* start();
-
-		expect(yield* recordedSettingWarnings()).toStrictEqual([]);
-	},
-);
-
-postgresSettings.it(
-	"with RAILWAY_REPLICA_ID on port 55432, startup leaves the declared setting untried",
-	[refusedSetting, railwayReplica, developmentPort],
-	function* ({ recordedSettingWarnings, start }) {
-		yield* start();
-
-		expect(yield* recordedSettingWarnings()).toStrictEqual([]);
 	},
 );

@@ -4,6 +4,7 @@ import { allowedList, githubEntries } from "#test/app/signInTraits.ts";
 import { app } from "#test/app/story.ts";
 
 const NOT_A_GITHUB_ID = /^config error: .*github:.*numeric GitHub account id.*digits only.*AUTH_ALLOWED_ACCOUNTS/u;
+const UNDECLARED = /Default user role is not declared by the application: "(?:retired|Member)"/u;
 
 app.it(
 	"an app that is set up wrong does not start, and says which setting to correct",
@@ -24,6 +25,8 @@ app.it(
 				expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u),
 			],
 			["an empty list", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "" } }), expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u)],
+			["a default role that is gone", () => startsWith({ defaultRole: "retired" }), expect.stringMatching(UNDECLARED)],
+			["a default role in the wrong case", () => startsWith({ defaultRole: "Member" }), expect.stringMatching(UNDECLARED)],
 			["every phone app", () => startsWith({ nativeOrigins: ["*"] }), expect.stringMatching(/^config error/u)],
 			["a pattern of phone apps", () => startsWith({ nativeOrigins: ["https://*.example"] }), expect.stringMatching(/^config error/u)],
 			["a phone app with a path", () => startsWith({ nativeOrigins: ["capacitor://localhost/path"] }), expect.stringMatching(/^config error/u)],

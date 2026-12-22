@@ -91,7 +91,31 @@ export const app = storyKit({
 `withIsolatedDatabase` gives each story a copy of the migrated database, so the host and the worker commit for real. It drops the copy after both have closed. `startHost`, `notesRequests` and `appVerbs` are the app's own.
 
 - **The clock starts now** because Better Auth reads the wall clock and would call a session from 1970 expired.
-- **A repository on one connection** can use `withTestTransaction` instead, which rolls back and is faster. A story whose traits choose an empty or a migrated database uses [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#choose-an-empty-database-per-story-or-trait): return its `acquire` from the `after` hook of a database stage, before the stage that starts the app. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) explains all three.
+- **A repository on one connection** can use `withTestTransaction` instead, which rolls back and is faster. A story whose traits choose an empty or a migrated database uses [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits): return its `acquire` from the `after` hook of a database stage, before the stage that starts the app. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) explains all three.
+
+## One host for the whole file
+
+Starting a host and a database takes longer than most stories. When the stories only follow people who use the app, start both in the kit's `layer`, which a spec file opens once, and give each story people that no other story has:
+
+```ts
+class SharedHost extends Context.Service<SharedHost, NotesServer>()("app/test-support/SharedHost") {}
+
+export const notes = storyKit({
+	*create() {
+		const host = yield* SharedHost;
+		return { host, people: yield* host.newPeople };
+	},
+	layer: Layer.effect(SharedHost, openHost()).pipe(Layer.provide(postgres)),
+	name: "notes app",
+	runIf: testDatabase,
+	stages: ["people"],
+	verbs: ({ host, people }, story) => noteVerbs(host, people, story),
+});
+```
+
+`newPeople` is the app's own. It counts the stories, so that `alice` has the address `alice.1@app.test` in the first story and `alice.2@app.test` in the second, and it clears what everybody sees, such as a shared list. The [phone kit](https://github.com/ShivaeDev/platform/blob/main/packages/native/src/test-support/shell/story.ts) of `native` works this way.
+
+Keep a host per story when the story starts, stops or configures it, or when it is about everybody's rows, such as a list of all users. The clock is another reason: the shared host was started outside the story and does not follow the story's clock.
 
 ## A library package
 

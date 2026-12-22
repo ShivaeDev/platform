@@ -2,7 +2,6 @@ import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
 import { allowedAccounts } from "#server/better-auth/allowedAccounts.ts";
-import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { gitHub } from "#test/app/gitHub.ts";
 import { startHost } from "#test/app/host.ts";
@@ -82,26 +81,11 @@ export const usersAreRenamed = configured(
 export function roleSeedFailsFor(name: string) {
 	return app.trait("configured", `the app cannot store the starting role of ${name}`, (state) => {
 		function onSignIn(userId: string) {
-			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable") : Effect.void;
+			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
 		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
 	});
 }
-
-const EMAIL_PAGE = "https://app.example.test/open-the-email";
-const routes: Readonly<Record<AuthEmail["_tag"], string>> = {
-	AccountAlreadyExists: EMAIL_PAGE,
-	ApproveEmailChange: EMAIL_PAGE,
-	ConfirmAccount: EMAIL_PAGE,
-	ConfirmNewAddress: EMAIL_PAGE,
-	ResetPassword: EMAIL_PAGE,
-};
-
-export const mailIsDown = configured("the app confirms new accounts by email, and its mail service is down", (settings) => {
-	const refused = Effect.fail({ code: "MAIL_UNAVAILABLE", message: "Mail is unavailable" });
-	settings.options = { ...settings.options, emailVerification: { sendOnSignUp: true } };
-	settings.mount = { ...settings.mount, emails: { deliver: () => refused, routes } };
-});
 
 export const signUpsStayOut = configured("a sign-up by email signs nobody in", (settings) => {
 	settings.options = { ...settings.options, emailAndPassword: { autoSignIn: false, enabled: true } };
@@ -150,13 +134,15 @@ export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0
 	Object.assign(settings.env, { "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" });
 });
 
+export const secondServer = app.trait("listening", "a second server of the same app runs beside the first", function* (state) {
+	state.secondHost = yield* startHost(state.settings);
+});
+
 export const sharedLimits = [
 	configured("the host keeps its limits in PostgreSQL", (settings) => {
 		settings.store = postgresStore;
 	}),
-	app.trait("listening", "a second server of the same app runs beside the first", function* (state) {
-		state.secondHost = yield* startHost(state.settings);
-	}),
+	secondServer,
 ];
 
 export const limitStorageIsGone = app.trait("listening", "the table that keeps the limits is gone", () =>

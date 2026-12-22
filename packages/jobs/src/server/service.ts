@@ -6,38 +6,16 @@ import type { ClientOptions, StopOptions } from "#server/clientOptions.ts";
 import type { JobPayloadSchema, JobRegistration, QueueDefinition, RegistrationRequirements, ScheduleDefinition } from "#server/definition.ts";
 import type { QueueEnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
-import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob, QueueCounts } from "#server/health.ts";
-import type { Job } from "#server/job.ts";
 import { ClientEngine } from "#server/lifecycle.ts";
 import { PgBoss } from "#server/PgBoss.ts";
-import type { PgBossInspectionService } from "#server/PgBossInspection.ts";
 
 export interface PgBossService {
-	readonly activeJobs: (
-		queue: Pick<QueueDefinition, "name">,
-		options: JobPageOptions,
-	) => Effect.Effect<JobPage<ActiveJob>, PgBossError | PgBossPayloadError | Schema.SchemaError>;
-	readonly counts: (queue: Pick<QueueDefinition, "name">) => Effect.Effect<QueueCounts, PgBossError>;
-	readonly deadLetteredJobs: <const TName extends string, const TPayload extends JobPayloadSchema | typeof Schema.Null>(
-		queue: { readonly name: TName; readonly schema: TPayload },
-		options: JobPageOptions,
-	) => Effect.Effect<JobPage<DeadLetteredJob<unknown>>, PgBossError | PgBossPayloadError | Schema.SchemaError, TPayload["DecodingServices"]>;
 	readonly deleteQueue: (queue: Pick<QueueDefinition, "name">) => Effect.Effect<void, PgBossError | PgBossNotFoundError>;
 	readonly enqueue: <const TName extends string, const TPayload extends JobPayloadSchema, const TQueue extends QueueDefinition<TName, TPayload>>(
 		queue: QueueDefinition<TName, TPayload> & TQueue,
 		payload: NoInfer<Schema.Schema.Type<TPayload>>,
 		options?: NoInfer<QueueEnqueueOptions<TQueue>>,
 	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, TPayload["EncodingServices"]>;
-	readonly failedJobs: <const TName extends string, const TPayload extends JobPayloadSchema | typeof Schema.Null>(
-		queue: { readonly name: TName; readonly schema: TPayload },
-		options: JobPageOptions,
-	) => Effect.Effect<JobPage<ListedJob<unknown>>, PgBossError | PgBossPayloadError | Schema.SchemaError, TPayload["DecodingServices"]>;
-	readonly getJob: <const TName extends string, const TPayload extends JobPayloadSchema | typeof Schema.Null>(
-		queue: { readonly name: TName; readonly schema: TPayload },
-		id: string,
-	) => Effect.Effect<Option.Option<Job<unknown>>, PgBossError | PgBossPayloadError, TPayload["DecodingServices"]>;
-	readonly health: (queues?: readonly Pick<QueueDefinition, "name">[]) => Effect.Effect<JobsHealth, PgBossError>;
-	readonly inspection: () => Effect.Effect<PgBossInspectionService>;
 	readonly refreshQueueStats: (queue?: Pick<QueueDefinition, "name">) => Effect.Effect<void, PgBossError>;
 	readonly retry: (queue: Pick<QueueDefinition, "name">, id: string) => Effect.Effect<void, PgBossError>;
 	readonly runScheduleNow: (

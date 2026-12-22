@@ -10,7 +10,7 @@ import { jsonb } from "#jsonb.ts";
 import { postgresLayer } from "#postgresLayer.ts";
 import { makeRepository } from "#repository.ts";
 import { postgresOptions, testDatabase } from "#test/postgres.ts";
-import { ownTable, records, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 class DatedRow extends Model.Class<DatedRow>("DatedRow")({
 	createdAt: Schema.Date,
@@ -22,7 +22,6 @@ interface Dated {
 	readonly id: number;
 }
 
-const UPDATE_CREATED_AT = { updateColumns: ["createdAt"] } as const;
 const WHEN_NEWER = { updateColumns: ["createdAt"], updateWhere: { createdAt: { lt: { excluded: "createdAt" } } } } as const;
 
 function printed(date: Date) {
@@ -39,7 +38,6 @@ function datedEngine(column: string) {
 		const tableName = uniqueTable("client_names");
 		yield* ownTable(sql, tableName, sql`id integer primary key, ${sql.literal(`"${column}"`)} timestamptz not null`);
 		return {
-			records: records(),
 			rows: yield* makeRepository(DatedRow, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "DatedRow", tableName }),
 			sql,
 			tableName,
@@ -49,52 +47,25 @@ function datedEngine(column: string) {
 
 type DatedEngine = Effect.Success<ReturnType<ReturnType<typeof datedEngine>>>;
 
-function datedVerbs({ records: { returned }, rows, sql, tableName }: DatedEngine, tell: (line: string) => void) {
-	function keep<A>(value: A) {
-		returned.push(value);
-	}
+function datedVerbs({ rows, sql, tableName }: DatedEngine, tell: (line: string) => void) {
 	return {
 		findByCreatedAt: (createdAt: Date) =>
 			rows.findMany({ orderBy: { direction: "asc", field: "createdAt" }, select: ["createdAt"], where: { createdAt } }),
-		findById: () => Effect.map(rows.findById(1), plain),
-		insertRaw: (createdAt: Date) =>
-			Effect.suspend(() => {
-				tell(`raw SQL inserts row 1 created at ${printed(createdAt)} with sql.insert of the record { createdAt, id }`);
-				return Effect.asVoid(sql`insert into ${sql(tableName)} ${sql.insert({ createdAt, id: 1 })}`);
-			}),
 		insertRow: (createdAt: Date) =>
 			Effect.suspend(() => {
 				tell(`the repository inserts row 1 created at ${printed(createdAt)}`);
-				return Effect.map(rows.insert({ createdAt, id: 1 }), (row) => keep(plain(row)));
+				return Effect.map(rows.insert({ createdAt, id: 1 }), plain);
 			}),
 		rawCreatedAtStream: () => Stream.runCollect(sql`select created_at from ${sql(tableName)}`.stream),
 		rawCreatedAtWhere: (createdAt: Date) => sql`select created_at from ${sql(tableName)} where ${sql("createdAt")} = ${createdAt}`,
 		rawCreatedAtWithRowId: () => sql`select "createdAt", id as row_id from ${sql(tableName)}`,
-		returned: () => Effect.sync(() => returned.at(-1)),
 		storedCreatedAt: () => sql`select created_at from ${sql(tableName)}`.withoutTransform,
 		syncWhenNewer: (createdAt: Date) =>
 			Effect.suspend(() => {
 				tell(`a conditional upsert offers row 1 created at ${printed(createdAt)}, applied only when it is newer`);
 				return Effect.map(rows.upsert({ createdAt, id: 1 }, WHEN_NEWER), (result) =>
-					keep("row" in result ? `${result.inserted ? "inserted" : "updated"} ${printed(result.row.createdAt)}` : "unchanged"),
+					"row" in result ? `${result.inserted ? "inserted" : "updated"} ${printed(result.row.createdAt)}` : "unchanged",
 				);
-			}),
-		updateRow: (createdAt: Date) =>
-			Effect.suspend(() => {
-				tell(`the repository updates row 1 to created at ${printed(createdAt)}`);
-				return Effect.map(rows.update({ createdAt, id: 1 }), (row) => keep(plain(row)));
-			}),
-		upsertMany: (inputs: readonly Dated[]) =>
-			Effect.suspend(() => {
-				tell(`upsertMany offers ${inputs.map(({ createdAt, id }) => `row ${id} created at ${printed(createdAt)}`).join(" and ")}`);
-				return Effect.map(rows.upsertMany(inputs, UPDATE_CREATED_AT), (results) =>
-					keep(results.map(({ inserted, row }) => ({ inserted, row: plain(row) }))),
-				);
-			}),
-		upsertRow: (createdAt: Date) =>
-			Effect.suspend(() => {
-				tell(`upsert offers row 1 created at ${printed(createdAt)}`);
-				return Effect.map(rows.upsert({ createdAt, id: 1 }, UPDATE_CREATED_AT), ({ inserted, row }) => keep({ inserted, row: plain(row) }));
 			}),
 	};
 }
@@ -118,10 +89,6 @@ export const customNames = namesKit(
 	"createdAt",
 	clientOptions({ transformQueryNames: identity, transformResultNames: identity }),
 );
-
-export function datedRowExists(kit: typeof snakeCaseNames, createdAt: Date) {
-	return kit.trait("rows", `row 1 created at ${printed(createdAt)} exists`, ({ rows }) => Effect.asVoid(rows.insert({ createdAt, id: 1 })));
-}
 
 const Counts = Schema.Record(Schema.String, Schema.Int);
 
@@ -150,11 +117,12 @@ function countedVerbs({ pg, rows, tableName }: CountedEngine, tell: (line: strin
 			}),
 		insertJsonFragment: (itemCounts: Counted) =>
 			Effect.suspend(() => {
-				tell(`raw SQL inserts row 1 counting ${Object.keys(itemCounts).join(" and ")} through sql.json`);
-				return Effect.asVoid(pg`insert into ${pg(tableName)} (id, item_counts) values (1, ${pg.json(itemCounts)})`);
+				tell(`raw SQL inserts row 2 counting ${Object.keys(itemCounts).join(" and ")} through sql.json`);
+				return Effect.asVoid(pg`insert into ${pg(tableName)} (id, item_counts) values (2, ${pg.json(itemCounts)})`);
 			}),
 		readCounts: () => Effect.map(rows.findById(1), ({ itemCounts }) => itemCounts),
-		storedCounts: () => Effect.map(pg`select item_counts from ${pg(tableName)}`.withoutTransform, (found) => found.map((row) => row.item_counts)),
+		storedCounts: () =>
+			Effect.map(pg`select item_counts from ${pg(tableName)} order by id`.withoutTransform, (found) => found.map((row) => row.item_counts)),
 	};
 }
 

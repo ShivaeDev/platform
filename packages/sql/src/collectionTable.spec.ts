@@ -1,24 +1,19 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collectionTable } from "#test/collectionTable.ts";
 
 collectionTable.it(
-	"a repository given only its collection writes and reads the collection's table by id and announces the row's bucket",
+	"a repository given only its collection takes its table, its id and its span names from it",
 	[],
-	function* ({ announcedKeys, found, save, storedRows }) {
+	function* ({ announcedKeys, found, repositorySpans, save, storedRows }) {
+		const bookmark = { url: "https://effect.website", userId: "alice" };
+
 		yield* save("alice", "https://effect.website");
 
 		yield* outcomes([
-			["stored rows in the collection's table", () => storedRows(), [{ url: "https://effect.website", userId: "alice" }]],
-			["bookmark read by id", () => found("https://effect.website"), { url: "https://effect.website", userId: "alice" }],
+			["rows in the collection's table", () => storedRows(), [bookmark]],
+			["read by id", () => found("https://effect.website"), bookmark],
 			["announced keys", () => announcedKeys(), ['["bucket","bookmarks","userId","alice"]', "bookmarks", "bookmarks:1"]],
+			["spans", () => repositorySpans(), ["bookmarks.insert", "bookmarks.findById"]],
 		]);
 	},
 );
-
-collectionTable.it("a repository without a span prefix names its operation spans after its table", [], function* ({ found, repositorySpans, save }) {
-	yield* save("alice", "https://effect.website");
-	yield* found("https://effect.website");
-
-	expect(yield* repositorySpans()).toStrictEqual(["bookmarks.insert", "bookmarks.findById"]);
-});

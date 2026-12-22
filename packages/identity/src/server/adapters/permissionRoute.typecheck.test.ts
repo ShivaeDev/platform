@@ -4,13 +4,20 @@ import { expectTypeOf } from "vitest";
 import { Identity, SessionUser } from "#identity.ts";
 import { permissionRoute } from "#server/adapters/permissionRoute.ts";
 import type { SessionPolicy } from "#server/SessionPolicy.ts";
-import type { HostRouteGuard } from "#test/auth/HostRouteGuard.ts";
-import { UseTools } from "#test/auth/permissions.ts";
+import { ReadNotes } from "#test/app/roles.ts";
+
+type HostRouteGuard = <E, R>(
+	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+) => Effect.Effect<
+	HttpServerResponse.HttpServerResponse,
+	E,
+	HttpServerRequest.HttpServerRequest | SessionPolicy | Exclude<R, Identity | SessionUser>
+>;
 
 class Required extends Context.Service<Required, string>()("@shivaedev/identity/admin-route/Required") {}
 class HandlerFailure extends Data.TaggedError("HandlerFailure") {}
 
-const guard = permissionRoute(UseTools);
+const guard = permissionRoute(ReadNotes);
 function mount(routeGuard: HostRouteGuard) {
 	return routeGuard(Effect.map(Required, HttpServerResponse.text));
 }

@@ -22,7 +22,7 @@ const CRASH = Effect.die(new Error("The notes table has no such column"));
 const OUTAGE = Effect.fail(new StoreDown());
 
 export type Failure = "Crash" | "Outage" | keyof typeof REFUSALS;
-type RefusedCall = Extract<StoreCall, "read" | "save">;
+type RefusedCall = Extract<StoreCall, "pin" | "read" | "save">;
 export type AccountCall = "delete-account" | "session" | "sign-out";
 export type HostCall = AccountCall | StoreCall;
 
@@ -34,6 +34,7 @@ export function isAccountCall(call: HostCall): boolean {
 
 // The server of a bad day: it stops answering some calls, or takes its time over the next one.
 export const storeFaults = Effect.gen(function* () {
+	const asked: HostCall[] = [];
 	const armed = new Map<HostCall, Hold>();
 	const held = yield* SubscriptionRef.make<ReadonlyMap<HostCall, Hold>>(new Map());
 	const down = new Map<HostCall, Effect.Effect<never, StoreDown>>();
@@ -49,6 +50,7 @@ export const storeFaults = Effect.gen(function* () {
 	}
 	function through<A, E>(call: HostCall, effect: Effect.Effect<A, E>): Effect.Effect<A, E | StoreDown> {
 		return Effect.suspend((): Effect.Effect<A, E | StoreDown> => {
+			asked.push(call);
 			const outage = down.get(call);
 			if (outage !== undefined) {
 				return outage;
@@ -83,7 +85,10 @@ export const storeFaults = Effect.gen(function* () {
 		faulty: (store: NoteStore["Service"]) =>
 			NoteStore.of({
 				add: (draft) => through("add", store.add(draft)),
+				everything: through("everything", store.everything),
+				find: (text, owner) => through("find", store.find(text, owner)),
 				list: (owner) => through("list", store.list(owner)),
+				pin: (id, pinned, owner) => answered("pin", store.pin(id, pinned, owner)),
 				read: (id, owner) => answered("read", store.read(id, owner)),
 				remove: (id, owner) => through("remove", store.remove(id, owner)),
 				restore: (note) => through("restore", store.restore(note)),
@@ -109,6 +114,7 @@ export const storeFaults = Effect.gen(function* () {
 			refused.clear();
 		}),
 		through,
+		timesAsked: (call: HostCall) => asked.filter((name) => name === call).length,
 	};
 });
 

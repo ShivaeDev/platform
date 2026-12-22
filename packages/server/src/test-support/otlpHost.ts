@@ -7,7 +7,6 @@ import type { HostState } from "#test/app-host/state.ts";
 
 export function otlpHost(state: HostState) {
 	return appHost({
-		...(state.aliasHosts === undefined ? {} : { aliasHosts: state.aliasHosts }),
 		...(state.assets === undefined ? {} : { assets: state.assets }),
 		...(state.browserErrors === undefined ? {} : { browserErrors: state.browserErrors }),
 		...(state.browserTraces === undefined ? {} : { browserTraces: state.browserTraces }),

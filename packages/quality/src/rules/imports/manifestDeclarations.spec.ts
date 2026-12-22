@@ -121,12 +121,12 @@ importStory.it(
 );
 
 importStory.it(
-	"imports/manifest sees subpaths, resolved aliases, relative paths, dynamic imports, re-exports and type queries, and no external package",
+	"imports/manifest sees subpaths, resolved aliases, relative paths, dynamic imports, re-exports, type queries and external packages",
 	[repositoryHolds(manifestTree()), repositoryHas({ content: FORMS, path: SHIPPED.path }), workspaceInstalled("plain-kit", "modules/kit")],
 	function* ({ check, locations }) {
 		yield* check(importsManifest);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual([1, 2, 3, 4, 5, 6].map((line) => `${SHIPPED.path}:${line}`)));
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual([1, 2, 3, 4, 7, 5, 6].map((line) => `${SHIPPED.path}:${line}`)));
 	},
 );
 

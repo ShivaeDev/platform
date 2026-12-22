@@ -1,6 +1,8 @@
 import { type Context, Effect, Layer, Option, type Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
 import { type JobsEntry, type JobsPayload, jobsQueue } from "#jobs/entry.ts";
 import { JobsNotFailed } from "#jobs/NotFailed.ts";
@@ -44,36 +46,32 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 		RegisteredQueues,
 		Effect.gen(function* () {
 			const runtime = yield* service;
-			const inspection = yield* runtime.inspection();
+			const inspection = yield* PgBossInspection;
 			const decoding = yield* Effect.context<JobsPayload<TQueues[number]>["DecodingServices"]>();
 			const entries: readonly TQueues[number][] = queues;
 			function registered(name: string) {
 				const entry = entries.find((candidate) => candidate.name === name);
 				return entry === undefined ? Effect.fail(new JobsQueueUnregistered({ queue: name })) : Effect.succeed(jobsQueue(entry));
 			}
-			function decoded<A, E>(effect: Effect.Effect<A, E, JobsPayload<TQueues[number]>["DecodingServices"]>) {
-				return Effect.provideContext(effect, decoding);
+			function read<A, E extends PgBossError | PgBossPayloadError | Schema.SchemaError>(
+				queue: string,
+				run: (definition: ReturnType<typeof jobsQueue<TQueues[number]>>) => Effect.Effect<A, E, JobsPayload<TQueues[number]>["DecodingServices"]>,
+			) {
+				return Effect.flatMap(registered(queue), (definition) => Effect.provideContext(jobsFailures(run(definition)), decoding));
 			}
 			return RegisteredQueues.of({
-				activeJobs: (queue, options) => Effect.flatMap(registered(queue), (definition) => jobsFailures(inspection.activeJobs(definition, options))),
-				counts: (queue) => Effect.flatMap(registered(queue), (definition) => jobsFailures(inspection.counts(definition))),
+				activeJobs: (queue, options) => read(queue, (definition) => inspection.activeJobs(definition, options)),
+				counts: (queue) => read(queue, inspection.counts),
 				deadLetteredJobs: (queue, options) =>
-					Effect.flatMap(registered(queue), (definition) =>
-						decoded(jobsFailures(inspection.deadLetteredJobs<string, JobsPayload<TQueues[number]>>(definition, options))),
-					),
+					read(queue, (definition) => Effect.flatMap(inspection.deadLetteredJobs(definition, options), decodeJobs(definition))),
 				failedJobs: (queue, options) =>
-					Effect.flatMap(registered(queue), (definition) =>
-						decoded(jobsFailures(inspection.failedJobs<string, JobsPayload<TQueues[number]>>(definition, options))),
-					),
-				getJob: (queue, id) =>
-					Effect.flatMap(registered(queue), (definition) =>
-						decoded(jobsFailures(inspection.getJob<string, JobsPayload<TQueues[number]>>(definition, id))),
-					),
+					read(queue, (definition) => Effect.flatMap(inspection.failedJobs(definition, options), decodeJobs(definition))),
+				getJob: (queue, id) => read(queue, (definition) => Effect.flatMap(inspection.getJob(definition, id), decodeJob(definition))),
 				health: () => jobsFailures(inspection.health(queues)),
 				retry: (queue, id) =>
 					Effect.gen(function* () {
 						const definition = yield* registered(queue);
-						const job = yield* decoded(jobsFailures(inspection.getJob<string, JobsPayload<TQueues[number]>>(definition, id)));
+						const job = yield* jobsFailures(inspection.getJob(definition, id));
 						if (Option.isNone(job) || job.value.state !== "failed") {
 							return yield* new JobsNotFailed({ id, queue });
 						}
@@ -91,5 +89,5 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 				},
 			});
 		}),
-	);
+	).pipe(Layer.provide(PgBossInspection.layer));
 }

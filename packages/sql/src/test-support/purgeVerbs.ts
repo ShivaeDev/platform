@@ -4,20 +4,14 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import type { BatchedDeleteOptions } from "#batchedDelete.ts";
 import { failureOf } from "#test/outcome.ts";
 import type { PurgeEngine, RetainedRow } from "#test/purgeEngine.ts";
-import { ChangeObserver, transact } from "#transact.ts";
+import { BeforeCommit, ChangeObserver, transact } from "#transact.ts";
 
 export function purgeVerbs(engine: PurgeEngine, tell: (line: string) => void) {
 	const { rows, sql, table, audit } = engine;
 	function purge(options: BatchedDeleteOptions<typeof RetainedRow>) {
 		return rows.deleteBatched(options).pipe(
-			Effect.provideService(ChangeObserver, (event) =>
-				Effect.gen(function* () {
-					if (event._tag === "Published") {
-						engine.hints.push([...event.changes]);
-						yield* Queue.offer(engine.publications, undefined);
-					}
-				}),
-			),
+			Effect.provideService(BeforeCommit, (keys) => Effect.sync(() => engine.hints.push([...keys]))),
+			Effect.provideService(ChangeObserver, (event) => (event._tag === "Published" ? Queue.offer(engine.publications, undefined) : Effect.void)),
 		);
 	}
 	function active() {
@@ -79,6 +73,12 @@ export function purgeVerbs(engine: PurgeEngine, tell: (line: string) => void) {
 					Effect.catchTag("SchemaError", () => Effect.succeed("a schema error")),
 					Effect.catchTag("SqlError", (error) => Effect.succeed(failureOf(error))),
 				);
+			}),
+		purgeOtherTable: (options: BatchedDeleteOptions<typeof RetainedRow>) =>
+			Effect.gen(function* () {
+				tell("retention purges another table, which holds one row");
+				yield* engine.otherRows.insertVoid({ id: 1 });
+				return yield* engine.otherRows.deleteBatched(options);
 			}),
 		refreshes: () => Effect.sync(() => engine.refreshed.length),
 		releaseRowLock: () =>

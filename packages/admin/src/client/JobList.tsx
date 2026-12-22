@@ -6,16 +6,15 @@ import { JobDetail, JobRecord } from "#client/JobDetail.tsx";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { type JobListKind, JobTable } from "#client/JobTable.tsx";
-import type { AdminJob, JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
+import type { AdminJob, JobsViewClient } from "#client/jobsTypes.ts";
 
 export interface QueueJobs {
 	readonly api: JobsViewClient;
 	readonly queue: string;
-	readonly retry: RetryJob | undefined;
 	readonly subject?: QueueDisplay["subject"];
 }
 
-export function JobList({ api, queue, kind, retry, subject }: QueueJobs & { readonly kind: JobListKind }) {
+export function JobList({ api, queue, kind, subject }: QueueJobs & { readonly kind: JobListKind }) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selectedId, select] = useState<string>();
 	const cursor = cursors.at(-1);
@@ -35,7 +34,7 @@ export function JobList({ api, queue, kind, retry, subject }: QueueJobs & { read
 					</>
 				)}
 			</JobsQueryPanel>
-			<SelectedJob api={api} id={selectedId} job={selected} kind={kind} queue={queue} retry={retry} />
+			<SelectedJob api={api} id={selectedId} job={selected} kind={kind} queue={queue} />
 		</div>
 	);
 }
@@ -46,14 +45,13 @@ function SelectedJob({
 	job,
 	kind,
 	queue,
-	retry,
 }: Omit<QueueJobs, "subject"> & {
 	readonly id: string | undefined;
 	readonly job: Option.Option<AdminJob>;
 	readonly kind: JobListKind;
 }) {
 	if (kind === "failed" && id !== undefined) {
-		return <JobDetail api={api} id={id} key={id} queue={queue} retry={retry} />;
+		return <JobDetail api={api} id={id} key={id} queue={queue} />;
 	}
 	if (Option.isNone(job)) {
 		return null;

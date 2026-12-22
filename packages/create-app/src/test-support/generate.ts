@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { cliAnswer } from "#test/answers.ts";
 import { runCli } from "#test/cli.ts";
+import { cliAnswer } from "#test/cliAnswer.ts";
 import type { createEngine } from "#test/createEngine.ts";
 
 export type Engine = ReturnType<typeof createEngine> extends Generator<unknown, infer TEngine, never> ? TEngine : never;

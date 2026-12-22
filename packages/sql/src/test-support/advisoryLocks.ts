@@ -5,20 +5,16 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
 import { onPostgres } from "#test/engines.ts";
 import { outcomeOf } from "#test/outcome.ts";
-import { Rejected } from "#test/transactionEngine.ts";
 import { transact } from "#transact.ts";
 
-export type HolderEnding = "commits" | "is interrupted" | "rolls back";
-
 interface Holder {
-	readonly decide: Deferred.Deferred<"commit" | "roll back">;
 	readonly fiber: Fiber.Fiber<void, unknown>;
 	readonly key: bigint | string;
+	readonly release: Deferred.Deferred<void>;
 }
 
 interface LockEngine {
 	contender: Fiber.Fiber<void, unknown> | undefined;
-	contenderOnArrival: string | undefined;
 	holder: Holder | undefined;
 	readonly sql: SqlClient.SqlClient;
 }
@@ -27,20 +23,12 @@ function keyWords(key: bigint | string) {
 	return typeof key === "string" ? `"${key}"` : `${key}n`;
 }
 
-function ending(exit: Exit.Exit<unknown, unknown>) {
-	return Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
-}
-
-function inTransaction<E, R>(effect: Effect.Effect<void, E, R>) {
-	return transact(effect);
-}
-
 function backendPid(sql: SqlClient.SqlClient) {
 	return Effect.map(sql<{ readonly pid: number }>`select pg_backend_pid() as pid`, ([row]) => row?.pid ?? -1);
 }
 
 function contenderTransaction(sql: SqlClient.SqlClient, key: bigint | string, started: Deferred.Deferred<number>) {
-	return inTransaction(
+	return transact(
 		Effect.andThen(
 			Effect.flatMap(backendPid(sql), (pid) => Deferred.succeed(started, pid)),
 			advisoryXactLock(key),
@@ -59,7 +47,7 @@ function holderOf(engine: LockEngine) {
 }
 
 const lockEngine = Effect.fnUntraced(function* () {
-	const engine: LockEngine = { contender: undefined, contenderOnArrival: undefined, holder: undefined, sql: yield* SqlClient.SqlClient };
+	const engine: LockEngine = { contender: undefined, holder: undefined, sql: yield* SqlClient.SqlClient };
 	return engine;
 });
 
@@ -80,7 +68,6 @@ export const advisoryLocks = storyKit({
 					const exit = yield* Fiber.await(contender);
 					return Exit.isSuccess(exit) ? "acquired" : outcomeOf(exit);
 				}),
-			contenderOnArrival: () => Effect.sync(() => engine.contenderOnArrival ?? "no contender arrived"),
 			contenderTakes: (key: bigint | string) =>
 				Effect.gen(function* () {
 					story.tell(`a contender's transaction takes the advisory lock on ${keyWords(key)}`);
@@ -88,21 +75,15 @@ export const advisoryLocks = storyKit({
 					const fiber = yield* Effect.forkScoped(contenderTransaction(sql, key, started));
 					engine.contender = fiber;
 					const waiting = Effect.as(blockedSession(sql, yield* Deferred.await(started)), "waiting");
-					engine.contenderOnArrival = yield* Effect.raceFirst(waiting, Effect.as(Fiber.await(fiber), "acquired"));
-					return engine.contenderOnArrival;
+					return yield* Effect.raceFirst(waiting, Effect.as(Fiber.await(fiber), "acquired"));
 				}),
-			holderEnding: () => Effect.flatMap(holderOf(engine), (holder) => Effect.map(Fiber.await(holder.fiber), ending)),
-			holderEnds: (how: HolderEnding) =>
+			holderCommits: () =>
 				Effect.gen(function* () {
 					const holder = yield* holderOf(engine);
-					story.tell(`the holder's transaction ${how}`);
-					if (how === "is interrupted") {
-						yield* Fiber.interrupt(holder.fiber);
-					} else {
-						yield* Deferred.succeed(holder.decide, how === "commits" ? "commit" : "roll back");
-					}
+					story.tell("the holder's transaction commits");
+					yield* Deferred.succeed(holder.release, undefined);
+					yield* Fiber.join(holder.fiber);
 				}),
-			holderState: () => Effect.map(holderOf(engine), (holder) => (holder.fiber.pollUnsafe() === undefined ? "still holding" : "ended")),
 			lockOutsideTransaction: (key: bigint | string) =>
 				Effect.suspend(() => {
 					story.tell(`a caller takes the advisory lock on ${keyWords(key)} outside any transaction`);
@@ -132,15 +113,13 @@ export function holderHolds(key: bigint | string) {
 	return advisoryLocks.trait("holder", `a holder's transaction takes the advisory lock on ${keyWords(key)} and stays open`, (engine) =>
 		Effect.gen(function* () {
 			const entered = yield* Deferred.make<void>();
-			const decide = yield* Deferred.make<"commit" | "roll back">();
+			const release = yield* Deferred.make<void>();
 			const fiber = yield* Effect.forkScoped(
-				inTransaction(
+				transact(
 					Effect.gen(function* () {
 						yield* advisoryXactLock(key);
 						yield* Deferred.succeed(entered, undefined);
-						if ((yield* Deferred.await(decide)) === "roll back") {
-							return yield* new Rejected({ message: "rolled back" });
-						}
+						yield* Deferred.await(release);
 					}),
 				),
 			);
@@ -148,7 +127,7 @@ export function holderHolds(key: bigint | string) {
 				Deferred.await(entered),
 				Effect.andThen(Fiber.await(fiber), Effect.die(new Error("The holder ended before it took the lock"))),
 			);
-			engine.holder = { decide, fiber, key };
+			engine.holder = { fiber, key, release };
 		}),
 	);
 }

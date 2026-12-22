@@ -1,97 +1,92 @@
 # @shivaedev/http
 
-Bounded bodies, typed status failures and Fetch API handlers for Effect's HTTP client and server. Calls to outside APIs and native routes stay on `effect/http`, without unbounded reads, untyped status checks or client addresses an untrusted peer forged.
+Calls to outside HTTP APIs that end in a value or a typed failure, and native routes that read a request body only up to a limit. Everything wraps Effect's own `effect/http`; nothing replaces it.
 
-## Why you want this
+## Call an outside API
 
-A remote API that answers with a 2 GB body or a 429 is ordinary, and every integration ends up writing the same size checks and status mapping. This package writes them once: responses become typed failures you can match on, and no body is read past the limit you set.
+`makeApiClient` makes one client per API and answer:
 
 ```ts
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
-import { readBoundedJson } from "@shivaedev/http/body.ts";
-import { filterStatus } from "@shivaedev/http/filterStatus.ts";
+import { HttpClientRequest } from "effect/http";
+import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 
-const items = Effect.gen(function* () {
-	const client = filterStatus(yield* HttpClient.HttpClient);
-	const response = yield* client.get("https://api.example/items");
-	return yield* readBoundedJson(response, 64 * 1024, Schema.Array(Schema.String));
+const Food = Schema.Struct({ name: Schema.String });
+
+const example = Effect.gen(function* () {
+	const foods = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, timeout: "6 seconds" });
+
+	const oats = yield* foods.read("https://api.example/foods/oats");
+	const renamed = yield* foods.write(
+		HttpClientRequest.patch("https://api.example/foods/oats").pipe(HttpClientRequest.bodyJsonUnsafe({ name: "Oats" })),
+	);
+	yield* foods.send(HttpClientRequest.post("https://api.example/foods/oats/publish"));
+	return { oats, renamed };
 });
 ```
 
-`items` fails with `RemoteRateLimited` when the API throttles, and never reads more than 64 KiB.
+| Call             | Use it to                                                                                  | It gives                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `read(request)`  | ask for something. A URL is sent as a GET; a search that posts its criteria is a read too. | An `Option`. A 404 is `Option.none()`: the API says that there is no such thing.                                  |
+| `write(request)` | change something and use the answer                                                        | The decoded value. A 404 fails.                                                                                   |
+| `send(request)`  | change something when only the status matters                                              | Nothing. The body is not read. A redirect fails, because the login page behind it says nothing about the command. |
 
-## Using it
+A timed-out `write` or `send` may still have reached the API, so repeat it only when the API allows that.
 
-### How to think about it
+The client takes the native `HttpClient` from the Effect environment; provide `FetchHttpClient.layer` or another one. You can build it for each call. Only a client that keeps answers has to be built once.
 
-Everything here wraps a native `HttpClient`, `HttpClientResponse` or `HttpServerRequest`; nothing replaces them. Provide a native client Layer such as `FetchHttpClient.layer` from `effect/http`, compose the helpers onto it, and handle the typed failures they add to the error channel.
+### Options
 
-### Calling outside APIs
+| Option        | What it does                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `source`      | Names the API in failures and logs, and is its circuit breaker's key.                                                                            |
+| `schema`      | Decodes the answer. Wrap a field that the API often gets wrong in `optionalField` from `optionalField.ts`: a broken value then reads as missing. |
+| `bodyLimit`   | The most bytes of an answer that are read, counted after unpacking.                                                                              |
+| `timeout`     | How long one call may take, its body included. 30 seconds unless you set it; choose less where a person waits.                                   |
+| `cacheFor`    | Keeps each answer of `read` this long, a 404 included and a failure never.                                                                       |
+| `errorSchema` | Decodes the explanation in a refusal, see below.                                                                                                 |
 
-Every call to an outside JSON API goes through one `makeApiClient` from `apiClient.ts`, built once per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
+`cacheFor` holds up to 256 answers. Two requests share one only when their method, URL, query, headers and body are the same; a body that is a stream or form data is not kept. Build such a client once, in the Layer of the service that owns the API, or the answers are lost with it:
 
 ```ts
-import { Context, Effect, Layer, type Option, Schema } from "effect";
+import { Context, Effect, Layer, type Option } from "effect";
 import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts";
-import { optionalField } from "@shivaedev/http/optionalField.ts";
-
-const Food = Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) });
 
 export class FoodSource extends Context.Service<
 	FoodSource,
-	{ readonly product: (barcode: string) => Effect.Effect<Option.Option<typeof Food.Type>, ApiClientError> }
+	{ readonly food: (name: string) => Effect.Effect<Option.Option<typeof Food.Type>, ApiClientError> }
 >()("app/FoodSource") {}
 
 export const foodSource = Layer.effect(
 	FoodSource,
 	Effect.gen(function* () {
-		const client = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, cacheFor: "5 minutes", timeout: "6 seconds" });
-		return { product: (barcode: string) => client.read(`https://api.example/products/${encodeURIComponent(barcode)}`) };
+		const foods = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
+		return { food: (name: string) => foods.read(`https://api.example/foods/${encodeURIComponent(name)}`) };
 	}),
 );
 ```
 
-A service that reads foods lists the source in `requires`, and its operation yields it:
+Use a `Context.Service` as above, not the `initialize` of `defineService`, which Quality keeps free of dependencies. Other services name `FoodSource` in `requires`.
 
-```ts
-import { Effect } from "effect";
-import { defineService } from "@shivaedev/service/defineService.ts";
-import { FoodSource } from "#FoodSource.ts";
+### Failures
 
-export const lookUp = Effect.fn("Meals.lookUp")(function* (barcode: string) {
-	return yield* (yield* FoodSource).product(barcode);
-});
+Every failure is an `ApiClientError` with the `source` and a `reason`:
 
-export const Meals = defineService({
-	id: "app/Meals",
-	requires: [FoodSource],
-	initialize: Effect.void,
-	methods: () => ({ lookUp }),
-});
-```
+| `reason`         | What happened                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`         | The API refused. `status` has the number and `bodyExcerpt` the start of its explanation, if there is one. When the API says when to come back, `retryAfter` is that instant. |
+| `timeout`        | The call took too long.                                                                                                                                                      |
+| `transport`      | No connection, or it was lost.                                                                                                                                               |
+| `body-too-large` | The answer is over `bodyLimit`.                                                                                                                                              |
+| `decode`         | The answer does not fit `schema`.                                                                                                                                            |
+| `circuit-open`   | The circuit breaker let nothing through.                                                                                                                                     |
 
-The client has three calls. Each checks the status with `filterStatus`; `read` and `write` then decode the body through `readBoundedJson`.
-
-- `read(request)` asks the API for something. It takes a URL, which it sends as a GET, or any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. It always answers with an `Option`: an HTTP 404 is the API answering that the thing does not exist, so it succeeds as `Option.none()`, and every other answer is `Option.some(value)`. Other statuses fail.
-- `write(request)` changes something at the API, such as a token refresh or a mutation. It answers with the decoded value, is never cached, and an HTTP 404 fails with reason `status` like any other status. A timed-out write may still have reached the API, so retry it only when the API makes it idempotent.
-- `send(request)` is a `write` whose answer says nothing beyond its status, such as promoting a deployment. It succeeds with no value on any successful status, whatever the body holds, and lets go of the connection without reading it. A redirect fails with reason `status` instead of being followed, because the page it leads to says nothing about the command.
-
-Each exchange, from sending the request to decoding or dropping the body, has a time budget: `timeout` when the client sets one, and 30 seconds otherwise. Set a shorter `timeout` where a caller waits, such as an interactive search, so a dead source answers quickly.
-
-Set `cacheFor` to reuse `read` answers. The cache keeps each successful answer, `Option.none()` from a 404 included, for that long, holds at most 256 answers and evicts the least recently read one; a failed read is fetched again on the next call. The cache key is everything the outside API sees: the method, URL, query parameters, headers and body, so `read(url)` and `read(HttpClientRequest.get(url))` share one entry. A request whose body is a stream, raw value or form data cannot be compared and is sent uncached. Leave out `cacheFor` for an API whose answers must not be reused, such as a provider's measurements or account state; every `read` then reaches the outside API.
-
-```ts
-const search = (criteria: { readonly query: string; readonly pageSize: number }) =>
-	HttpClientRequest.post("https://api.example/foods/search").pipe(HttpClientRequest.bodyJson(criteria), Effect.orDie, Effect.flatMap(client.read));
-```
-
-Set `errorSchema` when the API explains a failure in a JSON body the caller must act on, such as an OAuth token endpoint answering HTTP 400 with `{"error":"invalid_grant"}`. A status failure then carries `errorBody`, typed by the schema, when the failure's `bodyExcerpt` decodes through it. Decoding reads only that excerpt, so `errorBody` holds no more than the bounded, redacted excerpt does: a body cut at its limit does not decode, and secrets such as a `refresh_token` value read `<redacted>`. Decode only the fields you need.
+To act on the explanation, such as a revoked grant, give the client an `errorSchema`. `errorBody` then has the decoded explanation, or is missing when it does not fit:
 
 ```ts
 const OauthError = Schema.Struct({ error: Schema.String });
 
-const tokens = yield* makeApiClient({ source: "whoop", schema: Token, errorSchema: OauthError, bodyLimit: 64 * 1024, timeout: "20 seconds" });
+const tokens = yield* makeApiClient({ source: "whoop", schema: Token, errorSchema: OauthError, bodyLimit: 64 * 1024 });
 const refreshed = yield* tokens
 	.write(HttpClientRequest.post("https://api.example/oauth2/token").pipe(HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token })))
 	.pipe(
@@ -101,60 +96,37 @@ const refreshed = yield* tokens
 	);
 ```
 
-All three calls share the status check, the time budget, the `ApiClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A cached read's request log and spans use the context the client was built in; an uncached call's use its caller's.
+**What stays private.** An excerpt has at most 2048 bytes, and secrets in it, such as the value of `refresh_token`, read `<redacted>`; `errorBody` is decoded from that excerpt. Each call writes one debug log line with the source, the method and the address without its query, where a path segment that looks like an id reads `:id`. Spans hide the values of a query. An id that the API repeats in its explanation stays in the excerpt.
 
-Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, or `circuit-open` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin and path, dropping userinfo, query and fragment and showing each path segment that looks like an id, such as one with a digit, as `:id`. Native HTTP spans redact query values too.
+### An API that is often down
 
-An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange, its body included, with Effect's `Effect.timeoutOrElse`. `DEFAULT_EXCHANGE_BUDGET` from `defaults.ts` is the client's thirty-second default, for an integration whose API answers in seconds.
-
-### Guarding a flaky outside API with a circuit breaker
-
-When an outside API slows down or fails, every read waits for its timeout. Effect's `CircuitBreaker` from `effect/persistence` stops that: after a run of failures it rejects calls at once for its open time, then lets one call through as a probe and closes again when the probe succeeds. `makeApiClient` uses the `CircuitBreaker.CircuitBreaker` it finds in the Effect environment, with the source name as the circuit key:
+Without a circuit breaker, everybody waits for the timeout while an API is down. With Effect's `CircuitBreaker` in the environment in which the client is built, calls fail at once after a run of failures, and after the open time one call tries again:
 
 ```ts
-import { Context, Effect, Layer, type Option, Schema } from "effect";
 import { CircuitBreaker } from "effect/persistence";
-import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts";
-
-const Movie = Schema.Struct({ title: Schema.String });
-
-class MovieSource extends Context.Service<
-	MovieSource,
-	{
-		readonly movie: (id: number) => Effect.Effect<Option.Option<typeof Movie.Type>, ApiClientError>;
-	}
->()("app/MovieSource") {}
 
 const breaker = CircuitBreaker.layer({ tripPolicy: CircuitBreaker.consecutive(5), openDuration: "30 seconds" }).pipe(
 	Layer.provide(CircuitBreaker.layerStoreMemory()),
 );
 
-const movieSource = Layer.effect(
-	MovieSource,
-	Effect.gen(function* () {
-		const client = yield* makeApiClient({ source: "movies", schema: Movie, bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
-		return { movie: (id: number) => client.read(`https://api.example/movies/${id}`) };
-	}),
-).pipe(Layer.provide(breaker));
+export const guardedFoodSource = foodSource.pipe(Layer.provide(breaker));
 ```
 
-The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole exchange, including the body and its time budget: a timed-out exchange and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400, and a `read` answered with 404 count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected call fails with reason `circuit-open` and sends no request. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
+A timeout, a lost connection and the statuses 408, 500, 502, 503 and 504 count as failures. Other refusals do not, because the API answered. Clients with the same `source` share a circuit, so give them the same policy. `layerStoreRedis` shares it between processes.
 
-`optionalField(schema)` from `optionalField.ts` makes a Struct field optional and treats a field's decoding failure as an absent key. Valid values still decode normally. Use it for unreliable outside fields; required fields elsewhere in the payload still fail decoding.
+## Build your own integration
 
-`filterStatus(client)` passes 2xx responses through and fails other statuses with Schema tagged errors from `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 carrying `Retry-After`) and `RemoteHttpError` for other statuses. Errors carry the method, the URL without userinfo, query string or fragment, the status and an optional `bodyExcerpt`, without headers. Their `message` reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`, ending with the excerpt when there is one.
+When an API needs its own request stack, such as GitHub's or Discord's, use the parts on native responses:
 
-The excerpt is the remote's own explanation, read from the error response only, never from a 2xx answer. At most the first 2048 bytes are read; reading stops there and releases the rest of the body, and a cut drops its last partial word and ends with `…`. Whitespace runs collapse to one space. The text then passes through `redactText` from `@shivaedev/errors/sensitive.ts` with its default sensitive keys, so secrets such as `"access_token":"…"` values, also when the JSON is escaped inside a string as `\"access_token\":\"…\"`, and `Bearer` credentials read `<redacted>`. A body that is empty, not UTF-8 or contains control bytes has no excerpt. If the body fails, was already read, or has not ended or reached 2048 bytes within one second of Effect's clock, the status failure is reported without an excerpt. `RemoteRateLimited.retryAfter` is an optional UTC `DateTime`: delay-seconds use Effect's clock, and HTTP dates name the instant directly. Missing or invalid values leave it undefined. `parseRetryAfter(header, now)` exposes the same reading: Effect's `Headers.parseRetryAfter` parses the header, accepting all three HTTP date formats, and this function anchors the result to an instant. A date in the past stays as written, and a delay beyond `DateTime`'s range is undefined.
+- **`filterStatus(client, options?)`** from `filterStatus.ts` lets 2xx through and turns every other status into an error of `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 with `Retry-After`) or `RemoteHttpError`. The message reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`. `checkStatus(response, options?)` does the same for one response, and `isRemoteStatusError(error)` recognizes them all.
+- **Their options** are `errorSchema`, `excerptBytes` for an API that explains itself at length, and `url`, a label for the failure when the address itself holds a token.
+- **`readBoundedJson(response, limit, schema)`**, `readBoundedText` and `readBoundedBody` from `body.ts` read an answer up to a limit and fail with `ResponseBodyTooLarge` beyond it. An answer without a body reads as empty.
+- **`parseRetryAfter(header, now)`** gives the instant that a `Retry-After` header names, or `undefined`.
+- **`DEFAULT_EXCHANGE_BUDGET`** from `defaults.ts` is the 30 seconds, for `Effect.timeoutOrElse` around a whole call.
 
-`checkStatus(response, options?)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus(client, options?)` delegates to it. Both take the API client's `errorSchema`: a status failure whose excerpt decodes through it also carries `errorBody`, typed `unknown` on the error, with the same limits as on the API client. `excerptBytes` raises or lowers the 2048-byte excerpt for an API whose explanations run longer, such as a validation error tree; the same reading rules apply at that size. `url` replaces the request's origin and path that a status failure records, so a caller whose path holds a credential can record a label without it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
+## Read a request body
 
-`readBoundedBody(response, limit)` returns bytes; `readBoundedText` decodes UTF-8, and `readBoundedJson(response, limit, schema)` decodes JSON through the supplied Schema. The limit counts bytes exposed by the native client's `response.stream`, including decompressed bytes with `FetchHttpClient`. The reader does no decompression of its own. Responses with `Content-Encoding` are limited during streaming, without comparing their wire `Content-Length` to the limit. For unencoded responses, an oversized `Content-Length` fails before reading the body. Crossing the stream-byte limit fails with `ResponseBodyTooLarge`, carrying `limit`.
-
-A response without a body, such as an HTTP 204, reads as empty bytes or text. JSON decoding still rejects empty input.
-
-### Reading request bodies on a native route
-
-An Effect handler is a native `HttpRouter` route; it reads its body with `readBoundedBody()` from `server/boundedBody.ts` and Effect's `HttpIncomingMessage.MaxBodySize`. A library's Fetch API handler mounts through [`fetchRoute`](#serving-a-fetch-api-handler) instead, which bounds the body the same way. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
+`readBoundedBody()` from `server/boundedBody.ts` gives a native route the exact bytes of its request, up to Effect's `MaxBodySize`:
 
 ```ts
 import { ByteSize, Effect } from "effect";
@@ -169,33 +141,28 @@ const routes = HttpRouter.add("POST", "/webhook", () =>
 );
 ```
 
-Oversized `content-length` headers are rejected before reading. If `MaxBodySize` is undefined, the reader refuses before reading with `RequestBodyTooLarge` and `limit: 0`, including on routes mounted outside `appHost`. Native Effect owns body collection and connection cleanup after chunked overflow; connection reuse depends on its unread-body drain limit. `RequestBodyTooLarge` is a Schema tagged error with the string tag `"RequestBodyTooLarge"` and a numeric byte `limit`, without the request or its credentials. It implements Effect's `HttpServerRespondable` protocol, answering 413 with an RFC 9457 problem whose `detail` names the byte limit. Consume the body once through this reader and decode the result in the application.
+A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. A route without a `MaxBodySize` refuses every body.
 
-### Serving a Fetch API handler
+## Serve a library's Fetch handler
 
-A library that answers a Fetch `Request` with a `Response`, such as an auth provider, mounts as a native route through `fetchRoute` from `server/fetchRoute.ts`. It is the one way to serve such a handler: it reads the body through `readBoundedBody`, resolves the client's address, and returns the handler's `Response` as the route's answer.
+A library that answers a Fetch `Request` with a `Response`, such as an auth provider or the MCP SDK, becomes a route through `fetchRoute`:
 
 ```ts
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Effect } from "effect";
 import { HttpRouter } from "effect/http";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 
-const transport = new WebStandardStreamableHTTPServerTransport();
-
 const mcp = HttpRouter.add(
 	"POST",
 	"/mcp",
-	fetchRoute((request) => Effect.promise(() => transport.handleRequest(request))),
+	fetchRoute((request, client) => Effect.promise(() => transport.handleRequest(request))),
 );
 ```
 
-`transport.handleRequest` is the MCP SDK's Fetch handler, answering for the `Server` connected to `transport`. A handler written in Effect is a native `HttpRouter` route that reads its body with `readBoundedBody` instead. The callback receives the Fetch `Request` and a `ClientAddress` with an `address` and a `source` of `"peer"` or `"forwarded"`. A GET or HEAD request reads no body; any other method reads it through `readBoundedBody`, so it needs `HttpIncomingMessage.MaxBodySize` like any bounded route and answers 413 beyond it before the handler runs. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
+Except for GET and HEAD, the body needs a `MaxBodySize`, as above. `request.signal` aborts when the caller disconnects.
 
-The client address follows `HostClientAddress` from `server/HostClientAddress.ts`, a `Context.Reference` of `{ trustedProxy?, clientIpHeader? }` that trusts nothing by default. `@shivaedev/server`'s `appHost` provides it from `TRUSTED_PROXY` and `AUTH_CLIENT_IP_HEADER`; a route served elsewhere provides it with `Effect.provideService`. An untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and the address is the peer's. A trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost hop that is not a trusted proxy as a `forwarded` address, or the peer when there is none.
+`client` is the caller's address, with `source` `"peer"` or `"forwarded"`. Forwarding headers count only from a trusted proxy; from anyone else they are removed. `appHost` sets the proxy from `TRUSTED_PROXY` and the header from `AUTH_CLIENT_IP_HEADER`; elsewhere, provide `HostClientAddress` from `server/HostClientAddress.ts`. `clientAddress(options)` from `server/clientAddress.ts` gives any other route the same address, `clientIpHeaderConfig` beside it reads the header's setting, and `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a list of addresses and ranges.
 
-The same resolution is available on its own: `clientAddress({ trustedProxy?, clientIpHeader? })` from `server/clientAddress.ts` returns an Effect function that takes a request's mutable `Headers`, reads the transport peer from `HttpServerRequest` and answers the `ClientAddress`. `clientIpHeaderConfig` from the same module reads `AUTH_CLIENT_IP_HEADER` with the `x-forwarded-for` default, the setting both the application host and Better Auth use. `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a comma-separated list of IPv4 or IPv6 addresses and CIDR ranges.
+## Install
 
-### Install and limits
-
-Install `@shivaedev/http` with `effect` as its peer; it depends on `@shivaedev/errors` for redaction. The package has no root entry; import the module that defines the name.
+`pnpm add @shivaedev/http effect`. There is no root entry; import the module that defines the name.

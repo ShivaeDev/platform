@@ -3,15 +3,15 @@ import { outcomes } from "#server/outcomes.ts";
 import { activityPage } from "#test/activityPage.ts";
 
 activityPage.it(
-	"a command receipt settles while a live query waits for its next result",
+	"settling after a save waits for its receipt and not for a live query that another viewer's change runs again",
 	[],
-	function* ({ shown, holdRefresh, writeElsewhere, refreshStarted, enter, click, settle, saved }) {
-		expect(yield* shown()).toBe("First page");
+	function* ({ click, enter, holdRefresh, refreshStarted, saved, settle, writeElsewhere }) {
+		yield* settle();
 		yield* holdRefresh();
 		yield* writeElsewhere("Another viewer's page");
 		yield* refreshStarted();
-		yield* enter("input", "Saved page");
 
+		yield* enter("input", "Saved page");
 		yield* click({ name: "Save", role: "button" });
 		yield* settle();
 
@@ -19,14 +19,15 @@ activityPage.it(
 	},
 );
 
-activityPage.it("settling waits for a new live query's first result", [], function* ({ click, startSettling, secondTitle, releaseSecondPage }) {
+activityPage.it("settling waits for a new live query's first result", [], function* ({ click, releaseSecondPage, secondTitle, startSettling }) {
 	yield* click({ name: "Open second page", role: "button" });
 	const settling = yield* startSettling();
 
 	yield* outcomes([
-		["screen settlement", () => settling.state, "waiting"],
-		["second page", secondTitle, "Loading second page"],
+		["settling", () => settling.state, "waiting"],
+		["the second page", () => secondTitle(), "Loading second page"],
 	]);
+
 	yield* releaseSecondPage();
 	yield* settling.finish;
 
@@ -36,8 +37,8 @@ activityPage.it("settling waits for a new live query's first result", [], functi
 activityPage.it(
 	"settling after Refresh waits for the late answer and shows the new title",
 	[],
-	function* ({ shown, holdRefresh, retitledUnannounced, click, refreshStarted, startSettling, title, releaseRefresh }) {
-		expect(yield* shown()).toBe("First page");
+	function* ({ click, holdRefresh, refreshStarted, releaseRefresh, retitledUnannounced, settle, startSettling, title }) {
+		yield* settle();
 		yield* retitledUnannounced("Second edition");
 		yield* holdRefresh();
 
@@ -52,31 +53,21 @@ activityPage.it(
 );
 
 activityPage.it(
-	"settling waits for the command receipt",
+	"a refused call, a cancelled call and a closed screen leave nothing to settle",
 	[],
-	function* ({ shown, holdSave, enter, click, saveStarted, startSettling, releaseSave, saved }) {
-		yield* shown();
-		yield* holdSave();
-		yield* enter("input", "Confirmed page");
+	function* ({ click, closePage, holdRefresh, readMissing, refreshStarted, settle, startRead }) {
+		yield* settle();
+		expect(yield* readMissing()).toBe("Missing");
+		yield* settle();
 
-		yield* click({ name: "Save", role: "button" });
-		yield* saveStarted();
-		const settling = yield* startSettling();
-		yield* outcomes([
-			["screen settlement", () => settling.state, "waiting"],
-			["command receipt", saved, "No receipt"],
-		]);
-		yield* releaseSave();
-		yield* settling.finish;
+		yield* holdRefresh();
+		const read = yield* startRead();
+		yield* refreshStarted();
+		yield* read.cancel;
+		yield* settle();
 
-		expect(yield* saved()).toBe("Confirmed page");
+		yield* click({ name: "Open second page", role: "button" });
+		yield* closePage();
+		yield* settle();
 	},
 );
-
-activityPage.it("closing a screen releases a live query awaiting its first result", [], function* ({ click, secondTitle, closePage, settle }) {
-	yield* click({ name: "Open second page", role: "button" });
-	expect(yield* secondTitle()).toBe("Loading second page");
-
-	yield* closePage();
-	yield* settle();
-});

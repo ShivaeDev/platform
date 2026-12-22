@@ -56,6 +56,13 @@ export const assetDocument = storyKit({
 			story.tell("send a document request to a host that has stopped and wait for its refusal");
 			return Effect.promise(() => window.fetch(STOPPED_PAGE).then(String, () => "refused"));
 		},
+		leavesDraft: () =>
+			Effect.promise(async () => {
+				story.tell("sign in with a cookie, save a draft and open a tab");
+				await window.cookieStore.set("session", "ada");
+				window.localStorage.setItem("draft", "Bread");
+				window.sessionStorage.setItem("tab", "list");
+			}),
 		leavesRequestRunning: () =>
 			Effect.sync(() => {
 				story.tell("start a document request that the host holds until the story ends");
@@ -81,5 +88,11 @@ export const assetDocument = storyKit({
 			);
 		},
 		receivedRequests: () => Effect.sync(() => [...requests]),
+		stored: () =>
+			Effect.sync(() => ({
+				cookies: document.cookie,
+				draft: window.localStorage.getItem("draft"),
+				tab: window.sessionStorage.getItem("tab"),
+			})),
 	}),
 });

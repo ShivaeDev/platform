@@ -30,6 +30,10 @@ function recorded<TSession, TConnection, TApp, TClient, TRuntimeError, TError>(
 	};
 }
 
+function clientSignal(connection: ActiveClient) {
+	return activityScreenSignal(clientActivity(connection));
+}
+
 // An app connects inside its session boundary, synchronously while React renders, and again for each new session, so the signal and the sync follow whichever connection it made last.
 export const connectionActivity = Effect.fnUntraced(function* <
 	TSession,
@@ -38,13 +42,13 @@ export const connectionActivity = Effect.fnUntraced(function* <
 	TClient,
 	TRuntimeError,
 	TError,
->(app: ConnectingApp<TSession, TConnection, TApp, TClient, TRuntimeError, TError>) {
+>(
+	app: ConnectingApp<TSession, TConnection, TApp, TClient, TRuntimeError, TError>,
+	signalOf: (connection: ActiveClient) => ReturnType<typeof activityScreenSignal> = clientSignal,
+) {
 	const connections = yield* PubSub.unbounded<ActiveClient>({ replay: 1 });
 	let latest: ActiveClient | undefined;
 	let synced: Effect.Effect<void, TError | TRuntimeError> = Effect.void;
-	function signalOf(connection: ActiveClient) {
-		return activityScreenSignal(clientActivity(connection));
-	}
 	const followed = Stream.switchMap(Stream.fromPubSub(connections), signalOf);
 	const states = Stream.suspend(() => (latest === undefined ? Stream.concat(Stream.make(NO_CONNECTION), followed) : followed));
 	return {

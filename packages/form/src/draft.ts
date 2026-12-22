@@ -1,6 +1,6 @@
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRef from "effect/reactivity/AtomRef";
-import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, settledBaseline, untouched } from "#draftValues.ts";
+import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, untouched } from "#draftValues.ts";
 import type { Persistence, StoredValues } from "#persistence.ts";
 
 export function draft<TValues extends Entries>(initial: TValues, persistence?: Persistence<TValues>) {
@@ -15,7 +15,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 		run();
 		receiving = false;
 	}
-	function restore(restored: StoredValues<TValues> | undefined) {
+	function restore(restored: StoredValues<TValues> | undefined, late: boolean) {
 		const held = state.value;
 		const incoming = restored
 			? merged(
@@ -28,6 +28,13 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 				)
 			: held.baseline;
 		withoutWriting(() => state.update((value) => ({ ...value, current: mergeObserved(value.current, incoming, local) })));
+		// What she typed before the storage answered has replaced the stored draft, so the rest of that draft is stored again.
+		if (restored && late && local.size > 0) {
+			for (const name of restored.edited) {
+				local.add(name);
+			}
+			store(state.value);
+		}
 		return local.size === 0;
 	}
 	const mounted = Atom.readable((get) => {
@@ -44,7 +51,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 	}
 	function store(value: Draft<TValues>, sameInput = refreshing) {
 		const edited = Object.keys({ ...value.baseline, ...value.current }).filter((name) => !untouched(value, name));
-		persistence?.write(settledBaseline(value), value.current, edited, sameInput);
+		persistence?.write(value.baseline, value.current, edited, sameInput);
 	}
 	if (persistence) {
 		state.subscribe((value) => {
@@ -77,7 +84,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 			refreshing = true;
 			state.update((held) => ({
 				baseline: incoming,
-				current: changed(held) ? merged(held, incoming) : incoming,
+				current: merged(held, incoming),
 				settled: none,
 			}));
 			refreshing = false;

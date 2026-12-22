@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Duration, Effect, Predicate, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { SqlClient } from "effect/sql";
+import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
@@ -19,7 +21,9 @@ import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 export const NEW_PASSWORD = "replacement-password";
 
-const SignedIn = Schema.fromJsonString(Schema.Struct({ user: Schema.Struct({ id: Schema.String, name: Schema.String }) }));
+const SignedIn = Schema.fromJsonString(
+	Schema.Struct({ session: Schema.Struct({ id: Schema.String }), user: Schema.Struct({ id: Schema.String, name: Schema.String }) }),
+);
 const Visit = Schema.fromJsonString(Schema.Struct({ status: Schema.Number, warnings: Schema.Array(Schema.String) }));
 const PROVIDER_FAILED = "Authentication provider failed";
 
@@ -30,7 +34,7 @@ interface Attempt {
 	readonly password?: string;
 }
 
-function answerWords(status: number, body: string, accepted: string) {
+export function answerWords(status: number, body: string, accepted: string) {
 	if (status === HttpStatus.fromLiteral("OK")) {
 		return accepted;
 	}
@@ -73,7 +77,8 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 			return answer.refusal;
 		}
 		const { body } = yield* authRequest(host, "get-session", { cookie: answer.cookie });
-		state.accounts.set(name, { cookie: answer.cookie, credential: "", user: Schema.decodeUnknownSync(SignedIn)(body).user });
+		const { session, user } = Schema.decodeUnknownSync(SignedIn)(body);
+		state.accounts.set(name, { cookie: answer.cookie, credential: "", session: session.id, user });
 		return "signed in";
 	});
 	return {
@@ -96,6 +101,10 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 			tell(`the app waits at ${point}, and its caller leaves`);
 			return state.holds.callerLeavesAt(point, call);
 		},
+		databaseConnections: () =>
+			Effect.flatMap(SqlClient.SqlClient, (sql) => sql`select pid from pg_stat_activity where datname = current_database()`).pipe(
+				Effect.map((connections) => connections.length),
+			),
 		directSignIn: (name: string) => {
 			tell(`${name} signs in through auth.api, outside any request`);
 			return Effect.promise(async () => {
@@ -180,6 +189,12 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 			tell("the app ends the sessions of everyone the list leaves out");
 			return answered(host.revokeUnadmitted);
 		},
+		secondsToWait: Effect.fnUntraced(function* (name: string, later: Duration.Input) {
+			tell(`${String(later)} later ${name} signs in once more`);
+			yield* TestClock.adjust(later);
+			const { headers } = yield* authRequest(host, "sign-in/email", { origin: host.baseUrl }, { email: emailOf(name), password: CURRENT_PASSWORD });
+			return headers.get("x-retry-after");
+		}),
 		sessionAddresses: () =>
 			Effect.map(
 				Effect.flatMap(authTestDatabase, (storage) => storage.sessions),
@@ -191,14 +206,14 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				host.lookups.sessionEndsBeforeAccounts = true;
 			}),
 		sessionHolders: () => Effect.map(emails, (names) => [...new Set(names)]),
-		signUp: (name: string) =>
+		signUp: (name: string, fields: Readonly<Record<string, string>> = {}) =>
 			Effect.gen(function* () {
-				tell(`${name} signs up with an email address and a password`);
+				tell(`${name} signs up with an email address and a password ${JSON.stringify(fields)}`);
 				const { body, status } = yield* authRequest(
 					host,
 					"sign-up/email",
 					{ origin: host.baseUrl },
-					{ email: emailOf(name), name, password: CURRENT_PASSWORD },
+					{ ...fields, email: emailOf(name), name, password: CURRENT_PASSWORD },
 				);
 				return answerWords(status, body, "signed up");
 			}),

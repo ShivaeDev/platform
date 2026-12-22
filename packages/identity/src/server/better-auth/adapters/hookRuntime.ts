@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { APIError } from "better-auth/api";
-import { type Cause, Context, Data, Effect, Result } from "effect";
+import { type Cause, Context, Data, Effect, type Exit, Result } from "effect";
 import { authCall } from "#server/adapters/authCall.ts";
 import type { BetterAuthHookError } from "#server/better-auth/databaseHooks.ts";
 
@@ -16,6 +16,9 @@ export const hookRuntime = Effect.fnUntraced(function* <R>() {
 	const context = yield* Effect.context<R>();
 	const requests = new AsyncLocalStorage<RequestState<R>>();
 	return {
+		// A policy of the mount logs and traces with the request it decides, so it runs in that request's context.
+		exitOf: <A, E>(policy: Effect.Effect<A, E>, signal: AbortSignal | undefined): Promise<Exit.Exit<A, E>> =>
+			Effect.runPromiseWith(requests.getStore()?.context ?? context)(Effect.exit(policy), { signal }),
 		runHook: async <A>(hook: () => Effect.Effect<A, BetterAuthHookError, R>, signal: AbortSignal | undefined): Promise<A> => {
 			const request = requests.getStore();
 			function remember(cause: Cause.Cause<never>) {
@@ -54,3 +57,5 @@ export const hookRuntime = Effect.fnUntraced(function* <R>() {
 			),
 	};
 });
+
+export type PolicyRuntime = Pick<Effect.Success<ReturnType<typeof hookRuntime>>, "exitOf">;
