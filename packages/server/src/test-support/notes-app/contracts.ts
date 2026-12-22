@@ -7,7 +7,7 @@ import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
-import { actsForAccount, OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
+import { OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 
@@ -62,14 +62,8 @@ export const Visits = contract("visits", {
 	subject: selfSubject,
 });
 
-export const Accounts = contract("accounts", {
-	commands: [command("rename", { invalidates: () => [settings.item("titles")], payload: { title: Schema.String } })],
-	queries: [query("title", { readPolicy: signedIn, reads: () => [settings.item("titles")], success: Schema.String })],
-	subject: actsForAccount,
-});
-
 export const Unguarded = contract("unguarded", {
 	queries: [query("everything", { payload: {}, readPolicy: signedIn, reads: () => [notes.list], success: Schema.String })],
 });
 
-export const Api = Theme.merge(Notes, Visits, Accounts, Unguarded);
+export const Api = Theme.merge(Notes, Visits, Unguarded);
