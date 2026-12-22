@@ -156,6 +156,10 @@ After `vite build` writes the browser bundle, the plugin bundles that file for N
 
 The Node bundle includes the application's code and the `@shivaedev` packages, and imports every other package from the application's own `node_modules`. So the pages render with the application's `effect`, `react` and `react-dom` and its installed `@shivaedev/react`. `@shivaedev/build` does not depend on `@shivaedev/react`, and an application that renders no marketing pages never installs it for the build. [`@shivaedev/server`'s `hostAssets`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves the pages.
 
+### Light and dark
+
+When the `<html>` of `index.html` carries `data-theme="dark"`, `"light"` or `"system"`, the plugin puts a script into the head of every page: the dev server's, the built one, each prerendered one and the one an installed app opens. It is `showTheme` from the application's own `@shivaedev/react`, bundled on its own, and turns the page [light or dark](https://github.com/ShivaeDev/platform/tree/main/packages/react#light-and-dark) before the first paint. The script is inline, so an application with a `script-src` content security policy must allow it. An application without the attribute gets no script.
+
 ### The generated file
 
 For the module above, the file starts with a line saying it is generated from `src/modules/notes/Notes.ts`, must not be edited and is not committed. It exports the module's wire, named after the module's `name`, the browser's contract under the module's own export name, built by `clientContract`, and a closing `ClientMatchesModule` assertion:

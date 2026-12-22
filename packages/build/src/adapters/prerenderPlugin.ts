@@ -4,21 +4,17 @@ import { Option } from "effect";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { runNode } from "#adapters/runNode.ts";
 import { prerenderEntry, writePrerendered } from "#prerenderedSite.ts";
+import { virtualEntry } from "#virtualEntry.ts";
 
 const ENTRY = "virtual:shivaedev-prerender";
-const RESOLVED_ENTRY = `\0${ENTRY}`;
 const RENDER_FILE = "render.mjs";
 let renders = 0;
 
 function renderEntry(entry: string): Plugin {
-	return {
-		load: (id) =>
-			id === RESOLVED_ENTRY
-				? `import { Effect } from "effect";\nimport { prerender } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(prerender);\n`
-				: undefined,
-		name: "shivaedev:build-prerender-entry",
-		resolveId: (id) => (id === ENTRY ? RESOLVED_ENTRY : undefined),
-	};
+	return virtualEntry(
+		ENTRY,
+		`import { Effect } from "effect";\nimport { prerender } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(prerender);\n`,
+	);
 }
 
 // The server bundle bundles the application and the @shivaedev packages and leaves every other package to Node, so the pages render
