@@ -32,11 +32,13 @@ piAgent.it("unsupported thinking effort is refused before opening a session", []
 	]);
 });
 
-for (const feature of ["imageInput", "transcript"] as const) {
-	piAgent.it(`${feature} remains an explicit negotiation refusal`, [], function* ({ negotiate }) {
-		expect(yield* negotiate(feature)).toMatchObject({ reason: expect.any(String), support: "unsupported" });
-	});
-}
+piAgent.it("image input and transcripts are refused with a reason when an application asks for them", [], function* ({ negotiate }) {
+	const refused = expect.objectContaining({ reason: expect.any(String), support: "unsupported" });
+	yield* outcomes([
+		["image input", () => negotiate("imageInput"), refused],
+		["transcript", () => negotiate("transcript"), refused],
+	]);
+});
 
 piAgent.it("ordinary sessions reload resources with the application's additional skills", [], function* ({ start, resources }) {
 	yield* start("alice", "work");

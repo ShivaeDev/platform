@@ -7,43 +7,47 @@ import { watch } from "#test/watch.ts";
 
 const serverError = replies.status(HttpStatus.fromLiteral("InternalServerError"));
 
-for (const [problem, trait] of [
-	["GitHub is still computing PR 1's mergeability", mergeabilityPending(1)],
-	["PR 1's detail answers HTTP 500", githubAnswers(reads.detail(1), serverError)],
-	["PR 1's commit status answers HTTP 500", githubAnswers(reads.status(1), serverError)],
-	["the queue refs answer HTTP 500", githubAnswers(reads.queueRefs, serverError)],
-] as const) {
-	watch.it(
-		`fleet keeps PR 1 awaiting its first snapshot when ${problem}`,
-		[openPr(1), trait, watchingFleet],
-		function* ({ awaitingFirstSnapshot, poll, savedSnapshot }) {
-			yield* poll();
+watch.it(
+	"fleet keeps a PR awaiting its first snapshot while GitHub computes its mergeability or cannot answer its detail or commit status",
+	[openPr(1, 2, 3), mergeabilityPending(1), githubAnswers(reads.detail(2), serverError), githubAnswers(reads.status(3), serverError), watchingFleet],
+	function* ({ awaitingFirstSnapshot, poll, savedSnapshot }) {
+		yield* poll();
 
-			yield* outcomes([
-				["awaiting a first snapshot", () => awaitingFirstSnapshot(), ["PR 1"]],
-				["saved snapshot of PR 1", () => savedSnapshot(1), "none"],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["awaiting a first snapshot", () => awaitingFirstSnapshot(), ["PR 1", "PR 2", "PR 3"]],
+			["PR 1, mergeability pending", () => savedSnapshot(1), "none"],
+			["PR 2, no detail", () => savedSnapshot(2), "none"],
+			["PR 3, no commit status", () => savedSnapshot(3), "none"],
+		]);
+	},
+);
 
-for (const [verb, event] of [
-	["merges", "merged"],
-	["closes", "closed"],
-] as const) {
-	watch.it(
-		`PR 1, still awaiting its first snapshot, prints ${event} when it ${verb} and leaves the open list`,
-		[openPr(1), mergeabilityPending(1), watchingFleet, polledOnce],
-		function* (story) {
-			expect(yield* story.awaitingFirstSnapshot()).toStrictEqual(["PR 1"]);
+watch.it(
+	"fleet keeps PR 1 awaiting its first snapshot when the queue refs answer HTTP 500",
+	[openPr(1), githubAnswers(reads.queueRefs, serverError), watchingFleet],
+	function* ({ awaitingFirstSnapshot, poll, savedSnapshot }) {
+		yield* poll();
 
-			yield* story[verb](1);
-			yield* story.poll();
+		yield* outcomes([
+			["awaiting a first snapshot", () => awaitingFirstSnapshot(), ["PR 1"]],
+			["saved snapshot of PR 1", () => savedSnapshot(1), "none"],
+		]);
+	},
+);
 
-			expect(yield* story.printed()).toStrictEqual([`PR 1 ${event}`]);
-		},
-	);
-}
+watch.it(
+	"PRs still awaiting their first snapshot print merged or closed when they leave the open list",
+	[openPr(1, 2), mergeabilityPending(1), mergeabilityPending(2), watchingFleet, polledOnce],
+	function* ({ awaitingFirstSnapshot, closes, merges, poll, printed }) {
+		expect(yield* awaitingFirstSnapshot()).toStrictEqual(["PR 1", "PR 2"]);
+
+		yield* merges(1);
+		yield* closes(2);
+		yield* poll();
+
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 closed"]);
+	},
+);
 
 watch.it(
 	"fleet prints merged for PR 1, which merged between its listing and its first detail read",

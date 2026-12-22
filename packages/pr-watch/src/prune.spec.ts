@@ -3,23 +3,23 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { baselineSaved, merged, openPr, watching, watchingFleet } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
-for (const [verb, event] of [
-	["merges", "merged"],
-	["closes", "closed"],
-] as const) {
-	watch.it(`once PR 1 ${verb}, a restart sends GitHub no request for it`, [openPr(1), watching(1), baselineSaved], function* (story) {
-		yield* story[verb](1);
-		yield* story.poll();
-		expect(yield* story.printed()).toStrictEqual([`PR 1 ${event}`]);
+watch.it(
+	"once PR 1 merged and PR 2 closed, a restart sends GitHub no request for them",
+	[openPr(1, 2), watching(1, 2), baselineSaved],
+	function* ({ closes, lastRoundRequests, merges, poll, printed, restart }) {
+		yield* merges(1);
+		yield* closes(2);
+		yield* poll();
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 closed"]);
 
-		yield* story.restart();
+		yield* restart();
 
 		yield* outcomes([
-			["printed", () => story.printed(), [`PR 1 ${event}`]],
-			["requests", () => story.lastRoundRequests(), []],
+			["printed", () => printed(), ["PR 1 merged", "PR 2 closed"]],
+			["requests", () => lastRoundRequests(), []],
 		]);
-	});
-}
+	},
+);
 
 watch.it(
 	"once PR 1 merged, a fleet restart only lists the open PRs",

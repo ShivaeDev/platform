@@ -3,20 +3,20 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { autoMergeOff, baselineSaved, failingStatus, inQueue, openPr, watching } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
-for (const [change, verb, printed] of [
-	["merging", "merges", ["PR 1 merged"]],
-	["closing without merging", "closes", ["PR 1 closed"]],
-	["getting a merge conflict with auto-merge on", "conflicts", ["PR 1 conflict", "PR 1 stuck"]],
-	["turning auto-merge off", "disablesAutoMerge", ["PR 1 auto-merge-off"]],
-] as const) {
-	watch.it(`PR 1 ${change} prints ${printed.join(" and ")}`, [openPr(1), watching(1), baselineSaved], function* (story) {
-		yield* story[verb](1);
+watch.it(
+	"merging, closing, a merge conflict and turning auto-merge off each print their own line",
+	[openPr(1, 2, 3, 4), watching(1, 2, 3, 4), baselineSaved],
+	function* ({ closes, conflicts, disablesAutoMerge, merges, poll, printed }) {
+		yield* merges(1);
+		yield* closes(2);
+		yield* conflicts(3);
+		yield* disablesAutoMerge(4);
 
-		yield* story.poll();
+		yield* poll();
 
-		expect(yield* story.printed()).toStrictEqual(printed);
-	});
-}
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 closed", "PR 3 conflict", "PR 3 stuck", "PR 4 auto-merge-off"]);
+	},
+);
 
 watch.it(
 	"a transition line carries PR 1's number, head SHA, branch and title",
@@ -73,33 +73,17 @@ watch.it(
 	},
 );
 
-for (const [state, verb] of [
-	["closed", "merges"],
-	["still open", "mergesStillListed"],
-] as const) {
-	watch.it(
-		`queued PR 1 merging with a conflict while GitHub reports it ${state} prints only merged`,
-		[openPr(1), inQueue(1), watching(1), baselineSaved],
-		function* (story) {
-			yield* story.conflicts(1);
-			yield* story[verb](1);
-
-			yield* story.poll();
-
-			expect(yield* story.printed()).toStrictEqual(["PR 1 merged"]);
-		},
-	);
-}
-
 watch.it(
-	"in one round, PR 1 merging from the queue and PR 2 turning auto-merge off print one line each",
-	[openPr(1, 2), inQueue(1), watching(1, 2), baselineSaved],
-	function* ({ disablesAutoMerge, merges, poll, printed }) {
+	"a queued PR that merges with a conflict prints only merged, whether GitHub reports it closed or still open",
+	[openPr(1, 2), inQueue(1), inQueue(2), watching(1, 2), baselineSaved],
+	function* ({ conflicts, merges, mergesStillListed, poll, printed }) {
+		yield* conflicts(1);
 		yield* merges(1);
-		yield* disablesAutoMerge(2);
+		yield* conflicts(2);
+		yield* mergesStillListed(2);
 
 		yield* poll();
 
-		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 auto-merge-off"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 merged"]);
 	},
 );

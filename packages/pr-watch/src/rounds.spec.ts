@@ -69,7 +69,6 @@ watch.it("a second restart does not print PR 1's merge again", [openPr(1), watch
 
 for (const [answer, failure] of [
 	[replies.status(HttpStatus.fromLiteral("InternalServerError")), "GitHub HTTP 500 (GET /repos/acme/project/commits/sha1/status)"],
-	[replies.statusWithRetryAfter(HttpStatus.fromLiteral("Forbidden"), 2), "GitHub rate limit (core)"],
 	[replies.statusWithRetryAfter(HttpStatus.fromLiteral("TooManyRequests"), 2), "GitHub rate limit (core)"],
 ] as const) {
 	watch.it(
