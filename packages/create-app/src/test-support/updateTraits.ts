@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
-import { cliAnswer } from "#test/answers.ts";
+import { cliAnswer } from "#test/cliAnswer.ts";
 import { commitAll } from "#test/commitAll.ts";
 import { updates } from "#test/updates.ts";
 
