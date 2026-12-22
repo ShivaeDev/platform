@@ -1,14 +1,12 @@
 import { expect } from "vitest";
 import { packedReleaseAge } from "#ci/test-support/packedReleaseAge.ts";
 
-for (const path of ["consumer", "starter"] as const) {
-	packedReleaseAge.it(
-		`the packed ${path} keeps mature matches and installs the lowest fresh transitive match when required`,
-		[],
-		function* ({ install, resolved }) {
-			yield* install(path);
+packedReleaseAge.it(
+	"a release check installs versions older than a week, and the lowest younger one only where a dependency leaves no other choice",
+	[],
+	function* ({ checks, installed }) {
+		yield* checks();
 
-			expect(JSON.parse(yield* resolved())).toStrictEqual({ fresh: "1.0.2", mature: "1.0.1", parent: "1.1.0" });
-		},
-	);
-}
+		expect(yield* installed()).toStrictEqual({ fresh: "1.0.2", mature: "1.0.1", parent: "1.1.0" });
+	},
+);

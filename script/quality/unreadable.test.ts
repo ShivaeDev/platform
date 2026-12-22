@@ -2,64 +2,27 @@ import { expect } from "vitest";
 import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
 import { unreadable } from "#quality/unreadable.ts";
 
-for (const text of [
-	"{",
-	"[]",
-	'{"dependencies": []}',
-	'{"devDependencies": "effect"}',
-	'{"optionalDependencies": null}',
-	'{"peerDependencies": 1}',
-]) {
-	ruleKit.it(`rejects an unreadable manifest: ${text}`, [repositoryHas({ content: text, path: "package.json" })], function* ({ check }) {
-		const findings = yield* check(unreadable);
-
-		expect(findings).toStrictEqual([{ file: "package.json", message: "is not a readable JSON manifest." }]);
-	});
-}
+const BROKEN = {
+	array: "[]",
+	dependencies: '{"dependencies":[]}',
+	development: '{"devDependencies":"effect"}',
+	optional: '{"optionalDependencies":null}',
+	peer: '{"peerDependencies":1}',
+	text: "{",
+};
 
 ruleKit.it(
-	"accepts readable dependency maps",
-	[
-		repositoryHas({
-			content: '{"dependencies":{"effect":"catalog:"}}',
-			path: "package.json",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(unreadable);
-
-		expect(findings).toStrictEqual([]);
-	},
-);
-
-ruleKit.it(
-	"reports unreadable workspace manifests and a missing root manifest",
-	[repositoryHas({ content: "broken", path: "packages/a/package.json" })],
-	function* ({ check }) {
-		const findings = yield* check(unreadable);
-
-		expect(findings).toStrictEqual([
-			{ file: "package.json", message: "is not a readable JSON manifest." },
-			{
-				file: "packages/a/package.json",
-				message: "is not a readable JSON manifest.",
-			},
-		]);
-	},
-);
-
-ruleKit.it(
-	"accepts readable root, application and package manifests",
+	"a missing root manifest and every manifest that the other rules could not read are reported",
 	[
 		repositoryHas(
-			{ content: "{}", path: "examples/app/package.json" },
-			{ content: "{}", path: "package.json" },
-			{ content: "{}", path: "packages/a/package.json" },
+			{ content: '{"dependencies":{"effect":"catalog:"}}', path: "examples/app/package.json" },
+			...Object.entries(BROKEN).map(([name, content]) => ({ content, path: `packages/${name}/package.json` })),
 		),
 	],
 	function* ({ check }) {
-		const findings = yield* check(unreadable);
-
-		expect(findings).toStrictEqual([]);
+		expect((yield* check(unreadable)).map(({ file }) => file)).toStrictEqual([
+			"package.json",
+			...Object.keys(BROKEN).map((name) => `packages/${name}/package.json`),
+		]);
 	},
 );

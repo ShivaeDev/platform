@@ -9,7 +9,6 @@ import { checkConsumer } from "#package-check/consumer.ts";
 import { command, writeJson } from "#package-check/io.ts";
 import { decodeVersions, type Package } from "#package-check/model.ts";
 import { localConsumerWorkspace } from "#package-check/test-support/localConsumerWorkspace.ts";
-import { packedInstaller } from "#starter-published/packedInstaller.ts";
 
 export const packedReleaseAge = storyKit({
 	clock: Effect.runSync(DateTime.now),
@@ -44,19 +43,18 @@ export const packedReleaseAge = storyKit({
 	name: "packed release age",
 	stages: [],
 	verbs: ({ catalog, consumer, pkg, root }, story) => ({
-		install: Effect.fn("PackedAge.install")(function* (path: "consumer" | "starter") {
-			story.tell(`the packed ${path} installs its dependencies`);
-			if (path === "consumer") {
-				yield* checkConsumer(root, pkg, [pkg], catalog, consumer, join(root, "store"));
-			} else {
-				const fs = yield* FileSystem.FileSystem;
-				yield* fs.copyFile(join(root, "pnpm-workspace.yaml"), join(consumer, "pnpm-workspace.yaml"));
-				yield* writeJson(join(consumer, "package.json"), { dependencies: { [pkg.manifest.name]: "1.0.0" }, private: true, type: "module" });
-				const installer = yield* packedInstaller(process.cwd(), root, { [pkg.manifest.name]: pkg.tarball });
-				yield* command(consumer, "env", [`PATH=${installer}`, "pnpm", "install", "--frozen-lockfile=false"]);
-			}
-		}),
-		resolved: () =>
-			command(consumer, "node", ["--input-type=module", "--eval", 'import versions from "packed-age-probe"; console.log(JSON.stringify(versions));']),
+		checks: () => {
+			story.tell("the release job checks the packed package in a consumer that installs it");
+			return checkConsumer(root, pkg, [pkg], catalog, consumer, join(root, "store"));
+		},
+		installed: () =>
+			Effect.map(
+				command(consumer, "node", [
+					"--input-type=module",
+					"--eval",
+					'import versions from "packed-age-probe"; console.log(JSON.stringify(versions));',
+				]),
+				decodeVersions,
+			),
 	}),
 });

@@ -3,7 +3,7 @@ import { Effect, FileSystem } from "effect";
 import ts from "typescript";
 import { requireThat } from "#package-check/io.ts";
 import { checkRuntimeImports } from "#starter-published/checkRuntimeImports.ts";
-import { type DocumentedImport, documentedImports, importLabel, importProbe, packageName } from "#starter-published/imports.ts";
+import { type DocumentedImport, documentedImports, importLabel, importProbe } from "#starter-published/imports.ts";
 import { stylesheetProblems } from "#starter-published/stylesheetProblems.ts";
 
 export const readDocumentation = Effect.fn("Published.readDocumentation")(function* (root: string, versions: Readonly<Record<string, string>>) {
@@ -19,9 +19,6 @@ export const readDocumentation = Effect.fn("Published.readDocumentation")(functi
 	const guides = (yield* fs.readDirectory(join(root, "docs/framework"))).filter((name) => name.endsWith(".md")).sort();
 	for (const source of [...guides.map((name) => `docs/framework/${name}`), "examples/starter/README.md"]) {
 		entries.push(...documentedImports(yield* fs.readFileString(join(root, source)), source));
-	}
-	for (const entry of entries) {
-		yield* requireThat(packageName(entry.specifier) in versions, `${entry.source}: ${entry.specifier} needs a pinned published version`);
 	}
 	return entries;
 });

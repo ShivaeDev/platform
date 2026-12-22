@@ -67,8 +67,10 @@ export const consumers = storyKit({
 	}),
 });
 
-export function consumerRun(failure?: "consumer" | "bin" | "scenario") {
-	return consumers.trait("workspace", failure === undefined ? "all checks pass" : `the ${failure} check fails`, function* ({ root, temporary }) {
+export const failingScenario = consumers.trait(
+	"workspace",
+	"each check records how many installs it sees, and the last one, the scenario, fails",
+	function* ({ root, temporary }) {
 		const fs = yield* FileSystem.FileSystem;
 		for (const [stage, path] of [
 			["consumer", "script/package-check/fixtures/probe/runtime-probe.ts.txt"],
@@ -80,9 +82,9 @@ const trace = ${JSON.stringify(join(root, "observations.json"))};
 const observations = JSON.parse(readFileSync(trace, "utf8"));
 observations.push({ stage: ${JSON.stringify(stage)}, directories: readdirSync(${JSON.stringify(temporary)}).length });
 writeFileSync(trace, JSON.stringify(observations));
-${stage === failure ? `throw new Error("${stage} defect");` : 'console.log("bin passed");'}
+${stage === "scenario" ? 'throw new Error("scenario defect");' : 'console.log("bin passed");'}
 `;
 			yield* fs.writeFileString(join(root, path), stage === "bin" ? `#!/usr/bin/env node\n${source}` : source);
 		}
-	});
-}
+	},
+);

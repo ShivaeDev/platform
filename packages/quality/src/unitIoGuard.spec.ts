@@ -1,57 +1,67 @@
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { pureOrders, unitSpec } from "#test/unitFiles.ts";
 import { unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
+import { assertThat } from "#testing/assertThat.ts";
 
-const calls = [
-	["node:fs.readFileSync", 'import { readFileSync } from "node:fs";', 'readFileSync("orders.json")'],
-	["node:fs/promises.readFile", 'import { readFile } from "node:fs/promises";', 'await readFile("orders.json")'],
-	["node:net.createConnection", 'import net from "node:net";', "net.createConnection(1)"],
-	["node:http.request", 'import http from "node:http";', 'http.request("http://localhost:1")'],
-	["node:https.get", 'import { get } from "node:https";', 'get("https://localhost:1")'],
-	["node:child_process.spawnSync", 'import { spawnSync } from "node:child_process";', 'spawnSync("true")'],
-	["node:worker_threads.Worker", 'import { Worker } from "node:worker_threads";', 'new Worker("./orders.js")'],
-	["fetch", "", 'await fetch("https://localhost:1")'],
+const UNIT = "src/orders.unit.test.ts";
+
+const refused = [
+	["reads a file", 'readFileSync("package.json")', "node:fs.readFileSync"],
+	["reads a file asynchronously", 'await readFile("package.json")', "node:fs/promises.readFile"],
+	["opens a socket", "net.createServer()", "node:net.createServer"],
+	["serves HTTP", "http.createServer()", "node:http.createServer"],
+	["serves HTTPS", "https.createServer()", "node:https.createServer"],
+	["starts a process", 'spawnSync("true")', "node:child_process.spawnSync"],
+	["starts a worker", 'new Worker("", { eval: true })', "node:worker_threads.Worker"],
+	["fetches", 'await fetch("data:text/plain,hello")', "fetch"],
+	["calls a package that reads a file", "readSettings()", "node:fs.readFileSync"],
 ] as const;
 
-for (const [call, imports, statement] of calls) {
-	vitestProjectsStory.it(
-		`a unit test that calls ${call} fails with an error naming the unit file and the call`,
-		[
-			unitFiles(
-				[unitSpec(`${imports}\nimport { it } from "vitest";\nit("saves", async () => {\n\t${statement};\n});\n`)],
-				`a unit test calls ${call}`,
-			),
-		],
-		function* ({ output, result, runsTests }) {
-			yield* runsTests();
+const allowed = [
+	["calls its pure module", "total([1, 2])"],
+	["parses an address", 'isIP("10.0.0.2") + new BlockList().check("10.0.0.2")'],
+] as const;
 
-			yield* withMatchers((expect) =>
-				outcomes([
-					["result", () => result(), "failed"],
-					["error", () => output(), expect.stringContaining(`src/orders.unit.test.ts cannot call ${call};`)],
-				]),
-			);
-		},
-	);
-}
+const IMPORTS = [
+	'import { spawnSync } from "node:child_process";',
+	'import { readFileSync } from "node:fs";',
+	'import { readFile } from "node:fs/promises";',
+	'import http from "node:http";',
+	'import https from "node:https";',
+	'import net, { BlockList, isIP } from "node:net";',
+	'import { Worker } from "node:worker_threads";',
+	'import { readSettings } from "settings";',
+	'import { it } from "vitest";',
+	'import { total } from "./orders.ts";',
+];
 
 vitestProjectsStory.it(
-	"a unit test that imports its pure module passes under the guard",
+	"every I/O call of a unit test fails with the file and the call, also through a package or while its module loads; pure calls run",
 	[
 		unitFiles(
 			[
 				pureOrders,
-				unitSpec(
-					'import { expect, it } from "vitest";\nimport { total } from "./orders.ts";\nit("totals", () => {\n\texpect(total([1, 2])).toBe(3);\n});\n',
-				),
+				unitSpec([...IMPORTS, ...[...refused, ...allowed].map(([title, call]) => `it("${title}", async () => { ${call}; });`)].join("\n")),
+				{ content: 'import { readFileSync } from "node:fs";\nreadFileSync("package.json");\n', path: "src/settings.unit.test.ts" },
+				{ content: '{"name":"settings","type":"module","exports":"./index.js"}', path: "node_modules/settings/package.json" },
+				{
+					content: 'import { readFileSync } from "node:fs";\nexport const readSettings = () => readFileSync("package.json");\n',
+					path: "node_modules/settings/index.js",
+				},
+				{ content: '{"type":"module"}', path: "package.json" },
 			],
-			"a unit test imports its pure orders module",
+			"unit tests that make every kind of I/O call beside pure ones",
 		),
 	],
-	function* ({ result, runsTests }) {
+	function* ({ answers, runsTests }) {
 		yield* runsTests();
 
-		yield* assertThat(yield* result(), (actual) => actual.toBe("passed"));
+		yield* assertThat(yield* answers(), (actual) =>
+			actual.toEqual({
+				...Object.fromEntries(refused.map(([title, , call]) => [title, `${UNIT} cannot call ${call}`])),
+				...Object.fromEntries(allowed.map(([title]) => [title, "passed"])),
+				"passes": "passed",
+				"src/settings.unit.test.ts": "src/settings.unit.test.ts cannot call node:fs.readFileSync",
+			}),
+		);
 	},
 );

@@ -4,21 +4,39 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { command, writeJson } from "#package-check/io.ts";
 
-interface FixturePackage {
-	readonly declarations: string;
-	readonly manifest: Readonly<Record<string, unknown>> & { readonly name: string; readonly version: string };
+interface FixtureManifest extends Readonly<Record<string, unknown>> {
+	readonly name: string;
+	readonly version: string;
 }
+
+interface FixturePackage {
+	readonly declarations?: string;
+	readonly manifest: FixtureManifest;
+}
+
+// tar packs in milliseconds what pnpm pack needs a second for.
+export const packFixture = Effect.fn("PackedStory.packFixture")(function* (
+	folder: string,
+	manifest: FixtureManifest,
+	tarball: string,
+	files: Readonly<Record<string, string>> = {},
+) {
+	const fs = yield* FileSystem.FileSystem;
+	const contents = join(folder, "package");
+	yield* fs.makeDirectory(contents, { recursive: true });
+	yield* writeJson(join(contents, "package.json"), manifest);
+	for (const [path, source] of Object.entries(files)) {
+		yield* fs.writeFileString(join(contents, path), source);
+	}
+	yield* command(folder, "tar", ["-czf", tarball, "package"]);
+});
 
 export const fixtureRegistry = Effect.fn("PackedStory.fixtureRegistry")(function* (root: string, packages: readonly FixturePackage[]) {
 	const fs = yield* FileSystem.FileSystem;
 	const archives = new Map<string, Uint8Array>();
-	for (const [index, { declarations, manifest }] of packages.entries()) {
-		const source = join(root, `published-${index}`);
-		yield* fs.makeDirectory(source);
-		yield* writeJson(join(source, "package.json"), manifest);
-		yield* fs.writeFileString(join(source, "index.d.ts"), declarations);
+	for (const [index, { declarations = "", manifest }] of packages.entries()) {
 		const packed = join(root, `published-${index}.tgz`);
-		yield* command(source, "pnpm", ["pack", "--out", packed]);
+		yield* packFixture(join(root, `published-${index}`), manifest, packed, { "index.d.ts": declarations });
 		archives.set(manifest.name, yield* fs.readFile(packed));
 	}
 	let origin = "";

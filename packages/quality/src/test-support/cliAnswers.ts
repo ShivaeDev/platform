@@ -1,7 +1,7 @@
 import { constants } from "node:os";
 import { Effect } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
-import { quality, runQuality } from "#testing/adapters/cli.ts";
+import { quality, runQualityWith } from "#testing/adapters/cli.ts";
 
 export type CliOutcome = "passed" | "rejected" | "invalid" | `exited ${string}`;
 
@@ -19,6 +19,7 @@ export interface CliAnswer {
 
 export interface CliEngine {
 	answer: CliAnswer | undefined;
+	readonly environment?: Readonly<Record<string, string>>;
 	readonly root: string;
 }
 
@@ -49,7 +50,7 @@ export function cliVerbs(engine: CliEngine, tell: (line: string) => void) {
 		runs: (...args: readonly string[]) =>
 			Effect.gen(function* () {
 				tell(`the author runs quality ${args.join(" ")}`);
-				return recorded(engine, yield* runQuality(engine.root, ...args));
+				return recorded(engine, yield* runQualityWith(engine.root, engine.environment ?? {}, ...args));
 			}),
 		spawns: (...args: readonly string[]) =>
 			Effect.gen(function* () {

@@ -11,9 +11,7 @@ export const appCi = storyKit({
 	after: {
 		application: (engine) => {
 			writes(engine.root, "pnpm-workspace.yaml", "packages: []\n");
-			if (engine.testing) {
-				seedCiApplication(engine.root, engine.failingTest);
-			}
+			seedCiApplication(engine.root, engine.expected);
 			writes(
 				engine.root,
 				"package.json",
@@ -22,7 +20,7 @@ export const appCi = storyKit({
 					scripts: Object.fromEntries(
 						["lint", "typecheck", "build", "test"].map((name) => [
 							name,
-							`node -e "require('fs').appendFileSync('checks.log', '${name}\\n');"${name === "test" && engine.testing ? " && node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run --configLoader native" : ""}`,
+							`node -e "require('fs').appendFileSync('checks.log', '${name}\\n');"${name === "test" ? " && node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run --configLoader native" : ""}`,
 						]),
 					),
 					type: "module",
@@ -34,28 +32,26 @@ export const appCi = storyKit({
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const root = seedTree([]);
-				return { failingTest: false, root, testing: false };
+				return { expected: 6, root };
 			}),
 			({ root }) => Effect.sync(() => rmSync(root, { force: true, recursive: true })),
 		),
 	name: "application CI",
 	stages: ["application"],
 	verbs: (engine, story) => ({
-		completed: () => readFileSync(join(engine.root, "checks.log"), "utf8"),
-		hasCoverage: () => existsSync(join(engine.root, "coverage")),
-		read: (path: string) => readFileSync(join(engine.root, path), "utf8"),
-		run: (...args: readonly string[]) => {
-			story.tell("run the shared application CI gate");
-			return runQuality(engine.root, "ci", ...args);
+		checks: () => Effect.sync(() => readFileSync(join(engine.root, "checks.log"), "utf8").trimEnd().split("\n")),
+		coverage: (file: string) =>
+			Effect.sync(() => {
+				const path = join(engine.root, "coverage", file);
+				return existsSync(path) ? readFileSync(path, "utf8") : "no report";
+			}),
+		runsCi: (...args: readonly string[]) => {
+			story.tell(`the author runs quality ci ${args.join(" ")}`);
+			return Effect.map(runQuality(engine.root, "ci", ...args), ({ exitCode, stderr, stdout }) => ({ exitCode, output: stdout + stderr }));
 		},
 	}),
 });
 
-export const passingTest = appCi.trait("application", "the application has a passing Vitest test", (engine) => {
-	engine.testing = true;
-});
-
-export const failingTest = appCi.trait("application", "the application has a failing Vitest test", (engine) => {
-	engine.testing = true;
-	engine.failingTest = true;
+export const failingTest = appCi.trait("application", "the application's Vitest test fails", (engine) => {
+	engine.expected = 7;
 });
