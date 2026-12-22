@@ -6,7 +6,9 @@ import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { cliAnswer } from "#test/answers.ts";
 import { appReadouts } from "#test/appReadouts.ts";
+import { changedFiles } from "#test/changedFiles.ts";
 import { appFolder, runCli } from "#test/cli.ts";
+import { commitAll } from "#test/commitAll.ts";
 import { createEngine } from "#test/createEngine.ts";
 import { releases } from "#test/releases.ts";
 import { templateSource } from "#test/templateSource.ts";
@@ -64,11 +66,17 @@ export const updates = storyKit({
 	verbs: (engine, story) => ({
 		...appReadouts(() => engine.target),
 		answer: () => Effect.sync(() => engine.answers.at(-1) ?? "create-app has not run"),
-		exitCode: () => Effect.sync(() => engine.processes.result.exitCode),
-		printedMentions: (text: string) => Effect.sync(() => engine.processes.result.stdout.includes(text)),
-		repositoryFile: (path: string) => Effect.sync(() => readFileSync(join(engine.root, path), "utf8")),
-		stagedRepositoryFile: (path: string) => Effect.map(isolatedGit(engine.root, ["show", `:${path}`]), (result) => result.stdout),
-		starterFile: (path: string) => Effect.sync(() => readFileSync(join(engine.source.starter, path), "utf8")),
+		changedFiles: () => changedFiles(engine.target),
+		commit: () => {
+			story.tell("my-app commits its edits");
+			return commitAll(engine.target, "Edit the app");
+		},
+		siblings: () =>
+			Effect.map(isolatedGit(engine.root, ["show", ":upgrade.txt"]), (staged) => ({
+				"added.txt": readFileSync(join(engine.root, "added.txt"), "utf8"),
+				"upgrade.txt": readFileSync(join(engine.root, "upgrade.txt"), "utf8"),
+				"upgrade.txt as staged": staged.stdout,
+			})),
 		update: () => {
 			story.tell("my-app runs create-app update");
 			return engine.run(["update"], engine.target).pipe(

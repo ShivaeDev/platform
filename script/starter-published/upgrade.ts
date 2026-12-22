@@ -1,12 +1,9 @@
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { command, requireThat } from "#package-check/io.ts";
 import { packedInstaller } from "#starter-published/packedInstaller.ts";
 import { phase } from "#starter-published/phase.ts";
+import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
 import { restoreStarter } from "#starter-published/restore.ts";
-
-const decodeReport = Schema.decodeUnknownSync(
-	Schema.fromJsonString(Schema.Struct({ numPassedTests: Schema.Number, numPendingTests: Schema.Number, numTotalTests: Schema.Number })),
-);
 
 const SEPARATE_REGISTRIES = ["src/admin/modules.ts", "src/server/workerModules.ts"];
 
@@ -40,10 +37,9 @@ export const checkUpgraded = Effect.fn("Published.checkUpgraded")(function* (app
 			path.join(directory, "upgrade-stories"),
 		]),
 	);
-	const report = decodeReport(yield* fs.readFileString(path.join(directory, "upgrade-stories/tests.json")));
-	yield* requireThat(
-		report.numTotalTests > 0 && report.numPendingTests === 0 && report.numPassedTests === report.numTotalTests,
-		"The upgraded app's PostgreSQL and HTTP stories must pass without skips.",
+	yield* requireStoriesRan(
+		path.join(directory, "upgrade-stories/tests.junit.xml"),
+		"The upgraded app's PostgreSQL and HTTP stories must run without skips.",
 	);
 });
 

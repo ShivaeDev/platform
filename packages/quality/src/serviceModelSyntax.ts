@@ -14,7 +14,7 @@ import type { Checker, Type, Symbol as TypeScriptSymbol } from "@typescript/nati
 import { declarationsOf } from "#compiler/nodes.ts";
 import { propertyOf, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { unwrapExpression } from "#ts7/serviceAssemblySyntax.ts";
+import { unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const EFFECT = /\/effect\/(?:src|dist(?:\/dts)?)\/Effect\.(?:d\.)?ts$/iu;
 
@@ -49,7 +49,7 @@ export function declarationOf(checker: Checker, node: Node): Declaration | undef
 }
 
 export function resolvedValue(checker: Checker, expression: Expression, seen = new Set<Node>()): Node {
-	const value = unwrapExpression(expression);
+	const value = unwrapped(expression);
 	if (seen.has(value)) {
 		return value;
 	}

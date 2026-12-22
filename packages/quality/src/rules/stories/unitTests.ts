@@ -1,17 +1,20 @@
+import type { SourceFile as Tree } from "@typescript/native/ast";
+import { Effect } from "effect";
+import { Compiler } from "#compiler/service.ts";
 import { labelOf, outgoing, type Reached, type Trail, walkFrom } from "#imports/fences/reach.ts";
 import type { ImportEdge, ImportGraph } from "#imports/graph.ts";
-import { isTestSupport } from "#naming/testName.ts";
-import type { Finding, SourceFile } from "#rule.ts";
-import { parse } from "#rules/parse.ts";
+import { isTestCode, isTestSupport } from "#naming/testName.ts";
+import type { Finding, RuleInputs } from "#rule.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
 import { pureNetImport } from "#rules/stories/pureNetImport.ts";
 import { type Stand, standIns } from "#rules/stories/unitSyntax.ts";
-import { usesDom } from "#rules/test-names/usesDom.ts";
+import { domUsers } from "#rules/test-names/domUsers.ts";
+import { runtime } from "#units/runtime.ts";
 
 const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
 
-function runtimeEdges(graph: ImportGraph, sources: ReadonlyMap<string, SourceFile>): ReadonlyMap<string, readonly ImportEdge[]> {
-	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureNetImport(edge, sources.get(edge.from))));
+function runtimeEdges(graph: ImportGraph, trees: ReadonlyMap<string, Tree>): ReadonlyMap<string, readonly ImportEdge[]> {
+	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureNetImport(edge, trees.get(edge.from))));
 }
 
 function repair(path: readonly string[]): string {
@@ -42,20 +45,16 @@ function where(file: string, module: string, trail: Trail): string {
 	return module === file ? "" : ` in ${module}, which it imports through ${trail.path.join(" -> ")},`;
 }
 
-function syntaxFindings(file: string, module: string, trail: Trail, source: SourceFile | undefined): readonly Finding[] {
-	const syntax = source === undefined ? undefined : parse(source);
-	if (source === undefined || syntax === undefined) {
-		return [];
-	}
+function syntaxFindings(file: string, module: string, trail: Trail, found: readonly Stand[], usesDom: boolean): readonly Finding[] {
 	function line(own: number): number {
 		return module === file ? own : trail.line;
 	}
-	const stands = standIns(syntax).map((stand) => ({
+	const stands = found.map((stand) => ({
 		file,
 		line: line(stand.line),
 		message: `Is a unit test but${where(file, module, trail)} ${standMessage(stand)} ${KIT} test it in the .unit file without stand-ins.`,
 	}));
-	const dom = usesDom(source)
+	const dom = usesDom
 		? [
 				{
 					file,
@@ -67,23 +66,25 @@ function syntaxFindings(file: string, module: string, trail: Trail, source: Sour
 	return [...stands, ...dom];
 }
 
-export function unitTests(
-	graph: ImportGraph,
-	sources: readonly SourceFile[],
-	runtime: (file: string, edgesFrom: ReadonlyMap<string, readonly ImportEdge[]>) => Finding | undefined,
-): (file: string) => readonly Finding[] {
-	const byPath = new Map(sources.map((source) => [source.path, source]));
-	const edgesFrom = runtimeEdges(graph, byPath);
-	return (file) => {
-		const reachedRuntime = runtime(file, edgesFrom);
-		if (reachedRuntime !== undefined) {
-			return [reachedRuntime];
+export const unitTests = Effect.fn("Stories.unitTests")(function* (graph: ImportGraph, { sources }: Pick<RuleInputs, "sources">) {
+	const compiler = yield* Compiler;
+	const trees = new Map([...(yield* compiler.sourceTrees(sources))].map(([{ path }, tree]) => [path, tree]));
+	const usingDom = yield* domUsers(sources.filter(({ path }) => isTestCode(path)));
+	const edgesFrom = runtimeEdges(graph, trees);
+	const reachedRuntime = runtime(trees);
+	return (file: string): readonly Finding[] => {
+		const first = reachedRuntime(file, edgesFrom);
+		if (first !== undefined) {
+			return [first];
 		}
 		const walked = walkFrom(file, edgesFrom, engineOf);
 		const checked = [...walked.visited].filter(([module]) => module === file || isTestSupport(module));
 		return [
 			...[...walked.reached].sort((a, b) => a.line - b.line).map((reached) => reachFinding(file, reached)),
-			...checked.flatMap(([module, trail]) => syntaxFindings(file, module, trail, byPath.get(module))),
+			...checked.flatMap(([module, trail]) => {
+				const tree = trees.get(module);
+				return tree === undefined ? [] : syntaxFindings(file, module, trail, standIns(tree), usingDom.has(module));
+			}),
 		];
 	};
-}
+});

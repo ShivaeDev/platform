@@ -7,6 +7,7 @@ import {
 	isJSDocSignature,
 	type Node,
 	type SignatureDeclaration,
+	SyntaxKind,
 } from "@typescript/native/ast";
 import type { IntersectionType, Signature, Type, Symbol as TypeScriptSymbol, UnionType } from "@typescript/native/sync";
 
@@ -16,6 +17,10 @@ export function isClassLike(node: Node): node is ClassLikeDeclaration {
 
 export function isFunctionLike(node: Node): node is SignatureDeclaration {
 	return isFunctionLikeOrJsDoc(node) && !isJSDocSignature(node);
+}
+
+export function isExported(node: Node): boolean {
+	return node.getModifiers()?.some(({ kind }) => kind === SyntaxKind.ExportKeyword) ?? false;
 }
 
 export function isUnionOrIntersection(type: Type): type is IntersectionType | UnionType {

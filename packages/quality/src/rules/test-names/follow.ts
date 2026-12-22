@@ -5,7 +5,7 @@ import { packageTests } from "#naming/packageTests.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
-import { usesDom } from "#rules/test-names/usesDom.ts";
+import { domUsers } from "#rules/test-names/domUsers.ts";
 
 const ENVIRONMENT_NAMES: ReadonlySet<string> = new Set(ENVIRONMENTS);
 
@@ -59,26 +59,32 @@ function placeMessage(file: string, name: TestName, siblings: ReadonlySet<string
 	return CAMEL.test(name.stem) ? undefined : `"${file}" names its behaviour in camelCase, such as ${spec}.`;
 }
 
-function environmentMessage(file: string, name: TestName, source: SourceFile): string | undefined {
-	if (name.modifiers.includes("dom") || name.modifiers.includes("typecheck") || !usesDom(source)) {
+function environmentMessage(file: string, name: TestName, usesDom: boolean): string | undefined {
+	if (!usesDom || name.modifiers.includes("dom") || name.modifiers.includes("typecheck")) {
 		return undefined;
 	}
 	const unit = name.modifiers.includes("unit") ? ", not a unit test, and drives the DOM through the package's story kit" : "";
 	return `"${file}" uses the DOM, so it is ${name.stem}.dom.${name.kind}${name.extension}${unit} and runs in the dom project.`;
 }
 
-function findingsOf(source: SourceFile, siblings: ReadonlySet<string>, sourcePath: (path: string) => string | undefined): readonly Finding[] {
-	const name = testName(source.path);
+interface Tests {
+	readonly siblings: ReadonlySet<string>;
+	readonly sourcePath: (path: string) => string | undefined;
+	readonly usingDom: ReadonlySet<string>;
+}
+
+function findingsOf({ path }: SourceFile, { siblings, sourcePath, usingDom }: Tests): readonly Finding[] {
+	const name = testName(path);
 	if (name === undefined) {
 		return [];
 	}
-	const file = posix.basename(source.path);
+	const file = posix.basename(path);
 	const messages = [
 		suffixMessage(file, name),
-		placeMessage(file, { ...name, folder: posix.dirname(sourcePath(source.path) ?? source.path) }, siblings),
-		environmentMessage(file, name, source),
+		placeMessage(file, { ...name, folder: posix.dirname(sourcePath(path) ?? path) }, siblings),
+		environmentMessage(file, name, usingDom.has(path)),
 	];
-	return messages.flatMap((message) => (message === undefined ? [] : [{ file: source.path, message }]));
+	return messages.flatMap((message) => (message === undefined ? [] : [{ file: path, message }]));
 }
 
 export const testsFollow = defineRule({
@@ -86,8 +92,9 @@ export const testsFollow = defineRule({
 		const { files, options, sources } = inputs;
 		const trees = yield* packageTests(inputs);
 		const suites = gitignoreGlobs(globPatterns(options.suites));
-		const siblings = siblingsIn(files);
-		return sources.filter((source) => !PathFilter.excludes(suites, source.path)).flatMap((source) => findingsOf(source, siblings, trees.sourcePath));
+		const tests = sources.filter(({ path }) => testName(path) !== undefined && !PathFilter.excludes(suites, path));
+		const known = { siblings: siblingsIn(files), sourcePath: trees.sourcePath, usingDom: yield* domUsers(tests) };
+		return tests.flatMap((test) => findingsOf(test, known));
 	}),
 	description:
 		"A .test file follows the file beside it, a .spec names a behaviour of its folder, the only suffix is one modifier of dom, heavy, slow, typecheck and unit, and a test that uses the DOM is a .dom test.",

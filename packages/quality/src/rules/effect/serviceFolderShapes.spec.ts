@@ -1,117 +1,59 @@
-import { expect } from "@effect/vitest";
 import { serviceFolders } from "#rules/effect/serviceFolders.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { serviceFolderFile } from "#test/serviceFolderFile.ts";
+import { assertThat } from "#testing/assertThat.ts";
+
+const IMPORT = 'import { defineService as service } from "@shivaedev/service/defineService.ts";';
+const MAIL = 'export const Mail = service({ id: "app/Mail" });';
+
+const FOLDERS = [
+	["types", `${IMPORT}\nexport interface MailOptions {}\nexport type Name = string;\n${MAIL}`],
+	["type-export", `${IMPORT}\n${MAIL}\nexport type { Name } from "./name.ts";`],
+	["inline-type-export", `${IMPORT}\n${MAIL}\nexport { type Name } from "./name.ts";`],
+	["hidden", `${IMPORT} // reported\nconst Mail = service({ id: "app/Mail" });`],
+	["default", `${IMPORT} // reported\nexport default service({ id: "app/Mail" });`],
+	["mutable", `${IMPORT} // reported\nexport let Mail = service({ id: "app/Mail" });`],
+	["unrelated", `${IMPORT} // reported\nexport const Mail = {};`],
+	["additional", `${IMPORT} // reported\n${MAIL}\nexport const other = 1;`],
+	["two", `${IMPORT} // reported\n${MAIL}\nconst Other = service({ id: "app/Other" });`],
+	["re-export", `${IMPORT} // reported\n${MAIL}\nexport { send } from "./send.ts";`],
+	["mixed-re-export", `${IMPORT} // reported\n${MAIL}\nexport { type Name, send } from "./send.ts";`],
+].map(([name = "", content = ""]) => ({ content, path: `src/services/${name}/service.ts` }));
 
 ruleStory.it(
-	"service folders accepts one exported defineService const and type exports",
-	[
-		repositoryHas(
-			serviceFolderFile(
-				'export interface MailOptions {}\nexport type Name = string;\nexport const Mail = service({ id: "app/Mail", methods: () => ({}) });',
-			),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(serviceFolders);
-
-		expect(findings).toStrictEqual([]);
-	},
-);
-
-ruleStory.it(
-	"service folders reports a folder with operations but no service.ts",
-	[repositoryHas({ content: "export const send = 1;", path: "src/services/mail/send.ts" })],
-	function* ({ check }) {
-		const findings = yield* check(serviceFolders);
-
-		expect(findings).toStrictEqual([
-			{
-				file: "src/services/mail",
-				message: "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.",
-			},
-		]);
-	},
-);
-
-for (const exported of ['export type { Name } from "./name.ts";', 'export { type Name } from "./name.ts";']) {
-	ruleStory.it(
-		`service folders accepts the type-only re-export ${exported}`,
-		[repositoryHas(serviceFolderFile(`export const Mail = service({ id: "app/Mail" }); ${exported}`))],
-		function* ({ check }) {
-			const findings = yield* check(serviceFolders);
-
-			expect(findings).toStrictEqual([]);
-		},
-	);
-}
-
-for (const [name, code] of [
-	["a hidden service", 'const Mail = service({ id: "app/Mail" });'],
-	["a default export", 'export default service({ id: "app/Mail" });'],
-	["a mutable service", 'export let Mail = service({ id: "app/Mail" });'],
-	["an unrelated export", "export const Mail = {};"],
-	["an additional runtime export", 'export const Mail = service({ id: "app/Mail" }); export const other = 1;'],
-	["two services", 'export const Mail = service({ id: "app/Mail" }); const Other = service({ id: "app/Other" });'],
-	["a runtime re-export", 'export const Mail = service({ id: "app/Mail" }); export { send } from "./send.ts";'],
-	["a mixed re-export", 'export const Mail = service({ id: "app/Mail" }); export { type Name, send } from "./send.ts";'],
-] as const) {
-	ruleStory.it(`service folders reports ${name}`, [repositoryHas(serviceFolderFile(code))], function* ({ check }) {
-		const findings = yield* check(serviceFolders);
-
-		expect(findings).toStrictEqual([
-			{
-				file: "src/services/mail/service.ts",
-				line: 1,
-				message:
-					"Export exactly one named const initialized by a direct defineService call from service.ts. Move other runtime exports to their own files; type exports may stay.",
-			},
-		]);
-	});
-}
-
-ruleStory.it(
-	"service folders leaves files outside the services grouping alone",
-	[repositoryHas(serviceFolderFile("export const broken = {};", "src/mail/service.ts"))],
+	"effect/service-folders accepts one exported defineService const with type exports in service.ts and reports every other shape",
+	[repositoryHas(...FOLDERS, { content: "export const broken = {};", path: "src/mail/service.ts" })],
 	function* ({ check, locations }) {
 		yield* check(serviceFolders);
 
-		expect(yield* locations()).toStrictEqual([]);
+		yield* assertThat(new Set(yield* locations()), (actual) => actual.toEqual(new Set(markedLines(...FOLDERS))));
 	},
 );
 
 ruleStory.it(
-	"service folders discovers defineService declarations outside services grouping",
-	[repositoryHas(serviceFolderFile('export const Mail = service({ id: "app/Mail" });', "src/mail/Mail.ts"))],
-	function* ({ check }) {
-		const findings = yield* check(serviceFolders);
-
-		expect(findings).toStrictEqual([
-			{
-				file: "src/mail",
-				message: "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.",
-			},
-		]);
-	},
-);
-
-ruleStory.it(
-	"a service folder cannot hide another declaration beside service.ts",
+	"effect/service-folders asks for a service.ts beside operations and declarations, and for a folder of its own for a second service",
 	[
 		repositoryHas(
-			serviceFolderFile('export const Mail = service({ id: "app/Mail" });', "src/mail/service.ts"),
-			serviceFolderFile('export const Other = service({ id: "app/Other" });', "src/mail/Other.ts"),
+			{ content: "export const send = 1;", path: "src/services/mail/send.ts" },
+			{ content: `${IMPORT}\n${MAIL}`, path: "src/post/Mail.ts" },
+			{ content: `${IMPORT}\n${MAIL}`, path: "src/shared/service.ts" },
+			{ content: `${IMPORT}\nexport const Other = service({ id: "app/Other" });`, path: "src/shared/Other.ts" },
 		),
 	],
 	function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toStrictEqual([
-			{
-				file: "src/mail/Other.ts",
-				message:
-					"Give each service its own folder and move this declaration to its service.ts. Keep that service's operations in focused sibling files.",
-			},
-		]);
+		const missing = "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.";
+		yield* assertThat(findings, (actual) =>
+			actual.toEqual([
+				{
+					file: "src/shared/Other.ts",
+					message:
+						"Give each service its own folder and move this declaration to its service.ts. Keep that service's operations in focused sibling files.",
+				},
+				{ file: "src/services/mail", message: missing },
+				{ file: "src/post", message: missing },
+			]),
+		);
 	},
 );

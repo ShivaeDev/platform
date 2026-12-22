@@ -5,7 +5,6 @@ import { decodeHolder } from "#holder.ts";
 import { type CommandLine, cliEnvironment, commands } from "#test/cliCommands.ts";
 import { type CliRun, startCli } from "#test/cliProcess.ts";
 import { type Lock, nameOf } from "#test/lock.ts";
-import { startTime } from "#test/startTime.ts";
 
 function holderIdGiven(engine: Lock, run: CliRun) {
 	const id = /^holder id=(?<id>.*)$/mu.exec(run.stdout())?.groups?.id ?? "";
@@ -18,9 +17,9 @@ function holderIdGiven(engine: Lock, run: CliRun) {
 }
 
 export function cli(engine: Lock, tell: (line: string) => void) {
-	const launch = Effect.fn("LockStory.launch")(function* (name: string, args: readonly string[], env = cliEnvironment(engine.lock, engine.env)) {
+	const launch = Effect.fn("LockStory.launch")(function* (name: string, args: readonly string[]) {
 		const now = yield* Clock.currentTimeMillis;
-		const run = yield* startCli(args, env, now, engine.cliOptions.cwd);
+		const run = yield* startCli(args, cliEnvironment(engine.lock, engine.env), now, engine.cliOptions.cwd);
 		engine.cliRuns[name] = run;
 		return run;
 	});
@@ -39,12 +38,6 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 			tell(`${name} invokes the CLI as heavy-lock ${args.join(" ")}`);
 			return Effect.asVoid(Effect.flatMap(launch(name, args), (run) => run.exited));
 		},
-		ledItsProcessGroup: (name: string) => afterExit(name, (run) => run.stdout().includes("\nleads its process group\n")),
-		lockPathGivenTo: (name: string) =>
-			afterExit(name, (run) => {
-				const path = /^lock path=(?<path>.*)$/mu.exec(run.stdout())?.groups?.path;
-				return Object.entries(engine.paths).find(([, value]) => value === path)?.[0] ?? "no known lock path";
-			}),
 		pidOf: (name: string) => Effect.map(runOf(name), ({ pid }) => pid),
 		pollIntervalPasses: (name: string) =>
 			Effect.gen(function* () {
@@ -59,6 +52,8 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 			afterExit(name, (run) =>
 				run
 					.stderr()
+					.replaceAll(engine.directory, "<story directory>")
+					.replace(/ since \d\d:\d\d:\d\d /u, " since <time> ")
 					.split("\n")
 					.filter((line) => line !== ""),
 			),
@@ -68,7 +63,7 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 				tell(`${name}'s CLI receives ${signal}`);
 				const run = yield* runOf(name);
 				process.kill(run.pid, signal);
-				yield* run.exited;
+				yield* run.printsOrExits(`descendant received ${signal}`);
 			}),
 		releases: (name: string) =>
 			Effect.gen(function* () {
@@ -81,16 +76,6 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 			tell(`${name} runs heavy-lock -- ${command.join(" ")}`);
 			return Effect.asVoid(Effect.flatMap(launch(name, ["--", ...command]), (run) => run.exited));
 		},
-		runsInside: (name: string, parent: string, command: CommandLine) =>
-			Effect.gen(function* () {
-				tell(`${name} runs heavy-lock inside ${parent}'s acquired hold`);
-				const hold = engine.holds[parent];
-				if (hold === undefined) {
-					return yield* Effect.die(new Error(`${parent} has no acquired hold.`));
-				}
-				const run = yield* launch(name, ["--", ...command], { "PATH": "/usr/bin:/bin", ...engine.env, ...hold.env });
-				yield* run.exited;
-			}),
 		standardOutputOf: (name: string) => afterExit(name, (run) => run.stdout()),
 		starts: (name: string, command: CommandLine) =>
 			Effect.gen(function* () {
@@ -98,7 +83,6 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 				const run = yield* launch(name, ["--", ...command]);
 				yield* run.settled;
 			}),
-		startTimeOf: (name: string) => Effect.flatMap(runOf(name), ({ pid }) => startTime(pid)),
 		stateOf: (name: string) => Effect.map(runOf(name), (run) => run.state()),
 	};
 }

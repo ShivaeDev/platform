@@ -74,7 +74,7 @@ export const tryAcquire = Effect.fn("HeavyLock.tryAcquire")(function* (lock: str
 		Effect.succeed(draft),
 		() => Effect.andThen(fs.writeFileString(draft, contents), linkOrFindBlocker(draft, lock)),
 		() => fs.remove(draft, { force: true }),
-	).pipe(Effect.onError(() => release(lock, holder.id).pipe(Effect.orDie)));
+	);
 });
 
 export const release = Effect.fn("HeavyLock.release")(function* (lock: string, id: string) {

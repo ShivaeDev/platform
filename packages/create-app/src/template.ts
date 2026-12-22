@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { CreateAppError } from "#CreateAppError.ts";
 import { bytesOf, textOf } from "#fileContent.ts";
-import { frameworkCatalog, frameworkDependencies } from "#frameworkCatalog.ts";
+import { frameworkCatalog } from "#frameworkCatalog.ts";
 
 export const Versions = Schema.Record(Schema.String, Schema.String);
 export const Template = Schema.Array(Schema.Struct({ content: Schema.String, path: Schema.String }));
@@ -80,44 +80,38 @@ export function manifestJson(manifest: typeof Manifest.Type) {
 	return `${JSON.stringify(Object.fromEntries(manifestOrder.map((key) => [key, manifest[key]])), null, "\t")}\n`;
 }
 
-export const registryDependencies = Effect.fn("CreateApp.registryDependencies")(function* (
+const frameworkReferences = Effect.fn("CreateApp.frameworkReferences")(function* (
 	dependencies: Readonly<Record<string, string>>,
 	versions: Readonly<Record<string, string>>,
 ) {
-	const pinned: Array<readonly [string, string]> = [];
+	const references: Array<readonly [string, string]> = [];
 	for (const [name, version] of Object.entries(dependencies)) {
 		if (!version.startsWith("workspace:")) {
-			pinned.push([name, version]);
+			references.push([name, version]);
 			continue;
 		}
-		const published = versions[name];
-		if (published === undefined || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(published)) {
+		if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(versions[name] ?? "")) {
 			return yield* new CreateAppError({ message: `${name}: name an exact published version in published-versions.json` });
 		}
-		pinned.push([name, published]);
+		references.push([name, "catalog:framework"]);
 	}
-	return Object.fromEntries(pinned);
+	return Object.fromEntries(references);
 });
 
 export const prepareManifest = Effect.fn("CreateApp.prepareManifest")(function* (
 	source: string,
 	versions: Readonly<Record<string, string>>,
 	minimal = false,
-	cataloged = false,
 ) {
 	const manifest = yield* decodeManifestEffect(source);
 	const { "check:published": _check, ...scripts } = manifest.scripts;
 	const prepared = {
 		...manifest,
-		dependencies: frameworkDependencies(
-			manifest.dependencies,
-			yield* registryDependencies(
-				Object.fromEntries(Object.entries(manifest.dependencies).filter(([name]) => !minimal || name !== "@tanstack/react-table")),
-				versions,
-			),
-			cataloged,
+		dependencies: yield* frameworkReferences(
+			Object.fromEntries(Object.entries(manifest.dependencies).filter(([name]) => !minimal || name !== "@tanstack/react-table")),
+			versions,
 		),
-		devDependencies: frameworkDependencies(manifest.devDependencies, yield* registryDependencies(manifest.devDependencies, versions), cataloged),
+		devDependencies: yield* frameworkReferences(manifest.devDependencies, versions),
 		scripts: Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, script.replaceAll("--conditions=@shivaedev/source ", "")])),
 	};
 	return manifestJson(prepared);
@@ -127,12 +121,11 @@ export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
 	path: string,
 	content: Uint8Array,
 	versions: Readonly<Record<string, string>>,
-	cataloged = false,
 ) {
 	if (path === "package.json") {
-		return bytesOf(yield* prepareManifest(textOf(content), versions, false, cataloged));
+		return bytesOf(yield* prepareManifest(textOf(content), versions));
 	}
-	if (path === "pnpm-workspace.copy.yaml" && cataloged) {
+	if (path === "pnpm-workspace.copy.yaml") {
 		return bytesOf(frameworkCatalog(textOf(content), versions));
 	}
 	if (["tsconfig.json", "vite.config.ts", "vitest.config.ts", "src/server/dev.ts"].includes(path)) {

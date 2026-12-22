@@ -1,4 +1,4 @@
-import { Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect";
+import { Effect, Queue, Stream, SubscriptionRef } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { invalidationKeys, type Key } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -10,7 +10,6 @@ import { hintWords, streams } from "#test/answers.ts";
 export type HintServer = "the first server" | "the second server";
 
 interface Watcher {
-	readonly fiber: Fiber.Fiber<void>;
 	readonly hints: Queue.Queue<LiveHint>;
 	readonly resyncs: SubscriptionRef.SubscriptionRef<number>;
 	readonly server: HintServer;
@@ -70,10 +69,6 @@ export const liveHints = storyKit({
 	name: "live hints",
 	stages: ["watchers"],
 	verbs: (engine, story) => ({
-		close: (name: string) => {
-			story.tell(`${name} closes its stream`);
-			return Effect.tap(Fiber.interrupt(watcherOf(engine, name).fiber), () => Effect.sync(() => engine.watchers.delete(name)));
-		},
 		heard: (name: string) =>
 			Effect.gen(function* () {
 				const listening = watcherOf(engine, name);
@@ -124,7 +119,7 @@ export function watcher(
 				const hints = yield* Queue.unbounded<LiveHint>();
 				const resyncs = yield* SubscriptionRef.make(0);
 				const consumerReactivity = consumer === "another environment" ? yield* Reactivity.make : engine.reactivity;
-				const fiber = yield* engine.servers[server].stream([...keys, barrierOf(name)]).pipe(
+				yield* engine.servers[server].stream([...keys, barrierOf(name)]).pipe(
 					Stream.runForEach((hint) =>
 						(hint._tag === "Resync" ? SubscriptionRef.update(resyncs, (count) => count + 1) : Effect.void).pipe(
 							Effect.andThen(Queue.offer(hints, hint)),
@@ -134,7 +129,7 @@ export function watcher(
 					Effect.forkScoped,
 				);
 				yield* Queue.take(hints);
-				engine.watchers.set(name, { fiber, hints, resyncs, server });
+				engine.watchers.set(name, { hints, resyncs, server });
 			}),
 	);
 }

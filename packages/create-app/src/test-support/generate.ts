@@ -6,15 +6,14 @@ import type { createEngine } from "#test/createEngine.ts";
 export type Engine = ReturnType<typeof createEngine> extends Generator<unknown, infer TEngine, never> ? TEngine : never;
 
 export const createAppIn = Effect.fn("CreateAppStory.createAppIn")(function* (engine: Engine, args: readonly string[]) {
-	if (!(engine.packed || args.includes("--help") || args.includes("--version"))) {
+	if (!engine.packed) {
 		yield* engine.source.pack();
 		engine.packed = true;
 	}
-	if (args[0] !== undefined && !args[0].startsWith("--")) {
+	if (args[0] !== undefined) {
 		engine.app = args[0];
 	}
 	const result = yield* runCli(engine.root, engine.cli, engine.options.gitAvailable ?? true, args, engine.environment);
-	engine.diagnostics = result.stderr;
 	engine.printed = result.stdout;
 	const answer = cliAnswer(result, engine.root, () => "created");
 	engine.answers.push(answer);
