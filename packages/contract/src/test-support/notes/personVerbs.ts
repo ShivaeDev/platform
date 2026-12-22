@@ -4,6 +4,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
+import { journalVerbs } from "#test/journal/verbs.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
 import { networkVerbs } from "#test/notes/networkVerbs.ts";
 import { openDevice } from "#test/notes/openDevice.ts";
@@ -150,6 +151,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
 		...networkVerbs(app, person, Effect.suspend(page), tell),
 		...tripVerbs(person, page, tell),
+		...journalVerbs(person, Effect.suspend(page), tell),
 		...commandVerbs(person, Effect.suspend(page), tell),
 	};
 }

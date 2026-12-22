@@ -16,6 +16,7 @@ import { socketIdentity } from "#rpcClient.ts";
 import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
+import { Journal } from "#test/journal/Journal.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import type { Device } from "#test/notes/openDevice.ts";
@@ -43,7 +44,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const made = makeClient(
-		{ board: Board, cabin: Cabin, notes: Notes, trips: TripsClient },
+		{ board: Board, cabin: Cabin, journal: Journal, notes: Notes, trips: TripsClient },
 		{
 			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor: device.webSocketConstructor }),
 			registry,
@@ -51,8 +52,11 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 			url: `${url}/rpc`,
 		},
 	);
-	const { cabin, notes, trips } = made.api;
+	const { cabin, journal, notes, trips } = made.api;
 	const views = pageViews(made.api);
+	function viewOf(view: View): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
+		return views[view];
+	}
 	const { paused, status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
@@ -64,7 +68,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		const seen: string[] = [];
 		shown.set(view, seen);
 		yield* Effect.acquireRelease(
-			Effect.sync(() => registry.subscribe(views[view], (result) => record(seen, result), { immediate: true })),
+			Effect.sync(() => registry.subscribe(viewOf(view), (result) => record(seen, result), { immediate: true })),
 			(stop) => Effect.sync(stop),
 		);
 	});
@@ -90,6 +94,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		closes: Effect.sync(() => registry.dispose()),
 		commandRuns: Effect.sync(() => registry.get(runningCommands)),
 		device,
+		journal,
 		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
 		listens: (asked: readonly Question[]) =>
 			Effect.flatMap(run(made.Client), (client) =>
@@ -101,13 +106,13 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		notes,
 		opens: Effect.fnUntraced(function* (view: View) {
 			yield* startsOpening(view);
-			yield* until(AtomRegistry.toStream(registry, views[view]), answered, { name: `${view} answered` });
+			yield* until(AtomRegistry.toStream(registry, viewOf(view)), answered, { name: `${view} answered` });
 		}),
 		pauses: (pause: boolean) => registry.set(paused, pause),
 		refreshes: (view: View) => {
-			const signals = querySignals(views[view]);
+			const signals = querySignals(viewOf(view));
 			const before = registry.get(signals).completed;
-			registry.refresh(views[view]);
+			registry.refresh(viewOf(view));
 			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${view} refreshed` });
 		},
 		run,
@@ -126,7 +131,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		untilHeldBack: (count: number) =>
 			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
 		untilShows: (view: View, words: string) =>
-			until(AtomRegistry.toStream(registry, views[view]), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
+			until(AtomRegistry.toStream(registry, viewOf(view)), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
 	};
 });
 

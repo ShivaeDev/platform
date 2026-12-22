@@ -9,6 +9,7 @@ import { appModules } from "@shivaedev/server/appModules.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
+import { Journal, journalHandlers } from "#test/journal/Journal.ts";
 import { Board, boardHandlers } from "#test/notes/Board.ts";
 import { type Directory, rosterOf } from "#test/notes/directory.ts";
 import { forgottenPolicies } from "#test/notes/forgottenPolicies.ts";
@@ -20,14 +21,14 @@ import { Cabin, cabinHandlers } from "#test/trips/Cabin.ts";
 import { Trips } from "#test/trips/Trips.ts";
 import { type TroubleState, troubleLayer } from "#test/trips/Trouble.ts";
 
-// The cookie names the person. It counts from the moment they have signed in.
+// The cookie or the bearer token names the person. It counts from the moment they have signed in.
 function sessions(signedIn: ReadonlySet<string>): SessionPolicy["Service"] {
 	return {
 		origin: () => true,
 		provider: {
-			get: ({ cookie }) =>
+			get: ({ authorization, cookie }) =>
 				Effect.sync(() => {
-					const id = cookie?.replace("person=", "");
+					const id = authorization?.replace(/^Bearer /u, "") ?? cookie?.replace("person=", "");
 					return id !== undefined && signedIn.has(id)
 						? Option.some({ user: { email: `${id}@notes.example`, emailVerified: true, id, name: id, role: "user" } })
 						: Option.none();
@@ -73,6 +74,7 @@ export const openHost = Effect.fnUntraced(function* (app: {
 			{ module: Trips, services: troubleLayer(app.trouble) },
 			{ group: Cabin.application, handlers: cabinHandlers, name: "cabin" },
 			{ group: Board.application, handlers: boardHandlers, name: "board" },
+			{ group: Journal, handlers: journalHandlers, name: "journal" },
 		],
 		{
 			wording: { message: "The notes app broke.", unavailable: "The notes app is resting. Try again in a minute." },
