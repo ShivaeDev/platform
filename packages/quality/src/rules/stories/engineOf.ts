@@ -80,5 +80,5 @@ export function engineOf(endpoint: Endpoint): string | undefined {
 	if (endpoint.kind === "file" || pureHttp(endpoint.specifier)) {
 		return undefined;
 	}
-	return ENGINES.find(([, prefixes]) => prefixes.some((prefix) => names(prefix, endpoint.specifier) || names(prefix, endpoint.package)))?.[0];
+	return ENGINES.find(([, prefixes]) => prefixes.some((prefix) => names(prefix, endpoint.specifier)))?.[0];
 }
