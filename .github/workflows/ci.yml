@@ -116,38 +116,27 @@ jobs:
           run-id: ${{ steps.measured.outputs.run-id }}
           name: test-balancing
           path: .ci/test-balancing
-      - run: pnpm db:setup
-      - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
-        run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      # The merge queue compiles everything anew, so what an earlier run compiled can never make main green.
+      - name: Download what the tests of that run compiled
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           github-token: ${{ github.token }}
           run-id: 51095479684
           pattern: compiled-*
           merge-multiple: true
           path: .ci/compiled
-      - name: Unpack what an earlier run compiled
+      - name: Unpack it
+        if: github.event_name == 'pull_request'
         run: |
-          mkdir -p node_modules
-          time for file in .ci/compiled/transforms-*.tar.zst; do tar --zstd --skip-old-files -xf "$file"; done
-          time for file in .ci/compiled/compiled-*.tar.zst; do tar --zstd --skip-old-files -xf "$file" -C /tmp; done
-          du -sh node_modules/.vitest-cache /tmp/node-compile-cache .ci/compiled
-          find node_modules/.vitest-cache -type f | wc -l; find /tmp/node-compile-cache -type f | wc -l
+          shopt -s nullglob
+          for archive in .ci/compiled/transforms-*; do tar --extract --zstd --skip-old-files --file "$archive"; done
+      - run: pnpm db:setup
+      - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
+        run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
       - name: Test workspace shard
         run: >-
           time pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
-      - name: Pack what Vitest and Node compiled
-        run: |
-          time tar --zstd -cf "transforms-${{ matrix.shard }}.tar.zst" node_modules/.vitest-cache
-          time tar --zstd -cf "compiled-${{ matrix.shard }}.tar.zst" -C /tmp node-compile-cache
-          ls -l *.tar.zst; find node_modules/.vitest-cache -type f | wc -l; find /tmp/node-compile-cache -type f | wc -l
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          overwrite: true
-          name: compiled-${{ matrix.shard }}
-          path: "*.tar.zst"
-          compression-level: 0
-          retention-days: 3
       - name: Record the measured commits for Tally
         if: ${{ !cancelled() }}
         run: mkdir -p .ci/coverage && git rev-parse HEAD HEAD^1 > .ci/coverage/measured-commits.txt
