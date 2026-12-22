@@ -12,7 +12,7 @@ const PACKING_JOB = "packed consumers";
 const ARTIFACT_PREFIX = "packages-";
 const ARCHIVES_LIMIT = 100 * 1024 * 1024;
 
-const NOT_FOUND = HttpStatus.fromLiteral("NotFound");
+const LISTED_BUT_NOT_SERVED_YET = HttpStatus.fromLiteral("NotFound");
 
 const Artifact = Schema.Struct({ id: Schema.Number, name: Schema.String });
 const Job = Schema.Struct({ conclusion: Schema.NullOr(Schema.String), name: Schema.String });
@@ -37,10 +37,11 @@ const askForArchives = Effect.fn("Ci.askForArchives")(function* (repository: str
 	const [artifactId] = uploads;
 	if (artifactId !== undefined) {
 		const [owner = "", repo = ""] = repository.split("/");
-		return yield* github.downloadArtifactArchive({ artifactId, byteLimit: ARCHIVES_LIMIT, owner, repo }).pipe(
-			// One of GitHub's servers can name an upload that the next one does not know yet.
-			Effect.catchTag("GitHubArtifactError", (error) => Effect.fail(error.status === NOT_FOUND ? new NotUploadedYet() : error)),
-		);
+		return yield* github
+			.downloadArtifactArchive({ artifactId, byteLimit: ARCHIVES_LIMIT, owner, repo })
+			.pipe(
+				Effect.catchTag("GitHubArtifactError", (error) => Effect.fail(error.status === LISTED_BUT_NOT_SERVED_YET ? new NotUploadedYet() : error)),
+			);
 	}
 	if (conclusion !== undefined) {
 		return yield* new CiFailure({ message: `The job "${PACKING_JOB}" ended with ${conclusion} before it uploaded the package archives.` });
