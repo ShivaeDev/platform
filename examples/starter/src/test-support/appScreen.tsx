@@ -26,7 +26,7 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 		fetch: (input, init) => send(visitor.request(input.toString(), init)),
 		location: window.location,
 	});
-	const auth = makeAuth({ baseUrl, fetchOptions: { customFetchImpl: fetch } });
+	const auth = makeAuth({ fetchOptions: { customFetchImpl: fetch } });
 	const { activity, app, sync } = yield* connectionActivity(clientApp(appModules, { protocol: visitor.protocol }));
 	const history = createMemoryHistory({ initialEntries: [route] });
 	const view = yield* render(<App app={app} auth={auth} history={history} />);
