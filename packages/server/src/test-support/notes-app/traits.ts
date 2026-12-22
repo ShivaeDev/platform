@@ -4,6 +4,8 @@ import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { databaseOf } from "#test/app-host/state.ts";
 import { coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
+import { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
+import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 
 export function signedIn(...devices: readonly string[]) {
@@ -35,8 +37,32 @@ export function onUnlistedAddress(device: string) {
 }
 
 export const ruleForgotten = notesApp.trait("configured", "the app registers its coaching module without the delegation rule", (app) => {
-	app.coaching = coachingWithoutRule;
+	app.modules.coaching = coachingWithoutRule;
 	app.first.expectBootFailure = true;
+});
+
+export const publishedServedByHand = notesApp.trait(
+	"configured",
+	"the app serves its published module through hand-written handlers",
+	({ first, modules }) => {
+		modules.published = publishedByHand;
+		first.expectBootFailure = true;
+	},
+);
+
+export const queueDeclaredTwice = notesApp.trait(
+	"configured",
+	"the published module and the registration of the statistics page both declare the queue notes.digest",
+	({ first, modules }) => {
+		const queues = [{ name: "notes.digest" }];
+		modules.published = { ...publishedModule, queues };
+		modules.statistics = { ...statisticsModule, queues };
+		first.expectBootFailure = true;
+	},
+);
+
+export const publishedServedByFake = notesApp.trait("configured", "a test's fake replaces the published module's handlers", ({ modules }) => {
+	modules.published = publishedByFake;
 });
 
 export const withoutSessions = notesApp.trait("configured", "the app has no sessions", (app) => {

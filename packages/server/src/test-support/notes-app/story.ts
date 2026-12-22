@@ -2,29 +2,32 @@ import { Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
-import { hostWithoutDatabase, hostWithoutSessions, type Members, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
+import { hostWithoutDatabase, hostWithoutSessions, type Members, type Modules, notesHost, UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
 import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
-import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
+import { coachingModule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
+import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
+import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { untilPublicationGivesUp } from "#test/notes-app/untilPublicationGivesUp.ts";
 import { upgradeVerbs } from "#test/notes-app/upgradeVerbs.ts";
+import { wordsShown } from "#test/notes-app/wordsShown.ts";
 import { testDatabase } from "#test/postgres.ts";
 
 export interface NotesApp {
-	coaching: typeof coachingModule | typeof coachingWithoutRule;
 	readonly env: Record<string, string>;
 	readonly first: HostState;
 	readonly ledger: string[];
 	readonly members: Members;
+	readonly modules: Modules;
 	readonly onSecondHost: Set<string>;
 	readonly pages: Map<string, Page>;
 	readonly second: HostState;
@@ -35,12 +38,16 @@ export interface NotesApp {
 // PostgreSQL announces at most 8,000 bytes at once, so a theme with this name is saved but cannot be announced.
 const LONG_THEME = "dark ".repeat(1600);
 
+function answered<A, E, R>(call: Effect.Effect<A, E, R>) {
+	return answeredWith(call, wordsShown);
+}
+
 const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 	for (const host of app.onSecondHost.size === 0 ? [app.first] : [app.first, app.second]) {
 		Object.assign(host.env, app.env);
 		host.build = {
 			"a database": hostWithoutDatabase(app.members, app.ledger),
-			nothing: notesHost(app.coaching, app.members, app.ledger),
+			nothing: notesHost(app.modules, app.members, app.ledger),
 			sessions: hostWithoutSessions,
 		}[app.without];
 		yield* start(host);
@@ -54,11 +61,11 @@ export const notesApp = storyKit({
 	*create() {
 		const database = yield* PostgresTestDatabase;
 		const app: NotesApp = {
-			coaching: coachingModule,
 			env: {},
 			first: { ...(yield* emptyHost), database },
 			ledger: [],
 			members: { devices: new Map(), lookups: [], roles: new Map(), store: "up" },
+			modules: { coaching: coachingModule, published: publishedModule, statistics: statisticsModule },
 			onSecondHost: new Set(),
 			pages: new Map(),
 			second: { ...(yield* emptyHost), database },
@@ -180,7 +187,6 @@ export const notesApp = storyKit({
 				story.tell(`${device} chooses the theme ${theme}`);
 				return savesTheme(device, theme, door);
 			},
-			seen: (device: string, question: Question) => Effect.map(page(device), (opened) => opened.shown(named(question, undefined))),
 			sessionLookups: () => Effect.sync(() => [...app.members.lookups]),
 			shown: (device: string, question: Question, of?: string) =>
 				Effect.flatMap(page(device), (opened) =>
@@ -219,6 +225,7 @@ export const notesApp = storyKit({
 				story.tell(`${coach} stops being ${client}'s coach`);
 				return SqlClient.SqlClient.use((sql) => sql`delete from coaching_assignments where coach = ${coach} and client = ${client}`);
 			},
+			visitConnection: (device: string) => Effect.map(page(device), ({ connection }) => connection()),
 			visitTogether: (devices: readonly string[], door: Door) => {
 				story.tell(`${devices.join(" and ")} visit at the same moment by ${door}`);
 				return Effect.forEach(

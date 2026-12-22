@@ -13,7 +13,7 @@ import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpRe
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { appModules } from "#appModules.ts";
-import { indexingModule, Published, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
+import { indexingModule, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
 import { MemberCardsApi, memberCardsModule } from "#test/modules/memberCards.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { spanAttribute } from "#test/spanAttribute.ts";
@@ -21,9 +21,7 @@ import { workerHost } from "#workerHost.ts";
 
 interface State {
 	collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
-	collision?: "shared" | "separate" | "within";
 	readonly env: Record<string, string>;
-	failure?: { readonly queue: string; readonly firstModule: string | undefined; readonly secondModule: string | undefined };
 	replaced: boolean;
 	readonly reported: Cause.Cause<unknown>[];
 	readonly sender: ReturnType<typeof makePgBossTesting>;
@@ -37,22 +35,9 @@ export const moduleWorkers = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state) {
 			const database = yield* PostgresTestDatabase;
-			const publishing = state.collision === "within" ? { ...publishingModule, queues: [Published, Published] } : publishingModule;
-			const indexingQueues = state.collision === "shared" ? [Published] : [{ name: Published.name }];
-			const indexing =
-				state.collision === "shared" || state.collision === "separate" ? { ...indexingModule, queues: indexingQueues } : indexingModule;
-			const modules = yield* appModules([publishing, indexing, memberCardsModule], {
+			const modules = yield* appModules([publishingModule, indexingModule, memberCardsModule], {
 				replacements: state.replaced ? Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) : Layer.empty,
-			}).pipe(
-				Effect.catchTag("DuplicateModuleQueue", (failure) =>
-					Effect.sync(() => {
-						state.failure = { firstModule: failure.firstModule, queue: failure.queue, secondModule: failure.secondModule };
-					}),
-				),
-			);
-			if (modules === undefined) {
-				return;
-			}
+			});
 			const jobs = pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
 				Layer.provide(Layer.succeed(JobsClientFactory, state.testing.clientFactory)),
 			);
@@ -152,7 +137,6 @@ export const moduleWorkers = storyKit({
 				return Effect.flatMap(client(), (api) => api.publish({ title }));
 			},
 			published: () => Effect.flatMap(client(), (api) => api.published()),
-			queueConflict: () => Effect.sync(() => state.failure),
 			recordedWorkerDefect: (message: string) =>
 				Effect.sync(() => workerLogs(message)[0]?.cause.reasons.find(Cause.isDieReason)?.defect ?? `no worker log ${message} holds a defect`),
 			recordedWorkerFailures: (message: string) => Effect.sync(() => workerLogs(message).map(({ cause }) => Cause.squash(cause))),
@@ -166,12 +150,6 @@ export const moduleWorkers = storyKit({
 export const replacedPublisher = moduleWorkers.trait("configured", "the application replaces the publisher once", (state) => {
 	state.replaced = true;
 });
-
-export function duplicateQueue(kind: NonNullable<State["collision"]>) {
-	return moduleWorkers.trait("configured", `${kind} queue declarations collide`, (state) => {
-		state.collision = kind;
-	});
-}
 
 export function sensitiveKeys(...keys: readonly string[]) {
 	return moduleWorkers.trait("configured", `the worker host lists ${keys.join(", ")} in config.sensitiveKeys`, (state) => {

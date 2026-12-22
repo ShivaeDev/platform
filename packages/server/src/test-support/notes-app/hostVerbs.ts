@@ -16,6 +16,10 @@ function startupOf({ bootFailure }: HostState) {
 
 export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		databaseGoesAway: () => {
+			tell("the database can no longer be reached");
+			return Effect.sync(() => app.first.proxy?.setReachable(false));
+		},
 		publicationErrors: () =>
 			Effect.sync(() =>
 				app.first.logs.logs
@@ -26,7 +30,7 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 		releases: (release: keyof typeof releases) => {
 			tell(`a second host starts with the ${release} release, which writes a note into alice's list while it migrates`);
 			return Effect.suspend(() => {
-				app.second.build = notesHost(app.coaching, app.members, app.ledger, releases[release]);
+				app.second.build = notesHost(app.modules, app.members, app.ledger, releases[release]);
 				app.second.expectBootFailure = release === "broken";
 				app.second.bootFailure = undefined;
 				return start(app.second).pipe(Effect.andThen(Effect.sync(() => startupOf(app.second))));

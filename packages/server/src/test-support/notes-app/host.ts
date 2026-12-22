@@ -4,6 +4,7 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import type { AppModule } from "#AppModule.ts";
 import { appHost } from "#appDatabase.ts";
 import { appHost as databaselessHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
@@ -13,9 +14,12 @@ import { Api, Visits } from "#test/notes-app/contracts.ts";
 import { handlers, visits } from "#test/notes-app/handlers.ts";
 import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
+import type { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
 import type { Release } from "#test/notes-app/releases.ts";
+import type { statisticsModule } from "#test/notes-app/statistics.ts";
 import { migrations } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
+import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
 
 export const PHONE_ORIGIN = "capacitor://localhost";
 export const UNLISTED_HOSTNAME = "localhost";
@@ -69,10 +73,18 @@ export function notesModule(ledger: string[]) {
 	};
 }
 
-export function notesHost(coaching: typeof coachingModule | typeof coachingWithoutRule, members: Members, ledger: string[], release: Release = {}) {
+type Queues = Pick<AppModule, "queues">;
+
+export interface Modules {
+	coaching: typeof coachingModule | typeof coachingWithoutRule;
+	published: (typeof publishedModule & Queues) | typeof publishedByFake | typeof publishedByHand;
+	statistics: typeof statisticsModule & Queues;
+}
+
+export function notesHost({ coaching, published, statistics }: Modules, members: Members, ledger: string[], release: Release = {}) {
 	return (state: HostState) =>
 		Layer.unwrap(
-			Effect.map(appModules([notesModule(ledger), coaching, release]), (modules) =>
+			Effect.map(appModules([notesModule(ledger), coaching, published, statistics, release], { wording: APP_WORDS }), (modules) =>
 				appHost({ ...modules, ...options(state), sessions: Layer.succeed(SessionPolicy, sessions(members)) }),
 			),
 		);

@@ -11,11 +11,13 @@ import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
-import { errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import { Accounts, Notes, Published, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { Accounts, Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { Coaching } from "#test/notes-app/journal.ts";
+import { Published } from "#test/notes-app/published.ts";
+import { StatisticsPage } from "#test/notes-app/statistics.ts";
+import { wordsShown } from "#test/notes-app/wordsShown.ts";
 
 // A browser posts or opens a socket with its cookie; the phone's shell sends its credential as the socket's first frame.
 export type Door = "post" | "socket" | "phone";
@@ -25,6 +27,7 @@ const contracts = {
 	coaching: Coaching,
 	notes: Notes,
 	published: Published,
+	statistics: StatisticsPage.contract,
 	theme: Theme,
 	unguarded: Unguarded,
 	version: HostVersion,
@@ -80,6 +83,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		closed: Deferred.await(closed),
+		connection: () => registry.get(made.api.visits[LiveConnection].status).connection,
 		reopened: Effect.map(Deferred.await(reopened), () => sockets[1] ?? 0),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],
@@ -120,5 +124,5 @@ function shownWords(result: AsyncResult.AsyncResult<string, unknown>) {
 	}
 	return AsyncResult.isSuccess(result)
 		? result.value
-		: `failed with ${errorWords(result.cause.reasons.find((reason) => reason._tag === "Fail")?.error)}`;
+		: `failed with ${wordsShown(result.cause.reasons.find((reason) => reason._tag === "Fail")?.error)}`;
 }

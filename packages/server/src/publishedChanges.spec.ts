@@ -38,7 +38,7 @@ notesApp.it(
 
 		const answer = yield* writes("alice", "Pack", "trip ".repeat(1600));
 
-		expect(answer).toBe("failed with internal server error");
+		expect(answer).toBe("failed with internal server error: Your notes are safe. Please try that again.");
 		yield* outcomes([
 			["alice", () => shown("alice", "notes"), ["Buy milk"]],
 			["her tablet", () => shown("alice's tablet", "notes"), ["Buy milk"]],

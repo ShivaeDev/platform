@@ -4,25 +4,21 @@ import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { Subject } from "@shivaedev/identity/subject.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { Accounts, Notes, Published, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
+import { Accounts, Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
+import { readOwn } from "#test/notes-app/readOwn.ts";
 import { List, lists, Note, notes } from "#test/notes-app/tables.ts";
 import { visitService } from "#test/notes-app/visit/service.ts";
 
-const notesOf = Effect.fnUntraced(function* (owner: string) {
-	const sql = yield* SqlClient.SqlClient;
-	const rows = yield* sql<{ text: string }>`select n.text from notes n join lists l on n."listId" = l.id where l.owner = ${owner} order by n.id`;
-	return rows.length === 0 ? "nothing yet" : rows.map(({ text }) => text).join(", ");
-}, Effect.orDie);
-
-const theme = Theme.application.toLayer({
+const theme = rpcHandlers(Theme.application, {
 	"theme.current": () =>
 		Effect.gen(function* () {
 			const { id } = yield* Identity;
 			const sql = yield* SqlClient.SqlClient;
 			const [row] = yield* sql<{ theme: string }>`select theme from themes where owner = ${id}`;
 			return `${id}'s theme is ${row?.theme ?? "not chosen"}`;
-		}).pipe(Effect.orDie),
+		}),
 	"theme.save": ({ theme: chosen }) =>
 		Effect.gen(function* () {
 			const { id } = yield* Identity;
@@ -32,11 +28,6 @@ const theme = Theme.application.toLayer({
 				transact(),
 			);
 		}).pipe(Effect.orDie),
-});
-
-const ownNotes = Effect.fnUntraced(function* ({ owner }: { readonly owner: string }) {
-	(yield* Ledger).push(`${owner}'s notes were read`);
-	return yield* notesOf(owner);
 });
 
 const written = Layer.unwrap(
@@ -50,7 +41,7 @@ const written = Layer.unwrap(
 					const visit = yield* visitService.use((current) => current.read());
 					return `${visit.role} ${(yield* SessionUser).role ?? ""}: ${rows.map(({ text }) => text).join(", ")}`;
 				}).pipe(Effect.orDie),
-			"notes.own": ownNotes,
+			"notes.own": readOwn,
 			"notes.write": ({ list, text }) =>
 				Effect.gen(function* () {
 					const { id } = yield* Identity;
@@ -61,10 +52,6 @@ const written = Layer.unwrap(
 		});
 	}),
 );
-
-const published = Published.application.toLayer({
-	"published.own": ownNotes,
-});
 
 // Both people of a shared visit are inside the handler before either of them answers.
 export const visits = Layer.unwrap(
@@ -110,4 +97,4 @@ const unguarded = Unguarded.application.toLayer({
 		}),
 });
 
-export const handlers = Layer.mergeAll(theme, written, published, visits, accounts, unguarded);
+export const handlers = Layer.mergeAll(theme, written, visits, accounts, unguarded);
