@@ -35,22 +35,18 @@ export const developmentServer = Effect.fn("AppStory.developmentServer")(functio
 		const output = yield* reads("stdout");
 		const errors = yield* reads("stderr");
 		// Vite can outlive server.close(); terminate its process before interrupting the output readers.
-		yield* Effect.addFinalizer(() =>
-			Effect.gen(function* () {
-				if (yield* isRunning) {
-					yield* child.kill();
-				}
-				yield* Fiber.join(output);
-				yield* Fiber.join(errors);
-			}).pipe(Effect.orDie),
-		);
-		const address = yield* Stream.runHead(child.channel);
-		if (Option.isNone(address)) {
-			// A server that is still alive here lost only its channel, and then its end names our SIGTERM.
-			yield* Effect.ignore(child.kill());
-			const ended = yield* Effect.match(child.exitCode, { onFailure: (error) => error.message, onSuccess: (code) => `exit code ${code}` });
+		const stop = Effect.gen(function* () {
+			if (yield* isRunning) {
+				yield* child.kill();
+			}
 			yield* Fiber.join(output);
 			yield* Fiber.join(errors);
+		}).pipe(Effect.orDie);
+		yield* Effect.addFinalizer(() => stop);
+		const address = yield* Stream.runHead(child.channel);
+		if (Option.isNone(address)) {
+			yield* stop;
+			const ended = yield* Effect.match(child.exitCode, { onFailure: (error) => error.message, onSuccess: (code) => `exit code ${code}` });
 			return yield* Effect.die(`The development server ended before it listened: ${ended}\n${printed.join("\n")}`);
 		}
 		return { isRunning, url: new URL(address.value).origin };
