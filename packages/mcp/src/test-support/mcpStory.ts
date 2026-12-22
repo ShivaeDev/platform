@@ -23,8 +23,8 @@ const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const postgres = makePostgresTestLayer({ migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" }, url: testDatabase.url });
 
 type Device = Member | "Alice's desktop app" | "Alice's old token" | "Alice's tablet";
-type BadToken =
-	keyof typeof BAD_TOKENS | "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
+type ForgedToken = "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
+type BadToken = keyof typeof BAD_TOKENS | ForgedToken;
 
 const startEngine = Effect.fnUntraced(function* (keys: Parameters<typeof startHost>[0]) {
 	const host = yield* startHost(keys);
@@ -63,11 +63,7 @@ function changesClaims(kind: BadToken): kind is keyof typeof BAD_TOKENS {
 	return Object.hasOwn(BAD_TOKENS, kind);
 }
 
-const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
-	const { token } = held(engine.signedIn, "Alice");
-	if (changesClaims(kind)) {
-		return yield* signedWith(engine, token, BAD_TOKENS[kind]);
-	}
+const forgedToken = Effect.fnUntraced(function* (engine: Engine, token: string, kind: ForgedToken) {
 	switch (kind) {
 		case "altered":
 			return yield* alteredToken(token, "Ada");
@@ -80,6 +76,11 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 		case "signed by a stranger":
 			return strangersToken(token);
 	}
+});
+
+const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
+	const { token } = held(engine.signedIn, "Alice");
+	return changesClaims(kind) ? yield* signedWith(engine, token, BAD_TOKENS[kind]) : yield* forgedToken(engine, token, kind);
 });
 
 function mcpKit(keys: Parameters<typeof startHost>[0]) {
