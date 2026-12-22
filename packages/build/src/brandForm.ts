@@ -1,8 +1,7 @@
-import { isMappedTypeNode } from "@typescript/native/ast";
 import { type Type, TypeFlags } from "@typescript/native/sync";
 import { byText } from "#byText.ts";
 import type { WireForm } from "#facts.ts";
-import { declarationsOf, declaredIn, isLibrarySymbol, type TypeReading, typeArguments } from "#typeReading.ts";
+import { declaredIn, type TypeReading, typeArguments } from "#typeReading.ts";
 
 function isBrand(type: Type): boolean {
 	return type.getSymbol()?.name === "Brand" && declaredIn(type, "Brand");
@@ -12,53 +11,18 @@ export function isBranded(type: Type): boolean {
 	return isBrand(type) || (type.isIntersectionType() && type.getTypes().some((member) => isBrand(member) || !(member.flags & TypeFlags.Object)));
 }
 
-const RECORD = new Set(["Record"]);
-const HOMOMORPHIC = new Set(["Partial", "Readonly", "Required"]);
-
-function isLibraryAlias(reading: TypeReading, type: Type, names: ReadonlySet<string>): boolean {
-	const alias = type.getAliasSymbol();
-	return alias !== undefined && names.has(alias.name) && isLibrarySymbol(reading, alias);
-}
-
 function hasBrandedLiteral(keys: Type): boolean {
 	return (keys.isUnionType() ? keys.getTypes() : [keys]).some(
 		(key) => key.isIntersectionType() && key.getTypes().some((member) => member.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral)),
 	);
 }
 
-function writtenKeys(reading: TypeReading, type: Type): readonly Type[] {
-	return declarationsOf(type.getSymbol()).flatMap((declaration) =>
-		isMappedTypeNode(declaration) && declaration.typeParameter.constraint !== undefined
-			? [reading.checker.getTypeFromTypeNode(declaration.typeParameter.constraint)]
-			: [],
-	);
-}
-
 const BRANDED_LITERAL_KEYS =
 	"key the record by string or a string brand, or return an array of entries, since TypeScript keeps no property for a branded literal key and the wire would drop it";
-const TYPE_PARAMETER_KEYS =
-	"return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty";
 
 // TypeScript makes neither a property nor an index signature of a branded literal key, so a Record or mapped type over one loses that key.
-// The public API has no getter for a mapped type's keys, so they are read from what its declaration writes after `in`; keys written
-// through a type parameter read as that parameter, so such a type that ends empty is refused unless it is a Record whose arguments say why.
-export function droppedKeysFix(reading: TypeReading, type: Type): string | undefined {
-	const keys = writtenKeys(reading, type);
-	if (keys.some(hasBrandedLiteral)) {
-		return BRANDED_LITERAL_KEYS;
-	}
-	const [argument] = type.getAliasTypeArguments() ?? [];
-	if (isLibraryAlias(reading, type, RECORD)) {
-		return argument !== undefined && hasBrandedLiteral(argument) ? BRANDED_LITERAL_KEYS : undefined;
-	}
-	if (
-		keys.some((key) => key.flags & TypeFlags.TypeParameter)
-		&& reading.checker.getPropertiesOfType(type).length === 0
-		&& reading.checker.getIndexInfosOfType(type).length === 0
-	) {
-		return TYPE_PARAMETER_KEYS;
-	}
-	return argument !== undefined && isLibraryAlias(reading, type, HOMOMORPHIC) ? droppedKeysFix(reading, argument) : undefined;
+export function droppedKeysFix(type: Type): string | undefined {
+	return type.isMappedType() && hasBrandedLiteral(type.getConstraintType()) ? BRANDED_LITERAL_KEYS : undefined;
 }
 
 export function isStringBrand(type: Type): boolean {

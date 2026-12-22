@@ -75,7 +75,7 @@ export function objectForm(reading: TypeReading, type: Type, path: string, read:
 	if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) {
 		return reading.refuse(type, path, "return data, not a function");
 	}
-	const droppedKeys = droppedKeysFix(reading, type);
+	const droppedKeys = droppedKeysFix(type);
 	if (droppedKeys !== undefined) {
 		return reading.refuse(type, path, droppedKeys);
 	}
