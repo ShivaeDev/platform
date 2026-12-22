@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.78.0 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.6 to 0.38.0.
+- Update `@shivaedev/agent-opencode` from 0.7.9 to 0.7.10.
+- Update `@shivaedev/contract` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/discord` from 0.9.7 to 0.9.8.
+- Update `@shivaedev/email` from 0.12.5 to 0.12.6.
+- Update `@shivaedev/events` from 0.5.7 to 0.5.8.
+- Update `@shivaedev/github` from 0.28.2 to 0.29.0.
+- Update `@shivaedev/http` from 0.19.0 to 0.20.0.
+- Update `@shivaedev/identity` from 0.59.0 to 0.60.0.
+- Update `@shivaedev/jobs` from 0.57.0 to 0.58.0.
+- Update `@shivaedev/local-postgres` from 0.18.3 to 0.19.0.
+- Update `@shivaedev/mcp` from 0.16.3 to 0.17.0.
+- Update `@shivaedev/native` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/push` from 0.1.3 to 0.1.4.
+- Update `@shivaedev/rate-limit` from 0.9.10 to 0.9.11.
+- Update `@shivaedev/react` from 0.81.4 to 0.82.0.
+- Update `@shivaedev/server` from 0.62.1 to 0.63.0.
+- Update `@shivaedev/sql` from 0.64.0 to 0.65.0.
+- Update `@shivaedev/webhooks` from 0.15.12 to 0.15.13.
+
+### Breaking
+
+- `@shivaedev/admin`: `adminApp` no longer takes `roleNames`. Before, an app wrote `adminApp({ modules, roleNames, shell })`. Now it writes `adminApp({ modules, shell })` and puts `<RoleNamesContext.Provider value={roleNames}>` from `@shivaedev/admin/client/RoleNamesContext.ts` around its `UsersView`. An app that never passed `roleNames` changes nothing.
+- `@shivaedev/jobs`: `queue` takes only `policy`, `expireInSeconds`, `retryLimit`, `retryDelay`, `retryBackoff` and `retryDelayMax`.
+  - Delete `heartbeatSeconds`, `warningQueueSize`, `deleteAfterSeconds` and `retentionSeconds`. `expireInSeconds` alone bounds an attempt. `JobContext` no longer has `heartbeatSeconds`.
+  - Delete `maxDeferrals`. Every job may defer ten times.
+  - Delete `partition`. The schema upgrade no longer covers partitioned queues, so before you upgrade, give such a queue a new name and list the old name in `retired`.
+- `@shivaedev/jobs`: `queue.policy` no longer accepts `short` or `key_strict_fifo`. Write `stately` instead, which also holds one waiting job per key and runs one job per key at a time. It does not run a key's jobs in strict order. PostgreSQL keeps the policy of a queue that exists, so give the queue a new name and list the old name in `retired`.
+- `@shivaedev/jobs`: `worker` takes only `batchSize` and `localConcurrency`. Delete every other option: a worker fetches again at once after a full batch and polls every two seconds. Import the `WorkerOptions` type from `@shivaedev/jobs/server/WorkerOptions.ts`.
+- `@shivaedev/jobs`: `enqueue` no longer takes `priority`, `group`, `deadLetter`, `singletonSeconds` or `singletonNextSlot`. Delete them. To drop duplicates, give the queue a `key` and a policy such as `singleton`; nothing replaces the time slot of `singletonSeconds`.
+- `@shivaedev/jobs`: A schedule no longer takes `missed`. Delete it.
+- `@shivaedev/jobs`: `pgBossLayer` takes only `connectionString`, `max`, `migrate`, `schema` and `stop: { timeout }`, and `connectionString` is required. Delete every other option. Delete `graceful: true` from `stop`: a stop always lets running jobs finish until the timeout.
+- `@shivaedev/jobs`: `PgBossClient` declares every function as required. A client from `JobsClientFactory` that lacks one no longer compiles, so implement it.
+- `@shivaedev/github`: `GitHub` no longer has `createCheckRun`, `updateCheckRun`, `findLatestCheckRun` and `upsertCheckRun`, and `checkRunSchemas.ts` is gone. Use `write("POST", "/repos/{owner}/{repo}/check-runs", …)` to create a check run, `write("PATCH", …)` to update one and `listBounded` with `arrayKey: "check_runs"` to find one, each with a Schema of the fields you read.
+- `@shivaedev/github`: `GitHub.listPages` is gone. Use `list(path)` and decode each page with `page.decode(Schema.Array(Item))`, or `listBounded` for an envelope or for skipping invalid items.
+- `@shivaedev/github`: `GitHub.bytes` is gone. Use `text` for a text body and `downloadArtifactArchive` for an artifact.
+- `@shivaedev/github`: `GitHub.getUser` is gone. Use `read("/user")` or `read("/users/{username}")` with your own Schema.
+- `@shivaedev/github`: `GitHubApp.viewerRepositories` is gone. An application that needs it reads `/installation/repositories` and `getCollaboratorPermission` through `GitHubApp.installation(id)`.
+- `@shivaedev/github`: `githubApp` no longer looks up an installation from `owner` and `repository`. Pass `installationId`; without one the client signs App JWTs. `GET /repos/{owner}/{repo}/installation` with such a client returns the ID.
+- `@shivaedev/github`: `upsertStickyComment` no longer takes `author`. A GitHub App passes `appId` to edit only its own comment.
+- `@shivaedev/github`: `tableCell` no longer takes a format. Its result is what `tableCell(text, "code")` returned.
+- `@shivaedev/github`: `ListOptions` moved from `pagedLists.ts` to `ListOptions.ts`.
+- `@shivaedev/server`: `nodeHttpServer` moved out of `adapters/`. Import it from `@shivaedev/server/nodeHttpServer.ts` instead of `@shivaedev/server/adapters/nodeHttpServer.ts`.
+- `@shivaedev/local-postgres`: `sql`, `startPostgres` and `prepareDatabases` read the password only from the user part of the URL. Move the password from `?password=<password>` to `postgresql://<user>:<password>@127.0.0.1:55432/<database>`; PostgreSQL's client still understands the parameter, but then the password is visible in the process list.
+- `@shivaedev/local-postgres`: The `docker` function no longer fails when its `env` option sets another `DOCKER_HOST` or `DOCKER_CONTEXT` than its first argument. It ignores the option; select the endpoint in the first argument.
+- `@shivaedev/mcp`: `mcpRoutes` no longer takes `allowedOrigins`, and the endpoint refuses every request that names an Origin. Remove the option; clients outside a browser are not affected.
+- `@shivaedev/mcp`: `betterAuthMcp` no longer returns `authenticate`, and `@shivaedev/mcp/InvalidTokenClaim.ts` is gone. Test token refusals over HTTP and read the claim from the logged warning.
+- `@shivaedev/http`: `InvalidBodyLimit` is gone, and `ApiClientError` no longer has the reason `"invalid-limit"`. A body limit is a number you write in your own code, so nothing checks it when a response arrives; `NaN` and `Infinity` now mean no limit. Remove the handling of both.
+- `@shivaedev/react`: `useCreate` and `useEditor` keep the `fields` and `runtime` of their first render. A changed schema used to replace the form and throw away what the person had typed, so a schema built during render replaced it on every render. When the fields themselves must change, give the component a different React `key`. A changed editor `query` still starts a new form.
+- `@shivaedev/identity`: An open stream always checks its session again every 30 seconds, which was the default. `streamRevalidationInterval` is gone from `SessionPolicy` and `localOwner`, and `makeSocketSession()` and `revalidateSession(check)` take no interval. Delete the setting and the argument.
+- `@shivaedev/server`: An open RPC socket always checks its session again every 30 seconds. Delete `streamRevalidationInterval` from the session policy you give the host.
+- `@shivaedev/sql`: `aggregate` counts and takes `min` and `max`. `sum`, `avg`, `boolOr` and `boolAnd` are gone. Write a sum, an average or a boolean aggregate as native SQL with `SqlSchema`, for example `sum(amount)::text` decoded with `Schema.BigDecimalFromString`.
+- `@shivaedev/sql`: A `tupleIn` in the `where` of `latestPerGroup` still filters the rows but no longer pins the groups, so the query ranks all matching rows. Pin each `partitionBy` field with equality, `null` or an `in` list to stop after `limit` rows per group.
+- `@shivaedev/sql`: `tupleIn`, `latestPerGroup` and `deleteBatched` run on PostgreSQL only. Their fallbacks for other databases are gone.
+- `@shivaedev/sql`: `BatchedDeleteUnavailable` no longer has a `reason`. It always means that `deleteBatched` was called inside a transaction.
+- `@shivaedev/server`: The listener connection has no setting of its own: `LISTEN_DATABASE_URL` and `config.listenDatabaseUrl` are gone. `DATABASE_URL` must be a direct or session-mode connection; the listener keeps one connection of that pool. Behind a transaction pooler the host refuses to start and names the setting.
+- `@shivaedev/contract`: `publicConfig` is gone. Declare an ordinary query that returns the public values.
+- `@shivaedev/server`: `publicConfigLayer` is gone. Read the public values in that query's handler.
+
 ## 0.77.1 - 2026-12-22
 
 ### Changed
