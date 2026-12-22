@@ -1,4 +1,4 @@
-import { Cause, Clock, Deferred, type Duration, Effect, Exit, Option } from "effect";
+import { Cause, Deferred, type Duration, Effect, Exit, Option } from "effect";
 import { Migrator } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
 import { assertPostgresMigrations } from "#assertPostgresMigrations.ts";
@@ -9,6 +9,7 @@ import { type ComponentName, componentOf, described, loaderOf, type Migration } 
 import { migrationConcurrency } from "#test/migrationConcurrency.ts";
 import type { Applied, MigrationEngine } from "#test/migrationEngine.ts";
 import { failureOf, outcomeOf } from "#test/outcome.ts";
+import { postgresOptions } from "#test/postgres.ts";
 import { singleConnectionMigration } from "#test/singleConnectionMigration.ts";
 
 export interface RunOptions {
@@ -19,7 +20,7 @@ export interface RunOptions {
 
 const TABLES = ["audit", "ledger", "orders", "release", "workers"] as const;
 
-export function runOutcome(exit: Exit.Exit<unknown, unknown>): string {
+function runOutcome(exit: Exit.Exit<unknown, unknown>): string {
 	const failure = Exit.isFailure(exit) ? Cause.findErrorOption(exit.cause) : Option.none();
 	if (Option.isSome(failure) && failure.value instanceof Migrator.MigrationError && failure.value.cause !== undefined) {
 		return `${outcomeOf(exit)}, caused by ${failureOf(failure.value.cause)}`;
@@ -50,7 +51,6 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 	function run(migrations: readonly Migration[], options: RunOptions, pauseLoader = false) {
 		return Effect.gen(function* () {
 			yield* TestClock.adjust("1 millis");
-			engine.firstRunStarted.at ??= yield* Clock.currentTimeMillis;
 			const configured = optionsOf(migrations, options);
 			const loader = pauseLoader
 				? Deferred.succeed(engine.pause.entered, undefined).pipe(
@@ -69,10 +69,14 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 				tell(`a service checks readiness for ${described(migrations)}${withOptions(options)}`);
 				const exit = yield* Effect.exit(assertPostgresMigrations(optionsOf(migrations, options)));
 				const verdict = Exit.isSuccess(exit) ? "ready" : runOutcome(exit);
-				engine.verdicts.push(verdict);
 				return verdict;
 			}),
 		bodiesRun: () => Effect.sync(() => [...engine.bodiesRun]),
+		dropOrderIndex: () =>
+			Effect.suspend(() => {
+				tell("someone drops the order index");
+				return Effect.asVoid(sql`drop index ${sql(`${tables.orders}_name`)}`);
+			}),
 		existingTables: () =>
 			Effect.gen(function* () {
 				const names = {
@@ -103,7 +107,15 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 				}>`select migration_id as id, name from ${sql(tables.ledger)} order by migration_id`.withoutTransform;
 				return rows.map(({ id, name }) => [id, name] as const);
 			}).pipe(Effect.orDie),
-		lockTimeoutsSeen: () => Effect.sync(() => [...engine.lockTimeouts]),
+		lockTimeouts: () =>
+			Effect.gen(function* () {
+				tell("the application asks every connection of its pool how long it waits for a lock");
+				const reads = Array.from({ length: postgresOptions.maxConnections }, () =>
+					Effect.flatMap(sql.reserve, (connection) => connection.execute("select current_setting('lock_timeout') as timeout", [], undefined)),
+				);
+				const rows = yield* Effect.scoped(Effect.all(reads));
+				return [...new Set(rows.flat().map((row) => String(row.timeout)))];
+			}).pipe(Effect.orDie),
 		loggedErrors: () =>
 			Effect.sync(() =>
 				engine.logs
@@ -130,23 +142,7 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 				return pendingPostgresMigrations(optionsOf(migrations, options));
 			}).pipe(Effect.orDie),
 		recordedRelease: () => Effect.map(readPostgresRelease(tables.ledger), (marker) => marker?.release ?? "none").pipe(Effect.orDie),
-		releaseMarker: () =>
-			Effect.gen(function* () {
-				const marker = yield* readPostgresRelease(tables.ledger);
-				const now = yield* Clock.currentTimeMillis;
-				const release = sql(`${tables.ledger}_release`);
-				const [column] = yield* sql<{ readonly type: string }>`select pg_typeof(recorded_at)::text as type from ${release}`;
-				const [count] = yield* sql<{ readonly rows: number }>`select count(*)::integer as rows from ${release}`;
-				const recordedAt = marker?.recordedAt.getTime() ?? Number.NaN;
-				return {
-					columnType: column?.type,
-					recordedDuringTheRuns: recordedAt >= (engine.firstRunStarted.at ?? now) && recordedAt <= now,
-					release: marker?.release,
-					rows: count?.rows,
-				};
-			}).pipe(Effect.orDie),
 		releasesSeenByComponents: () => Effect.sync(() => [...engine.releasesSeenByComponents]),
 		runs: () => Effect.sync((): ReadonlyArray<Applied | string> => [...engine.runs]),
-		verdicts: () => Effect.sync(() => [...engine.verdicts]),
 	};
 }
