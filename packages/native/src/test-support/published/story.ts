@@ -1,3 +1,4 @@
+import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, Redacted, Schema, Stream } from "effect";
 import { Zip } from "effect/encoding";
@@ -12,9 +13,10 @@ import { filesUnder } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { signRelease } from "#server/feed/signRelease.ts";
 import { notes } from "#test/notes.ts";
-import { declarationOf, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
+import { declarationOf, putStandInVite, putVite, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { nativeCheck } from "#test/published/nativeCheck.ts";
 import { runCommandLine } from "#test/runCommandLine.ts";
+import { runInStory } from "#test/runInStory.ts";
 import { startHost } from "#test/startHost.ts";
 
 const KEY_FILE = "keys/update.pem";
@@ -32,10 +34,14 @@ function rootOf({ folder }: Published) {
 	return `${folder}/notes`;
 }
 
-const makeKeys = Effect.fn("NativeStory.makeKeys")(function* (engine: Published, file: string) {
+const makeKeys = Effect.fn("NativeStory.makeKeys")(function* (
+	engine: Published,
+	file: string,
+	run: typeof runInStory | typeof runCommandLine = runInStory,
+) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const printed = yield* runCommandLine(rootOf(engine), ["updates", "keys", file]);
+	const printed = yield* run(rootOf(engine), ["updates", "keys", file]);
 	if (typeof printed === "string") {
 		return printed;
 	}
@@ -52,8 +58,16 @@ const declare = Effect.fn("NativeStory.declare")(function* (engine: Published, p
 	yield* writeFiles(rootOf(engine), { "src/nativeApp.ts": declarationOf(engine.app) });
 });
 
-const build = Effect.fn("NativeStory.build")(function* (engine: Published, key: string | undefined) {
-	return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key ?? "" });
+function build(engine: Published, key: string | undefined) {
+	return runInStory(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key ?? "" });
+}
+
+const nodeAlone = Effect.fn("NativeStory.nodeAlone")(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const folder = yield* fs.makeTempDirectoryScoped({ prefix: "native-tools-" });
+	yield* fs.symlink(process.execPath, path.join(folder, "node"));
+	return folder;
 });
 
 const buildSite = Effect.fn("NativeStory.buildSite")(function* (engine: Published, key: string) {
@@ -76,6 +90,7 @@ export const publishedUpdates = storyKit({
 		const fs = yield* FileSystem.FileSystem;
 		const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-updates-" }));
 		const engine: Published = { app: notes.app, folder, host: undefined, key: undefined, release: undefined };
+		yield* putStandInVite(rootOf(engine));
 		yield* writeNotesApp(rootOf(engine), notes.app);
 		yield* runCommand("git", ["init", "--quiet"], { cwd: rootOf(engine), extendEnv: true });
 		return engine;
@@ -102,13 +117,6 @@ export const publishedUpdates = storyKit({
 			const sha256 = Buffer.from(yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes))).toString("hex");
 			return { cached: response.headers.get("cache-control"), files: new Map(files), sha256 };
 		}),
-		buildReadsSigningKey: () => {
-			story.tell("the page's Vite build writes what it finds in NATIVE_UPDATE_KEY into the page");
-			return writeFiles(rootOf(engine), {
-				"src/main.ts": "document.documentElement.title = 'key: ' + KEY_SEEN;\n",
-				"vite.config.js": 'export default { define: { KEY_SEEN: JSON.stringify(process.env.NATIVE_UPDATE_KEY ?? "none") } };\n',
-			});
-		},
 		builds: (what: "with its key" | "without a key" | "with another key" = "with its key") => {
 			story.tell(`the app's author runs shivaedev-native updates build ${what}`);
 			return Effect.gen(function* () {
@@ -144,10 +152,10 @@ export const publishedUpdates = storyKit({
 			return { cached: response.headers.get("cache-control"), release: engine.release };
 		}),
 		hostBuilds: Effect.fn("NativeStory.hostBuilds")(function* () {
-			story.tell("the host's build runs the site's vite build and then shivaedev-native updates build, with NATIVE_UPDATE_KEY among its variables");
+			story.tell("a host's build without git runs vite build and then shivaedev-native updates build, with NATIVE_UPDATE_KEY among its variables");
 			const key = engine.key ?? "";
 			yield* buildSite(engine, key);
-			return yield* build(engine, key);
+			return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key, "PATH": yield* nodeAlone() });
 		}),
 		hostStarts: Effect.fn("NativeStory.hostStarts")(function* () {
 			story.tell("the host starts with what the build left");
@@ -172,6 +180,10 @@ export const publishedUpdates = storyKit({
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);
 			return makeKeys(engine, file);
 		},
+		makesKeysFromShell: (file: string) => {
+			story.tell(`the app's author runs shivaedev-native updates keys ${file} in a shell`);
+			return makeKeys(engine, file, runCommandLine);
+		},
 		publishedFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist-updates"))),
 		status: Effect.fn("NativeStory.status")(function* (path: string) {
 			story.tell(`somebody asks the host for ${path}`);
@@ -179,7 +191,7 @@ export const publishedUpdates = storyKit({
 		}),
 		syncs: () => {
 			story.tell("the app's author runs shivaedev-native sync android");
-			return runCommandLine(rootOf(engine), ["sync", "android"]);
+			return runInStory(rootOf(engine), ["sync", "android"]);
 		},
 	}),
 });
@@ -193,4 +205,17 @@ export function declaresUpdates() {
 		engine.key = made.key;
 		yield* declare(engine, made.publicKey);
 	});
+}
+
+export function builtByVite() {
+	return publishedUpdates.trait("declared", "Vite builds the page, and no stand-in", (engine) => putVite(rootOf(engine)));
+}
+
+export function pageShowsSigningKey() {
+	return publishedUpdates.trait("declared", "the page's Vite build writes what it finds in NATIVE_UPDATE_KEY into the page", (engine) =>
+		writeFiles(rootOf(engine), {
+			"src/main.ts": "document.documentElement.title = 'key: ' + KEY_SEEN;\n",
+			"vite.config.js": 'export default { define: { KEY_SEEN: JSON.stringify(process.env.NATIVE_UPDATE_KEY ?? "none") } };\n',
+		}),
+	);
 }

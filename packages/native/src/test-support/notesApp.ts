@@ -72,10 +72,27 @@ export const writePackages = Effect.fn("NativeStory.writePackages")(function* (r
 	});
 	for (const [name, manifest] of Object.entries({ ...packages, ...HOISTED_BY_PLATFORM })) {
 		const link = path.join(root, "node_modules", name);
+		if (yield* fs.exists(link)) {
+			continue;
+		}
 		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
-		yield* fs.remove(link, { force: true });
 		yield* fs.symlink(path.dirname(manifest), link);
 	}
+});
+
+export const putStandInVite = Effect.fn("NativeStory.putStandInVite")(function* (root: string) {
+	const path = yield* Path.Path;
+	const folder = path.join(root, "node_modules/vite");
+	const bin = path.relative(folder, path.join(import.meta.dirname, "standInVite.ts"));
+	yield* writeFiles(folder, { "package.json": JSON.stringify({ bin: { vite: bin }, name: "vite" }) });
+});
+
+export const putVite = Effect.fn("NativeStory.putVite")(function* (root: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const folder = path.join(root, "node_modules/vite");
+	yield* fs.remove(folder, { recursive: true });
+	yield* fs.symlink(path.dirname(DEPENDENCIES.vite), folder);
 });
 
 // An application with a page, its two pictures and the declaration, and nothing generated yet.

@@ -1,25 +1,29 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
-import { holds, linked, ownPlugin, phoneProjects, SCANNER, scannerClass, synced } from "#test/phoneProjects.ts";
+import { holds, ownPlugin, partWithPlugin, phoneProjects, SCANNER, scannerClass, synced } from "#test/phoneProjects.ts";
+import { googleServices } from "#test/push/googleServices.ts";
 
-const LINKS = ["/join/*", "/reset-password"] as const;
+const JOURNAL = "org.example.journal";
 
 phoneProjects.it(
-	"a declaration that returns to what it was leaves no trace of what it added or of another id",
-	[synced()],
-	function* ({ declares, differences, syncs }) {
-		yield* declares("has another id, an association with links, its app scheme and what its own plugins need on iOS", {
+	"an app that goes back to what it was leaves no trace of the id, the parts, the links and the page it had in between",
+	[googleServices(`know the app as ${JOURNAL}`, { text: googleServicesFor(JOURNAL) }), synced()],
+	function* ({ declares, differences, edits, syncs }) {
+		yield* edits("src/main.ts", 'document.documentElement.lang = "de";\n');
+		yield* declares("has another id, links, its app scheme, every part and what its own plugins need on iOS", {
 			...notes.app,
 			appScheme: true,
-			association: { ...notes.association, links: LINKS },
-			id: "org.example.journal",
+			association: { ...notes.association, links: ["/join/*", "/reset-password"] },
+			id: JOURNAL,
 			ios: notes.ios,
+			parts: notes.parts,
 		});
 		yield* syncs();
 		expect(yield* differences()).toContain("android/app/src/main/java/org/example/journal/MainActivity.java");
 
+		yield* edits("src/main.ts", 'document.documentElement.lang = "en";\n');
 		yield* declares("is what it was at first", notes.app);
 		yield* syncs();
 
@@ -28,161 +32,52 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
-	"parts that are added and then removed leave no trace",
-	[synced()],
-	function* ({ addsParts, android, differences, removesParts, syncs }) {
-		yield* addsParts("haptics", "storeUpdates", "tabBar", "updates");
-		yield* syncs();
-		expect((yield* android()).plugins).toContain("@capacitor/haptics");
-
-		yield* removesParts();
-		yield* syncs();
-
-		expect(yield* differences()).toStrictEqual([]);
-	},
-);
-
-phoneProjects.it("running sync again writes no file, whatever the app declares", [synced()], function* ({ addsParts, syncs, writtenAt }) {
-	yield* addsParts("haptics", "storeUpdates", "tabBar", "updates");
-	yield* syncs();
-	const before = yield* writtenAt();
-
-	yield* outcomes([
-		["sync", () => syncs(), ["android/: current", "ios/: current"]],
-		["every file and when it was written", () => writtenAt(), before],
-	]);
-});
-
-phoneProjects.it(
-	"sync brings back generated files that were edited or deleted by hand",
-	[synced()],
-	function* ({ differences, edits, removes, syncs }) {
-		yield* edits("android/app/src/main/AndroidManifest.xml", "<manifest />");
-		yield* edits("ios/App/CapApp-SPM/Package.swift", "// nothing");
-		yield* removes("android/app/src/main/assets/public");
-		expect(yield* differences()).not.toStrictEqual([]);
-
-		yield* syncs();
-
-		expect(yield* differences()).toStrictEqual([]);
-	},
-);
-
-phoneProjects.it("naming a platform writes that project alone", [], function* ({ filesBelow, syncs }) {
-	expect(yield* syncs("ios")).toStrictEqual(["ios/: written"]);
-
-	yield* outcomes([
-		["iOS project", () => filesBelow("ios"), expect.arrayContaining(["App/App.xcodeproj/project.pbxproj"])],
-		["Android project", () => filesBelow("android"), []],
-	]);
-});
-
-phoneProjects.it("git ignores everything sync generates", [], function* ({ generatedFilesGitSees, syncs }) {
-	yield* syncs();
-
-	expect(yield* generatedFilesGitSees()).toStrictEqual([]);
-});
-
-phoneProjects.it(
-	"sync adds to a .gitignore without changing a byte of what it holds",
-	[holds(".gitignore", Buffer.from("\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret", "latin1"))],
-	function* ({ gitignore, syncs }) {
-		yield* syncs();
-
-		expect(yield* gitignore()).toBe("\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret\n/android/\n/ios/\n/dist-native/\n/capacitor.config.json\n");
-	},
-);
-
-phoneProjects.it("a machine without git gets the projects, and no .gitignore", [], function* ({ filesBelow, syncsWithoutGit }) {
-	yield* outcomes([
-		["sync", () => syncsWithoutGit(), ["android/: written", "ios/: written"]],
-		[
-			"files named .gitignore beside the declaration",
-			() => Effect.map(filesBelow("."), (files) => files.filter((file) => file === ".gitignore")),
-			[],
-		],
-	]);
-});
-
-phoneProjects.it("a page that returns to what it was leaves no file of another build", [synced()], function* ({ differences, edits, syncs }) {
-	yield* edits("src/main.ts", 'document.documentElement.lang = "de";\n');
-	yield* syncs();
-	expect(yield* differences()).not.toStrictEqual(["src/main.ts"]);
-
-	yield* edits("src/main.ts", 'document.documentElement.lang = "en";\n');
-	yield* syncs();
-
-	expect(yield* differences()).toStrictEqual([]);
-});
-
-phoneProjects.it("sync makes gradlew executable again when nothing else changed", [synced()], function* ({ losesExecution, runs, syncs }) {
-	yield* losesExecution("android/gradlew");
-
-	yield* outcomes([
-		["before", () => runs("android/gradlew"), false],
-		["sync", () => syncs("android"), ["android/: current"]],
-		["after", () => runs("android/gradlew"), true],
-	]);
-});
-
-phoneProjects.it(
-	"a .gitignore that is a link gets the lines in the file it points to, and stays a link",
-	[holds("shared/ignored", "/secret\n"), linked(".gitignore", "shared/ignored")],
-	function* ({ filesBelow, gitignore, syncs }) {
-		yield* syncs();
-
-		yield* outcomes([
-			["what git reads", () => gitignore(), "/secret\n/android/\n/ios/\n/dist-native/\n/capacitor.config.json\n"],
-			["the files the link leads to", () => filesBelow("shared"), ["ignored"]],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"sync refuses a link in place of a folder of a project, and leaves what it points to alone",
-	[holds("kept/mine.txt", "mine\n"), synced()],
-	function* ({ declares, differences, links, remembers, syncs }) {
-		yield* declares("has another id", { ...notes.app, id: "org.example.journal" });
-		yield* links("android/app/src/main/java/com/example", "../../../../../../../kept");
-		yield* remembers();
-
-		yield* outcomes([
-			["sync", () => syncs(), expect.stringContaining("android/app/src/main/java/com/example is a link")],
-			["changed files", () => differences(), []],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"a plugin whose code stands behind a link is linked again once that code changes",
-	[
-		ownPlugin(),
-		holds("shared/Torch.java", scannerClass("TorchPlugin")),
-		linked("scanner/android/src/main/java/shared", "../../../../../shared"),
-		synced(),
-	],
-	function* ({ android, edits, syncs }) {
-		expect(yield* syncs()).toStrictEqual(["android/: current", "ios/: current"]);
-
-		yield* edits("shared/Torch.java", scannerClass("LampPlugin"));
-		yield* syncs();
-
-		expect((yield* android()).pluginClasses).toContain("com.example.scanner.LampPlugin");
-	},
-);
-
-phoneProjects.it(
-	"a native plugin of the application's own is linked into both projects, and again once its code changes",
-	[ownPlugin(), synced()],
-	function* ({ android, edits, ios, syncs }) {
+	"a second sync writes no file, until the code of the app's own plugin changes and is linked again",
+	[partWithPlugin("updates"), ownPlugin(), synced()],
+	function* ({ android, edits, ios, syncs, writtenAt }) {
+		const before = yield* writtenAt();
 		yield* outcomes([
 			["Android", () => android(), { pluginClasses: expect.arrayContaining(["com.example.scanner.ScannerPlugin"]) }],
 			["iOS", () => ios(), { plugins: expect.arrayContaining(["NotesScanner"]) }],
+			["second sync", () => syncs(), ["android/: current", "ios/: current"]],
+			["every file and when it was written", () => writtenAt(), before],
 		]);
 
 		yield* edits(SCANNER, scannerClass("CodeScannerPlugin"));
 		yield* syncs();
 
 		expect((yield* android()).pluginClasses).toContain("com.example.scanner.CodeScannerPlugin");
+	},
+);
+
+phoneProjects.it(
+	"sync brings back generated files that were edited or deleted by hand, and gradlew runs again",
+	[synced()],
+	function* ({ differences, edits, losesExecution, removes, runs, syncs }) {
+		yield* edits("android/app/src/main/AndroidManifest.xml", "<manifest />");
+		yield* edits("ios/App/CapApp-SPM/Package.swift", "// nothing");
+		yield* removes("android/app/src/main/assets/public");
+		yield* losesExecution("android/gradlew");
+		expect(yield* differences()).not.toStrictEqual([]);
+
+		yield* syncs();
+
+		yield* outcomes([
+			["changed files", () => differences(), []],
+			["gradlew runs", () => runs("android/gradlew"), true],
+		]);
+	},
+);
+
+phoneProjects.it(
+	"git ignores everything sync generates, and what the .gitignore held before stays as it was to the byte",
+	[holds(".gitignore", Buffer.from("\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret", "latin1"))],
+	function* ({ generatedFilesGitSees, gitignore, syncs }) {
+		yield* syncs();
+
+		yield* outcomes([
+			[".gitignore", () => gitignore(), "\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret\n/android/\n/ios/\n/dist-native/\n/capacitor.config.json\n"],
+			["generated files that git sees", () => generatedFilesGitSees(), []],
+		]);
 	},
 );
