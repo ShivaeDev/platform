@@ -1,11 +1,11 @@
-import type ts from "typescript";
+import type { Type } from "@typescript/native/sync";
+import { declaredAt } from "#compiler/nodes.ts";
+import { propertyOf } from "#compiler/symbols.ts";
 
 // A registry or RPC client is the handle a plain function, which has no Effect environment, works through.
-export function clientHandle(type: ts.Type): boolean {
+export function clientHandle(type: Type): boolean {
 	return (
-		type.getProperty("~effect/reactivity/AtomRegistry") !== undefined
-		|| (type.getProperty("mutation")?.declarations ?? []).some((declaration) =>
-			/\/effect\/(?:src|dist)\/reactivity\/AtomRpc\.(?:d\.)?ts$/u.test(declaration.getSourceFile().fileName.replaceAll("\\", "/")),
-		)
+		propertyOf(type, "~effect/reactivity/AtomRegistry") !== undefined
+		|| declaredAt(propertyOf(type, "mutation"), /\/effect\/(?:src|dist)\/reactivity\/AtomRpc\.(?:d\.)?ts$/iu)
 	);
 }

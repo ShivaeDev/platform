@@ -1,24 +1,25 @@
-import ts from "typescript";
+import { type CallExpression, isObjectLiteralExpression, isSpreadAssignment, type Node } from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
 import { effectName, type FailureOperation, failureOperations, fileSystemCall } from "#rules/effect/failureOperations.ts";
 import { successRecovery, translatesFailure } from "#rules/effect/successRecovery.ts";
 
 interface FailureFinding {
 	readonly message: string;
-	readonly node: ts.Node;
+	readonly node: Node;
 }
 
-function unboundedRetry(node: ts.CallExpression): boolean {
+function unboundedRetry(node: CallExpression): boolean {
 	const options = node.arguments.at(-1);
-	if (options === undefined || !ts.isObjectLiteralExpression(options)) {
+	if (options === undefined || !isObjectLiteralExpression(options)) {
 		return false;
 	}
 	const names = new Set(
-		options.properties.flatMap((property) => (property.name === undefined ? [] : [property.name.getText().replaceAll(/["']/gu, "")])),
+		options.properties.flatMap((property) => (isSpreadAssignment(property) ? [] : [property.name.getText().replaceAll(/["']/gu, "")])),
 	);
-	return names.has("while") && !names.has("times") && !names.has("schedule") && !options.properties.some(ts.isSpreadAssignment);
+	return names.has("while") && !names.has("times") && !names.has("schedule") && !options.properties.some(isSpreadAssignment);
 }
 
-function operationFailure(checker: ts.TypeChecker, operation: FailureOperation, before: readonly FailureOperation[]): string | undefined {
+function operationFailure(checker: Checker, operation: FailureOperation, before: readonly FailureOperation[]): string | undefined {
 	if (["option", "orElseSucceed"].includes(operation.name) && before.some((part) => fileSystemCall(checker, part.node))) {
 		return "FileSystem failure becomes absence or success. Catch a named reason such as NotFound, re-fail other errors, or return an explicit unavailable state.";
 	}
@@ -32,11 +33,11 @@ function operationFailure(checker: ts.TypeChecker, operation: FailureOperation, 
 	return undefined;
 }
 
-function storyReadout(checker: ts.TypeChecker, name: string | undefined, handler: ts.Node, testSupport: boolean): boolean {
+function storyReadout(checker: Checker, name: string | undefined, handler: Node, testSupport: boolean): boolean {
 	return testSupport && (name === "catch" || name === "catchAll") && translatesFailure(checker, handler);
 }
 
-export function failureFindings(checker: ts.TypeChecker, node: ts.CallExpression, testSupport: boolean): readonly FailureFinding[] {
+export function failureFindings(checker: Checker, node: CallExpression, testSupport: boolean): readonly FailureFinding[] {
 	const findings: FailureFinding[] = [];
 	const name = effectName(checker, node.expression);
 	if (name === "retry" && unboundedRetry(node)) {

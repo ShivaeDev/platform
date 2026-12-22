@@ -1,66 +1,78 @@
-import ts from "typescript";
+import {
+	isCallExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isParenthesizedExpression,
+	isPropertyAccessExpression,
+	isVariableDeclaration,
+	isYieldExpression,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 
 export interface FailureOperation {
 	readonly name: string;
-	readonly node: ts.Node;
+	readonly node: Node;
 }
 
-export function effectName(checker: ts.TypeChecker, node: ts.Node): string | undefined {
+export function effectName(checker: Checker, node: Node): string | undefined {
 	return /^effect(?:\.Effect|\/Effect)\.(?<name>\w+)$/u.exec(boundaryReference(checker, node) ?? "")?.groups?.name;
 }
 
-export function failureOperations(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.Symbol>()): FailureOperation[] {
-	if (ts.isParenthesizedExpression(node)) {
+export function failureOperations(checker: Checker, node: Node, seen = new Set<TypeScriptSymbol>()): FailureOperation[] {
+	if (isParenthesizedExpression(node)) {
 		return failureOperations(checker, node.expression, seen);
 	}
-	if (ts.isIdentifier(node)) {
-		const symbol = checker.getSymbolAtLocation(node);
+	if (isIdentifier(node)) {
+		const symbol = symbolAt(checker, node);
 		if (symbol !== undefined && !seen.has(symbol)) {
 			seen.add(symbol);
-			const declaration = symbol.valueDeclaration;
-			if (declaration !== undefined && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+			const declaration = symbol.valueDeclaration?.resolve();
+			if (declaration !== undefined && isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
 				return failureOperations(checker, declaration.initializer, seen);
 			}
 		}
 	}
-	if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "pipe") {
+	if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.name.text === "pipe") {
 		return [
 			failureOperations(checker, node.expression.expression, seen),
 			...node.arguments.map((part) => failureOperations(checker, part, new Set(seen))),
 		].flat();
 	}
-	const name = effectName(checker, ts.isCallExpression(node) ? node.expression : node);
+	const name = effectName(checker, isCallExpression(node) ? node.expression : node);
 	if (name === undefined) {
 		return [{ name: "source", node }];
 	}
-	const args = ts.isCallExpression(node) ? node.arguments : [];
+	const args = isCallExpression(node) ? node.arguments : [];
 	const first = args[0];
 	return [...(first === undefined ? [] : failureOperations(checker, first, seen)), { name, node }];
 }
 
-function fileSystemService(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.Symbol>()): boolean {
+function fileSystemService(checker: Checker, node: Node, seen = new Set<TypeScriptSymbol>()): boolean {
 	if (/^effect(?:\.FileSystem|\/FileSystem)\.FileSystem$/u.test(boundaryReference(checker, node) ?? "")) {
 		return true;
 	}
-	if (ts.isYieldExpression(node) || ts.isParenthesizedExpression(node)) {
+	if (isYieldExpression(node) || isParenthesizedExpression(node)) {
 		return node.expression !== undefined && fileSystemService(checker, node.expression, seen);
 	}
-	const symbol = checker.getSymbolAtLocation(node);
+	const symbol = symbolAt(checker, node);
 	if (symbol === undefined || seen.has(symbol)) {
 		return false;
 	}
 	seen.add(symbol);
-	return (symbol.declarations ?? []).some(
+	return declarationsOf(symbol).some(
 		(declaration) =>
-			ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined && fileSystemService(checker, declaration.initializer, seen),
+			isVariableDeclaration(declaration) && declaration.initializer !== undefined && fileSystemService(checker, declaration.initializer, seen),
 	);
 }
 
-export function fileSystemCall(checker: ts.TypeChecker, node: ts.Node): boolean {
-	if (!ts.isCallExpression(node)) {
+export function fileSystemCall(checker: Checker, node: Node): boolean {
+	if (!isCallExpression(node)) {
 		return false;
 	}
 	const callee = node.expression;
-	return (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) && fileSystemService(checker, callee.expression);
+	return (isPropertyAccessExpression(callee) || isElementAccessExpression(callee)) && fileSystemService(checker, callee.expression);
 }

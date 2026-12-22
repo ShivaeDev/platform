@@ -18,9 +18,9 @@ import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/syn
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { parameterOrigins } from "#parameterOrigins.ts";
+import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
 import { directServiceDefinitions, serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
-import { effectApi, resolvedValue } from "#ts7/serviceModelSyntax.ts";
 
 function wrappedCallArguments(checker: Checker, parameter: ParameterDeclaration, sources: readonly SourceFile[]): readonly Expression[] | undefined {
 	const callback = parameter.parent;
