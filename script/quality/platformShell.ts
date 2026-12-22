@@ -11,7 +11,6 @@ const TOOLING = new Set(
 		"create-app",
 		"deploy",
 		"heavy-lock",
-		"pr-watch",
 		"quality",
 		"releases",
 		"script",

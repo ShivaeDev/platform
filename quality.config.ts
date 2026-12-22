@@ -28,11 +28,7 @@ export default defineConfig({
 			"rules": ["boundaries/auth-sql"],
 		},
 		{
-			"files": [
-				"packages/github/src/status.ts",
-				"packages/identity/src/server/better-auth/adapters/bearerSessions.ts",
-				"packages/pr-watch/src/requestFailure.ts",
-			],
+			"files": ["packages/github/src/status.ts", "packages/identity/src/server/better-auth/adapters/bearerSessions.ts"],
 			"reason": "This HTTP adapter translates transport statuses into domain errors.",
 			"rules": ["boundaries/http-status"],
 		},
