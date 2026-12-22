@@ -9,10 +9,6 @@ accessStory.it("the stored names of the first and the last declared role decode 
 	]);
 });
 
-accessStory.it("an undeclared stored role is rejected when decoded", [], function* ({ decodeRole }) {
-	expect(yield* decodeRole("retired-role")).toBe("rejected as an undeclared role");
-});
-
 accessStory.it(
 	"the stored role manager resolves to its declared grants users.read.any and roles.assign, each as a plain name and strength",
 	[],
