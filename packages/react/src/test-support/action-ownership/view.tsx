@@ -2,10 +2,12 @@ import { RegistryProvider } from "@effect/atom-react";
 import { CatchBoundary, type ErrorComponentProps } from "@tanstack/react-router";
 import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { StrictMode, useState } from "react";
+import { useState } from "react";
 import { type ActionState, useAction } from "#client/resultState.ts";
+import { Alert } from "#test/Alert.tsx";
 import type { CommandName, Mode, OwnershipClient } from "#test/action-ownership/client.ts";
 import { causeWords } from "#test/outcomeWords.ts";
+import { StrictScreen } from "#test/StrictScreen.tsx";
 
 export interface ControlProps {
 	readonly client: OwnershipClient;
@@ -14,14 +16,12 @@ export interface ControlProps {
 }
 
 function Control({ action, input, name }: ControlProps & { readonly action: ActionState<string, string, string> }) {
-	const failure = AsyncResult.error(action.result);
-	const alert = Option.isSome(failure) && <p role="alert">{failure.value}</p>;
 	return (
 		<>
 			<button disabled={action.pending} onClick={() => action.dispatch(input)} type="button">
 				{name}
 			</button>
-			{alert}
+			<Alert message={Option.getOrUndefined(AsyncResult.error(action.result))} />
 			<output>{Option.getOrElse(action.data, () => "")}</output>
 			<p data-cause="">{causeWords(action.cause)}</p>
 		</>
@@ -63,12 +63,13 @@ const views = { "inline run": InlineRunControl, native: NativeControl, runtime: 
 
 export function OwnershipView({ mode, strict, ...props }: ControlProps & { readonly mode: Mode; readonly strict: boolean }) {
 	const View = views[mode];
-	const control = (
-		<RegistryProvider>
-			<CatchBoundary errorComponent={Crash} getResetKey={() => "control"}>
-				<View {...props} />
-			</CatchBoundary>
-		</RegistryProvider>
+	return (
+		<StrictScreen strict={strict}>
+			<RegistryProvider>
+				<CatchBoundary errorComponent={Crash} getResetKey={() => "control"}>
+					<View {...props} />
+				</CatchBoundary>
+			</RegistryProvider>
+		</StrictScreen>
 	);
-	return strict ? <StrictMode>{control}</StrictMode> : control;
 }

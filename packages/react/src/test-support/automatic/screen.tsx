@@ -18,13 +18,14 @@ export function Notes({ client }: { readonly client: ReturnType<typeof connect> 
 	const [second, showSecond] = useState(true);
 	const [title, setTitle] = useState("");
 	const action = useAction(client.api.rename);
-	const secondRead = second ? <Read client={client} id={2} /> : null;
+	const shown = second ? [1, 2] : [1];
 	const connectionLabel = status.connection === "reconnecting" ? "Reconnecting" : status.connection;
 	const toggleLabel = second ? "Hide second" : "Show second";
 	return (
 		<section data-live={status.connection}>
-			<Read client={client} id={1} />
-			{secondRead}
+			{shown.map((id) => (
+				<Read client={client} id={id} key={id} />
+			))}
 			<p role="status">{connectionLabel}</p>
 			<button onClick={() => showSecond(!second)} type="button">
 				{toggleLabel}

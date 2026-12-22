@@ -1,5 +1,6 @@
 import { type DateTime, Option } from "effect";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { JobButton } from "#client/JobButton.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { AdminJob, JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
@@ -37,15 +38,6 @@ export function JobRecord({ job, retry }: { readonly job: AdminJob; readonly ret
 		return <Timestamp time={time} />;
 	}
 	const failure = ("sourceOutput" in job ? job.sourceOutput : job.output)?.message ?? "No failure recorded.";
-	const deadLetterDetails =
-		"sourceId" in job ? (
-			<>
-				<h3 className="font-medium">Dead-letter source</h3>
-				<p className="text-sm break-all">{Option.getOrElse(job.sourceId, () => "Unknown original")}</p>
-				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
-			</>
-		) : null;
-	const retryControl = retry !== undefined && job.state === "failed" && !("sourceId" in job) ? <RetryControl job={job} retry={retry} /> : null;
 	return (
 		<div className="min-w-0 rounded-md border p-4">
 			<div className="min-w-0 space-y-4">
@@ -72,24 +64,41 @@ export function JobRecord({ job, retry }: { readonly job: AdminJob; readonly ret
 				<p className="wrap-anywhere">{failure}</p>
 				<h3 className="font-medium">Output</h3>
 				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
-				{deadLetterDetails}
-				{retryControl}
+				<DeadLetterSource job={job} />
+				<RetryControl job={job} retry={retry} />
 			</div>
 		</div>
 	);
 }
 
-function RetryControl({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob }) {
+function DeadLetterSource({ job }: { readonly job: AdminJob }) {
+	if (!("sourceId" in job)) {
+		return null;
+	}
+	return (
+		<>
+			<h3 className="font-medium">Dead-letter source</h3>
+			<p className="text-sm break-all">{Option.getOrElse(job.sourceId, () => "Unknown original")}</p>
+			<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
+		</>
+	);
+}
+
+function RetryControl({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob | undefined }) {
+	if (retry === undefined || job.state !== "failed" || "sourceId" in job) {
+		return null;
+	}
+	return <RetryButton job={job} retry={retry} />;
+}
+
+function RetryButton({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob }) {
 	const action = useAction(retry);
-	const failureMessage = Option.isSome(action.cause) ? <p role="alert">Could not retry this job. Refresh and try again.</p> : null;
-	const resultMessage = Option.isSome(action.data) ? <p role="status">Retry requested.</p> : null;
 	return (
 		<div className="space-y-2">
 			<JobButton disabled={action.pending} onClick={() => action.dispatch({ id: job.id, queue: job.queue })}>
 				{action.pending ? "Retrying…" : "Retry job"}
 			</JobButton>
-			{failureMessage}
-			{resultMessage}
+			<ActionOutcome action={action} done={() => "Retry requested."} failed="Could not retry this job. Refresh and try again." />
 		</div>
 	);
 }

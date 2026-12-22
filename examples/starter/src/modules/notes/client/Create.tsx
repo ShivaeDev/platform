@@ -3,6 +3,7 @@ import { useId } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
+import { FieldError } from "#client/FieldError.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
 import type { Notes } from "#generated/modules/notes/Notes.ts";
@@ -12,11 +13,6 @@ export function NoteCreate({ client }: { readonly client: ContractClient<typeof 
 	const errorId = useId();
 	const create = useCreate(client.create, { initialValues: { title: "" } });
 	const title = useField(create.form, "title");
-	const titleError = Boolean(title.error) && (
-		<p className="text-destructive text-sm" id={errorId} role="alert">
-			{title.error}
-		</p>
-	);
 	const statusMessage = Option.isSome(create.created) ? `Added ${create.created.value.title}` : "Notes are saved to PostgreSQL.";
 	return (
 		<form
@@ -43,7 +39,7 @@ export function NoteCreate({ client }: { readonly client: ContractClient<typeof 
 					{create.saving ? "Adding…" : "Add note"}
 				</Button>
 			</div>
-			{titleError}
+			<FieldError error={title.error} id={errorId} />
 			<p aria-live="polite" className="text-muted-foreground text-sm">
 				{statusMessage}
 			</p>

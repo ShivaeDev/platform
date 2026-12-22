@@ -1,9 +1,12 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type LoadingIndicator = "status" | "busy" | "root busy" | "text" | "text dots" | "dialog" | "native dialog" | "closed dialog" | "none";
 
-function loadingNotice(indicator: LoadingIndicator, hidden: boolean): ReactNode {
+function LoadingNotice({ hidden, indicator, ready }: { readonly hidden: boolean; readonly indicator: LoadingIndicator; readonly ready: boolean }) {
+	if (ready) {
+		return null;
+	}
 	switch (indicator) {
 		case "dialog":
 			return createPortal(
@@ -36,6 +39,17 @@ function loadingNotice(indicator: LoadingIndicator, hidden: boolean): ReactNode 
 	}
 }
 
+function SaveControl({ missing, onSave, ready }: { readonly missing: boolean; readonly onSave: () => void; readonly ready: boolean }) {
+	if (!ready || missing) {
+		return null;
+	}
+	return (
+		<button onClick={onSave} type="button">
+			Save
+		</button>
+	);
+}
+
 export function LoadingPage({
 	onReady,
 	indicator,
@@ -50,21 +64,16 @@ export function LoadingPage({
 	const [ready, setReady] = useState(false);
 	const [saved, setSaved] = useState(false);
 	useEffect(() => onReady(() => setReady(true)), [onReady]);
-	const loading = ready ? null : loadingNotice(indicator, hidden);
-	const control =
-		ready && !missing ? (
-			<button onClick={() => setSaved(true)} type="button">
-				Save
-			</button>
-		) : null;
 	return (
 		<main aria-busy={(indicator === "root busy" && !ready) || undefined}>
-			{loading}
+			<LoadingNotice hidden={hidden} indicator={indicator} ready={ready} />
 			<label>
 				Search
 				<input />
 			</label>
-			<section className="controls">{control}</section>
+			<section className="controls">
+				<SaveControl missing={missing} onSave={() => setSaved(true)} ready={ready} />
+			</section>
 			<p>{saved ? "Saved" : "Unsaved"}</p>
 		</main>
 	);

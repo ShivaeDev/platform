@@ -24,6 +24,16 @@ export interface NoticeScreen {
 	readonly teardown: { disposesRegistry: boolean };
 	readonly uninterruptible: boolean;
 }
+function ActionButton({ action }: Pick<Notice, "action">) {
+	if (action === undefined) {
+		return null;
+	}
+	return (
+		<button disabled={action.pending} onClick={action.run} type="button">
+			{action.label}
+		</button>
+	);
+}
 export function NoticeCard(notice: Notice) {
 	const action = notice.action;
 	const result = action?.result;
@@ -33,15 +43,10 @@ export function NoticeCard(notice: Notice) {
 	} else if (result && AsyncResult.isSuccess(result)) {
 		outcome = String(result.value);
 	}
-	const actionButton = action !== undefined && (
-		<button disabled={action.pending} onClick={action.run} type="button">
-			{action.label}
-		</button>
-	);
 	return (
 		<article data-notice={notice.message}>
 			<p>{notice.message}</p>
-			{actionButton}
+			<ActionButton action={action} />
 			<output>{outcome}</output>
 			<button onClick={notice.dismiss} type="button">
 				Dismiss {notice.message}
@@ -104,7 +109,10 @@ function Operations({ state }: { readonly state: NoticeScreen }) {
 	);
 }
 function Screens({ state }: { readonly state: NoticeScreen }) {
-	return state.editor ? <EditorOperations client={state.client} /> : <Operations state={state} />;
+	if (state.editor) {
+		return <EditorOperations client={state.client} />;
+	}
+	return <Operations state={state} />;
 }
 function disposeOnTeardown(teardown: NoticeScreen["teardown"], registry: AtomRegistry.AtomRegistry) {
 	if (teardown.disposesRegistry) {
@@ -122,26 +130,26 @@ function HostedScreens({ state }: { readonly state: NoticeScreen }) {
 	}
 	return <Screens state={state} />;
 }
-function SessionScreens({ state }: { readonly state: NoticeScreen }) {
-	const screens = state.host ? (
+function NoticeScreens({ state }: { readonly state: NoticeScreen }) {
+	if (!state.host) {
+		return <Screens state={state} />;
+	}
+	return (
 		<NoticeHost render={NoticeCard} runtime={state.clock}>
 			<HostedScreens state={state} />
 		</NoticeHost>
-	) : (
-		<Screens state={state} />
-	);
-	return (
-		<>
-			<RegistryDisposer teardown={state.teardown} />
-			{screens}
-		</>
 	);
 }
 export function NoticeView({ state }: { readonly state: NoticeScreen }) {
 	return (
 		<StrictMode>
 			<SessionBoundary connect={() => state.client} identify={(id: string) => id} recheck={() => undefined} session={state.session}>
-				{() => <SessionScreens state={state} />}
+				{() => (
+					<>
+						<RegistryDisposer teardown={state.teardown} />
+						<NoticeScreens state={state} />
+					</>
+				)}
 			</SessionBoundary>
 		</StrictMode>
 	);

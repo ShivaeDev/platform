@@ -153,7 +153,7 @@ export const openNotes = Effect.fn("ScreenStory.openNotes")(function* (engine: S
 	const view = yield* acquireScreen(engine);
 	const signOut =
 		signOutFailure === undefined
-			? undefined
+			? screenAuth().signOut
 			: authAction(
 					authCall(() => {
 						engine.signOutCalls.push(undefined);
@@ -163,7 +163,7 @@ export const openNotes = Effect.fn("ScreenStory.openNotes")(function* (engine: S
 						});
 					}),
 				);
-	engine.pending = () => signOut !== undefined && view.registry.get(signOut).waiting;
+	engine.pending = () => view.registry.get(signOut).waiting;
 	const { notes } = yield* connectedIn(engine, view.registry);
 	notes.list.query();
 	view.registry.mount(notes[LiveConnection].connection);

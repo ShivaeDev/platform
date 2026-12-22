@@ -23,18 +23,23 @@ function Note({ notes }: Pick<Client, "notes">) {
 		</>
 	);
 }
+function OpenNote({ notes, open }: Pick<Client, "notes"> & { readonly open: boolean }) {
+	if (!open) {
+		return null;
+	}
+	return <Note notes={notes} />;
+}
 export function View({ notes, summary }: Pick<Client, "notes" | "summary">) {
 	const count = useQuery(summary.get.query());
 	const connection = useConnectionStatus();
 	const [showNote, setShowNote] = useState(true);
-	const note = showNote ? <Note notes={notes} /> : null;
 	return (
 		<article>
 			<button onClick={() => setShowNote(false)} type="button">
 				Close note
 			</button>
 			<p role="status">{connection}</p>
-			{note}
+			<OpenNote notes={notes} open={showNote} />
 			<QueryView
 				content={(value) => <output>{value}</output>}
 				failure={(error) => <p role="alert">{error.message}</p>}

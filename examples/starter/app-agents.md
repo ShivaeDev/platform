@@ -18,45 +18,22 @@ Tests pass a single `replacements` Layer to `applicationHost` or `applicationWor
 
 ## React rendering
 
-Decide what to render before the JSX. Quality reports `&&` and ternaries in JSX children, including nested decisions; conditional attributes such as `className` are accepted. Use an early return, a value computed above the return, or a small component that receives the data and returns `null`. Inside `.map`, extract an item component that makes its own decision.
+A ternary, `&&`, `||` or `??` never picks JSX; Quality reports it wherever it stands. Extract a component that receives the data, decides with an `if` and an early return, and returns `null` when there is nothing to show. Name it after what the screen shows, not a general `<Show when={…}>`. An item inside `.map` gets a component of its own. Conditional attributes such as `className` and labels such as `{on ? "On" : "Off"}` are accepted.
 
-Before: `<section>{ready && <Content />}</section>`. After:
+Before: `<main><h1>Orders</h1>{failure && <p role="alert">{failure}</p>}</main>`. After:
 
 ```tsx
-function Panel({ ready }) {
-	if (!ready) return null;
+function OrdersFailure({ failure }) {
+	if (!failure) return null;
+	return <p role="alert">{failure}</p>;
+}
+
+function Orders({ failure }) {
 	return (
-		<section>
-			<Content />
-		</section>
-	);
-}
-```
-
-Before: `<section>{ready ? <Content /> : <Loading />}</section>`. After:
-
-```tsx
-function Panel({ ready }) {
-	const content = ready ? <Content /> : <Loading />;
-	return <section>{content}</section>;
-}
-```
-
-Before: `<ul>{items.map(item => item.visible ? <li key={item.id}>{item.name}</li> : null)}</ul>`. After:
-
-```tsx
-function Item({ item }) {
-	if (!item.visible) return null;
-	return <li>{item.name}</li>;
-}
-
-function List({ items }) {
-	return (
-		<ul>
-			{items.map((item) => (
-				<Item key={item.id} item={item} />
-			))}
-		</ul>
+		<main>
+			<h1>Orders</h1>
+			<OrdersFailure failure={failure} />
+		</main>
 	);
 }
 ```

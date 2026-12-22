@@ -4,15 +4,21 @@ import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { JobButton } from "#client/JobButton.tsx";
 import type { AdminJob } from "#client/jobsTypes.ts";
 
+export type JobListKind = "failed" | "deadLettered";
+
 interface JobTableProps {
 	readonly jobs: readonly AdminJob[];
+	readonly kind: JobListKind;
 	readonly select: (job: AdminJob) => void;
 	readonly subject?: QueueDisplay["subject"];
 }
 
 const noSubjectColumns: NonNullable<QueueDisplay["subject"]> = [];
 
-export function JobTable({ jobs, select, subject = noSubjectColumns }: JobTableProps) {
+export function JobTable({ jobs, kind, select, subject = noSubjectColumns }: JobTableProps) {
+	if (jobs.length === 0) {
+		return <p>No {kind === "failed" ? "failed" : "dead-lettered"} jobs.</p>;
+	}
 	return (
 		<table className="block w-full text-left text-sm sm:table">
 			<caption className="sr-only">Jobs and failures</caption>

@@ -5,6 +5,7 @@ import { useCallback, useContext, useMemo } from "react";
 import { useField, useSubmit } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
 import { type Editor, useEditor } from "#client/editor.ts";
+import { Alert } from "#test/Alert.tsx";
 
 const Name = Schema.Struct({ name: Schema.String });
 const runtime = Atom.runtime(Layer.empty);
@@ -43,11 +44,10 @@ export function CreateSubmitView({ state, slow, rejected }: { readonly state: Su
 	const name = useField(current.form, "name");
 	const submit = useSubmit(current.form);
 	const registry = useContext(RegistryContext);
-	const error = name.error ? <p role="alert">{name.error}</p> : null;
 	return (
 		<section>
 			<input name="name" onChange={(event) => name.onChange(event.target.value)} value={name.value} />
-			{error}
+			<Alert message={name.error} />
 			<button onClick={submit.run} type="button">
 				Form submit
 			</button>
@@ -70,7 +70,10 @@ function saveUpper(values: typeof Name.Type) {
 export function EditorSubmitView() {
 	const editor = useEditor({ run: saveUpper, runtime }, { fields: Name, query, values: (row) => ({ name: row.name }) });
 	const registry = useContext(RegistryContext);
-	return editor.form ? <LoadedEditor editor={editor} registry={registry} /> : null;
+	if (!editor.form) {
+		return null;
+	}
+	return <LoadedEditor editor={editor} registry={registry} />;
 }
 function LoadedEditor({
 	editor,

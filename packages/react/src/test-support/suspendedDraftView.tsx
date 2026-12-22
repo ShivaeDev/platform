@@ -33,7 +33,7 @@ export const suspendedDraftView = Effect.fnUntraced(function* (view: Rendered, p
 					query={query}
 					save={(values) => Effect.succeed({ ...values, quantity: String(values.quantity) })}
 				/>
-				{suspend ? <DraftSuspender attempts={attempts} pending={pending.promise} /> : null}
+				<DraftSuspender attempts={attempts} pending={pending.promise} suspend={suspend} />
 			</>
 		);
 		const boundary = (

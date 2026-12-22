@@ -54,16 +54,13 @@ const routeTree = root.addChildren([
 	createRoute({ component: Blank, getParentRoute: () => root, path: paths.nothing }),
 ]);
 
-export function RoutedNotes({
-	notes,
-	provider,
-	route,
-}: {
+interface RoutesProps {
 	readonly notes: FirstSettledClient;
 	readonly provider: Provider;
 	readonly route: FirstRoute;
-}) {
-	const settled = useFirstSettled(notes.client);
+}
+
+function Routes({ notes, provider, route }: RoutesProps) {
 	const registry = useContext(RegistryContext);
 	const [router] = useState(() =>
 		createRouter({
@@ -73,12 +70,18 @@ export function RoutedNotes({
 			routeTree,
 		}),
 	);
-	const status = settled ? "first results settled" : "waiting for first results";
-	const routes = provider === "react's" ? <RouterProvider router={router} /> : <TanStackRouterProvider router={router} />;
+	if (provider === "react's") {
+		return <RouterProvider router={router} />;
+	}
+	return <TanStackRouterProvider router={router} />;
+}
+
+export function RoutedNotes(props: RoutesProps) {
+	const settled = useFirstSettled(props.notes.client);
 	return (
 		<article>
-			<p role="status">{status}</p>
-			{routes}
+			<p role="status">{settled ? "first results settled" : "waiting for first results"}</p>
+			<Routes {...props} />
 		</article>
 	);
 }

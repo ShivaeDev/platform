@@ -19,12 +19,15 @@ function save(state: Model, values: Values) {
 export function Editor({ state }: { readonly state: Model }) {
 	const editor = useEditor({ run: (values: Values) => save(state, values), runtime }, { fields: Fields, query: state.query, values: (row) => row });
 	const registry = useContext(RegistryContext);
-	return editor.form ? (
+	if (!editor.form) {
+		return null;
+	}
+	return (
 		<Controls
 			current={{ ...editor, form: editor.form }}
 			refresh={() => registry.set(state.query, AsyncResult.success({ name: "Remote", note: "Remote note" }))}
 		/>
-	) : null;
+	);
 }
 
 export function Create({ state }: { readonly state: Model }) {

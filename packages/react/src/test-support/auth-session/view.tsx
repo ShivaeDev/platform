@@ -1,6 +1,7 @@
 import { Option } from "effect";
 import { useLayoutEffect } from "react";
 import { useAction, useQuery } from "#client/resultState.ts";
+import { Alert } from "#test/Alert.tsx";
 import type { SessionClient } from "#test/auth-session/client.ts";
 
 export interface Frame {
@@ -26,13 +27,12 @@ export function SessionView({ client, frames }: { readonly client: SessionClient
 	} else if (completed) {
 		status = "Saved";
 	}
-	const failure = Option.isSome(query.cause) ? <p role="alert">Session unavailable</p> : null;
 	return (
 		<section aria-busy={query.pending} data-grants={session?.user.permissions?.map((grant) => `${grant.name}:${grant.strength}`).join(",")}>
 			<output>{name}</output>
 			<span>{verified ? "Verified" : "Unverified"}</span>
 			<p>{status}</p>
-			{failure}
+			<Alert message={Option.getOrUndefined(Option.as(query.cause, "Session unavailable"))} />
 			<button onClick={() => mutation.dispatch("rename")} type="button">
 				Rename
 			</button>

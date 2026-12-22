@@ -1,6 +1,7 @@
 import { Cause, Option, Predicate } from "effect";
 import { useState } from "react";
 import { useQuery } from "#client/resultState.ts";
+import { Alert } from "#test/Alert.tsx";
 import type { CatalogClient } from "#test/catalog-search/connect.ts";
 
 function message(cause: Cause.Cause<unknown>) {
@@ -10,18 +11,23 @@ function message(cause: Cause.Cause<unknown>) {
 	});
 }
 
+function Searching({ pending }: { readonly pending: boolean }) {
+	if (!pending) {
+		return null;
+	}
+	return <p role="status">Searching…</p>;
+}
+
 // Both's web search: every keystroke reads a new search, and the screen keeps the last results while the next one loads.
 export function CatalogSearch({ client }: { readonly client: CatalogClient }) {
 	const [text, setText] = useState("lamp");
 	const results = useQuery(client.search.query({ text }), { keepPreviousData: true });
 	const found = Option.getOrElse(results.data, () => []);
-	const searching = results.pending ? <p role="status">Searching…</p> : null;
-	const failure = Option.match(Option.map(results.cause, message), { onNone: () => null, onSome: (words) => <p role="alert">{words}</p> });
 	return (
 		<section>
 			<input aria-label="Search" onChange={(event) => setText(event.target.value)} value={text} />
-			{searching}
-			{failure}
+			<Searching pending={results.pending} />
+			<Alert message={Option.getOrUndefined(Option.map(results.cause, message))} />
 			<ul>
 				{found.map((item) => (
 					<li key={item}>{item}</li>

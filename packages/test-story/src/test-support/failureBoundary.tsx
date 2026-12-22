@@ -1,7 +1,17 @@
 import { Component, type ReactNode } from "react";
 
-export function BrokenScreen({ failure }: { readonly failure: Error }): ReactNode {
-	throw failure;
+export function GuardedScreen({ failure }: { readonly failure: Error | null }) {
+	if (failure !== null) {
+		throw failure;
+	}
+	return <h1>Screen ready</h1>;
+}
+
+function UneditableField({ warning }: { readonly warning: boolean | undefined }) {
+	if (!warning) {
+		return null;
+	}
+	return <input value="Uneditable screen field" />;
 }
 
 export class FailureBoundary extends Component<{ readonly children: ReactNode; readonly warning?: boolean }, { readonly failure: Error | null }> {
@@ -13,11 +23,10 @@ export class FailureBoundary extends Component<{ readonly children: ReactNode; r
 		if (this.state.failure === null) {
 			return this.props.children;
 		}
-		const warning = this.props.warning ? <input value="Uneditable screen field" /> : null;
 		return (
 			<section>
 				<p role="alert">{this.state.failure.message}</p>
-				{warning}
+				<UneditableField warning={this.props.warning} />
 			</section>
 		);
 	}

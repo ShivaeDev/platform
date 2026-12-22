@@ -4,7 +4,7 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
-import { CreateDraftProbe, DirectDraftProbe } from "#test/CreateDraftProbe.tsx";
+import { CreateDraftProbe } from "#test/CreateDraftProbe.tsx";
 import type { CreateEffect, CreateHeld } from "#test/createDraftFields.ts";
 
 export const persistedCreateView = Effect.fnUntraced(function* (
@@ -17,13 +17,7 @@ export const persistedCreateView = Effect.fnUntraced(function* (
 	function node(session = "first") {
 		return (
 			<SessionBoundary connect={() => undefined} identify={(id) => id} recheck={() => undefined} session={session}>
-				{() =>
-					direct ? (
-						<DirectDraftProbe create={create} held={held} persistence={persistence} />
-					) : (
-						<CreateDraftProbe create={create} held={held} persistence={persistence} />
-					)
-				}
+				{() => <CreateDraftProbe create={create} direct={direct} held={held} persistence={persistence} />}
 			</SessionBoundary>
 		);
 	}
