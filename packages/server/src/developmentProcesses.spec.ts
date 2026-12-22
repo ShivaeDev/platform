@@ -9,6 +9,16 @@ developmentApp.it("the development runner starts the server and worker under the
 	expect(yield* appConditions()).toStrictEqual({ server: "application", worker: "application" });
 });
 
+developmentApp.it(
+	"the server and the worker keep their compiled code in Node's folder for it, so a restart is faster",
+	[],
+	function* ({ compiledCodeFolders, start }) {
+		yield* start();
+
+		expect(yield* compiledCodeFolders()).toStrictEqual(["server: node-compile-cache", "worker: node-compile-cache"]);
+	},
+);
+
 developmentApp.it("an application without a worker entry point runs only the server and Vite", [], function* ({ runnerChildren, start }) {
 	yield* start({ worker: false });
 
