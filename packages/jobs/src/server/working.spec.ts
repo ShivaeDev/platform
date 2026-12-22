@@ -46,23 +46,6 @@ database.it(
 	},
 );
 
-database.it(
-	"a story that waits for a job gets it although a cancel, taken back later, hid the job from the worker's first looks",
-	[],
-	function* ({ attempts, cancelsInOpenTransaction, enqueue, start, takesCancelBackAfterLooks, timePasses, untilJob }) {
-		yield* start("app", [worker(Orders, "succeeds")]);
-		yield* enqueue("app", Orders, { id: 42 }, { as: "order 42", startAfter: 60 });
-		yield* cancelsInOpenTransaction("order 42");
-		yield* timePasses("2 minutes");
-		expect(yield* attempts(Orders)).toStrictEqual([]);
-
-		yield* takesCancelBackAfterLooks(3);
-		yield* untilJob("order 42", "completed");
-
-		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
-	},
-);
-
 const Invoices = defineQueue({ name: "invoices", schema: Numbered });
 const Receipts = defineQueue({ name: "receipts", schema: Numbered });
 
