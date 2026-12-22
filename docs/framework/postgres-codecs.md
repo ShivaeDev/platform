@@ -8,7 +8,7 @@ Values below use the native client of `@effect/sql-pg` with its default type han
 | -------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `numeric(36,12)`                 | `Schema.BigDecimalFromString`                                       | Insert, selected read, equality filter, and update preserve `9007199254740993.123456789012` exactly.                               | PostgreSQL returns a string; converting it to JS `number` first loses precision. Database scale/precision still constrain writes. `numeric 'NaN'` is rejected by this schema.                                                                                                                                                |
 | `int8`                           | `int8(Schema.BigInt)`                                               | Insert, selected read and update preserve `9007199254740993n`, beyond `Number.MAX_SAFE_INTEGER`.                                   | The driver returns `bigint`; a `Schema.Number` field rejects it.                                                                                                                                                                                                                                                             |
-| `int4[]`                         | `int4Array(Schema.Array(Schema.Int))`                               | Empty and non-empty arrays round-trip through inserts, reads and equality filters.                                                 | Use the storage codec for select, insert and update, and an ordinary array schema for JSON; see the [model declaration](../../packages/sql/README.md#1-once-per-model-fields-and-writable-variants) and [PostgreSQL evidence](../../packages/sql/src/storedValues.spec.ts).                                                  |
+| `int4[]`                         | `Schema.Array(Schema.Int)`                                          | Empty and non-empty arrays round-trip through inserts, reads and equality filters.                                                 | See the [PostgreSQL evidence](../../packages/sql/src/storedValues.spec.ts).                                                                                                                                                                                                                                                  |
 | `date`                           | `Schema.String`                                                     | Insert, read and update keep `2026-09-30` as a `YYYY-MM-DD` string.                                                                | The driver returns the calendar date, not a `Date`, so no time zone shifts it.                                                                                                                                                                                                                                               |
 | `timestamptz`                    | `Schema.Date`                                                       | Insert/read preserves the instant; a SQL value with `+02` offset reads as the equivalent UTC instant.                              | The driver produces a JS `Date`, retaining milliseconds, losing sub-millisecond precision and the originally supplied zone/offset.                                                                                                                                                                                           |
 | `timestamp without time zone`    | `Schema.Date`                                                       | A `Date` is written as its UTC wall time and read back as that UTC instant, even when the Node process runs in `America/New_York`. | The column holds UTC wall time. A value written by another client in local time reads as if it were UTC.                                                                                                                                                                                                                     |
@@ -18,26 +18,22 @@ Values below use the native client of `@effect/sql-pg` with its default type han
 | Generated integer ID             | `Model.Field({ select, update, json })`                             | Database supplies identity on insert; repository uses returned ID for update/read.                                                 | ID is intentionally absent from the insert variant but present in update, as native repository typing requires.                                                                                                                                                                                                              |
 | Database-generated creation time | `Model.Field({ select: Schema.Date, json: Schema.DateFromString })` | Omitted from insert/update; `RETURNING` decodes the database default as a Date.                                                    | PostgreSQL owns the default; model variants describe it but do not generate DDL.                                                                                                                                                                                                                                             |
 
-## Bigint and integer-array storage codecs
+## Bigint storage codec
 
-Use `int8(field)` from `@shivaedev/sql/int8.ts` and `int4Array(field)` from `@shivaedev/sql/int4Array.ts` with the schema of the field they store. They bind native PostgreSQL parameters and decode returned values through the supplied schema, including its validation. Bigints keep their precision; empty and full integer arrays come back as they were written.
+Use `int8(field)` from `@shivaedev/sql/int8.ts` with the schema of the field it stores. It binds a native PostgreSQL parameter and decodes returned values through the supplied schema, including its validation. Bigints keep their precision.
 
 ```ts
 import { Schema } from "effect";
 import { Model } from "effect/schema";
 import { int8 } from "@shivaedev/sql/int8.ts";
-import { int4Array } from "@shivaedev/sql/int4Array.ts";
-
-const Integers = Schema.Array(Schema.Int);
-const StoredIntegers = int4Array(Integers);
 
 class Sample extends Model.Class<Sample>("Sample")({
 	id: int8(Schema.BigInt),
-	values: Model.Field({ select: StoredIntegers, insert: StoredIntegers, update: StoredIntegers, json: Integers }),
+	values: Schema.Array(Schema.Int),
 }) {}
 ```
 
-Use the same storage codec on select, insert and update so repository equality filters and writes share the encoding. The JSON variant retains the ordinary array schema. Bigint JSON transport needs its own explicit codec. These storage helpers also work as request and result fields in native `SqlSchema` queries.
+Bigint JSON transport needs its own explicit codec. The storage codec also works as request and result fields in native `SqlSchema` queries.
 
 ## JSON and JSONB columns use the model's value schema
 
