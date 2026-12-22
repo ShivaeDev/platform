@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { answered } from "#test/answers.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
-import { Mail, Private, queues } from "#test/jobsPages.ts";
+import { Mail, Private } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
 import { openAdminPage } from "#test/openAdminPage.tsx";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
@@ -30,18 +30,17 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 	names.set(id, name);
 }
 
-const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member, bareNames: boolean, tell: (line: string) => void) {
+const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
 	yield* engine.jobs.refreshQueueStats();
 	const { protocol } = yield* engine.visit(person);
 	const { session, user } = engine.team[person];
 	engine.open.page = yield* openAdminPage(
 		{
 			protocol,
-			queues: bareNames ? queues.map(({ name }) => name) : queues,
 			roleNames: {},
 			sessionId: session.id,
 			signOut: Effect.void,
-			tell,
+			tell: () => undefined,
 			user: { id: user.id, role: TEAM[person] },
 		},
 		"/admin/jobs",
@@ -148,13 +147,7 @@ export const jobsStory = storyKit({
 });
 
 export function jobsOpen(person: Member) {
-	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person, false, () => undefined));
-}
-
-export function jobsOpenWithBareNames(person: Member) {
-	return jobsStory.trait("page", `${person} has the jobs page of an app without queue labels open`, (engine) =>
-		opensJobs(engine, person, true, () => undefined),
-	);
+	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person));
 }
 
 export function mailFails(...ids: readonly number[]) {

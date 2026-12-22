@@ -51,7 +51,7 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"an update waits while something the person typed is not saved",
+	"an update waits while a form holds text that the person did not save",
 	[installed()],
 	function* ({ click, offer, problem, publishes, restarts, resumes, types }) {
 		yield* publishes("the second page");

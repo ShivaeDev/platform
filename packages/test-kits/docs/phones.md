@@ -4,17 +4,42 @@ For someone whose story is about the application installed on a phone. The story
 
 ## Open the app
 
-The kit runs in test-story's DOM environment. Start the app through an entry that leaves its scope to the caller, as [the native package shows it](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), so that the story can end the app:
+The kit runs in test-story's DOM environment. `installedPhone` holds the app, and `opens()` starts it as a tap on its icon does:
 
 ```ts
-import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
+import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
+import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 
-const phone = yield* fakePhone({ app: nativeApp, host: host.url, system: "iOS" });
-const scope = yield* Scope.make();
-yield* act(startPhone(container).pipe(Effect.provide(phone.layer), Scope.provide(scope)));
+export function installedOn(system: PhoneSystem) {
+	return phoneStory.trait("phone", `a person opens the app on ${system}`, function* (engine) {
+		engine.phone = yield* installedPhone({
+			app: nativeApp,
+			client: () => connectionActivity(clientModules()),
+			host: engine.host.url,
+			start: startPhone,
+			system,
+		});
+		yield* engine.phone.opens();
+	});
+}
 ```
 
-`app` is the application's `defineNativeApp` declaration, and `host` the address where the story's host listens. The page has the origin of the installed app and follows the browser's rules for it, so an answer that the host does not share with the app is refused here as well. Give `phone.pending` to `screenDriver` as its `transport`.
+- `app` is the application's `defineNativeApp` declaration, and `host` the address where the story's host listens. The page has the origin of the installed app and follows the browser's rules for it, so an answer that the host does not share with the app is refused here as well.
+- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), which leaves its scope to the caller and gives back React's root. It runs once for every page that the phone loads, and each of them gets a container and a client of its own.
+- `client` is [the app's client, watched](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#settle-a-screen-of-the-whole-app). Leave it out for screens that talk to no server.
+
+The page ends with the story. `opens()` fails with `NativeStartFailed` as the entry does. A story about a phone that is locked or silent when the app starts sets that up between `installedPhone` and `opens()`.
+
+`phone.driver(story.tell)` is the `screenDriver` of whichever page is open. It already waits for the phone, the client and the updates. A verb about the phone goes through `happens`, which lets React and the screen finish:
+
+```ts
+resumes: () => {
+	story.tell("the person comes back to the app");
+	return engine.phone.happens(engine.phone.resumes());
+},
+tapsTags: () => engine.phone.happens(tabs.taps("Tags")),
+```
 
 `link` is the link that starts the app. `login` is what an earlier run saved. A minted session's cookie holds it URL-encoded:
 
@@ -30,8 +55,8 @@ A verb whose name says it all is not in the table. Those are `resumes`, `goesToB
 | Verb                      | What to know                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `pressesBack()`           | Android only. As on Android, a page that a link left does not count                                                                                    |
-| `closesAndReopens(link?)` | The phone ended the app, and the person or the link opens it again. What was stored stays                                                              |
-| `reloadsPage()`           | The page loads again in the same app                                                                                                                   |
+| `closesAndReopens(link?)` | The app goes to the background, the phone ends it, and the person or the link opens it again. What was stored stays                                    |
+| `reloadsPage()`           | The page loads again in the same app, or the one that an update has switched to                                                                        |
 | `reinstalls()`            | An iPhone keeps the login and Android does not. Both lose what the page stored                                                                         |
 | `locksStorage(locked)`    | Android refuses to read the login of a locked phone, and an iPhone says that there is none                                                             |
 | `slowsStorage(duration)`  | Every answer of the secure storage takes that long on the story's clock; `undefined` ends it                                                           |
@@ -39,7 +64,7 @@ A verb whose name says it all is not in the table. Those are `resumes`, `goesToB
 | `silences(plugin)`        | `"app"`, `"bars"`, `"storage"`, or `"page"` for an iPhone's safe area, answers nothing. `asked` completes at the first call, and `ends` lets it answer |
 | `holdsNextAnswer(path)`   | The host's next answer on that path waits. `arrived` completes when it is on its way, and `release` lets it through                                    |
 
-Before `closesAndReopens`, `reloadsPage` and `reinstalls`, unmount the app and close its scope. Afterwards, start it again.
+`closesAndReopens`, `reloadsPage` and `reinstalls` end the open page and start the app again until its screen has settled, so they need no `happens`. `closes()` only ends it.
 
 Of the readouts, `savedLogin()` shows the login in secure storage, `loginLeavesPhone()` whether it could reach another phone through a backup or a sync, and `inFront()` whether the app is still in front. `bars()` and `barsBackground()` show what the page told the system about its edges; an iPhone is never told the background, so there it is `undefined`. `safeAreaBottom()` is the space that an iPhone keeps free at the bottom of the page; on Android it is 0.
 
@@ -53,7 +78,7 @@ import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
 
 const haptics = fakeHaptics();
 const store = fakeStore({ app: nativeApp, newerVersion: true });
-const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [haptics, store] });
+engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, parts: [haptics, store], start, system });
 ```
 
 `haptics.taps()` lists the strength of each tap, and `haptics.breaks()` makes the plugin refuse every call. The store, the updates and the tab bar take `broken: "refuses"` for a plugin that refuses every call, and `broken: "silent"` for one that never answers.
@@ -86,18 +111,24 @@ A tap on a notification is a link: `phone.opensLink(pushLink(nativeApp, "/notes/
 import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
 
 const updates = yield* fakeUpdates({ app: nativeApp, build: 3 });
-const phone = yield* fakePhone({ app: updates.app, host: host.url, parts: [updates] });
-yield* act(startPhone(container).pipe(Effect.provide(phone.layer), Scope.provide(scope)));
+engine.phone = yield* installedPhone({
+	app: nativeApp,
+	client: () => connectionActivity(clientModules()),
+	host: host.url,
+	start: (container, client) => startPhone(container, client, updates.app),
+	system,
+	updates,
+});
 ```
 
-`build` is the number of the installed store build. Give `updates.pending` to `screenDriver` as its `pending`.
+`build` is the number of the installed store build. A page asks its host for an update only after it has stood for a while, so every opening moves the story's clock by two seconds.
 
-The story's document cannot load another page. When `restarts()` lists one more, the phone has switched: unmount the app, yield `updates.loadsStartedPage()` and `phone.reloadsPage()`, and start the app again. `running()` then names the new page.
+A page that an update switches to while the app starts is loaded at once. When the person restarts the app into it on the screen, `restarts()` lists one more: yield `phone.reloadsPage()`, and `running()` then names the new page.
 
 - `publishes(name, options?)` serves a new page. `minimumBuild` reserves it for newer store builds, and `forged` makes one that no phone may take. The `withdrawn` it returns serves the page before again.
 - `damagesDownloads(damages)`, `goesOffline(offline)` and `refusesRestarts(refuses)` go wrong until you pass `false`.
 - `installsStoreBuild(build, name)` installs another build with its own page. The phone then drops the pages it had downloaded, unless the number is the same.
-- `phoneWaitsForPage()` ends the phone's wait for a new page to start. It is `true` when the page was rolled back; start the app again, as after a restart. A page counts as started once the app confirms it, so a page that never starts needs a render of its own that draws nothing.
+- `phoneWaitsForPage()` ends the phone's wait for a new page to start. It is `true` when the page was rolled back; open the app again with `closesAndReopens()`. A page counts as started once the app confirms it, so a page that never starts needs a render of its own that draws nothing.
 - `holds()` lists the pages on the phone with their status, and `storeOpened()` says whether the app opened its store page.
 
 ### The tab bar
@@ -108,8 +139,8 @@ The story's document cannot load another page. When `restarts()` lists one more,
 import { fakeTabBar } from "@shivaedev/test-kits/native/adapters/fakeTabBar.ts";
 
 const tabs = fakeTabBar();
-const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [tabs] });
-yield* act(tabs.taps("Tags"));
+engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, parts: [tabs], start, system });
+yield* engine.phone.happens(tabs.taps("Tags"));
 ```
 
 `bar()` shows what the person sees, or `undefined` without a bar, and `seen()` what stood there after each call. A tap on a tab that is not there fails the story. `breaks("refuses")`, `breaks("silent")` and `breaks(undefined)` change the plugin during the story, and after `holdsNextCall()` the calls wait for `answersLate()`.

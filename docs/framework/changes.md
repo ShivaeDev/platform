@@ -14,7 +14,7 @@ After a hosted command's handler returns, the host publishes the keys its `inval
 
 Failed declared-key publication retries twice, after 50 ms and 100 ms, without repeating the handler. Exhausted retries preserve the committed result and mark local live streams for Resync, then attempt a broadcast Resync on the PostgreSQL change channel. The broadcast reconciles all listening hosts, including streams whose keys were not in the failed batch. If the channel is unreachable or rejects that broadcast, the server logs the delivery gap: a healthy remote listener can remain stale until a later reconnect or other reconciliation. NOTIFY has no durable replay.
 
-Use `invalidateOnCommit` inside `transact` for derived keys that neither a repository write nor the command declaration names. Called outside any transaction, it invalidates this process's Reactivity at once and sends no NOTIFY, so other processes never see the keys, as the [change notification stories](../../packages/sql/src/changeFeed.spec.ts) show. Raw SQL writers declare their changes once with `changes` from `@shivaedev/sql/changes.ts`:
+Use `invalidateOnCommit` inside `transact` for derived keys that neither a repository write nor the command declaration names. Called outside any transaction, it sends the keys to every process at once, as the [change notification stories](../../packages/sql/src/changeFeed.spec.ts) show. Raw SQL writers declare their changes once with `changes` from `@shivaedev/sql/changes.ts`:
 
 ```ts
 const moved = changes({
