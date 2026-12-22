@@ -185,6 +185,7 @@ for (const [form, forbidden] of [
 			repositoryHas(
 				{ content: 'declare module "virtual:build-stats";', path: "simulation/env.d.ts" },
 				{ content: 'import stats from "virtual:build-stats";\nexport const files = stats;', path: "simulation/run.ts" },
+				{ content: '{ "include": ["simulation"] }', path: "tsconfig.json" },
 			),
 		],
 		function* ({ check, locations }) {
