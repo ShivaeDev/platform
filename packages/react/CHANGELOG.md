@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.83.0 - 2026-12-22
+
+### Added
+
+- `queryFailure` and `queryLoading` beside `loadFailure` are what every `QueryView` of the app shows while its query has nothing to show, so no place needs `loading` or `failure` for the look alone.
+- `useTheme` reads and changes the light or dark theme a person chose: `const { choose, theme } = useTheme()`. Every open tab follows, and the browser's bar takes the page's color.
+
+### Changed
+
+- a refresh that fails while a list, a page or an editor shows its data is now a notice with Retry in the app's `NoticeHost`, for every `useQuery` and not only for a route's query. Queries that fail with the same words share one notice, which goes when they answer or their page is left. An app without a `NoticeHost` shows nothing for them, so mount one. `NotFound` offers no Retry, because a deleted row stays gone.
+- `useCreate` and `useEditor` place a rejection of a row on that row wherever it moves, by its `id`.
+- `useAction` with a `run` written inline in the component fails with React's `Too many re-renders` instead of a message of its own.
+- `loadQuery` answers with the data the query already has, and the page updates when a running read ends. An abandoned load no longer renames its error to `AbortError`.
+- `browserTracing` sends its last spans when the page becomes hidden, which every browser reports before the page closes, and no longer listens for `pagehide`.
+
+### Fixed
+
+- `QueryView` takes its content away when the person has lost the right to read it. It kept showing it above the failure.
+- A refresh that fails shows one notice when several hooks on the page read the same query.
+- A page whose query fails is no longer reported to `POST /_platform/errors` as a crash. A page that throws an error of its own is reported as before.
+
+### Breaking
+
+- the `cause` and `refusal` of `useQuery` say why there is nothing to show, and are empty while `data` is there, except for a read the server now refuses the person (`denied`). Search your client code for `.cause` and `.refusal` of a query, and delete each place that shows an error beside data: the notice says it now. A screen that asks for the `cause` first and returns an error page can keep doing so, and a failed refresh no longer replaces its content. `result` still holds every failure. The state of a route's `useQuery()` and of `useLoaderQuery` has no `cause` and no `refusal`, because it always has data.
+- `QueryView` shows the content alone once there is data, without "Refreshing…" and without the failure of a refresh below it, inside a `<div aria-busy style="display: contents">`. Its `loading` and `failure` are called only while there is no data. A selector that expects the content as a direct child, such as `section > ul`, or a layout that styles the direct children, such as `space-y-4`, needs a look.
+- `useFirstSettled()` and `@shivaedev/react/RouterProvider.ts` are gone. Remove the screen that waited for the hook: a page from `queryRoute` opens with its data, and `QueryView` shows the loading state of every other query. Import `RouterProvider` from `@tanstack/react-router`; it takes the same props. Search for `useFirstSettled` and `react/RouterProvider` to find both.
+- `useCreate`, `useEditor` and `submission` no longer take `requiredMessages`, `checks`, `debounce` and `arrayKeys`; the notes for `@shivaedev/form` say what to write instead. `CreateOptions` and `EditorOptions` no longer take the save's error and the runtime's error as type arguments.
+- A query route's `useQuery()` and `useLoaderQuery` no longer take `keepPreviousData`. A route already shows its loaded data, so remove the option; `useQuery(atom, { keepPreviousData: true })` stays for a query whose input changes on the page.
+- A loader of your own that fails with `Forbidden` shows the failure screen. Throw `notFound()` to answer a refusal as a page that does not exist. Query routes and route permissions do so as before.
+- `signInGuard` and `signInAtRoot` are gone. Use `permissionGuard`, which also sends a signed-out visitor to sign in.
+- `mountLive` is gone. `SessionApp` and `SessionBoundary` keep the connection open for the whole session. An application with neither calls `useAtomMount(client.runtime)` from `@effect/atom-react` at its root, with the client `makeClient` returned.
+
 ## 0.82.0 - 2026-12-22
 
 ### Fixed

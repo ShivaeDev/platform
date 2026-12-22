@@ -6,12 +6,6 @@ import type { Listed, NotNull, Pattern, Without } from "#filterOperators.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
 import { type TupleFilter, tuplePredicate } from "#tupleIn.ts";
 
-export type RepositoryFilter<TModel extends Model.Any> = {
-	readonly [TField in keyof Schema.Struct.Type<TModel["fields"]> as Filterable<TModel, TField>]?:
-		| Schema.Struct.Type<TModel["fields"]>[TField]
-		| undefined;
-};
-
 const Ordered = Schema.Union([Schema.String, Schema.Number, Schema.BigInt, Schema.Date, Schema.BigDecimal, Schema.DateTimeUtc]);
 export type OrderedValue = typeof Ordered.Type;
 export type Comparisons<T, TOperand = NonNullable<T>> = ([NonNullable<T>] extends [OrderedValue]

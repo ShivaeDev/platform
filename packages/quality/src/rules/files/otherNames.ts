@@ -110,7 +110,7 @@ export const otherNames = defineRule({
 		});
 	}),
 	description:
-		"Documents, data, assets and GritQL files are kebab-case, a stylesheet that one component imports is named after it, a Prisma schema is camelCase and content is snake_case.",
+		"Documents, data, assets and GritQL files are kebab-case, a stylesheet that one component imports is named after it, a Prisma schema is camelCase and content is snake_case. This rule's content option in quality.config.ts lists the content.",
 	id: "files/other-names",
 	options: Schema.toStandardSchemaV1(OtherNamesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
 	validate: validateGlobs,
