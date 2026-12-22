@@ -100,6 +100,21 @@ for (const [part, says] of [
 }
 
 notesApp.it(
+	"Back leads out of an app whose menu crashed on the way to a page",
+	[pagesFailWith("The menu is broken"), milkIsOpen],
+	function* ({ alice, theApp }) {
+		yield* theApp.breaksIts("menu");
+		yield* alice.follows("All notes");
+		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: WRONG });
+		yield* theApp.isFixed();
+
+		yield* alice.goesBack();
+
+		expect(yield* alice.field("Title")).toBe("Buy milk");
+	},
+);
+
+notesApp.it(
 	"when the app's own failure screen crashes too, the framework's shows and both are reported",
 	[
 		appHas("failure screen"),

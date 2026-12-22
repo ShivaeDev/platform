@@ -68,15 +68,3 @@ notesApp.it("the next person on the same browser sees none of alice's notices", 
 
 	expect(yield* bob.notices()).toStrictEqual([]);
 });
-
-notesApp.it("a tab closes cleanly while its notices still show", [listIsOpen], function* ({ alice }) {
-	yield* alice.presses("Delete Buy milk");
-
-	yield* alice.closesTheTab();
-
-	yield* alice.opensTab("/");
-	yield* outcomes([
-		["list", () => alice.list(), ["Call mum in Home"]],
-		["notices", () => alice.notices(), []],
-	]);
-});

@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
 import type { ModuleParts } from "#client/module.ts";
@@ -14,14 +14,22 @@ function SignOut({ action }: { readonly action: BrowserAuth["signOut"] }) {
 	);
 }
 
-function Menu({ signOut }: { readonly signOut: BrowserAuth["signOut"] }) {
+interface ShellProps {
+	readonly children: ReactNode;
+	readonly parts: AppParts;
+	readonly signOut: BrowserAuth["signOut"];
+}
+
+function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
+	const { pathname } = useLocation();
+	breaks(parts, "menu");
 	const { modules, session } = useRouter().options.context;
 	const extras: readonly ModuleParts[] = modules;
 	if (session() === null) {
 		return null;
 	}
 	return (
-		<nav aria-label="Account">
+		<nav aria-label="Account" data-page={pathname}>
 			<Link to="/">All notes</Link>
 			<Link to="/notebooks">Notebooks</Link>
 			<Suspense>{extras.map(({ menu }) => menu)}</Suspense>
@@ -30,17 +38,10 @@ function Menu({ signOut }: { readonly signOut: BrowserAuth["signOut"] }) {
 	);
 }
 
-interface ShellProps {
-	readonly children: ReactNode;
-	readonly parts: AppParts;
-	readonly signOut: BrowserAuth["signOut"];
-}
-
 export function Shell({ children, parts, signOut }: ShellProps) {
-	breaks(parts, "menu");
 	return (
 		<>
-			<Menu signOut={signOut} />
+			<Menu parts={parts} signOut={signOut} />
 			{children}
 		</>
 	);
