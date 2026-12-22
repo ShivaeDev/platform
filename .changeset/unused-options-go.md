@@ -9,6 +9,6 @@
 
 ### Breaking
 
-- `@shivaedev/server`: The listener connection has no setting of its own: `LISTEN_DATABASE_URL` and `config.listenDatabaseUrl` are gone. Point `DATABASE_URL` at a direct or session-mode connection; the listener keeps one connection of that pool. Behind a transaction pooler the host refuses to start and names the setting.
+- `@shivaedev/server`: The listener connection has no setting of its own: `LISTEN_DATABASE_URL` and `config.listenDatabaseUrl` are gone. `DATABASE_URL` must be a direct or session-mode connection; the listener keeps one connection of that pool. Behind a transaction pooler the host refuses to start and names the setting.
 - `@shivaedev/contract`: `publicConfig` is gone. Declare an ordinary query that returns the public values.
 - `@shivaedev/server`: `publicConfigLayer` is gone. Read the public values in that query's handler.
