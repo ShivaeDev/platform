@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.75.0 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.3 to 0.37.4.
+- Update `@shivaedev/agent-pi` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/contract` from 0.69.2 to 0.70.0.
+- Update `@shivaedev/email` from 0.12.2 to 0.12.3.
+- Update `@shivaedev/github` from 0.28.0 to 0.28.1.
+- Update `@shivaedev/identity` from 0.57.0 to 0.57.1.
+- Update `@shivaedev/jobs` from 0.55.0 to 0.56.0.
+- Update `@shivaedev/mcp` from 0.16.0 to 0.16.1.
+- Update `@shivaedev/native` from 0.12.0 to 0.12.1.
+- Update `@shivaedev/push` from 0.1.1 to 0.1.2.
+- Update `@shivaedev/react` from 0.81.1 to 0.81.2.
+- Update `@shivaedev/server` from 0.61.0 to 0.61.1.
+- Update `@shivaedev/webhooks` from 0.15.10 to 0.15.11.
+
+### Breaking
+
+- `@shivaedev/jobs`: `queue.notify` and the `useListenNotify` option of `pgBossLayer` are gone, because both are always on. Delete `notify: true` from your queues and `useListenNotify: true` from `pgBossLayer`.
+- `@shivaedev/jobs`: `worker.notifyPollingIntervalSeconds` is gone, because `worker.pollingIntervalSeconds` now sets the one poll, two seconds by default. Delete it, or rename it to `pollingIntervalSeconds` if you need another interval than two seconds.
+- `@shivaedev/contract`: `activityScreenSignal(activity)` stays pending until the client has finished all of its own work, now also a refresh or retry of a loaded query and every other finite call, so a story that settles after such an action reads the new value. A story may wait longer than before, and one whose query refreshes for ever, or that settles while it holds such an answer, fails with "The screen did not settle". The `settled` argument is gone: delete the `isClientIdle` you passed and any second wait after a refresh. A story that holds an answer reads the screen through a driver without `activity`.
+
 ## 0.74.0 - 2026-12-22
 
 ### Breaking

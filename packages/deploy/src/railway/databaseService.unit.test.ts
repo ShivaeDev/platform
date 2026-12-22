@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { configurePostgres } from "#railway/configurePostgres.ts";
 
-it("PostgreSQL carries explicit limits and leaves API-managed schedules out of IaC", () => {
+it("PostgreSQL carries its explicit limits and region", () => {
 	const database = configurePostgres("Postgres", {
 		limits: { cpu: 2, memoryBytes: 1_073_741_824 },
 		region: "europe-west4",
@@ -14,5 +14,4 @@ it("PostgreSQL carries explicit limits and leaves API-managed schedules out of I
 		},
 		engine: "postgres",
 	});
-	expect(database.source).not.toHaveProperty("autoUpdates");
 });

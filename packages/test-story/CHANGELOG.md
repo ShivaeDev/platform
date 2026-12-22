@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.5 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.69.2 to 0.70.0.
+
 ## 0.69.4 - 2026-12-22
 
 ### Changed

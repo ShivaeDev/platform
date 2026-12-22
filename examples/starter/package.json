@@ -22,7 +22,6 @@
 		"lint:skills": "shivaedev-skills check",
 		"migrate": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/migrate.ts",
 		"prepare": "pnpm generate",
-		"railway:postgres": "node node_modules/@shivaedev/deploy/dist/cli.js --config .railway/postgres-schedules.ts",
 		"ready": "quality ci",
 		"setup": "pnpm install && pnpm skills:sync && quality setup",
 		"skills:sync": "shivaedev-skills sync",
