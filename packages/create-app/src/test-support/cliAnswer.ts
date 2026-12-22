@@ -17,7 +17,3 @@ export function cliAnswer(result: CommandResult, workspace: string, success: (st
 	}
 	return `crashed with exit ${result.exitCode}: ${result.stdout}${result.stderr}`;
 }
-
-export function scriptOutcome(result: CommandResult) {
-	return result.exitCode === 0 ? "passed" : `failed with exit ${result.exitCode}:\n${result.stdout}${result.stderr}`;
-}

@@ -3,17 +3,14 @@ import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { CreateAppError } from "#CreateAppError.ts";
-import { scriptOutcome } from "#test/answers.ts";
 import { appReadouts } from "#test/appReadouts.ts";
 import { appFolder } from "#test/cli.ts";
 import { createEngine } from "#test/createEngine.ts";
-import { appScript } from "#test/environment.ts";
 import { createAppIn } from "#test/generate.ts";
 import { generatedReadouts } from "#test/generatedReadouts.ts";
 import { railwayReadouts } from "#test/railwayReadouts.ts";
 import { resourceActions } from "#test/resourceActions.ts";
 import { templateReadouts } from "#test/templateReadouts.ts";
-import { typecheckAgainstWorkspace } from "#test/typecheckAgainstWorkspace.ts";
 
 export type Flag = "--minimal" | "--no-git";
 
@@ -45,11 +42,6 @@ export const application = storyKit({
 				story.tell(`create-app ${[folder, ...flags].join(" ")}`);
 				return createAppIn(engine, [folder, ...flags]);
 			},
-			migrate: () =>
-				Effect.suspend(() => {
-					story.tell("the app applies its registered migrations");
-					return Effect.map(appScript(target(), "migrate"), scriptOutcome);
-				}),
 			pack: () =>
 				Effect.suspend(() => {
 					story.tell("the template source is packed");
@@ -65,7 +57,6 @@ export const application = storyKit({
 					story.tell(`published-versions.json names ${Object.keys(versions).join(", ")}`);
 					engine.source.files({ "published-versions.json": JSON.stringify(versions) });
 				}),
-			typecheck: () => typecheckAgainstWorkspace(target(), engine.source.starter, story),
 		};
 	},
 });
