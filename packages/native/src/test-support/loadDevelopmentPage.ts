@@ -3,8 +3,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
 import { PAGE_HOST } from "#pageHost.ts";
 import { notes } from "#test/notes.ts";
-import { writeNotesApp } from "#test/notesApp.ts";
-import { runSync } from "#test/runSync.ts";
+import { putStandInVite, writeNotesApp } from "#test/notesApp.ts";
+import { runCommandLine } from "#test/runCommandLine.ts";
 
 const PAGE = "dist-native/page";
 
@@ -13,8 +13,9 @@ export const loadDevelopmentPage = Effect.fn("NativeStory.loadDevelopmentPage")(
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-page-" }));
+	yield* putStandInVite(root);
 	yield* writeNotesApp(root, notes.app);
-	const printed = yield* runSync({ root, services: "" }, ["ios", "--host", host]);
+	const printed = yield* runCommandLine(root, ["sync", "ios", "--host", host]);
 	if (typeof printed === "string") {
 		return yield* Effect.die(new Error(printed));
 	}

@@ -56,7 +56,7 @@ export async function settleDeferral(client: PgBossClient, schema: string, job: 
 	if (settled.deferred) {
 		const local = localInspectionChanges.get(db);
 		if (local !== undefined) {
-			PubSub.publishUnsafe(local, { queue: job.name, schema });
+			PubSub.publishUnsafe(local, { schema });
 		}
 	}
 	return settled;

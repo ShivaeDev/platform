@@ -124,7 +124,7 @@ export const drafts = {
 export const usage = { admin: [serveAdminPage(UsagePage, Usage)] } satisfies AppModule;
 ```
 
-The host's one boundary answers a retryable failure an operation does not declare as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, for defined modules and hand-written contracts alike. Their messages default to `The service is unavailable. Try again later.` and `Something went wrong. Try again.`. Give `appModules` the application's own words once, and the boundary uses them for every module, as do MCP tools implemented with `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts` on a host whose `services` include the returned `services`; the cause never reaches the client:
+The host's one boundary answers a retryable failure an operation does not declare as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, for defined modules and hand-written contracts alike. A crash in an RPC middleware is answered the same way and fails only its own call. Their messages default to `The service is unavailable. Try again later.` and `Something went wrong. Try again.`. Give `appModules` the application's own words once, and the boundary uses them for every module, as do MCP tools implemented with `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts` on a host whose `services` include the returned `services`; the cause never reaches the client:
 
 ```ts
 const modules = yield* appModules([notes, tasks], {

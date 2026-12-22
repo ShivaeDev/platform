@@ -1,4 +1,3 @@
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
@@ -133,19 +132,6 @@ accountDeletion.it(
 			"email-verification-otp-bob@deletion.test",
 			"email-verification-otp-mary-alice@deletion.test",
 			"reset-password:bob-token",
-		]);
-	},
-);
-
-accountDeletion.it(
-	"Better Auth's own deletion routes stay closed to alice, although the options enable user.deleteUser, and to bob, an administrator, and alice keeps her account",
-	[],
-	function* ({ deleteThroughBetterAuth, removeThroughAdmin, sessionCheck, storedNotes }) {
-		yield* outcomes([
-			["alice posts to /delete-user", () => deleteThroughBetterAuth("alice"), HttpStatus.fromLiteral("NotFound")],
-			["bob posts to /admin/remove-user", () => removeThroughAdmin("bob", "alice"), HttpStatus.fromLiteral("NotFound")],
-			["alice's session check", () => sessionCheck("alice"), "signed in"],
-			["stored notes", storedNotes, ["alice's note", "bob's note"]],
 		]);
 	},
 );

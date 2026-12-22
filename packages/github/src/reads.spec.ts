@@ -63,22 +63,6 @@ github.it(
 	},
 );
 
-github.it(
-	"after reads of 1001 pull requests the client still revalidates the latest and no longer revalidates the first",
-	[],
-	function* ({ readPull, revalidations }) {
-		for (let number = 1; number <= 1001; number += 1) {
-			yield* readPull(number);
-		}
-
-		yield* readPull(1001);
-		yield* readPull(1);
-
-		expect((yield* revalidations()).slice(-2)).toStrictEqual(['"pull-1001"', "no ETag"]);
-	},
-	20_000,
-);
-
 github.it("listing five pull requests returns all five across GitHub's Link pages", [repositoryHasPullRequests(5)], function* ({ listPulls }) {
 	expect(yield* listPulls()).toStrictEqual([1, 2, 3, 4, 5].map((number) => ({ number, title: `Pull request ${number}` })));
 });

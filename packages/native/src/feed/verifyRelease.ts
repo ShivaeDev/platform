@@ -8,7 +8,11 @@ import type { NativeApp } from "#NativeApp.ts";
 // Web Crypto is in Node and in the WebView of both systems, so a phone checks a signature with the code that made it.
 export const signatures = Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto));
 
-export class ReleaseFromTheFuture extends Data.TaggedError("ReleaseFromTheFuture") {}
+export class ReleaseFromTheFuture extends Data.TaggedError("ReleaseFromTheFuture") {
+	override get message() {
+		return "The release is dated more than a day ahead of this clock";
+	}
+}
 
 // A phone's clock may be wrong by hours, never by days. A release dated later would outrank every honest one for as long.
 const LATEST_SECONDS_AHEAD = 24 * 60 * 60;
