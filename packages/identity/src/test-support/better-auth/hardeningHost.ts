@@ -30,7 +30,6 @@ export const startHardeningHost = Effect.fnUntraced(function* (revokeSessions?: 
 		},
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		session: { cookieCache: { enabled: false } },
 		user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());

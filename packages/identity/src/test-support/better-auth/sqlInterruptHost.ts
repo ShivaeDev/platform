@@ -27,7 +27,6 @@ export const sqlInterruptHost = Effect.gen(function* () {
 		"baseURL": ORIGIN,
 		database: held.pool,
 		plugins: [testUtils()],
-		session: { cookieCache: { enabled: false } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount({ options })

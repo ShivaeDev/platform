@@ -72,7 +72,6 @@ export const authStorage = storyKit({
 			emailAndPassword: { enabled: true },
 			logger: { disabled: true },
 			secret: "auth-storage-story-secret-with-at-least-32-characters",
-			session: { cookieCache: { enabled: false } },
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 		const sweptAnnouncements: unknown[] = [];

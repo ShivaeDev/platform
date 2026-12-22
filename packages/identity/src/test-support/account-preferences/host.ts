@@ -65,7 +65,7 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
+		session: { disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ options });
 	const accountClock = AccountClock.layer.pipe(Layer.provide(dayStart === undefined ? Layer.empty : Layer.succeed(AccountDayStart, dayStart)));

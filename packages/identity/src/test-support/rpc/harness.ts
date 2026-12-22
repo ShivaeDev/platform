@@ -23,7 +23,6 @@ export type Recorder = Effect.Success<typeof recorder>;
 export const providerOptions = {
 	"baseURL": ORIGIN,
 	emailAndPassword: { enabled: true },
-	session: { cookieCache: { enabled: false } },
 };
 
 export const createProvider = Effect.fnUntraced(function* () {

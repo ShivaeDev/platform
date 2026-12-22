@@ -27,7 +27,6 @@ const options = {
 	"baseURL": "http://127.0.0.1",
 	emailAndPassword: { enabled: true },
 	logger: { disabled: true },
-	session: { cookieCache: { enabled: false } },
 } satisfies BetterAuthOptions;
 
 function person(name: string) {

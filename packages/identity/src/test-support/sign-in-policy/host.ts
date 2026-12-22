@@ -41,7 +41,6 @@ export const policyHost = Effect.fnUntraced(function* (
 		logger: { disabled: true },
 		plugins: [testUtils()],
 		secret: "sign-in-policy-story-secret-with-32-characters",
-		session: { cookieCache: { enabled: false } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => {

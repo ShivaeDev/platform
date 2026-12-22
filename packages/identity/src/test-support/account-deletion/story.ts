@@ -9,7 +9,7 @@ import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { storedVerificationIdentifiers } from "#server/better-auth/test-support/accountDeletion.ts";
 import type { HandOverPlan } from "#test/account-deletion/HandOverPlan.ts";
-import { type AccountDeletionHost, accountDeletionHost, type SessionStorage } from "#test/account-deletion/host.ts";
+import { type AccountDeletionHost, accountDeletionHost } from "#test/account-deletion/host.ts";
 import { ownedModels } from "#test/better-auth/ownedModels.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
@@ -21,10 +21,10 @@ export type Person = "alice" | "bob";
 interface Setup {
 	readonly announced: unknown[];
 	host: AccountDeletionHost | undefined;
-	readonly people: Map<Person, { headers: Headers; readonly id: string }>;
+	readonly people: Map<Person, { readonly headers: Headers; readonly id: string }>;
+	readonly phones: Map<Person, Headers>;
 	readonly plan: HandOverPlan["Service"];
 	readonly recorded: Recorder;
-	storage: SessionStorage;
 }
 
 // Applications build their client with clientOptions, so the owned tables' snake-case columns sit beneath camel-case fields.
@@ -40,10 +40,6 @@ export function emailOf(name: Person) {
 	return `${name}@deletion.test`;
 }
 
-export function addressCode(name: Person) {
-	return `email-verification-otp-${emailOf(name)}`;
-}
-
 // The person reads a refusal's own words, so the readout keeps the message of a request rejection.
 function refusalWords(error: unknown) {
 	return Predicate.hasProperty(error, "_tag") && ["BadRequest", "PreconditionFailed", "TooManyRequests"].includes(String(error._tag))
@@ -54,7 +50,7 @@ function refusalWords(error: unknown) {
 export const accountDeletion = storyKit({
 	after: {
 		*hosting(setup: Setup) {
-			const host = yield* accountDeletionHost(setup.plan, setup.announced, setup.storage, setup.recorded);
+			const host = yield* accountDeletionHost(setup.plan, setup.announced, setup.recorded);
 			setup.host = host;
 			const sql = yield* SqlClient.SqlClient;
 			yield* sql`create table notes (id serial primary key, title text not null, share_token text not null, user_id text not null)`;
@@ -63,7 +59,7 @@ export const accountDeletion = storyKit({
 				const role = name === "bob" ? "admin" : "user";
 				const user = yield* passwordUser(host.auth, { email: emailOf(name), name, passwordHash: PASSWORD_HASH, role });
 				const { headers } = yield* signInAgain(host.auth, user.id);
-				setup.people.set(name, { headers: yield* host.cachedSession(headers), id: user.id });
+				setup.people.set(name, { headers, id: user.id });
 				yield* sql`insert into notes (title, share_token, user_id) values (${`${name}'s note`}, ${`${name}-token`}, ${user.id})`;
 				yield* sql`insert into projects (user_id) values (${user.id})`;
 			}
@@ -80,12 +76,12 @@ export const accountDeletion = storyKit({
 				announced: [],
 				host: undefined,
 				people: new Map(),
+				phones: new Map(),
 				plan: { mode: "none", receiver: "" },
 				recorded,
-				storage: "database",
 			}),
 		),
-	inspect: ({ announced, plan, storage }) => ({ announced, handOver: plan.mode, sessions: storage }),
+	inspect: ({ announced, plan }) => ({ announced, handOver: plan.mode }),
 	layer: postgres,
 	name: "account deletion",
 	runIf: testDatabase,
@@ -116,16 +112,6 @@ export const accountDeletion = storyKit({
 		}
 		return {
 			announcedKeys: () => Effect.sync(() => engine.announced.map((key) => String(key).replace(/:(?<id>.+)$/u, (_, id: string) => `:${nameOf(id)}`))),
-			cachedAddressCodes: Effect.fn("AccountDeletionStory.cachedAddressCodes")(function* () {
-				const { internalAdapter } = yield* Effect.promise(() => host().auth.$context);
-				const found: Person[] = [];
-				for (const name of ["alice", "bob"] as const) {
-					if ((yield* Effect.promise(() => internalAdapter.findVerificationValue(addressCode(name)))) !== null) {
-						found.push(name);
-					}
-				}
-				return found;
-			}),
 			changeEmail: (name: Person, password: string) => {
 				story.tell(`${name} asks Better Auth's /change-email route for a new address, confirming it with ${JSON.stringify(password)}`);
 				return host()
@@ -179,10 +165,14 @@ export const accountDeletion = storyKit({
 					})
 					.pipe(Effect.map(({ status }) => status));
 			},
-			request: (name: Person) => {
-				story.tell(`${name} requests her protected profile`);
+			request: (name: Person, device: "laptop" | "phone" = "laptop") => {
+				story.tell(`${name} requests her protected profile on her ${device}`);
+				const headers = device === "laptop" ? person(name).headers : engine.phones.get(name);
+				if (headers === undefined) {
+					throw new Error(`${name} is not signed in on her ${device}`);
+				}
 				return host()
-					.client(person(name).headers)
+					.client(headers)
 					.pipe(
 						Effect.flatMap((rpc) => rpc["profile.read"]()),
 						Effect.map(({ name: shown }) => shown),
@@ -225,17 +215,6 @@ export const accountDeletion = storyKit({
 			waits: (duration: `${number} ${"second" | "seconds"}`) => {
 				story.tell(`${duration} pass`);
 				return TestClock.adjust(duration);
-			},
-			writesNote: (name: Person, title: string) => {
-				story.tell(`${name} writes the note ${JSON.stringify(title)} through her protected profile`);
-				return host()
-					.client(person(name).headers)
-					.pipe(
-						Effect.flatMap((rpc) => rpc["profile.note"]({ title })),
-						Effect.as("written"),
-						Effect.scoped,
-						answered,
-					);
 			},
 		};
 	},
