@@ -11,15 +11,9 @@ export const TrustedProxy = Schema.String.check(
 		message: "Expected a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges",
 	}),
 );
-function addressFamily(address: string) {
-	const unmapped = address.replace(/^::ffff:(?=\d+\.)/iu, "");
-	const family = isIP(unmapped);
-	return family === 0 || unmapped.includes("%") ? undefined : { type: family === 4 ? ("ipv4" as const) : ("ipv6" as const), unmapped };
-}
 export function ipAddress(address: string): boolean {
-	return addressFamily(address) !== undefined;
+	return isIP(address) !== 0 && !address.includes("%");
 }
 export function proxyMatches(addresses: BlockList, address: string): boolean {
-	const family = addressFamily(address);
-	return family !== undefined && addresses.check(family.unmapped, family.type);
+	return ipAddress(address) && addresses.check(address, isIP(address) === 4 ? "ipv4" : "ipv6");
 }

@@ -6,14 +6,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { localRpcGuard, loopbackOnly } from "#server/adapters/local.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
 
-const forwarded = {
-	"content-type": "application/ndjson",
-	host: "internal.test",
-	origin: "https://app.example",
-	"x-forwarded-host": "app.example",
-	"x-forwarded-proto": "https",
-};
-
 type Answer = "served" | "forbidden" | `inconsistent: ${string}`;
 
 function answerOf(calls: number, status: number): Answer {
@@ -26,8 +18,9 @@ function answerOf(calls: number, status: number): Answer {
 	return `inconsistent: ${calls} handler calls and HTTP ${status}`;
 }
 
-const guard = Effect.fnUntraced(function* (trust: string | undefined, address: string | undefined, headers: Readonly<Record<string, string>>) {
+const guard = Effect.fnUntraced(function* (address: string | undefined, host: string) {
 	let calls = 0;
+	const headers = { "content-type": "application/ndjson", host };
 	const request = HttpServerRequest.fromWeb(new Request("http://internal.test/rpc", { headers })).modify({
 		remoteAddress: Option.fromNullishOr(address),
 	});
@@ -36,26 +29,18 @@ const guard = Effect.fnUntraced(function* (trust: string | undefined, address: s
 			calls += 1;
 			return HttpServerResponse.empty();
 		}),
-		trust,
 	).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request), Effect.provide(RpcSerialization.layerNdjson));
 	return answerOf(calls, response.status);
 });
 
 export const transport = storyKit({
-	create: (): { trust: string | undefined } => ({ trust: undefined }),
+	create: () => ({}),
 	name: "RPC transport",
-	stages: ["configured"],
-	verbs: (state, story) => ({
-		forwardedRequestFrom: (address: string | undefined, changes: Readonly<Record<string, string>> = {}, removed: readonly string[] = []) => {
-			const headers = Object.fromEntries(Object.entries({ ...forwarded, ...changes }).filter(([name]) => !removed.includes(name)));
-			story.tell(
-				`a request from ${address ?? "an unknown peer"} forwarded for https://app.example reaches the RPC guard with ${JSON.stringify(headers)}`,
-			);
-			return guard(state.trust, address, headers);
-		},
+	stages: [],
+	verbs: (_state, story) => ({
 		localRequestFrom: (address: string | undefined, host = "localhost") => {
 			story.tell(`a request to ${host} from ${address ?? "an unknown peer"} reaches the RPC guard`);
-			return guard(state.trust, address, { "content-type": "application/ndjson", host });
+			return guard(address, host);
 		},
 		loopbackPageWithoutAddress: () =>
 			Effect.gen(function* () {
@@ -74,13 +59,3 @@ export const transport = storyKit({
 		},
 	}),
 });
-
-export function trustedProxy(trust: string | undefined) {
-	return transport.trait(
-		"configured",
-		trust === undefined ? "the app configures no proxy trust" : `the app trusts the proxy ${JSON.stringify(trust)}`,
-		(state) => {
-			state.trust = trust;
-		},
-	);
-}

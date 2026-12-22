@@ -47,13 +47,13 @@ export function proxyTrust(address: string) {
 		state.trustedProxy = address;
 	});
 }
-export function forwardedNative(authority = "app.example", protocol = "https") {
-	return origins.trait("listening", "a real proxy forwards the public authority", function* (state) {
+export function forwardedNative() {
+	return origins.trait("listening", "a real proxy forwards the public address https://app.example", function* (state) {
 		if (state.host === undefined) {
 			return yield* Effect.die("The host has not started");
 		}
 		const proxy = yield* forwardingProxy(state.host.baseUrl, {
-			headers: { host: "internal.test", "x-forwarded-host": authority, "x-forwarded-proto": protocol },
+			headers: { host: "internal.test", "x-forwarded-host": "app.example", "x-forwarded-proto": "https" },
 		});
 		state.host.baseUrl = proxy.url;
 	});

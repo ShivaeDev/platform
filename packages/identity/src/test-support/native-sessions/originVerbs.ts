@@ -1,9 +1,8 @@
 import { Effect, Predicate } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { answered, countWords } from "@shivaedev/test-story/server/answers.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import type { Host } from "#test/native-sessions/host.ts";
 import { mintSession } from "#test/native-sessions/mint.ts";
-import { openServerStreams, originStream } from "#test/native-sessions/originStream.ts";
 import { client } from "#test/native-sessions/requests.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 
@@ -13,7 +12,6 @@ export const REQUESTED_HEADERS = "authorization, content-type, x-platform-accoun
 export interface OriginRequest {
 	readonly bearer?: boolean;
 	readonly cookie?: boolean;
-	readonly messageCredentials?: boolean;
 	readonly messageOrigin?: string;
 	readonly origin?: string;
 	readonly sameOrigin?: boolean;
@@ -40,16 +38,6 @@ function requestWords(request: OriginRequest) {
 		.join(", ");
 }
 
-function messageHeadersOf(request: OriginRequest, credential: string, cookie: string) {
-	const credentials = request.messageCredentials
-		? [
-				["authorization", `Bearer ${credential}`],
-				["cookie", cookie],
-			]
-		: [];
-	return [...credentials, ...(request.messageOrigin === undefined ? [] : [["origin", request.messageOrigin]])];
-}
-
 function profileWords(answer: Answered, email: string) {
 	if (answer.status === HttpStatus.fromLiteral("Forbidden")) {
 		return `forbidden: ${refusalWords(answer.body)}`;
@@ -66,7 +54,6 @@ function profileWords(answer: Answered, email: string) {
 export function originVerbs(host: Host, tell: (line: string) => void) {
 	let session: Effect.Success<ReturnType<typeof mintSession>> | undefined;
 	let last: Answered | undefined;
-	let stream: Effect.Success<ReturnType<typeof originStream>> | undefined;
 	const minted = Effect.suspend(() => {
 		if (session !== undefined) {
 			return Effect.succeed(session);
@@ -118,19 +105,7 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 					? `forbidden: ${refusalWords(answer.body)}`
 					: `unexpected answer ${answer.status}`;
 			}),
-		hostResyncs: () => {
-			tell("the host resyncs its live streams");
-			return Effect.map(openServerStreams(host), (count) => countWords(count, "open stream"));
-		},
 		lastCors: () => Effect.sync(() => (last === undefined ? "no response yet" : corsOf(last.headers))),
-		nativeStreamOpens: (origin: string) =>
-			Effect.gen(function* () {
-				tell(`a native WebSocket client at ${origin} subscribes to changes with its bearer and receives the first update`);
-				const { credential } = yield* minted;
-				stream = yield* originStream(host, origin, credential);
-				return yield* stream.next;
-			}),
-		nextUpdate: () => (stream === undefined ? Effect.succeed("no stream") : stream.next),
 		preflight: (path: string, origin: string) =>
 			Effect.gen(function* () {
 				tell(`${origin} sends a CORS preflight for POST ${path}`);
@@ -148,7 +123,7 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`a client with ${requestWords(request)} reads the profile through RPC`);
 				const { cookie, credential, user } = yield* minted;
-				const headers = messageHeadersOf(request, credential, cookie);
+				const headers = request.messageOrigin === undefined ? [] : [["origin", request.messageOrigin]];
 				const answer = yield* send("/rpc", {
 					body: `${JSON.stringify({ _tag: "Request", headers, id: "0", payload: { owner: user.id }, tag: "native.profile" })}\n`,
 					headers: { "content-type": "application/ndjson", ...headersOf(request, credential, cookie) },
