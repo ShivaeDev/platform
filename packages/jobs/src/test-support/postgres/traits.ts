@@ -7,7 +7,6 @@ import { serverTlsAbsent } from "#test/postgres/connections.ts";
 import { countIdleReads, startFetchWatch, startIdleWait, watchChange } from "#test/postgres/controller.ts";
 import { database } from "#test/postgres/database.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
-import { wakeWorkers } from "#test/postgres/driveWorkers.ts";
 import { admin, runningIn, type StartOptions, startRuntime } from "#test/postgres/engine.ts";
 import { type Enqueue, enqueueAs, idOf, runtimeVerbs, testingOf } from "#test/postgres/verbs.ts";
 import type { Registration } from "#test/workers.ts";
@@ -53,7 +52,6 @@ export function enqueued<const TPayload extends StoryPayload>(
 ) {
 	return database.trait("jobs", `${name} enqueued ${options.as}`, function* (engine) {
 		yield* enqueueAs(engine, name, queue, payload, options);
-		wakeWorkers(engine, queue.name);
 		if (engine.answered !== options.as) {
 			return yield* Effect.die(new Error(`${options.as} was not enqueued: ${String(engine.answered)}`));
 		}
@@ -76,7 +74,6 @@ export function enqueuedUntil<const TPayload extends StoryPayload>(
 ) {
 	return database.trait("jobs", `${name} enqueued ${options.as}, which has ${state}`, function* (engine) {
 		yield* enqueueAs(engine, name, queue, payload, options);
-		wakeWorkers(engine, queue.name);
 		yield* waitingVerbs(engine, () => undefined).untilJob(options.as, state);
 	});
 }

@@ -18,6 +18,7 @@ export interface JobReadOptions {
 
 export interface ClientQueueOptions extends Omit<QueueOptions, "maxDeferrals" | "policy"> {
 	readonly deadLetter?: string;
+	readonly notify?: boolean;
 	readonly policy?: string;
 }
 
@@ -87,10 +88,15 @@ export interface PgBossClient {
 		options: Omit<QueueOptions, "policy" | "partition" | "maxDeferrals" | "heartbeatSeconds" | "retryDelayMax"> & {
 			deadLetter?: string | null;
 			heartbeatSeconds?: number | null;
+			notify?: boolean;
 			retryDelayMax?: number | null;
 		},
 	) => Promise<void>;
-	readonly work: (name: string, options: WorkerOptions, handler: (jobs: readonly WorkerJob<unknown>[]) => Promise<unknown>) => Promise<string>;
+	readonly work: (
+		name: string,
+		options: WorkerOptions & { readonly notifyPollingIntervalSeconds?: number },
+		handler: (jobs: readonly WorkerJob<unknown>[]) => Promise<unknown>,
+	) => Promise<string>;
 }
 
 export type PgBossClientFactory = (options: ClientOptions) => PgBossClient;

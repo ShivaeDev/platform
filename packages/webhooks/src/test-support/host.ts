@@ -138,7 +138,6 @@ export function hostLayer(state: InboxState) {
 						migrate: false,
 						schedule: false,
 						supervise: false,
-						useListenNotify: true,
 					}).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
 					const jobs = Jobs.layer({
 						jobs: [

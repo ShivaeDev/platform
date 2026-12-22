@@ -8,8 +8,8 @@ import { existingQueue, queueCreationFails, runtime, stopped } from "#test/runti
 import { queueResult } from "#test/runtime/queueResult.ts";
 import { scheduled, worker } from "#test/workers.ts";
 
-const Initial = defineSchedule({ cron: "0 * * * *", name: "cleanup", queue: { expireInSeconds: 15, notify: true } });
-const Changed = defineSchedule({ cron: "0 * * * *", name: "cleanup", queue: { notify: false, retryBackoff: false, retryLimit: 0 } });
+const Initial = defineSchedule({ cron: "0 * * * *", name: "cleanup", queue: { expireInSeconds: 15 } });
+const Changed = defineSchedule({ cron: "0 * * * *", name: "cleanup", queue: { retryBackoff: false, retryLimit: 0 } });
 
 runtime.it(
 	"restarting with unchanged queue settings leaves the stored queue alone",
@@ -28,7 +28,7 @@ runtime.it(
 		yield* start("second", [scheduled(Changed, "succeeds")]);
 
 		expect(yield* updatedQueues()).toStrictEqual([
-			{ name: "cleanup", options: { deadLetter: "cleanup-dlq", notify: false, retryBackoff: false, retryLimit: 0 } },
+			{ name: "cleanup", options: { deadLetter: "cleanup-dlq", notify: true, retryBackoff: false, retryLimit: 0 } },
 		]);
 	},
 );

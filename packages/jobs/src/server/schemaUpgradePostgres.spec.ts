@@ -11,7 +11,6 @@ const Upgraded = defineQueue({
 	name: "upgrade",
 	queue: { partition: true },
 	schema: Schema.Struct({ value: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 // Version 45 predates the concurrent indexes of version 46.

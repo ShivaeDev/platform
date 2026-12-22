@@ -6,7 +6,7 @@ import { database } from "#test/postgres/database.ts";
 import { enqueuedEarlier, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const Held = defineQueue({ name: "graceful-shutdown", schema: Schema.Struct({}), worker: { pollingIntervalSeconds: 0.5 } });
+const Held = defineQueue({ name: "graceful-shutdown", schema: Schema.Struct({}) });
 
 database.it(
 	"a runtime that finalizes in parallel lets its running handler finish before it stops",

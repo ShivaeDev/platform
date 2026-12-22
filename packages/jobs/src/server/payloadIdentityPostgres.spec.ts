@@ -12,7 +12,6 @@ const Revisions = defineQueue({
 	name: "revisions",
 	queue: { policy: "singleton" },
 	schema: Schema.Struct({ note: Schema.String, revision: Schema.NumberFromString, tenant: Schema.String }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const first = { note: "original", revision: 42, tenant: "alice" };
 const Copies = defineQueue({
@@ -25,9 +24,8 @@ const Announcements = defineQueue({ id: [], name: "announcements", schema: Schem
 database.it(
 	"the same id parts reject a second enqueue even when other payload fields change, and the worker receives the original once",
 	[running("app", [Revisions]), enqueued(Revisions, first, { as: "original", underSpan: "original send" })],
-	function* ({ answered, enqueue, handled, start, untilIdle, pollNow }) {
+	function* ({ answered, enqueue, handled, start, untilIdle }) {
 		yield* enqueue("app", Revisions, { ...first, note: "changed" }, { as: "duplicate", underSpan: "duplicate send" });
-		yield* pollNow("app", Revisions);
 
 		expect(yield* answered()).toBe("nothing");
 		yield* start("worker", [worker(Revisions, "succeeds")]);

@@ -7,7 +7,7 @@ type AccountSync = typeof AccountSync.Type;
 
 export const TURNED_ON_AT = "2026-03-01T09:30:00.000Z";
 
-const worker = { batchSize: 1, localConcurrency: 2, pollingIntervalSeconds: 0.5 } as const;
+const worker = { batchSize: 1, localConcurrency: 2 } as const;
 
 // Each keyed policy gets its own queue name, so a story's policy is visible in its stored jobs.
 export function accountSyncQueue(policy: "short" | "stately" | "exclusive" | "key_strict_fifo") {
