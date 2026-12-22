@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.0 - 2026-12-22
+
+### Breaking
+
+- `connectionActivity(app)` returns `activity` as the screen signal itself, with the same wait. Pass `activity` where you called `activity()` or `activity(isClientIdle)`.
+
 ## 0.44.0 - 2026-12-22
 
 ### Changed

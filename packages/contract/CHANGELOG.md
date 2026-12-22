@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.70.0 - 2026-12-22
+
+### Breaking
+
+- `activityScreenSignal(activity)` stays pending until the client has finished all of its own work, now also a refresh or retry of a loaded query and every other finite call, so a story that settles after such an action reads the new value. A story may wait longer than before, and one whose query refreshes for ever, or that settles while it holds such an answer, fails with "The screen did not settle". The `settled` argument is gone: delete the `isClientIdle` you passed and any second wait after a refresh. A story that holds an answer reads the screen through a driver without `activity`.
+
 ## 0.69.2 - 2026-12-22
 
 ### Changed

@@ -1,15 +1,13 @@
-import { type Cause, type Deferred, Effect, Layer, type LogLevel, type Tracer } from "effect";
+import { type Cause, type Deferred, Effect, Layer, type LogLevel, type ManagedRuntime, type Tracer } from "effect";
 import type { HttpRouter, HttpServer } from "effect/http";
 import type { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
-import type { PlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
 import type { Upstream } from "#test/app-host/fetchRouteVerbs.ts";
-import type { SubscriptionState } from "#test/app-host/subscription.ts";
 import { otlpHost } from "#test/otlpHost.ts";
 import type { otlpReceiver } from "#test/otlpReceiver.ts";
 
@@ -53,9 +51,7 @@ export interface HostState {
 	};
 	routes: Layer.Layer<never, never, HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>>;
 	rpcPath: HttpRouter.PathInput;
-	runtime?: PlatformRuntime<HttpServer.HttpServer, unknown>;
-	runtimeLifecycle: string[];
-	subscription?: SubscriptionState;
+	runtime?: ManagedRuntime.ManagedRuntime<HttpServer.HttpServer, unknown>;
 	upstream?: Upstream;
 	url: string;
 }
@@ -82,7 +78,6 @@ export const emptyHost = Effect.gen(function* () {
 		reported: [],
 		routes: Layer.empty,
 		rpcPath: "/rpc",
-		runtimeLifecycle: [],
 		url: "",
 	};
 	return host;

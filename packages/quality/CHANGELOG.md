@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.103.0 - 2026-12-22
+
+### Changed
+
+- The `ambient-runtime` Biome plugin needs about a quarter of the CPU time it needed. It used to be most of what a Biome lint costs.
+- `effect/service-parameters`, the `comments/*` rules, `suppressions/no-inline` and `boundaries/http-status` now read your code through TypeScript 7. They report the same findings as before. Quality now installs `typescript` 7.1.2 beside the TypeScript 6 API that its other rules still use.
+- `suppressions/no-double-cast` names the honest repair: `Predicate.hasProperty`, or the field in its Schema. `comments/max-per-file` asks for the comment that explains least to go, instead of joining two.
+- `code/unused` and `files/named-after-export` check `.railway/postgres-schedules.ts` like any other module, because `@shivaedev/deploy` no longer loads it. Delete the file.
+
+### Fixed
+
+- The `ambient-runtime` Biome plugin reports `process?.env` like `process.env`.
+- The Biome plugins for schema names, service Layers and test bodies compare whole names. A schema built with `Schema.NullishOr` or `Schema.DateFromMillis` now needs a PascalCase name too, and a Layer called `LiveReload` or a function called `latest` is no longer reported.
+
+### Breaking
+
+- Fifteen rules are gone. Run `quality baseline prune` to drop their baseline entries, and delete their names from `exceptions` and `rules` in `quality.config.ts`: an exception that names one fails as a stale entry, and a `rules` setting that names one stops the run.
+  - Nothing replaces `tests/no-limit-imports`, `effect/inline-platform-provide` and `tests/positive-refusals`, which found nothing.
+  - TypeScript reports what `imports/resolvable` reported. `suppressions/no-ignore-deprecations` goes because TypeScript 7 ignores the option.
+  - The Biome preset reports what `react/nested-components`, `effect/process-starts`, `effect/rpc-boundary`, `tests/no-expect-in-support`, `effect/rpc-handlers`, `effect/tool-handlers`, `effect/host-cors`, `boundaries/node-env`, `boundaries/public-url` and `tests/database-url` reported. Record debt you keep with `quality baseline write` under the new names: `--rule biome/lint/correctness/noComponentHookFactories`, `--rule biome/lint/style/noRestrictedImports` for the two import rules and `--rule biome/plugin` for the last seven. A permanent exception to an import rule names `biome/lint/style/noRestrictedImports`; the plugin takes none.
+- The Biome preset also reports a type-only import of `ChildProcess` or `node:child_process`, and a component or hook that a factory returns directly. It no longer sees a renamed import, a constant that holds a variable's name, or a kit that serves its handlers through the native `toLayer`.
+- `suppressions/biome-overrides` reports a `noRestrictedImports` setting in an application's own Biome config, also at level `error`, because its list replaces the preset's. Declare the import border as a fence instead.
+
 ## 0.102.0 - 2026-12-22
 
 ### Added
