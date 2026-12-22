@@ -20,5 +20,5 @@
 
 ### Breaking
 
-- `@shivaedev/build`: `command.ts` no longer exports `buildCommand`. Use `generateCommand`, its only subcommand.
+- `@shivaedev/build`: `command.ts` is now `generateCommand.ts` and no longer exports `buildCommand`. Import `generateCommand`, its only subcommand.
 - `@shivaedev/pr-watch`: `program.ts` exports `watchArguments` and `runWatch` in place of `watchCommand`, and `waitCommand.ts` exports `waitArguments` and `runWait` in place of `waitCommand`. Build the command with `Command.make(name, watchArguments, (input) => runWatch(input, emit, diagnostic))`.

@@ -4,7 +4,7 @@ import { expectTypeOf } from "vitest";
 import { defineScript, type ScriptServices } from "#adapters/defineScript.ts";
 
 class Refused extends Schema.TaggedError<Refused>()("Refused", { message: Schema.String }) {}
-class Missing extends Context.Service<Missing, { readonly value: string }>()("script-test/Missing") {}
+class Missing extends Context.Service<Missing, { readonly value: string }>()("@shivaedev/script/Missing") {}
 
 const refused = Command.make("refuse", {}, () => Effect.fail(new Refused({ message: "no" })));
 const unprovided = Command.make("unprovided", {}, () => Missing);
