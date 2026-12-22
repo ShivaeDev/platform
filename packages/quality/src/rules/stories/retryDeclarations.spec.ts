@@ -42,14 +42,15 @@ ruleStory.it(
 			{ content: '{\n\t"scripts": {\n\t\t"test": "vitest run --retry=2",\n\t\t"fetch": "curl --retry 3 localhost"\n\t}\n}', path: "package.json" },
 			{ content: "steps:\n  - run: curl --retry 3 localhost\n  - run: pnpm vitest run --retry 2\n", path: ".github/workflows/ci.yml" },
 			{ content: 'run("vitest", ["run",\n\t"--retry=2",\n]);', path: "script/test.ts" },
+			{ content: 'exec("vitest run slow --retry 2");', path: "script/slow.ts" },
 			{ content: 'run("curl", ["--retry", "3"]);', path: "script/fetch.ts" },
 		),
 	],
 	function* ({ check, locations, messages }) {
 		yield* check(globalRetries);
 
-		yield* assertThat([...(yield* locations())].sort(), (actual) =>
-			actual.toEqual([".github/workflows/ci.yml:3", "package.json:3", "script/test.ts:2", "vitest.config.ts:3"]),
+		yield* assertThat(new Set(yield* locations()), (actual) =>
+			actual.toEqual(new Set([".github/workflows/ci.yml:3", "package.json:3", "script/slow.ts:1", "script/test.ts:2", "vitest.config.ts:3"])),
 		);
 		yield* assertThat(new Set(yield* messages()), (actual) =>
 			actual.toEqual(

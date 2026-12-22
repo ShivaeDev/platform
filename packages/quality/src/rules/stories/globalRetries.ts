@@ -22,6 +22,7 @@ const REGISTRARS: ReadonlySet<string | undefined> = new Set(["it", "test", "desc
 const RUNNER_CONFIG = /(?:^|\/)vite(?:st)?\.[^/]*$/u;
 const SCRIPTS = /(?:^|\/)package\.json$|\.(?:sh|ya?ml)$/u;
 const RETRIED_RUN = /\bvitest\b.*\s--retry\b/u;
+const RETRY_COMMAND = /^.*\bvitest\b.*\s--retry\b.*$/u;
 const RETRY_FLAG = /^--retry(?:=|$)/u;
 
 function registers(callee: Expression): boolean {
@@ -52,7 +53,7 @@ function retryOption(node: Node, path: string): boolean {
 }
 
 function retryFlag(node: Node, text: string): boolean {
-	return isStringLiteralLikeNode(node) && (RETRIED_RUN.test(node.text) || (RETRY_FLAG.test(node.text) && text.includes("vitest")));
+	return isStringLiteralLikeNode(node) && (RETRY_COMMAND.test(node.text) || (RETRY_FLAG.test(node.text) && text.includes("vitest")));
 }
 
 export const globalRetries = defineRule({
