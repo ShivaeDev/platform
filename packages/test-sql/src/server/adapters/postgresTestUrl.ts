@@ -1,4 +1,5 @@
-import { Redacted } from "effect";
+import { Redacted, Result } from "effect";
+import { assertLocalDatabase } from "@shivaedev/local-postgres/server/assertLocalDatabase.ts";
 import { LOCAL_SERVER } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { environmentVariable } from "#server/adapters/environmentVariable.ts";
 
@@ -15,6 +16,11 @@ function localDatabase(name: string): string | undefined {
 	return /^[A-Z][A-Z_]*$/u.test(middle) ? `${LOCAL_SERVER}/platform_test_${middle.toLowerCase()}` : undefined;
 }
 
+function isLocal(address: string): boolean {
+	const database = URL.parse(address)?.pathname.slice(1) ?? "";
+	return Result.isSuccess(assertLocalDatabase(address, [database], ["55432", "5432"]));
+}
+
 export interface PostgresTestUrl {
 	readonly configured: boolean;
 	readonly requirement: string;
@@ -28,6 +34,11 @@ export function postgresTestUrl(name: string): PostgresTestUrl {
 	// The check runs while the spec file loads, before any kit exists, so it fails every PostgreSQL gate, a plain boolean included.
 	if (given === undefined && (environmentVariable("CI") ?? "") !== "") {
 		throw new Error(`PostgreSQL kit not run in CI: ${requirement}. CI never skips it, because a skipped test proves nothing.`);
+	}
+	if (given !== undefined && !isLocal(given)) {
+		throw new Error(
+			`PostgreSQL kit not run: ${name} is not the address of a database on this machine. Tests create and drop databases, so set it to a database on localhost or 127.0.0.1, port 55432 or 5432, without parameters that lead elsewhere.`,
+		);
 	}
 	const url = given ?? localDatabase(name);
 	return { configured: url !== undefined, requirement, url: Redacted.make(url ?? UNCONFIGURED) };
