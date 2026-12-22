@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.77.0 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.5 to 0.37.6.
+- Update `@shivaedev/email` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/identity` from 0.58.0 to 0.59.0.
+- Update `@shivaedev/mcp` from 0.16.2 to 0.16.3.
+- Update `@shivaedev/native` from 0.12.2 to 0.12.3.
+- Update `@shivaedev/react` from 0.81.3 to 0.81.4.
+- Update `@shivaedev/server` from 0.62.0 to 0.62.1.
+
+### Breaking
+
+- `@shivaedev/identity`: With the OAuth provider plugin, `betterAuthMount` serves only the addresses that an app which connects needs: `/oauth2/authorize`, `/oauth2/consent`, `/oauth2/continue`, `/oauth2/introspect`, `/oauth2/public-client`, `/oauth2/register`, `/oauth2/revoke` and `/oauth2/token`. The addresses that manage clients and consents, `/oauth2/userinfo` and `/oauth2/end-session` answer with HTTP 404, and of the JWT plugin only `/jwks` is served. Delete the `disabledPaths` that closed them by hand, and call `auth.api` on the server where you need one.
+
 ## 0.76.0 - 2026-12-22
 
 ### Changed
