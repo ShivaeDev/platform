@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect";
-import { clientActivity, isClientSettled } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { AuthTableOptions } from "@shivaedev/identity/server/better-auth/tables.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -33,7 +33,8 @@ const openDirectory = Effect.fnUntraced(function* (mapping: AuthTableOptions) {
 	);
 	const driver = screenDriver({
 		act: reactAct,
-		pending: () => !isClientSettled(Effect.runSync(activity.current)) || view.container.querySelector('[role="status"]') !== null,
+		activity: activityScreenSignal(activity),
+		pending: () => view.container.querySelector('[role="status"]') !== null,
 		root: view.container,
 		tell: () => undefined,
 	});
