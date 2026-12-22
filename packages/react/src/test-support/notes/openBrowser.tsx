@@ -4,6 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
 import { StrictMode } from "react";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
+import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
@@ -14,6 +15,7 @@ import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
+import { hidesPage } from "#test/notes/hidesPage.ts";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -28,10 +30,16 @@ interface Setting {
 	readonly tell: (line: string) => void;
 }
 
+interface BrowserState {
+	readonly connection: { lost: boolean };
+	readonly kept: ReturnType<typeof memoryQueryStorage>;
+	readonly storage: Latch.Latch;
+}
+
 const openTab = Effect.fnUntraced(function* (
 	{ fetch, transport, visitor }: Device,
 	{ clock, host, parts, tell }: Setting,
-	{ connection, storage }: { readonly connection: { readonly lost: boolean }; readonly storage: Latch.Latch },
+	{ connection, kept, storage }: BrowserState,
 	path: string,
 ) {
 	const factory = yield* storyRuntime;
@@ -51,7 +59,15 @@ const openTab = Effect.fnUntraced(function* (
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const view = yield* render(
 		<StrictMode>
-			<App app={work.app} auth={auth} history={history} parts={parts} runtime={runtime} />
+			<App
+				app={work.app}
+				auth={auth}
+				connection={work.connection}
+				history={history}
+				parts={parts}
+				persist={parts.own.has("stored notes") ? kept.layer : undefined}
+				runtime={runtime}
+			/>
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
@@ -94,7 +110,8 @@ type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
-	const connection = { lost: false };
+	const state: BrowserState = { connection: { lost: false }, kept: memoryQueryStorage(), storage };
+	const { connection } = state;
 	const tabs: Tab[] = [];
 	function tab(): Tab {
 		const front = tabs.at(-1);
@@ -106,10 +123,10 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 	const close = Effect.suspend(() => {
 		const { view } = tab();
 		tabs.pop();
-		return view.unmount;
+		return Effect.andThen(Effect.sync(hidesPage), view.unmount);
 	});
 	const open = Effect.fnUntraced(function* (path: string) {
-		tabs.push(yield* openTab(device, setting, { connection, storage }, path));
+		tabs.push(yield* openTab(device, setting, state, path));
 	});
 	return {
 		close,
@@ -127,6 +144,7 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 			return Effect.forEach(tabs, ({ becomes }) => becomes("reconnecting"), { discard: true });
 		}),
 		isOffline: () => connection.lost,
+		kept: state.kept.users,
 		open,
 		reload: Effect.suspend(() => {
 			const { href } = tab().history.location;

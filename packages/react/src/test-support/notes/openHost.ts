@@ -5,6 +5,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { memoryStore } from "#test/notes/memoryStore.ts";
@@ -29,7 +30,10 @@ export const openHost = Effect.gen(function* () {
 			browserErrors: { includeUserId: true, log: true },
 			config: { maxBodySize: BODY_LIMIT, port: 0 },
 			group: Notes,
-			handlers: moduleHandlers(Notes).pipe(Layer.provide([Layer.succeed(NoteStore, faults.faulty(store)), Layer.succeed(BoundaryWording, wording)])),
+			handlers: moduleHandlers(Notes).pipe(
+				Layer.provide([Layer.succeed(NoteStore, faults.faulty(store)), Layer.succeed(BoundaryWording, wording)]),
+				Layer.provideMerge(authenticatedUserLayer()),
+			),
 			routes: sessions.routes,
 			services: Layer.merge(Layer.succeedContext(live), Layer.succeed(Reactivity.Reactivity, reactivity)),
 			sessions: sessions.policy,

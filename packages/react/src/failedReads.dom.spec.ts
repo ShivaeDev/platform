@@ -26,6 +26,7 @@ for (const [failure, message, shown] of [
 			yield* outcomes([
 				["screen", () => alice.failureScreen(), { heading: "Note", says: `${shown} Retry` }],
 				["notices", () => alice.notices(), []],
+				["errors the server heard of", () => theServer.errorsHeard(), []],
 			]);
 
 			yield* theServer.answersAgain();
