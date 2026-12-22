@@ -59,11 +59,12 @@ export const shrinkBaseline = Effect.fn("Cli.shrinkBaseline")(function* <TRequir
 	}
 	const pruned = prune(session.baseline.entries, unregistered(session), session.config, yield* scopeOf(session));
 	const emptyShard = [...session.baseline.files.values()].some((file) => file.entries.length === 0);
-	if (pruned.removed === 0 && pruned.lowered === 0 && pruned.moved === 0 && pruned.split === 0 && !emptyShard) {
-		return yield* Console.log(`quality: ${session.config.baseline} is current.`);
+	if (pruned.removed + pruned.lowered + pruned.moved + pruned.split > 0 || emptyShard) {
+		yield* save(session, pruned.entries);
+		yield* Console.log(`quality: ${changes(pruned)} in ${session.config.baseline}.`);
+	} else {
+		yield* Console.log(`quality: ${session.config.baseline} is current.`);
 	}
-	yield* save(session, pruned.entries);
-	yield* Console.log(`quality: ${changes(pruned)} in ${session.config.baseline}.`);
 	for (const { by, file, rule } of pruned.grown) {
 		yield* Console.log(
 			`quality: ${rule}'s typed half reports ${plural(by, "finding")} more in ${file} than its entry allows; CI will report ${by === 1 ? "it" : "them"}.`,
