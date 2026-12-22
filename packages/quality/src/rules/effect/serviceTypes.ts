@@ -7,6 +7,7 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { borrowedData } from "#rules/effect/borrowedData.ts";
+import { optionsOnly } from "#rules/effect/optionsOnly.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
@@ -23,17 +24,6 @@ export function serviceTypes(compiled: PackageProgram, initializerState = false)
 	function propertyType(type: Type, name: string): Type | undefined {
 		const property = propertyOf(type, name);
 		return property === undefined ? undefined : typeOf(checker, property);
-	}
-	function options(type: Type): boolean {
-		if (type.getCallSignatures().length > 0) {
-			return false;
-		}
-		return type
-			.getProperties()
-			.every(
-				(property) =>
-					(property.flags & SymbolFlags.Optional) !== 0 && checker.getNonNullableType(typeOf(checker, property)).getCallSignatures().length === 0,
-			);
 	}
 	function remember(type: Type, name?: string): void {
 		if (propertyOf(type, SERVICE) === undefined) {
@@ -53,7 +43,7 @@ export function serviceTypes(compiled: PackageProgram, initializerState = false)
 			shape.flags & TypeFlags.Object
 			&& (shape.getProperties().length > 0 || shape.getCallSignatures().length > 0)
 			&& checker.getIndexInfosOfType(shape).length === 0
-			&& (initializerState || !options(shape))
+			&& (initializerState || !optionsOnly(checker, shape))
 			&& (shape.getCallSignatures().length === 0 || propertyOf(type, "~effect/Context/Reference") === undefined)
 		) {
 			shapes.add(shape);

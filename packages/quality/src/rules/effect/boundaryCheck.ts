@@ -7,7 +7,7 @@ import type { Finding, RuleInputs } from "#rule.ts";
 import { boundaryGuidance, boundaryNames } from "#rules/effect/boundaryFindings.ts";
 import { boundaryScope } from "#rules/effect/boundaryScope.ts";
 import { boundaryEntryPoint } from "#rules/effect/entryModule.ts";
-import { promiseCalls } from "#rules/effect/promiseCall.ts";
+import { promiseCall } from "#rules/effect/promiseCall.ts";
 import { promiseParameter } from "#rules/effect/promiseParameter.ts";
 import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
 
@@ -26,7 +26,7 @@ export const boundaryCheck = Effect.fn("Boundary.boundaryCheck")(function* (inpu
 				compiled,
 				files.flatMap(({ tree }) => nodesWhere(tree, isParameterDeclaration)),
 			);
-			const promised = promiseCalls(
+			const promised = promiseCall(
 				compiled,
 				workspace,
 				inputs.root,

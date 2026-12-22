@@ -34,7 +34,7 @@ function members(type: Type): readonly Type[] {
 }
 
 // The syntax half already reports a Promise that is awaited, chained with then or bridged from an imported library, so those calls give no second finding. Only a callee with a library or adapters/ signature is resolved, which keeps Effect and workspace calls cheap, and a global is the host's API whichever declarations describe it.
-export function promiseCalls(compiled: PackageProgram, workspace: ReadonlySet<string>, root: string, trees: readonly Tree[]) {
+export function promiseCall(compiled: PackageProgram, workspace: ReadonlySet<string>, root: string, trees: readonly Tree[]) {
 	const { api, checker, program } = compiled;
 	const bridged = bridgedLibraryCall(checker, workspace);
 	const library = libraryDeclared(program, workspace);

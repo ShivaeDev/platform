@@ -10,7 +10,7 @@ import {
 } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
-import { findingAt } from "#compiler/programFiles.ts";
+import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
@@ -49,6 +49,19 @@ function literalId(checker: Checker, call: CallExpression, ownPackage: boolean):
 	return id !== undefined && isStringLiteralLikeNode(id) ? id : undefined;
 }
 
+function wrongIds(checker: Checker, file: ProgramFile, prefix: string): readonly Finding[] {
+	return nodesWhere(file.tree, isCallExpression)
+		.flatMap((call) => literalId(checker, call, prefix === "@shivaedev/service/") ?? [])
+		.filter((id) => !id.text.startsWith(prefix))
+		.map((id) =>
+			findingAt(
+				file,
+				id,
+				`Service id ${JSON.stringify(id.text)} must start with ${JSON.stringify(prefix)}. Prefix the id with its package name and update references to that id.`,
+			),
+		);
+}
+
 const NAMES_SERVICE = /Service|Reference|Tag/u;
 
 export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(function* (inputs: RuleInputs) {
@@ -62,21 +75,6 @@ export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(funct
 	return yield* readModules(
 		inputs.root,
 		inputs.sources.filter(({ path }) => prefixes.has(path)),
-		(files, { checker }) =>
-			files.flatMap((file): readonly Finding[] => {
-				const prefix = prefixes.get(file.path) ?? "";
-				return nodesWhere(file.tree, isCallExpression).flatMap((node) => {
-					const id = literalId(checker, node, prefix === "@shivaedev/service/");
-					return id === undefined || id.text.startsWith(prefix)
-						? []
-						: [
-								findingAt(
-									file,
-									id,
-									`Service id ${JSON.stringify(id.text)} must start with ${JSON.stringify(prefix)}. Prefix the id with its package name and update references to that id.`,
-								),
-							];
-				});
-			}),
+		(files, { checker }) => files.flatMap((file) => wrongIds(checker, file, prefixes.get(file.path) ?? "")),
 	);
 });

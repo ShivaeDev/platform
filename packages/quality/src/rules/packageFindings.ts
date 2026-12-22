@@ -7,7 +7,7 @@ import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
 import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
-import type { PackageCheck } from "#rules/packageCheck.ts";
+import type { PackageCheck } from "#rules/PackageCheck.ts";
 import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
 import { serviceModelCheck } from "#serviceModelCheck.ts";
 

@@ -4,14 +4,12 @@ import {
 	type Expression,
 	isArrowFunction,
 	isCallExpression,
-	isElementAccessExpression,
 	isFunctionDeclaration,
 	isFunctionExpression,
 	isIdentifier,
 	isMethodDeclaration,
 	isPrivateIdentifier,
 	isPropertyAccessExpression,
-	isShorthandPropertyAssignment,
 	isThrowStatement,
 	isVariableDeclaration,
 	type Node,
@@ -22,7 +20,7 @@ import { declarationsAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { runMainReference } from "#rules/effect/entryModule.ts";
+import { runnerReference } from "#rules/effect/runnerReference.ts";
 
 function synchronousIo(reference: string): boolean {
 	return /^(?:node:)?fs\.[^.]+Sync$/u.test(reference) || /^(?:node:)?child_process\.(?:execSync|execFileSync|spawnSync)$/u.test(reference);
@@ -35,9 +33,6 @@ function knownThrowing(reference: string): boolean {
 		|| /^(?:effect\.Schema|effect\/Schema)\.(?:decodeUnknownSync|decodeSync|encodeUnknownSync|encodeSync)$/u.test(reference)
 	);
 }
-
-const RUNNER =
-	/^effect[./](?:Effect\.run|ManagedRuntime\.make$|Runtime\.makeRunMain$|(?:FiberSet|FiberMap|FiberHandle)\.(?:makeRuntime|makeRuntimePromise|runtime|runtimePromise)$)/u;
 
 function immediateBody(node: Node): ConciseBody | undefined {
 	if (!(isFunctionDeclaration(node) || isMethodDeclaration(node) || isArrowFunction(node) || isFunctionExpression(node))) {
@@ -72,20 +67,6 @@ function functionBody(checker: Checker, expression: Expression, follows: boolean
 		}
 	}
 	return undefined;
-}
-
-function runnerReference(node: Node): Node | undefined {
-	if (isCallExpression(node)) {
-		return isIdentifier(node.expression) ? node.expression : undefined;
-	}
-	if (!isIdentifier(node)) {
-		return isPropertyAccessExpression(node) || isElementAccessExpression(node) ? node : undefined;
-	}
-	const parent = node.parent;
-	if (isCallExpression(parent) && parent.expression === node) {
-		return undefined;
-	}
-	return "name" in parent && parent.name === node && !isShorthandPropertyAssignment(parent) ? undefined : node;
 }
 
 export function boundaryCalls(checker: Checker) {
@@ -127,15 +108,8 @@ export function boundaryCalls(checker: Checker) {
 		return visit(body);
 	}
 	function runner(node: Node, entryPoint: boolean): string | undefined {
-		if (entryPoint) {
-			return undefined;
-		}
-		const expression = runnerReference(node);
-		if (expression === undefined) {
-			return undefined;
-		}
-		const reference = boundaryReference(checker, expression);
-		return RUNNER.test(reference ?? "") || runMainReference(reference) ? `${reference} outside an entry point` : undefined;
+		const reference = entryPoint ? undefined : runnerReference(checker, node);
+		return reference === undefined ? undefined : `${reference} outside an entry point`;
 	}
 	function throwing(node: Node, follows: boolean): string | undefined {
 		if (!isCallExpression(node)) {
