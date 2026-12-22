@@ -1,14 +1,24 @@
 import { useAtomValue } from "@effect/atom-react";
+import type * as Atom from "effect/reactivity/Atom";
 import { createContext, createElement, type ReactNode, useContext } from "react";
 import { type ActiveClient, type ConnectionStatus, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { refuseUnprovidedConnection } from "#client/adapters/refuseUnprovidedConnection.ts";
 
-const ConnectionContext = createContext<ActiveClient | undefined>(undefined);
+export interface ConnectedClient extends ActiveClient {
+	readonly runtime: Atom.AtomRuntime<ContractsClient>;
+}
 
-export function ConnectionProvider({ children, client }: { readonly children?: ReactNode; readonly client: ActiveClient }): ReactNode {
+const ConnectionContext = createContext<ConnectedClient | undefined>(undefined);
+
+export function ConnectionProvider({ children, client }: { readonly children?: ReactNode; readonly client: ConnectedClient }): ReactNode {
 	return createElement(ConnectionContext.Provider, { value: client }, children);
 }
 
+export function useConnection(): ConnectedClient {
+	return refuseUnprovidedConnection(useContext(ConnectionContext));
+}
+
 export function useConnectionStatus(): ConnectionStatus {
-	return useAtomValue(clientActivity(refuseUnprovidedConnection(useContext(ConnectionContext))).connectionStatus);
+	return useAtomValue(clientActivity(useConnection()).connectionStatus);
 }

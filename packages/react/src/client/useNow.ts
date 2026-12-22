@@ -1,13 +1,10 @@
 import { useAtomSuspense } from "@effect/atom-react";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { type ConnectedClient, useConnection } from "#client/useConnectionStatus.ts";
 
-const defaultRuntime = Atom.runtime(Layer.empty);
-
-type ClockRuntime = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
-
-function ticking<R, E>(runtime: Pick<Atom.AtomRuntime<R, E>, "atom">, interval: number) {
+function ticking(runtime: ConnectedClient["runtime"], interval: number) {
 	return runtime.atom((get) =>
 		Effect.gen(function* () {
 			const update = Effect.gen(function* () {
@@ -19,8 +16,8 @@ function ticking<R, E>(runtime: Pick<Atom.AtomRuntime<R, E>, "atom">, interval: 
 		}),
 	);
 }
-const nowAtom = Atom.family((runtime: ClockRuntime) => Atom.family((interval: number) => ticking(runtime, interval)));
+const nowAtom = Atom.family((runtime: ConnectedClient["runtime"]) => Atom.family((interval: number) => ticking(runtime, interval)));
 
-export function useNow(interval: number, runtime: ClockRuntime = defaultRuntime): number {
-	return useAtomSuspense(nowAtom(runtime)(interval)).value;
+export function useNow(interval: number): number {
+	return useAtomSuspense(nowAtom(useConnection().runtime)(interval)).value;
 }

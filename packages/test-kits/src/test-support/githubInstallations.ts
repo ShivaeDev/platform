@@ -11,7 +11,7 @@ import { fakeGitHubApp } from "#github/fake.ts";
 const Installed = Schema.Struct({ installation: Schema.Number });
 const Scoped = Schema.Struct({ scope: Schema.Unknown });
 const SCOPES = {
-	"issue writer on repository 42": { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
+	"issue writer": { permissions: { issues: "write", metadata: "read" } },
 	"widgets reader": { permissions: { contents: "read" }, repositories: ["widgets"] },
 } satisfies Record<string, InstallationScope>;
 
@@ -36,9 +36,9 @@ export const githubInstallations = storyKit({
 		const transport = Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: provider.server.url }));
 		const installations = yield* Layer.build(githubApp(Config.succeed(app)).pipe(Layer.provide(transport)));
 		const scoped = {
-			"issue writer on repository 42": yield* Layer.build(
+			"issue writer": yield* Layer.build(
 				GitHub.layer.pipe(
-					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["issue writer on repository 42"] }))),
+					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["issue writer"] }))),
 					Layer.provide(transport),
 				),
 			),

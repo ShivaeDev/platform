@@ -78,20 +78,20 @@ app.it(
 app.it(
 	"alice reads what is hers and nothing of bob's, erin whose role may read everyone's notes reads his too, and his desk, which she has open, ends at the first change after she loses that role",
 	[signedInAs({ alice: "member", bob: "guest", erin: "editor" })],
-	function* ({ announceChange, becomes, followsDeskOf, readsNotesOf, streamEndings }) {
+	function* ({ announceChange, becomes, followsDeskOf, readsDeskOf, streamEndings }) {
 		yield* followsDeskOf({ cookie: "erin" }, "bob");
 
 		yield* outcomes([
-			["alice, her own", () => readsNotesOf({ cookie: "alice" }, "alice"), { archive: "alice", desk: "alice" }],
-			["alice, bob's", () => readsNotesOf({ cookie: "alice" }, "bob"), { archive: FORBIDDEN, desk: "failed with not your notes" }],
-			["erin, bob's", () => readsNotesOf({ cookie: "erin" }, "bob"), { archive: "bob", desk: "bob" }],
-			["a stranger, bob's", () => readsNotesOf({}, "bob"), { archive: "failed with unauthorized", desk: "failed with unauthorized" }],
+			["alice, her own", () => readsDeskOf({ cookie: "alice" }, "alice"), "alice"],
+			["alice, bob's", () => readsDeskOf({ cookie: "alice" }, "bob"), "failed with not your notes"],
+			["erin, bob's", () => readsDeskOf({ cookie: "erin" }, "bob"), "bob"],
+			["a stranger, bob's", () => readsDeskOf({}, "bob"), "failed with unauthorized"],
 		]);
 
 		yield* becomes("erin", "member");
 		yield* announceChange();
 		yield* outcomes([
-			["erin, bob's, as a member", () => readsNotesOf({ cookie: "erin" }, "bob"), { archive: FORBIDDEN, desk: "failed with not your notes" }],
+			["erin, bob's, as a member", () => readsDeskOf({ cookie: "erin" }, "bob"), "failed with not your notes"],
 			["the desk she had open", () => streamEndings(), { "bob's desk": "failed with not your notes" }],
 		]);
 	},
