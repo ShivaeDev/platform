@@ -5,10 +5,6 @@ import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { generatorRuntime } from "#adapters/runNode.ts";
 import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
-export interface BuildPluginOptions {
-	readonly oldFormFolders?: readonly string[];
-}
-
 type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpdate"]>>>;
 
 interface SharedRound {
@@ -25,6 +21,10 @@ function tellTheBrowser(environment: HotUpdateContext["environment"], devServer:
 	environment.hot.send({ path: "*", triggeredBy: file, type: "full-reload" });
 }
 
+function modulesOf(environment: HotUpdateContext["environment"], files: readonly string[]): readonly EnvironmentModuleNode[] {
+	return files.flatMap((file) => [...(environment.moduleGraph.getModulesByFile(file) ?? [])]);
+}
+
 function generateFiles(): Plugin {
 	const generator = generatorRuntime();
 	let config: ResolvedConfig | undefined;
@@ -32,8 +32,8 @@ function generateFiles(): Plugin {
 	let generation: Promise<WatchedGeneration> | undefined;
 	let started: Promise<GenerateRound> | undefined;
 	let outputs = new Set<string>();
-	// One change reaches hotUpdate once per environment; they share one run.
-	const shared = new Map<string, SharedRound>();
+	let refusalShown = false;
+	const sharedByEnvironments = new Map<string, SharedRound>();
 	function remember(round: GenerateRound) {
 		outputs = new Set([...outputs, ...round.outputs]);
 		if (server !== undefined) {
@@ -44,11 +44,11 @@ function generateFiles(): Plugin {
 	}
 	function sharedRound(changed: WatchedGeneration["changed"], file: string, timestamp: number, environments: number) {
 		const key = `${timestamp}\u0000${file}`;
-		const entry = shared.get(key) ?? { round: generator.run(changed(file)), seenBy: 0 };
+		const entry = sharedByEnvironments.get(key) ?? { round: generator.run(changed(file)), seenBy: 0 };
 		entry.seenBy += 1;
-		shared.set(key, entry);
+		sharedByEnvironments.set(key, entry);
 		if (entry.seenBy === environments) {
-			shared.delete(key);
+			sharedByEnvironments.delete(key);
 		}
 		return entry.round;
 	}
@@ -90,21 +90,23 @@ function generateFiles(): Plugin {
 			if (Option.isNone(round)) {
 				return;
 			}
-			if (Option.isSome(round.value.refusal) || round.value.changed.some((output) => !known.has(output))) {
-				if (this.environment.config.consumer === "client") {
-					tellTheBrowser(this.environment, devServer, round.value.refusal, file);
+			const { changed: rewritten, refusal } = round.value;
+			const affected: EnvironmentModuleNode[] = [...modules, ...modulesOf(this.environment, rewritten)];
+			// A repair that restores the last generated files affects no module, and only a message from Vite takes the refusal off the page.
+			const repaired = refusalShown && affected.length === 0;
+			const told = Option.isSome(refusal) || repaired || rewritten.some((output) => !known.has(output));
+			if (this.environment.config.consumer === "client") {
+				refusalShown = Option.isSome(refusal);
+				if (told) {
+					tellTheBrowser(this.environment, devServer, refusal, file);
 				}
-				return [];
 			}
-			const regenerated = round.value.changed.flatMap((output): EnvironmentModuleNode[] => [
-				...(this.environment.moduleGraph.getModulesByFile(output) ?? []),
-			]);
-			return [...modules, ...regenerated];
+			return told ? [] : affected;
 		},
 		name: "shivaedev:build-generate",
 	};
 }
 
-export function buildPlugin({ oldFormFolders = [] }: BuildPluginOptions = {}): Plugin[] {
-	return [generateFiles(), bundleCheck({ oldFormFolders }), prerenderPlugin()];
+export function buildPlugin(): Plugin[] {
+	return [generateFiles(), bundleCheck(), prerenderPlugin()];
 }

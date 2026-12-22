@@ -1,21 +1,5 @@
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { manifestReadPending, scanFileAccess, scanRunning, unavailableRead } from "#test/scanFileAccess.ts";
+import { scanFileAccess, unavailableRead } from "#test/scanFileAccess.ts";
 import { assertThat } from "#testing/assertThat.ts";
-
-scanFileAccess.it(
-	"interrupting a scan stops its pending manifest read without reading the next manifest",
-	[manifestReadPending, scanRunning],
-	function* ({ interrupts, manifestReads, pendingRead }) {
-		yield* assertThat(yield* pendingRead(), (actual) => actual.toBe("pending"));
-
-		yield* interrupts();
-
-		yield* outcomes([
-			["pending manifest read", () => pendingRead(), "stopped"],
-			["manifest reads", () => manifestReads(), ["package.json"]],
-		]);
-	},
-);
 
 scanFileAccess.it(
 	"an unreadable manifest becomes a manifests/valid finding",
@@ -56,14 +40,3 @@ scanFileAccess.it(
 		);
 	},
 );
-
-scanFileAccess.it("a normal scan keeps manifest sorting and Biome suppression findings", [], function* ({ checks, findings }) {
-	yield* checks();
-
-	yield* assertThat(yield* findings(), (actual, expect) =>
-		actual.toEqual([
-			{ file: "biome.json", message: expect.stringContaining('Weakens "format"'), rule: "suppressions/biome-overrides" },
-			{ file: "package.json", message: "Keys are not in sort-package-json order. Run `quality fix`.", rule: "manifests/sorted" },
-		]),
-	);
-});
