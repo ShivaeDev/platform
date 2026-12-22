@@ -94,16 +94,20 @@ commands.it(
 commands.it(
 	"an interrupted held command releases screen stories and never reaches the server",
 	[connected()],
-	function* ({ add, cancel, drop, pass, restore, settlement, status, untilConnected, untilWaiting, value }) {
+	function* ({ add, cancel, drop, pageCommands, pass, restore, settlement, status, untilConnected, untilWaiting, value }) {
 		yield* drop();
 		yield* add(5);
 		yield* untilWaiting();
-		expect(yield* status()).toBe("waiting-for-connection");
+		yield* outcomes([
+			["connection", status, "waiting-for-connection"],
+			["page", pageCommands, "a command runs"],
+		]);
 
 		yield* cancel();
 
 		yield* outcomes([
 			["connection", status, "live"],
+			["page", pageCommands, "no command runs"],
 			["screen settlement", settlement, "settled"],
 		]);
 

@@ -4,6 +4,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import { activityState } from "#adapters/activityState.ts";
 import { clientConnection } from "#adapters/clientConnection.ts";
 import { querySignals, querySubscription, shareQuerySignals } from "#querySignals.ts";
+import { commandRuns } from "#runningCommands.ts";
 import { wrapAtom } from "#wrapAtom.ts";
 
 export type ActivityTracker = ReturnType<typeof makeActivity>;
@@ -18,11 +19,11 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 	function track<A, E, R>(effect: Effect.Effect<A, E, R>, command = false) {
 		return Effect.acquireUseRelease(
 			Effect.sync(() => {
-				const endCall = begin("rpcCalls");
-				const endCommand = command ? begin("commands") : undefined;
+				const ends = command ? [commandRuns(), begin("rpcCalls"), begin("commands")] : [begin("rpcCalls")];
 				return () => {
-					endCall();
-					endCommand?.();
+					for (const end of ends) {
+						end();
+					}
 				};
 			}),
 			() => effect,
