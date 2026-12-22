@@ -2,8 +2,8 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 JsCallExpression(callee=$callee) as $match where {
-	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect)",
-	! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*",
+	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect|contract|(?:.*\.)?TaggedError(?:Class)?(?:(?:<.*>)?\(\))?)",
+	or { $callee <: r"(?s)(?:contract|expect|.*TaggedError.*)", ! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*" },
 	$match <: or {
 		or {
 			`Config.schema($_, $name)`,
@@ -32,6 +32,22 @@ JsCallExpression(callee=$callee) as $match where {
 			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
 			! $program <: contains `LanguageModel.$_($...)`,
 			$message = "Builds handlers through the native toLayer, which leaves out the error boundary: a failure the operation does not declare, such as a lost database connection, is ended or mapped by hand instead of being answered with ServiceUnavailable or InternalServerError. Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or toolHandlers(toolkit, handlers) from @shivaedev/mcp/toolHandlers.ts for an MCP toolkit, and return a plain object instead of group.of(...)."
+		},
+		`$_($tag, $...)` where {
+			$callee <: r"(?s).*TaggedError.*",
+			$tag <: r"[\"'](?:NotFound|Unauthorized|Forbidden|BadRequest|Conflict|PreconditionFailed|TooManyRequests|PayloadTooLarge|UnsupportedMediaType|AuthUnavailable|InternalServerError|ServiceUnavailable)[\"']",
+			! $filename <: r".*[/\\]packages[/\\]errors[/\\]src[/\\].*",
+			$message = "Declares a second error with a tag that @shivaedev/errors owns, so a handler that catches the tag gets either one. Import the class of that name from @shivaedev/errors/taxonomy.ts instead."
+		},
+		`contract($name, { $members })` where {
+			$name <: r"[\"'].*",
+			! $name <: r"[\"']platform\..*",
+			! $filename <: r".*(?:[/\\](?:generated|test-support)[/\\].*|\.(?:test|spec)\.tsx?)",
+			$members <: some or {
+				`queries: $_`,
+				`commands: $_`
+			},
+			$message = "Groups queries and commands in a contract, the old form that a hand-written handler map serves. Write each operation as payload plus *run and list the operations in a defineModule, as https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md#move-an-existing-module-to-this-shape describes. A contract that lists only streams stays."
 		},
 		`expect($...)` where {
 			$filename <: r".*[/\\]test-support[/\\].*",

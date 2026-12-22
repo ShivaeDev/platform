@@ -128,7 +128,7 @@ Call `domFetch` first, so that both use the same address, and use `http://localh
 
 A story about signing in goes the real way. For a provider such as GitHub, the page only sets its location; `yield* domNavigate()` from `@shivaedev/test-story/server/adapters/domNavigate.ts` then loads that address, follows the redirects and keeps the cookies. The [social sign-in kit](https://github.com/ShivaeDev/platform/blob/main/packages/identity/src/test-support/better-auth/socialApp.ts) of `identity` shows it with a fake GitHub.
 
-Two people on one page story each need their own page: one `httpVisitor`, one render and one `screenDriver` per person.
+Two people on one page story each need their own page: one `httpVisitor`, one render and one `screenDriver` per person. A driver finds every dialog that is open in the document, so open one person's dialog at a time.
 
 ## Errors in the console
 

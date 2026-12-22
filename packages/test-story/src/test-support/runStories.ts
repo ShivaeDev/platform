@@ -2,7 +2,6 @@ import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import * as VitestNode from "vitest/node";
-import type { GenreTag } from "#server/genreTags.ts";
 import { importViolations } from "#test/importViolations.ts";
 
 const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -15,8 +14,6 @@ export interface StoriesRun {
 	readonly guardImports?: boolean;
 	readonly include: string;
 	readonly root?: string;
-	readonly tags?: readonly GenreTag[];
-	readonly tagsFilter?: string[];
 	readonly testNamePattern?: string;
 }
 
@@ -26,7 +23,6 @@ export interface StoryResult {
 	readonly errors: readonly string[];
 	readonly name: string;
 	readonly state: string;
-	readonly tags: readonly string[];
 }
 
 export interface StoriesOutcome {
@@ -43,8 +39,6 @@ export async function runStories({
 	include,
 	root = packageRoot,
 	guardImports = false,
-	tags = [],
-	tagsFilter = [],
 	testNamePattern,
 }: StoriesRun): Promise<StoriesOutcome> {
 	const stderr = new PassThrough();
@@ -61,8 +55,6 @@ export async function runStories({
 			include: [include],
 			reporters: [],
 			root,
-			tags: [...tags],
-			tagsFilter,
 			watch: false,
 			...(testNamePattern === undefined ? {} : { testNamePattern }),
 		},
@@ -86,7 +78,6 @@ export async function runStories({
 						errors: errors.map((error) => error.message),
 						name: test.name,
 						state: test.result().state,
-						tags: test.tags,
 					};
 				}),
 			),
