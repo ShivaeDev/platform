@@ -9,17 +9,17 @@ const NOT_OWNED = "died with transact cannot announce changes after a transactio
 
 transactions.it(
 	"a saved order wakes its readers once, after it commits",
-	[watching("orders", "orders:1", "summary")],
+	[watching("orders", "orders:1", "orders:2", "summary")],
 	function* ({ announce, announced, inTransaction, orders, saveOrder }) {
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
 			yield* announce({ orders: [1] });
-			yield* announce([orderKeys.item(1), orderKeys.list, "summary", "summary"]);
+			yield* announce([orderKeys.item(2), orderKeys.list, "summary", "summary"]);
 			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
-			["woken readers", () => announced(), ["orders", "orders:1", "summary"]],
+			["woken readers", () => announced(), ["orders", "orders:1", "orders:2", "summary"]],
 			["stored orders", () => orders(), [1]],
 			["an announcement outside a transaction", () => announce(["summary"]), undefined],
 			["readers woken at once", () => announced(), ["summary"]],

@@ -2,7 +2,8 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { changeFeed, feedListens, readersOf } from "#test/changeFeed.ts";
 
-const WIDE_KEYS = Array.from({ length: 6 }, (_, index) => `${index}:${"é".repeat(1000)}`);
+// Nineteen of these keys fill exactly 8,000 bytes, the first size that PostgreSQL refuses.
+const WIDE_KEYS = Array.from("abcdefghijklmnopqrstuvwx", (letter) => `${letter}:${"é".repeat(208)}`);
 
 changeFeed.it(
 	"a raw write reaches every process once it has committed",
@@ -87,7 +88,7 @@ changeFeed.it(
 
 		yield* outcomes([
 			["heard", () => heard(), WIDE_KEYS],
-			["sent", () => sent(), [WIDE_KEYS.slice(0, 3), WIDE_KEYS.slice(3)]],
+			["sent", () => sent(), [WIDE_KEYS.slice(0, 18), WIDE_KEYS.slice(18)]],
 		]);
 	},
 );
