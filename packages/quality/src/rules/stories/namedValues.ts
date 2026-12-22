@@ -1,83 +1,74 @@
+import {
+	type CallExpression,
+	type Expression,
+	isCallExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isPropertyAccessExpression,
+	isVariableDeclaration,
+	isVariableDeclarationList,
+	type Node,
+	NodeFlags,
+	type SourceFile as Tree,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
-import ts from "typescript";
+import { symbolAt, valueAt } from "#compiler/symbols.ts";
 import { defineRule } from "#rule.ts";
 import { storySources } from "#rules/stories/sources.ts";
-import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
+import { storyProgram } from "#storyProgram.ts";
+import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const MESSAGE =
 	'Passes a numeric literal or a matcher-only spec-local numeric const to toBe or toHaveLength. Assert the observed items, write the literal where accepted (zero or a process exitCode), or derive the value from the story\'s inputs. For HTTP statuses, import * as HttpStatus from "effect/http/HttpStatus" and use HttpStatus.fromLiteral("NotFound"), for example.';
 
-function matcherCall(node: ts.Node): node is ts.CallExpression {
-	return ts.isCallExpression(node) && ["toBe", "toHaveLength"].includes(memberName(node.expression) ?? "");
+function matcherCall(node: Node): node is CallExpression {
+	return isCallExpression(node) && ["toBe", "toHaveLength"].includes(memberName(node.expression) ?? "");
 }
 
-function matcherAliases(source: ts.SourceFile): ReadonlySet<ts.Node> {
-	const declarations = nodesWhere(
-		source,
-		(node) =>
-			ts.isVariableDeclaration(node)
-			&& ts.isIdentifier(node.name)
-			&& ts.isVariableDeclarationList(node.parent)
-			&& (node.parent.flags & ts.NodeFlags.Const) !== 0
-			&& node.initializer !== undefined
-			&& numericValue(node.initializer) !== undefined,
-	).filter(ts.isVariableDeclaration);
-	if (declarations.length === 0) {
-		return new Set();
-	}
-	const options: ts.CompilerOptions = { allowJs: true, noLib: true, noResolve: true, types: [] };
-	const host = ts.createCompilerHost(options);
-	host.getSourceFile = (path) => (path === source.fileName ? source : undefined);
-	const checker = ts.createProgram([source.fileName], options, host).getTypeChecker();
-	const aliases = new Map<ts.Symbol, ts.Identifier[]>();
-	for (const declaration of declarations) {
-		const symbol = checker.getSymbolAtLocation(declaration.name);
-		if (symbol !== undefined) {
-			aliases.set(symbol, []);
-		}
-	}
-	for (const node of nodesWhere(source, ts.isIdentifier)) {
-		if (!ts.isIdentifier(node) || (ts.isVariableDeclaration(node.parent) && node.parent.name === node)) {
-			continue;
-		}
-		const symbol = ts.isShorthandPropertyAssignment(node.parent)
-			? checker.getShorthandAssignmentValueSymbol(node.parent)
-			: checker.getSymbolAtLocation(node);
-		if (symbol !== undefined) {
-			aliases.get(symbol)?.push(node);
-		}
-	}
+function matcherAliases(tree: Tree, checker: Checker): ReadonlySet<Node> {
+	const constants = nodesWhere(tree, isVariableDeclaration).filter(
+		({ initializer, name, parent }) =>
+			isIdentifier(name)
+			&& isVariableDeclarationList(parent)
+			&& (parent.flags & NodeFlags.Const) !== 0
+			&& initializer !== undefined
+			&& numericValue(initializer) !== undefined,
+	);
+	const names = constants.length === 0 ? [] : nodesWhere(tree, isIdentifier);
 	return new Set(
-		[...aliases.values()]
-			.filter((references) => references.every((reference) => matcherCall(reference.parent) && reference.parent.arguments.includes(reference)))
-			.flatMap((references) => references.map((reference) => reference.parent)),
+		constants.flatMap(({ name }) => {
+			const constant = symbolAt(checker, name);
+			const uses = names.filter((node) => node !== name && node.text === name.getText() && valueAt(checker, node) === constant);
+			return uses.every((use) => matcherCall(use.parent) && use.parent.arguments.includes(use)) ? uses.map((use) => use.parent) : [];
+		}),
 	);
 }
 
-function exitCodeSubject(expression: ts.Expression): boolean {
+function exitCodeSubject(expression: Expression): boolean {
 	const value = unwrapped(expression);
-	if (!(ts.isPropertyAccessExpression(value) || ts.isElementAccessExpression(value))) {
+	if (!(isPropertyAccessExpression(value) || isElementAccessExpression(value))) {
 		return false;
 	}
 	let root = unwrapped(value.expression);
-	while ((ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root)) && memberName(root) === "not") {
+	while ((isPropertyAccessExpression(root) || isElementAccessExpression(root)) && memberName(root) === "not") {
 		root = unwrapped(root.expression);
 	}
-	if (!ts.isCallExpression(root)) {
+	if (!isCallExpression(root)) {
 		return false;
 	}
 	const callee = unwrapped(root.expression);
-	const receiver = ts.isPropertyAccessExpression(callee) ? unwrapped(callee.expression) : callee;
-	const expect = ts.isIdentifier(receiver) && receiver.text === "expect" && (receiver === callee || memberName(callee) === "soft");
+	const receiver = isPropertyAccessExpression(callee) ? unwrapped(callee.expression) : callee;
+	const expect = isIdentifier(receiver) && receiver.text === "expect" && (receiver === callee || memberName(callee) === "soft");
 	const argument = root.arguments[0];
 	if (!expect || argument === undefined) {
 		return false;
 	}
 	const subject = unwrapped(argument);
-	return (ts.isIdentifier(subject) ? subject.text : memberName(subject)) === "exitCode";
+	return (isIdentifier(subject) ? subject.text : memberName(subject)) === "exitCode";
 }
 
-function numericAssertion(node: ts.Node): boolean {
+function numericAssertion(node: Node): boolean {
 	return (
 		matcherCall(node)
 		&& !exitCodeSubject(node.expression)
@@ -89,20 +80,17 @@ function numericAssertion(node: ts.Node): boolean {
 }
 
 export const namedValues = defineRule({
-	check: (inputs) =>
-		Effect.map(storySources(inputs), (stories) =>
-			stories.flatMap((file) =>
-				syntaxFindings(
-					file,
-					(source) => {
-						const aliases = matcherAliases(source);
-						return nodesWhere(source, (node) => numericAssertion(node) || aliases.has(node));
-					},
-					MESSAGE,
-				),
-			),
-		),
+	check: Effect.fn("Stories.check")(function* (inputs) {
+		const { checker } = yield* storyProgram(inputs);
+		return yield* syntaxFindings(
+			yield* storySources(inputs),
+			(tree) => {
+				const aliases = matcherAliases(tree, checker);
+				return nodesWhere(tree, (node) => numericAssertion(node) || aliases.has(node));
+			},
+			MESSAGE,
+		);
+	}),
 	description: "Stories assert observed items or named values instead of bare counts and numbers.",
 	id: "tests/named-values",
-	needs: "story-program",
 });

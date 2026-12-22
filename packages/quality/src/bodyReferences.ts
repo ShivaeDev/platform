@@ -1,134 +1,108 @@
-import ts from "typescript";
-import { type BodyReference, dataFactory, serviceFactory } from "#bodyReference.ts";
-import { importFrom } from "#rules/stories/importOrigin.ts";
-import { memberName } from "#rules/stories/syntax.ts";
+import {
+	type AsExpression,
+	type CallExpression,
+	type ElementAccessExpression,
+	isAsExpression,
+	isBindingElement,
+	isCallExpression,
+	isClassDeclaration,
+	isElementAccessExpression,
+	isIdentifier,
+	isNonNullExpression,
+	isParenthesizedExpression,
+	isPropertyAccessExpression,
+	isQualifiedName,
+	isSatisfiesExpression,
+	isStringLiteral,
+	isTypeReferenceNode,
+	isVariableDeclaration,
+	type Node,
+	type NonNullExpression,
+	type ParenthesizedExpression,
+	type PropertyAccessExpression,
+	type SatisfiesExpression,
+	type SignatureDeclaration,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { type BodyReference, dataFactory, provided, serviceFactory } from "#bodyReference.ts";
+import { symbolAt } from "#compiler/symbols.ts";
+import { type Trace, trace } from "#compiler/trace.ts";
+import { importBinding, importedReference } from "#importedReference.ts";
+import { memberName } from "#ts7/rules/stories/syntax.ts";
 
-export function storyBody(body: ts.Expression, checker: ts.TypeChecker) {
-	const declaration = checker.getTypeAtLocation(body).getCallSignatures()[0]?.declaration;
-	return declaration !== undefined && "body" in declaration ? declaration : undefined;
+function wrapped(node: Node): node is ParenthesizedExpression | AsExpression | SatisfiesExpression | NonNullExpression {
+	return isParenthesizedExpression(node) || isAsExpression(node) || isSatisfiesExpression(node) || isNonNullExpression(node);
 }
 
-function importName(node: ts.ImportSpecifier | ts.NamespaceImport | ts.ImportClause): string | undefined {
-	if (ts.isImportSpecifier(node)) {
-		return (node.propertyName ?? node.name).text;
+type From = Trace<BodyReference>;
+
+function member(reference: BodyReference | undefined, name: string): BodyReference | undefined {
+	return reference === undefined ? undefined : { ...reference, path: [...reference.path, name] };
+}
+
+function call(node: CallExpression, from: From): BodyReference | undefined {
+	const called = from.node(node.expression);
+	if ((called?.kind === "service" && called.path.length === 0) || (called?.kind === "import" && serviceFactory(called))) {
+		return { kind: "service", module: called.module, path: [] };
 	}
-	return ts.isImportClause(node) ? "default" : undefined;
+	return called?.kind === "data" || (called?.kind === "import" && dataFactory(called))
+		? { kind: "data", module: called.module, path: [] }
+		: undefined;
 }
 
-function wrapped(node: ts.Node): node is ts.ParenthesizedExpression | ts.AsExpression | ts.SatisfiesExpression | ts.NonNullExpression {
-	return ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node);
-}
-
-function importBinding(node: ts.Node): node is ts.ImportSpecifier | ts.NamespaceImport | ts.ImportClause {
-	return ts.isImportSpecifier(node) || ts.isNamespaceImport(node) || ts.isImportClause(node);
-}
-
-export function bodyReferences(body: ts.SignatureDeclaration, checker: ts.TypeChecker) {
-	const known = new Map<ts.Node, BodyReference | undefined>();
-	const visiting = new Set<ts.Node>();
-	const told = body.parameters[0];
-	function symbol(value: ts.Symbol | undefined): BodyReference | undefined {
-		const direct = value?.declarations?.map(visit).find((reference) => reference !== undefined);
-		return direct ?? (value !== undefined && value.flags & ts.SymbolFlags.Alias ? symbol(checker.getAliasedSymbol(value)) : undefined);
-	}
-	function imported(node: ts.ImportSpecifier | ts.NamespaceImport | ts.ImportClause): BodyReference | undefined {
-		const name = importName(node);
-		const module = importFrom(node);
-		if (module === undefined) {
-			return undefined;
-		}
-		const value = checker.getSymbolAtLocation(node.name ?? node);
-		const target = value !== undefined && value.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(value) : undefined;
-		const resolved = symbol(target);
-		if (resolved?.kind === "service" || resolved?.kind === "data") {
+function property(node: PropertyAccessExpression | ElementAccessExpression, from: From, checker: Checker): BodyReference | undefined {
+	const receiver = from.node(node.expression);
+	if (receiver?.kind === "import" && receiver.path.length === 0) {
+		const resolved = from.symbol(symbolAt(checker, isPropertyAccessExpression(node) ? node.name : node));
+		if (provided(resolved)) {
 			return resolved;
 		}
-		const canonical = target?.declarations === undefined ? name : target.name;
-		return { file: target?.declarations?.[0]?.getSourceFile().fileName, kind: "import", module, path: name === undefined ? [] : [canonical ?? name] };
 	}
+	return member(receiver, memberName(node) ?? "");
+}
 
-	function member(reference: BodyReference | undefined, name: string): BodyReference | undefined {
-		return reference === undefined ? undefined : { ...reference, path: [...reference.path, name] };
+function expression(node: Node, from: From, checker: Checker): BodyReference | undefined {
+	if (isTypeReferenceNode(node)) {
+		const target = from.node(node.typeName);
+		return target?.kind === "import" && dataFactory(target) ? { kind: "data", module: target.module, path: [] } : undefined;
 	}
-	function binding(node: ts.BindingElement): BodyReference | undefined {
-		const name = node.propertyName ?? node.name;
-		return ts.isIdentifier(name) || ts.isStringLiteral(name) ? member(visit(node.parent.parent), name.text) : undefined;
+	if (isQualifiedName(node)) {
+		return member(from.node(node.left), node.right.text);
 	}
-	function call(node: ts.CallExpression): BodyReference | undefined {
-		const called = visit(node.expression);
-		if ((called?.kind === "service" && called.path.length === 0) || (called?.kind === "import" && serviceFactory(called))) {
-			return { kind: "service", module: called.module, path: [] };
-		}
-		if (called?.kind === "data" || (called?.kind === "import" && dataFactory(called))) {
-			return { kind: "data", module: called.module, path: [] };
-		}
-		return undefined;
+	if (isIdentifier(node)) {
+		return from.symbol(symbolAt(checker, node));
 	}
-	function property(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): BodyReference | undefined {
-		const receiver = visit(node.expression);
-		if (receiver?.kind === "import" && receiver.path.length === 0) {
-			const resolved = symbol(checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node) ? node.name : node));
-			if (resolved?.kind === "service" || resolved?.kind === "data") {
-				return resolved;
-			}
-		}
-		return member(receiver, memberName(node) ?? "");
+	if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
+		return property(node, from, checker);
 	}
-	function variable(node: ts.VariableDeclaration): BodyReference | undefined {
+	return isCallExpression(node) ? call(node, from) : undefined;
+}
+
+function declaration(node: Node, from: From): BodyReference | undefined {
+	if (isVariableDeclaration(node)) {
 		const value = node.initializer ?? node.type;
-		return value === undefined ? undefined : visit(value);
+		return value === undefined ? undefined : from.node(value);
 	}
-	function expression(node: ts.Node): BodyReference | undefined {
-		if (ts.isTypeReferenceNode(node)) {
-			const target = visit(node.typeName);
-			return target?.kind === "import" && dataFactory(target) ? { kind: "data", module: target.module, path: [] } : undefined;
-		}
-		if (ts.isQualifiedName(node)) {
-			return member(visit(node.left), node.right.text);
-		}
-		if (ts.isIdentifier(node)) {
-			return symbol(checker.getSymbolAtLocation(node));
-		}
-		if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-			return property(node);
-		}
-		return ts.isCallExpression(node) ? call(node) : undefined;
+	if (isBindingElement(node)) {
+		const name = node.propertyName ?? node.name;
+		return name !== undefined && (isIdentifier(name) || isStringLiteral(name)) ? member(from.node(node.parent.parent), name.text) : undefined;
 	}
-	function classReference(node: ts.ClassDeclaration): BodyReference | undefined {
-		return node.heritageClauses
-			?.flatMap((clause) => clause.types.map((base) => visit(base.expression)))
-			.find((value) => value?.kind === "service" || value?.kind === "data");
-	}
-	function origin(node: ts.Node): BodyReference | undefined {
+	return isClassDeclaration(node)
+		? node.heritageClauses
+				?.flatMap((clause) => clause.types.map((base) => ("expression" in base ? from.node(base.expression) : undefined)))
+				.find(provided)
+		: undefined;
+}
+
+export function bodyReferences(body: SignatureDeclaration, checker: Checker) {
+	const told = body.parameters[0];
+	return trace<BodyReference>(checker, (node, from) => {
 		if (wrapped(node)) {
-			return visit(node.expression);
+			return from.node(node.expression);
 		}
 		if (node === told) {
 			return { kind: "told", module: "", path: [] };
 		}
-		if (importBinding(node)) {
-			return imported(node);
-		}
-		if (ts.isVariableDeclaration(node)) {
-			return variable(node);
-		}
-		if (ts.isBindingElement(node)) {
-			return binding(node);
-		}
-		if (ts.isClassDeclaration(node)) {
-			return classReference(node);
-		}
-		return expression(node);
-	}
-	function visit(node: ts.Node): BodyReference | undefined {
-		if (visiting.has(node) || known.has(node)) {
-			return known.get(node);
-		}
-		visiting.add(node);
-		const value = origin(node);
-		visiting.delete(node);
-		known.set(node, value);
-		return value;
-	}
-	return visit;
+		return importBinding(node) ? importedReference(node, from, checker) : (declaration(node, from) ?? expression(node, from, checker));
+	}).node;
 }
