@@ -17,7 +17,7 @@ sharedDatabase.it(
 );
 
 sharedDatabase.it(
-	"a failing query through psql shows PostgreSQL's message and not the password",
+	"a failing query through psql shows PostgreSQL's message, and neither that failure nor the command line shows the password",
 	[],
 	function* ({ failure, passwordShown, runsFailingQuery }) {
 		yield* runsFailingQuery();
@@ -30,7 +30,7 @@ sharedDatabase.it(
 );
 
 sharedDatabase.it.runIf(dockerRunning)(
-	"without psql, a failing query through the container's own client shows PostgreSQL's message and not the password",
+	"without psql, a failing query through the container's own client shows PostgreSQL's message, and neither that failure nor the command line shows the password",
 	[psqlNotInstalled],
 	function* ({ failure, passwordShown, runsFailingQuery }) {
 		yield* runsFailingQuery();

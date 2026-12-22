@@ -16,13 +16,18 @@ export const dockerRunning = await environmentGate("a local Docker daemon", "doc
 export const sharedDatabase = storyKit({
 	clock: "test",
 	*create() {
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+		const real = yield* ChildProcessSpawner.ChildProcessSpawner;
+		const commandLines: unknown[] = [];
+		const spawner = ChildProcessSpawner.make((command) => {
+			commandLines.push(command._tag === "StandardCommand" ? command.args : command);
+			return real.spawn(command);
+		});
 		const name = `story_${randomUUID().replaceAll("-", "")}`;
 		yield* Effect.addFinalizer(() =>
 			setup.sql(SERVER, `DROP DATABASE IF EXISTS "${name}"`).pipe(Effect.andThen(setup.sql(SERVER, `DROP ROLE IF EXISTS "${name}"`)), Effect.orDie),
 		);
 		const state: { answer?: string; failure?: Error } = {};
-		return { ...state, name, spawner };
+		return { ...state, commandLines, name, spawner };
 	},
 	inspect: ({ answer, failure, name }) => ({ answer, failure, name }),
 	layer: NodeServices.layer,
@@ -38,7 +43,14 @@ export const sharedDatabase = storyKit({
 			answer: () => Effect.sync(() => engine.answer),
 			databases: () => Effect.map(sql(SERVER, `SELECT datname FROM pg_database WHERE datname = '${engine.name}'`), (found) => (found ? ["app"] : [])),
 			failure: () => Effect.sync(() => engine.failure?.message),
-			passwordShown: () => Effect.sync(() => inspect(engine.failure, { depth: null }).includes(PASSWORD)),
+			passwordShown: () =>
+				Effect.sync(() => {
+					const shown = inspect([engine.failure, engine.commandLines], {
+						depth: null,
+						maxStringLength: null,
+					});
+					return [PASSWORD, encodeURIComponent(PASSWORD)].some((form) => shown.includes(form));
+				}),
 			prepare: Effect.fn("SharedDatabase.prepare")(function* () {
 				story.tell("setup prepares the app's database");
 				yield* setup.prepareDatabases([database]);
@@ -54,6 +66,7 @@ export const sharedDatabase = storyKit({
 				const url = new URL(SERVER);
 				url.username = engine.name;
 				url.password = encodeURIComponent(PASSWORD);
+				engine.commandLines.length = 0;
 				engine.failure = yield* Effect.flip(sql(url, "SELECT 1 / 0"));
 			}),
 			saves: (row: string) => sql(database, `CREATE TABLE kept (value text NOT NULL); INSERT INTO kept VALUES ('${row}')`),
