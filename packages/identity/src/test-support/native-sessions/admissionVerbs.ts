@@ -18,7 +18,7 @@ function signInWords(status: number, body: string) {
 export function admissionVerbs(host: Host, tell: (line: string) => void) {
 	let account: Effect.Effect<void> | undefined;
 	return {
-		signIn: (origin: string) =>
+		signIn: (origin: string = host.baseUrl) =>
 			Effect.gen(function* () {
 				account ??= yield* Effect.cached(
 					passwordUser(host.auth, { email: SHELL_EMAIL, name: "Shell", passwordHash: PASSWORD_HASH, role: "user" }).pipe(Effect.asVoid),

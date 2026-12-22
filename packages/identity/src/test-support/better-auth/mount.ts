@@ -237,12 +237,6 @@ export function authOptions(line: string, options: Pick<BetterAuthOptions, "base
 	});
 }
 
-export function nativeOrigins(origins: readonly string[]) {
-	return mount.trait("configured", `the auth declaration names the native origins ${origins.join(", ")}`, (engine) => {
-		engine.nativeOrigins = origins;
-	});
-}
-
 export function browserOrigins(allow: readonly string[]) {
 	return mount.trait("configured", `identity's browser origin policy, given to the mount, allows ${allow.join(", ")}`, (engine) => {
 		engine.origin = { allow, missing: "allow" };
