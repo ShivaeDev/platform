@@ -125,6 +125,8 @@ With `stately` and `exclusive`, a refused job is gone and the waiting one keeps 
 
 None of them promises an order. A job that waits for its retry lets the next one pass.
 
+With `stately`, a job that passes this way has **one try only** and counts as failed after it. The older job keeps its tries, and because it reads the current state, it makes up for the newer one.
+
 ## When a job fails
 
 A handler that fails, or gets a payload its Schema refuses, is tried again three times. Then the job stays `failed`, and a copy goes to the queue's dead-letter queue, named after it with `-dlq`. Each failed attempt logs `Job attempt failed` with its cause.
