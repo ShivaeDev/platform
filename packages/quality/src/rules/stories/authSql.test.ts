@@ -33,7 +33,7 @@ sql\`GRANT SELECT ON notes, public.session TO app_role\`; // reported
 sql\`REVOKE ALL ON TABLE public."user" FROM app_role\`; // reported
 
 yield* auth.findUser(userId);
-sql\`SELECT session, account FROM orders WHERE title = 'user'\`;
+sql\`SELECT session, account FROM orders ORDER BY session, account\`;
 sql\`SELECT extract(epoch FROM "session") FROM notes\`;
 sql\`SELECT extract(epoch FROM (SELECT "session" FROM notes)) FROM notes\`;
 sql\`SELECT substring("account" FROM 1 FOR 2) FROM notes\`;
@@ -42,8 +42,8 @@ sql\`SELECT overlay("account" placing "user" FROM "session") FROM notes\`;
 sql\`GRANT SELECT ON orders TO "session", "user"\`;
 sql\`REVOKE ALL ON TABLE orders FROM "account", "verification"\`;
 sql\`GRANT USAGE ON SCHEMA "session", "account" TO app_role\`;
-sql\`REVOKE EXECUTE ON FUNCTION public."account"() FROM app_role\`;
-sql\`CREATE INDEX notes_idx ON notes(id); GRANT USAGE ON SCHEMA "session" TO app_role\`;
+sql\`REVOKE EXECUTE ON FUNCTION app_total(), public."account"() FROM app_role\`;
+sql\`CREATE INDEX notes_idx ON notes(id); GRANT USAGE ON SCHEMA "session", "account" TO app_role\`;
 `,
 	path: "src/accounts.ts",
 };
@@ -61,14 +61,14 @@ sql\`CREATE TABLE notes (account_id text REFERENCES "account" (id) ON DELETE CAS
 };
 
 ruleStory.it(
-	"boundaries/auth-sql reports every SQL statement that reaches an auth table and accepts a foreign key to the user that cascades or clears, and tables and columns that share a name",
+	"boundaries/auth-sql reports every SQL statement that reaches an auth table even in a block that looks like Identity's migration, and accepts Identity's migrations, a foreign key to the user that cascades or clears, and tables and columns that share a name",
 	[
 		repositoryHas(
 			{ content: TABLES, path: "src/server/migrations/0001_auth.sql" },
 			{ content: TABLES.replaceAll("CREATE TABLE", "ALTER TABLE"), path: "src/server/migrations/0002_auth.sql" },
 			ACCOUNTS,
 			FOREIGN_KEYS,
-			{ content: "SELECT id FROM notes;\nDELETE FROM session;\n", path: "src/purge.sql" },
+			{ content: "do $auth_migration$\nbegin\nDELETE FROM session;\nend;\n$auth_migration$;\n", path: "src/purge.sql" },
 		),
 	],
 	function* ({ check, locations }) {

@@ -23,7 +23,7 @@ repositoryStory.it(
 		const refused = [...(yield* stdout()).matchAll(/(?<rule>\S+) src\/value\.ts names a rule that takes no exceptions/gu)].map(
 			({ groups }) => groups?.rule,
 		);
-		yield* assertThat(refused.toSorted(), (actual) => actual.toEqual(WITHOUT_EXCEPTIONS));
+		yield* assertThat(refused, (actual) => actual.toEqual(WITHOUT_EXCEPTIONS));
 	},
 	CLI_TIMEOUT,
 );
