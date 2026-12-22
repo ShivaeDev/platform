@@ -8,7 +8,6 @@ function openWindow() {
 	return Effect.runSync(DraftStorageProvider.pipe(Effect.provide(browserDraftStorage)));
 }
 
-// A browser that has stored nothing yet, with the order in one of its windows.
 export function browser() {
 	globalThis.localStorage.clear();
 	const open = openWindow();
