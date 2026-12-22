@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
+import { readableSettings } from "#readableSettings.ts";
 import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export type HostPreflight<TServices = never, TError = never, TRequirements = never> =
@@ -21,6 +22,8 @@ export function hostPreflight<TServices, TError, TRequirements, TSensitiveError,
 ) {
 	return Layer.mergeAll(
 		Layer.empty,
-		...(startup === undefined ? [] : [Layer.unwrap(Effect.map(sensitive, (policy) => startup.pipe(Layer.provide(redactingDiagnostics(policy)))))]),
+		...(startup === undefined
+			? []
+			: [Layer.unwrap(Effect.map(sensitive, (policy) => startup.pipe(Layer.provide(redactingDiagnostics(policy)), readableSettings)))]),
 	);
 }

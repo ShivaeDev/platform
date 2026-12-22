@@ -4,6 +4,7 @@ import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { JobButton } from "#client/JobButton.tsx";
 import type { JobsViewClient } from "#client/jobsTypes.ts";
+import type { RegisteredQueue } from "#jobs/entry.ts";
 import { RetryJobs } from "#permissions.ts";
 
 interface RunScheduleProps {
@@ -11,12 +12,12 @@ interface RunScheduleProps {
 	readonly queue: string;
 }
 
-export function RunScheduleControl(props: RunScheduleProps) {
+export function RunScheduleControl({ api, queue }: { readonly api: JobsViewClient; readonly queue: RegisteredQueue }) {
 	const allowed = useCan();
-	if (!allowed(RetryJobs)) {
+	if (!(queue.schedule && allowed(RetryJobs))) {
 		return null;
 	}
-	return <RunScheduleButton {...props} />;
+	return <RunScheduleButton api={api} queue={queue.name} />;
 }
 
 function RunScheduleButton({ api, queue }: RunScheduleProps) {
