@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import ts from "typescript";
 import { fakeApi, fakeReferences } from "#imports/fakeReferences.ts";
 import { importGraph } from "#imports/graph.ts";
-import { importTargets } from "#imports/importTargets.ts";
+import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding } from "#rule.ts";

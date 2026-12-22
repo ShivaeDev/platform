@@ -1,7 +1,7 @@
 import { isCallExpression, isIdentifier, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
-import { namedImports } from "#imports/namedImports.ts";
+import { namedImports } from "#imports/named.ts";
 import type { SourceFile } from "#rule.ts";
 
 const DEFINE_MODULE = "@shivaedev/contract/defineModule.ts";

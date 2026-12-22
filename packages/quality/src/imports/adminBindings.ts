@@ -1,5 +1,5 @@
 import type { SourceFile } from "@typescript/native/ast";
-import { namedImports } from "#imports/namedImports.ts";
+import { namedImports } from "#imports/named.ts";
 
 export interface AdminBindings {
 	readonly factories: ReadonlySet<string>;

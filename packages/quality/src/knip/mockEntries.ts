@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
-import { importTargets } from "#imports/importTargets.ts";
 import { mockSites } from "#imports/mockSites.ts";
+import { importTargets } from "#imports/targets.ts";
 import type { RuleInputs } from "#rule.ts";
 
 const REPLACES = /\bvi\s*\.\s*(?:mock|doMock)\b/u;

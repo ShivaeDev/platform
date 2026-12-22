@@ -19,7 +19,6 @@ export type ImportKind = "import" | "resolve";
 
 export interface ImportSite {
 	readonly kind: ImportKind;
-	// The line of the import statement or the call.
 	readonly line: number;
 	readonly node: Node;
 	readonly specifier: string;
@@ -41,7 +40,6 @@ function typeNames(bindings: Node | undefined): boolean {
 	);
 }
 
-// An import whose every name is a type brings nothing to run.
 function typeOnly(node: Node): boolean {
 	if (isImportDeclaration(node)) {
 		const clause = node.importClause;

@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import { isExportDeclaration, isImportDeclaration, isNamedExports, isNamedImports, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
-import { importSites, lineOf } from "#imports/importSites.ts";
+import { importSites, lineOf } from "#imports/sites.ts";
 import { packageOf, type WorkspacePackage } from "#imports/workspace.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { DEPENDENCY_FIELDS, dependencyNames, isApplication } from "#manifests/entryPoints.ts";

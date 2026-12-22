@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
-import { importSites } from "#imports/importSites.ts";
 import { packageNameOf } from "#imports/packageName.ts";
+import { importSites } from "#imports/sites.ts";
 import { installedManifest } from "#manifests/entryPoints.ts";
 import { CAPACITOR, nativeOnlyPlugins } from "#manifests/nativeOnlyPlugins.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
