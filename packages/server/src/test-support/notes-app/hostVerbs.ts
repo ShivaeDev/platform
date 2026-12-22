@@ -42,7 +42,9 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 		restarts: () => {
 			tell("the host stops and a new one starts at the same address");
 			return Effect.suspend(() => {
-				app.first.config.port = Number(new URL(app.first.url).port);
+				const { port: _any, ...config } = app.first.config;
+				app.first.config = config;
+				app.first.env.PORT = new URL(app.first.url).port;
 				return Effect.andThen(close(app.first), start(app.first));
 			});
 		},

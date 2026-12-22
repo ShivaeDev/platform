@@ -136,5 +136,10 @@ export function hostWithoutDatabase(members: Members, ledger: string[]) {
 }
 
 function options(state: HostState) {
-	return { config: { ...state.config, buildVersion: "notes 1.0", databaseUrl: databaseOf(state).url }, postgresSettings: {} };
+	return {
+		...(state.browserErrors === undefined ? {} : { browserErrors: state.browserErrors }),
+		...(state.browserTraces === undefined ? {} : { browserTraces: state.browserTraces }),
+		config: { ...state.config, buildVersion: "notes 1.0", databaseUrl: databaseOf(state).url },
+		postgresSettings: {},
+	};
 }

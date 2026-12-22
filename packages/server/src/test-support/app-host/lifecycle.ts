@@ -52,6 +52,16 @@ export function teardown(state: HostState) {
 		await state.receiver?.close();
 	}).pipe(Effect.andThen(close(state)));
 }
+export function cleanUp(state: HostState) {
+	return Effect.forEach(
+		state.cleanup.toReversed(),
+		(cleanup) =>
+			Effect.promise(async () => {
+				await cleanup();
+			}),
+		{ discard: true },
+	);
+}
 export function context(state: HostState) {
 	return io(() => runtimeOf(state).runPromise(Effect.context()));
 }
