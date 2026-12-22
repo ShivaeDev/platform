@@ -78,7 +78,7 @@ export function readouts(engine: DatabaseEngine) {
 		interruptions: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() =>
 				engine.work.interrupted.flatMap(({ at, id }) => {
-					const attempt = engine.work.started.findLast((started) => started.id === id && started.queue === queue.name);
+					const attempt = engine.work.started.findLast((started) => started.id === id && started.queue === queue.name && started.at <= at);
 					return attempt === undefined
 						? []
 						: [`${labelOf(engine, id)} ${at >= attempt.deadline ? "at or after its deadline" : "before its deadline"}`];
