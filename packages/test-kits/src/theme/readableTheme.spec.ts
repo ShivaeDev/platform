@@ -14,6 +14,22 @@ appTheme.it(
 );
 
 appTheme.it(
+	"red text that drowns in its own red tint is listed, on a notice or badge and on a button under the pointer",
+	[declares("destructive", "light-dark(#b91c1c, #f87171)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors()).toStrictEqual([
+			"light: destructive on destructive/0.2 over muted: 4.23:1 (requires 4.5:1)",
+			"light: destructive on destructive/0.2 over secondary: 4.23:1 (requires 4.5:1)",
+			"light: destructive on destructive/0.2 over accent: 4.23:1 (requires 4.5:1)",
+			"light: destructive on destructive/0.2 over input/0.3: 4.13:1 (requires 4.5:1)",
+			"dark: destructive on destructive/0.3 over background: 4.46:1 (requires 4.5:1)",
+			"dark: destructive on destructive/0.3 over card: 3.91:1 (requires 4.5:1)",
+			"dark: destructive on destructive/0.3 over popover: 3.91:1 (requires 4.5:1)",
+		]);
+	},
+);
+
+appTheme.it(
 	"an app's own text color is checked on every surface and on its own tint",
 	[declares("highlight", "light-dark(#166534, #7c7c7c)")],
 	function* ({ unreadableColors }) {

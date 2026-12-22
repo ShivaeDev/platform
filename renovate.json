@@ -71,9 +71,9 @@
 			"matchPackageNames": ["@capacitor/haptics"]
 		},
 		{
-			"description": "Each of these moves alone. A Biome patch brings new nursery rules that Quality has to sort in, the Claude Agent SDK is at 0.x, where a patch can break callers, and Renovate's own group for Lucide holds packages we do not use.",
+			"description": "Each of these moves alone. A Biome patch brings new nursery rules that Quality has to sort in, and Renovate's own group for Lucide holds packages we do not use.",
 			"groupName": null,
-			"matchPackageNames": ["@biomejs/biome", "@anthropic-ai/claude-agent-sdk", "lucide-react"]
+			"matchPackageNames": ["@biomejs/biome", "lucide-react"]
 		},
 		{
 			"description": "Effect packages release together and must share one version, so they move in one update.",

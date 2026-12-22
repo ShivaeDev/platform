@@ -1,119 +1,23 @@
-import {
-	type ArrowFunction,
-	type CallExpression,
-	type FunctionDeclaration,
-	type FunctionExpression,
-	isArrowFunction,
-	isAwaitExpression,
-	isBinaryExpression,
-	isBlock,
-	isCallExpression,
-	isDeleteExpression,
-	isElementAccessExpression,
-	isFunctionDeclaration,
-	isFunctionExpression,
-	isJsxElement,
-	isJsxFragment,
-	isJsxSelfClosingElement,
-	isNewExpression,
-	isPostfixUnaryExpression,
-	isPrefixUnaryExpression,
-	isPropertyAccessExpression,
-	isReturnStatement,
-	isThrowStatement,
-	isVariableDeclaration,
-	isYieldExpression,
-	type Node,
-	SyntaxKind,
-} from "@typescript/native/ast";
-import { memberName, unwrapped } from "#rules/stories/syntax.ts";
+import { isBinaryExpression, isCallExpression, isNewExpression, isPropertyAccessExpression, type Node, SyntaxKind } from "@typescript/native/ast";
 
-// Methods that take a function. A function kept elsewhere could act, so the reader writes it in place.
-const CALLBACK_READS = new Set(["every", "filter", "find", "findIndex", "flatMap", "map", "reduce", "some"]);
-const READS = new Set([
-	"any",
-	"anything",
-	"arrayContaining",
-	"at",
-	"concat",
-	"endsWith",
-	"entries",
-	"flat",
-	"get",
-	"has",
-	"includes",
-	"indexOf",
-	"join",
-	"keys",
-	"lastIndexOf",
-	"match",
-	"objectContaining",
-	"replace",
-	"slice",
-	"split",
-	"startsWith",
-	"stringContaining",
-	"stringMatching",
-	"substring",
-	"toLowerCase",
-	"toUpperCase",
-	"trim",
-	"values",
-]);
+// The methods that only read the value they are called on, and the matchers of Vitest.
+const READS =
+	/\.(?:at|every|filter|find|flatMap|get|has|includes|join|map|objectContaining|replace|slice|some|split|startsWith|stringContaining|toLowerCase|toUpperCase)$/u;
+const DELAYED = /^(?:async|function\*)/u;
 
-function reads({ arguments: [first], expression }: CallExpression): boolean {
-	const method = memberName(expression) ?? "";
-	return READS.has(method) || (CALLBACK_READS.has(method) && first !== undefined && (isArrowFunction(first) || isFunctionExpression(first)));
+function acts(node: Node): boolean {
+	const own =
+		isNewExpression(node)
+		|| (isCallExpression(node) && !READS.test(node.expression.getText()))
+		|| (isBinaryExpression(node) && node.operatorToken.kind === SyntaxKind.EqualsToken);
+	return own || node.forEachChild(acts) === true;
 }
 
-function functionOf(name: Node): FunctionDeclaration | ArrowFunction | FunctionExpression | undefined {
-	const declaration = name.parent;
-	if (isFunctionDeclaration(declaration)) {
-		return declaration;
-	}
-	const value = isVariableDeclaration(declaration) ? declaration.initializer : undefined;
-	const node = value === undefined ? undefined : unwrapped(value);
-	return node !== undefined && (isArrowFunction(node) || isFunctionExpression(node)) ? node : undefined;
+function looks(node: Node): boolean {
+	return isPropertyAccessExpression(node) || isBinaryExpression(node) || node.forEachChild(looks) === true;
 }
 
-function action(node: Node): boolean {
-	if (
-		((isArrowFunction(node) || isFunctionExpression(node) || isFunctionDeclaration(node))
-			&& (node.asteriskToken !== undefined || node.modifiers?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword)))
-		|| isJsxElement(node)
-		|| isJsxSelfClosingElement(node)
-		|| isJsxFragment(node)
-		|| isAwaitExpression(node)
-		|| isYieldExpression(node)
-		|| isNewExpression(node)
-		|| isThrowStatement(node)
-		|| isDeleteExpression(node)
-		|| isPostfixUnaryExpression(node)
-		|| (isPrefixUnaryExpression(node) && [SyntaxKind.PlusPlusToken, SyntaxKind.MinusMinusToken].includes(node.operator))
-		|| (isBinaryExpression(node) && node.operatorToken.kind >= SyntaxKind.EqualsToken && node.operatorToken.kind <= SyntaxKind.CaretEqualsToken)
-	) {
-		return true;
-	}
-	return isCallExpression(node) && !reads(node);
-}
-
-export function pureReader(name: Node): boolean {
-	const fn = functionOf(name);
-	if (fn?.body === undefined || fn.asteriskToken !== undefined || fn.modifiers?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword)) {
-		return false;
-	}
-	let returns = !isBlock(fn.body);
-	let acts = false;
-	let looks = false;
-	function visit(node: Node): void {
-		returns ||= isReturnStatement(node) && node.expression !== undefined;
-		acts ||= action(node);
-		looks ||= isPropertyAccessExpression(node) || isElementAccessExpression(node) || isBinaryExpression(node);
-		node.forEachChild(visit);
-	}
-	for (const parameter of fn.parameters) {
-		visit(parameter);
-	}
-	visit(fn.body);
-	return returns && looks && !acts;
+// Whether a helper only looks into the values that it takes: `(order) => order.lines.map((line) => line.name)`.
+export function pureReader(helper: Node): boolean {
+	return !DELAYED.test(helper.getText()) && looks(helper) && !acts(helper);
 }

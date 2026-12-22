@@ -4,7 +4,7 @@ The `push` part is the phone's side of [`@shivaedev/push`](https://github.com/Sh
 
 ## Set push up once
 
-The steps at Google and Apple make everything that [your host's configuration](https://github.com/ShivaeDev/platform/tree/main/packages/push#once-per-app-configure-the-providers) asks for. Do them before the first `sync` with the part.
+The steps at Google and Apple make everything that [your host's configuration](https://github.com/ShivaeDev/platform/tree/main/packages/push#set-the-keys) asks for. Do them before the first `sync` with the part.
 
 For Android:
 

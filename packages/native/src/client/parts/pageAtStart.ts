@@ -40,7 +40,7 @@ const stillOffered = Effect.fnUntraced(function* (app: NativeApp, updater: PageU
 
 export const pageAtStart = Effect.fnUntraced(function* (app: NativeApp) {
 	const updater = yield* pageUpdater(app.origin);
-	const left = yield* leftRoute.take;
+	const left = yield* leftRoute.read;
 	const running = yield* updater.running;
 	yield* reopenRoute(running.archive);
 	if (!running.confirmed && (yield* failsAgain({ archive: running.archive, version: versionText(running) }))) {

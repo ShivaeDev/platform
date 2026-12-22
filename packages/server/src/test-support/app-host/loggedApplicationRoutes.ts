@@ -14,14 +14,14 @@ export const loggedApplicationRoutes = host.trait(
 			HttpRouter.add(
 				"*",
 				"/items/:id",
-				Effect.succeed(HttpServerResponse.text("private-response-body")).pipe(
+				Effect.succeed(HttpServerResponse.text("private-body")).pipe(
 					HttpEffect.withPreResponseHandler((_request, response) =>
 						Effect.succeed(HttpServerResponse.setStatus(response, HttpStatus.fromLiteral("Created"))),
 					),
 				),
 			),
 			HttpRouter.add("POST", "/refused/:id", HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") })),
-			HttpRouter.add("POST", "/failed/:id", Effect.die("private-defect-body")),
+			HttpRouter.add("POST", "/failed/:id", Effect.die("private-defect")),
 			HttpRouter.add(
 				"GET",
 				"/slow",
