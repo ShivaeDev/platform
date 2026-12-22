@@ -1,34 +1,40 @@
 import { namedValues } from "#rules/stories/namedValues.ts";
-import { markedLines } from "#test/markedLines.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { spec } from "#testing/storySpecFiles.ts";
 
-const ORDERS = spec(`import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+const SHOP = {
+	"src/parcels.unit.test.ts": `import { expect, it } from "vitest";
+import { parcels } from "#parcels.ts";
+
+it("counts parcels", () => expect(parcels(["tea", "rice"])).toBe(2));
+`,
+	"src/shipping.spec.ts": `import { expect } from "vitest";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
 const orders = storyKit({});
-const limit = 3;
-orders.it("ships", [], function* ({ seed }) {
-	expect(result.statusCount).toBe(2); // reported
-	expect.soft(total).not["toBe"]((-1)); // reported
-	expect(exitCodes).not.toHaveLength((-2)); // reported
+const LIMIT = 3;
 
-	yield* seed({ limit });
-	expect(rows).toHaveLength(limit);
-	expect(rows).toHaveLength(0);
-	expect(total).not.toBe(-0);
+orders.it("ships", [], function* ({ exitCode, response, run, shipped, total }) {
+	expect(response.status).toBe(404); // reported: use HttpStatus.fromLiteral("NotFound"), for example
+	expect(shipped).toHaveLength(2); // reported
+	expect(total).not.toBe(-1); // reported
+
+	expect(shipped).toEqual(["tea", "rice"]);
+	expect(shipped).toHaveLength(LIMIT);
+	expect(shipped).toHaveLength(0);
+	expect(total).toBeGreaterThan(2);
 	expect(run.exitCode).not.toBe(2);
 	expect(exitCode).toBe(1);
-	expect(items).toEqual([placed]);
-	expect(total).toBe(start + backoff);
 });
-`);
+`,
+};
 
 ruleStory.it(
-	"tests/named-values reports a number written into toBe or toHaveLength of a story, and accepts zero, exit codes, named and observed values",
-	[repositoryHas(ORDERS, spec("expect(value).toBe(2);", "src/value.test.ts"))],
-	function* ({ check, locations }) {
+	"a story asserts observed items or a value with a name, and writes a number only for nothing and for an exit code",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(namedValues);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(ORDERS)));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
