@@ -3,9 +3,6 @@ import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import { SocketAuthentication } from "@shivaedev/contract/socketAuthentication.ts";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { recheckSession } from "@shivaedev/identity/server/recheckSession.ts";
-import { resolveSession } from "@shivaedev/identity/server/session.ts";
-import { makeSocketSession, SocketSession } from "@shivaedev/identity/server/socketSession.ts";
 
 export const bearerSocketRpc = Effect.fnUntraced(function* (
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
@@ -14,14 +11,8 @@ export const bearerSocketRpc = Effect.fnUntraced(function* (
 	const socket = yield* Effect.orDie(request.upgrade);
 	const reader = yield* Effect.orDie(socket.reader);
 	const writer = yield* socket.writer;
-	function close(code: number, reason: string) {
-		return writer.write(new Socket.CloseEvent(code, reason)).pipe(Effect.as(HttpServerResponse.empty()));
-	}
 	function unauthorized() {
-		return close(1008, "Authentication required");
-	}
-	function unavailable() {
-		return close(1011, "Authentication unavailable");
+		return writer.write(new Socket.CloseEvent(1008, "Authentication required")).pipe(Effect.as(HttpServerResponse.empty()));
 	}
 	return yield* Effect.gen(function* () {
 		const frames = yield* reader.pull.pipe(Effect.timeout("5 seconds"));
@@ -52,28 +43,9 @@ export const bearerSocketRpc = Effect.fnUntraced(function* (
 		const transport = new Proxy(authenticated, {
 			get: (target, key, receiver) => (key === "upgrade" ? Effect.succeed(authenticatedSocket) : Reflect.get(target, key, receiver)),
 		});
-		return yield* Effect.gen(function* () {
-			const initial = yield* resolveSession(Headers.empty, "$connect");
-			if (Option.isNone(initial)) {
-				return yield* new Unauthorized({ message: "Authentication required" });
-			}
-			const session = yield* makeSocketSession();
-			const check = recheckSession(Headers.empty, "$connect").pipe(
-				Effect.flatMap((current) =>
-					Option.isSome(current) && current.value.user.id === initial.value.user.id
-						? Effect.void
-						: Effect.fail(new Unauthorized({ message: "Authentication required" })),
-				),
-			);
-			return yield* Effect.raceFirst(handler, session.monitor(check)).pipe(Effect.provideService(SocketSession, session));
-		}).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, transport));
+		return yield* Effect.provideService(handler, HttpServerRequest.HttpServerRequest, transport);
 	}).pipe(
-		Effect.catchTags({
-			AuthUnavailable: unavailable,
-			Forbidden: unauthorized,
-			TimeoutError: unauthorized,
-			Unauthorized: unauthorized,
-		}),
+		Effect.catchTags({ TimeoutError: unauthorized, Unauthorized: unauthorized }),
 		Effect.catchTag("SocketError", () => Effect.succeed(HttpServerResponse.empty())),
 	);
 });
