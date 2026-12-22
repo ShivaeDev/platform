@@ -1,4 +1,5 @@
-import { Context, Data, Effect, Layer, type PubSub, type Scope } from "effect";
+import { Context, Data, Effect, type Layer, type PubSub, type Scope } from "effect";
+import { expectTypeOf } from "vitest";
 import { defineService } from "#defineService.ts";
 import { genericMethod } from "#genericMethod.ts";
 
@@ -50,7 +51,11 @@ export const Ordinary = defineService({
 	requires: requirements,
 });
 
-export const ordinaryLayer = Ordinary.layer;
+type Methods = Context.Service.Shape<typeof Ordinary>;
+expectTypeOf(Ordinary.layer).toEqualTypeOf<Layer.Layer<"@shivaedev/service/fixture/Ordinary", InitializationFailure, Declared | Residual>>();
+expectTypeOf<keyof Methods>().toEqualTypeOf<"read" | "subscribe">();
+expectTypeOf<Methods["read"]>().toEqualTypeOf<(...values: number[]) => Effect.Effect<number, MethodFailure>>();
+expectTypeOf<Methods["subscribe"]>().toEqualTypeOf<() => Effect.Effect<PubSub.Subscription<number>, never, Scope.Scope>>();
 
 const preserve = Effect.fn("Generic.preserve")(
 	<TSuccess, TFailure, TRequirements>(
@@ -65,10 +70,5 @@ export const Generic = defineService({
 	requires: [Declared],
 });
 
-export const genericLayer = Generic.layer;
-
-export const genericFake = Layer.succeed(Generic)({
-	preserve: <TSuccess, TFailure, TRequirements>(
-		effect: Effect.Effect<TSuccess, TFailure, TRequirements>,
-	): Effect.Effect<{ readonly value: TSuccess }, TFailure | GenericFailure, TRequirements> => Effect.map(effect, (value) => ({ value })),
-});
+expectTypeOf(Generic.layer).toEqualTypeOf<Layer.Layer<"@shivaedev/service/fixture/Generic", never, Declared>>();
+expectTypeOf<Context.Service.Shape<typeof Generic>["preserve"]>().toEqualTypeOf<typeof preserve>();

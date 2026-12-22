@@ -17,34 +17,21 @@ export const storySources = Effect.fn("Stories.storySources")(function* (inputs:
 		return (isCallExpression(node) && origin(node.expression) === "story") || node.forEachChild(hasStory) === true;
 	}
 	return inputs.sources.filter((file) => {
-		const modifiers = testName(file.path)?.modifiers;
-		if (
-			modifiers === undefined
-			|| isTestSupport(file.path)
-			|| modifiers.includes("typecheck")
-			|| modifiers.includes("unit")
-			|| exempt.has(packageOf(packages, file.path)?.directory ?? "")
-		) {
-			return false;
-		}
-		const source = trees.get(file.path);
-		return source !== undefined && hasStory(source);
+		const source = testName(file.path) === undefined ? undefined : trees.get(file.path);
+		return source !== undefined && !exempt.has(packageOf(packages, file.path)?.directory ?? "") && hasStory(source);
 	});
 });
 
 export const storyWaitSources = Effect.fn("Stories.storyWaitSources")(function* (inputs: RuleInputs) {
 	const stories = yield* storySources(inputs);
 	const graph = yield* importGraph(inputs);
-	const edges = outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type));
+	const edges = outgoing(graph.edges.filter((edge) => !edge.type));
 	const reached = new Set(stories.map((file) => file.path));
-	const queue = [...reached];
-	for (const file of queue) {
-		for (const edge of edges.get(file) ?? []) {
-			if (!(edge.to.kind === "file" && !reached.has(edge.to.path))) {
-				continue;
+	for (const file of reached) {
+		for (const { to } of edges.get(file) ?? []) {
+			if (to.kind === "file") {
+				reached.add(to.path);
 			}
-			reached.add(edge.to.path);
-			queue.push(edge.to.path);
 		}
 	}
 	return inputs.sources.filter((file) => stories.includes(file) || (isTestSupport(file.path) && reached.has(file.path)));
