@@ -1,18 +1,6 @@
 import type { SeedFile } from "#testing/adapters/tree.ts";
 import { inStory, kitFiles } from "#testing/storySpecFiles.ts";
 
-export const generatorEntries: SeedFile = {
-	content: [
-		'import { it as test } from "vitest";',
-		'import { makeEffectIt } from "./test-support/entry.ts";',
-		"const it = makeEffectIt();",
-		'it("reads a durable session", function* ({ sessions }) { yield* sessions.read(); });',
-		'test("calls done", (done) => { done(); });',
-		'test("generator calls done", function* (done) { done(); yield 1; });',
-	].join("\n"),
-	path: "src/postgres.test.ts",
-};
-
 // Identity writes each auth migration as one DO block tagged $auth_migration$.
 export function identityMigration(table: string): string {
 	return `sql.unsafe(\`do $auth_migration$\nbegin\ncreate table ${table};\nend;\n$auth_migration$;\`);`;
