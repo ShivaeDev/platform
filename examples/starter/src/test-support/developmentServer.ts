@@ -1,7 +1,7 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Console, Deferred, Effect, Fiber, Option, Stream } from "effect";
+import { Deferred, Effect, Fiber, Option, Stream } from "effect";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
 
 export interface DevelopmentServerOptions {
@@ -20,16 +20,20 @@ export const developmentServer = Effect.fn("AppStory.developmentServer")(functio
 		const stopped = yield* Deferred.make<void>();
 		yield* child.exitCode.pipe(Effect.exit, Effect.andThen(Deferred.succeed(stopped, undefined)), Effect.forkScoped);
 		const isRunning = Effect.map(Deferred.isDone(stopped), (done) => !done);
-		function forward(source: "stdout" | "stderr") {
+		const printed: string[] = [];
+		function reads(source: "stdout" | "stderr") {
 			return child[source].pipe(
 				Stream.runForEach((line) =>
-					Effect.sync(() => options.onOutput?.(source, line)).pipe(Effect.andThen(source === "stdout" ? Console.log(line) : Console.error(line))),
+					Effect.sync(() => {
+						printed.push(line);
+						options.onOutput?.(source, line);
+					}),
 				),
 				Effect.forkScoped,
 			);
 		}
-		const output = yield* forward("stdout");
-		const errors = yield* forward("stderr");
+		const output = yield* reads("stdout");
+		const errors = yield* reads("stderr");
 		// Vite can outlive server.close(); terminate its process before interrupting the output readers.
 		yield* Effect.addFinalizer(() =>
 			Effect.gen(function* () {
@@ -42,7 +46,12 @@ export const developmentServer = Effect.fn("AppStory.developmentServer")(functio
 		);
 		const address = yield* Stream.runHead(child.channel);
 		if (Option.isNone(address)) {
-			return yield* Effect.die("Development server exited before listening");
+			// A server that is still alive here lost only its channel, and then its end names our SIGTERM.
+			yield* Effect.ignore(child.kill());
+			const ended = yield* Effect.match(child.exitCode, { onFailure: (error) => error.message, onSuccess: (code) => `exit code ${code}` });
+			yield* Fiber.join(output);
+			yield* Fiber.join(errors);
+			return yield* Effect.die(`The development server ended before it listened: ${ended}\n${printed.join("\n")}`);
 		}
 		return { isRunning, url: new URL(address.value).origin };
 	}).pipe(Effect.provide(NodeServices.layer));
