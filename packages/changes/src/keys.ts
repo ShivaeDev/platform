@@ -1,7 +1,6 @@
 import { Hash, Schema, SchemaAST } from "effect";
 import type { SingleColumnBucketKey, SingleColumnItemKey } from "#compositeKeys.ts";
-import { Composite, type CompositeBucketKey, CompositeId, type CompositeItemKey, isCompositeId } from "#compositeKeys.ts";
-import { codecMark } from "#storedValue.ts";
+import { Composite, type CompositeBucketKey, CompositeId, type CompositeItemKey, codecMark, isCompositeId } from "#compositeKeys.ts";
 
 export type Identity = string | number;
 

@@ -5,7 +5,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import { type Composite, type CompositeBucketKey, type CompositeItemKey, isComposite } from "@shivaedev/changes/compositeKeys.ts";
 import { type BucketKey, type ItemKey, Key, recordKey } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
-import { storedValue } from "@shivaedev/changes/storedValue.ts";
+import { storedKeyValue } from "#storedKeyValue.ts";
 
 export class MultiColumnKeyParameter extends Data.TaggedError("MultiColumnKeyParameter")<{
 	readonly key: CompositeBucketKey | CompositeItemKey;
@@ -64,7 +64,7 @@ const readMarked = Effect.fn("Sql.readMarked")(function* (strings: TemplateStrin
 	}
 	const sql = yield* SqlClient.SqlClient;
 	yield* recordRead(keys, { inferred: true });
-	return yield* sql(strings, ...(yield* Effect.forEach(args, (arg) => (isReadKey(arg) ? storedValue(arg) : Effect.succeed(arg)))));
+	return yield* sql(strings, ...(yield* Effect.forEach(args, (arg) => (isReadKey(arg) ? storedKeyValue(arg) : Effect.succeed(arg)))));
 });
 
 export function readSql<const TArgs extends readonly unknown[]>(
