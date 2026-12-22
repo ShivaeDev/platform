@@ -1,9 +1,10 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { blocksStorage, has, note, opens } from "#test/notes/traits.ts";
+import { appHas, blocksStorage, has, note, opens } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
+const bridged = appHas("drafts behind a slow bridge");
 
 notesApp.it(
 	"a closed tab gives back both the note she was changing and the one she had begun",
@@ -71,8 +72,55 @@ notesApp.it(
 );
 
 notesApp.it(
+	"signing out also removes what she typed before the last page load, in a form she has not opened since",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* alice.types("New note", "Call the doctor");
+		yield* alice.closesTheTab();
+		yield* alice.opensTab("/notes/1");
+		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+
+		yield* theServer.holdsNext("session");
+		yield* alice.presses("Sign out");
+		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+
+		yield* theServer.letsGo("session");
+		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+	},
+);
+
+notesApp.it("a page that finds her session over removes what she typed before", [hasMilk, opens("alice", "/")], function* ({ alice, theServer }) {
+	yield* alice.types("New note", "Call the doctor");
+	yield* alice.closesTheTab();
+	yield* theServer.endsTheSessionsOf("alice");
+
+	yield* alice.opensTab("/");
+
+	yield* outcomes([
+		["page", () => alice.page(), "Sign in"],
+		["stored", () => alice.storedInTheBrowser(), []],
+	]);
+});
+
+notesApp.it(
+	"a page that opens for bob removes what alice typed on the same browser, although she never signed out",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, bob }) {
+		yield* alice.types("New note", "Call the doctor");
+		yield* alice.closesTheTab();
+
+		yield* bob.opensSignedInOn("alice", "/");
+
+		yield* outcomes([
+			["new note", () => bob.newNote(), { items: [], status: "", title: "" }],
+			["stored", () => bob.storedInTheBrowser(), []],
+		]);
+	},
+);
+
+notesApp.it(
 	"her second tab follows what she types in the first, and keeps the field she changed there herself",
-	[hasMilk, opens("alice", "/notes/1")],
+	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice }) {
 		yield* alice.opensTab("/notes/1");
 		yield* alice.switchesTab();
@@ -90,7 +138,7 @@ notesApp.it(
 
 notesApp.it(
 	"a save from one tab does not take away what she has since typed in the other",
-	[hasMilk, opens("alice", "/notes/1")],
+	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice, theServer }) {
 		yield* alice.opensTab("/notes/1");
 		yield* theServer.holdsNext("save");
@@ -109,7 +157,7 @@ notesApp.it(
 
 notesApp.it(
 	"a storage that answers late gives back the rest of her draft and leaves what she has typed since",
-	[hasMilk, opens("alice", "/notes/1")],
+	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice }) {
 		yield* alice.types("Title", "Buy oat milk");
 		yield* alice.types("Text", "2 litres");
