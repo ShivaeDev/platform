@@ -1,9 +1,10 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { deployedHost } from "#test/deployed/host.ts";
 
 const runs = Effect.fnUntraced(function* (program: "migration.ts" | "process.ts", env: Readonly<Record<string, string>>) {
 	const file = fileURLToPath(new URL(program, import.meta.url));
@@ -20,6 +21,15 @@ export const deployedApp = storyKit({
 		migratesWith: (env: Readonly<Record<string, string>>) => {
 			story.tell(`the migration runs with ${JSON.stringify(env)}`);
 			return runs("migration.ts", env);
+		},
+		// The same host without a process of its own, for the many settings whose line NodeRuntime logs in the same way.
+		refusalWith: (env: Readonly<Record<string, string>>) => {
+			story.tell(`the app starts with ${JSON.stringify(env)}`);
+			return Layer.build(deployedHost).pipe(
+				Effect.scoped,
+				Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env })),
+				Effect.match({ onFailure: (error) => (error instanceof Error ? error.stack : String(error)), onSuccess: () => "the app started" }),
+			);
 		},
 		startsWith: (env: Readonly<Record<string, string>>) => {
 			story.tell(`the app starts with ${JSON.stringify(env)}`);

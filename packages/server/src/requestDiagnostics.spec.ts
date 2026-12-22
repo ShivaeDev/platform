@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
+import { traced } from "#test/notes-app/traced.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 notesApp.it(
@@ -20,18 +20,17 @@ notesApp.it(
 			["the old API's", () => serverSpan("POST /old-api"), { attributes: { "http.route": "/old-api" }, ...caller }],
 			["one no route matches", () => serverSpan("POST"), { attributes: expect.not.objectContaining({ "http.route": expect.anything() }) }],
 			[
-				"the host's and the database's",
-				() => exportedSpanNamesWithPrefixes("Server.", "Sql."),
+				"the host's and the database's, and none of the check of secret fields",
+				() => exportedSpanNamesWithPrefixes("Errors.", "Server.", "Sql."),
 				[
 					"Server.hostTransport",
 					"Server.prerenderedPages",
-					"Sql.advisoryXactLock",
 					"Sql.applyPostgresSettings",
+					"Sql.assertPostgresMigrations",
 					"Sql.listenForChanges",
 					"Sql.makePostgresClient",
-					"Sql.migratePostgres",
+					"Sql.pendingPostgresMigrations",
 					"Sql.postgresStream",
-					"Sql.transact",
 				],
 			],
 		]);

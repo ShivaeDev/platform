@@ -6,7 +6,7 @@ import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
 import { appHostHttp } from "#appHostHttp.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
-import type { HostCoreOptions, HostPolicy, HostRouteRequirements, HostRoutes } from "#hostOptions.ts";
+import type { HostCoreOptions, HostRouteRequirements, HostRoutes, HostSessions } from "#hostOptions.ts";
 import type { HostPreflight } from "#hostPreflight.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
@@ -40,7 +40,7 @@ export type AppHttpHostOptions<
 		TRequestRequirements
 	> &
 	HostRoutes<TRouteError, TRouteRequirements> &
-	HostPolicy<TSessions> & { readonly migrations?: undefined };
+	HostSessions<TSessions> & { readonly migrations?: undefined };
 function buildHttpHost<
 	TRpcs extends Rpc.Any = never,
 	THandlers = never,

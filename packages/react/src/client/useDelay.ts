@@ -1,12 +1,11 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { Duration, Effect, Layer } from "effect";
+import { Duration, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useContext, useMemo } from "react";
+import { useConnection } from "#client/useConnectionStatus.ts";
 
-const defaultRuntime = Atom.runtime(Layer.empty);
-type TimerRuntime = Pick<Atom.AtomRuntime<never, unknown>, "fn">;
-
-export function useDelay(duration: Duration.Input, runtime: TimerRuntime = defaultRuntime) {
+export function useDelay(duration: Duration.Input) {
+	const { runtime } = useConnection();
 	const registry = useContext(RegistryContext);
 	const millis = Duration.toMillis(duration);
 	const timer = useMemo(

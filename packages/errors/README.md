@@ -45,7 +45,7 @@ export const Rename = Rpc.make("Rename", {
 });
 ```
 
-A failure that the operation does not declare never reaches the browser. The server's `appHost` answers it with `InternalServerError` and "Something went wrong. Try again.", and reports the real cause. A lost database connection, a deadlock or a timeout is answered with `ServiceUnavailable` and logged as a warning instead, when the operation declares `ServiceUnavailable`. [The server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) shows how to put both texts in your application's own words with `wording`.
+A failure that the operation does not declare never reaches the browser. The web server answers it with `InternalServerError` and "Something went wrong. Try again.", and reports the real cause. A lost database connection, a deadlock or a timeout is answered with `ServiceUnavailable` and logged as a warning instead, when the operation declares `ServiceUnavailable`. [The server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) shows how to put both texts in your application's own words with `wording`.
 
 A name that the database refuses because it exists is not turned into `Conflict` for you. Use [`mapSqlError`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#readme) in the operation.
 
@@ -115,7 +115,7 @@ Every host that builds the repository then masks the field by its name. Three ki
 
 - What you read with raw SQL has no model. Decode it with an exported Schema class, mark the field there and return its instances.
 - What a caller sends is marked in the operation's `payload`.
-- What only a job or another company's service handles goes into the host's `config.sensitiveKeys: ["customerReference"]`.
+- What only a job or another company's service handles goes into `sensitiveKeys: ["customerReference"]` in the description of the app.
 
 Masking goes by the field's name, not by its value. A weight inside a sentence, as in ``Effect.logInfo(`Saved ${weight} kg`)``, stays readable. Log it as a field: `Effect.logInfo("Saved", { weight })`.
 

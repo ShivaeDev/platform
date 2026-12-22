@@ -1,0 +1,174 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import {
+	archivedNotes,
+	forgottenTable,
+	listEntries,
+	memoTables,
+	notesAndBookmarks,
+	ownedCycle,
+	restrictChain,
+	reviewedSettings,
+} from "#test/app/ownedDataTraits.ts";
+import { livesIn } from "#test/app/preferenceTraits.ts";
+import { app, mappedApp, passwordMember, signedIn } from "#test/app/story.ts";
+
+const CHAIN = ["projects", "tasks", "comments"] as const;
+const BOTH = ["alice", "bob"];
+const ADVICE =
+	"Mark the column's field with owner from @shivaedev/sql/owner.ts on a model that has a repository, or declare its foreign key ON DELETE SET NULL when the row stays without the person";
+const FORGOTTEN = `Columns refer to a person, but no owned model covers them: public.forgotten.owner_id. ${ADVICE}`;
+const MISSING_COLLECTOR =
+	"No collector receives the owned models that repositories report, so identity cannot see what to export, erase or count as covered: provide collectRepositoryModels from @shivaedev/sql/RepositoryModels.ts before the repositories are built, as appHost does";
+
+app.it(
+	"a table that names its owner without an owned model holds up the coverage check, the export and the erase until its model marks the owner, and the check tells the developer how",
+	[signedIn("alice", "bob"), notesAndBookmarks, forgottenTable],
+	function* ({ checksCoverage, erases, exportsAccount, gainsRepository, ownersIn }) {
+		yield* outcomes([
+			["check", () => checksCoverage(), FORGOTTEN],
+			["export", () => exportsAccount("alice"), FORGOTTEN],
+			["erase", () => erases("alice"), FORGOTTEN],
+			["owners", () => ownersIn("notes"), { notes: BOTH }],
+		]);
+
+		yield* gainsRepository("forgotten");
+
+		yield* outcomes([
+			["check with the model", () => checksCoverage(), "covered"],
+			["erase with the model", () => erases("alice"), "erased"],
+			["owners with the model", () => ownersIn("notes"), { notes: ["bob"] }],
+		]);
+	},
+);
+
+app.it(
+	"the coverage check also finds a column that points at an owned table's owner, and tables in another schema, one of them named like a table of auth",
+	[reviewedSettings, archivedNotes],
+	function* ({ checksCoverage, gainsRepository }) {
+		yield* outcomes([
+			[
+				"check",
+				() => checksCoverage(),
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id, public.reviews.reviewer_id. ${ADVICE}`,
+			],
+		]);
+
+		yield* gainsRepository("reviews");
+
+		yield* outcomes([
+			[
+				"check with the reviews' model",
+				() => checksCoverage(),
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id. ${ADVICE}`,
+			],
+		]);
+	},
+);
+
+app.it(
+	"an erase removes alice's comment, task and project although each holds the next back, and her memos in two tables of one model, and keeps bob's; when the transaction around it fails, all of hers are still there",
+	[signedIn("alice", "bob"), restrictChain, memoTables],
+	function* ({ erases, erasesInFailedTransaction, ownersIn }) {
+		const every = [...CHAIN, "memos", "archived_memos"] as const;
+		yield* outcomes([
+			["failed transaction", () => erasesInFailedTransaction("alice"), "rolled back"],
+			["owners after it", () => ownersIn(...every), Object.fromEntries(every.map((table) => [table, BOTH]))],
+		]);
+
+		const erased = yield* erases("alice");
+
+		yield* outcomes([
+			["erase", erased, "erased"],
+			["owners", () => ownersIn(...every), Object.fromEntries(every.map((table) => [table, ["bob"]]))],
+		]);
+	},
+);
+
+app.it(
+	"an erase over owned tables that hold each other back in a cycle names the tables of the cycle and deletes nothing",
+	[signedIn("alice"), ownedCycle],
+	function* ({ erases, ownersIn }) {
+		const erased = yield* erases("alice");
+
+		yield* outcomes([
+			[
+				"erase",
+				erased,
+				"Owned tables reference each other through RESTRICT or NO ACTION foreign keys in a cycle, so no order can erase them: public.drafts, public.revisions",
+			],
+			["owners", () => ownersIn("drafts", "revisions", "labels"), { drafts: ["alice"], labels: ["alice"], revisions: ["alice"] }],
+		]);
+	},
+);
+
+app.it(
+	"alice's export holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret",
+	[passwordMember("alice", "bob"), livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }), notesAndBookmarks, memoTables, listEntries],
+	function* ({ credentialOf, exportOf, userId }) {
+		const id = yield* userId("alice");
+		const token = (yield* credentialOf("alice")).split(".")[0];
+		const { account, owned } = yield* exportOf("alice");
+
+		const times = { createdAt: expect.anything(), updatedAt: expect.anything() };
+		expect(account).toStrictEqual({
+			accounts: expect.arrayContaining([
+				{ ...times, accountId: id, id: expect.any(String), providerId: "credential", userId: id },
+				{ ...times, accountId: "1001", id: expect.any(String), providerId: "github", userId: id },
+			]),
+			sessions: [
+				{ ...times, expiresAt: expect.anything(), id: expect.any(String), ipAddress: expect.anything(), userAgent: expect.anything(), userId: id },
+			],
+			users: [{ ...times, email: "alice@example.test", emailVerified: true, id, image: null, name: "alice" }],
+		});
+		expect(owned).toStrictEqual([
+			{ rows: [{ id: 1, text: "alice's archived_memos", userId: id }], table: "archived_memos" },
+			{ rows: [{ id: 1, title: "alice's bookmark", userId: id }], table: "bookmarks" },
+			{ rows: [{ createdAt: "2026-11-04T12:00:00.000Z", id: 1, listId: "groceries", note: null, userId: id }], table: "entries" },
+			{ rows: [{ id, locale: "en-US", timezone: "Europe/Berlin", units: "imperial" }], table: "identity_account_preferences" },
+			{ rows: [{ id: 1, text: "alice's memos", userId: id }], table: "memos" },
+			{ rows: [{ id: 1, title: "alice's note", userId: id }], table: "notes" },
+		]);
+		expect(JSON.stringify({ account, owned })).not.toMatch(new RegExp(`password|share-token|github-token|${token}|bob`, "iu"));
+	},
+);
+
+app.it(
+	"the export of carol, who owns nothing, still lists each owned table",
+	[signedIn("alice", "bob", "carol"), notesAndBookmarks],
+	function* ({ exportOf }) {
+		const { owned } = yield* exportOf("carol");
+
+		expect(owned).toStrictEqual([
+			{ rows: [], table: "bookmarks" },
+			{ rows: [], table: "identity_account_preferences" },
+			{ rows: [], table: "notes" },
+		]);
+	},
+);
+
+mappedApp.it(
+	"in an app with its own table and column names, alice's export holds her profile, her account and her session under the usual names",
+	[signedIn("alice", "bob")],
+	function* ({ exportOf, userId }) {
+		const id = yield* userId("alice");
+		const { account } = yield* exportOf("alice");
+
+		expect(account).toMatchObject({
+			accounts: [{ accountId: "1001", providerId: "github", userId: id }],
+			sessions: [{ userId: id }],
+			users: [{ email: "alice@example.test", id, name: "alice" }],
+		});
+	},
+);
+
+app.it(
+	"a script outside the host, which nobody told what the app owns, exports and erases nothing and learns what is missing",
+	[signedIn("alice", "bob"), notesAndBookmarks],
+	function* ({ ownersIn, scriptHandlesAccount }) {
+		yield* outcomes([
+			["the script", () => scriptHandlesAccount("alice"), { check: MISSING_COLLECTOR, erase: MISSING_COLLECTOR, export: MISSING_COLLECTOR }],
+			["owners", () => ownersIn("notes"), { notes: BOTH }],
+		]);
+	},
+);

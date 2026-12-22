@@ -1,26 +1,15 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Clock, Config, Effect, Layer, Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import type { Rpc } from "effect/rpc";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { coordinateWorkerRelease } from "@shivaedev/sql/coordinateWorkerRelease.ts";
 import { type PostgresChangesOptions, postgresChanges } from "@shivaedev/sql/postgresChanges.ts";
 import { type PostgresOptions, postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { applyPostgresSettings, type PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
-import type { AppHostFactory } from "#AppHostFactory.ts";
-import type { AppHostInput } from "#AppHostInput.ts";
-import { deferredHost, migratedHost } from "#appDatabaseHttp.ts";
-import { appHost as databaselessHost } from "#appHost.ts";
 import { databaseUrlOf } from "#databaseUrlOf.ts";
 import { defaultChangesChannel } from "#defaultChangesChannel.ts";
-import { hostModels } from "#HostModels.ts";
-import { hostCrypto } from "#hostCrypto.ts";
-import type { HostRouteRequirements } from "#hostOptions.ts";
-import { hostPreflight } from "#hostPreflight.ts";
-import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 import { prepareMigrations } from "#prepareMigrations.ts";
 
@@ -75,59 +64,3 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 	const prepared = Layer.effectDiscard(prepareMigrations(migrations)).pipe(Layer.provideMerge(connected));
 	return worker.pipe(Layer.provideMerge(prepared));
 }
-
-export const appHost: AppHostFactory = <
-	TRpcs extends Rpc.Any = never,
-	THandlers = never,
-	THandlerError = never,
-	THandlerRequirements = never,
-	TServices = never,
-	TServiceError = never,
-	TServiceRequirements = never,
-	TMigrations = never,
-	TApplicationError = never,
-	TApplicationRequirements = never,
-	TPreflight = never,
-	TPreflightError = never,
-	TPreflightRequirements = never,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TMigrationError = never,
-	TRequestServices = never,
-	TRequestRequirements = never,
-	TSessions extends SessionPolicy = never,
->(
-	options: AppHostInput<
-		TRpcs,
-		THandlers,
-		THandlerError,
-		THandlerRequirements,
-		TServices,
-		TServiceError,
-		TServiceRequirements,
-		TMigrations,
-		TApplicationError,
-		TApplicationRequirements,
-		TPreflight,
-		TPreflightError,
-		TPreflightRequirements,
-		TRouteError,
-		TRouteRequirements,
-		TMigrationError,
-		TRequestServices,
-		TRequestRequirements,
-		TSessions
-	>,
-) => {
-	const preflight = hostPreflight(options.preflight, hostSensitiveKeys(options));
-	const hosted = Layer.merge(hostCrypto, hostModels());
-	if (options.application !== undefined) {
-		return deferredHost(options.application, appDatabase(options), options).pipe(Layer.provideMerge(preflight), Layer.provide(hosted));
-	}
-	return options.migrations === undefined
-		? databaselessHost(options)
-		: migratedHost({ ...options, migrations: options.migrations }, appDatabase({ ...options, migrations: options.migrations })).pipe(
-				Layer.provideMerge(preflight),
-				Layer.provide(hosted),
-			);
-};

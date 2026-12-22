@@ -33,7 +33,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
 
 ## Add it to the app
 
-1. Pass the route to `routes` of [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), and `Jobs.layer({ jobs: [IndexIssue] })` with the rest of its `services`. The jobs have to be in the same database as the app's `SqlClient`.
+1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and add the job to the app's workers, as step 3 shows. The jobs have to be in the same database as the app's `SqlClient`.
 2. Add `webhookReceipts()` to the migrations. It makes the table that remembers the deliveries:
 
    ```ts

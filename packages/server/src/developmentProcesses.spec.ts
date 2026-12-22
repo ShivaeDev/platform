@@ -3,19 +3,16 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { developmentApp } from "#test/developmentApp.ts";
 
-developmentApp.it("the development runner starts the server and worker under the application condition", [], function* ({ appConditions, start }) {
-	yield* start();
-
-	expect(yield* appConditions()).toStrictEqual({ server: "application", worker: "application" });
-});
-
 developmentApp.it(
-	"the server and the worker keep their compiled code in Node's folder for it, so a restart is faster",
+	"the development runner starts the server and the worker under the application condition, and a restart finds their compiled code in Node's folder for it",
 	[],
-	function* ({ compiledCodeFolders, start }) {
+	function* ({ appConditions, compiledCodeFolders, start }) {
 		yield* start();
 
-		expect(yield* compiledCodeFolders()).toStrictEqual(["server: node-compile-cache", "worker: node-compile-cache"]);
+		yield* outcomes([
+			["conditions", () => appConditions(), { server: "application", worker: "application" }],
+			["compiled code", () => compiledCodeFolders(), ["server: node-compile-cache", "worker: node-compile-cache"]],
+		]);
 	},
 );
 

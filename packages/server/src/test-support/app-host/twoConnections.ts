@@ -4,7 +4,8 @@ import { Migrator, SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
@@ -17,12 +18,15 @@ export const twoConnections = storyKit({
 		const { url: databaseUrl } = yield* PostgresTestDatabase;
 		const context = yield* Layer.build(
 			appHost({
-				config: { databaseUrl, host: "127.0.0.1", maxConnections: 2, port: 0 },
+				config: { host: "127.0.0.1", port: 0 },
 				group: Ping,
 				handlers: pingHandlers,
-				migrations: { loader: Migrator.fromRecord({}) },
 				policy: "loopback",
-				postgresSettings: {},
+				services: appDatabase({
+					config: { databaseUrl, maxConnections: 2 },
+					migrations: { loader: Migrator.fromRecord({}) },
+					postgresSettings: {},
+				}),
 			}),
 		);
 		return context;

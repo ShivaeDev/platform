@@ -1,4 +1,3 @@
-import { pureOrders, unitSpec } from "#test/unitFiles.ts";
 import { unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -39,8 +38,11 @@ vitestProjectsStory.it(
 	[
 		unitFiles(
 			[
-				pureOrders,
-				unitSpec([...IMPORTS, ...[...refused, ...allowed].map(([title, call]) => `it("${title}", async () => { ${call}; });`)].join("\n")),
+				{ content: "export const total = (amounts: readonly number[]) => amounts.length;\n", path: "src/orders.ts" },
+				{
+					content: [...IMPORTS, ...[...refused, ...allowed].map(([title, call]) => `it("${title}", async () => { ${call}; });`)].join("\n"),
+					path: UNIT,
+				},
 				{ content: 'import { readFileSync } from "node:fs";\nreadFileSync("package.json");\n', path: "src/settings.unit.test.ts" },
 				{ content: '{"name":"settings","type":"module","exports":"./index.js"}', path: "node_modules/settings/package.json" },
 				{

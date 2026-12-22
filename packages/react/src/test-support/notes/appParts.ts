@@ -8,6 +8,7 @@ export interface AppParts {
 	readonly broken: Set<Breakable>;
 	onCaughtError?: RootOptions["onCaughtError"];
 	readonly own: Set<
+		| "drafts behind a slow bridge"
 		| "error screen"
 		| "look for its lists"
 		| "failure screen"

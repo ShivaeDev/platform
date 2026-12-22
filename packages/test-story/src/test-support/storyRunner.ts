@@ -16,7 +16,6 @@ export type Fixture =
 	| "disabledStories"
 	| "enabledStories"
 	| "failingStories"
-	| "genreStories"
 	| "lifetimeStories"
 	| "lifecycleFailureStories"
 	| "onlyStories"

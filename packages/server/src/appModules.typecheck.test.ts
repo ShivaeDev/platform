@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
-import type { HttpRouter } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, type SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
@@ -10,10 +9,8 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
-import { appHost } from "#appDatabase.ts";
 import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
@@ -21,6 +18,7 @@ import { rpcHandlers } from "#rpcHandlers.ts";
 import { Readings, readingsModule } from "#test/defined-modules/readings.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
 import { ToolsPermission } from "#test/permissions.ts";
+import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 class Port extends Context.Service<Port, string>()("@shivaedev/server/test/modules/Port") {}
@@ -34,52 +32,52 @@ const module = {
 	name: "example",
 	services: Layer.effect(Service, Port),
 } satisfies AppModule;
-const incomplete = Effect.map(appModules([module]), (modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }));
-const complete = Effect.map(appModules([{ ...module, ports: Layer.succeed(Port, "default") }]), (modules) =>
-	appHost({ postgresSettings: {}, ...modules, policy: "loopback" }),
-);
-const replaced = Effect.map(
-	appModules([module], { replacements: Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure())))) }),
-	(modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }),
-);
-const migrated = Effect.map(
-	appModules([
-		{
-			...module,
-			migrations: {
-				components: [
-					{ apply: Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))), name: "example", pending: Effect.succeed(undefined) },
-				],
-				loader: Input.pipe(Effect.as([])),
+const loopback = Effect.succeed({ policy: "loopback" } as const);
+const portFromInput = Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
+const incomplete = webHost({ database: {}, modules: appModules([module]) }, loopback);
+const complete = webHost({ database: {}, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, loopback);
+const replaced = webHost({ database: {}, modules: appModules([module]), replacements: portFromInput }, loopback);
+const migrated = webHost(
+	{
+		database: {},
+		modules: appModules([
+			{
+				...module,
+				migrations: {
+					components: [
+						{ apply: Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))), name: "example", pending: Effect.succeed(undefined) },
+					],
+					loader: Input.pipe(Effect.as([])),
+				},
+				ports: Layer.succeed(Port, "default"),
 			},
-			ports: Layer.succeed(Port, "default"),
-		},
-	]),
-	(modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }),
+		]),
+	},
+	loopback,
 );
 
-expectTypeOf<Layer.Services<Effect.Success<typeof incomplete>>>().toEqualTypeOf<Port>();
-expectTypeOf<Layer.Services<Effect.Success<typeof complete>>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<Effect.Success<typeof replaced>>>().toEqualTypeOf<Input>();
-expectTypeOf<Extract<Layer.Error<Effect.Success<typeof replaced>>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-expectTypeOf<Layer.Services<Effect.Success<typeof migrated>>>().toEqualTypeOf<Input>();
-expectTypeOf<Extract<Layer.Error<Effect.Success<typeof migrated>>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Layer.Services<typeof incomplete>>().toEqualTypeOf<Port>();
+expectTypeOf<Layer.Services<typeof complete>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof replaced>>().toEqualTypeOf<Input>();
+expectTypeOf<Extract<Layer.Error<typeof replaced>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Layer.Services<typeof migrated>>().toEqualTypeOf<Input>();
+expectTypeOf<Extract<Layer.Error<typeof migrated>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 const workerModule = { ...module, services: Layer.empty, workers: Layer.effectDiscard(Port) };
-const incompleteWorker = Effect.map(appModules([workerModule]), (modules) => workerHost({ ...modules, postgresSettings: {} }));
-const completeWorker = Effect.map(appModules([{ ...workerModule, ports: Layer.succeed(Port, "default") }]), (modules) =>
-	workerHost({ ...modules, postgresSettings: {} }),
-);
-const replacedWorker = Effect.map(
-	appModules([workerModule], { replacements: Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure())))) }),
-	(modules) => workerHost({ ...modules, postgresSettings: {} }),
-);
+const jobs = { client: Layer.empty, runIn: "worker" } as const;
+const incompleteWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]) });
+const completeWorker = workerHost({
+	database: {},
+	jobs,
+	modules: appModules([{ ...workerModule, ports: Layer.succeed(Port, "default") }]),
+});
+const replacedWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]), replacements: portFromInput });
 
-expectTypeOf<Layer.Services<Effect.Success<typeof incompleteWorker>>>().toEqualTypeOf<Port>();
-expectTypeOf<Layer.Services<Effect.Success<typeof completeWorker>>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<Effect.Success<typeof replacedWorker>>>().toEqualTypeOf<Input>();
-expectTypeOf<Extract<Layer.Error<Effect.Success<typeof replacedWorker>>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-expectTypeOf<Effect.Error<typeof incompleteWorker>>().toEqualTypeOf<DuplicateModuleQueue>();
+expectTypeOf<Layer.Services<typeof incompleteWorker>>().toEqualTypeOf<Port>();
+expectTypeOf<Layer.Services<typeof completeWorker>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof replacedWorker>>().toEqualTypeOf<Input>();
+expectTypeOf<Extract<Layer.Error<typeof replacedWorker>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Extract<Layer.Error<typeof incompleteWorker>, DuplicateModuleQueue>>().toEqualTypeOf<DuplicateModuleQueue>();
 
 const definedModules = appModules([readingsModule]);
 
@@ -114,8 +112,6 @@ expectTypeOf(appModules([readingsModule])).not.toBeAny();
 expectTypeOf(appModules([coachingModule])).not.toBeAny();
 // @ts-expect-error No registration provides Greeting, which the hello query yields.
 expectTypeOf(appModules([greetings])).not.toBeAny();
-// @ts-expect-error Replacements override default ports, so a service only they provide still needs a registration's default.
-expectTypeOf(appModules([greetings], { replacements: Layer.succeed(Greeting, "Hi") })).not.toBeAny();
 
 const Tokens = defineModule({
 	middleware: AuthenticatedUser,
@@ -196,18 +192,9 @@ const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectD
 const bareReadings = { migrations: { loader: Migrator.fromRecord({}) }, module: Readings } satisfies AppModule;
 const withoutRpcs = appModules([usageReport, reminders, bareReadings, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
 
-expectTypeOf<Effect.Success<typeof withoutRpcs>["admin"]["pages"][number]["route"]["path"]>().toEqualTypeOf<"/admin/usage">();
 expectTypeOf<Effect.Success<typeof withoutRpcs>["queues"][number]["name"]>().toEqualTypeOf<string>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["workers"]>>().toEqualTypeOf<Port>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["services"]>>().toEqualTypeOf<never>();
-
-const withoutAdmin = appModules([module]);
-
-expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["admin"]["documents"]>>().toEqualTypeOf<HttpRouter.HttpRouter | SessionPolicy>();
-expectTypeOf<Layer.Services<Effect.Success<typeof withoutAdmin>["admin"]["documents"]>>().toEqualTypeOf<never>();
-expectTypeOf(Effect.map(withoutAdmin, (modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }))).not.toBeAny();
-// @ts-expect-error A loopback host has no session policy for the guard on the admin pages' documents.
-expectTypeOf(Effect.map(withoutRpcs, (modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }))).not.toBeAny();
 
 // @ts-expect-error A group without handlers would serve RPCs nothing answers.
 expectTypeOf({ group, name: "example" } satisfies AppModule).not.toBeAny();

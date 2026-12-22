@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Option, type Scope } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Redacted, type Scope } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
@@ -9,8 +9,9 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
+import { migrateApp } from "#migrateApp.ts";
 import { type Construction, constructionVerbs, logDuringConstruction, makeConstruction } from "#test/defined-modules/constructionLogs.ts";
 import { maskedDiagnosticsVerbs } from "#test/defined-modules/maskedDiagnostics.ts";
 import { membersModule } from "#test/defined-modules/members.ts";
@@ -20,6 +21,7 @@ import { readingsModule } from "#test/defined-modules/readings.ts";
 import { rpcClient } from "#test/defined-modules/rpcClient.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
+import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 interface State {
@@ -27,7 +29,7 @@ interface State {
 	columnKey: string | undefined;
 	readonly construction: Construction;
 	readonly env: Record<string, string>;
-	host: "app" | "application" | "worker";
+	host: "web" | "worker";
 	readonly logs: LogRecorder;
 	sensitiveKeys: readonly string[];
 	startup: string;
@@ -42,40 +44,30 @@ export const definedModulesHost = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state: State) {
 			const database = yield* PostgresTestDatabase;
-			const modules = yield* appModules([membersModule, ownedDataModule, providerTokensModule, readingsModule]);
-			const configured = Layer.mergeAll(
-				state.logs.layer,
-				ConfigProvider.layerAdd(
-					ConfigProvider.fromUnknown({ ...state.env, ...(state.columnKey === undefined ? {} : { [COLUMN_KEY_CONFIG]: state.columnKey }) }),
-					{ asPrimary: true },
-				),
-			);
+			const app = {
+				database: {},
+				jobs: { client: Layer.empty, runIn: "worker" },
+				modules: appModules([membersModule, ownedDataModule, providerTokensModule, readingsModule]),
+				sensitiveKeys: state.sensitiveKeys,
+			} as const satisfies AppDescription;
+			const environment = {
+				...state.env,
+				...(state.columnKey === undefined ? {} : { [COLUMN_KEY_CONFIG]: state.columnKey }),
+				"DATABASE_URL": Redacted.value(database.url),
+				"PORT": "0",
+			};
+			const configured = Layer.merge(state.logs.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env: environment })));
+			yield* migrateApp(app).pipe(Effect.provide(configured));
 			if (state.host === "worker") {
-				const worker = workerHost({ postgresSettings: {}, ...modules, config: { databaseUrl: database.url }, services: modules.services });
-				state.startup = yield* Layer.build(worker.pipe(Layer.provide(configured))).pipe(Effect.as("started"), Effect.catchDefect(columnKeyRefusal));
+				state.startup = yield* Layer.build(workerHost(app).pipe(Layer.provide(configured))).pipe(
+					Effect.as("started"),
+					Effect.catchDefect(columnKeyRefusal),
+				);
 				return;
 			}
-			const config = { databaseUrl: database.url, port: 0 };
-			// The application form, as the starter writes it: the application Effect builds the module services and hands the host the built context.
-			function applicationHost() {
-				const { group, handlers, requestServices } = modules;
-				const built = Effect.map(Layer.build(modules.services), (context) => ({
-					config,
-					group,
-					handlers,
-					requestServices,
-					services: Layer.succeedContext(context),
-					sessions,
-				}));
-				const application = Effect.tap(built, () => logDuringConstruction(state.construction));
-				const listed = { ...config, sensitiveKeys: state.sensitiveKeys };
-				return appHost({ application, config: listed, migrations: modules.migrations, postgresSettings: {} });
-			}
-			const host =
-				state.host === "application"
-					? Layer.build(applicationHost().pipe(Layer.provide(configured)))
-					: Layer.build(appHost({ postgresSettings: {}, ...modules, config, sessions }).pipe(Layer.provide(configured)));
-			const started = yield* Effect.suspend(() => host).pipe(
+			const web = Effect.as(logDuringConstruction(state.construction), { sessions });
+			const host = Layer.build(webHost(app, web).pipe(Layer.provide(configured)));
+			const started = yield* host.pipe(
 				Effect.map(Option.some),
 				Effect.catchDefect((defect) =>
 					Effect.map(columnKeyRefusal(defect), (refusal) => {
@@ -109,7 +101,7 @@ export const definedModulesHost = storyKit({
 			columnKey: Base64.encode(globalThis.crypto.getRandomValues(new Uint8Array(32))),
 			construction: makeConstruction(),
 			env: {},
-			host: "app",
+			host: "web",
 			logs: yield* logRecorder,
 			sensitiveKeys: [],
 			startup: "not built",
@@ -147,6 +139,6 @@ export const withoutColumnKey = definedModulesHost.trait("configured", "COLUMN_E
 	state.columnKey = undefined;
 });
 
-export const servedByWorkerHost = definedModulesHost.trait("configured", "the modules are served by workerHost in place of appHost", (state) => {
+export const servedByWorkerHost = definedModulesHost.trait("configured", "the modules are served by workerHost in place of webHost", (state) => {
 	state.host = "worker";
 });
