@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { transport } from "#test/rpc/transportStory.ts";
+import { transport } from "#test/rpc/transport.ts";
 
 transport.it("without a proxy, only this machine may call, and only by a name of its own", [], function* ({ localRequestFrom }) {
 	yield* outcomes([

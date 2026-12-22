@@ -29,7 +29,6 @@ function loopbackHost(host: string | undefined): boolean {
 	const hostname = authority.hostname?.toLowerCase();
 	return hostname !== undefined && (hostname === "localhost" || hostname === "[::1]" || loopbackAddress(hostname));
 }
-// A browser writes its page's address the same way in Origin and in the Host that the proxy forwards, so the two compare as text.
 function pageAt(protocol: string | undefined, host: string | undefined, origin: string | undefined): boolean {
 	return origin === undefined || origin === `${protocol}://${host}`;
 }
