@@ -40,50 +40,48 @@ const redactedExport = Effect.gen(function* () {
 	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded.value, yield* RedactionPolicy)).pipe(Effect.orDie);
 });
 
-export function browserTraceRoute() {
-	return HttpRouter.use((router) =>
-		Effect.gen(function* () {
-			const admission = yield* browserAdmission("traces", 60);
-			const endpoint = yield* otlpTracesEndpoint;
-			if (endpoint === undefined) {
-				yield* router.add(
-					"POST",
-					BROWSER_TRACES_PATH,
-					Effect.map(
-						admission,
-						Option.getOrElse(() => HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NoContent") })),
-					),
-				);
-				return;
-			}
-			const timeout = yield* otlpRequestTimeout;
-			const url = endpoint.toString();
-			const proxy = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
-				Effect.provide(otlpHttpClient(timeout)),
-			);
+export const browserTraceRoute = HttpRouter.use((router) =>
+	Effect.gen(function* () {
+		const admission = yield* browserAdmission("traces", 60);
+		const endpoint = yield* otlpTracesEndpoint;
+		if (endpoint === undefined) {
 			yield* router.add(
 				"POST",
 				BROWSER_TRACES_PATH,
-				Effect.gen(function* () {
-					const refusal = yield* admission;
-					if (Option.isSome(refusal)) {
-						return refusal.value;
-					}
-					const redacted = yield* redactedExport;
-					if (HttpServerResponse.isHttpServerResponse(redacted)) {
-						return redacted;
-					}
-					// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
-					const forwarded = HttpServerRequest.fromWeb(
-						new Request(new URL(BROWSER_TRACES_PATH, "http://localhost"), {
-							body: redacted,
-							headers: { "content-type": "application/json" },
-							method: "POST",
-						}),
-					);
-					return yield* Effect.provideService(proxy.traces, HttpServerRequest.HttpServerRequest, forwarded);
-				}),
+				Effect.map(
+					admission,
+					Option.getOrElse(() => HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NoContent") })),
+				),
 			);
-		}).pipe(Effect.orDie),
-	).pipe(Layer.provide(browserRateLimiter));
-}
+			return;
+		}
+		const timeout = yield* otlpRequestTimeout;
+		const url = endpoint.toString();
+		const proxy = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
+			Effect.provide(otlpHttpClient(timeout)),
+		);
+		yield* router.add(
+			"POST",
+			BROWSER_TRACES_PATH,
+			Effect.gen(function* () {
+				const refusal = yield* admission;
+				if (Option.isSome(refusal)) {
+					return refusal.value;
+				}
+				const redacted = yield* redactedExport;
+				if (HttpServerResponse.isHttpServerResponse(redacted)) {
+					return redacted;
+				}
+				// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
+				const forwarded = HttpServerRequest.fromWeb(
+					new Request(new URL(BROWSER_TRACES_PATH, "http://localhost"), {
+						body: redacted,
+						headers: { "content-type": "application/json" },
+						method: "POST",
+					}),
+				);
+				return yield* Effect.provideService(proxy.traces, HttpServerRequest.HttpServerRequest, forwarded);
+			}),
+		);
+	}).pipe(Effect.orDie),
+).pipe(Layer.provide(browserRateLimiter));

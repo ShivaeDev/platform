@@ -11,7 +11,8 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type LogRecorder, logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -77,19 +78,26 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 		}),
 	);
 	return appHost({
-		config: { databaseUrl: state.database.url, port: 0 },
+		config: { port: 0 },
 		group: Ping,
 		handlers: pingHandlers,
-		migrations: {
-			components: [pgBossSchema()],
-			loader: migrationLoader("host_items"),
-			mode: options.mode ?? "migrate",
-			pollInterval: RELEASE_CHECK,
-			release,
-		},
 		policy: "loopback",
-		postgresSettings: {},
-		services: HostJobs.layer({ jobs: options.runsJobs === false ? [Work] : [handler] }).pipe(Layer.provide(client)),
+		services: HostJobs.layer({ jobs: options.runsJobs === false ? [Work] : [handler] }).pipe(
+			Layer.provide(client),
+			Layer.provideMerge(
+				appDatabase({
+					config: { databaseUrl: state.database.url },
+					migrations: {
+						components: [pgBossSchema()],
+						loader: migrationLoader("host_items"),
+						mode: options.mode ?? "migrate",
+						pollInterval: RELEASE_CHECK,
+						release,
+					},
+					postgresSettings: {},
+				}),
+			),
+		),
 	});
 }
 
