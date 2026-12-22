@@ -9,6 +9,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { quickPasswords } from "#test/passwords.ts";
 
 export const DEFAULT_ROLE = "member";
 
@@ -17,12 +18,14 @@ const credentials = { clientId: "story-client", clientSecret: "story-secret" };
 export const appOptions = {
 	// Better Auth skips its origin check under test unless asked; the app keeps it on so stories see the answers a deployment gives.
 	advanced: { disableOriginCheck: false },
-	emailAndPassword: { enabled: true },
+	emailAndPassword: { enabled: true, password: quickPasswords },
 	logger: { disabled: true },
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
 	session: { expiresIn: 3600 },
 	socialProviders: { apple: credentials, github: credentials },
 } satisfies BetterAuthOptions;
+
+export const ownHashingOptions = { ...appOptions, emailAndPassword: { enabled: true } } satisfies BetterAuthOptions;
 
 export type AppOptions = DeclaredOptions & { readonly plugins: BetterAuthPlugin[] };
 
@@ -58,5 +61,5 @@ function appDatabase(options: AppOptions, maxConnections = 4) {
 }
 
 export const migratedApp = appDatabase(appOptions);
-export const singleConnection = appDatabase(appOptions, 1);
+export const singleConnection = appDatabase(ownHashingOptions, 1);
 export const mappedDatabase = appDatabase(mappedOptions);

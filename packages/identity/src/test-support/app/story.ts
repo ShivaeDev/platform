@@ -4,7 +4,16 @@ import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authClientVerbs } from "#test/app/authClientVerbs.ts";
 import { callers } from "#test/app/callers.ts";
-import { type AppOptions, appOptions, mappedDatabase, mappedOptions, migratedApp, singleConnection, testDatabase } from "#test/app/database.ts";
+import {
+	type AppOptions,
+	appOptions,
+	mappedDatabase,
+	mappedOptions,
+	migratedApp,
+	ownHashingOptions,
+	singleConnection,
+	testDatabase,
+} from "#test/app/database.ts";
 import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
 import { emailVerbs } from "#test/app/emailVerbs.ts";
@@ -60,7 +69,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 
 export const app = appKit(appOptions, migratedApp);
 export const mappedApp = appKit(mappedOptions, mappedDatabase);
-export const singleConnectionApp = appKit(appOptions, singleConnection);
+export const singleConnectionApp = appKit(ownHashingOptions, singleConnection);
 
 export function configured(line: string, change: (settings: AppSettings) => void) {
 	return app.trait("configured", line, ({ settings }) => change(settings));

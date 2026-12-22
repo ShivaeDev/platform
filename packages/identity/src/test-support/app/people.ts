@@ -3,7 +3,7 @@ import { passwordUser, signedInUser, signInAgain } from "@shivaedev/test-kits/id
 import { linkAccount } from "@shivaedev/test-kits/identity/adapters/providerAccounts.ts";
 import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import type { Host } from "#test/app/host.ts";
-import { PASSWORD_HASH } from "#test/passwords.ts";
+import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
 
 export interface Account {
 	readonly cookie: string;
@@ -44,7 +44,9 @@ export function mintGitHubMember(host: Host, name: string, fields: { readonly ro
 }
 
 export const mintPasswordMember = Effect.fnUntraced(function* (host: Host, name: string, fields: { readonly emailVerified?: boolean } = {}) {
-	const { id } = yield* passwordUser(host.fixtures, { ...fields, email: emailOf(name), name, passwordHash: PASSWORD_HASH });
+	const person = { ...fields, email: emailOf(name), name };
+	const quick = host.base.emailAndPassword?.password !== undefined;
+	const { id } = yield* passwordUser(host.fixtures, quick ? { ...person, password: CURRENT_PASSWORD } : { ...person, passwordHash: PASSWORD_HASH });
 	yield* linkAccount(yield* Effect.promise(() => host.fixtures.$context), id, gitHubAccount(name));
 	return accountOf(yield* signInAgain(host.fixtures, id));
 });
