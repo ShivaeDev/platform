@@ -77,7 +77,7 @@ export const lockedSessions = authSql.trait("lock", "another transaction locks t
 	yield* sql
 		.withTransaction(
 			Effect.gen(function* () {
-				yield* sql`lock table session in access exclusive mode`;
+				yield* sql`lock table ${sql("session")} in access exclusive mode`;
 				yield* Deferred.succeed(ready, undefined);
 				yield* Effect.never;
 			}),
