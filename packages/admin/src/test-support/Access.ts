@@ -1,9 +1,8 @@
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { AssignRoles, DeleteUsers } from "@shivaedev/identity/roles.ts";
-import { ManageSessions } from "@shivaedev/identity/sessionPermissions.ts";
+import { AssignRoles, DeleteUsers, ManageSessions } from "@shivaedev/identity/roles.ts";
 import { ReadJobs, ReadUsers, RetryJobs } from "#permissions.ts";
-import { ReadTasks } from "#test/taskPermission.ts";
+import { ReadTasks } from "#test/ReadTasks.ts";
 
 export const Access = roleSet(
 	role("user", []),

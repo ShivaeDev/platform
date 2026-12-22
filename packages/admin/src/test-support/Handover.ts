@@ -3,7 +3,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { adminHandoverWire } from "#generated/test-support/Handover.ts";
-import { ReadTasks } from "#test/taskPermission.ts";
+import { ReadTasks } from "#test/ReadTasks.ts";
 
 const Note = query("note", {
 	reads: () => [],

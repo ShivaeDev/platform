@@ -29,6 +29,10 @@ expectTypeOf<Paths<[typeof plainModule]>>().toEqualTypeOf<never>();
 // @ts-expect-error A module's admin part takes screens, not pages.
 clientModule({}, () => ({}), { admin: [UsersPage] });
 
+const Unguarded = contract("admin.unguarded", { queries: [Profile] });
+// @ts-expect-error A page whose contract checks no permission would be open to everyone who signed in.
+adminScreen({ contract: Unguarded, path: "/admin/unguarded", title: "Unguarded" }, () => ({ component: () => null }));
+
 const adminModule = adminApp({ modules: [tasksModule, usersModule], shell: AdminShell });
 const profileModule = clientModule({ profile: contract("app.profile", { queries: [Profile] }) }, ({ profile }) => ({
 	shell: queryRoute(() => profile.profile.query()),

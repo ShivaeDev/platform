@@ -80,7 +80,7 @@ export const throughProxy = notesApp.trait("configured", "the app reaches its da
 	const database = databaseOf(first);
 	const proxy = yield* disconnectProxy(Redacted.value(database.url));
 	first.proxy = proxy;
-	first.database = { ...database, url: Redacted.make(proxy.url) };
+	first.env.DATABASE_URL = proxy.url;
 });
 
 export function trustsProxy(addresses: string) {
@@ -139,7 +139,7 @@ export function wrote(person: string, text: string) {
 	return notesApp.trait("open", `${person} wrote the note "${text}"`, () =>
 		SqlClient.SqlClient.use((sql) =>
 			sql`insert into lists (id, owner) values (${`${person}'s list`}, ${person}) on conflict do nothing`.pipe(
-				Effect.andThen(sql`insert into notes (id, "listId", text) values (${`${person}'s list/${text}`}, ${`${person}'s list`}, ${text})`),
+				Effect.andThen(sql`insert into notes (id, list_id, text) values (${`${person}'s list/${text}`}, ${`${person}'s list`}, ${text})`),
 			),
 		),
 	);

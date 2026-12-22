@@ -12,10 +12,10 @@ import { AccountPreferences as AccountPreferencesClient } from "#generated/Accou
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
+import { ManageSessions } from "#roles.ts";
 import { Sessions } from "#Sessions.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { authenticatedLayer, authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "#server/session.ts";
-import { ManageSessions } from "#sessionPermissions.ts";
 import { Doors, doorHandlers } from "#test/app/doors.ts";
 import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 

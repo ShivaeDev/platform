@@ -1,5 +1,6 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Layer } from "effect";
-import { applicationHost } from "#server/applicationHost.ts";
+import { start } from "@shivaedev/server/adapters/start.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
+import { app } from "#server/app.ts";
+import { web } from "#server/web.ts";
 
-NodeRuntime.runMain(Layer.launch(applicationHost()));
+start(webHost(app, web));

@@ -1,8 +1,7 @@
 import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { AssignRoles } from "#roles.ts";
-import { ManageSessions } from "#sessionPermissions.ts";
+import { AssignRoles, ManageSessions } from "#roles.ts";
 
 export const ReadNotes = permission("notes.read");
 export const KeepBooks = permission("books.keep");

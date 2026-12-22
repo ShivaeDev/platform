@@ -20,6 +20,7 @@ import { firstChange } from "#test/firstChange.ts";
 import { testDatabase } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
 import type { Person } from "#test/team.ts";
+import { Unguarded } from "#test/Unguarded.ts";
 
 const pages = RpcGroup.make().merge(TasksClient, Handover, Users);
 
@@ -90,9 +91,10 @@ export const adminStory = storyKit({
 					),
 				);
 			},
-			startsWithTheTasksPageTwice: () => {
-				story.tell("the app starts with the tasks page registered twice");
-				return Layer.build(adminPages(Tasks, Tasks).handlers).pipe(
+			starts: (how: "with a page that needs no permission" | "with the tasks page twice") => {
+				story.tell(`the app starts ${how}`);
+				const { handlers } = how === "with the tasks page twice" ? adminPages(Tasks, Tasks) : adminPages(Tasks, Unguarded);
+				return Layer.build(handlers).pipe(
 					Effect.scoped,
 					Effect.provide(Layer.mergeAll(Layer.succeed(OpenTasks, engine.tasks), Layer.succeed(SessionPolicy, nobody))),
 					Effect.exit,

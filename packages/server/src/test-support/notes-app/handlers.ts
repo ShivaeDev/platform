@@ -54,7 +54,7 @@ const written = Layer.unwrap(
 					Effect.map(
 						Effect.all([Identity, SqlClient.SqlClient]),
 						([{ id }, sql]) =>
-							sql<{ text: string }>`select n.text from notes n join lists l on n."listId" = l.id where l.owner = ${id} order by n.id`.stream,
+							sql<{ text: string }>`select n.text from notes n join lists l on n.list_id = l.id where l.owner = ${id} order by n.id`.stream,
 					),
 				).pipe(Stream.map(({ text }) => text)),
 			"notes.own": ownLists,

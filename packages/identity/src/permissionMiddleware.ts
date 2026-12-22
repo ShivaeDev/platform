@@ -7,6 +7,13 @@ import { IdentityFailures } from "#middleware.ts";
 // The check of one permission. The strength is part of it, so that a check of `own` never stands in for one of `any`.
 export interface PermissionCheck<TName extends string = string, TStrength extends Permission["strength"] = Permission["strength"]> {
 	readonly PermissionCheck: `${TName}:${TStrength}`;
+	// Effect reads from this field what a middleware provides and how it fails.
+	readonly [RpcMiddleware.TypeId]: {
+		readonly clientError: never;
+		readonly error: typeof IdentityFailures;
+		readonly provides: Identity | SessionUser;
+		readonly requires: never;
+	};
 }
 
 const isPermission = Schema.is(Permission);

@@ -4,16 +4,15 @@ Gives an app an admin area: pages under `/admin` that only people with the right
 
 ```tsx
 // on the server
-import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { Users } from "@shivaedev/admin/Users.ts";
-import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-export const users = { admin: [serveAdminPage(UsersPage, Users)] } satisfies AppModule;
+export const users = { admin: [Users] } satisfies AppModule;
 
 // in the browser
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 import { UsersView } from "@shivaedev/admin/client/UsersView.ts";
+import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 
 export const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <UsersView api={client} /> }));
 ```
@@ -30,26 +29,27 @@ An older app [adds the area](https://github.com/ShivaeDev/platform/blob/main/pac
 
 This page shows how many notes everybody has written. It belongs to the `notes` feature, so its files are in `src/modules/notes`.
 
-1. Name the permission in `admin/StatisticsPermission.ts`, and give it to a role in `src/roles`, as in `role("admin", [ReadStatistics])`:
+1. Name the page's permission beside the role that gets it, in `src/roles/Admin.ts`:
 
    ```ts
    import { permission } from "@shivaedev/access/permission.ts";
-   import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+   import { role } from "@shivaedev/access/role.ts";
 
    export const ReadStatistics = permission("notes.statistics.read");
-   export class StatisticsPermission extends permissionMiddleware<StatisticsPermission>()("app/StatisticsPermission", ReadStatistics) {}
+   export const Admin = role("admin", [ReadStatistics]);
    ```
 
-2. Write what the page reads and does as a [module](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) in `admin/Statistics.ts`, then run `pnpm generate`:
+2. Write what the page reads and does as a [module](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) in `admin/Statistics.ts`. Its `middleware` asks for the permission. Then run `pnpm generate`:
 
    ```ts
    import { Effect, Schema } from "effect";
    import { SqlClient, SqlSchema } from "effect/sql";
    import { defineModule } from "@shivaedev/contract/defineModule.ts";
    import { query } from "@shivaedev/contract/operation.ts";
+   import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
    import { adminNotesWire } from "#generated/modules/notes/admin/Statistics.ts";
-   import { StatisticsPermission } from "#modules/notes/admin/StatisticsPermission.ts";
    import { notes } from "#modules/notes/model.ts";
+   import { ReadStatistics } from "#roles/Admin.ts";
 
    const Count = query("count", {
    	reads: () => [notes.list],
@@ -65,60 +65,48 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    });
 
    export const Statistics = defineModule({
-   	middleware: StatisticsPermission,
+   	middleware: permissionMiddleware(ReadStatistics),
    	name: "admin.notes",
    	operations: [Count],
    	wire: adminNotesWire,
    });
    ```
 
-3. Declare the page in `admin/StatisticsPage.ts`. Its `Statistics` is the generated one, which the browser can load:
-
-   ```ts
-   import { adminPage } from "@shivaedev/admin/page.ts";
-   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
-   import { StatisticsPermission } from "#modules/notes/admin/StatisticsPermission.ts";
-
-   export const StatisticsPage = adminPage({
-   	contract: Statistics,
-   	permission: StatisticsPermission,
-   	route: { path: "/admin/notes", title: "Note statistics" },
-   });
-   ```
-
-4. Serve it from the feature's server registration:
+   Name the module in the feature's server registration:
 
    ```ts
    export const notesRegistration = {
-   	admin: [serveAdminPage(StatisticsPage, Statistics)],
+   	admin: [Statistics],
    	// what the feature already has
    } satisfies AppModule;
    ```
 
-5. Show it. The screen gets a client for its own page, in `client/admin/statisticsScreen.tsx`:
+3. Show it in `client/admin/statisticsScreen.tsx`. The generated `Statistics` is the one that the browser can load, and the screen gets a client for it:
 
    ```tsx
    import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
    import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
    import { QueryView } from "@shivaedev/react/client/QueryView.ts";
    import { useQuery } from "@shivaedev/react/client/resultState.ts";
-   import { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
+   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 
-   function StatisticsView({ client }: { readonly client: ContractClient<typeof StatisticsPage.contract> }) {
+   function StatisticsView({ client }: { readonly client: ContractClient<typeof Statistics> }) {
    	const count = useQuery(client.count.query());
    	return <QueryView content={({ notes }) => <p>{notes} notes</p>} query={count} />;
    }
 
-   export const statisticsScreen = adminScreen(StatisticsPage, (client) => ({ component: () => <StatisticsView client={client} /> }));
+   export const statisticsScreen = adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, (client) => ({
+   	component: () => <StatisticsView client={client} />,
+   }));
    ```
 
-6. List the screen as the third argument of the feature's `clientModule`:
+   Name the screen as the third argument of the feature's `clientModule`:
 
    ```ts
    export const notesModule = clientModule({ notes: Notes }, connect, { admin: [statisticsScreen] });
    ```
 
-The page is now in the menu of everybody who has `notes.statistics.read`. Everything in its module needs that permission. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
+The page is now in the menu of everybody who has `notes.statistics.read`. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
 
 A list often needs [a page for each of its rows](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/detail-page.md).
 
@@ -126,14 +114,14 @@ A list often needs [a page for each of its rows](https://github.com/ShivaeDev/pl
 
 The ready pages use these permissions. Give them to your roles:
 
-| Permission       | Import from                                 | What it allows                                      |
-| ---------------- | ------------------------------------------- | --------------------------------------------------- |
-| `ReadUsers`      | `@shivaedev/admin/permissions.ts`           | see everybody with name, email address and role     |
-| `AssignRoles`    | `@shivaedev/identity/roles.ts`              | change a person's role on the Users page            |
-| `DeleteUsers`    | `@shivaedev/identity/roles.ts`              | delete an account on the Users page                 |
-| `ManageSessions` | `@shivaedev/identity/sessionPermissions.ts` | see who is signed in and sign them out              |
-| `ReadJobs`       | `@shivaedev/admin/permissions.ts`           | see the Jobs page                                   |
-| `RetryJobs`      | `@shivaedev/admin/permissions.ts`           | run a failed job again and start a schedule at once |
+| Permission       | Import from                       | What it allows                                      |
+| ---------------- | --------------------------------- | --------------------------------------------------- |
+| `ReadUsers`      | `@shivaedev/admin/permissions.ts` | see everybody with name, email address and role     |
+| `AssignRoles`    | `@shivaedev/identity/roles.ts`    | change a person's role on the Users page            |
+| `DeleteUsers`    | `@shivaedev/identity/roles.ts`    | delete an account on the Users page                 |
+| `ManageSessions` | `@shivaedev/identity/roles.ts`    | see who is signed in and sign them out              |
+| `ReadJobs`       | `@shivaedev/admin/permissions.ts` | see the Jobs page                                   |
+| `RetryJobs`      | `@shivaedev/admin/permissions.ts` | run a failed job again and start a schedule at once |
 
 ```ts
 import { role } from "@shivaedev/access/role.ts";

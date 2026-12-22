@@ -25,11 +25,12 @@ adminStory.it(
 );
 
 adminStory.it(
-	"the handover note, which its own rule keeps for the owner, is refused to Otto, whose role opens its page, and shown to Ada",
+	"Otto, who may read tasks of his own, is refused the handover page, which needs the permission for the tasks of any person, and Ada reads it",
 	[],
-	function* ({ readsHandover }) {
+	function* ({ readsHandover, readsTasks }) {
 		yield* outcomes([
-			["Otto reads the note", () => readsHandover("Otto"), "read denied"],
+			["Otto reads the tasks", () => readsTasks("Otto"), []],
+			["Otto reads the note", () => readsHandover("Otto"), NO],
 			["Ada reads the note", () => readsHandover("Ada"), "the spare key is in the safe"],
 		]);
 	},
@@ -49,9 +50,16 @@ adminStory.it(
 );
 
 adminStory.it(
-	"an app that registers a copied page twice does not start, and the failure names what repeats",
+	"an app that registers a page twice, or one whose module asks for no permission, does not start, and the failure names it",
 	[],
-	function* ({ startsWithTheTasksPageTwice }) {
-		expect(yield* startsWithTheTasksPageTwice()).toBe("Error: Duplicate admin RPC tag: admin.tasks.open");
+	function* ({ starts }) {
+		yield* outcomes([
+			["the same page twice", () => starts("with the tasks page twice"), "Error: Duplicate admin RPC tag: admin.tasks.open"],
+			[
+				"a page without a permission",
+				() => starts("with a page that needs no permission"),
+				"Error: Admin module admin.unguarded checks no permission on some of its operations",
+			],
+		]);
 	},
 );

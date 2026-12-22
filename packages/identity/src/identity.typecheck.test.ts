@@ -7,6 +7,7 @@ import { AuthUnavailable, type Forbidden, Unauthorized } from "@shivaedev/errors
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, type ProviderAccountValue, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
+import { permissionMiddleware } from "#permissionMiddleware.ts";
 import type { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";

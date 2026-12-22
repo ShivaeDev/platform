@@ -1,13 +1,13 @@
-import { type AnyRoute, type AnyRouter, createRoute, Outlet, type RouteComponent, useMatches, useRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, createRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
 import { Option } from "effect";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
-import type { ADMIN_INDEX } from "#adminIndex.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
-import { type AdminDetail, type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
+import type { AdminScreenRoute, AdminScreenRoutes, DetailBelowPage, ScreenPage } from "#client/screenPage.ts";
+import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
 
 export interface AdminNavigation {
 	readonly path: string;
@@ -19,25 +19,6 @@ export interface AdminShellProps {
 	readonly pages: readonly AdminNavigation[];
 	readonly title: string;
 }
-
-export type AdminScreenRoute = { readonly component: RouteComponent } & Readonly<Record<string, unknown>>;
-
-interface ScreenPage {
-	readonly contract: ClientContract;
-	readonly detail?: AdminDetail;
-	readonly path: `${typeof ADMIN_INDEX}/${string}`;
-	readonly title: string;
-}
-
-type DetailBelowPage<TPage extends ScreenPage> = TPage extends { readonly detail: object }
-	? { readonly detail: { readonly path: `${TPage["path"]}/${string}` } }
-	: unknown;
-
-type DetailRoutes<TPage extends ScreenPage> = TPage extends { readonly detail: object }
-	? { readonly detail: AdminScreenRoute }
-	: { readonly detail?: never };
-
-export type AdminScreenRoutes<TPage extends ScreenPage> = AdminScreenRoute & DetailRoutes<TPage>;
 
 export interface AdminScreen<TPage extends ScreenPage = ScreenPage> {
 	readonly bind: (clientsFor: BindContracts, connection: ModuleConnection) => AdminScreenRoute & { readonly detail?: AdminScreenRoute };

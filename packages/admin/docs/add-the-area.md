@@ -8,12 +8,8 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    import { Layer } from "effect";
    import { Jobs } from "@shivaedev/admin/Jobs.ts";
    import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
-   import { JobsPage } from "@shivaedev/admin/jobs/Page.ts";
    import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
-   import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
-   import { SessionsPage } from "@shivaedev/admin/sessions/Page.ts";
    import { Users } from "@shivaedev/admin/Users.ts";
-   import { UsersPage } from "@shivaedev/admin/users/Page.ts";
    import { Sessions } from "@shivaedev/identity/Sessions.ts";
    import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 
@@ -21,7 +17,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    export function foundationRegistration<const TQueues extends readonly JobsEntry[]>(...queues: TQueues) {
    	return {
-   		admin: [serveAdminPage(JobsPage, Jobs), serveAdminPage(UsersPage, Users), serveAdminPage(SessionsPage, Sessions)] as const,
+   		admin: [Jobs, Users, Sessions] as const,
    		services: pgBossQueues(AdminJobs, ...queues).pipe(Layer.provideMerge(AdminJobs.layer({ jobs: [] }))),
    	};
    }
@@ -29,10 +25,10 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    The Jobs page shows the `queues` that you pass here. [`server/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/registration.ts) collects them from every feature, so nobody has to remember this list.
 
-2. Give the host the list of users, which the Users page reads, in [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+2. Give the web server the list of users, which the Users page reads, in what its [`web` Effect](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) returns:
 
    ```ts
-   services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
+   services: betterAuthUserDirectory(AppAuth),
    ```
 
    The Users page can also delete people. The host needs to know how, which [`server/account/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/account/registration.ts) tells it. The same registration lets people delete their own account:

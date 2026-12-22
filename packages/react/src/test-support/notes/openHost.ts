@@ -30,7 +30,6 @@ export const openHost = Effect.fnUntraced(function* <R>(notes: NotesLayer<R>) {
 		const listens = Effect.fnUntraced(function* (buildVersion: string, on: number) {
 			const services = yield* Layer.build(
 				appHost({
-					browserErrors: { includeUserId: true, log: true },
 					config: { buildVersion, gracefulShutdownTimeout: "100 millis", maxBodySize: BODY_LIMIT, port: on },
 					group: Notes,
 					handlers: moduleHandlers(Notes).pipe(Layer.provide(Layer.succeed(BoundaryWording, wording)), Layer.provideMerge(authenticatedUserLayer())),

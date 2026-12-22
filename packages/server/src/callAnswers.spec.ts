@@ -71,13 +71,9 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"an app that has moved no call yet keeps its old API at /rpc on a host that migrates and is healthy",
-	[servesOldApiOnly],
-	function* ({ asksFor }) {
-		yield* outcomes([
-			["the old API", () => asksFor("/rpc", { body: "hello", method: "POST" }), { body: "hello from 127.0.0.1, forwarded by nobody", status: 200 }],
-			["the health", () => asksFor("/health"), { cached: "no-store", status: 200 }],
-		]);
-	},
-);
+notesApp.it("an app that has moved no call yet keeps its old API at /rpc and is healthy", [servesOldApiOnly], function* ({ asksFor }) {
+	yield* outcomes([
+		["the old API", () => asksFor("/rpc", { body: "hello", method: "POST" }), { body: "hello from 127.0.0.1, forwarded by nobody", status: 200 }],
+		["the health", () => asksFor("/health"), { cached: "no-store", status: 200 }],
+	]);
+});
