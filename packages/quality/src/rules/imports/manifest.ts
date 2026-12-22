@@ -51,7 +51,7 @@ const manifestDependencies = Effect.fn("Imports.manifestDependencies")(function*
 		application: isApplication(manifest),
 		development: new Set(dependencyNames(manifest, "devDependencies")),
 		entryPoints: yield* entryPointsOf(inputs, owner.directory, manifest, workspace),
-		private: Reflect.get(manifest, "private") === true,
+		private: manifest.private === true,
 		shipped: new Set(SHIPPED_FIELDS.flatMap((field) => dependencyNames(manifest, field))),
 	};
 });

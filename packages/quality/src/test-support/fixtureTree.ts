@@ -15,11 +15,9 @@ const STORIES = {
 		"a game package whose play, run and words modules import the cms, simulation and vocabulary packages, beside game tests that make the same imports",
 	nested: "a game module that imports a cms test fixture with its own package.json",
 	pending: "a game module that imports a cms client its generator has not written yet",
-	references: "type and path references, JSDoc @import tags, require.resolve and import.meta.resolve calls, each with one missing target",
 	resolution:
 		"src/main.ts, which imports through a tsconfig path, a package.json import, the @demo/shared workspace package, a JSON file and require",
 	typeCycle: "modules that import each other only through import type, export type and a type query",
-	unresolvable: "src/main.ts, which imports missing files and packages beside builtins, assets, declared modules and declaration files",
 } as const;
 
 export type TreeName = keyof typeof STORIES;

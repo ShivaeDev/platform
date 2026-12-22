@@ -7,7 +7,6 @@ import { withMatchers } from "#testing/assertThat.ts";
 const SOURCE = { content: "export function value() { return 1; }\n", path: "src/value.ts" };
 
 for (const [rule, option] of [
-	["boundaries/node-env", "owners"],
 	["boundaries/auth-sql", "owners"],
 	["boundaries/http-status", "edge"],
 	["files/named-after-export", "toolOwned"],

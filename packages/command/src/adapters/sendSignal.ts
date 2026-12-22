@@ -1,8 +1,7 @@
 import process from "node:process";
 import { Effect, PlatformError } from "effect";
-import type { ChildProcess } from "effect/process";
 
-function signalled(pid: number, signal: ChildProcess.Signal) {
+function signalled(pid: number, signal: string) {
 	if (process.platform !== "win32") {
 		try {
 			process.kill(-pid, signal);
@@ -16,7 +15,7 @@ function signalled(pid: number, signal: ChildProcess.Signal) {
 
 // effect/process only signals a child to stop it and then waits for its exit, so a signal the child survives goes through Node.
 // Like effect/process, it reaches the child's process group, which the child leads on POSIX, so the child's own children receive it too.
-export function sendSignal(pid: number, signal: ChildProcess.Signal) {
+export function sendSignal(pid: number, signal: string) {
 	return Effect.try({
 		catch: (cause) =>
 			PlatformError.systemError({ _tag: "Unknown", cause, method: "signal", module: "Command", pathOrDescriptor: pid, syscall: "kill" }),

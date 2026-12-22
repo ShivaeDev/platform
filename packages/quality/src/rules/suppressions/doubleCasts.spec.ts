@@ -22,7 +22,13 @@ for (const [expression, bridge] of [
 
 			yield* outcomes([
 				["locations", () => locations(), ["src/a.ts:2"]],
-				["messages", () => messages(), [`Casts through "${bridge}" to reach a type the value does not have.`]],
+				[
+					"messages",
+					() => messages(),
+					[
+						`Casts through "${bridge}" to reach a type the value does not have. Narrow the value with Predicate.hasProperty, or add the field to its Schema and decode it.`,
+					],
+				],
 			]);
 		},
 	);

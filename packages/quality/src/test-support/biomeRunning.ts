@@ -1,11 +1,6 @@
 import { Deferred, Effect, Predicate } from "effect";
-import { type ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
 import { qualityLifecycle, startQuality } from "#test/qualityLifecycle.ts";
-
-function biomeCheckArgs(command: ChildProcess.Command): readonly string[] | undefined {
-	const args = command._tag === "StandardCommand" ? command.args.filter(Predicate.isString) : [];
-	return args.includes("check") && args.some((arg) => arg.endsWith("/biome/bin/biome")) ? args : undefined;
-}
 
 export const biomeRunning = qualityLifecycle.trait(
 	"running",
@@ -17,8 +12,8 @@ export const biomeRunning = qualityLifecycle.trait(
 			spawn: (command) =>
 				Effect.gen(function* () {
 					const child = yield* spawner.spawn(command);
-					const args = biomeCheckArgs(command);
-					if (args === undefined) {
+					const args = command._tag === "StandardCommand" ? command.args.filter(Predicate.isString) : [];
+					if (!(args.includes("check") && args.some((arg) => arg.endsWith("/biome/bin/biome")))) {
 						return child;
 					}
 					const configArgument = args.find((arg) => arg.startsWith("--config-path="));

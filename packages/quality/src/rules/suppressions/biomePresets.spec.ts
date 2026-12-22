@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeOverrides } from "#rules/suppressions/biomeOverrides.ts";
-import { acmePreset, consumer, off } from "#test/biomeConfigFiles.ts";
+import { acmePreset, consumer, off, restricting } from "#test/biomeConfigFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
@@ -64,6 +64,32 @@ ruleStory.it(
 			outcomes([
 				["locations", () => locations(), ["biome.json:13"]],
 				["messages", () => messages(), [expect.stringContaining(`Weakens "lint/style/noDefaultExport" for "scripts/**" ${CONSUMER_FIX}`)]],
+			]),
+		);
+	},
+);
+
+ruleStory.it(
+	"suppressions/biome-overrides reports a consumer's own list of restricted imports, even at error, and asks for a fence instead",
+	[
+		repositoryHas(
+			...acmePreset(restricting("node:child_process"), []),
+			consumer({ ...restricting("left-pad"), overrides: [{ includes: ["simulation/**"], ...restricting("virtual:*") }] }),
+		),
+	],
+	function* ({ check, locations, messages }) {
+		yield* check(biomeOverrides);
+
+		yield* withMatchers((expect) =>
+			outcomes([
+				["locations", () => locations(), ["biome.json:8", "biome.json:31"]],
+				[
+					"messages",
+					() => messages(),
+					Array.from({ length: 2 }, () =>
+						expect.stringMatching(/replaces the preset's list.+ declare the import border as a fence in quality\.fences\.config\.ts\.$/u),
+					),
+				],
 			]),
 		);
 	},

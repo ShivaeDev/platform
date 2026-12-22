@@ -1,9 +1,9 @@
 import { fence } from "#imports/fence.ts";
-import { anything, external, files, folders, packages } from "#imports/fences/selectors.ts";
+import { anything, external, files, folders, modules, packages } from "#imports/fences/selectors.ts";
 import { importFences } from "#rules/imports/fences.ts";
 import { fixtureTree } from "#test/fixtureTree.ts";
 import { gameFences } from "#test/gameFences.ts";
-import { importStory, repositoryHolds } from "#test/importStory.ts";
+import { importStory, repositoryHas, repositoryHolds } from "#test/importStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const { cmsStaysOffDisk, coreNeedsNoAuth, gameKeepsOutOfCms, gameNeverReachesCms, gameSpeaksCards } = gameFences;
@@ -174,3 +174,33 @@ importStory.it("imports/fences takes a folder as a vocabulary boundary", [GAME],
 
 	yield* assertThat(yield* locations(), (actual) => actual.toEqual(["packages/game/src/words.ts:2"]));
 });
+
+for (const [form, forbidden] of [
+	["the module by name", modules("virtual:build-stats")],
+	["every module but the listed ones", anything.except(modules("effect"))],
+] as const) {
+	importStory.it(
+		`imports/fences holds a virtual module that only a declaration knows, when the fence forbids ${form}`,
+		[
+			repositoryHas(
+				{ content: 'declare module "virtual:build-stats";', path: "simulation/env.d.ts" },
+				{ content: 'import stats from "virtual:build-stats";\nexport const files = stats;', path: "simulation/run.ts" },
+				{ content: '{ "include": ["simulation"] }', path: "tsconfig.json" },
+			),
+		],
+		function* ({ check, locations }) {
+			const policy = fence("simulation")
+				.because("The caller supplies what the module holds.")
+				.from(folders("simulation"))
+				.mayNotImport(forbidden)
+				.demonstratedBy({
+					illegal: ["simulation/run.ts", external("virtual:build-stats")],
+					legal: ["simulation/run.ts", external("effect")],
+				});
+
+			yield* check(importFences, { fences: [policy] });
+
+			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["simulation/run.ts:1"]));
+		},
+	);
+}

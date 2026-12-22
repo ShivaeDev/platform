@@ -1,0 +1,44 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsCallExpression(callee=$callee) as $match where {
+	$callee <: r"(?s)Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect",
+	! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*",
+	$match <: or {
+		or {
+			`Config.schema($_, $name)`,
+			`Config.$_($name)`
+		} where {
+			or {
+				and {
+					$name <: r"[\"']NODE_ENV[\"']",
+					$message = "Reads NODE_ENV. Yield isDeployment from @shivaedev/environment/deployment.ts instead: it counts only NODE_ENV=development or test as development, so a deployment that leaves NODE_ENV unset or names it staging is treated as a deployment."
+				},
+				and {
+					$name <: r"[\"']PUBLIC_URL[\"']",
+					$message = "Reads PUBLIC_URL. Yield publicOrigin from @shivaedev/environment/publicOrigin.ts instead: it requires PUBLIC_URL in a deployment and defaults it only in a development or test process."
+				},
+				and {
+					$name <: r"[\"'][A-Z_]*DATABASE_URL[\"']",
+					$filename <: r".*[/\\]test-support[/\\].*",
+					$message = "Reads a *DATABASE_URL variable directly in test-support. Use postgresTestUrl(name) from @shivaedev/test-sql/server/adapters/postgresTestUrl.ts so missing PostgreSQL URLs fail in CI instead of silently skipping tests."
+				}
+			}
+		},
+		`HttpMiddleware.cors($...)` where {
+			$message = "HttpMiddleware.cors answers CORS beside the host, so this route's origins can drift from the session policy. Delete it: appHost answers CORS for every route it serves, from identity's trustedOrigins and the auth declaration's nativeOrigins."
+		},
+		`$_.toLayer($...)` where {
+			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
+			! $program <: contains `LanguageModel.$_($...)`,
+			$message = "Builds handlers through the native toLayer, which leaves out the error boundary: a failure the operation does not declare, such as a lost database connection, is ended or mapped by hand instead of being answered with ServiceUnavailable or InternalServerError. Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or toolHandlers(toolkit, handlers) from @shivaedev/mcp/toolHandlers.ts for an MCP toolkit, and return a plain object instead of group.of(...)."
+		},
+		`expect($...)` where {
+			$filename <: r".*[/\\]test-support[/\\].*",
+			! $filename <: r".*\.(?:test|spec)\.tsx?",
+			! $match <: within `$_.it($...)`,
+			$message = "Calls expect in test-support. Return the engine's observed state from the verb and put the expectation in the spec; throw if an action cannot run."
+		}
+	},
+	register_diagnostic(span=$match, message=$message)
+}

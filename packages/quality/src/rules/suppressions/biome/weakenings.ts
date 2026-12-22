@@ -132,6 +132,19 @@ function layerWeakenings(layer: Layer, later: readonly Layer[], base: string): r
 	].map((weakening) => ({ ...weakening, layer }));
 }
 
+export const IMPORT_LIST = "lint/style/noRestrictedImports";
+
+export function ownImportLists({ layers }: Chain): readonly { readonly file: string; readonly line: number }[] {
+	return layers
+		.filter(({ preset }) => preset === undefined)
+		.flatMap(({ json, path }) =>
+			[json, ...itemsOf(member(json, "overrides"))]
+				.flatMap(settingsOf)
+				.filter(({ rule, weak }) => rule === IMPORT_LIST && !weak)
+				.map(({ line }) => ({ file: path, line })),
+		);
+}
+
 export function weakeningsOf({ base, layers }: Chain): readonly Weakening[] {
 	return layers.flatMap((layer, index) => layerWeakenings(layer, layers.slice(index + 1), base));
 }

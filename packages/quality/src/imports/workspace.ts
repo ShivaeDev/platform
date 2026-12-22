@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { globMatcher } from "#imports/globMatcher.ts";
 import { pnpmWorkspacePatterns } from "#imports/pnpmWorkspacePatterns.ts";
 import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
+import type { PackageManifest } from "#PackageManifest.ts";
 import type { RuleInputs } from "#rule.ts";
 
 export interface WorkspacePackage {
@@ -22,17 +23,9 @@ const LEADING_DOT = /^\.\//u;
 
 const TRAILING_SLASHES = /\/+$/u;
 
-function field(value: unknown, key: string): unknown {
-	return typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined;
-}
-
-function strings(value: unknown): readonly string[] {
-	return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
-}
-
-function npmPatterns(manifest: unknown): readonly string[] {
-	const workspaces = field(manifest, "workspaces");
-	return Array.isArray(workspaces) ? strings(workspaces) : strings(field(workspaces, "packages"));
+function npmPatterns(manifest: PackageManifest | undefined): readonly string[] {
+	const workspaces = manifest?.workspaces ?? [];
+	return "packages" in workspaces ? workspaces.packages : workspaces;
 }
 
 function normalized(pattern: string): string {
@@ -66,10 +59,10 @@ export const workspacePackages = Effect.fn("Imports.workspacePackages")(function
 	const named = yield* Effect.forEach(
 		directories,
 		(directory) =>
-			Effect.map(readPackageManifest(inputs.readText, posix.join(directory, MANIFEST)), (manifest) => ({ directory, name: field(manifest, "name") })),
+			Effect.map(readPackageManifest(inputs.readText, posix.join(directory, MANIFEST)), (manifest) => ({ directory, name: manifest?.name })),
 		{ concurrency: "unbounded" },
 	);
-	return named.flatMap(({ directory, name }): readonly WorkspacePackage[] => (typeof name === "string" ? [{ directory, name }] : []));
+	return named.flatMap(({ directory, name }): readonly WorkspacePackage[] => (name === undefined ? [] : [{ directory, name }]));
 });
 
 export function packageOf(packages: readonly WorkspacePackage[], path: string): WorkspacePackage | undefined {
