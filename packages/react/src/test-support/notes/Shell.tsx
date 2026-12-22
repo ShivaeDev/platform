@@ -1,4 +1,4 @@
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
 import { can } from "#can.ts";
 import type { ModuleParts } from "#client/module.ts";
@@ -25,6 +25,7 @@ function EverythingLink({ allowed }: { readonly allowed: boolean }) {
 function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 	const { pathname } = useLocation();
 	breaks(parts, "menu");
+	const opening = useRouterState({ select: ({ isLoading }) => isLoading });
 	const { modules, session } = useRouter().options.context;
 	const extras: readonly ModuleParts[] = modules;
 	const viewer = session();
@@ -41,6 +42,7 @@ function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 			<NoteCount />
 			<SignOut action={signOut} />
 			<Connection />
+			<output aria-label="Opening">{opening ? "Opening…" : ""}</output>
 		</nav>
 	);
 }

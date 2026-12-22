@@ -1,10 +1,13 @@
 import { Effect, Option, Schema } from "effect";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
+import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
-import { Identity } from "@shivaedev/identity/identity.ts";
-import { Authenticated } from "@shivaedev/identity/middleware.ts";
-import { ItemRepeated, Note, NoteDraft, NoteLocked, NoteStore, NoteSyncing, TitleTaken } from "#test/notes/Store.ts";
+import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { ReadEverything } from "#test/notes/people.ts";
+import { ItemRepeated, Note, NoteDraft, NoteLocked, NoteStore, NoteSyncing, notes, TitleTaken } from "#test/notes/Store.ts";
 
 const refusals = { AuthUnavailable, Conflict, Forbidden, NoteLocked, NoteSyncing, TooManyRequests };
 
@@ -13,6 +16,24 @@ const Add = command("add", {
 	*run(draft) {
 		const { id: owner } = yield* Identity;
 		return yield* (yield* NoteStore).add({ ...draft, owner, text: "" });
+	},
+});
+
+const Everything = query("everything", {
+	readPolicy: permissionReadPolicy(ReadEverything.any, (required) =>
+		Effect.map(SessionUser, ({ permissions }) => hasPermission(permissions, required)),
+	),
+	readsCollections: [notes],
+	*run() {
+		return yield* (yield* NoteStore).everything;
+	},
+});
+
+const Find = query("find", {
+	payload: { text: Schema.String },
+	*run({ text }) {
+		const { id: owner } = yield* Identity;
+		return yield* (yield* NoteStore).find(text, owner);
 	},
 });
 
@@ -31,6 +52,14 @@ const List = query("list", {
 	*run() {
 		const { id: owner } = yield* Identity;
 		return yield* (yield* NoteStore).list(owner);
+	},
+});
+
+const Pin = command("pin", {
+	payload: { id: Note.fields.id },
+	*run({ id }) {
+		const { id: owner } = yield* Identity;
+		return yield* (yield* NoteStore).pin(id, true, owner);
 	},
 });
 
@@ -58,16 +87,28 @@ const Save = command("save", {
 	},
 });
 
+const Unpin = command("unpin", {
+	payload: { id: Note.fields.id },
+	*run({ id }) {
+		const { id: owner } = yield* Identity;
+		return yield* (yield* NoteStore).pin(id, false, owner);
+	},
+});
+
 export const Notes = defineModule({
-	middleware: Authenticated,
+	middleware: AuthenticatedUser,
 	name: "notes",
-	operations: [Add, Get, List, Remove, Restore, Save],
+	operations: [Add, Everything, Find, Get, List, Pin, Remove, Restore, Save, Unpin],
 	wire: {
 		add: { rejections: { ItemRepeated, TitleTaken }, success: Note },
+		everything: { rejections: {}, success: Schema.Array(Note) },
+		find: { rejections: {}, success: Schema.Array(Note) },
 		get: { rejections: { ...refusals, NotFound }, success: Note },
 		list: { rejections: {}, success: Schema.Array(Note) },
+		pin: { rejections: { ...refusals, NotFound }, success: Note },
 		remove: { rejections: { NotFound }, success: Note },
 		restore: { rejections: { TitleTaken }, success: Note },
 		save: { rejections: { ...refusals, TitleTaken }, success: Note },
+		unpin: { rejections: { ...refusals, NotFound }, success: Note },
 	},
 });

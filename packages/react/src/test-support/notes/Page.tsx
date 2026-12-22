@@ -6,7 +6,9 @@ import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
 import { Chart } from "#test/notes/Chart.tsx";
 import { ClearText } from "#test/notes/ClearText.tsx";
+import { DeleteNote } from "#test/notes/Delete.tsx";
 import type { Notes } from "#test/notes/Notes.ts";
+import { PinButton } from "#test/notes/PinButton.tsx";
 import { SameNotebook } from "#test/notes/SameNotebook.tsx";
 import { SaveStatus } from "#test/notes/SaveStatus.tsx";
 import { TextField } from "#test/notes/TextField.tsx";
@@ -47,6 +49,8 @@ export function NotePage({ draft, note, notes, title }: NotePageProps) {
 			</button>
 			<Chart text={editor.query.data.text} />
 			<ClearText note={editor.query.data} notes={notes} />
+			<PinButton note={editor.query.data} notes={notes} />
+			<DeleteNote note={editor.query.data} notes={notes} />
 			<Link params={{ noteId: String(id + 1) }} to="/notes/$noteId">
 				Next note
 			</Link>

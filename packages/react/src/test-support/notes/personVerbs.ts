@@ -30,6 +30,7 @@ export function personVerbs(world: World, person: Person) {
 					Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event(event)))),
 				),
 			),
+		disabledButtons: () => sees((_, container) => [...container.querySelectorAll("button:disabled")].map((button) => button.textContent)),
 		dismisses: (message: string) =>
 			Effect.flatMap(tab, ({ driver, view }) => {
 				const cards = [...view.container.querySelectorAll<HTMLElement>("[data-notice]")];
@@ -68,6 +69,19 @@ export function personVerbs(world: World, person: Person) {
 				status: container.querySelector("[aria-label='New note'] > [aria-live=polite]")?.textContent,
 				title: driver.value({ label: "New note" }),
 			})),
+		notesOnTheDevice: () =>
+			Effect.map(browser, ({ kept }) =>
+				Object.fromEntries(
+					[...kept].map(([user, results]) => [
+						user,
+						[
+							...new Set(
+								[...results.values()].flatMap(({ value }) => [...value.matchAll(/"title":"(?<title>[^"]*)"/gu)].map(({ groups }) => groups?.title)),
+							),
+						],
+					]),
+				),
+			),
 		notices: () => sees((_, container) => [...container.querySelectorAll("[data-notice] > p")].map((notice) => notice.textContent)),
 		noticesInFull: () =>
 			sees((_, container) =>
@@ -100,6 +114,14 @@ export function personVerbs(world: World, person: Person) {
 			),
 		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
+		switches: (name: string) => acts((driver) => driver.click({ name, role: "switch" })),
+		switchesInFull: () =>
+			sees((_, container) =>
+				[...container.querySelectorAll<HTMLButtonElement>("[role=switch]")].map(
+					(control) =>
+						`${control.textContent}: ${control.getAttribute("aria-checked") === "true" ? "on" : "off"}${control.disabled ? ", waiting" : ""}`,
+				),
+			),
 		switchesTab: () => Effect.flatMap(browser, (open) => open.showOtherTab),
 		takesOverTheBrowserOf: Effect.fnUntraced(function* (owner: Person) {
 			const shared = yield* world.browserOf(owner);
