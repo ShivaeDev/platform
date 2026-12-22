@@ -89,11 +89,15 @@ type Tags<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : n
 type Listed<TSpecs extends ClassRejections> = keyof TSpecs & string;
 type AutomaticTags = "InternalServerError" | "ServiceUnavailable";
 
+// Object.assign(new TitleTaken(...), { cause }) raises an intersection that still holds TitleTaken itself. Another class of the
+// same tag holds no part identical to the listed one, so the whole of it is left over.
+type OtherClass<TListed, TRaised> = TRaised extends unknown ? (TRaised extends TListed & infer TRest ? Identical<TRest, TRaised> : true) : never;
+
 type DifferentClasses<TSpecs extends ClassRejections, E> = {
 	readonly [TTag in Listed<TSpecs>]: TSpecs extends Readonly<Record<TTag, new (...args: never) => infer TListed>>
-		? Identical<TListed, Extract<Raised<E>, { readonly _tag: TTag }>> extends true
-			? never
-			: TTag
+		? true extends OtherClass<TListed, Extract<Raised<E>, { readonly _tag: TTag }>>
+			? TTag
+			: never
 		: never;
 }[Listed<TSpecs>];
 
