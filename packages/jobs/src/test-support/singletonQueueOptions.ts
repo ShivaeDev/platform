@@ -16,7 +16,7 @@ export function singletonQueueOptions(queue?: Omit<Queue, "name" | "deadLetter" 
 		name: "pull-request",
 		queue: { ...queue, policy: "singleton" },
 		schema: PullRequestJob,
-		worker: { batchSize: 1, localConcurrency: 3, pollingIntervalSeconds: 0.5 },
+		worker: { batchSize: 1, localConcurrency: 3 },
 	} as const;
 }
 

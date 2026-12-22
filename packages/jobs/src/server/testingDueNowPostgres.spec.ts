@@ -11,9 +11,8 @@ const Notes = defineQueue({
 	name: "debounced-notes",
 	queue: { policy: "singleton" },
 	schema: Schema.Struct({ id: Schema.String }),
-	worker: { pollingIntervalSeconds: 600 },
 });
-const Other = defineQueue({ name: "other-notes", schema: Notes.schema, worker: { pollingIntervalSeconds: 0.5 } });
+const Other = defineQueue({ name: "other-notes", schema: Notes.schema });
 
 for (const schema of ["pgboss", "custom_jobs"]) {
 	database.it(
@@ -48,7 +47,6 @@ const Retrying = defineQueue({
 	name: "delayed-retry",
 	queue: { retryBackoff: false, retryDelay: 3600, retryLimit: 1 },
 	schema: Schema.Struct({}),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it(

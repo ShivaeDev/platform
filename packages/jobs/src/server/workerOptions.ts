@@ -17,7 +17,6 @@ export interface WorkerOptions {
 	localGroupConcurrency?: number | GroupConcurrencyConfig;
 	maxPriority?: number;
 	minPriority?: number;
-	notifyPollingIntervalSeconds?: number;
 	orderByCreatedOn?: boolean;
 	perJobResults?: boolean;
 

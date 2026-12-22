@@ -9,7 +9,6 @@ import { worker } from "#test/workers.ts";
 const Reports = defineQueue({
 	name: "reports",
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const Emails = defineQueue({ name: "emails", schema: Reports.schema, worker: Reports.workerOptions });
 

@@ -10,7 +10,6 @@ const Reports = defineQueue({
 	name: "running-reports",
 	queue: { expireInSeconds: 45, retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const reportWorker = workerBy(Reports, ({ id }, attempt) => {
@@ -57,7 +56,7 @@ database.it(
 const Paged = defineQueue({
 	name: "running-paged",
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { batchSize: 1, localConcurrency: 2, pollingIntervalSeconds: 0.5 },
+	worker: { batchSize: 1, localConcurrency: 2 },
 });
 
 database.it(

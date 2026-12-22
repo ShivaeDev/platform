@@ -10,6 +10,7 @@ export const acquireClient = Effect.fnUntraced(function* (options: PgBossOptions
 		...settings,
 		idleTimeoutMillis: settings.idleTimeoutMillis ?? 60_000,
 		maxLifetimeSeconds: settings.maxLifetimeSeconds ?? 600,
+		useListenNotify: true,
 		...(connectionString === undefined ? {} : { connectionString: Redacted.value(connectionString) }),
 	};
 	const report = yield* clientErrorLogger();

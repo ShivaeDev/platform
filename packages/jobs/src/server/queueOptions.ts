@@ -13,7 +13,6 @@ export interface RetryOptions {
 
 export interface QueueOptions extends RetryOptions {
 	readonly maxDeferrals?: number;
-	readonly notify?: boolean;
 	readonly partition?: boolean;
 	readonly policy?: QueuePolicy;
 	readonly warningQueueSize?: number;

@@ -9,7 +9,6 @@ const Backoff = defineQueue({
 	name: "backoff-counts",
 	queue: { retryLimit: 2 },
 	schema: Schema.Struct({}),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 const backoffWorker = worker(

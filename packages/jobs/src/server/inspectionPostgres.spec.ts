@@ -10,7 +10,6 @@ const Reports = defineQueue({
 	name: "reports",
 	queue: { expireInSeconds: 45, retentionSeconds: 7200 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const Emails = defineQueue({ name: "emails", schema: Reports.schema });
 

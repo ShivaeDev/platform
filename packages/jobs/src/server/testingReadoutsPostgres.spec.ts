@@ -14,7 +14,6 @@ const Cleanup = defineSchedule({
 	name: "cleanup",
 	queue: { expireInSeconds: 60, retryLimit: 1 },
 	schedule: { startAfter: 86_400 },
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 const CleanupReadout = { name: Cleanup.name, schema: Schema.Null };
 

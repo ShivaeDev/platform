@@ -7,8 +7,8 @@ import { running } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Payload = Schema.Struct({ id: Schema.Number });
-const First = defineQueue({ name: "ready-first", schema: Payload, worker: { pollingIntervalSeconds: 0.5 } });
-const Second = defineQueue({ name: "ready-second", schema: Payload, worker: { pollingIntervalSeconds: 0.5 } });
+const First = defineQueue({ name: "ready-first", schema: Payload });
+const Second = defineQueue({ name: "ready-second", schema: Payload });
 
 database.it(
 	"a runtime with workers logs once that it is ready to take jobs as it starts",

@@ -6,7 +6,7 @@ import { database } from "#test/postgres/database.ts";
 import { running, storedTogether, waiting } from "#test/postgres/traits.ts";
 import { workerBy } from "#test/workers.ts";
 
-const Revised = defineQueue({ name: "revised", schema: Schema.Struct({ id: Schema.Number }), worker: { batchSize: 2, pollingIntervalSeconds: 0.5 } });
+const Revised = defineQueue({ name: "revised", schema: Schema.Struct({ id: Schema.Number }), worker: { batchSize: 2 } });
 
 for (const changeNotificationsWaitFor of [undefined, "notifications"]) {
 	const batchOfTwo = [

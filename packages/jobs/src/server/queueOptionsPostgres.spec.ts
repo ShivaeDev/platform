@@ -7,7 +7,7 @@ import { running, stoppedAfterwards } from "#test/postgres/traits.ts";
 
 const Payload = Schema.Struct({});
 const Initial = defineQueue({ name: "options", queue: { expireInSeconds: 10, retryDelayMax: 10, retryLimit: 1 }, schema: Payload });
-const Changed = defineQueue({ name: "options", queue: { expireInSeconds: 45, notify: true, retryDelayMax: 30, retryLimit: 5 }, schema: Payload });
+const Changed = defineQueue({ name: "options", queue: { expireInSeconds: 45, retryDelayMax: 30, retryLimit: 5 }, schema: Payload });
 const Repartitioned = defineQueue({
 	key: [],
 	name: "options",
@@ -21,18 +21,14 @@ database.it(
 	"a restart with changed queue options updates the stored queue that new jobs take their settings from",
 	startedOnce,
 	function* ({ adminSends, start, storedJobs, storedQueue }) {
-		expect(yield* storedQueue("options")).toMatchObject({ expireInSeconds: 10, notify: false, retryDelayMax: 10, retryLimit: 1 });
+		expect(yield* storedQueue("options")).toMatchObject({ expireInSeconds: 10, retryDelayMax: 10, retryLimit: 1 });
 
 		yield* start("second", [Changed]);
 
 		yield* adminSends("options", {}, { as: "new job" });
 		yield* outcomes([
 			["new job", () => storedJobs("options"), [expect.objectContaining({ expireInSeconds: 45, job: "new job", retryLimit: 5 })]],
-			[
-				"stored queue",
-				() => storedQueue("options"),
-				expect.objectContaining({ expireInSeconds: 45, notify: true, retryDelayMax: 30, retryLimit: 5 }),
-			],
+			["stored queue", () => storedQueue("options"), expect.objectContaining({ expireInSeconds: 45, retryDelayMax: 30, retryLimit: 5 })],
 		]);
 	},
 );

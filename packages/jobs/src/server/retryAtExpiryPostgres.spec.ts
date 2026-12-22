@@ -16,7 +16,7 @@ for (const { cause, error, expireInSeconds } of timeouts) {
 		name: `limited-${cause}`,
 		queue: { expireInSeconds, heartbeatSeconds: 10, maxDeferrals: 1, retryBackoff: false, retryDelay: 0, retryLimit: 2 },
 		schema: Schema.Struct({}),
-		worker: { batchSize: 1, pollingIntervalSeconds: 0.5 },
+		worker: { batchSize: 1 },
 	});
 	const deferringTwice = worker(Limited, { defers: "Quota", until: "tomorrow" }, { defers: "Quota after timeout", until: "tomorrow" }, "succeeds");
 
@@ -47,7 +47,6 @@ const Reused = defineQueue({
 	name: "reused",
 	queue: { maxDeferrals: 1, retryLimit: 0 },
 	schema: Schema.Struct({}),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it(
@@ -58,11 +57,10 @@ database.it(
 		deferred(Reused, 1),
 		deletedJob("job"),
 	],
-	function* ({ enqueue, job, untilDeferred, pollNow }) {
+	function* ({ enqueue, job, untilDeferred }) {
 		expect(yield* job("job")).toBe("missing");
 
 		yield* enqueue("app", Reused, {}, { as: "reused job", sameIdAs: "job" });
-		yield* pollNow("app", Reused);
 		yield* untilDeferred("app", Reused, 1);
 
 		expect(yield* job("reused job")).toMatchObject({ retryCount: 0, state: "retry" });

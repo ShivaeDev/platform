@@ -11,7 +11,6 @@ const Producer = defineQueue({
 	name: "producer",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 2 },
 	schema: Schema.Struct({ id: Schema.NumberFromString }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it("a producer-only runtime creates its queue and the queue's dead-letter queue", [], function* ({ start, storedQueue }) {

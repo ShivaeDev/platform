@@ -10,7 +10,6 @@ const Work = defineQueue({
 	name: "trace-readout",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Schema.Struct({ id: Schema.Number }),
-	worker: { pollingIntervalSeconds: 0.5 },
 });
 
 database.it(

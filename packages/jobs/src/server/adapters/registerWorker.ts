@@ -43,7 +43,7 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	const id = yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, name),
 		try: () =>
-			client.work(name, { ...options, includeMetadata: true }, (jobs) =>
+			client.work(name, { ...options, includeMetadata: true, notifyPollingIntervalSeconds: options.pollingIntervalSeconds ?? 2 }, (jobs) =>
 				execute(handle(jobs).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join), Effect.provideService(Logger.CurrentLoggers, maskedLoggers))),
 			),
 	});
