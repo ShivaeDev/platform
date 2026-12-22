@@ -29,11 +29,17 @@ function loopbackHost(host: string | undefined): boolean {
 	const hostname = authority.hostname?.toLowerCase();
 	return hostname !== undefined && (hostname === "localhost" || hostname === "[::1]" || loopbackAddress(hostname));
 }
-function pageAt(protocol: string | undefined, host: string | undefined, origin: string | undefined): boolean {
-	return origin === undefined || origin === `${protocol}://${host}`;
-}
-export function sameOrigin({ headers }: Pick<TransportRequest, "headers">): boolean {
-	return pageAt("http", headers.host, headers.origin);
+export function sameOrigin(request: Pick<TransportRequest, "headers">): boolean {
+	const origin = request.headers.origin;
+	if (origin === undefined) {
+		return true;
+	}
+	try {
+		const url = new URL(origin);
+		return url.protocol === "http:" && url.origin === origin && url.host === request.headers.host;
+	} catch {
+		return false;
+	}
 }
 export const loopbackOnly = Effect.fnUntraced(function* <E, R>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
@@ -46,14 +52,16 @@ export function trustedProxyPeer(trustedProxy?: string): (address: string) => bo
 	return (address) => addresses !== undefined && proxyMatches(addresses, address);
 }
 
+function proxyOrigin({ headers, remoteAddress }: TransportRequest, isTrustedProxy: (address: string) => boolean, native: boolean): boolean {
+	const { origin, "x-forwarded-host": host, "x-forwarded-proto": protocol } = headers;
+	return Option.exists(remoteAddress, isTrustedProxy) && (native || origin === undefined || origin === `${protocol}://${host}`);
+}
 export function localTransport(trustedProxy?: string, nativeOrigins: readonly string[] = []) {
 	const isTrustedProxy = trustedProxyPeer(trustedProxy);
 	return (request: TransportRequest): boolean => {
-		const { host, origin, "x-forwarded-host": forwardedHost, "x-forwarded-proto": forwardedProtocol } = request.headers;
-		const native = nativeOrigins.includes(origin ?? "");
-		const local = loopbackHost(host) && Option.exists(request.remoteAddress, loopbackAddress);
-		const proxied = Option.exists(request.remoteAddress, isTrustedProxy);
-		return (local && (native || sameOrigin(request))) || (proxied && (native || pageAt(forwardedProtocol, forwardedHost, origin)));
+		const native = nativeOrigins.includes(request.headers.origin ?? "");
+		const local = loopbackHost(request.headers.host) && Option.exists(request.remoteAddress, loopbackAddress);
+		return (local && (native || sameOrigin(request))) || proxyOrigin(request, isTrustedProxy, native);
 	};
 }
 export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
