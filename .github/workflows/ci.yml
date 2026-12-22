@@ -216,6 +216,9 @@ jobs:
       - name: Install Chromium for the prerendered-page hydration check
         if: matrix.variant == 'full'
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
+      - name: Test the browser check in the installed Chromium
+        if: matrix.variant == 'full'
+        run: pnpm --filter @shivaedev/browser-check test --project slow
       - name: Generate an app from the packed command and test packed workspace dependencies
         run: pnpm --filter @shivaedev/starter check:published --archives .ci/packages --variant ${{ matrix.variant }}
 
