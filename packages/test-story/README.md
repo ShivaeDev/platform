@@ -407,7 +407,7 @@ For timeout stories, return `undefined` from the `status` callback to accept an 
 
 #### Faking an outbound HTTP API
 
-`fakeHttpService` stands in for an outside API. Open it in the kit's scoped `create` hook with a named route for each endpoint, then point the application's real HTTP client at `api.url` or send its hostname there with [`outbound`](#routing-outbound-http). It listens on a loopback port and closes with the story.
+`fakeHttpService` stands in for an outside API. Open it in the kit's scoped `create` hook with a named route for each endpoint, which answers GET unless it names another `method`. Then point the application's real HTTP client at `api.url` or send its hostname there with [`outbound`](#routing-outbound-http). It listens on a loopback port and closes with the story.
 
 ```ts
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
