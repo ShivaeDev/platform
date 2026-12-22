@@ -42,7 +42,6 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/access`](./packages/access): Browser-safe role declarations and permission checks.
 - [`@shivaedev/admin`](./packages/admin): Explicit admin page contracts and a protected native Effect RPC registry.
 - [`@shivaedev/github`](./packages/github): Typed GitHub REST and GraphQL requests, conditional reads and resource budgets.
-- [`@shivaedev/pr-watch`](./packages/pr-watch): One REST watcher for pull request transitions across a repository.
 - [`@shivaedev/create-app`](./packages/create-app): Creates and installs an application from the maintained starter and merges later starter releases into it.
 - [`@shivaedev/deploy`](./packages/deploy): Composable Railway web and worker services with overridable migration, proxy and draining defaults.
 - [`@shivaedev/releases`](./packages/releases): Explicit changesets and reproducible workspace releases.

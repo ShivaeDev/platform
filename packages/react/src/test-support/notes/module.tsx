@@ -16,7 +16,7 @@ import { NotePage } from "#test/notes/Page.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 
 export function notesModule(parts: AppParts) {
-	return clientModule({ notes: Notes }, ({ notes }, { runtime }) => ({
+	return clientModule({ notes: Notes }, ({ notes }) => ({
 		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
 		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
 		routes: (root) => {
@@ -68,7 +68,7 @@ export function notesModule(parts: AppParts) {
 				path: "/help",
 			});
 			const focus = createRoute({
-				component: (): ReactElement => <Focus notes={notes} runtime={runtime} />,
+				component: (): ReactElement => <Focus notes={notes} />,
 				getParentRoute: () => root,
 				path: "/focus",
 				staticData: { signedIn: true },

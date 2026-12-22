@@ -1,7 +1,12 @@
-import { Brand, Option, Schema } from "effect";
+import { Brand, Option, Schema, SchemaAST } from "effect";
 import type { BucketKey, Identity, ItemKey, Key } from "#keys.ts";
 
 export const Composite: unique symbol = Symbol.for("@shivaedev/changes/compositeKeys/Composite");
+export const Codec: unique symbol = Symbol.for("@shivaedev/changes/compositeKeys/Codec");
+
+export function codecMark(schema: Schema.Constraint | undefined): { readonly [Codec]?: SchemaAST.AST } {
+	return schema === undefined || SchemaAST.toEncoded(schema.ast) === SchemaAST.toType(schema.ast) ? {} : { [Codec]: schema.ast };
+}
 
 export type CompositeId = Brand.Branded<string, "CompositeId">;
 export const CompositeId = Brand.nominal<CompositeId>();

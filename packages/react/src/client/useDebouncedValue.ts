@@ -1,12 +1,10 @@
 import { RegistryContext, useAtomSuspense } from "@effect/atom-react";
-import { Duration, Effect, Layer } from "effect";
+import { Duration, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { useContext, useEffect, useState } from "react";
+import { type ConnectedClient, useConnection } from "#client/useConnectionStatus.ts";
 
-const defaultRuntime = Atom.runtime(Layer.empty);
-type TimerRuntime = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
-
-function debounce<A>(value: A, millis: number, runtime: TimerRuntime) {
+function debounce<A>(value: A, millis: number, runtime: ConnectedClient["runtime"]) {
 	const input = Atom.make({ changed: false, millis, value });
 	const result = runtime
 		.atom(
@@ -20,20 +18,16 @@ function debounce<A>(value: A, millis: number, runtime: TimerRuntime) {
 	return { input, result };
 }
 
-export function useDebouncedValue<A>(value: A, duration: Duration.Input, runtime: TimerRuntime = defaultRuntime): A {
+export function useDebouncedValue<A>(value: A, duration: Duration.Input): A {
 	const registry = useContext(RegistryContext);
+	const { runtime } = useConnection();
 	const millis = Duration.toMillis(duration);
-	const [held, hold] = useState(() => ({ ...debounce(value, millis, runtime), registry, runtime }));
-	let owner = held;
-	if (held.registry !== registry || held.runtime !== runtime) {
-		owner = { ...debounce(value, millis, runtime), registry, runtime };
-		hold(owner);
-	}
+	const [{ input, result }] = useState(() => debounce(value, millis, runtime));
 	useEffect(() => {
-		const previous = registry.get(owner.input);
+		const previous = registry.get(input);
 		if (!Object.is(previous.value, value) || previous.millis !== millis) {
-			registry.set(owner.input, { changed: true, millis, value });
+			registry.set(input, { changed: true, millis, value });
 		}
-	}, [registry, owner, value, millis]);
-	return useAtomSuspense(owner.result).value;
+	}, [registry, input, value, millis]);
+	return useAtomSuspense(result).value;
 }
