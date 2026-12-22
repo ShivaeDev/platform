@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { behindProxy, onUnlistedAddress, signedIn, wrote } from "#test/notes-app/traits.ts";
+import { onUnlistedAddress, signedIn, trustsProxy, wrote } from "#test/notes-app/traits.ts";
 
 const REFUSED = "closed with 1008: Authentication required";
 
@@ -57,7 +57,7 @@ notesApp.it(
 
 notesApp.it(
 	"through the proxy the app trusts, alice's page opens its socket and another site still cannot",
-	[signedIn("alice"), behindProxy],
+	[signedIn("alice"), trustsProxy("127.0.0.1")],
 	function* ({ opensSocket }) {
 		yield* outcomes([
 			["her own page", () => opensSocket("alice", { ...byProxy, origin: "https://notes.example" }), "opened"],

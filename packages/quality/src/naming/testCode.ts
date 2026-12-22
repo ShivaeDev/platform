@@ -2,21 +2,17 @@ import { Effect, Path } from "effect";
 import { importGraph } from "#imports/graph.ts";
 import { isTooling } from "#imports/isTooling.ts";
 import { testComposition } from "#imports/testComposition.ts";
-import { packageOf } from "#imports/workspace.ts";
+import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { developmentCode } from "#naming/developmentCode.ts";
-import { packageTests } from "#naming/packageTests.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { RuleInputs } from "#rule.ts";
 import { scriptPaths } from "#scriptPaths.ts";
 
 export const testCode = Effect.fn("Tests.testCode")(function* (inputs: RuleInputs) {
 	const posix = yield* Path.Path.pipe(Effect.provide(Path.layer));
-	const trees = yield* packageTests(inputs);
-	function testFile(path: string) {
-		return isTestCode(path) || trees.sourcePath(path) !== undefined;
-	}
-	const policies = yield* Effect.forEach(trees.packages, (owner) =>
+	const packages = [...(yield* workspacePackages(inputs)), { directory: ".", name: "." }];
+	const policies = yield* Effect.forEach(packages, (owner) =>
 		Effect.map(readPackageManifest(inputs.readText, posix.join(owner.directory, "package.json")), (manifest) => ({
 			owner,
 			private: manifest?.private === true && manifest.bin === undefined && owner.directory !== ".",
@@ -27,7 +23,7 @@ export const testCode = Effect.fn("Tests.testCode")(function* (inputs: RuleInput
 		})),
 	);
 	if (!(policies.some((policy) => policy.private) && inputs.sources.some((file) => /\.[cm]?[jt]sx?$/u.test(file.path)))) {
-		return testFile;
+		return isTestCode;
 	}
 	const graph = yield* importGraph(inputs);
 	const directories = new Set(policies.filter((policy) => policy.private).map((policy) => policy.owner.directory));
@@ -45,17 +41,17 @@ export const testCode = Effect.fn("Tests.testCode")(function* (inputs: RuleInput
 				.replace(/^src\//u, "dist/")
 				.replace(/\.(?<mode>[cm]?)tsx?$/u, ".$<mode>js"),
 		);
-		if (!(testFile(path) || isTooling(owner.directory, path)) && (scripted.has(path) || scripted.has(built))) {
+		if (!(isTestCode(path) || isTooling(owner.directory, path)) && (scripted.has(path) || scripted.has(built))) {
 			directories.delete(owner.directory);
 		}
 	}
 	const composition = testComposition(
 		graph,
 		graph.packages.filter((owner) => directories.has(owner.directory)),
-		(path) => testFile(path) || tooling(path),
+		(path) => isTestCode(path) || tooling(path),
 	);
 	return (path: string) => {
 		const owner = packageOf(graph.packages, path);
-		return testFile(path) || (owner !== undefined && composition.has(owner));
+		return isTestCode(path) || (owner !== undefined && composition.has(owner));
 	};
 });

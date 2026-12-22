@@ -11,7 +11,12 @@ const Transformed = Schema.Struct({ privateAmount: positive.annotate({ sensitive
 		encode: SchemaGetter.transform(({ privateAmount }) => ({ encoded: privateAmount })),
 	}),
 );
+interface Chain {
+	readonly next: Chain;
+}
+const Chain: Schema.Codec<Chain> = Schema.Struct({ next: Schema.suspend(() => Chain) });
 const schemas = {
+	endless: Chain.annotate({ sensitive: true }),
 	explicit: positive.annotate({ redactionMask: 1, sensitive: true }),
 	explicitContainer: privateObject.annotate({ redactionMask: { password: "mask" } }),
 	explicitTransform: Transformed.annotate({ redactionMask: { encoded: 1 } }),

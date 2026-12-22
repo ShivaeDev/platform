@@ -34,7 +34,6 @@ export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string,
 	const generated = yield* generatedModules(project, placed, {
 		digests,
 		last: Option.filter(last, (had) => Equal.equals(had.shared, shared) && shared.every((file) => digests.get(file) === had.digests.get(file))),
-		sameFolders: Option.exists(last, (had) => Equal.equals(had.folders, folders)),
 	});
 	const parts = yield* registrationPartsOf(project);
 	const lists = yield* moduleLists(project, parts, trees);
@@ -63,7 +62,7 @@ export function repeatedRun({ digests, folders, lists, modules, shared, sources 
 		folders,
 		lists: lists.map(({ content, output }) => ({ content: Option.some(content), manifests: [], output, refusals: [] })),
 		misplaced: [],
-		modules: modules.map((module) => ({ ...module, content: Option.some(module.content), refusals: [], unchanged: true })),
+		modules: modules.map((module) => ({ ...module, awaitsFile: false, content: Option.some(module.content), refusals: [], unchanged: true })),
 		shared,
 		sources,
 	};

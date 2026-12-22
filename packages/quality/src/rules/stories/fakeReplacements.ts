@@ -2,70 +2,36 @@ import {
 	type CallExpression,
 	type Expression,
 	isCallExpression,
-	isElementAccessExpression,
-	isIdentifier,
 	isPropertyAccessExpression,
 	type Node,
 	type SourceFile,
 } from "@typescript/native/ast";
-import { fakeApi, type fakeReferences } from "#imports/fakeReferences.ts";
+import type { fakeReferences } from "#imports/fakeReferences.ts";
+import { calledName } from "#rules/stories/calledName.ts";
 import { fakeImplementation } from "#rules/stories/fakeImplementation.ts";
-import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
-const REPLACEMENTS = new Set([
-	"mockImplementation",
-	"mockImplementationOnce",
-	"mockReturnValue",
-	"mockReturnValueOnce",
-	"mockResolvedValue",
-	"mockResolvedValueOnce",
-	"mockRejectedValue",
-	"mockRejectedValueOnce",
-	"mockReturnThis",
-	"withImplementation",
-]);
+const REPLACEMENT = /^mock(?:Implementation|ReturnValue|ResolvedValue|RejectedValue)(?:Once)?$/u;
 
 const SERVICES = new Set(["Layer.succeed", "Layer.sync", "Layer.effect", "Layer.mock", "Effect.provideService", "Effect.provideServiceEffect"]);
 
 export function fakeReplacements(source: SourceFile, references: ReturnType<typeof fakeReferences>): readonly Expression[] {
 	const replaced: Expression[] = [];
-	function spy(expression: Expression, seen = new Set<Node>()): CallExpression | undefined {
-		const node = unwrapped(expression);
-		if (seen.has(node)) {
-			return undefined;
-		}
-		seen.add(node);
-		if (isCallExpression(node)) {
-			if (fakeApi(references.reference(node.expression)) === "vi.spyOn") {
-				return node;
-			}
-			return isPropertyAccessExpression(node.expression) ? spy(node.expression.expression, seen) : undefined;
-		}
-		if (isIdentifier(node)) {
-			const declaration = references.initializer(node);
-			return declaration === undefined ? undefined : spy(declaration, seen);
-		}
-		return undefined;
-	}
 	function service(node: CallExpression): Expression | undefined {
-		const curried = isCallExpression(node.expression) ? node.expression : undefined;
-		const construction = curried ?? node;
-		const api = fakeApi(references.reference(construction.expression));
-		if (api === undefined || !SERVICES.has(api)) {
+		const construction = isCallExpression(node.expression) ? node.expression : node;
+		if (!SERVICES.has(calledName(construction) ?? "")) {
 			return undefined;
 		}
-		const index = api.startsWith("Effect.") && construction.arguments.length === 3 ? 1 : 0;
-		const argument = construction.arguments[index];
-		const value = curried === undefined ? node.arguments[index + 1] : node.arguments[0];
-		return argument !== undefined && value !== undefined && references.concreteService(argument) && fakeImplementation(value, references)
-			? argument
+		const [target, value] = [...construction.arguments, ...(construction === node ? [] : node.arguments)].slice(-2);
+		return target !== undefined && value !== undefined && references.concreteService(target) && fakeImplementation(value, references)
+			? target
 			: undefined;
 	}
-	function replacementSpy(node: CallExpression): Expression | undefined {
-		return REPLACEMENTS.has(memberName(node.expression) ?? "")
-			&& (isPropertyAccessExpression(node.expression) || isElementAccessExpression(node.expression))
-			? spy(node.expression.expression)?.arguments[0]
-			: undefined;
+	function replacementSpy({ expression }: CallExpression): Expression | undefined {
+		if (!(isPropertyAccessExpression(expression) && REPLACEMENT.test(expression.name.text))) {
+			return undefined;
+		}
+		const spy = references.initializer(expression.expression) ?? expression.expression;
+		return isCallExpression(spy) && calledName(spy) === "vi.spyOn" ? spy.arguments[0] : undefined;
 	}
 	function visit(node: Node): void {
 		if (isCallExpression(node)) {

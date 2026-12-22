@@ -3,6 +3,7 @@ import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { configureRegistered } from "#adapters/rule.ts";
 import { permitted, reported } from "#engine/unsafeFindings.ts";
 import type { Findings, RegisteredRule, Rule, RuleInputs } from "#rule.ts";
+import type { AnnotatedFiles } from "#testing/annotatedFiles.ts";
 import { scanned } from "#testing/scanned.ts";
 
 export interface RuleEngine {
@@ -10,6 +11,7 @@ export interface RuleEngine {
 	failure: string | undefined;
 	findings: Findings | undefined;
 	readonly root: string;
+	shown?: AnnotatedFiles;
 }
 
 // The gate drops what adapters/ and test-support/ permit, so a checked rule reads the same findings.
