@@ -23,7 +23,7 @@ NodeRuntime.runMain(
 			postgresSettings: {},
 			migrations: { loader: migrations },
 			sessions,
-			assets: "./public",
+			assets: { root: "./public" },
 		}),
 	),
 );
@@ -198,7 +198,7 @@ const Server = appHost({
 	postgresSettings: {},
 	migrations: { loader: migrations },
 	sessions,
-	assets: "./public",
+	assets: { root: "./public" },
 });
 
 NodeRuntime.runMain(Layer.launch(Server));
@@ -237,7 +237,7 @@ A listed origin's preflight is answered without running the handler, allowing `G
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 
-`assets` accepts a directory string or an `AssetOptions` object, extending native static-server options. For direct navigation to browser routes, use `{ root: "dist", spa: true }`. HTML files, including SPA fallbacks, default to `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. Fingerprinted assets default to `public, max-age=31536000, immutable`; other files use `no-cache`. A fingerprint is a dot- or hyphen-separated filename suffix before the extension with at least eight hexadecimal characters, or at least eight letters, digits, underscores or hyphens containing a digit or uppercase letter. HTML policy takes precedence over fingerprint detection, including custom HTML MIME types. HEAD, partial and conditional responses retain the selected file's policy.
+`assets` takes the options of Effect's static file server, with the built client's folder as `root`; the host decides the cache policy. For direct navigation to browser routes, use `{ root: "dist", spa: true }`. HTML files, including SPA fallbacks, default to `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. Fingerprinted assets default to `public, max-age=31536000, immutable`; other files use `no-cache`. A fingerprint is a dot- or hyphen-separated filename suffix before the extension with at least eight hexadecimal characters, or at least eight letters, digits, underscores or hyphens containing a digit or uppercase letter. HTML policy takes precedence over fingerprint detection, including custom HTML MIME types. HEAD, partial and conditional responses retain the selected file's policy.
 
 When the root holds a `prerendered/manifest.json`, which `@shivaedev/build` writes for an application's [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages), `assets` serves each listed page at its path instead of the app shell. A page other than `/` goes to every visitor with `Cache-Control: public, no-cache` and the document's frame headers. The path `/` depends on the visitor:
 
@@ -456,8 +456,6 @@ A native RPC host serves what `appHost` serves through two pieces. `yield* serve
 `hostProcess(options)` from `@shivaedev/test-kits/host/process.ts` is a scoped kit for an application's real Node host process. It starts `options.module` on the parent's Node through `@shivaedev/command`, with `args`, `cwd`, an explicit child environment in `env` and Node flags in `execArgv`, so it needs `ChildProcessSpawner` from `effect/process`, for example `NodeServices.layer` from `@effect/platform-node/NodeServices`. Parent and child talk over `@shivaedev/command`'s channel on file descriptor 3, and the kit waits for the child's readiness message there; stdout is discarded and stderr is written to the parent's stderr. Closing the owning Effect scope kills the child and waits for its exit. `stop()` does the same when a story needs to restart the host sooner.
 
 In the child entry point, build the app host Layer, then run `reportHostReady` from `@shivaedev/test-kits/host/processChild.ts` with that Layer's context. It reads `HttpServer`, reports the listening URL and process ID over the channel, and fails if the parent opened no channel. The child must install its signal handlers before reporting readiness. After a handler finishes its work, run `acknowledgeHostSignal(signal)` from the same module. `signal(signal)` in the parent sends the OS signal and waits for that signal's acknowledgement on the channel. Deliver signals sequentially, using signals the child handles; signals that kill or suspend a process cannot be acknowledged.
-
-For a restart story, pass the current host's `stop()` Effect as the replacement's `beforeStart` option. In the replacement child, run `awaitHostStart` from `@shivaedev/test-kits/host/processChild.ts` before building the app host Layer. This handshake lets the replacement finish loading its modules while the current host still serves requests. The parent runs `beforeStart` after the child reports preparation, then releases the child with `SIGUSR2` and waits for normal readiness. Reserve that signal until `awaitHostStart` completes.
 
 Wrap the kit in the application's story vocabulary:
 

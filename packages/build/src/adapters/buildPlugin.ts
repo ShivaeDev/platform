@@ -3,6 +3,7 @@ import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup
 import { bundleCheck } from "#adapters/bundleCheck.ts";
 import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { generatorRuntime } from "#adapters/runNode.ts";
+import { themePlugin } from "#adapters/themePlugin.ts";
 import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
 type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpdate"]>>>;
@@ -108,5 +109,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin(): Plugin[] {
-	return [generateFiles(), bundleCheck(), prerenderPlugin()];
+	return [generateFiles(), bundleCheck(), prerenderPlugin(), themePlugin()];
 }
