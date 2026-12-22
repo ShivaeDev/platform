@@ -12,7 +12,7 @@ import { transact } from "#transact.ts";
 export interface PostgresMigrationOptions<R, E = never> {
 	readonly components?: readonly SchemaComponent<R, E>[];
 	readonly loader: Migrator.Loader<R>;
-	readonly lockTimeout: Duration.Input;
+	readonly lockTimeout?: Duration.Input | undefined;
 	readonly release?: string;
 	readonly table?: string;
 }
@@ -23,7 +23,7 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	loader,
 	components = [],
 	table = "effect_sql_migrations",
-	lockTimeout,
+	lockTimeout = "5 seconds",
 	release,
 }: PostgresMigrationOptions<R, E>) {
 	const sql = yield* SqlClient.SqlClient;
