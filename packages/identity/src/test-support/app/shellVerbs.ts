@@ -29,7 +29,7 @@ export function shellVerbs(host: Host, shell: NativeShell, { account, named }: C
 			Effect.sync(() =>
 				host.logs
 					.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
-					.map(({ annotations }) => named(String(annotations["user.id"]))),
+					.map(({ annotations }) => (annotations["user.id"] === undefined ? "nobody" : named(String(annotations["user.id"])))),
 			),
 		shellChecksSession: () => {
 			tell("the shell checks its session through its auth client");

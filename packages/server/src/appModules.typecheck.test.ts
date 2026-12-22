@@ -35,14 +35,13 @@ const module = {
 	services: Layer.effect(Service, Port),
 } satisfies AppModule;
 const loopback = Effect.succeed({ policy: "loopback" } as const);
-const settings = { settings: {} };
 const portFromInput = Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
-const incomplete = webHost({ database: settings, modules: appModules([module]) }, loopback);
-const complete = webHost({ database: settings, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, loopback);
-const replaced = webHost({ database: settings, modules: appModules([module]), replacements: portFromInput }, loopback);
+const incomplete = webHost({ database: {}, modules: appModules([module]) }, loopback);
+const complete = webHost({ database: {}, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, loopback);
+const replaced = webHost({ database: {}, modules: appModules([module]), replacements: portFromInput }, loopback);
 const migrated = webHost(
 	{
-		database: settings,
+		database: {},
 		modules: appModules([
 			{
 				...module,
@@ -68,13 +67,13 @@ expectTypeOf<Extract<Layer.Error<typeof migrated>, BuildFailure>>().toEqualTypeO
 
 const workerModule = { ...module, services: Layer.empty, workers: Layer.effectDiscard(Port) };
 const jobs = { client: Layer.empty, runIn: "worker" } as const;
-const incompleteWorker = workerHost({ database: settings, jobs, modules: appModules([workerModule]) });
+const incompleteWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]) });
 const completeWorker = workerHost({
-	database: settings,
+	database: {},
 	jobs,
 	modules: appModules([{ ...workerModule, ports: Layer.succeed(Port, "default") }]),
 });
-const replacedWorker = workerHost({ database: settings, jobs, modules: appModules([workerModule]), replacements: portFromInput });
+const replacedWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]), replacements: portFromInput });
 
 expectTypeOf<Layer.Services<typeof incompleteWorker>>().toEqualTypeOf<Port>();
 expectTypeOf<Layer.Services<typeof completeWorker>>().toEqualTypeOf<never>();
@@ -204,9 +203,9 @@ const withoutAdmin = appModules([module]);
 
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["admin"]["documents"]>>().toEqualTypeOf<HttpRouter.HttpRouter | SessionPolicy>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutAdmin>["admin"]["documents"]>>().toEqualTypeOf<never>();
-expectTypeOf(webHost({ database: settings, modules: withoutAdmin }, loopback)).not.toBeAny();
+expectTypeOf(webHost({ database: {}, modules: withoutAdmin }, loopback)).not.toBeAny();
 // @ts-expect-error A loopback host has no session policy for the guard on the admin pages' documents.
-expectTypeOf(webHost({ database: settings, jobs, modules: withoutRpcs }, loopback)).not.toBeAny();
+expectTypeOf(webHost({ database: {}, jobs, modules: withoutRpcs }, loopback)).not.toBeAny();
 
 // @ts-expect-error A group without handlers would serve RPCs nothing answers.
 expectTypeOf({ group, name: "example" } satisfies AppModule).not.toBeAny();

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { takesPageErrors, takesPageTraces, traced } from "#test/notes-app/reporting.ts";
+import { traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { signedIn, trustsProxy } from "#test/notes-app/traits.ts";
 
@@ -11,9 +11,9 @@ const NAMELESS = { attributes: expect.not.objectContaining({ "user.id": expect.a
 const PROBLEM = "application/problem+json";
 
 notesApp.it(
-	"an error on alice's page reaches the trace and the log without what she typed, the secrets in it, her note's id or her name, and nobody looks her up",
-	[signedIn("alice"), traced(), takesPageErrors({ log: true })],
-	function* ({ exportMentions, logMentions, pageErrorLogs, pageErrorSpans, postsPageError, sessionLookups, stops }) {
+	"an error on alice's page reaches the trace and the log without what she typed, the secrets in it, or her note's id",
+	[signedIn("alice"), traced()],
+	function* ({ exportMentions, logMentions, pageErrorLogs, pageErrorSpans, postsPageError, stops }) {
 		const message = `Unexpected token '<redacted>', "<redacted>" is not valid JSON`;
 		const stack = expect.stringContaining("pageFrame (https://www.notes.example/main.js?password=<redacted>");
 		const secrets = ["yes, maybe later", "hidden-", "12345"];
@@ -31,66 +31,30 @@ notesApp.it(
 				() => pageErrorSpans(),
 				[{ attributes: { "error.severity": "Error" }, exceptions: [{ "exception.message": message, "exception.stacktrace": stack }] }],
 			],
-			["name in the trace", () => pageErrorSpans(), [NAMELESS]],
 			["log", () => pageErrorLogs(), [{ level: "Error", text: expect.stringContaining(message) }]],
 			["page address in the trace", () => exportMentions(address), [address]],
 			["page address in the log", () => logMentions(address), [address]],
 			["leaked into the trace", () => exportMentions(...secrets), []],
 			["leaked into the log", () => logMentions(...secrets), []],
-			["session lookups", () => sessionLookups(), []],
 		]);
 	},
 );
 
 notesApp.it(
-	"an app that takes errors from signed-in pages only refuses a visitor's, takes alice's without naming her, and refuses hers too in an outage, without saying why",
-	[signedIn("alice"), traced(), takesPageErrors({ requireSession: true })],
-	function* ({ pageErrorLogs, pageErrorSpans, postsPageError, stops, storeGoesDown }) {
+	"alice's error names her in the trace, the log and its request, a visitor's names nobody, and so does hers while the session store is down",
+	[signedIn("alice"), traced()],
+	function* ({ pageErrorLogs, pageErrorSpans, postsPageError, serverSpan, stops, storeGoesDown }) {
 		yield* outcomes([
-			[
-				"a visitor's",
-				() => postsPageError("a visitor", "Cannot open the note"),
-				{
-					body: expect.stringContaining("Sign in to report browser errors"),
-					contentType: PROBLEM,
-					status: HttpStatus.fromLiteral("Unauthorized"),
-				},
-			],
 			["alice's", () => postsPageError("alice", "Cannot open the note"), ACCEPTED],
+			["a visitor's", () => postsPageError("a visitor", "Cannot sign in"), ACCEPTED],
 		]);
-
 		yield* storeGoesDown();
-
-		yield* outcomes([
-			[
-				"alice's in the outage",
-				() => postsPageError("alice", "Cannot open the note"),
-				{
-					body: expect.not.stringContaining("The session store is down"),
-					contentType: PROBLEM,
-					status: HttpStatus.fromLiteral("ServiceUnavailable"),
-				},
-			],
-		]);
-		yield* stops();
-		yield* outcomes([
-			["trace", () => pageErrorSpans(), [NAMELESS]],
-			["log", () => pageErrorLogs(), []],
-		]);
-	},
-);
-
-notesApp.it(
-	"an app that asks whose page failed gets alice's id on her error and its request, and takes a visitor's error without one",
-	[signedIn("alice"), traced(), takesPageErrors({ includeUserId: true })],
-	function* ({ pageErrorSpans, postsPageError, serverSpan, stops }) {
-		yield* postsPageError("alice", "Cannot open the note");
-		const answer = yield* postsPageError("a visitor", "Cannot sign in");
+		yield* outcomes([["alice's in the outage", () => postsPageError("alice", "Cannot open the note"), ACCEPTED]]);
 		yield* stops();
 
 		yield* outcomes([
-			["the visitor's answer", () => Effect.succeed(answer), ACCEPTED],
-			["errors", () => pageErrorSpans(), [{ attributes: { "user.id": "alice" } }, NAMELESS]],
+			["errors", () => pageErrorSpans(), [{ attributes: { "user.id": "alice" } }, NAMELESS, NAMELESS]],
+			["log", () => pageErrorLogs(), [{ user: "alice" }, { user: undefined }, { user: undefined }]],
 			["alice's request", () => serverSpan("POST /_platform/errors"), { attributes: { "user.id": "alice" } }],
 		]);
 	},
@@ -110,7 +74,7 @@ notesApp.it(
 
 notesApp.it(
 	"a report from another site, of a kind the app does not know or too long to be an error is refused and recorded nowhere",
-	[traced(), takesPageErrors({ log: true }), takesPageTraces, trustsProxy("127.0.0.1")],
+	[traced(), trustsProxy("127.0.0.1")],
 	function* ({ exportMentions, pageErrorLogs, pageErrorSpans, pagePosts, postsPageError, stops }) {
 		const foreign = { allowedOrigin: undefined, status: HttpStatus.fromLiteral("Forbidden") };
 		const malformed = {
@@ -137,7 +101,7 @@ notesApp.it(
 
 notesApp.it(
 	"the pages inside the iPhone and the Android app may post their errors and traces through the proxy, and both are recorded",
-	[traced(), takesPageErrors({ log: true }), takesPageTraces, trustsProxy("127.0.0.1")],
+	[traced(), trustsProxy("127.0.0.1")],
 	function* ({ exportMentions, pageAsksToPost, pageErrorLogs, pagePosts }) {
 		const [iPhone, android] = ["capacitor://localhost", "https://localhost"];
 		const shared = { allowedHeaders: "content-type", credentials: undefined, status: HttpStatus.fromLiteral("NoContent") };

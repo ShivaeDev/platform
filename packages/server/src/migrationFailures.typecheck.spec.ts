@@ -15,7 +15,7 @@ const migrations = {
 	loader: Migrator.fromRecord({}),
 };
 const app = {
-	database: { settings: {} },
+	database: {},
 	jobs: { client: Layer.empty, runIn: "worker" },
 	modules: appModules([{ migrations, name: "storage" }]),
 } as const;

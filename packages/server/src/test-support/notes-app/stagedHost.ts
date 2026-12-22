@@ -70,7 +70,7 @@ export function stagedHost({ ledger, members, modules }: Notes, migration: "appl
 		});
 		return webHost(
 			{
-				database: { settings: {} },
+				database: {},
 				modules: appModules([notesModule(ledger), modules.coaching, modules.published, modules.statistics, staged], { wording: APP_WORDS }),
 				preflight: settings,
 				sensitiveKeys: ["workspace"],

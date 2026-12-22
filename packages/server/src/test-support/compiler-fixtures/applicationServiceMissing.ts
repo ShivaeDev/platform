@@ -24,6 +24,6 @@ const Connected = defineModule({
 
 const connectedApps = { applicationServices: applicationServices<Grants>(), module: Connected } satisfies AppModule;
 
-const host = webHost({ database: { settings: {} }, modules: appModules([connectedApps]) }, Effect.succeed({ policy: "loopback" as const }));
+const host = webHost({ database: {}, modules: appModules([connectedApps]) }, Effect.succeed({ policy: "loopback" as const }));
 
 Layer.launch(host) satisfies Effect.Effect<never, Layer.Error<typeof host>, never>;

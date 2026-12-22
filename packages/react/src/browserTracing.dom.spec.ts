@@ -38,11 +38,7 @@ browserTracesStory.it(
 
 		yield* outcomes([
 			["exports", () => exports(), 1],
-			[
-				"warnings",
-				() => warnings(),
-				["the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page"],
-			],
+			["warnings", () => warnings(), ["the host serves no browser trace route; browser tracing is off for this page"]],
 		]);
 	},
 );

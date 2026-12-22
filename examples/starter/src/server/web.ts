@@ -15,8 +15,6 @@ export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails, roleSeed: ownerSeed });
 	return {
 		assets: { root: "dist", spa: true },
-		browserErrors: { includeUserId: true, log: true, requireSession: true },
-		browserTraces: true,
 		routes: Layer.merge(routes, authEmailRoutes),
 		services: betterAuthUserDirectory(AppAuth),
 		sessions: Layer.succeed(SessionPolicy, sessions),

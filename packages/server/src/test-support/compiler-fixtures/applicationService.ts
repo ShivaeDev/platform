@@ -25,7 +25,7 @@ const Connected = defineModule({
 const connectedApps = { applicationServices: applicationServices<Grants>(), module: Connected } satisfies AppModule;
 
 const host = webHost(
-	{ database: { settings: {} }, modules: appModules([connectedApps]) },
+	{ database: {}, modules: appModules([connectedApps]) },
 	Effect.succeed({
 		policy: "loopback" as const,
 		services: Layer.succeed(Grants, { granted: Effect.succeed(true) }),

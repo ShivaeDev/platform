@@ -45,7 +45,7 @@ export const definedModulesHost = storyKit({
 		configured: Effect.fnUntraced(function* (state: State) {
 			const database = yield* PostgresTestDatabase;
 			const app = {
-				database: { settings: {} },
+				database: {},
 				jobs: { client: Layer.empty, runIn: "worker" },
 				modules: appModules([membersModule, ownedDataModule, providerTokensModule, readingsModule]),
 				sensitiveKeys: state.sensitiveKeys,

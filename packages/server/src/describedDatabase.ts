@@ -21,6 +21,6 @@ export function describedDatabase(
 			...(migrationsTable === undefined ? {} : { table: migrationsTable }),
 			...(release === undefined ? {} : { release }),
 		},
-		postgresSettings: settings,
+		postgresSettings: settings ?? {},
 	});
 }

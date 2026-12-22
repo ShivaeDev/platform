@@ -50,7 +50,7 @@ export function appHostHttp<
 	return redactedHost(options, (sensitive) => servedHost(options, sensitive));
 }
 
-// The host inside its redaction policy; a deferred application runs inside the same policy before it names this host.
+// The host inside a redaction policy that its caller already holds, such as one the options of a described web server are read in.
 export function servedHost<
 	TRpcs extends Rpc.Any,
 	THandlers,
@@ -98,17 +98,8 @@ export function servedHost<
 					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
-			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
 			const admin = options.admin === undefined ? Layer.empty : options.admin.documents.pipe(Layer.provide(rpcSessions));
-			const httpRoutes = Layer.mergeAll(
-				routes,
-				healthRoute,
-				browserErrorRoute(options.browserErrors),
-				browserTraces,
-				assets,
-				applicationRoutes,
-				admin,
-			).pipe(
+			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute, browserTraceRoute, assets, applicationRoutes, admin).pipe(
 				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),

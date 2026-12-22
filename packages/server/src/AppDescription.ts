@@ -19,14 +19,14 @@ export interface AppDescription {
 
 export interface DescribedDatabase {
 	readonly maxConnections?: number;
+	// An app in production keeps the table its first deployment wrote. Under another name every migration would run again.
 	readonly migrationsTable?: string;
-	readonly settings: PostgresSettings;
+	readonly settings?: PostgresSettings;
 }
 
 export interface DescribedJobs {
 	readonly client: ModuleLayer;
 	readonly runIn: "web" | "worker";
-	// Only the process that runs the jobs builds these, such as the mailer.
 	readonly services?: ModuleLayer;
 }
 

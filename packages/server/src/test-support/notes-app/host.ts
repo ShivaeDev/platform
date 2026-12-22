@@ -10,7 +10,6 @@ import type { AssetOptions } from "#AssetOptions.ts";
 import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
-import type { HostState } from "#test/app-host/state.ts";
 import { ownSignIn, Roles } from "#test/notes-app/access.ts";
 import { Api, Visits } from "#test/notes-app/contracts.ts";
 import { handlers, visits } from "#test/notes-app/handlers.ts";
@@ -101,18 +100,16 @@ export interface Modules {
 
 export function notesDescription({ coaching, published, statistics }: Modules, ledger: string[], release: Release = {}) {
 	return {
-		database: { settings: {} },
+		database: {},
 		modules: appModules([notesModule(ledger), coaching, published, statistics, release], { wording: APP_WORDS }),
 	} satisfies AppDescription;
 }
 
 export function notesHost(modules: Modules, members: Members, ledger: string[], site: Site = {}) {
-	return ({ browserErrors, browserTraces }: HostState) =>
+	return () =>
 		webHost(
 			notesDescription(modules, ledger),
 			Effect.succeed({
-				...(browserErrors === undefined ? {} : { browserErrors }),
-				...(browserTraces === undefined ? {} : { browserTraces }),
 				...site,
 				sessions: Layer.succeed(SessionPolicy, sessions(members)),
 			}),
@@ -127,11 +124,11 @@ export function releasedHost(modules: Modules, members: Members, ledger: string[
 
 // Only the coaching module can be served without sessions; the other contracts need the middleware of a signed-in member to start.
 export function hostWithoutSessions() {
-	return webHost({ database: { settings: {} }, modules: appModules([coachingModule]) }, Effect.succeed({ policy: "loopback" }));
+	return webHost({ database: {}, modules: appModules([coachingModule]) }, Effect.succeed({ policy: "loopback" }));
 }
 
 export function hostWithoutCalls({ routes }: Site) {
-	return () => webHost({ database: { settings: {} } }, Effect.succeed(routes === undefined ? {} : { routes }));
+	return () => webHost({ database: {} }, Effect.succeed(routes === undefined ? {} : { routes }));
 }
 
 export function hostWithoutDatabase(members: Members, ledger: string[]) {

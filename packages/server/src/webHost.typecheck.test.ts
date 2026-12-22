@@ -12,17 +12,16 @@ import { workerHost } from "#workerHost.ts";
 class Required extends Context.Service<Required, string>()("@shivaedev/server/web-host-test/Required") {}
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/web-host-test/Outside") {}
 class BuildFailure extends Schema.TaggedError<BuildFailure>()("WebBuildFailure", {}) {}
-const database = { settings: {} };
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
 const read = { group, handlers: rpcHandlers(group, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) }), name: "read" };
 const modules = appModules([read]);
-const servedApp = webHost({ database, modules }, Effect.succeed({ sessions }));
+const servedApp = webHost({ database: {}, modules }, Effect.succeed({ sessions }));
 expectTypeOf<Layer.Services<typeof servedApp>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof servedApp>>().not.toBeUnknown();
 
 // The web options use what the database, the modules and preflight opened, and name whatever else they need.
 const outside = webHost(
-	{ database, modules, preflight: Layer.effect(Required, Outside) },
+	{ database: {}, modules, preflight: Layer.effect(Required, Outside) },
 	Effect.gen(function* () {
 		yield* SqlClient.SqlClient;
 		yield* Required;
@@ -33,20 +32,20 @@ expectTypeOf<Layer.Services<typeof outside>>().toEqualTypeOf<Outside>();
 expectTypeOf<Extract<Layer.Error<typeof outside>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 const routes = HttpRouter.add("GET", "/metadata", Required.pipe(Effect.map(HttpServerResponse.text)));
-const withoutModules = webHost({ database }, Effect.succeed({ routes }));
-const withServices = webHost({ database }, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata") }));
+const withoutModules = webHost({ database: {} }, Effect.succeed({ routes }));
+const withServices = webHost({ database: {} }, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata") }));
 expectTypeOf<Layer.Services<typeof withoutModules>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof withServices>>().toEqualTypeOf<never>();
 
 // @ts-expect-error An app that serves RPCs says whose sessions decide them, or that only this computer may call.
-webHost({ database, modules }, Effect.succeed({}));
+webHost({ database: {}, modules }, Effect.succeed({}));
 
 const working = appModules([{ name: "working", workers: Layer.effectDiscard(Required) }]);
 // @ts-expect-error A description without jobs would leave the workers of its modules out.
-webHost({ database, modules: working }, Effect.succeed({}));
-const inWeb = webHost({ database, jobs: { client: Layer.empty, runIn: "web" }, modules: working } as const, Effect.succeed({}));
-const inWorker = webHost({ database, jobs: { client: Layer.empty, runIn: "worker" }, modules: working } as const, Effect.succeed({}));
+webHost({ database: {}, modules: working }, Effect.succeed({}));
+const inWeb = webHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working } as const, Effect.succeed({}));
+const inWorker = webHost({ database: {}, jobs: { client: Layer.empty, runIn: "worker" }, modules: working } as const, Effect.succeed({}));
 expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
-workerHost({ database, jobs: { client: Layer.empty, runIn: "web" }, modules: working });
+workerHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working });

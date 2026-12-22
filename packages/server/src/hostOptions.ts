@@ -3,7 +3,6 @@ import type { HttpRouter } from "effect/http";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
-import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 
 export type HostRouteRequirements = HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>;
 
@@ -20,8 +19,6 @@ export type HostCoreOptions<
 > = {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
-	readonly browserErrors?: BrowserErrorOptions;
-	readonly browserTraces?: boolean;
 	readonly config?: {
 		readonly buildVersion?: string;
 		readonly port?: number;

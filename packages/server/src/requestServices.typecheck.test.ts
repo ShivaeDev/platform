@@ -35,7 +35,7 @@ const missing = Effect.map(appModules([{ ...module, services: Layer.empty }]), (
 	appHost({ ...modules, migrations: undefined, policy: "loopback" }),
 );
 
-const described = webHost({ database: { settings: {} }, modules: appModules([module]) }, Effect.succeed({ policy: "loopback" } as const));
+const described = webHost({ database: {}, modules: appModules([module]) }, Effect.succeed({ policy: "loopback" } as const));
 const publicGroup = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
 const missingCaller = appHost({ ...module, group: publicGroup, migrations: undefined, policy: "loopback" });
 
