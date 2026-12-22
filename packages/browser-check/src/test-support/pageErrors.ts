@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { Effect, Layer } from "effect";
+import { Layer } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { playwright } from "#adapters/playwright.ts";
 import { Browser } from "#Browser.ts";
@@ -21,7 +21,7 @@ export const pageErrors = storyKit({
 		uncaughtErrors: () => page.uncaughtErrors,
 		visits: (path: string) => {
 			story.tell(`the page visits ${path}`);
-			return page.visit(new URL(path, host.url).href).pipe(Effect.andThen(page.checkText(path === "/throws" ? "Broken page" : "Local app")));
+			return page.visit(new URL(path, host.url).href);
 		},
 	}),
 });

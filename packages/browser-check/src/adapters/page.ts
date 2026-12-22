@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import type { Page } from "playwright";
 import { attempt } from "#adapters/attempt.ts";
-import { watchSocket } from "#adapters/watchSocket.ts";
 import type { BrowserPage } from "#BrowserPage.ts";
 
 export function pageAdapter(page: Page): BrowserPage {
@@ -22,6 +21,5 @@ export function pageAdapter(page: Page): BrowserPage {
 					throw new Error(`Page ${url} returned HTTP ${response?.status() ?? "no response"}.`);
 				}
 			}),
-		watchSocket: (url) => watchSocket(page, url),
 	};
 }
