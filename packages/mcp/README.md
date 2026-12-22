@@ -72,7 +72,7 @@ pnpm add @better-auth/oauth-provider
 
 2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
 
-3. In your application host, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
+3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
    ```ts
    import { HttpRouter } from "effect/http";
@@ -95,7 +95,7 @@ pnpm add @better-auth/oauth-provider
    }).pipe(HttpRouter.provideRequest(oauth.sessions));
    ```
 
-   Then add `mounted.routes`, `oauth.routes` and `mcp` to the `routes` of [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), and pass `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
+   Then return `Layer.mergeAll(mounted.routes, oauth.routes, mcp)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
 
 4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them:
 
@@ -201,19 +201,21 @@ A tool name may appear only once in an endpoint. Otherwise the app does not star
 
 ## Test it
 
-Call a tool as a person of your story, without a client or a sign-in:
+In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme) is Claude, connected as a person. Nobody has to sign in. Give it your list of audiences and the person's `SessionUser`:
 
 ```ts
-import { Effect, Stream } from "effect";
+import { aiClient } from "@shivaedev/test-kits/mcp/aiClient.ts";
 
-const callListNotes = Effect.gen(function* () {
-	const tools = yield* NoteTools;
-	const [answer] = yield* Stream.runCollect(yield* tools.handle("list_notes", {}));
-	return answer?.result;
-}).pipe(Effect.provide([noteHandlers, NotesRepository.layer]), Effect.provideService(SessionUser, ada));
+const claude = yield* aiClient(audiences, ada);
+
+yield* claude.tools(); // ["list_notes", "read_note"]
+yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
+yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 ```
 
-The package tests the sign-in, the audiences and the refusals itself.
+The answers are what a real client gets, with one addition. When a tool breaks, a client is told only that something went wrong. Here `cause` beside `refused` says what it was, so a failed story shows it.
+
+Your tools use the services of your story, such as its database. The package tests the sign-in itself.
 
 ## Install
 

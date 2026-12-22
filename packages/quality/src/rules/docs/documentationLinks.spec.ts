@@ -34,6 +34,13 @@ const BROKEN_LINKS = [
 		subject: "https://github.com/acme/tools/blob/main/docs/old.md",
 	},
 	{
+		link: "See [the library](https://github.com/acme/tools/tree/main/packages/lib#set-it-up).",
+		message:
+			'"https://github.com/acme/tools/tree/main/packages/lib#set-it-up" links to the heading #set-it-up, which packages/lib/README.md does not have. Link to a current heading; GitHub forms its anchor from the heading text.',
+		name: "a link to a folder with a heading that the folder's README does not have",
+		subject: "https://github.com/acme/tools/tree/main/packages/lib#set-it-up",
+	},
+	{
 		link: '<img src="images/diagram.png" alt="Diagram">',
 		message: `"images/diagram.png" links to docs/images/diagram.png, which does not exist. ${GONE}`,
 		name: "an HTML image whose source does not exist",
@@ -50,6 +57,10 @@ const BROKEN_LINKS = [
 const UNCHECKED_LINKS = [
 	{ lines: ["Start [here](#set-up-once)."], name: "a link to a heading the document has" },
 	{ lines: ["Read [the library](../packages/lib/README.md#using-it)."], name: "a link to a heading of another document" },
+	{
+		lines: ["Read [the library](https://github.com/acme/tools/tree/main/packages/lib#using-it)."],
+		name: "a link to a folder with a heading of the folder's README",
+	},
 	{ lines: ["Compare [the web](https://example.com/guide)."], name: "a link to another site" },
 	{ lines: ["See [its release](https://github.com/acme/tools/blob/v1.0.0/docs/old.md)."], name: "a GitHub link pinned to a release tag" },
 	{ lines: ["See [its commit](https://github.com/acme/tools/blob/0123abc/docs/old.md)."], name: "a GitHub link pinned to a commit" },

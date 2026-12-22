@@ -4,18 +4,12 @@ import { SqlClient } from "effect/sql";
 import { webhookRoute } from "@shivaedev/webhooks/server/route.ts";
 import { sources, WebhookJobs } from "#adoption/webhooks/feature.ts";
 
-export const webhookRoutes = Layer.unwrap(
-	Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		const jobs = yield* WebhookJobs;
-		return Layer.merge(
-			webhookRoute({ basePath: "/webhooks", jobs: WebhookJobs, sources }).pipe(
-				Layer.provide(Layer.succeed(WebhookJobs, jobs)),
-				Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
-			),
-			HttpRouter.add("GET", "/indexed-issues", () =>
-				Effect.flatMap(sql`select number from indexed_issues order by number`, (rows) => HttpServerResponse.json(rows)),
-			),
-		);
-	}),
+const indexedIssues = Layer.unwrap(
+	Effect.map(SqlClient.SqlClient, (sql) =>
+		HttpRouter.add("GET", "/indexed-issues", () =>
+			Effect.flatMap(sql`select number from indexed_issues order by number`, (rows) => HttpServerResponse.json(rows)),
+		),
+	),
 );
+
+export const webhookRoutes = Layer.merge(webhookRoute({ basePath: "/webhooks", jobs: WebhookJobs, sources }), indexedIssues);

@@ -73,6 +73,11 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 	}
 	const expireWindows = Effect.flatMap(postgresTestDatabase, (storage) => storage.expireWindows);
 	return {
+		answerToResetOf: Effect.fnUntraced(function* (name: string) {
+			tell(`somebody asks for a new password for ${name}`);
+			const { body, headers, status } = yield* authRequest(host, "request-password-reset", headersOf({ from: "the app" }), { email: emailOf(name) });
+			return { body, headers: [...headers.keys()], status };
+		}),
 		asksForEmail,
 		changesEmail: Effect.fnUntraced(function* (caller: Caller, password: unknown) {
 			tell(`${words(caller)} asks for the address new@example.test with ${JSON.stringify(password)?.slice(0, 40) ?? "no password"}`);

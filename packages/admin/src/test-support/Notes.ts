@@ -8,7 +8,7 @@ class Note extends Model.Class<Note>("AdminUsersNote")({ id: Schema.Number, titl
 
 export const notesTable = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
-	yield* sql`create table notes (id serial primary key, title text not null, "userId" text not null)`;
+	yield* sql`create table notes (id serial primary key, title text not null, user_id text not null)`;
 });
 
 const makeNotes = makeRepository(Note, { tableName: "notes" });

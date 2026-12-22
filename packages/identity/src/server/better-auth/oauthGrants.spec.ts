@@ -1,93 +1,91 @@
-import { expect } from "vitest";
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { existingGrants } from "#test/better-auth/existingGrants.ts";
-import { oauthGrants } from "#test/better-auth/oauthGrants.ts";
+import { existingGrants, HOUR, oauthGrants } from "#test/better-auth/oauthGrants.ts";
 
-oauthGrants.it("lists alice's client grants and their scopes", [existingGrants], function* ({ list }) {
-	expect(yield* list("alice")).toStrictEqual([
-		{ clientId: "desktop", scopes: ["mcp"] },
-		{ clientId: "phone", scopes: ["mcp"] },
-	]);
-});
+const DESKTOP = { clientId: "desktop", scopes: ["mcp"] };
+const PHONE = { clientId: "phone", scopes: ["mcp"] };
+const UNAVAILABLE = "auth unavailable with cause";
 
 oauthGrants.it(
-	"revoking alice's desktop removes its grant and stored tokens, preserving her phone and bob's grants",
+	"alice sees her clients with their scopes, and revoking her desktop takes its grant and its tokens but not her phone's or bob's",
 	[existingGrants],
 	function* ({ list, revokeClient, storedTokens, subject }) {
 		yield* outcomes([
-			["alice's desktop before revocation", () => subject("alice", "desktop"), "alice"],
-			["alice's stored tokens before revocation", () => storedTokens("alice"), { access: 4, refresh: 4 }],
+			["alice's clients", () => list("alice"), [DESKTOP, PHONE]],
+			["her desktop", () => subject("alice", "desktop"), "alice"],
+			["her tokens", () => storedTokens("alice"), { access: 2, refresh: 2 }],
 		]);
 
 		yield* revokeClient("alice", "desktop");
 
 		yield* outcomes([
-			["alice's grants", () => list("alice"), [{ clientId: "phone", scopes: ["mcp"] }]],
-			["revoked subject", () => subject("alice", "desktop"), "refused"],
-			["other client", () => subject("alice", "phone"), "alice"],
-			["other user", () => subject("bob", "desktop"), "bob"],
-			["remaining alice tokens", () => storedTokens("alice"), { access: 2, refresh: 2 }],
-			["bob tokens", () => storedTokens("bob"), { access: 4, refresh: 4 }],
+			["alice's clients", () => list("alice"), [PHONE]],
+			["her desktop", () => subject("alice", "desktop"), "refused"],
+			["her phone", () => subject("alice", "phone"), "alice"],
+			["her tokens", () => storedTokens("alice"), { access: 1, refresh: 1 }],
+			["bob's desktop", () => subject("bob", "desktop"), "bob"],
+			["bob's tokens", () => storedTokens("bob"), { access: 2, refresh: 2 }],
 		]);
 	},
 );
 
 oauthGrants.it(
-	"revoking all alice's clients removes every grant and token while preserving bob's access",
+	"revoking all her clients leaves alice no grant and no token, and bob keeps his",
 	[existingGrants],
 	function* ({ list, revokeAllClients, storedTokens, subject }) {
-		yield* outcomes([
-			[
-				"alice's grants before revocation",
-				() => list("alice"),
-				[
-					{ clientId: "desktop", scopes: ["mcp"] },
-					{ clientId: "phone", scopes: ["mcp"] },
-				],
-			],
-			["alice's stored tokens before revocation", () => storedTokens("alice"), { access: 4, refresh: 4 }],
-		]);
-
 		yield* revokeAllClients("alice");
 
 		yield* outcomes([
-			["alice's grants", () => list("alice"), []],
-			["alice's stored tokens", () => storedTokens("alice"), { access: 0, refresh: 0 }],
-			["desktop subject", () => subject("alice", "desktop"), "refused"],
-			["phone subject", () => subject("alice", "phone"), "refused"],
-			["bob keeps access", () => subject("bob", "desktop"), "bob"],
-			["bob tokens", () => storedTokens("bob"), { access: 4, refresh: 4 }],
+			["alice's clients", () => list("alice"), []],
+			["her desktop", () => subject("alice", "desktop"), "refused"],
+			["her phone", () => subject("alice", "phone"), "refused"],
+			["her tokens", () => storedTokens("alice"), { access: 0, refresh: 0 }],
+			["bob's desktop", () => subject("bob", "desktop"), "bob"],
+			["bob's tokens", () => storedTokens("bob"), { access: 2, refresh: 2 }],
 		]);
 	},
 );
 
-oauthGrants.it("a live grant refuses alice after admission denies her", [existingGrants], function* ({ deny, subject }) {
-	expect(yield* subject("alice", "desktop")).toBe("alice");
+oauthGrants.it(
+	"a live grant serves nobody but its owner on its own client, and refuses her too once admission denies her",
+	[existingGrants],
+	function* ({ deny, subject }) {
+		yield* outcomes([
+			["bob with his own grant", () => subject("bob", "desktop"), "bob"],
+			["alice with bob's grant", () => subject("alice", "desktop", { name: "bob" }), "refused"],
+			["her phone with her desktop's grant", () => subject("alice", "phone", { client: "desktop" }), "refused"],
+			["alice with her own grant", () => subject("alice", "desktop"), "alice"],
+		]);
 
-	yield* deny("alice");
+		yield* deny("alice");
 
-	expect(yield* subject("alice", "desktop")).toBe("refused");
-});
+		yield* outcomes([
+			["alice, denied", () => subject("alice", "desktop"), "refused"],
+			["bob", () => subject("bob", "desktop"), "bob"],
+		]);
+	},
+);
 
-for (const [operation, method] of [
-	["list", "listFailure"],
-	["lookup", "lookupFailure"],
-	["revoke client", "revokeClientFailure"],
-	["revoke all", "revokeAllFailure"],
-] as const) {
-	oauthGrants.it(`${operation} reports unavailable grant storage with its cause`, [existingGrants], function* (verbs) {
-		yield* verbs.storageFails();
+oauthGrants.it(
+	"a ban for an hour refuses alice's grant until one millisecond after it ends, and bob's ban for good never ends",
+	[existingGrants],
+	function* ({ ban, subject, timePasses }) {
+		yield* ban("alice", "for an hour");
+		yield* ban("bob", "for good");
 
-		const answer = yield* verbs[method]();
+		yield* outcomes([
+			["alice, just banned", () => subject("alice", "desktop"), "refused"],
+			["alice, when the hour ends", () => timePasses(HOUR).pipe(Effect.andThen(subject("alice", "desktop"))), "refused"],
+			["alice, a millisecond later", () => timePasses(1).pipe(Effect.andThen(subject("alice", "desktop"))), "alice"],
+			["bob, a day later", () => timePasses(24 * HOUR).pipe(Effect.andThen(subject("bob", "desktop"))), "refused"],
+		]);
+	},
+);
 
-		expect(answer).toBe("auth unavailable with cause");
-	});
-}
+oauthGrants.it("every call reports that the grant storage is unavailable, with its cause", [existingGrants], function* ({ failures, storageFails }) {
+	yield* storageFails();
 
-oauthGrants.it("a live desktop grant cannot resolve another user", [existingGrants], function* ({ subject }) {
-	expect(yield* subject("bob", "desktop")).toBe("bob");
-
-	const resolution = yield* subject("alice", "desktop", "bob");
-
-	expect(resolution).toBe("refused");
+	yield* outcomes([
+		["answers", () => failures(), { "list": UNAVAILABLE, "lookup": UNAVAILABLE, "revoke all": UNAVAILABLE, "revoke client": UNAVAILABLE }],
+	]);
 });

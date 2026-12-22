@@ -38,6 +38,12 @@ export const postgresStore = Layer.effect(Store)(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.provideService(Reactivity.Reactivity, reactivity),
 			),
+			forget: Effect.fn("RateLimit.forget")((key: string) =>
+				sql`delete from rate_limit_windows where key = ${key}`.pipe(
+					Effect.asVoid,
+					Effect.mapError((cause) => new StoreError({ cause })),
+				),
+			),
 		};
 	}),
 );

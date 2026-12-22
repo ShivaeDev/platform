@@ -49,6 +49,9 @@ export const authTestDatabase = Effect.gen(function* () {
 			const now = yield* DateTime.now;
 			return sessions.map((session) => ({ ...session, expired: DateTime.toEpochMillis(session.expiresAt) <= DateTime.toEpochMillis(now) }));
 		}),
+		storeVerification: (identifier: string, value: string) =>
+			sql`insert into verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt")
+				values (${identifier}, ${identifier}, ${value}, 'infinity', now(), now())`.pipe(Effect.asVoid),
 		// Writes the rows straight away, because a story needs more of them than sign-ins would bring in time.
 		strangersWithSessions: (count: number) =>
 			Effect.gen(function* () {
@@ -60,5 +63,6 @@ export const authTestDatabase = Effect.gen(function* () {
 		unlinkAccounts: (userId: string) => sql`delete from "account" where "userId" = ${userId}`.pipe(Effect.asVoid),
 		userRoles: decodedRows(UserRole, sql`select email, role from "user" order by email`),
 		users: decodedRows(UserAccount, sql`select id, email, name from "user" order by email`),
+		verifications: decodedRows(Schema.Struct({ identifier: Schema.String }), sql`select identifier from verification`),
 	};
 });

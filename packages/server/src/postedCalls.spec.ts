@@ -49,7 +49,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"the app listens to this machine only until HOST or, before it, its config says otherwise, and it opens nothing while the proxy in front of it is unnamed or unreadable",
+	"the app listens to this machine only until HOST says otherwise, and it opens nothing while the proxy in front of it is unnamed or unreadable",
 	[],
 	function* ({ countsFromNow, openings, startsWith }) {
 		const proxy = { "TRUSTED_PROXY": "10.0.0.1" };
@@ -59,14 +59,11 @@ notesApp.it(
 		yield* outcomes([
 			["nothing set", () => startsWith({}), "listens on 127.0.0.1"],
 			["HOST", () => startsWith({ ...proxy, "HOST": "0.0.0.0" }), "listens on 0.0.0.0"],
-			["config over HOST", () => startsWith({ ...proxy, "HOST": "127.0.0.1" }, "0.0.0.0"), "listens on 0.0.0.0"],
-			["config back to this machine", () => startsWith({ "HOST": "0.0.0.0" }, "127.0.0.1"), "listens on 127.0.0.1"],
-			["services opened by those four", () => openings(), 4],
+			["services opened by those two", () => openings(), 2],
 			["HOST without a proxy", () => startsWith({ "HOST": "0.0.0.0" }), missing],
-			["config without a proxy", () => startsWith({}, "0.0.0.0"), missing],
 			["a proxy by its name", () => startsWith({ "TRUSTED_PROXY": "proxy.example" }), unreadable],
 			["an empty proxy", () => startsWith({ "TRUSTED_PROXY": "" }), unreadable],
-			["services opened by a refused start", () => openings(), 4],
+			["services opened by a refused start", () => openings(), 2],
 		]);
 	},
 );

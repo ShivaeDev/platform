@@ -16,7 +16,7 @@ An unexpected failure never reaches the client with its own text. The host's one
 
 ## Request id, identity and logging
 
-`appHost` adds `RequestTracing` outermost on a server-side copy of every served group, so shared contracts do not declare it. When you build a native RPC server directly, declare `RequestTracing` yourself and add it last: the middleware added last runs outermost, so tracing also annotates logs written by the auth middleware and redacts defects raised there.
+`webHost` adds `RequestTracing` outermost on a server-side copy of every served group, so shared contracts do not declare it. When you build a native RPC server directly, declare `RequestTracing` yourself and add it last: the middleware added last runs outermost, so tracing also annotates logs written by the auth middleware and redacts defects raised there.
 
 ```ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -70,7 +70,7 @@ For same-origin browser requests and callers without an Origin, the session cook
 
 Sign-out revokes the bearer session. A successful native sign-in that carries the previous bearer revokes that previous session as well. An open live query looks its session up again with its original headers before each update, so after revocation it ends with `Unauthorized` instead of adopting a replacement identity.
 
-The host reads the same list from `SessionPolicy`, so `appHost` takes no origin option of its own.
+The host reads the same list from `SessionPolicy`, so `webHost` takes no origin option of its own.
 
 `nativeOrigins` admits only those exact origins on RPC, the RPC socket upgrade and the host's browser error and trace routes; wildcards, patterns and non-origin URLs fail the mount at startup. On `/api/auth/*` the same holds for a request that carries a cookie or an `Authorization` header other than Basic. A request there without either, such as an OAuth client's registration, goes to Better Auth from any origin. The host answers their CORS on everything it serves: it answers their preflights, echoes the origin with `Vary: Origin`, allows the headers the preflight asks for and `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE`, and exposes `set-auth-token`. It never sends `Access-Control-Allow-Credentials`. Every native request loses its cookies before the route runs: only its signed bearer session can authenticate it. This prevents an allowed origin from opening a cookie CSRF path. A cookie-only native request is anonymous and protected RPCs reject it. App authorization stays application-owned.
 
