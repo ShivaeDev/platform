@@ -29,8 +29,6 @@ export function refusal(error: unknown, jobName: (id: string) => string = (id) =
 			return `${field(error, "queue")} is not a registered queue`;
 		case "JobsNotFailed":
 			return `${jobName(field(error, "id"))} is not a failed ${field(error, "queue")} job`;
-		case "JobsPayloadInvalid":
-			return `${field(error, "queue")} holds an invalid payload`;
 		case "JobsUnavailable":
 			return `jobs unavailable for ${field(error, "operation")}`;
 		default:
