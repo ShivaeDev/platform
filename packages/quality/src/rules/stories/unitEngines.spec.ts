@@ -94,6 +94,24 @@ ruleStory.it(
 	},
 );
 
+const HTTP_IMPORTS = [
+	{ content: 'import * as FetchHttpClient from "effect/http/FetchHttpClient"; // reported', path: "src/fetch.unit.test.ts" },
+	{ content: 'import * as Http from "effect/http"; // reported', path: "src/namespace.unit.test.ts" },
+	{ content: 'import { Headers, HttpRouter } from "effect/http"; // reported', path: "src/router.unit.test.ts" },
+	{ content: 'import * as HttpStatus from "effect/http/HttpStatus";', path: "src/status.unit.test.ts" },
+	{ content: 'import { Headers, HttpServerRequest, type HttpClient } from "effect/http";', path: "src/values.unit.test.ts" },
+];
+
+ruleStory.it(
+	"tests/story-specs lets a unit test read HTTP values and reports every import that can send or serve a request",
+	[repositoryHas(ordersPackage, ...HTTP_IMPORTS)],
+	function* ({ check, locations }) {
+		yield* check(storySpecs);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...HTTP_IMPORTS)));
+	},
+);
+
 ruleStory.it(
 	"tests/story-specs asks to split the module under test when it shares its module with I/O, naming the import chain",
 	[

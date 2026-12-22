@@ -2,7 +2,6 @@ import { DateTime, type Duration, Effect, Layer, Redacted, Schema } from "effect
 import { SecureRandom } from "effect/crypto";
 import * as Base64Url from "effect/encoding/Base64Url";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { CollapseIdTooLong } from "#server/CollapseIdTooLong.ts";
 import { deliver } from "#server/deliver.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
@@ -18,15 +17,13 @@ import { type AnswerReply, PAYLOAD_LIMIT, type SealedMessage } from "#wire.ts";
 type AnswerSchema = Schema.ConstraintCodec<unknown, unknown, never, never>;
 
 export interface PushOptions<TAnswer extends AnswerSchema> {
-	// Answers expire after a week unless the app gives them another lifetime.
-	readonly answers?: { readonly lifetime?: Duration.Input; readonly schema: TAnswer };
+	readonly answers?: { readonly schema: TAnswer };
 	readonly placeholder: Placeholder;
 }
 
 export interface PushMessage<TData> {
 	readonly actions?: { readonly data: TData; readonly set: string };
 	readonly body: string;
-	readonly collapseId?: string;
 	// A message without its own lifetime lives as long as its answers when it has actions, and as the providers decide otherwise.
 	readonly lifetime?: Duration.Input;
 	readonly route?: `/${string}`;
@@ -34,17 +31,7 @@ export interface PushMessage<TData> {
 }
 
 const ANSWER_TOKEN_BYTES = 32;
-const COLLAPSE_ID_LIMIT = 64;
-
-function utf8Bytes(text: string) {
-	return new TextEncoder().encode(text).length;
-}
-
-function checkCollapseId(collapseId: string | undefined) {
-	return collapseId === undefined || utf8Bytes(collapseId) <= COLLAPSE_ID_LIMIT
-		? Effect.void
-		: Effect.fail(new CollapseIdTooLong({ bytes: utf8Bytes(collapseId), limit: COLLAPSE_ID_LIMIT }));
-}
+const ANSWER_LIFETIME = "7 days";
 
 function sealedMessageOf<TData>(id: string, message: PushMessage<TData>, answerToken: string | undefined): SealedMessage {
 	return {
@@ -52,7 +39,6 @@ function sealedMessageOf<TData>(id: string, message: PushMessage<TData>, answerT
 		i: id,
 		t: message.title,
 		...(message.route === undefined ? {} : { r: message.route }),
-		...(message.collapseId === undefined ? {} : { k: message.collapseId }),
 		...(message.actions === undefined || answerToken === undefined ? {} : { a: answerToken, c: message.actions.set }),
 	};
 }
@@ -61,11 +47,9 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 	const { placeholder } = options;
 	const answerSchema = options.answers?.schema;
 	const answerJson = answerSchema === undefined ? undefined : Schema.fromJsonString(answerSchema);
-	const answerLifetime = options.answers?.lifetime ?? "7 days";
 	const worker = pushDeliveries.handle((delivery) => deliver(placeholder, delivery));
 
 	const send = Effect.fn("Push.send")(function* (owner: string, message: PushMessage<TAnswer["Type"]>) {
-		yield* checkCollapseId(message.collapseId);
 		const random = yield* SecureRandom.SecureRandom;
 		const id = yield* random.uuidV4();
 		const answerToken = message.actions === undefined ? undefined : Base64Url.encode(yield* random.randomBytes(ANSWER_TOKEN_BYTES));
@@ -78,7 +62,7 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 		const answers = yield* PushAnswers;
 		const jobs = yield* PushJobs;
 		const now = yield* DateTime.now;
-		const lifetime = message.lifetime ?? (message.actions === undefined ? undefined : answerLifetime);
+		const lifetime = message.lifetime ?? (message.actions === undefined ? undefined : ANSWER_LIFETIME);
 		const expiresAt = lifetime === undefined ? {} : { expiresAt: DateTime.addDuration(now, lifetime) };
 		yield* Effect.gen(function* () {
 			yield* answers.prune(owner, now);
@@ -87,13 +71,13 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 					return yield* Effect.die("A push message carries actions only when definePush names the answers' schema");
 				}
 				const data = yield* Schema.encodeEffect(answerJson)(message.actions.data);
-				yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, answerLifetime));
+				yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, ANSWER_LIFETIME));
 			}
 			for (const device of devices) {
 				const key = Redacted.value(device.key);
 				yield* jobs.enqueue(pushDeliveries, {
 					...expiresAt,
-					collapseId: message.collapseId ?? id,
+					collapseId: id,
 					keyFingerprint: yield* keyFingerprint(key),
 					owner,
 					sealed: yield* seal(key, plaintext),

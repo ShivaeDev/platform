@@ -45,21 +45,3 @@ export function eventWaits(body: string, helper = "eventually", imports = ""): r
 		},
 	];
 }
-
-export const fileInputs: SeedFile = {
-	content:
-		'export const Upload = () => <input type="file" accept="image/jpeg, image/png, image/webp" />;\nexport const InvalidUpload = () => <input type="file" accept="banana" />;',
-	path: "src/Upload.tsx",
-};
-
-export const rendererCss: SeedFile = {
-	content: "::picker-icon { color: red; }\n::checkmark { color: red; }\n",
-	path: "src/renderer.css",
-};
-
-export function registryFacts(glob: string, reason: string): readonly SeedFile[] {
-	return [
-		{ content: JSON.stringify({ name: "registry-app", quality: { toolOwned: [{ glob, reason }] } }), path: "package.json" },
-		{ content: "debugger;", path: "src/components/ui/button.tsx" },
-	];
-}

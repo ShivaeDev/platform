@@ -1,8 +1,7 @@
 import type { Option, Schema } from "effect";
-import type { ClassRejections, Raised } from "#runProof.ts";
 
 type Same<TLeft, TRight> = [TLeft] extends [TRight] ? ([TRight] extends [TLeft] ? true : false) : false;
-type Identical<TLeft, TRight> = (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
+export type Identical<TLeft, TRight> = (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
 
 type Fields<TFields, TReturn> = {
 	readonly [TKey in keyof TFields]: NotEncodedAsReturned<TFields[TKey], TKey extends keyof TReturn ? TReturn[TKey] : never>;
@@ -84,21 +83,3 @@ type NotEncodedAsReturned<TSchema, TReturn> =
 
 export type SuccessDiffers<TSuccess extends Schema.Top, TReturn> =
 	Same<TSuccess["Type"], TReturn> extends true ? NotEncodedAsReturned<TSuccess, TReturn> : true;
-
-type Tags<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : never;
-type Listed<TSpecs extends ClassRejections> = keyof TSpecs & string;
-type AutomaticTags = "InternalServerError" | "ServiceUnavailable";
-
-type DifferentClasses<TSpecs extends ClassRejections, E> = {
-	readonly [TTag in Listed<TSpecs>]: TSpecs extends Readonly<Record<TTag, new (...args: never) => infer TListed>>
-		? Identical<TListed, Extract<Raised<E>, { readonly _tag: TTag }>> extends true
-			? never
-			: TTag
-		: never;
-}[Listed<TSpecs>];
-
-export type RejectionsDiffer<TSpecs extends ClassRejections, E> = [Extract<Listed<TSpecs>, AutomaticTags>] extends [never]
-	? [Exclude<Tags<Raised<E>>, Listed<TSpecs>> | Exclude<Listed<TSpecs>, Tags<Raised<E>>> | DifferentClasses<TSpecs, E>] extends [never]
-		? never
-		: true
-	: true;

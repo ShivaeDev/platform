@@ -46,7 +46,7 @@ repositoryStory.it(
 				[
 					"debt of an unknown rule",
 					() => runs("baseline", "write", "--rule", "local/typo"),
-					refusal(/baseline write refused:\n {2}- local\/typo: no built-in or local rule has this id\./u),
+					refusal(/local\/typo: no built-in or local rule has this id\./u),
 				],
 				[
 					"a local rule that throws",

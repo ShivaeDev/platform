@@ -3,30 +3,25 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sealing } from "#test/sealing.ts";
 import { SEAL_VECTOR } from "#test/sealVector.ts";
 
+const { key, message, sealed } = SEAL_VECTOR;
 const OTHER_KEY = "HxwdHh8AAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRo=";
-const MESSAGE = { a: "answer-token", b: "The fern needs water", c: "usual", i: "message-1", t: "Water the plants" };
+const CHANGED = `${sealed.slice(0, 40)}${sealed[40] === "A" ? "B" : "A"}${sealed.slice(41)}`;
 
-sealing.it("sealing the fixed example gives the bytes Node's AES-256-GCM gives, nonce first and tag last", [], function* ({ sealFixedExample }) {
-	expect(yield* sealFixedExample()).toBe(SEAL_VECTOR.sealed);
-});
+sealing.it(
+	"a message is sealed to the bytes that a phone's AES-256-GCM expects, and only the unchanged text opens, with only its key",
+	[],
+	function* ({ open, seal, sealFixedExample }) {
+		const first = yield* seal(key, message);
 
-sealing.it("the fixed example opens to its message with its key", [], function* ({ open }) {
-	expect(yield* open(SEAL_VECTOR.key, SEAL_VECTOR.sealed)).toStrictEqual(SEAL_VECTOR.message);
-});
+		const second = yield* seal(key, message);
 
-sealing.it("a sealed message opens with its device key and not with another key", [], function* ({ open, seal }) {
-	const sealed = yield* seal(SEAL_VECTOR.key, MESSAGE);
-
-	yield* outcomes([
-		["with its key", () => open(SEAL_VECTOR.key, sealed), MESSAGE],
-		["with another key", () => open(OTHER_KEY, sealed), "does not open"],
-	]);
-});
-
-sealing.it("two seals of one message differ, because each draws its own nonce", [], function* ({ seal }) {
-	const first = yield* seal(SEAL_VECTOR.key, MESSAGE);
-
-	const second = yield* seal(SEAL_VECTOR.key, MESSAGE);
-
-	expect(second).not.toBe(first);
-});
+		yield* outcomes([
+			["the fixed example, sealed", () => sealFixedExample(), sealed],
+			["the fixed example, opened", () => open(key, sealed), message],
+			["another key", () => open(OTHER_KEY, sealed), "does not open"],
+			["one byte changed", () => open(key, CHANGED), "does not open"],
+			["cut short", () => open(key, sealed.slice(0, 32)), "does not open"],
+			["the same message sealed again", second, expect.not.stringContaining(first)],
+		]);
+	},
+);

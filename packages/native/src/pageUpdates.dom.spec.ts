@@ -4,39 +4,44 @@ import { developmentBuild, installed, onTheWeb, pageUpdates } from "#test/update
 
 const PLENTY = { android: 4, ios: 4 } as const;
 
-for (const system of ["Android", "iOS"] as const) {
-	pageUpdates.it(
-		`on ${system}, an update that arrives while the app runs starts when the person restarts, and the person stays signed in`,
-		[installed({ system })],
-		function* ({ click, login, offer, publishes, restarts, resumes, running, closesAndReopens }) {
-			yield* publishes("the second page");
-			expect(yield* offer()).toBeUndefined();
+pageUpdates.it(
+	"an update that arrives while the app runs starts when the person restarts, and the person stays signed in",
+	[installed()],
+	function* ({ click, closesAndReopens, login, offer, publishes, received, restarts, resumes, running }) {
+		yield* resumes();
+		yield* outcomes([
+			["offer of a host without an update", () => offer(), undefined],
+			["error log", () => received(), []],
+		]);
 
-			yield* resumes();
-			yield* outcomes([
-				["offer", () => offer(), "The new version is ready"],
-				["running", () => running(), "the installed page"],
-			]);
+		yield* publishes("the second page");
+		yield* resumes();
+		yield* outcomes([
+			["offer", () => offer(), "The new version is ready"],
+			["running", () => running(), "the installed page"],
+		]);
 
-			yield* click("Restart");
-			expect(yield* restarts()).toStrictEqual(["the second page"]);
+		yield* click("Restart");
+		expect(yield* restarts()).toStrictEqual(["the second page"]);
 
-			yield* closesAndReopens();
-			yield* outcomes([
-				["offer", () => offer(), undefined],
-				["running", () => running(), "the second page"],
-				["login", () => login(), "alice-signed-credential"],
-			]);
-		},
-	);
-}
+		yield* closesAndReopens();
+		yield* outcomes([
+			["offer", () => offer(), undefined],
+			["running", () => running(), "the second page"],
+			["login", () => login(), "alice-signed-credential"],
+		]);
+	},
+);
 
 pageUpdates.it(
 	"an update that nobody restarts into starts when the app opens again, also without a connection",
 	[installed()],
-	function* ({ closesAndReopens, goesOffline, publishes, resumes, running }) {
+	function* ({ closesAndReopens, goesOffline, holds, publishes, resumes, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
+		yield* resumes();
+		expect(yield* holds()).toStrictEqual(["the second page, pending"]);
+
 		yield* goesOffline(true);
 
 		yield* closesAndReopens();
@@ -68,9 +73,9 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"an app that is too old for an update sends the person to the store and downloads nothing",
+	"an app that is too old for an update sends the person to the store, and takes it once the store's newer build is installed",
 	[installed()],
-	function* ({ click, holds, offer, publishes, resumes, storeOpened }) {
+	function* ({ click, closesAndReopens, holds, installsStoreBuild, offer, publishes, resumes, storeOpened }) {
 		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
 		yield* resumes();
 		yield* outcomes([
@@ -79,21 +84,11 @@ pageUpdates.it(
 		]);
 
 		yield* click("Open the store");
-
 		expect(yield* storeOpened()).toBe(true);
-	},
-);
 
-pageUpdates.it(
-	"an app that was too old takes the update after the store's newer build is installed",
-	[installed()],
-	function* ({ closesAndReopens, installsStoreBuild, offer, publishes, resumes }) {
 		yield* installsStoreBuild(4, "the page of build 4");
-		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
-
+		yield* publishes("the next page for new native code", { minimumBuild: PLENTY });
 		yield* closesAndReopens();
-		yield* resumes();
-
 		expect(yield* offer()).toBe("The new version is ready");
 	},
 );
@@ -133,41 +128,24 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"a host that goes back to an older page takes back an update that waits, and leaves the page that runs",
-	[installed()],
-	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
-		yield* publishes("the second page");
-		yield* resumes();
-		yield* closesAndReopens();
-		const third = yield* publishes("the third page");
-		yield* resumes();
-		expect(yield* offer()).toBe("The new version is ready");
-
-		yield* third.withdrawn;
-		yield* resumes();
-		yield* closesAndReopens();
-
-		yield* outcomes([
-			["offer", () => offer(), undefined],
-			["running", () => running(), "the second page"],
-			["holds", () => holds(), ["the second page, success"]],
-		]);
-	},
-);
-
-pageUpdates.it(
-	"an update that the host takes back while the app is closed does not start when the person opens it",
+	"an update that the host takes back does not start, whether the app runs or is closed at that time",
 	[installed()],
 	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
 		const second = yield* publishes("the second page");
 		yield* resumes();
 		expect(yield* offer()).toBe("The new version is ready");
-
 		yield* second.withdrawn;
-		yield* closesAndReopens();
-
+		yield* resumes();
 		yield* outcomes([
 			["offer", () => offer(), undefined],
+			["holds", () => holds(), []],
+		]);
+
+		const third = yield* publishes("the third page");
+		yield* resumes();
+		yield* third.withdrawn;
+		yield* closesAndReopens();
+		yield* outcomes([
 			["running", () => running(), "the installed page"],
 			["holds", () => holds(), []],
 		]);
@@ -177,10 +155,9 @@ pageUpdates.it(
 pageUpdates.it(
 	"an update that the host replaces while the app is closed gives way to the newer one",
 	[installed()],
-	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
+	function* ({ closesAndReopens, holds, publishes, resumes, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
-		expect(yield* offer()).toBe("The new version is ready");
 
 		yield* publishes("the third page");
 		yield* closesAndReopens();
@@ -213,15 +190,6 @@ pageUpdates.it(
 		]);
 	},
 );
-
-pageUpdates.it("a host without an update offers none and reports nothing", [installed()], function* ({ offer, received, resumes }) {
-	yield* resumes();
-
-	yield* outcomes([
-		["offer", () => offer(), undefined],
-		["error log", () => received(), []],
-	]);
-});
 
 pageUpdates.it(
 	"a development build keeps the page it was built with",

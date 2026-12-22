@@ -7,12 +7,12 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import type { PgBossInspection } from "@shivaedev/jobs/server/PgBossInspection.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
-import type { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { PushDevices } from "#server/PushDevices.ts";
 import type { PushAnswer } from "#server/pushAnswerRoute.ts";
 import type { pushPhones } from "#server/pushPhones.ts";
 import type { fakeApns } from "#test/fakeApns.ts";
+import type { fakeFcm } from "#test/fakeFcm.ts";
 import { Notes } from "#test/fixture.ts";
 import type { ProviderKeys } from "#test/providerKeys.ts";
 
@@ -21,11 +21,12 @@ export type NoteAnswer = PushAnswer<{ readonly noteId: string }>;
 export interface PushEngine {
 	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
 	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
-	environment: Record<string, string>;
-	readonly fcm: Effect.Success<ReturnType<typeof fakeHttpService>>;
+	environment: Readonly<Record<string, string | undefined>>;
+	readonly fcm: Effect.Success<ReturnType<typeof fakeFcm>>;
 	readonly keys: ProviderKeys;
 	readonly logs: LogRecorder;
 	readonly origin: string;
+	readonly phoneNames: string[];
 	readonly phones: Effect.Success<ReturnType<typeof pushPhones>>;
 	process: Layer.Layer<never>;
 	readonly producer: Context.Context<
