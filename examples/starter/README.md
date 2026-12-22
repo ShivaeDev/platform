@@ -155,8 +155,8 @@ A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)
 
 ## Errors and traces
 
-Railway tracing is the default and only production error and trace destination. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
+On Railway, errors and traces of production go to Railway tracing. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
 
 `App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 
-Local development and tests run without export when no endpoint is configured. To inspect traces locally, open the file that `pnpm dev` [writes them to](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#on-your-machine). Agents extending this starter must keep Railway as the sink and must not add another error service.
+Local development and tests run without export when no endpoint is configured. To inspect traces locally, open the file that `pnpm dev` [writes them to](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#on-your-machine).
