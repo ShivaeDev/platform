@@ -43,8 +43,7 @@ export function mayNameService(node: Node): node is Identifier {
 	return isIdentifier(node) && CAPITAL.test(node.text) && reads(node);
 }
 
-// Effect names its own services twice: `SqlClient.SqlClient`.
-function namesEffectService(node: Node): boolean {
+function isNamedLikeItsModule(node: Node): boolean {
 	return (
 		isPropertyAccessExpression(node)
 		&& isIdentifier(node.expression)
@@ -55,5 +54,5 @@ function namesEffectService(node: Node): boolean {
 }
 
 export function readsService(node: Node, checker: Checker): boolean {
-	return mayNameService(node) ? declarationsOf(targetAt(checker, node)).some(definesService) : namesEffectService(node);
+	return mayNameService(node) ? declarationsOf(targetAt(checker, node)).some(definesService) : isNamedLikeItsModule(node);
 }
