@@ -49,12 +49,13 @@ project.it(
 			[
 				"an upgraded package",
 				() => catchesUpAfter(["node_modules/@acme/priority/index.d.ts", '"high"', '"high" | "medium"'], ["pnpm-lock.yaml", "1.0.0", "1.1.0"]),
-				caughtUp('priority: Schema.mutableKey(Schema.Literals(["high", "low", "medium"]))'),
+				caughtUp('priority: Schema.Literals(["high", "low", "medium"])'),
 			],
 			[
-				"a new file that an import finds before the folder it found until now",
-				() => Effect.andThen(writes({ "src/modules/notes/mood.ts": 'export type Mood = "calm" | "sad";\n' }), catchesUpAfter()),
-				caughtUp('mood: Schema.mutableKey(Schema.Literals(["calm", "sad"]))'),
+				"a file that an operation imported before the author wrote it",
+				() =>
+					Effect.andThen(writes({ "src/modules/notes/pinned.ts": "export interface Pinned {\n\treadonly pinnedBy: string;\n}\n" }), catchesUpAfter()),
+				caughtUp("pinnedBy: Schema.String"),
 			],
 			[
 				"the import names in package.json",
