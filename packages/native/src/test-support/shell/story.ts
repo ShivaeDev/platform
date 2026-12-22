@@ -7,6 +7,7 @@ import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlug
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { NativeStartFailed } from "#client/NativeStartFailed.ts";
@@ -15,7 +16,6 @@ import { close, driver, hostOf, olderWebView, phoneOf, runningOf, type Shell, si
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
-import { phoneTheme } from "#test/shell/phoneTheme.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 

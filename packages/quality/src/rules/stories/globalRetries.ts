@@ -1,54 +1,32 @@
-import {
-	type Expression,
-	isAccessExpression,
-	isCallExpression,
-	isIdentifier,
-	isPropertyAssignment,
-	isShorthandPropertyAssignment,
-	isStringLiteralLikeNode,
-	isTaggedTemplateExpression,
-	type Node,
-} from "@typescript/native/ast";
+import { isCallExpression, isPropertyAssignment, isStringLiteralLikeNode, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
-import { memberName, nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock. If the run has to repeat a failed test, `vitest-rerun --reruns` does it and records the flake.";
-const REGISTRARS: ReadonlySet<string | undefined> = new Set(["it", "test", "describe", "suite"]);
+const REGISTRATION = /^(?:\w+\.)?(?:it|test|describe|suite)\b/u;
 const RUNNER_CONFIG = /(?:^|\/)vite(?:st)?\.[^/]*$/u;
 const SCRIPTS = /(?:^|\/)package\.json$|\.(?:sh|ya?ml)$/u;
 const RETRIED_RUN = /\bvitest\b.*\s--retry\b/u;
+// A command that is the whole string, so a file or a program quoted in a test passes.
 const RETRY_COMMAND = /^[^("'\n]*\bvitest\b.*\s--retry\b/u;
-const RETRY_FLAG = /^--retry(?:=|$)/u;
-
-function registers(callee: Expression): boolean {
-	const node = unwrapped(callee);
-	if (isCallExpression(node)) {
-		return registers(node.expression);
-	}
-	if (isTaggedTemplateExpression(node)) {
-		return registers(node.tag);
-	}
-	return isAccessExpression(node) ? REGISTRARS.has(memberName(node)) || registers(node.expression) : isIdentifier(node) && REGISTRARS.has(node.text);
-}
+const RETRY_FLAG = /^--retry/u;
 
 function named(node: Node, name: string): boolean {
-	return (
-		(isPropertyAssignment(node) || isShorthandPropertyAssignment(node))
-		&& (isIdentifier(node.name) || isStringLiteralLikeNode(node.name))
-		&& node.name.text === name
-	);
+	return isPropertyAssignment(node) && node.name.getText() === name;
 }
 
 function retryOption(node: Node, path: string): boolean {
 	const holder = node.parent?.parent;
 	return (
 		named(node, "retry")
-		&& (isCallExpression(holder) ? isTestCode(path) && registers(holder.expression) : RUNNER_CONFIG.test(path) && named(holder, "test"))
+		&& (isCallExpression(holder)
+			? isTestCode(path) && REGISTRATION.test(holder.expression.getText())
+			: RUNNER_CONFIG.test(path) && named(holder, "test"))
 	);
 }
 

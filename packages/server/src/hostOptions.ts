@@ -19,7 +19,7 @@ export type HostCoreOptions<
 	TRequestRequirements = never,
 > = {
 	readonly aliasHosts?: readonly string[];
-	readonly assets?: string | AssetOptions;
+	readonly assets?: AssetOptions;
 	readonly browserErrors?: BrowserErrorOptions;
 	readonly browserTraces?: boolean;
 	readonly config?: {
