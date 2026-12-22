@@ -1178,7 +1178,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
+	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",

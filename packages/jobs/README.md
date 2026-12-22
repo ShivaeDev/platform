@@ -625,7 +625,7 @@ Include every target queue in `jobs`, as either a worker or a producer-only defi
 
 ### Test through the queue contract
 
-Use the controller from [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#jobs) in your application story kit.
+Use the controller from [test-kits](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) in your application story kit.
 
 ### API
 

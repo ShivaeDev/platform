@@ -136,7 +136,7 @@ An application that sends [browser traces](https://github.com/ShivaeDev/platform
 
 Build a link that leaves the app, such as an invite, with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell), because the page's own address means nothing outside the phone.
 
-An application tests all of this in its own stories with `fakePhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones), which fakes only the phone's plugins. What a real phone does with the calls is not covered there: look at the app on one before you release it.
+An application tests all of this in its own stories with `fakePhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), which fakes only the phone's plugins. What a real phone does with the calls is not covered there: look at the app on one before you release it.
 
 ### Choose optional parts
 
@@ -790,7 +790,7 @@ Without the private key no installed app takes another update. Make a new pair w
 
 A leaked key lets whoever has it make pages that installed apps take. Take the same steps at once, because the older builds trust the leaked key until people update them.
 
-An application tests its screens against updates with `fakeUpdates` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones).
+An application tests its screens against updates with `fakeUpdates` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md).
 
 ### Admit the app's page
 
