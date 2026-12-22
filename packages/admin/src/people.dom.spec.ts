@@ -112,6 +112,7 @@ peopleStory.it(
 		yield* confirms("Ada", "delete");
 
 		yield* outcomes([
+			["the question after", () => question("Ada"), "no question"],
 			["people on the page after", () => names("Ada"), ["Ada", "Audrey", "Otto"]],
 			["notes after", () => noteOwners(), ["ada", "audrey", "otto"]],
 			["Bob's request after", () => readsUsers("Bob"), "unauthorized"],
@@ -131,6 +132,8 @@ peopleStory.it(
 		yield* confirms("Ada", "delete");
 		expect(yield* alert("Ada")).toBe("Permission required to delete users.");
 		yield* clicks("Ada", "Cancel");
+		yield* picksRole("Ada", "Otto", "user");
+		expect(yield* alert("Ada")).toBe("Permission required to assign roles.");
 
 		yield* databaseMakes("Ada", "owner");
 		yield* databaseRemoves("Bob");
