@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 - 2026-12-22
+
+### Fixed
+
+- The log says why it refuses a release that is dated more than a day ahead. The reason used to be empty.
+
 ## 0.12.1 - 2026-12-22
 
 ### Changed
