@@ -11,7 +11,7 @@ export interface WebhookReceiptRetentionOptions {
 
 export function webhookReceiptRetention(options: WebhookReceiptRetentionOptions) {
 	const age = Duration.toMillis(options.olderThan);
-	const schedule = defineSchedule({ cron: "23 4 * * *", name: "webhook-receipts-retention" });
+	const schedule = defineSchedule({ cron: "23 4 * * *", label: "Webhook receipt cleanup", name: "webhook-receipts-retention" });
 	const deleteBatch = Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		const table = sql(yield* receiptsTable);

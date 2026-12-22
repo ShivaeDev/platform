@@ -54,7 +54,7 @@ notesApp.it(
 	function* ({ countsFromNow, openings, startsWith }) {
 		const proxy = { "TRUSTED_PROXY": "10.0.0.1" };
 		const missing = expect.stringMatching(/Set TRUSTED_PROXY.*peer IP addresses or CIDR ranges\./u);
-		const unreadable = expect.stringContaining("Expected a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges");
+		const unreadable = "TRUSTED_PROXY needs a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges";
 		yield* countsFromNow();
 		yield* outcomes([
 			["nothing set", () => startsWith({}), "listens on 127.0.0.1"],

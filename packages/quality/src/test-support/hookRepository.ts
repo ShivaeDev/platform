@@ -1,12 +1,12 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import sortPackageJson from "sort-package-json";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { shellWords } from "#hooks/command.ts";
+import { formatTree } from "#test/qualityTree.ts";
 import { qualityArgs } from "#testing/adapters/cli.ts";
 import { commitAll, git, isolatedEnvironment } from "#testing/adapters/git.ts";
-import { formatTree } from "#testing/adapters/qualityTree.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 export interface HookRepository {
@@ -129,8 +129,4 @@ export const commits = Effect.fn("QualityTesting.commits")(function* (
 
 export function hookText(repository: HookRepository): string | undefined {
 	return existsSync(repository.hook) ? readFileSync(repository.hook, "utf8") : undefined;
-}
-
-export function hookMode(repository: HookRepository): number {
-	return statSync(repository.hook).mode & 0o777;
 }

@@ -1,4 +1,4 @@
-import { Context, type Duration, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
+import { type Config, Context, type Duration, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
 import { decodeJob } from "#server/decodeJobs.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
@@ -28,7 +28,7 @@ const layer = Jobs.layer({ jobs: [Queue.handle((payload) => Effect.map(HandlerDe
 	Layer.provide(pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })),
 );
 
-expectTypeOf<Layer.Error<typeof layer>>().toEqualTypeOf<PgBossError | PgBossQueueNamesError | PgBossQueueOptionsError>();
+expectTypeOf<Layer.Error<typeof layer>>().toEqualTypeOf<Config.ConfigError | PgBossError | PgBossQueueNamesError | PgBossQueueOptionsError>();
 
 const boot = Effect.asVoid(Jobs).pipe(Effect.provide(layer));
 // @ts-expect-error The handler's service requirement remains visible on the Layer.
