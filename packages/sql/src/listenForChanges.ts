@@ -17,9 +17,7 @@ function listenerScope(timeout: Duration.Input) {
 	);
 }
 
-export const listenForChanges = Effect.fn("Sql.listenForChanges")(function* (
-	options: Omit<PostgresChangesOptions, "client" | "listenerClient" | "resync" | "synced">,
-) {
+export const listenForChanges = Effect.fn("Sql.listenForChanges")(function* (options: Omit<PostgresChangesOptions, "client" | "resync" | "synced">) {
 	const ready = yield* Deferred.make<void, SqlError | PostgresListenerError>();
 	const reactivity = yield* Reactivity.Reactivity;
 	const client = yield* SqlClient.SqlClient;

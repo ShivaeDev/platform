@@ -1,214 +1,139 @@
-import { Deferred, Effect, Exit } from "effect";
+import { Cause, Deferred, Effect, Exit, Option, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
+import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
 import { withChangeCoverage } from "@shivaedev/test-kits/sql/testing.ts";
+import { changes } from "#changes.ts";
 import { migratePostgres } from "#migrations.ts";
 import type { Body, Step } from "#test/body.ts";
-import type { ChangeFeedEngine, FeedTables } from "#test/changeFeedEngine.ts";
+import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
-function described(error: SqlError) {
-	return error.reason._tag === "UnknownError" && error.reason.message !== "" ? error.reason.message : failureOf(error);
-}
+type Publication = "local" | "shared";
+
+const decodePayload = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.Unknown)));
 
 function onSqlError(error: SqlError) {
-	return new Unavailable({ message: `storage unavailable after ${described(error)}` });
+	const reason = error.reason._tag === "UnknownError" && error.reason.message !== "" ? error.reason.message : failureOf(error);
+	return new Unavailable({ message: `storage unavailable after ${reason}` });
 }
 
-function owned<TName extends keyof FeedTables>(engine: ChangeFeedEngine, name: TName) {
-	const tables = engine.tables[name];
-	if (tables === undefined) {
-		return Effect.die(new Error(`Give the story the ${name} table first`));
-	}
-	return Effect.succeed(tables);
-}
-
-function aliasOf(engine: ChangeFeedEngine) {
-	const names = Object.entries(engine.tables).map(([alias, tables]) => [alias, tables.name] as const);
-	return (key: unknown) => {
-		const text = String(key);
-		const found = names.find(([, name]) => text === name || text.startsWith(`${name}:`) || text.includes(JSON.stringify(name)));
-		return found === undefined ? text : text.replace(found[1], found[0]);
-	};
-}
-
-export function keyOf(engine: ChangeFeedEngine, key: string) {
-	const separator = key.indexOf(":");
-	const alias = separator === -1 ? key : key.slice(0, separator);
-	const tables = Object.entries(engine.tables).find(([name]) => name === alias)?.[1];
-	return tables === undefined ? key : `${tables.name}${key.slice(alias.length)}`;
-}
-
-function parsed(payload: string): unknown[] {
-	const value: unknown = JSON.parse(payload);
-	return Array.isArray(value) ? value : [];
+function ending(exit: Exit.Exit<unknown, unknown>) {
+	return Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
 }
 
 export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) => void) {
-	const { client, controls, other } = engine;
-	const alias = aliasOf(engine);
+	const { client, controls, keys, other, rows, tableName } = engine;
 	function inFeed<A, E, R>(effect: Effect.Effect<A, E, R>) {
-		return engine.binding === undefined ? effect : Effect.provideContext(effect, engine.binding);
+		return Effect.suspend(() => Effect.provideContext(effect, engine.binding.current));
 	}
 	function transactOn<A, E, R>(sql: SqlClient.SqlClient, effect: Effect.Effect<A, E, R>) {
-		return Effect.map(Effect.exit(inFeed(transact(effect, { onSqlError })).pipe(Effect.provideService(SqlClient.SqlClient, sql))), (exit) => {
-			const ending = Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
-			engine.endings.push(ending);
-			return ending;
-		});
+		return Effect.map(Effect.exit(inFeed(transact(effect, { onSqlError })).pipe(Effect.provideService(SqlClient.SqlClient, sql))), ending);
 	}
+	function wordOf(key: unknown) {
+		return typeof key === "string"
+			? key
+					.replace(`["bucket","${tableName}","list",`, "list ")
+					.replace(/^(?<list>list \d+)\]$/u, "$<list>")
+					.replace(`${tableName}:`, "row ")
+					.replace(tableName, "the table")
+			: JSON.stringify(key);
+	}
+	// PostgreSQL delivers in commit order, so a key sent now arrives after everything the story sent before it.
 	const delivered = Effect.gen(function* () {
 		const sentinel = `sentinel:${crypto.randomUUID()}`;
 		const seen = yield* Deferred.make<void>();
 		const stop = engine.reactivity.registerUnsafe([sentinel], () => Deferred.doneUnsafe(seen, Exit.void));
-		yield* other`select pg_notify(${engine.channel}, ${JSON.stringify([sentinel])})`.pipe(Effect.orDie);
+		yield* other`select pg_notify(${engine.channel}, ${JSON.stringify([sentinel])})`;
 		yield* Deferred.await(seen);
 		stop();
 	});
-	const payloads = Effect.map(delivered, () =>
-		controls.payloads
-			.map(parsed)
-			.filter((keys) => !keys.some((key) => String(key).startsWith("sentinel:")))
-			.map((keys) => keys.map(alias)),
-	);
-	function rows() {
-		return Effect.map(owned(engine, "rows"), ({ repository }) => repository);
+	function insertRaw(id: number) {
+		return client`insert into ${client(tableName)} (id, list) values (${id}, ${id * 10})`;
 	}
-	function write<A, E, R>(line: string, effect: Effect.Effect<A, E, R>) {
-		return Effect.suspend(() => {
-			tell(line);
-			return inFeed(Effect.asVoid(effect));
-		});
+	function declared(id: number) {
+		return changes({ [tableName]: [keys.item(id), keys.bucket.list(id * 10)] });
 	}
 	return {
-		announce: (keys: InvalidationKeys) => write(`the body announces ${JSON.stringify(keys).slice(0, 60)}`, invalidateOnCommit(keys)),
-		announced: () => Effect.map(delivered, () => engine.announced.map(alias)),
-		appliedMigrations: () => Effect.sync(() => [...engine.applied]),
-		changeReadingAmount: (source: string, sequence: number, amount: number) =>
-			Effect.flatMap(owned(engine, "readings"), ({ repository }) =>
-				write(`reading ${source} ${sequence} changes its amount to ${amount}`, repository.updateVoid({ amount, sequence, source })),
-			),
-		checkChangeCoverage: <TStep extends Step, A>(body: Body<TStep, A>) =>
+		announce: (announced: InvalidationKeys) =>
 			Effect.suspend(() => {
-				tell("the change coverage check runs the body");
-				return endingOf(withChangeCoverage(Effect.gen(body)));
+				tell(`${JSON.stringify(announced).slice(0, 60)} is announced`);
+				return inFeed(invalidateOnCommit(announced));
 			}),
-		deleteDocument: () =>
-			Effect.flatMap(owned(engine, "documents"), ({ repository }) =>
-				Effect.flatMap(repository.findById(1), (document) =>
-					write("document 1 is deleted at its current version", repository.delete(document.id, document.lockVersion)),
-				),
-			),
-		deleteParentlessRows: () =>
-			Effect.flatMap(rows(), (repository) => write("every row without a parent is deleted by a filter", repository.delete({ parent: null }))),
-		deleteReading: (source: string, sequence: number) =>
-			Effect.flatMap(owned(engine, "readings"), ({ repository }) =>
-				write(`reading ${source} ${sequence} is deleted`, repository.delete({ sequence, source })),
-			),
-		deleteRow: (id: number) => Effect.flatMap(rows(), (repository) => write(`row ${id} is deleted`, repository.delete(id))),
-		endings: () => Effect.sync(() => [...engine.endings]),
+		anotherHostSends: (payload: string) =>
+			Effect.suspend(() => {
+				tell(`another host sends ${payload}`);
+				return Effect.asVoid(other`select pg_notify(${engine.channel}, ${payload})`);
+			}),
+		checkCoverage: (id: number, ...recorded: readonly Publication[]) =>
+			Effect.suspend(() => {
+				tell(`the coverage check runs a raw writer that saves row ${id} and records it ${recorded.length === 0 ? "nowhere" : recorded.join()}`);
+				const written = Effect.andThen(
+					insertRaw(id),
+					Effect.forEach(recorded, (publication) => declared(id).record({ publication }), { discard: true }),
+				);
+				return endingOf(inFeed(withChangeCoverage(written, declared(id)))).pipe(Effect.map((found) => found.split(":")[0]));
+			}),
+		heard: () => Effect.map(delivered, () => engine.heard.splice(0)),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the other client begins a transaction");
 				return transactOn(other, Effect.gen(body));
 			}),
-		insertDocumentVoid: (name: string) =>
-			Effect.flatMap(owned(engine, "documents"), ({ repository }) =>
-				write(`document ${name} is inserted without returning it`, repository.insertVoid({ name })),
-			),
-		insertGeneratedRowVoid: () =>
-			Effect.flatMap(owned(engine, "generated"), ({ repository }) =>
-				write("a row with a generated id is inserted without returning it", repository.insertVoid({})),
-			),
-		insertReading: (source: string, sequence: number, amount: number) =>
-			Effect.flatMap(owned(engine, "readings"), ({ repository }) =>
-				write(`reading ${source} ${sequence} is inserted`, repository.insert({ amount, sequence, source })),
-			),
-		insertRow: (id: number) => Effect.flatMap(rows(), (repository) => write(`row ${id} is inserted`, repository.insert({ id, parent: null }))),
-		insertRows: (ids: readonly number[]) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(`${ids.length} rows are inserted with insertMany`, repository.insertMany(ids.map((id) => ({ id, parent: null })))),
-			),
-		insertRowsOrIgnore: (ids: readonly number[]) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(`${ids.length} rows are inserted with insertManyOrIgnore`, repository.insertManyOrIgnore(ids.map((id) => ({ id, parent: null })))),
-			),
-		insertRowVoid: (id: number) =>
-			Effect.flatMap(rows(), (repository) => write(`row ${id} is inserted without returning it`, repository.insertVoid({ id, parent: null }))),
-		insertRowWithRawSql: (id: number, parent: number | null = null) =>
-			Effect.flatMap(owned(engine, "rows"), ({ name }) =>
-				write(
-					`row ${id}${parent === null ? "" : ` under parent ${parent}`} is inserted with raw SQL that announces nothing`,
-					client`insert into ${client(name)} (id, parent) values (${id}, ${parent})`,
-				),
-			),
 		inTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the main client begins a transaction");
 				return transactOn(client, Effect.gen(body));
 			}),
-		migrate: (migrations: Readonly<Record<string, () => Generator<Effect.Effect<unknown, unknown, SqlClient.SqlClient>, void, never>>>) =>
-			Effect.gen(function* () {
-				tell(`the migrator runs ${Object.keys(migrations).join(", ")}`);
-				const loader = Migrator.fromRecord(Object.fromEntries(Object.entries(migrations).map(([name, body]) => [name, Effect.gen(body)])));
-				const ending = yield* endingOf(
-					Effect.tap(inFeed(migratePostgres({ loader, lockTimeout: "5 seconds", table: engine.ledger })), (applied) =>
-						Effect.sync(() => engine.applied.push(...applied.map(([id, name]) => `${id}_${name}`))),
-					),
-				);
-				engine.endings.push(ending);
-				return ending;
+		migrate: (name: string, body: () => Generator<Effect.Effect<unknown, unknown, SqlClient.SqlClient>, void, never>) =>
+			Effect.suspend(() => {
+				tell(`the migrator runs ${name}`);
+				const loader = Migrator.fromRecord({ [name]: Effect.gen(body) });
+				return endingOf(inFeed(migratePostgres({ loader, lockTimeout: "5 seconds", table: engine.ledger })));
 			}),
-		published: () => payloads,
-		publishedKeys: () => Effect.map(payloads, (keys) => keys.flat()),
+		publishCommand: (announced: readonly unknown[], sync?: SyncToken) =>
+			Effect.gen(function* () {
+				tell(`a command publishes ${JSON.stringify(announced)}${sync === undefined ? "" : ` with sync token ${sync.id} of ${sync.client}`}`);
+				const { publish } = yield* CommandPublication;
+				return yield* Effect.match(publish(announced, sync), {
+					onFailure: ({ cause }) => `publication failed: ${Cause.pretty(cause).split("\n")[0]}`,
+					onSuccess: () => "published",
+				});
+			}).pipe(inFeed),
+		recoverCommand: () =>
+			Effect.gen(function* () {
+				tell("the failed command recovers");
+				yield* (yield* CommandPublication).recover;
+			}).pipe(inFeed),
 		rejects: () =>
 			Effect.suspend(() => {
 				tell("the body rejects its work");
 				return Effect.fail(new Rejected({ message: "rejected" }));
 			}),
-		renameDocumentVoid: (name: string) =>
-			Effect.flatMap(owned(engine, "documents"), ({ repository }) =>
-				Effect.flatMap(repository.findById(1), (document) =>
-					write(`document 1 is renamed ${name} without returning it`, repository.updateVoid({ ...document, name })),
-				),
+		repositorySaves: (id: number) =>
+			Effect.suspend(() => {
+				tell(`the repository saves row ${id} in list ${id * 10}`);
+				return inFeed(rows.insertVoid({ id, list: id * 10 }));
+			}),
+		sent: () =>
+			Effect.map(delivered, () =>
+				controls.payloads
+					.splice(0)
+					.map((payload) => Option.getOrElse(decodePayload(payload), () => [payload]).map(wordOf))
+					.filter((words) => !words.some((word) => word.startsWith("sentinel:"))),
 			),
 		storedRows: () =>
-			Effect.flatMap(owned(engine, "rows"), ({ name }) =>
-				Effect.map(client<{ readonly id: number }>`select id from ${client(name)} order by id`.pipe(Effect.orDie), (found) =>
-					found.map(({ id }) => id),
-				),
-			),
-		updateRowParent: (id: number, parent: number) =>
-			Effect.flatMap(rows(), (repository) => write(`row ${id} moves under parent ${parent}`, repository.update({ id, parent }))),
-		updateRowParentVoid: (id: number, parent: number) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(`row ${id} moves under parent ${parent} without returning it`, repository.updateVoid({ id, parent })),
-			),
-		upsertParentlessRows: (ids: readonly number[], parent: number) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(
-					`${ids.length} rows are upserted under parent ${parent}, updating only rows without a parent`,
-					repository.upsertMany(
-						ids.map((id) => ({ id, parent })),
-						{ updateColumns: ["parent"], updateWhere: { parent: null } },
-					),
-				),
-			),
-		upsertRowParent: (id: number, parent: number) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(`row ${id} is upserted under parent ${parent}`, repository.upsert({ id, parent }, { updateColumns: ["parent"] })),
-			),
-		upsertRows: (ids: readonly number[], parent: number) =>
-			Effect.flatMap(rows(), (repository) =>
-				write(
-					`${ids.length} rows are upserted under parent ${parent}`,
-					repository.upsertMany(
-						ids.map((id) => ({ id, parent })),
-						{ updateColumns: ["parent"] },
-					),
-				),
-			),
+			Effect.map(client<{ readonly id: number }>`select id from ${client(tableName)} order by id`, (found) => found.map(({ id }) => id)),
+		writerSaves: (id: number, ...recorded: readonly Publication[]) =>
+			Effect.suspend(() => {
+				tell(`a raw writer saves row ${id} in list ${id * 10} and records it as ${recorded.join(" and ")}`);
+				return Effect.andThen(
+					insertRaw(id),
+					Effect.forEach(recorded, (publication) => inFeed(declared(id).record({ publication })), { discard: true }),
+				);
+			}),
 	};
 }

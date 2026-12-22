@@ -1,48 +1,25 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Context, Deferred, type Duration, Effect, Exit, Layer, type Queue, Scope } from "effect";
+import { Context, Deferred, type Duration, Effect, Exit, Layer, Schema, Scope } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
+import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
+import { bucket } from "@shivaedev/changes/buckets.ts";
+import { collection } from "@shivaedev/changes/keys.ts";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
-import { type ListenerControls, type ListenerEvents, listenerEvents } from "#test/changeFeedListener.ts";
-import type { documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
+import { makeRepository } from "#repository.ts";
+import { type ListenerControls, listenerEvents } from "#test/changeFeedListener.ts";
 import { StoryLogs } from "#test/engines.ts";
 import { postgresLayer } from "#test/postgres.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
-export interface FeedTables {
-	documents?: Effect.Success<typeof documentsTable>;
-	generated?: Effect.Success<typeof generatedTable>;
-	readings?: Effect.Success<typeof readingsTable>;
-	rows?: Effect.Success<typeof rowsTable>;
-}
+class FeedRow extends Model.Class<FeedRow>("FeedRow")({
+	id: Schema.Number,
+	list: bucket(Schema.Number),
+}) {}
 
 export interface FeedTiming {
 	readonly heartbeatInterval: Duration.Input;
 	readonly heartbeatTimeout: Duration.Input;
-}
-
-export interface ChangeFeedEngine {
-	readonly announced: string[];
-	readonly applied: string[];
-	binding: Context.Context<never> | undefined;
-	readonly channel: string;
-	readonly client: PgClient.PgClient & SqlClient.SqlClient;
-	readonly controls: ListenerControls;
-	readonly endings: string[];
-	readonly events: ListenerEvents;
-	readonly feedScope: Scope.Closeable;
-	readonly ledger: string;
-	liveRows: Queue.Dequeue<number[], SqlError> | undefined;
-	readonly logs: readonly RecordedLog[];
-	readonly other: SqlClient.SqlClient;
-	readonly reactivity: Reactivity.Reactivity;
-	readonly stalledCleanup: Effect.Effect<void>;
-	readonly tables: FeedTables;
-	timing: FeedTiming;
-}
-
-function ownedName(prefix: string) {
-	return `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 }
 
 export const changeFeedEngine = Effect.fnUntraced(function* () {
@@ -50,28 +27,36 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 	const stalledCleanup = yield* Deferred.make<void>();
 	const feedScope = yield* Scope.make();
 	yield* Effect.addFinalizer(() => Effect.andThen(Deferred.succeed(stalledCleanup, undefined), Scope.close(feedScope, Exit.void)));
-	const ledger = ownedName("feed_migrations");
+	const ledger = uniqueTable("feed_migrations");
 	yield* Effect.addFinalizer(() =>
 		Effect.forEach([ledger, `${ledger}_release`, `${ledger}_workers`], (name) => client`drop table if exists ${client(name)}`).pipe(Effect.orDie),
 	);
-	const engine: ChangeFeedEngine = {
-		announced: [],
-		applied: [],
-		binding: undefined,
-		channel: ownedName("feed"),
+	const tableName = uniqueTable("feed_rows");
+	yield* ownTable(client, tableName, client`id integer primary key, list integer not null`);
+	const keys = collection(tableName, Schema.Number, { list: Schema.Number });
+	const heard: string[] = [];
+	const logs: readonly RecordedLog[] = (yield* StoryLogs).logs;
+	const controls: ListenerControls = { cleanupStalls: false, history: [], listenTimes: [], live: undefined, payloads: [], refusing: false };
+	const timing: FeedTiming = { heartbeatInterval: "5 seconds", heartbeatTimeout: "10 seconds" };
+	const binding: { current: Context.Context<never> } = { current: Context.empty() };
+	return {
+		binding,
+		channel: uniqueTable("feed"),
 		client,
-		controls: { cleanupStalls: false, history: [], listenTimes: [], live: undefined, payloads: [], refusing: false },
-		endings: [],
+		controls,
 		events: yield* listenerEvents,
 		feedScope,
+		heard,
+		keys,
 		ledger,
-		liveRows: undefined,
-		logs: (yield* StoryLogs).logs,
+		logs,
 		other: Context.get(yield* Layer.build(Layer.fresh(postgresLayer)), SqlClient.SqlClient),
 		reactivity: yield* Reactivity.Reactivity,
+		rows: yield* makeRepository(FeedRow, { collection: keys, spanPrefix: "FeedRows" }),
 		stalledCleanup: Deferred.await(stalledCleanup),
-		tables: {},
-		timing: { heartbeatInterval: "5 seconds", heartbeatTimeout: "10 seconds" },
+		tableName,
+		timing: { current: timing },
 	};
-	return engine;
 });
+
+export type ChangeFeedEngine = Effect.Success<ReturnType<typeof changeFeedEngine>>;

@@ -17,7 +17,6 @@ export const listenerEvents = Effect.gen(function* () {
 	return {
 		cleanups: yield* Queue.unbounded<void>(),
 		listeners: yield* Queue.unbounded<void>(),
-		resyncs: yield* Queue.unbounded<void>(),
 	};
 });
 
