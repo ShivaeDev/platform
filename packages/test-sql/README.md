@@ -4,61 +4,61 @@ Stories that run on real PostgreSQL. Your migrations run once for a spec file, e
 
 ## Story kits
 
-Give the kit a database as its `layer`, and give each story a copy of it with `around`:
+Hand your app's own setup function to `makePostgresTestLayer`, once, in `test-support/postgres.ts`:
+
+```ts
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import { Effect } from "effect";
+import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { migrateDatabase } from "#server/migrateDatabase.ts";
+
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
+
+export const postgres = makePostgresTestLayer({
+	...clientOptions({ url: testDatabase.url }),
+	initialize: (templateUrl) => migrateDatabase(templateUrl).pipe(Effect.provide(NodeCrypto.layer)),
+});
+```
+
+A kit takes it as its `layer`, and `around: withIsolatedDatabase` gives each story a copy of its own:
 
 ```ts
 import { Effect } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
-import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
-import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-
-const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
-
-const database = makePostgresTestLayer({
-	url: testDatabase.url,
-	migrations: {
-		lockTimeout: "5 seconds",
-		loader: Migrator.fromRecord({
-			"1_create_items": Effect.gen(function* () {
-				const sql = yield* SqlClient.SqlClient;
-				yield* sql`create table items (id integer primary key, name text not null)`;
-			}),
-		}),
-	},
-	fixtures: Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`insert into items values (1, 'Bread')`;
-	}),
-});
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const shop = storyKit({
 	name: "shop",
 	around: withIsolatedDatabase,
-	layer: database,
+	layer: postgres,
 	runIf: testDatabase,
 	stages: ["items"],
 	create: () => SqlClient.SqlClient,
 	verbs: (sql, story) => ({
-		renames: Effect.fn("Shop.renames")(function* (id: number, name: string) {
-			story.tell(`item ${id} is renamed to ${name}`);
-			yield* sql`update items set name = ${name} where id = ${id}`;
+		items: () => sql`select name from items order by name`,
+		renames: Effect.fn("Shop.renames")(function* (from: string, to: string) {
+			story.tell(`${from} is renamed to ${to}`);
+			yield* sql`update items set name = ${to} where name = ${from}`;
 		}),
-		items: () => sql`select name from items order by id`,
 	}),
 });
+
+export const sells = (name: string) => shop.trait("items", `the shop sells ${name}`, (sql) => sql`insert into items ${sql.insert({ name })}`);
 ```
 
 ```ts
-shop.it("an item has its new name", [], function* ({ items, renames }) {
-	yield* renames(1, "Rye bread");
+shop.it("a renamed item has its new name", [sells("Bread")], function* ({ items, renames }) {
+	yield* renames("Bread", "Rye bread");
 
 	expect(yield* items()).toStrictEqual([{ name: "Rye bread" }]);
 });
 ```
 
-Take the application's own migrations in place of the example. `fixtures` holds what every story needs, and a story's own rows come from its traits. An app with its own setup function, snake case names or many connections finds its options on the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
+Rows that every story needs and a higher limit of connections are on the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
 
 `TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. Without the variable, `runIf` skips the stories and says so; in CI they fail instead.
 
@@ -73,7 +73,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const app = storyKit({
 	name: "application",
-	layer: database,
+	layer: postgres,
 	create: () => storyDatabase(),
 	stages: ["database", "app", "data"],
 	after: {
