@@ -6,6 +6,10 @@
 
 - `tableCell` always protects its text with a code span.
 
+### Fixed
+
+- A page of `GitHub.list` decodes to the type of its Schema in an installed package. Its published declaration named a missing type parameter, so `page.decode(...)` was `any`.
+
 ### Breaking
 
 - `GitHub` no longer has `createCheckRun`, `updateCheckRun`, `findLatestCheckRun` and `upsertCheckRun`, and `checkRunSchemas.ts` is gone. Use `write("POST", "/repos/{owner}/{repo}/check-runs", …)` to create a check run, `write("PATCH", …)` to update one and `listBounded` with `arrayKey: "check_runs"` to find one, each with a Schema of the fields you read.
