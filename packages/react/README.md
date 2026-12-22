@@ -200,7 +200,7 @@ const create = useCreate(client.addLine, { fields: LineFields, initialValues: { 
 
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
-**Her input has to survive a reload.** Pass [`persistedDraft`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads).
+**Her input has to survive a reload.** Pass [`persistedDraft: { key }`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads). `SessionBoundary` keeps it in the browser for the signed-in person and removes it at sign-out, when the session has ended and when somebody else signs in. A desktop app that stores drafts elsewhere merges a `DraftStorageProvider` Layer into `persist`.
 
 ## Say what went wrong
 
