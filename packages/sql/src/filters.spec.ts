@@ -7,6 +7,10 @@ import { tupleIn } from "#tupleIn.ts";
 
 const { deposit, rent, rental } = paymentRows;
 const pairTypes = { "note": "text", "sequence": "int8" } as const;
+const halfMatches = [
+	["Rent", rent.sequence],
+	["Rental", rent.sequence],
+] as const;
 
 queries.it(
 	"a filter finds exactly the payments its operator means",
@@ -31,22 +35,7 @@ queries.it(
 			["a pattern", () => notesOfPayments({ note: { like: "Rent_l" } }), ["Rental"]],
 			["two fields at once", () => notesOfPayments({ note: { not: null }, "settled_at": deposit.settled_at }), [""]],
 			["a field left undefined", () => notesOfPayments({ note: undefined, sequence: deposit.sequence }), [null]],
-			[
-				"a pair counts only as a whole",
-				() =>
-					notesOfPayments(
-						tupleIn(
-							Payment,
-							["note", "sequence"],
-							[
-								["Rent", rent.sequence],
-								["Rental", rent.sequence],
-							],
-							pairTypes,
-						),
-					),
-				["Rent"],
-			],
+			["a pair counts only as a whole", () => notesOfPayments(tupleIn(Payment, ["note", "sequence"], halfMatches, pairTypes)), ["Rent"]],
 			[
 				"three fields of a date, a bigint and a decimal",
 				() =>
