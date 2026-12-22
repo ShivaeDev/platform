@@ -78,14 +78,11 @@ const validateDependencies = Effect.fn("Releases.validateDependencies")(function
 	const names = new Set(packages.map((pkg) => pkg.manifest.name));
 	const removed = new Set(previousPackages.filter((pkg) => !names.has(pkg.manifest.name)).map((pkg) => pkg.manifest.name));
 	for (const { manifest } of packages.filter((pkg) => !pkg.manifest.private)) {
-		for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
-			for (const [name, range] of Object.entries(manifest[field] ?? {})) {
-				if (removed.has(name) || (range.startsWith("workspace:") && !names.has(name))) {
-					return yield* new ReleaseError({
-						message: `${manifest.name} depends on removed package ${name}; remove or replace this published dependency before planning a release.`,
-					});
-				}
-			}
+		const name = publishedDependencies(manifest).find((dependency) => removed.has(dependency));
+		if (name !== undefined) {
+			return yield* new ReleaseError({
+				message: `${manifest.name} depends on removed package ${name}; remove or replace this published dependency before planning a release.`,
+			});
 		}
 	}
 });

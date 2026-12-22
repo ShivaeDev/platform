@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Clock, Effect, FileSystem } from "effect";
+import { DateTime, Effect, FileSystem } from "effect";
 import { collectChangelog } from "#collectChangelog.ts";
 import type { ChangesetConfig } from "#config.ts";
 import { ReleaseError } from "#error.ts";
@@ -20,7 +20,7 @@ const updatedPackage = Effect.fn("Releases.updatedPackage")(function* (pkg: Work
 	return `${JSON.stringify(json, null, "\t")}\n`;
 });
 
-export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: string, config: ChangesetConfig = {}) {
+export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: string, config: ChangesetConfig = {}, date?: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const workspace = yield* readWorkspace(root);
 	const before = yield* readHistory(root);
@@ -28,7 +28,7 @@ export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: 
 	if (plan.releases.length === 0) {
 		return plan;
 	}
-	const date = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10);
+	const released = date ?? DateTime.formatIsoDateUtc(yield* DateTime.now);
 	const writes = (yield* Effect.forEach(
 		plan.releases,
 		Effect.fn("Releases.releaseWrites")(function* (release) {
@@ -40,7 +40,7 @@ export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: 
 				{ path: join(root, release.directory, "package.json"), text: yield* updatedPackage(pkg, plan, release.to) },
 				{
 					path: join(root, release.directory, "CHANGELOG.md"),
-					text: yield* collectChangelog(pkg.changelog, release, plan, date, publishedDependencies(pkg.manifest)),
+					text: yield* collectChangelog(pkg.changelog, release, plan, released, publishedDependencies(pkg.manifest)),
 				},
 			];
 		}),

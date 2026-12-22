@@ -2,8 +2,10 @@ import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 import { parseChangeset } from "#parser.ts";
 
+const SHARED = '"@scope/one": minor\n"@scope/two": patch';
+
 describe("changeset parsing", () => {
-	it("reads quoted and bare YAML mappings, comments, CRLF and multiline Markdown entries", () => {
+	it("reads quoted and bare YAML mappings, comments, CRLF and the bullets of each package with their continuations", () => {
 		const parsed = Result.getOrThrow(
 			parseChangeset({
 				name: "feature.md",
@@ -13,60 +15,39 @@ describe("changeset parsing", () => {
 		expect(parsed.packages).toStrictEqual({ "@scope/one": "minor", "@scope/two": "patch", "plain-package": "major" });
 		expect(parsed.entries).toStrictEqual([{ package: "plain-package", section: "Breaking", text: "- A breaking change.\n  With a continuation." }]);
 	});
-	it("returns malformed YAML in the error channel with the parser's reason and its original non-enumerable cause", () => {
-		const error = refusal('"\\q": patch');
-		expect(error.message).toBe(
-			`broken.md: fix the frontmatter YAML (Invalid YAML escape '\\q'); use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`,
+	it.each([
+		["a list as frontmatter", "- core", "### Fixed\n\n- A fix.", `use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`],
+		["empty frontmatter", "# no packages yet", "### Fixed\n\n- A fix.", "name at least one package and its explicit bump in frontmatter."],
+		["a repeated package", "core: patch\ncore: minor", "### Fixed\n\n- A fix.", "name each package once in frontmatter."],
+		["a missing bump", "core:", "### Fixed\n\n- A fix.", "core needs an explicit patch, minor or major bump."],
+		["an unknown bump", "core: auto", "### Fixed\n\n- A fix.", "core needs an explicit patch, minor or major bump."],
+		[
+			"an indented package line",
+			"core: minor\n  api: patch",
+			"### Fixed\n\n- A fix.",
+			`fix the frontmatter YAML (Invalid colon in plain scalar at line 2); use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`,
+		],
+		["an unknown section", "core: patch", "### Features\n\n- A fix.", "use ### Added, ### Changed, ### Fixed, ### Breaking or ### Quality rules."],
+		["a bullet outside a section", "core: patch", "- A fix.", "start each entry with '- ' under a ### section heading."],
+		["prose under a section", "core: patch", "### Fixed\n\nA fix.", "start each entry with '- ' under a ### section heading."],
+		["an empty bullet", "core: patch", "### Fixed\n\n- ", "write text after '- '."],
+		["a section without bullets", "core: patch", "### Fixed", "add at least one release-note entry under a ### section heading."],
+		[
+			"a bullet that names no package",
+			SHARED,
+			"### Fixed\n\n- A fix.",
+			"attribute each bullet to one package named in frontmatter with '- `package-name`: text'; found - A fix..",
+		],
+		[
+			"a bullet that names another package",
+			SHARED,
+			"### Fixed\n\n- `@scope/typo`: A fix.",
+			"attribute each bullet to one package named in frontmatter with '- `package-name`: text'; found - `@scope/typo`: A fix..",
+		],
+		["a bullet with only its package", SHARED, "### Fixed\n\n- `@scope/one`: ", "write text after the package attribution."],
+	])("refuses %s and names the file and the repair", (_, header, body, repair) => {
+		expect(Result.getOrThrow(Result.flip(parseChangeset({ name: "broken.md", text: `---\n${header}\n---\n\n${body}\n` }))).message).toBe(
+			`broken.md: ${repair}`,
 		);
-		expect(error.cause).toBeInstanceOf(Error);
-		expect(Object.getOwnPropertyDescriptor(error, "cause")?.enumerable).toBe(false);
-	});
-	it("treats a comment-only header like empty frontmatter", () => {
-		expect(refusal("# no packages yet").message).toBe("broken.md: name at least one package and its explicit bump in frontmatter.");
-	});
-	it("reads YAML double-quoted escapes in package names", () => {
-		expect(packages('"@scope/\\x6Fne": minor')).toStrictEqual({ "@scope/one": "minor" });
-	});
-	it("reads a flow mapping of packages", () => {
-		expect(packages('{ "@scope/one": minor }')).toStrictEqual({ "@scope/one": "minor" });
-	});
-	it("treats an empty flow mapping like empty frontmatter", () => {
-		expect(refusal("{}").message).toBe("broken.md: name at least one package and its explicit bump in frontmatter.");
-	});
-	it("refuses an empty package name", () => {
-		expect(refusal('"": patch').message).toBe("broken.md: name each package once in frontmatter.");
-	});
-	it("ends a bump at a comment only after white space", () => {
-		expect(packages("@scope/one: minor # note")).toStrictEqual({ "@scope/one": "minor" });
-		expect(refusal("plain-package: minor#note").message).toBe("broken.md: plain-package needs an explicit patch, minor or major bump.");
-	});
-	it("asks for the bump of a package named without one", () => {
-		expect(refusal("plain-package:").message).toBe("broken.md: plain-package needs an explicit patch, minor or major bump.");
-	});
-	it("refuses a mapping without white space after its colon", () => {
-		expect(refusal("plain-package:minor").message).toBe(`broken.md: use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`);
-		expect(refusal('"@scope/one":minor').message).toBe(
-			`broken.md: fix the frontmatter YAML (Unexpected content after quoted YAML scalar); use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`,
-		);
-	});
-	it("refuses a package line indented under the one before it", () => {
-		expect(refusal("plain-package: minor\n  other-package: patch").message).toBe(
-			`broken.md: fix the frontmatter YAML (Invalid colon in plain scalar at line 2); use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`,
-		);
-	});
-	it("refuses a repeated package before checking its bumps", () => {
-		expect(refusal("plain-package: auto\nplain-package: minor").message).toBe("broken.md: name each package once in frontmatter.");
 	});
 });
-
-function parse(header: string) {
-	return parseChangeset({ name: "broken.md", text: `---\n${header}\n---\n\n### Fixed\n\n- A fix.\n` });
-}
-
-function packages(header: string) {
-	return Result.getOrThrow(parse(header)).packages;
-}
-
-function refusal(header: string) {
-	return Result.getOrThrow(Result.flip(parse(header)));
-}

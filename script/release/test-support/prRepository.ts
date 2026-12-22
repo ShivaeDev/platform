@@ -2,6 +2,13 @@ import { dirname, join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { initRepository, git as repositoryGit } from "#release/test-support/git.ts";
 
+export function catalog(entries: Readonly<Record<string, string>>) {
+	const lines = Object.entries({ "@types/node": "24.19.2", "lucide-react": "1.57.0", ...entries }).map(
+		([name, version]) => `  "${name}": ${version}\n`,
+	);
+	return `packages:\n  - packages/*\n\ncatalog:\n${lines.join("")}catalogs:\n  legacy:\n    lucide-react: 1.0.0\n`;
+}
+
 export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepository")(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "release-pr-" });
@@ -15,20 +22,22 @@ export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepos
 		yield* fs.makeDirectory(dirname(join(root, path)), { recursive: true });
 		yield* fs.writeFileString(join(root, path), text);
 	});
-	for (const [name, version] of [
-		["platform", "0.15.0"],
-		["create-app", "0.9.0"],
-	] as const) {
-		yield* write(`packages/${name}/package.json`, JSON.stringify({ name: `@shivaedev/${name}`, version }));
-		yield* write(
-			`packages/${name}/CHANGELOG.md`,
-			`# Changelog\n\n## ${version} - 2026-10-01\n\n### Fixed\n\n- Previously released ${name} behavior.\n`,
-		);
-	}
-	yield* write(
-		"pnpm-workspace.yaml",
-		'packages:\n  - packages/*\n\ncatalog:\n  lucide-react: 1.57.0\n  "@types/node": 24.19.2\n  root-only: 1.0.0\ncatalogs:\n  legacy:\n    lucide-react: 1.0.0\n',
-	);
+	const writePackage = Effect.fn("ReleasePrRepository.writePackage")(function* (
+		manifest: Readonly<Record<string, unknown>> & { readonly name: string; readonly version: string },
+		notes = "### Fixed\n\n- Released behavior.",
+	) {
+		const directory = `packages/${manifest.name.slice("@shivaedev/".length)}`;
+		yield* write(`${directory}/package.json`, `${JSON.stringify(manifest, null, "\t")}\n`);
+		yield* write(`${directory}/CHANGELOG.md`, `# Changelog\n\n## ${manifest.version} - 2026-10-01\n\n${notes}\n`);
+	});
+	const push = Effect.fn("ReleasePrRepository.push")(function* (message: string) {
+		yield* git("add", ".");
+		yield* git("commit", "-m", message);
+		yield* git("push", "origin", "main");
+	});
+	yield* writePackage({ name: "@shivaedev/platform", version: "0.15.0" });
+	yield* writePackage({ name: "@shivaedev/create-app", version: "0.9.0" });
+	yield* write("pnpm-workspace.yaml", catalog({ "root-only": "1.0.0" }));
 	yield* write(
 		"examples/starter/pnpm-workspace.copy.yaml",
 		'packages: []\n\ncatalog:\n  lucide-react: 1.57.0\n  "@types/node": 24.19.2 # Node types\n  starter-only: 2.0.0\n',
@@ -42,20 +51,18 @@ export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepos
 	yield* git("config", "user.name", "Release stories");
 	yield* git("config", "user.email", "release@example.test");
 	yield* git("remote", "add", "origin", origin);
-	yield* git("add", ".");
-	yield* git("commit", "-m", "Initial packages");
-	yield* git("push", "-u", "origin", "main");
+	yield* push("Initial packages");
 	return {
 		git,
 		origin,
-		pushMain: Effect.fn("ReleasePrRepository.pushMain")(function* (path: string, text: string) {
+		push,
+		pushMain: Effect.fn("ReleasePrRepository.pushMain")(function* (path: string, text: string | undefined) {
 			yield* git("switch", "main");
-			yield* write(path, text);
-			yield* git("add", ".");
-			yield* git("commit", "-m", "Pending change");
-			yield* git("push", "origin", "main");
+			yield* text === undefined ? fs.remove(join(root, path)) : write(path, text);
+			yield* push(`Change ${path}`);
 		}),
 		root,
 		write,
+		writePackage,
 	};
 });

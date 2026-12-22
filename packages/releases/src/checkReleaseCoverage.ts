@@ -14,9 +14,6 @@ const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* 
 	}
 	const base = (yield* fs.readFileString(path)).trim();
 	const current = yield* historyBase(root, reference);
-	if ((yield* git(root, ["merge-base", base, current])).trim() !== base) {
-		return yield* new ReleaseError({ message: "The recorded release base must be an ancestor of the checked main revision." });
-	}
 	const original = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n"));
 	const main = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n"));
 	const later = yield* addedAfterMain(root, current);

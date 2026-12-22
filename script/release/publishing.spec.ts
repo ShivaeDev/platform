@@ -1,145 +1,107 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { merged } from "#release/test-support/merged.ts";
-import { missed } from "#release/test-support/missed.ts";
-import { releasePullRequest } from "#release/test-support/pullRequest.ts";
+import { changeset, releasePullRequest } from "#release/test-support/pullRequest.ts";
+import { missed } from "#release/test-support/traits.ts";
 
-releasePullRequest.it("a manifest change without a version bump selects no packages", [missed], function* ({ git, pushMain, preparePush }) {
-	const before = yield* git("rev-parse", "HEAD");
-	yield* pushMain("packages/platform/package.json", '{"name":"@shivaedev/platform","version":"0.15.0","description":"New description"}\n');
+const DRAFT = changeset("platform", "patch", "### Fixed\n\n- Keep a saved draft.");
+const APPROVED = ["@shivaedev/create-app@0.9.1", "@shivaedev/platform@0.15.1"];
+const APPROVED_NOTES = `No breaking changes or new or stricter quality rules in this release.
 
-	const release = yield* preparePush(before);
+## @shivaedev/create-app 0.9.1
 
-	expect(release).toMatchObject({ packages: [] });
-});
+### Changed
+
+- Generated apps use the latest released starter dependencies.
+
+## @shivaedev/platform 0.15.1
+
+### Fixed
+
+- Keep a saved draft.
+`;
 
 releasePullRequest.it(
-	"an ordinary push leaves a missing npm version unpublished without release notes",
+	"an approved release publishes exactly the versions it raised, with their notes, and leaves a later changeset to the next release",
 	[missed],
-	function* ({ git, pushMain, publish, publishedPackages, readGitHub }) {
-		const before = yield* git("rev-parse", "HEAD");
-		yield* pushMain("README.md", "An ordinary documentation change.\n");
+	function* ({ foreignMachine, gitHub, main, merges, onRelease, publications, publish, pushMain, run, setCiRun }) {
+		yield* foreignMachine();
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* run();
+		yield* setCiRun("completed", "success");
+		yield* pushMain(".changeset/later.md", changeset("react", "minor", "### Added\n\n- Follow the later feature."));
+		expect(yield* run()).toBe("held: CI succeeded");
+		const before = yield* main();
+		yield* merges();
+		yield* pushMain("README.md", "Documentation merged right after the release.\n");
 
-		const failure = yield* publish(before);
+		expect(yield* publish(before)).toBe("published");
 
-		expect(failure).toBeUndefined();
+		const published = yield* main();
 		yield* outcomes([
-			["published packages", () => publishedPackages(), []],
-			["release notes", () => readGitHub().pipe(Effect.map(({ requests }) => requests.filter(({ endpoint }) => endpoint.endsWith("/releases")))), []],
+			["npm", publications, APPROVED],
+			["GitHub release", gitHub, { releases: [{ body: APPROVED_NOTES, tagName: `release-${published}`, targetCommitish: published }] }],
+			["next release", run, "updated"],
+			["react notes", () => onRelease("packages/react/CHANGELOG.md"), expect.stringContaining("- Follow the later feature.")],
+			["platform version", () => onRelease("packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],
 		]);
 	},
 );
 
-for (const followedByCommit of [false, true]) {
-	releasePullRequest.it(
-		`a release merge ${followedByCommit ? "followed by another commit" : "at the push head"} publishes exactly the bumped versions with their notes`,
-		[missed, merged],
-		function* ({ git, pushMain, publish, publishedPackages, readGitHub }) {
-			const before = yield* git("rev-parse", "HEAD^");
-			if (followedByCommit) {
-				yield* pushMain("README.md", "Documentation merged with the release.\n");
-			}
-			const head = yield* git("rev-parse", "HEAD");
-
-			const failure = yield* publish(before);
-
-			expect(failure).toBeUndefined();
-			expect(yield* publishedPackages()).toStrictEqual([
-				{ name: "@shivaedev/create-app", version: "0.9.1" },
-				{ name: "@shivaedev/platform", version: "0.15.1" },
-			]);
-			const releases = (yield* readGitHub()).requests.filter(({ endpoint }) => endpoint.endsWith("/releases"));
-			expect(releases).toMatchObject([
-				{
-					body: {
-						body: expect.stringContaining("## @shivaedev/platform 0.15.1\n\n### Fixed\n\n- Keep a saved draft."),
-						"target_commitish": head,
-					},
-				},
-			]);
-			expect(releases[0]?.body?.body).toContain("## @shivaedev/create-app 0.9.1");
-			expect(releases[0]?.body?.body).not.toContain("## @shivaedev/react");
-		},
-	);
-}
-
 releasePullRequest.it(
-	"the machine's pnpm config, ~/.npmrc and environment leave only the fixture registry and token in effect",
+	"publishing the same push again ships only what npm misses, and nothing once npm has it all",
 	[],
-	function* ({ fixtureRegistry, foreignMachine, publishConfig }) {
-		const fixture = yield* fixtureRegistry();
-		yield* foreignMachine();
+	function* ({ gitHub, main, merges, npmHas, publications, publish, pushMain, run }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* run();
+		const before = yield* main();
+		yield* merges();
+		yield* npmHas("@shivaedev/create-app", "0.9.1");
+		const missing = ["@shivaedev/platform@0.15.1"];
+		const releases = [{ body: expect.not.stringContaining("create-app") }];
 
-		const resolved = yield* publishConfig();
-
-		expect(resolved).toStrictEqual({ registry: `${fixture}/`, scopeRegistry: undefined, tokens: [`//${new URL(fixture).host}/:_authToken`] });
+		yield* outcomes([
+			["publishing after an attempt that broke off", () => publish(before), "published"],
+			["npm gets", publications, missing],
+			["GitHub releases", gitHub, { releases }],
+			["publishing once more", () => publish(before), "published"],
+			["npm got", publications, missing],
+			["GitHub releases again", gitHub, { releases }],
+		]);
 	},
 );
 
-for (const allPublished of [false, true]) {
-	releasePullRequest.it(
-		allPublished
-			? "a release already on npm publishes nothing and writes no notes"
-			: "versions already on npm are skipped in publishing and release notes",
-		[missed, merged],
-		function* ({ git, alreadyPublished, publish, publishedPackages, readGitHub }) {
-			yield* alreadyPublished("@shivaedev/platform", "0.15.1");
-			yield* alreadyPublished("@shivaedev/react", "0.38.0");
-			if (allPublished) {
-				yield* alreadyPublished("@shivaedev/create-app", "0.9.1");
-			}
+releasePullRequest.it(
+	"a push that raises no public version publishes nothing, even when npm misses a version of main",
+	[missed],
+	function* ({ gitHub, main, publications, publish, pushMain }) {
+		const before = yield* main();
+		yield* pushMain("packages/platform/package.json", '{"name":"@shivaedev/platform","version":"0.14.0"}\n');
+		yield* pushMain("packages/create-app/package.json", '{"name":"@shivaedev/create-app","version":"0.9.0","description":"New"}\n');
+		yield* pushMain("packages/app/package.json", '{"name":"@shivaedev/app","version":"1.0.0","private":true}\n');
 
-			const failure = yield* publish(yield* git("rev-parse", "HEAD^"));
+		yield* outcomes([
+			["publish", () => publish(before), "published"],
+			["npm", publications, []],
+			["GitHub releases", gitHub, { releases: [] }],
+		]);
+	},
+);
 
-			expect(failure).toBeUndefined();
-			expect(yield* publishedPackages()).toStrictEqual(allPublished ? [] : [{ name: "@shivaedev/create-app", version: "0.9.1" }]);
-			const releases = (yield* readGitHub()).requests.filter(({ endpoint }) => endpoint.endsWith("/releases"));
-			if (allPublished) {
-				expect(releases).toStrictEqual([]);
-			} else {
-				expect(releases).toMatchObject([{ body: { body: expect.stringContaining("## @shivaedev/create-app 0.9.1") } }]);
-				expect(releases[0]?.body?.body).not.toContain("## @shivaedev/platform");
-				expect(releases[0]?.body?.body).not.toContain("## @shivaedev/react");
-			}
-		},
-	);
-}
+releasePullRequest.it(
+	"a version raised without its notes is refused before npm gets anything",
+	[],
+	function* ({ main, publications, publish, pushMain }) {
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		const before = yield* main();
+		yield* pushMain("packages/platform/package.json", '{"name":"@shivaedev/platform","version":"0.15.1"}\n');
 
-for (const followedByCommit of [false, true]) {
-	releasePullRequest.it(
-		`a pushed range ${followedByCommit ? "spanning several commits" : "ending at the release"} selects versions without GitHub linking the PR`,
-		[missed, merged],
-		function* ({ git, pushMain, preparePush }) {
-			const before = yield* git("rev-parse", followedByCommit ? "HEAD~2" : "HEAD^");
-			if (followedByCommit) {
-				yield* pushMain("README.md", "Documentation after the release.\n");
-			}
-
-			const release = yield* preparePush(before);
-
-			expect(release).toMatchObject({
-				base: before,
-				head: yield* git("rev-parse", "HEAD"),
-				packages: [
-					{ name: "@shivaedev/create-app", version: "0.9.1" },
-					{ name: "@shivaedev/platform", version: "0.15.1" },
-				],
-			});
-		},
-	);
-}
-
-for (const [title, version, isPrivate] of [
-	["a version decrease", "0.14.0", false],
-	["a private package version increase", "0.16.0", true],
-] as const) {
-	releasePullRequest.it(`${title} selects no packages`, [], function* ({ git, pushMain, preparePush }) {
-		const before = yield* git("rev-parse", "HEAD");
-		yield* pushMain("packages/platform/package.json", JSON.stringify({ name: "@shivaedev/platform", private: isPrivate, version }));
-
-		const release = yield* preparePush(before);
-
-		expect(release.packages).toStrictEqual([]);
-	});
-}
+		yield* outcomes([
+			[
+				"publish",
+				() => publish(before),
+				"failed: A release needs deleted pending changesets from the base; restore versions and run releases apply.",
+			],
+			["npm", publications, []],
+		]);
+	},
+);
