@@ -19,7 +19,7 @@ The starter uses strict application checking with `skipLibCheck: true`, matching
 
 ## Coverage reports
 
-The starter's single `CI` job runs `pnpm ready --coverage`; locally, `pnpm ready` runs the same checks without the coverage flag. `quality ci --coverage` runs the test script once with V8 coverage, including when tests fail. The starter's test script runs [`vitest-rerun`](../../packages/vitest-rerun/README.md), which reruns failed tests in a fresh process, merges the coverage of every attempt into the git-ignored `coverage/` folder and writes its test reports to the git-ignored `test-results/` folder. No application coverage dependency or configuration is needed.
+The starter's single `CI` job runs `pnpm ready --coverage`; locally, `pnpm ready` runs the same checks without the coverage flag. `quality ci --coverage` runs the test script once with V8 coverage, including when tests fail. The starter's test script runs [`vitest-rerun`](../../packages/vitest-rerun/README.md), which in CI reruns failed tests in a fresh process, merges the coverage of every attempt into the git-ignored `coverage/` folder and writes its test reports to the git-ignored `test-results/` folder. No application coverage dependency or configuration is needed.
 
 CI uploads a `coverage-tests` artifact for 14 days, including after test failures. The upload names several paths, so the artifact is rooted at their common folder, the app's root, and each file keeps its folder:
 

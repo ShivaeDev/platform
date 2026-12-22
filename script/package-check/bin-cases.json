@@ -102,7 +102,7 @@
 		"output": "Synced pr-description from @shivaedev/skills"
 	},
 	"vitest-rerun": {
-		"args": [],
+		"args": ["--reruns", "1"],
 		"expectedFiles": {
 			"attempts.txt": "attempt\nattempt\n",
 			"test-results/flaky-tests.json": "\"messages\":[\"First attempt fails\"]",

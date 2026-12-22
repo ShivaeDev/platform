@@ -14,8 +14,8 @@ export interface FailedTest {
 
 export function creationReport(name: string, test: FailedTest): string {
 	return `${explained(
-		`the ${name} story kit failed during create`,
-		`create builds the engine before traits and the story run. Fix the create hook in the ${name} story kit or the resources it needs. If window is not defined, name the test file *.dom.spec.ts.`,
+		`the story did not start, because create in the ${name} story kit failed`,
+		"follow the error above. It comes from what create starts, such as the app, or from create itself. If window is not defined, name the test file *.dom.spec.ts.",
 	)}\n\n${rerun(test)}`;
 }
 

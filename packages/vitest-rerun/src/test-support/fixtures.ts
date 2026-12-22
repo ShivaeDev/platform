@@ -229,6 +229,10 @@ export function callerSets(variables: Readonly<Record<string, string>>) {
 	});
 }
 
+export function inCi() {
+	return callerSets({ "CI": "true" });
+}
+
 export function staleReports() {
 	return rerunStory.trait("tests", "an earlier run left its two reports", (app) => {
 		mkdirSync(join(app.directory, "test-results"));

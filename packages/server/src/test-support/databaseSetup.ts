@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ConfigProvider, Effect } from "effect";
+import { TestConsole } from "effect/testing";
 import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -40,6 +41,7 @@ export const databaseSetup = storyKit({
 				story.tell("the application prepares the databases named in DATABASE_URL and TEST_DATABASE_URL");
 				return prepare;
 			},
+			printed: () => Effect.map(TestConsole.logLines, (lines) => lines.map((line) => String(line).replaceAll(state.unique, "<unique>"))),
 		};
 	},
 });

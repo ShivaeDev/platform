@@ -14,6 +14,8 @@ export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
 export const OUTCOME_STORIES = fixture("outcomeStories");
 
+export const PLAIN_VALUE_STORIES = fixture("plainValueStories");
+
 export const SNAPSHOT_MEMORY_STORIES = fixture("snapshotMemoryStories");
 
 export const LARGE_BAKERY =
