@@ -9,7 +9,7 @@ const SERVER = "src/generated/server/modules.ts";
 project.it(
 	"the server serves and the browser loads each new module once its folder holds its registration and its client module, in path order, and never one that a test kit made",
 	[newApplication()],
-	function* ({ generates, generatesWithCheck, listed, writes }) {
+	function* ({ edits, generates, generatesAndCountsCompilers, generatesWithCheck, listed, writes }) {
 		yield* outcomes([
 			["generate before the first module", () => generates(), { files: { [CLIENT]: "written", [SERVER]: "written" }, problems: [] }],
 			["the server's list", () => listed("server"), []],
@@ -40,6 +40,17 @@ project.it(
 		yield* outcomes([
 			[
 				"generate --check after the tags module joined",
+				() => generatesWithCheck(),
+				{ problems: [`${SERVER} is stale; run \`pnpm generate\``, `${CLIENT} is stale; run \`pnpm generate\``] },
+			],
+			["generate", () => generates(), { files: { [CLIENT]: "written", [SERVER]: "written" }, problems: [] }],
+			["generate again, with nothing changed", () => generatesAndCountsCompilers(), { compilers: 0 }],
+		]);
+
+		yield* edits("package.json", '"#*"', '"#labels/*": "./src/modules/labels/*",\n\t\t"#*"');
+		yield* outcomes([
+			[
+				"generate --check after package.json gave the labels module an import name of its own",
 				() => generatesWithCheck(),
 				{ problems: [`${SERVER} is stale; run \`pnpm generate\``, `${CLIENT} is stale; run \`pnpm generate\``] },
 			],
