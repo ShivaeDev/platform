@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { hostBodyLimit, mount, noHostBodyLimit } from "#test/better-auth/mount.ts";
 
@@ -9,7 +8,7 @@ mount.it(
 		const answer = yield* postsBytes(65);
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "payload too large"],
+			["answer", answer, "payload too large"],
 			["Better Auth", () => providerReached(), "not reached"],
 		]);
 	},
@@ -22,7 +21,7 @@ mount.it(
 		const answer = yield* postsBytes(64);
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "accepted"],
+			["answer", answer, "accepted"],
 			["Better Auth", () => providerReached(), "reached"],
 		]);
 	},
@@ -35,7 +34,7 @@ mount.it(
 		const answer = yield* postsBytes(1);
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), "payload too large"],
+			["answer", answer, "payload too large"],
 			["Better Auth", () => providerReached(), "not reached"],
 		]);
 	},

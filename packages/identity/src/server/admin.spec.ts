@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -195,7 +194,7 @@ auth.it(
 
 		yield* outcomes([
 			["admin handler requests", () => adminHandlerRequests(), ["adminTools"]],
-			["answer", () => Effect.succeed(answer), ADMIN_TOOLS],
+			["answer", answer, ADMIN_TOOLS],
 		]);
 	},
 );

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { appOrMissingOrigin, browserOrigins, greetingsWithoutOrigin, mintedSessions, sessions } from "#test/rpc/sessionStory.ts";
@@ -10,11 +9,7 @@ sessions.it(
 		const answers = yield* aliceAndBobCallAtOnce();
 
 		yield* outcomes([
-			[
-				"answers",
-				() => Effect.succeed(answers),
-				{ "alice-1": "alice", "alice-2": "alice", "alice-3": "alice", "bob-1": "bob", "bob-2": "bob", "bob-3": "bob" },
-			],
+			["answers", answers, { "alice-1": "alice", "alice-2": "alice", "alice-3": "alice", "bob-1": "bob", "bob-2": "bob", "bob-3": "bob" }],
 			[
 				"logs",
 				() => handledLogsByRequest(),

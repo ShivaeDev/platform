@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { applicationPolicyStory, nativePolicyStory } from "#test/nativePolicyStory.ts";
 
@@ -7,7 +6,7 @@ for (const host of [nativePolicyStory, applicationPolicyStory]) {
 		const answer = yield* read();
 
 		yield* outcomes([
-			["HTTP answer", () => Effect.succeed(answer), "failed with read denied"],
+			["HTTP answer", answer, "failed with read denied"],
 			["handler calls", () => handlerCalls(), 0],
 		]);
 	});
@@ -18,14 +17,14 @@ for (const host of [nativePolicyStory, applicationPolicyStory]) {
 		const first = yield* read();
 
 		yield* outcomes([
-			["first answer", () => Effect.succeed(first), "A note"],
+			["first answer", first, "A note"],
 			["policy checks", () => policyChecks(), 1],
 		]);
 
 		const second = yield* read();
 
 		yield* outcomes([
-			["second answer", () => Effect.succeed(second), "A note"],
+			["second answer", second, "A note"],
 			["policy checks", () => policyChecks(), 2],
 		]);
 	});
@@ -34,14 +33,14 @@ for (const host of [nativePolicyStory, applicationPolicyStory]) {
 		const first = yield* read();
 
 		yield* outcomes([
-			["first denial", () => Effect.succeed(first), "failed with read denied"],
+			["first denial", first, "failed with read denied"],
 			["policy checks", () => policyChecks(), 1],
 		]);
 
 		const second = yield* read();
 
 		yield* outcomes([
-			["second denial", () => Effect.succeed(second), "failed with read denied"],
+			["second denial", second, "failed with read denied"],
 			["policy checks", () => policyChecks(), 2],
 		]);
 	});

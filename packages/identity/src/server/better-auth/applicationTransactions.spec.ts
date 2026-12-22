@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
@@ -17,7 +16,7 @@ applicationAuthTransactions.it(
 		const status = yield* registerAlice("rollback");
 
 		yield* outcomes([
-			["auth response", () => Effect.succeed(status), 200],
+			["auth response", status, 200],
 			["stored auth users", () => storedUsers(), ["alice@composition.test"]],
 			["stored application registrations", () => storedRegistrations(), []],
 			["announced lists", () => announcedLists(), ["identity.users", "identity.sessions"]],
@@ -34,7 +33,7 @@ applicationAuthTransactions.it(
 		const response = yield* signUpAlice();
 
 		yield* outcomes([
-			["auth refusal", () => Effect.succeed(response), { body: { code: "ACCOUNT_REFUSED" }, status: 403 }],
+			["auth refusal", response, { body: { code: "ACCOUNT_REFUSED" }, status: 403 }],
 			["stored auth users", () => storedUsers(), []],
 			["stored hook writes", () => storedHookWrites(), [{ kind: "before account" }]],
 			["announced lists", () => announcedLists(), []],
@@ -52,7 +51,7 @@ for (const outcome of ["commit", "rollback"] as const) {
 			const status = yield* registerAlice(outcome);
 
 			yield* outcomes([
-				["auth response", () => Effect.succeed(status), 200],
+				["auth response", status, 200],
 				["stored auth users", () => storedUsers(), outcome === "commit" ? ["alice@composition.test"] : []],
 				["stored application registrations", () => storedRegistrations(), outcome === "commit" ? [{ email: "alice@composition.test" }] : []],
 				["stored hook writes", () => storedHookWrites(), outcome === "commit" ? [{ kind: "after user" }, { kind: "before account" }] : []],
@@ -71,7 +70,7 @@ applicationAuthTransactions.it(
 		const refreshed = yield* refreshAlice();
 
 		yield* outcomes([
-			["refresh response", () => Effect.succeed(refreshed), { cookie: "cleared", status: 401 }],
+			["refresh response", refreshed, { cookie: "cleared", status: 401 }],
 			["announced lists", () => announcedLists(), []],
 			["stored hook writes", () => storedHookWrites(), [{ kind: "after user" }, { kind: "before account" }]],
 		]);

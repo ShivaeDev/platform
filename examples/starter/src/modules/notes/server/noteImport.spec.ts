@@ -11,7 +11,7 @@ app.it("alice imports a source note's title into her notes over outbound HTTP", 
 	const imported = yield* notesOf("alice").import(7);
 
 	yield* outcomes([
-		["the imported title", () => Effect.succeed(imported.title), "A note from outside"],
+		["the imported title", imported.title, "A note from outside"],
 		["alice's notes", () => notesOf("alice").list(), [imported]],
 		["requests to the source API", () => Effect.sync(sourceRequests), [{ method: "GET", path: "/posts/7", status: HttpStatus.fromLiteral("OK") }]],
 	]);
@@ -29,7 +29,7 @@ for (const [fault, trait, refused] of sourceFaults) {
 		const answered = yield* refusal(notesOf("alice").import(7));
 
 		yield* outcomes([
-			["alice's import", () => Effect.succeed(answered), refused],
+			["alice's import", answered, refused],
 			["alice's notes", () => notesOf("alice").list(), []],
 		]);
 	});
@@ -42,7 +42,7 @@ app.it(
 		const answered = yield* sourceTimeoutPasses(refusal(notesOf("alice").import(7)));
 
 		yield* outcomes([
-			["alice's import", () => Effect.succeed(answered), "service unavailable: Could not read the source note"],
+			["alice's import", answered, "service unavailable: Could not read the source note"],
 			["alice's notes", () => notesOf("alice").list(), []],
 		]);
 	},

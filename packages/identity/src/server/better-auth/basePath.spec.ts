@@ -57,7 +57,7 @@ routes.it(
 		const status = yield* requestEmail("/app/identity");
 
 		yield* outcomes([
-			["email request", () => Effect.succeed(status), HttpStatus.fromLiteral("OK")],
+			["email request", status, HttpStatus.fromLiteral("OK")],
 			["verification URL", () => emailedUrl().pipe(Effect.map((url) => new URL(url ?? "").pathname)), "/app/identity/verify-email"],
 		]);
 

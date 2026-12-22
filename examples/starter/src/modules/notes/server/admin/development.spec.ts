@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminAccount, adminHost, adminThroughDevelopmentServer } from "#modules/notes/test-support/admin/host.ts";
@@ -10,7 +9,7 @@ adminHost.it(
 		const admin = yield* servesAppShell("/admin");
 
 		yield* outcomes([
-			["/admin", () => Effect.succeed(admin), "the app shell"],
+			["/admin", admin, "the app shell"],
 			["/admin/jobs", () => servesAppShell("/admin/jobs"), "the app shell"],
 			["/admin/notes", () => servesAppShell("/admin/notes"), "the app shell"],
 			["/admin/users", () => servesAppShell("/admin/users"), "the app shell"],
@@ -31,7 +30,7 @@ for (const [name, traits, refused] of refusedReaders) {
 			const queue = yield* wordCountQueue(name);
 
 			yield* outcomes([
-				["word-count queue", () => Effect.succeed(queue), refused],
+				["word-count queue", queue, refused],
 				["notes statistics", () => noteStatistics(name), refused],
 				["users", () => users(name), refused],
 			]);

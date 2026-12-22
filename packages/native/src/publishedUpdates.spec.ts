@@ -36,7 +36,7 @@ publishedUpdates.it(
 		const { release } = yield* feed();
 		yield* outcomes([
 			["built site files", () => builtSiteFiles(), expect.arrayContaining(["index.html"])],
-			["update", () => Effect.succeed(release), { channel: "stable", minimumBuild: { android: 4, ios: 2 } }],
+			["update", release, { channel: "stable", minimumBuild: { android: 4, ios: 2 } }],
 			["downloaded archive", () => archive(), { sha256: release?.archive ?? "" }],
 		]);
 	},

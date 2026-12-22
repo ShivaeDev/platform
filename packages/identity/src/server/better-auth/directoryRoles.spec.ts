@@ -21,7 +21,7 @@ for (const [kit, mapping] of [
 		const assignment = yield* assignRole("bob", "delegate");
 
 		yield* outcomes([
-			["changed role", () => Effect.succeed(assignment), "assigned"],
+			["changed role", assignment, "assigned"],
 			["stored role", () => role("bob"), "delegate"],
 		]);
 	});
@@ -65,7 +65,7 @@ userDirectory.it("a different assignment role allows the previous assigner's dem
 	const answer = yield* assignRole("alice", "member");
 
 	yield* outcomes([
-		["assignment", () => Effect.succeed(answer), "assigned"],
+		["assignment", answer, "assigned"],
 		["demoted assigner", () => role("alice"), "member"],
 		["remaining assigner", () => role("bob"), "delegate"],
 	]);
@@ -79,7 +79,7 @@ userDirectory.it("an application rollback preserves the role and publishes no ch
 	const answer = yield* rollbackRole("bob", "delegate");
 
 	yield* outcomes([
-		["transaction result", () => Effect.succeed(answer), { published: [], reason: "cancelled assignment" }],
+		["transaction result", answer, { published: [], reason: "cancelled assignment" }],
 		["preserved role", () => role("bob"), "member"],
 	]);
 });
@@ -99,7 +99,7 @@ userDirectory.it("undeclared assignment roles fail without changing the user", [
 	const result = yield* assignRole("bob", "unknown");
 
 	yield* outcomes([
-		["typed refusal", () => Effect.succeed(result), "auth unavailable"],
+		["typed refusal", result, "auth unavailable"],
 		["preserved role", () => role("bob"), "member"],
 	]);
 });
@@ -111,7 +111,7 @@ standaloneUserDirectory.it(
 		const result = yield* assignRole("bob", "delegate");
 
 		yield* outcomes([
-			["changed role", () => Effect.succeed(result), "assigned"],
+			["changed role", result, "assigned"],
 			["stored role", () => role("bob"), "delegate"],
 		]);
 	},

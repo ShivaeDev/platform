@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { auth } from "#test/auth/story.ts";
@@ -39,7 +38,7 @@ auth.it("an empty profile lookup returns no profiles without a storage query", [
 	const profiles = yield* lookupProfiles([]);
 
 	yield* outcomes([
-		["profiles", () => Effect.succeed(profiles), []],
+		["profiles", profiles, []],
 		["storage queries", () => profileQueries(), []],
 	]);
 });

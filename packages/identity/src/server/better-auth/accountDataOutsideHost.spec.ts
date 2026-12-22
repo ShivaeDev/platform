@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesRepository, uncollectedData } from "#test/better-auth/uncollectedData.ts";
 
@@ -12,7 +11,7 @@ uncollectedData.it(
 		const exported = yield* exportAccount("alice");
 
 		yield* outcomes([
-			["export", () => Effect.succeed(exported), MISSING_COLLECTOR],
+			["export", exported, MISSING_COLLECTOR],
 			["erase", () => erase("alice"), MISSING_COLLECTOR],
 			["coverage check", () => check(), MISSING_COLLECTOR],
 		]);

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bothInstallationsUsed, manyInstallations, refusesNextExchange, rejectsNextRead } from "#test/manyInstallations.ts";
@@ -10,8 +9,8 @@ manyInstallations.it(
 		const first = yield* readRepositories(7);
 		const second = yield* readRepositories(8);
 		yield* outcomes([
-			["installation 7 repositories", () => Effect.succeed(first), { repositories: [{ id: 7, name: "repository-7" }] }],
-			["installation 8 repositories", () => Effect.succeed(second), { repositories: [{ id: 8, name: "repository-8" }] }],
+			["installation 7 repositories", first, { repositories: [{ id: 7, name: "repository-7" }] }],
+			["installation 8 repositories", second, { repositories: [{ id: 8, name: "repository-8" }] }],
 		]);
 
 		yield* readRepositories(7);
@@ -43,8 +42,8 @@ manyInstallations.it(
 		const second = yield* readRepositories(8);
 
 		yield* outcomes([
-			["installation 7 repositories", () => Effect.succeed(first), { repositories: [{ id: 7, name: "repository-7" }] }],
-			["installation 8 repositories", () => Effect.succeed(second), { repositories: [{ id: 8, name: "repository-8" }] }],
+			["installation 7 repositories", first, { repositories: [{ id: 7, name: "repository-7" }] }],
+			["installation 8 repositories", second, { repositories: [{ id: 8, name: "repository-8" }] }],
 			[
 				"token exchanges",
 				() => tokenExchanges(),
@@ -68,8 +67,8 @@ manyInstallations.it(
 		const first = yield* readRepositories(7);
 
 		yield* outcomes([
-			["installation 8 repositories", () => Effect.succeed(second), { repositories: [{ id: 8, name: "repository-8" }] }],
-			["installation 7 repositories", () => Effect.succeed(first), { repositories: [{ id: 7, name: "repository-7" }] }],
+			["installation 8 repositories", second, { repositories: [{ id: 8, name: "repository-8" }] }],
+			["installation 7 repositories", first, { repositories: [{ id: 7, name: "repository-7" }] }],
 			[
 				"token exchanges",
 				() => tokenExchanges(),
@@ -92,7 +91,7 @@ manyInstallations.it(
 		yield* outcomes([
 			[
 				"repository answers",
-				() => Effect.succeed(answers),
+				answers,
 				[
 					{ repositories: [{ id: 7, name: "repository-7" }] },
 					{ repositories: [{ id: 8, name: "repository-8" }] },
@@ -112,7 +111,7 @@ manyInstallations.it(
 		const repositories = yield* readBesideAppClient(7);
 
 		yield* outcomes([
-			["installation 7 repositories", () => Effect.succeed(repositories), { repositories: [{ id: 7, name: "repository-7" }] }],
+			["installation 7 repositories", repositories, { repositories: [{ id: 7, name: "repository-7" }] }],
 			["token exchanges", () => tokenExchanges(), [{ installation: 7, status: 201 }]],
 			["requests reaching GitHub", () => repositoryRequests(), [{ status: 200 }]],
 		]);

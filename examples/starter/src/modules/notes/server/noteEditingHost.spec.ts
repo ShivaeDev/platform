@@ -15,7 +15,7 @@ app.it("alice's edit saves the new title at the next version", [signedIn("alice"
 	const edited = yield* notesOf("alice").edit(note, "Saved note");
 
 	yield* outcomes([
-		["the edit", () => Effect.succeed(edited), { ...note, title: "Saved note", version: 1 }],
+		["the edit", edited, { ...note, title: "Saved note", version: 1 }],
 		["alice's note", () => notesOf("alice").open(note), { ...note, title: "Saved note", version: 1 }],
 	]);
 });
@@ -36,7 +36,7 @@ for (const [write, send] of staleWrites) {
 			const stale = yield* refusal(send(notesOf("alice"), original));
 
 			yield* outcomes([
-				[`the stale ${write}`, () => Effect.succeed(stale), CONFLICT],
+				[`the stale ${write}`, stale, CONFLICT],
 				["alice's note", () => notesOf("alice").open(saved), saved],
 			]);
 		},
@@ -73,7 +73,7 @@ for (const [write, send] of othersWrites) {
 		const bobs = yield* refusal(send(notesOf("bob"), note));
 
 		yield* outcomes([
-			[`bob's ${write}`, () => Effect.succeed(bobs), "not found: Note not found"],
+			[`bob's ${write}`, bobs, "not found: Note not found"],
 			["alice's note", () => notesOf("alice").open(note), note],
 		]);
 	});
@@ -93,7 +93,7 @@ for (const [request, send] of visitorRequests) {
 		const answered = yield* answer(send(visitor, note));
 
 		yield* outcomes([
-			[`the visitor ${request} it`, () => Effect.succeed(answered), "sign in required"],
+			[`the visitor ${request} it`, answered, "sign in required"],
 			["alice's note", () => notesOf("alice").open(note), note],
 		]);
 	});

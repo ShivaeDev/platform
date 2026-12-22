@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { graphqlClient } from "#test/graphqlClient.ts";
@@ -69,7 +68,7 @@ for (const status of [403, 429]) {
 			const answer = yield* askViewer();
 
 			yield* outcomes([
-				["second query", () => Effect.succeed(answer), `rate limited on graphql until ${status === 403 ? "01:00:00" : "00:01:00"}`],
+				["second query", answer, `rate limited on graphql until ${status === 403 ? "01:00:00" : "00:01:00"}`],
 				["sent queries", () => requests(), [{ status }]],
 			]);
 		},
@@ -117,7 +116,7 @@ for (const times of [1, 2]) {
 			const result = yield* askViewer();
 
 			yield* outcomes([
-				["query result", () => Effect.succeed(result), times === 1 ? { data: { viewer: { name: "widgets-app" } }, errors: [] } : "unauthorized"],
+				["query result", result, times === 1 ? { data: { viewer: { name: "widgets-app" } }, errors: [] } : "unauthorized"],
 				[
 					"sent queries",
 					() => requests(),
