@@ -1,8 +1,9 @@
 import { type Cause, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
-import { cookieSessionResponse, hasSessionCookie, sessionHeaders } from "#server/better-auth/adapters/bearerSessions.ts";
+import { cookieSessionResponse } from "#server/better-auth/adapters/cookieSessionResponse.ts";
 import type { HookRefusal } from "#server/better-auth/adapters/hookRuntime.ts";
+import { hasSessionCookie, sessionHeaders } from "#server/better-auth/bearerSessions.ts";
 import { sessionPermissions } from "#server/better-auth/sessionPermissions.ts";
 
 export interface MountedAuth {

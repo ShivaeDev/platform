@@ -3,7 +3,7 @@ import { HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { type MountedAuth, type MountRouteOptions, response } from "#server/better-auth/adapters/response.ts";
-import { setClientAddress } from "#server/better-auth/clientIpHeaders.ts";
+import { setClientAddress } from "#server/better-auth/setClientAddress.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
 export function authRouteHandler(auth: MountedAuth, options: MountRouteOptions) {

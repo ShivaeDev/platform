@@ -1,10 +1,9 @@
 import type { BetterAuthOptions } from "better-auth";
 import type { AccessPolicy, RoleSet } from "@shivaedev/access/roleSet.ts";
 
-// The secret comes from BETTER_AUTH_SECRET, and the trusted origins from the mount's browser origin policy, so neither is declared here.
+// The secret comes from BETTER_AUTH_SECRET, and the trusted origins from the mount's browser origin policy, so neither is declared here. Every client of the platform reaches auth at /api/auth, so no path is either.
 // Sessions live in the application's PostgreSQL alone, so a revoked one is refused at its next request. Better Auth keeps its cookie cache off unless an option turns it on.
 interface MountManaged {
-	// Every route and client of the platform reaches auth at /api/auth.
 	readonly basePath?: never;
 	readonly secondaryStorage?: never;
 	readonly secret?: never;

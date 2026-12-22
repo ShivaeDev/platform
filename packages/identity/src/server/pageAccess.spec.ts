@@ -111,3 +111,16 @@ app.it(
 		]);
 	},
 );
+
+app.it(
+	"on a developer's machine the page of any loopback dev server signs in, and a foreign host name that points there does not",
+	[alice],
+	function* ({ passwordSignIn }) {
+		const foreign = { host: "elsewhere.example", origin: "http://elsewhere.example" };
+		yield* outcomes([
+			["Vite", () => passwordSignIn("alice", { from: { host: "localhost:5173", origin: "http://localhost:5173" } }), "signed in"],
+			["the preview", () => passwordSignIn("alice", { from: { host: "127.0.0.1:4173", origin: "http://127.0.0.1:4173" } }), "signed in"],
+			["a foreign host name", () => passwordSignIn("alice", { from: foreign }), "INVALID_ORIGIN"],
+		]);
+	},
+);
