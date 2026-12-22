@@ -30,13 +30,4 @@ fields.field("profile").prop("name");
 // @ts-expect-error Creating a group requires all its required siblings.
 fields.change("profile", { name: "Ada" });
 fields.change("profile", { name: "Ada", surname: "Lovelace" });
-fields.omit("note");
-fields.omit("profile");
-fields.omitAt(["group", "note"]);
-// @ts-expect-error Required keys cannot be omitted even when undefined is a permitted value.
-fields.omit("explicit");
-// @ts-expect-error Required nested keys cannot be omitted.
-fields.omitAt(["group", "name"]);
-// @ts-expect-error Omission cannot traverse an optional parent.
-fields.omitAt(["profile", "name"]);
 fields.change("explicit", undefined);

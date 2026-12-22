@@ -17,7 +17,6 @@ export const answerNotes = formStories(
 	() => Schema.Struct({ answers: Schema.Array(Schema.Struct({ id: Schema.String, note: Schema.optionalKey(Schema.String) })) }),
 	{
 		config: () => ({
-			arrayKeys: { answers: (answer: { readonly id: string }) => answer.id },
 			initialValues: { answers: [noteless] },
 			onSubmit: (_values, submitter) => submitter.fail(["answers", 0, "note"], EXPLAIN_MESSAGE),
 			runtime,
@@ -38,7 +37,6 @@ export const numberedAnswers = formStories(
 	() => Schema.Struct({ answers: Schema.Array(Schema.Struct({ id: Schema.Number, text: Schema.String })) }),
 	{
 		config: () => ({
-			arrayKeys: { answers: (answer: { readonly id: number }) => answer.id },
 			initialValues: {
 				answers: [
 					{ id: 1, text: "One" },
