@@ -861,9 +861,6 @@ importers:
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
-      '@shivaedev/heavy-lock':
-        specifier: workspace:*
-        version: link:../heavy-lock
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
