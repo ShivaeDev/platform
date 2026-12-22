@@ -39,6 +39,15 @@ const Linked = contract("linked", {
 			reads: () => [],
 			success: Schema.Array(Schema.Union([Schema.String, Schema.Array(Seen)])),
 		}),
+		query("repositories", {
+			readPolicy: () =>
+				Effect.map(
+					Effect.flatMap(SessionUserWithProviderAccounts, ({ providerAccounts }) => providerAccounts),
+					(accounts) => accounts.length > 0,
+				).pipe(Effect.orDie),
+			reads: () => [],
+			success: Schema.String,
+		}),
 	],
 }).middleware(AuthenticatedUserWithProviderAccounts);
 
@@ -62,7 +71,10 @@ const readAccounts = Effect.flatMap(SessionUserWithProviderAccounts, ({ provider
 
 const applications = {
 	ids: rpcHandlers(Ids.application, { "ids.whoami": () => Effect.map(Identity, (identity) => ({ ...identity })) }),
-	linked: rpcHandlers(Linked.application, { "linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]) }),
+	linked: rpcHandlers(Linked.application, {
+		"linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]),
+		"linked.repositories": () => Effect.map(SessionUserWithProviderAccounts, ({ name }) => `the repositories of ${name}`),
+	}),
 	members: rpcHandlers(Members.application, {
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.profile": () =>
@@ -84,6 +96,7 @@ export const handlers = Layer.mergeAll(
 	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(BooksPermission))),
 	doorHandlers.desk,
 	doorHandlers.notes.pipe(Layer.provideMerge(permissionLayer(NotesPermission))),
+	doorHandlers.vault.pipe(Layer.provideMerge(permissionLayer(NotesPermission)), Layer.provideMerge(permissionLayer(BooksPermission))),
 	moduleHandlers(Sessions).pipe(Layer.provideMerge(permissionLayer(SessionsPermission))),
 );
 

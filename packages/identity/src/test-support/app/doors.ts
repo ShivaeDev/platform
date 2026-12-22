@@ -36,7 +36,11 @@ const Desk = contract("desk", {
 	subject: accountSubject({ deny: (owner) => new NotYourNotes({ owner }), permission: ReadNotes, refusal: NotYourNotes }),
 });
 
-export const Doors = Notes.merge(Books, Archive, Desk);
+const Vault = contract("vault", { queries: [open("read")] })
+	.middleware(NotesPermission)
+	.middleware(BooksPermission);
+
+export const Doors = Notes.merge(Books, Archive, Desk, Vault);
 
 const opened = Effect.fnUntraced(function* (door: string) {
 	const { name } = yield* SessionUser;
@@ -54,6 +58,7 @@ export const doorHandlers = {
 		"notes.read": () => opened("the notes"),
 		"notes.shred": () => Effect.andThen(requirePermission(KeepBooks), opened("the shredder")),
 	}),
+	vault: rpcHandlers(Vault.application, { "vault.read": () => opened("the vault") }),
 };
 
 const page = Effect.gen(function* () {

@@ -23,6 +23,7 @@ const STREAMS = {
 	identity: (rpc: Client) => rpc("ids.$changes", { queries: [{ payload: undefined, query: "whoami" }] }),
 	note: (rpc: Client) => rpc("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
 	notes: (rpc: Client) => rpc("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
+	repositories: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "repositories" }] }),
 };
 const EVERY_STREAM = ["accounts", "desk", "greeting", "identity", "note", "notes"] as const;
 
@@ -83,6 +84,10 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 				Effect.updateContext((services: Context.Context<SqlClient.SqlClient>) => Context.omit(Reactivity.Reactivity)(services)),
 			);
 		},
+		disconnectsGitHub: (name: string) => {
+			tell(`${name} disconnects GitHub`);
+			return Effect.flatMap(authTestDatabase, (storage) => storage.unlinkAccounts(account(name).user.id));
+		},
 		expireStoredSessions: (name?: string) => {
 			tell(`${name === undefined ? "every" : `${name}'s`} stored session expires`);
 			return Effect.flatMap(authTestDatabase, (storage) => storage.expireSessions(name === undefined ? undefined : account(name).user.id));
@@ -98,6 +103,11 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 		followsGreeting: (caller: Caller) => follow(caller, ["greeting"]),
 		followsNote: (caller: Caller) => follow(caller, ["note"]),
 		followsNotes: (caller: Caller) => follow(caller, ["notes"]),
+		followsRepositories: (caller: Caller) => follow(caller, ["repositories"]),
+		followsVaultAs: (name: string) =>
+			Effect.flatMap(client(host, headersOf({ cookie: name }), "socket"), (rpc) =>
+				shown(`${name}'s view of the vault`, rpc("vault.$changes", { queries: [{ payload: undefined, query: "read" }] })),
+			),
 		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(name), delivered),
 		sessionStorageFails: () =>
 			Effect.sync(() => {

@@ -146,6 +146,21 @@ app.it(
 );
 
 app.it(
+	"the vault asks for two permissions, and the view of an owner who loses either one ends at the next change",
+	[signedInAs({ alice: "owner", bob: "owner", owner: "owner" })],
+	function* ({ announceChange, becomes, followsVaultAs, streamEndings }) {
+		yield* followsVaultAs("alice");
+		yield* followsVaultAs("bob");
+
+		yield* becomes("alice", "member");
+		yield* becomes("bob", "accountant");
+		yield* announceChange();
+
+		expect(yield* streamEndings()).toStrictEqual({ "alice's view of the vault": FORBIDDEN, "bob's view of the vault": FORBIDDEN });
+	},
+);
+
+app.it(
 	"while the session storage is down even the owner opens no door, and no handler runs",
 	[signedInAs({ owner: "owner" })],
 	function* ({ openedDoors, opensEveryDoor, sessionStorageFails }) {

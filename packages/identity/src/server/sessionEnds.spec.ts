@@ -77,6 +77,19 @@ app.it(
 );
 
 app.it(
+	"once alice disconnects GitHub, the repositories she has open are denied the next change",
+	[alice],
+	function* ({ announceChange, disconnectsGitHub, followsRepositories, nextUpdate }) {
+		yield* followsRepositories(page);
+
+		yield* disconnectsGitHub("alice");
+		yield* announceChange();
+
+		expect(yield* nextUpdate("repositories")).toBe("QueryReadDenied");
+	},
+);
+
+app.it(
 	"the worker's sweep removes alice's expired session, keeps bob signed in and refreshes the open session lists once",
 	[signedIn("alice", "bob")],
 	function* ({ expireStoredSessions, profile, storedSessions, sweeps }) {
