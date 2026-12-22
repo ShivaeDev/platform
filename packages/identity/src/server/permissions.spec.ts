@@ -8,6 +8,7 @@ const BROKEN = "failed with internal server error";
 const BROKEN_PAGE = "HTTP 500";
 const FORBIDDEN = "failed with forbidden";
 const FORBIDDEN_PAGE = "HTTP 403";
+const NO_ROLE = "Stored user role is missing. Generate and apply an auth migration with defaultRole, then use assignRole for administrators.";
 const REFUSED = {
 	books: FORBIDDEN,
 	frontPage: FORBIDDEN_PAGE,
@@ -184,11 +185,7 @@ app.it(
 			["the people list", () => people(), UNAVAILABLE],
 			["dana's role in it", () => roleOf("dana"), UNAVAILABLE],
 			["what broke", () => loggedReasons(), ["Stored user role is not declared by the application: retired"]],
-			[
-				"the warnings",
-				() => warnings(),
-				Array.from({ length: 7 }, (): unknown => expect.stringContaining("Generate and apply an auth migration with defaultRole")),
-			],
+			["the warnings", () => warnings(), Array.from({ length: 7 }, () => NO_ROLE)],
 			["the handlers that ran", () => openedDoors(), []],
 		]);
 	},
