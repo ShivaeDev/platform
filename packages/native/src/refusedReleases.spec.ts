@@ -67,12 +67,16 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"keys inside the repository and an Android SDK without the platform",
-		[keyInside("ANDROID_SIGNING_STORE_FILE"), keyInside("PLAY_SERVICE_ACCOUNT_FILE"), withoutTool("sdk/platforms/android-36")],
+		"keys inside the repository and the Android SDK that Android Studio wrote into the project, which Gradle takes before ANDROID_HOME",
+		[
+			keyInside("ANDROID_SIGNING_STORE_FILE"),
+			keyInside("PLAY_SERVICE_ACCOUNT_FILE"),
+			holds("android/local.properties names another SDK", "android/local.properties", "sdk.dir=/elsewhere/sdk\n"),
+		],
 		[
 			expect.stringContaining("Move the keystore out of the repository"),
 			expect.stringContaining("Move the service account key out of the repository"),
-			expect.stringContaining('Run sdkmanager "platforms;android-36"'),
+			expect.stringContaining('Run sdkmanager "platforms;android-36"; the Android SDK at /elsewhere/sdk does not have it'),
 		],
 	],
 	[
