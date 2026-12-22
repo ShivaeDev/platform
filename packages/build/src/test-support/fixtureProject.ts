@@ -90,9 +90,9 @@ const filesUnder = Effect.fn("BuildStory.filesUnder")(function* (
 
 const generatedFor = new Map<string, Readonly<Record<string, string>>>();
 
-// What generate writes depends only on the project's files, not on its folder, and Vitest loads this module once per spec file:
-// the first story of a file that needs a project generated pays for the program, and later stories copy what it wrote.
-export const generatedOncePerFile = Effect.fn("BuildStory.generatedOncePerFile")(function* <E, R>(
+// What generate writes depends only on the project's files, not on its folder: the first story of a worker that needs a project
+// generated pays for the program, and later stories copy what it wrote.
+export const generatedOncePerWorker = Effect.fn("BuildStory.generatedOncePerWorker")(function* <E, R>(
 	root: string,
 	generate: Effect.Effect<unknown, E, R>,
 ) {

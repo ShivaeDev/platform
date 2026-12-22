@@ -24,7 +24,7 @@ function announceReady(client: PgBossClient, workers: number) {
 export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	jobs: readonly JobRegistration<R>[],
-	schema: string | undefined,
+	schema: string,
 	stop: StopOptions | undefined,
 	retired: readonly string[] = [],
 ) {

@@ -5,7 +5,7 @@ import type { Job } from "#server/job.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { admin, anyRuntime, errorOf, labelOf, runningIn } from "#test/postgres/engine.ts";
 import { annotationsOf, messageOf, runtimeOf, timelineLines } from "#test/postgres/runtimeLogs.ts";
-import { deadLetterSources, idOf, lookup } from "#test/postgres/verbs.ts";
+import { deadLetterSources, idOf, lookup, readJob } from "#test/postgres/verbs.ts";
 import { spanTree } from "#test/spanTree.ts";
 
 function summary(engine: DatabaseEngine, job: Job<unknown>) {
@@ -71,7 +71,7 @@ export function readouts(engine: DatabaseEngine) {
 				if (copy === undefined) {
 					return "missing";
 				}
-				const detail = yield* anyRuntime(engine).jobs.getJob({ ...queue, name }, copy.id);
+				const detail = yield* readJob(anyRuntime(engine), { ...queue, name }, copy.id);
 				return Option.isSome(detail) ? detail.value.sourceOutput : "missing";
 			}),
 		handled: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => engine.work.handled(queue.name)),

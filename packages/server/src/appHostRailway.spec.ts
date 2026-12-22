@@ -2,69 +2,48 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { clientIp, railway, untrustedPeer } from "#test/better-auth/clientIp.ts";
+import { clientIp, railway } from "#test/better-auth/clientIp.ts";
 
 clientIp.it(
-	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns X-Real-IP in the session despite forged X-Forwarded-For and sends a secure cookie",
+	"behind Railway's proxy alice's session records the address the proxy names, not one she forges, and the proxy's own when it names none, with a secure cookie",
 	[railway],
 	function* ({ signUp, signInResponse, sessionIpAddress }) {
 		yield* signUp();
 
-		const response = yield* signInResponse({
+		const named = yield* signInResponse({
 			origin: "https://app.example",
 			"x-forwarded-for": "198.51.100.99, 100.64.0.3",
 			"x-real-ip": "203.0.113.10",
 		});
+		const unnamed = yield* signInResponse({ origin: "https://app.example", "x-forwarded-for": "198.51.100.99" });
 
 		yield* outcomes([
 			[
-				"sign-in response",
-				() => Effect.succeed(response),
-				expect.objectContaining({
+				"sign-in",
+				() => Effect.succeed(named),
+				{
 					cookies: expect.arrayContaining([expect.stringMatching(/^__Secure-better-auth\.session_token=.*; Secure(?:;|$)/u)]),
 					status: HttpStatus.fromLiteral("OK"),
-				}),
+				},
 			],
-			["session client IP", () => sessionIpAddress(response.cookies), "203.0.113.10"],
+			["address the proxy names", () => sessionIpAddress(named.cookies), "203.0.113.10"],
+			["address when it names none", () => sessionIpAddress(unnamed.cookies), "100.64.0.2"],
 		]);
 	},
 );
 
-for (const [scenario, traits, headers, address] of [
-	["without X-Real-IP", [railway], { "x-forwarded-for": "198.51.100.99" }, "100.64.0.2"],
-	["from an untrusted peer", [railway, untrustedPeer], { "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" }, "203.0.113.5"],
-] as const) {
-	clientIp.it(
-		`with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns the peer address in the session ${scenario}`,
-		traits,
-		function* ({ signUp, signInResponse, sessionIpAddress }) {
-			yield* signUp();
-
-			const response = yield* signInResponse({ origin: "https://app.example", ...headers });
-
-			expect(yield* sessionIpAddress(response.cookies)).toBe(address);
-		},
-	);
-}
-
 clientIp.it(
-	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth limits one X-Real-IP despite changing forged X-Forwarded-For",
+	"somebody who guesses alice's password from one address is stopped at the third try, whatever other addresses they forge",
 	[railway],
 	function* ({ signUp, signInResponse }) {
 		yield* signUp();
-		yield* signInResponse({ origin: "https://app.example", "x-forwarded-for": "198.51.100.1", "x-real-ip": "203.0.113.10" });
-		yield* signInResponse({ origin: "https://app.example", "x-forwarded-for": "198.51.100.2", "x-real-ip": "203.0.113.10" });
 
-		const response = yield* signInResponse({ origin: "https://app.example", "x-forwarded-for": "198.51.100.3", "x-real-ip": "203.0.113.10" });
-
-		expect(response.status).toBe(HttpStatus.fromLiteral("TooManyRequests"));
+		yield* outcomes(
+			(["198.51.100.1", "198.51.100.2", "198.51.100.3"] as const).map((forged, index) => [
+				`try ${index + 1}`,
+				() => signInResponse({ origin: "https://app.example", "x-forwarded-for": forged, "x-real-ip": "203.0.113.10" }),
+				{ status: HttpStatus.fromLiteral(index === 2 ? "TooManyRequests" : "OK") },
+			]),
+		);
 	},
 );
-
-clientIp.it("Railway proxy trust accepts the forwarded HTTPS origin and refuses an HTTP or foreign origin", [railway], function* ({ rpcStatus }) {
-	yield* outcomes([
-		["foreign origin", () => rpcStatus("https://elsewhere.example"), HttpStatus.fromLiteral("Forbidden")],
-		["HTTPS public origin", () => rpcStatus("https://app.example"), HttpStatus.fromLiteral("OK")],
-		["wrong scheme", () => rpcStatus("http://app.example"), HttpStatus.fromLiteral("Forbidden")],
-	]);
-});

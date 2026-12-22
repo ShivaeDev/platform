@@ -1,0 +1,50 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { allowedList, githubEntries } from "#test/app/signInTraits.ts";
+import { app } from "#test/app/story.ts";
+
+const NOT_A_GITHUB_ID = /^config error: .*github:.*numeric GitHub account id.*digits only.*AUTH_ALLOWED_ACCOUNTS/u;
+const UNDECLARED = /Default user role is not declared by the application: "(?:retired|Member)"/u;
+
+app.it(
+	"an app that is set up wrong does not start, and says which setting to correct",
+	[allowedList(githubEntries("alice"))],
+	function* ({ imageColumnIsMissing, startsWith }) {
+		yield* outcomes([
+			["set up right", () => startsWith({}), "started"],
+			["no secret", () => startsWith({ env: { "BETTER_AUTH_SECRET": undefined } }), expect.stringMatching(/^config error: .*BETTER_AUTH_SECRET/u)],
+			[
+				"a GitHub login on the list",
+				() => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "github:1001,github:octocat" } }),
+				expect.stringMatching(NOT_A_GITHUB_ID),
+			],
+			["no account id", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "github" } }), expect.stringMatching(NOT_A_GITHUB_ID)],
+			[
+				"a list of one comma",
+				() => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "," } }),
+				expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u),
+			],
+			["an empty list", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "" } }), expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u)],
+			["a default role that is gone", () => startsWith({ defaultRole: "retired" }), expect.stringMatching(UNDECLARED)],
+			["a default role in the wrong case", () => startsWith({ defaultRole: "Member" }), expect.stringMatching(UNDECLARED)],
+			["every phone app", () => startsWith({ nativeOrigins: ["*"] }), expect.stringMatching(/^config error/u)],
+			["a pattern of phone apps", () => startsWith({ nativeOrigins: ["https://*.example"] }), expect.stringMatching(/^config error/u)],
+			["a phone app with a path", () => startsWith({ nativeOrigins: ["capacitor://localhost/path"] }), expect.stringMatching(/^config error/u)],
+			["a file as phone app", () => startsWith({ nativeOrigins: ["file://"] }), expect.stringMatching(/^config error/u)],
+			["an opaque phone app", () => startsWith({ nativeOrigins: ["null"] }), expect.stringMatching(/^config error/u)],
+		]);
+		yield* imageColumnIsMissing();
+		expect(yield* startsWith({ options: { advanced: { database: { validateSchema: true } } } })).toMatch(/^auth unavailable/u);
+	},
+);
+
+app.it(
+	"in production an app needs its public address to start, and a visitor who connects without a proxy causes no warning",
+	[],
+	function* ({ productionVisit }) {
+		yield* outcomes([
+			["with PUBLIC_URL", () => productionVisit({ "PUBLIC_URL": "https://app.example" }), { status: 200, warnings: [] }],
+			["without PUBLIC_URL", () => productionVisit({}), expect.stringMatching(/ConfigError.*"PUBLIC_URL"/su)],
+		]);
+	},
+);

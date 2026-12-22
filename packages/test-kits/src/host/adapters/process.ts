@@ -48,37 +48,6 @@ export function sendHostReady(url: string) {
 	return sendHostMessage({ pid: process.pid, type: "host-ready", url }, "launch");
 }
 
-export function waitForSignal(delivered: NodeJS.Signals, announcement: unknown) {
-	return Effect.tryPromise({
-		catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
-		try: (signal) =>
-			new Promise<void>((resolve, reject) => {
-				function cleanup() {
-					process.off(delivered, received);
-					signal.removeEventListener("abort", aborted);
-				}
-				function failed(cause: unknown) {
-					cleanup();
-					reject(cause);
-				}
-				function received() {
-					cleanup();
-					resolve();
-				}
-				function aborted() {
-					failed(signal.reason);
-				}
-				process.once(delivered, received);
-				signal.addEventListener("abort", aborted, { once: true });
-				if (signal.aborted) {
-					aborted();
-				} else {
-					void sent(announcement).catch(failed);
-				}
-			}),
-	});
-}
-
 export function hostResponse(url: string, path: string) {
 	return Effect.tryPromise({
 		catch: (cause) => new HostProcessError({ cause, operation: "request" }),

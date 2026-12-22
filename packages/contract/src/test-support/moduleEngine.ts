@@ -5,7 +5,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import { invalidationKeys, readKeys } from "@shivaedev/changes/keys.ts";
+import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
@@ -16,7 +16,7 @@ import { CurrentViewer } from "#readPolicy.ts";
 import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-export type Person = "alice" | "bob" | "anonymous";
+export type Person = "alice" | "bob";
 // The notes app words its own outages once and hands them to the host with its handlers, as appModules does.
 const outageWording = Layer.succeed(BoundaryWording, {
 	message: "The notes store broke. We have been told.",
@@ -27,12 +27,8 @@ export type Outage = "none" | "unavailable" | "defect";
 
 export const moduleEngine = Effect.gen(function* () {
 	const stored = yield* Ref.make<readonly StoredNote[]>([]);
-	const state: { lookups: number; outage: Outage } = { lookups: 0, outage: "none" };
+	const state: { outage: Outage } = { outage: "none" };
 	const reactivity = yield* Reactivity.make;
-	const heard: string[] = [];
-	for (const id of [1, 2]) {
-		reactivity.registerUnsafe(readKeys([moduleNotes.item(id)]), () => heard.push(`note ${id}`));
-	}
 	const available = Effect.suspend(() => {
 		switch (state.outage) {
 			case "unavailable":
@@ -45,10 +41,7 @@ export const moduleEngine = Effect.gen(function* () {
 	});
 	const store = NotesStore.of({
 		find: (id) =>
-			Effect.sync(() => {
-				state.lookups += 1;
-			}).pipe(
-				Effect.andThen(available),
+			available.pipe(
 				Effect.andThen(Ref.get(stored)),
 				Effect.map((notes) => Option.fromNullishOr(notes.find((note) => note.id === id))),
 			),
@@ -97,7 +90,7 @@ export const moduleEngine = Effect.gen(function* () {
 	});
 	const url = yield* serve(Notes);
 	function viewerHeaders(person: Person): Readonly<Record<string, string>> {
-		return person === "anonymous" ? {} : { viewer: person };
+		return { viewer: person };
 	}
 	function overHttp(person: Person) {
 		const protocol = RpcClient.layerProtocolHttp({
@@ -120,6 +113,6 @@ export const moduleEngine = Effect.gen(function* () {
 		const protocol = RpcClient.layerProtocolSocket().pipe(Layer.provide([layerWebSocket(url.replace(/^http/u, "ws")), RpcSerialization.layerNdjson]));
 		return makeClient({ moduleNotes: Notes }, { protocol, runtime }).api.moduleNotes;
 	}
-	return { boundOverSocket, heard, overHttp, overSocket, registry, spans, state, stored, viewerHeaders };
+	return { boundOverSocket, overHttp, overSocket, registry, spans, state, stored, viewerHeaders };
 });
 export type ModuleEngine = Effect.Success<typeof moduleEngine>;

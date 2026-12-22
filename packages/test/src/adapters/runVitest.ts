@@ -10,14 +10,9 @@ export interface VitestRunOptions {
 	readonly include: string;
 	readonly reporter?: Reporter;
 	readonly root: string;
-	readonly tests?: readonly string[];
 }
 
-function exactly(names: readonly string[]) {
-	return `^(?:${names.map((name) => name.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&")).join("|")})$`;
-}
-
-export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, reporter, root, tests }: VitestRunOptions) {
+export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, reporter, root }: VitestRunOptions) {
 	const stderr = new PassThrough();
 	const written: string[] = [];
 	stderr.on("data", (chunk: Buffer) => written.push(chunk.toString()));
@@ -33,7 +28,6 @@ export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, r
 					reporters: reporter === undefined ? [] : [reporter],
 					root,
 					watch: false,
-					...(tests === undefined ? {} : { testNamePattern: exactly(tests) }),
 				},
 				{ resolve: { conditions: ["@shivaedev/source"] }, ssr: { resolve: { conditions: ["@shivaedev/source"] } } },
 				{ stderr, stdout: new PassThrough() },
@@ -65,4 +59,3 @@ export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, r
 }
 
 export type VitestRunResult = Effect.Success<ReturnType<typeof runVitest>>;
-export type VitestTest = VitestRunResult["tests"][number];

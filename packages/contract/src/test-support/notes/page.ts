@@ -1,0 +1,148 @@
+import * as NodeWs from "@effect/platform-node/NodeWS";
+import { type Context, Effect, Layer } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type * as Reactivity from "effect/reactivity/Reactivity";
+import { RpcClient, RpcSerialization } from "effect/rpc";
+import * as Socket from "effect/socket/Socket";
+import { watchHints } from "@shivaedev/test-kits/contract/testing.ts";
+import { causeWords, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { until } from "@shivaedev/test-story/server/until.ts";
+import { LiveConnection } from "#automaticLive.ts";
+import { clientActivity } from "#clientActivity.ts";
+import { makeClient } from "#makeClient.ts";
+import { querySignals } from "#querySignals.ts";
+import { socketIdentity } from "#rpcClient.ts";
+import { screenSync } from "#screenSync.ts";
+import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
+import { Board } from "#test/notes/Board.ts";
+import { Notes } from "#test/notes/Notes.ts";
+import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
+
+export type Door = "post" | "socket";
+
+// What the person would read: the kind of failure and the sentence that came with it.
+export function sentence(error: unknown) {
+	return error instanceof Error && error.message !== "" ? `${errorWords(error)}: ${error.message}` : errorWords(error);
+}
+
+function posted(url: string, person: string) {
+	return RpcClient.layerProtocolHttp({
+		transformClient: (client) => HttpClient.mapRequest(client, HttpClientRequest.setHeader("cookie", `person=${person}`)),
+		url,
+	}).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
+}
+
+export const openPage = Effect.fnUntraced(function* (url: string, person: string, door: Door) {
+	const registry = yield* Effect.acquireRelease(
+		Effect.sync(() => AtomRegistry.make()),
+		(current) => Effect.sync(() => current.dispose()),
+	);
+	const webSocketConstructor = Layer.succeed(
+		Socket.WebSocketConstructor,
+		(address) => new NodeWs.WebSocket(address, { headers: { cookie: `person=${person}`, origin: url } }),
+	);
+	const made = makeClient(
+		{ board: Board, notes: Notes },
+		{
+			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor }),
+			registry,
+			runtime: Atom.context(),
+			url: `${url}/rpc`,
+		},
+	);
+	const { notes } = made.api;
+	const views = notesViews(notes);
+	const { paused, status } = notes[LiveConnection];
+	const shown = new Map<View, string[]>();
+	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
+		return AtomRegistry.getResult(registry, made.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
+	}
+	registry.mount(made.runtime);
+	registry.mount(status);
+	const startsOpening = Effect.fnUntraced(function* (view: View) {
+		const seen: string[] = [];
+		shown.set(view, seen);
+		yield* Effect.acquireRelease(
+			Effect.sync(() => registry.subscribe(views[view], (result) => record(seen, result), { immediate: true })),
+			(stop) => Effect.sync(stop),
+		);
+	});
+	return {
+		activity: clientActivity(made),
+		asks: (question: Question) =>
+			run(
+				Effect.flatMap(made.Client, (client): Effect.Effect<string, unknown> => {
+					switch (question) {
+						case "alice's notes":
+							return client("notes.of", { owner: "alice" });
+						case "bob's notes":
+							return client("notes.of", { owner: "bob" });
+						case "every note":
+							return client("notes.all", undefined);
+						case "my notes":
+							return client("notes.mine", undefined);
+					}
+				}),
+			),
+		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
+		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
+		listens: (asked: readonly Question[]) =>
+			Effect.flatMap(run(made.Client), (client) =>
+				watchHints(
+					client("notes.$changes", { queries: asked.map((question) => questions[question]) }, { headers: streamSyncHeaders(`${person}-listens`) }),
+				),
+			),
+		liveUpdates: Effect.sync(() => registry.get(status).connection),
+		notes,
+		opens: Effect.fnUntraced(function* (view: View) {
+			yield* startsOpening(view);
+			yield* until(AtomRegistry.toStream(registry, views[view]), answered, { name: `${view} answered` });
+		}),
+		pauses: (pause: boolean) => registry.set(paused, pause),
+		refreshes: (view: View) => {
+			const signals = querySignals(views[view]);
+			const before = registry.get(signals).completed;
+			registry.refresh(views[view]);
+			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${view} refreshed` });
+		},
+		run,
+		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),
+		sendsNumbered: (text: string, id: number) =>
+			run(
+				Effect.flatMap(made.Client, (client) =>
+					client("notes.write", { texts: [text] }, { headers: commandSyncHeaders({ client: `${person}-listens`, id }) }),
+				),
+			),
+		signsIn: Effect.sync(() => registry.set(socketIdentity, person)),
+		startsOpening,
+		sync: screenSync(made, registry),
+		untilHeldBack: (count: number) =>
+			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
+		untilOffline: until(AtomRegistry.toStream(registry, status), ({ connection }) => connection !== "live", { name: "the lost connection" }),
+		untilShows: (view: View, words: string) =>
+			until(AtomRegistry.toStream(registry, views[view]), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
+	};
+});
+
+export type Page = Effect.Success<ReturnType<typeof openPage>>;
+
+function answered(result: AsyncResult.AsyncResult<string, unknown>) {
+	return !(AsyncResult.isInitial(result) || result.waiting);
+}
+
+function wordsOf(result: AsyncResult.AsyncResult<string, unknown>) {
+	if (!answered(result) || AsyncResult.isInitial(result)) {
+		return undefined;
+	}
+	return AsyncResult.isSuccess(result) ? result.value : causeWords(result.cause, sentence);
+}
+
+function record(seen: string[], result: AsyncResult.AsyncResult<string, unknown>) {
+	const words = wordsOf(result);
+	if (words !== undefined && words !== seen.at(-1)) {
+		seen.push(words);
+	}
+}

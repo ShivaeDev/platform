@@ -1,4 +1,5 @@
 import type { RootOptions } from "react-dom/client";
+import type { Theme } from "#client/adapters/themeStorage.ts";
 
 type Breakable = "failure screen" | "menu" | "notice host";
 
@@ -7,8 +8,19 @@ export interface AppParts {
 	readonly broken: Set<Breakable>;
 	onCaughtError?: RootOptions["onCaughtError"];
 	readonly own: Set<
-		"error screen" | "failure screen" | "note count in the menu" | "notebooks in the menu" | "notice host in the shell" | "remembered session"
+		| "error screen"
+		| "failure screen"
+		| "marketing pages"
+		| "note count in the menu"
+		| "notebooks in the menu"
+		| "notice host in the shell"
+		| "remembered session"
+		| "splash screen"
+		| "stored notes"
+		| "warm list"
+		| "word of a new version"
 	>;
+	theme?: Theme;
 }
 
 export function appParts(): AppParts {

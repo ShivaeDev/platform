@@ -1,65 +1,41 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { declares, replicaOnCluster, settingsCluster } from "#test/postgres-settings/clusterStory.ts";
+import { declares, onRailway, settingsCluster } from "#test/postgres-settings/clusterStory.ts";
 
 settingsCluster.it(
-	"startup writes a differing setting before the first migration runs and reloads it into the live database",
-	[replicaOnCluster, declares("checkpoint_timeout", "10min")],
-	function* ({ liveSetting, liveSettingChangedFrom, recordedSettingWarnings, settingsFileAtFirstMigration, start }) {
-		const before = yield* liveSetting("checkpoint_timeout");
-
-		yield* start();
-
-		yield* outcomes([
-			["settings file at the first migration", () => settingsFileAtFirstMigration(), [{ name: "checkpoint_timeout", setting: "10min" }]],
-			["live checkpoint_timeout after the reload", () => liveSettingChangedFrom("checkpoint_timeout", before), "600 s"],
-			["recorded setting warnings", () => recordedSettingWarnings(), []],
-		]);
-	},
-);
-
-settingsCluster.it(
-	"startup leaves settings alone whose live value is the declared one in another spelling",
+	"before its first migration an app writes the declared PostgreSQL settings that differ from the live ones however they are spelled, and names the one that waits for a restart",
 	[
-		replicaOnCluster,
-		declares("checkpoint_timeout", "300"),
-		declares("deadlock_timeout", "1s"),
-		declares("work_mem", "4MB"),
-		declares("shared_buffers", "128MB"),
-		declares("checkpoint_completion_target", "0.90"),
-		declares("jit", "true"),
-		declares("log_min_duration_statement", "250ms"),
+		onRailway,
+		declares({
+			"checkpoint_completion_target": "0.90",
+			"checkpoint_timeout": "300",
+			"deadlock_timeout": "1s",
+			"jit": "true",
+			"log_min_duration_statement": "250ms",
+			"max_connections": "50",
+			"shared_buffers": "128MB",
+			"work_mem": "4MB",
+		}),
 	],
-	function* ({ liveSetting, start, writtenSystemSettings }) {
-		yield* start();
-
-		yield* outcomes([
-			["checkpoint_timeout", () => liveSetting("checkpoint_timeout"), "300 s"],
-			["deadlock_timeout", () => liveSetting("deadlock_timeout"), "1000 ms"],
-			["work_mem", () => liveSetting("work_mem"), "4096 kB"],
-			["shared_buffers", () => liveSetting("shared_buffers"), "16384 8kB"],
-			["checkpoint_completion_target", () => liveSetting("checkpoint_completion_target"), "0.9"],
-			["jit", () => liveSetting("jit"), "on"],
-			["written system settings", () => writtenSystemSettings(), [{ name: "log_min_duration_statement", setting: "250ms" }]],
-		]);
-	},
-);
-
-settingsCluster.it(
-	"startup writes a setting that needs a restart, logs it as pending and leaves the live value",
-	[replicaOnCluster, declares("max_connections", "50")],
-	function* ({ liveSetting, recordedSettingWarnings, start, writtenSystemSettings }) {
-		const before = yield* liveSetting("max_connections");
+	function* ({ liveSetting, liveSettingChangedFrom, recordedSettingWarnings, settingsFileAtFirstMigration, start, writtenSystemSettings }) {
+		const before = yield* liveSetting("log_min_duration_statement");
+		const connections = yield* liveSetting("max_connections");
+		const written = [
+			{ name: "log_min_duration_statement", setting: "250ms" },
+			{ name: "max_connections", setting: "50" },
+		];
 
 		yield* start();
 
 		yield* outcomes([
-			["written system settings", () => writtenSystemSettings(), [{ name: "max_connections", setting: "50" }]],
+			["the settings written at the first migration", () => settingsFileAtFirstMigration(), written],
+			["the settings written in the end", () => writtenSystemSettings(), written],
+			["the live setting that needs no restart", () => liveSettingChangedFrom("log_min_duration_statement", before), "250 ms"],
+			["the live setting that does", () => liveSetting("max_connections"), connections],
 			[
-				"recorded setting warnings",
+				"the warnings",
 				() => recordedSettingWarnings(),
 				[{ message: "PostgreSQL setting pending restart", setting: "max_connections", wanted: "50" }],
 			],
-			["live max_connections", () => liveSetting("max_connections"), before],
 		]);
 	},
 );

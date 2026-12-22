@@ -1,6 +1,6 @@
 import { Context, DateTime, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { jsonb } from "#jsonb.ts";
 import { makeRepository } from "#repository.ts";
 
@@ -74,6 +74,4 @@ const program = Effect.gen(function* () {
 	versioned.update(row, { columns: ["version"] });
 });
 
-it("repository update inputs retain model fields and services", () => {
-	expectTypeOf(program).toBeObject();
-});
+expectTypeOf(program).toBeObject();

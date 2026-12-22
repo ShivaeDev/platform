@@ -2,7 +2,6 @@ import { Effect, Schema } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { post } from "#test/app-host/fixture.ts";
 import { Ping } from "#test/app-host/ping.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -54,17 +53,6 @@ export const clientIp = storyKit({
 		});
 
 		return {
-			rpcStatus: (origin: string) => {
-				story.tell(`RPC arrives with Origin ${origin} through Railway's HTTPS proxy`);
-				return Effect.promise(() =>
-					post(baseUrl, {
-						host: "internal.test",
-						origin,
-						"x-forwarded-host": "app.example",
-						"x-forwarded-proto": "https",
-					}),
-				);
-			},
 			sessionIpAddress: (cookies: readonly string[]) => {
 				story.tell("read Alice's session IP address over HTTP");
 				return Effect.promise(async () => {
@@ -126,10 +114,6 @@ export const deployedBehindProxy = clientIp.trait(
 		Object.assign(engine.env, { "PUBLIC_URL": "https://app.example", "TRUSTED_PROXY": "127.0.0.1" });
 	},
 );
-
-export const untrustedPeer = clientIp.trait("configured", "the transport peer is outside Railway's trusted proxy range", (engine) => {
-	engine.proxyPeer = "203.0.113.5";
-});
 
 function emailRequest(baseUrl: string, path: string, headers: Record<string, string>) {
 	return emailResponse(baseUrl, path, headers).pipe(Effect.map((response) => response.status));

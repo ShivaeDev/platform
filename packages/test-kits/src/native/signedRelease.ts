@@ -18,8 +18,6 @@ export const releaseKey = Effect.gen(function* () {
 	};
 }).pipe(Effect.provide(signatures), Effect.orDie);
 
-export type ReleaseKey = Effect.Success<typeof releaseKey>;
-
 // Blocks of the size that the plugin's native code reads. A fake phone takes them as sealed when they are the ones its host published.
 export function nativeSeal(archive: string) {
 	return { checksum: archive.repeat(8), sessionKey: `${"A".repeat(22)}==:${Buffer.from(archive.repeat(4)).toString("base64")}` };

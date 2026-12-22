@@ -17,7 +17,7 @@ piAgent.it("a new backend resumes the saved native file and history", [], functi
 		[
 			"native history",
 			() => requests(),
-			[{}, { history: [{ content: "remember", role: "user" }, { role: "assistant" }], prompts: [{ text: "continue" }] }],
+			[{ history: [] }, { history: [{ content: "remember", role: "user" }, { role: "assistant" }], prompts: [{ text: "continue" }] }],
 		],
 	]);
 });

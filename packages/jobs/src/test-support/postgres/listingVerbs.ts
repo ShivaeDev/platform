@@ -1,10 +1,12 @@
-import { DateTime, Duration, Effect, Option, type Schema } from "effect";
+import { DateTime, Duration, Effect, Option, type Redacted, type Schema } from "effect";
+import { decodeJobs } from "#server/decodeJobs.ts";
 import type { ActiveJob, DeadLetteredJob, JobPage, ListedJob } from "#server/health.ts";
 import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { errorOf, labelOf, provided, runningIn } from "#test/postgres/engine.ts";
+import { withPayload } from "#test/postgres/verbs.ts";
 
 type Listing = "failed" | "dead-lettered";
-type Listed = ListedJob<unknown> | DeadLetteredJob<unknown>;
+type Listed<TData = unknown> = ListedJob<TData> | DeadLetteredJob<TData>;
 interface ListedQueue {
 	readonly name: string;
 	readonly schema: StoryPayload | typeof Schema.Null;
@@ -53,12 +55,17 @@ export function listingVerbs(engine: DatabaseEngine, tell: (line: string) => voi
 	let last: { readonly name: string; readonly listing: Listing; readonly queue: ListedQueue; readonly limit: number } | undefined;
 	function page(name: string, listing: Listing, queue: ListedQueue, limit: number, from: Option.Option<string>) {
 		return Effect.suspend(() => {
-			const jobs = runningIn(engine, name).jobs;
+			const inspection = runningIn(engine, name).inspection;
 			const options = { limit, ...(Option.isSome(from) ? { cursor: from.value } : {}) };
-			const read: Effect.Effect<JobPage<Listed>, unknown> = listing === "failed"
-				? jobs.failedJobs(queue, options)
-				: jobs.deadLetteredJobs(queue, options);
-			return provided(engine, name, read);
+			const stored: Effect.Effect<JobPage<Listed<Redacted.Redacted<unknown>>>, unknown> = listing === "failed"
+				? inspection.failedJobs(queue, options)
+				: inspection.deadLetteredJobs(queue, options);
+			const read = Effect.flatMap(stored, decodeJobs(queue));
+			return provided(
+				engine,
+				name,
+				Effect.map(read, ({ jobs, next }) => ({ jobs: jobs.map(withPayload), next })),
+			);
 		});
 	}
 	const remaining = Effect.gen(function* () {
@@ -75,7 +82,7 @@ export function listingVerbs(engine: DatabaseEngine, tell: (line: string) => voi
 	});
 	return {
 		activeListed: (name: string, queue: ListedQueue) =>
-			Effect.suspend(() => provided(engine, name, runningIn(engine, name).jobs.activeJobs(queue, { limit: 100 }))).pipe(
+			Effect.suspend(() => provided(engine, name, runningIn(engine, name).inspection.activeJobs(queue, { limit: 100 }))).pipe(
 				Effect.map(({ jobs, next }) => ({
 					jobs: jobs.map((job) => running(engine, job)),
 					next: Option.isSome(next) ? "another page" : "no further page",
@@ -88,7 +95,7 @@ export function listingVerbs(engine: DatabaseEngine, tell: (line: string) => voi
 				let from: Option.Option<string> = Option.none();
 				do {
 					const options = { limit, ...(Option.isSome(from) ? { cursor: from.value } : {}) };
-					const read = yield* provided(engine, name, runningIn(engine, name).jobs.activeJobs(queue, options));
+					const read = yield* provided(engine, name, runningIn(engine, name).inspection.activeJobs(queue, options));
 					pages.push(read.jobs.map((job) => labelOf(engine, job.id)));
 					from = read.next;
 				} while (Option.isSome(from));

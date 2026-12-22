@@ -1,5 +1,5 @@
 import type { ClientDatabase } from "#server/ClientDatabase.ts";
-import type { JobAttempt } from "#server/engine.ts";
+import type { JobAttempt } from "#server/job.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
 // pg-boss fails a job for good only when no retry is left, and its `fail` takes no option to skip them.

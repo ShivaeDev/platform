@@ -4,6 +4,7 @@ import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlug
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
 import { openRun } from "#test/screenRun.ts";
 import { reportReceiver } from "#test/updates/reportReceiver.ts";
@@ -107,6 +108,11 @@ export const pageUpdates = storyKit({
 				return phone.inFront() ? routeShown() : "another app";
 			}),
 			pressesPageBack: Effect.fnUntraced(function* () {
+				const { history } = yield* Effect.provide(PhonePlugins, openOf(engine).phone.layer);
+				if (!history.canGoBack()) {
+					story.tell("the person presses the page's own back button on the first screen, where it does nothing");
+					return routeShown();
+				}
 				story.tell("the person presses the page's own back button, which loads the page again because the entry before is of the page before");
 				yield* act(Effect.sync(() => window.history.back()));
 				yield* reload(engine);
@@ -138,10 +144,6 @@ export const pageUpdates = storyKit({
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
-			scriptInstalls: (name: string) => {
-				story.tell(`a script in the page hands the plugin ${name} as the newest page, with a seal of its own`);
-				return act(openOf(engine).updates.pageScriptInstalls(name));
-			},
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),
 			tenSecondsPass: Effect.fnUntraced(function* () {
 				story.tell("ten seconds pass");

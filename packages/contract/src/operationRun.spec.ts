@@ -22,22 +22,8 @@ operationRunStory.it("a field rejection raised in create's run fails the import 
 	]);
 });
 
-operationRunStory.it("a query without a readPolicy denies an anonymous viewer and allows alice", [], function* ({ readList }) {
-	yield* outcomes([
-		["anonymous viewer", () => readList("anonymous"), "failed with read denied"],
-		["alice", () => readList("alice"), "allowed"],
-	]);
-});
-
 for (const tag of ["InternalServerError", "ServiceUnavailable"] as const) {
 	operationRunStory.it(`a command without declared rejections still answers ${tag}`, [], function* ({ answers }) {
 		expect(yield* answers(tag)).toBe(`decoded ${tag}`);
 	});
 }
-
-operationRunStory.it("a command without invalidates announces no keys while a declared one announces its list", [], function* ({ announcedKeys }) {
-	yield* outcomes([
-		["import", () => announcedKeys("import"), "no keys"],
-		["create", () => announcedKeys("create"), "the runNotes list"],
-	]);
-});

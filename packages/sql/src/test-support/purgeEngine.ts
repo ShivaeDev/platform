@@ -10,9 +10,11 @@ export class RetainedRow extends Model.Class<RetainedRow>("RetainedRow")({ id: S
 export const purgeEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const table = uniqueTable("purge_rows");
+	const otherTable = uniqueTable("purge_other_rows");
 	const audit = uniqueTable("purge_batches");
 	const trigger = uniqueTable("purge_audit");
 	yield* ownTable(sql, table, sql`id integer primary key`);
+	yield* ownTable(sql, otherTable, sql`id integer primary key`);
 	yield* ownTable(sql, audit, sql`ordinal integer generated always as identity, removed integer not null, transaction_id text not null`);
 	yield* Effect.acquireRelease(
 		sql`create function ${sql(trigger)}() returns trigger language plpgsql as ${sql.literal(`'begin
@@ -35,6 +37,7 @@ export const purgeEngine = Effect.fnUntraced(function* () {
 		...running,
 		audit,
 		competingRows: yield* makeRepository(RetainedRow, { idColumn: "id", spanPrefix: "CompetingRetention", tableName: table }),
+		otherRows: yield* makeRepository(RetainedRow, { idColumn: "id", spanPrefix: "OtherRetention", tableName: otherTable }),
 		publications: yield* Queue.unbounded<void>(),
 		refreshed,
 		rows: yield* makeRepository(RetainedRow, { idColumn: "id", spanPrefix: "Retention", tableName: table }),

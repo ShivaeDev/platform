@@ -86,7 +86,7 @@ database.it(
 		yield* timePasses("500 millis");
 		yield* untilSettled(Expiring, 4);
 
-		const deadlineLine = expect.objectContaining({ level: "Error", message: "Job attempt hit its 1s deadline" });
+		const deadlineLine = expect.objectContaining({ level: "Warn", message: "Job attempt hit its 1s deadline" });
 		yield* outcomes([
 			["attempts", () => attemptCounts(Expiring), { "job 0": 1, "job 1": 2, "job 2": 1, "job 3": 1 }],
 			["overlapping attempts", () => overlappingAttempts(), []],
@@ -156,7 +156,7 @@ database.it(
 		yield* outcomes([
 			["attempts", () => attemptCounts(Charges), { "charge 42": 2 }],
 			["overlapping attempts", () => overlappingAttempts(), []],
-			["log", () => recordedJobLog("charge 42"), [{ level: "Error", message: "Job attempt hit its 60s deadline" }]],
+			["log", () => recordedJobLog("charge 42"), [{ level: "Warn", message: "Job attempt hit its 60s deadline" }]],
 		]);
 	},
 );

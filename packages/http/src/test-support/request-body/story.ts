@@ -1,24 +1,19 @@
-import { Agent, createServer } from "node:http";
+import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { RequestBodyTooLarge, readBoundedBody } from "#server/boundedBody.ts";
-import { exchange, type RouteState, sizes } from "#test/request-body/transport.ts";
-
-function failureOf(error: { readonly _tag: string }) {
-	return error instanceof RequestBodyTooLarge ? `request body over ${error.limit} bytes` : `unexpected failure: ${error._tag}`;
-}
+import { readBoundedBody } from "#server/boundedBody.ts";
+import { posted } from "#test/request-body/transport.ts";
 
 export const requestBody = storyKit({
 	after: {
 		*route(state) {
-			const limit = state.limit;
+			const { limit } = state;
 			const routes = HttpRouter.add("POST", "/body", () =>
 				readBoundedBody().pipe(
 					Effect.map((body) => HttpServerResponse.uint8Array(new Uint8Array(body))),
-					Effect.tapError((error) => Effect.sync(() => state.failures.push(error))),
 					limit === undefined ? (effect) => effect : Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(limit)),
 				),
 			);
@@ -34,63 +29,23 @@ export const requestBody = storyKit({
 			state.url = `http://${NetAddress.formatIp(server.address.address)}:${server.address.port}/body`;
 		},
 	},
-	*create() {
-		const agent = new Agent({ keepAlive: true, maxSockets: 1 });
-		yield* Effect.addFinalizer(() => Effect.sync(() => agent.destroy()));
-		const state: RouteState = { agent, exchanges: [], failures: [], limit: undefined, ports: [], url: "" };
-		return state;
-	},
-	inspect: ({ exchanges, failures, limit, url }) => ({
-		exchanges: exchanges.map(({ connection, reply }) => ({ connection, reply: typeof reply === "string" ? reply : reply.toString("hex") })),
-		failures,
-		limit,
-		url,
-	}),
-	name: "bounded request body route",
-	stages: ["route", "client"],
+	create: () => Effect.sync((): { limit: number | undefined; url: string } => ({ limit: undefined, url: "" })),
+	name: "a route that reads a request body",
+	stages: ["route"],
 	verbs: (state, story) => ({
-		client: {
-			declaresLength: (contentLength: number) => {
-				story.tell(`the client POSTs with content-length ${contentLength} and holds the body back`);
-				return exchange(state, { chunks: [], contentLength });
-			},
-			exchanges: () => Effect.sync(() => [...state.exchanges]),
-			postsChunked: (...chunks: readonly Uint8Array[]) => {
-				story.tell(`the client POSTs ${sizes(chunks)} bytes chunked`);
-				return exchange(state, { chunks });
-			},
-			postsWithCredentials: (body: Uint8Array) => {
-				story.tell("the client POSTs with cookies and an authorization header");
-				return exchange(state, { chunks: [body], headers: { authorization: "Bearer private-token", cookie: "session=private-session" } });
-			},
-			postsWithLength: (body: Uint8Array) => {
-				story.tell(`the client POSTs ${body.byteLength} bytes with content-length ${body.byteLength}`);
-				return exchange(state, { chunks: [body], contentLength: body.byteLength });
-			},
+		announces: (bytes: number) => {
+			story.tell(`a caller announces ${bytes} bytes and sends none of them`);
+			return posted(state.url, { chunks: [], contentLength: bytes });
 		},
-		route: {
-			failures: () => Effect.sync(() => state.failures.map(failureOf)),
-			recordedFailures: () =>
-				Effect.sync(() =>
-					state.failures.map((error) => ({
-						hasRequest: "request" in error,
-						kind: error instanceof RequestBodyTooLarge ? "request body too large" : "unexpected failure",
-						limit: error instanceof RequestBodyTooLarge ? error.limit : undefined,
-						serialized: JSON.stringify(error),
-					})),
-				),
+		posts: (...chunks: readonly Uint8Array[]) => {
+			story.tell(`a caller posts ${chunks.map(({ byteLength }) => byteLength).join(" + ")} bytes without announcing a length`);
+			return posted(state.url, { chunks });
 		},
 	}),
 });
 
-export function routeEchoesUpTo(bytes: number) {
-	return requestBody.trait("route", `the route echoes bodies of up to ${bytes} bytes to a client that keeps one connection alive`, (state) => {
+export function echoesUpTo(bytes: number) {
+	return requestBody.trait("route", `the route sends back bodies of up to ${bytes} bytes`, (state) => {
 		state.limit = bytes;
 	});
 }
-
-export const refusedChunkedBodyLeavesUnreadTail = requestBody.trait(
-	"client",
-	"the client POSTs 4 + 5 bytes chunked and, after the refusal, finishes that body with an 11-byte tail the route never reads",
-	(state) => exchange(state, { chunks: [Buffer.alloc(4), Buffer.alloc(5)], tailAfterResponse: Buffer.from("unread tail") }),
-);

@@ -27,13 +27,9 @@ export const queryEngine = Effect.fnUntraced(function* () {
 	const announced: string[] = [];
 	const statements: Compiled[] = [];
 	const dashboard: { reads?: Effect.Success<typeof crossTableReads> } = {};
-	const last: { result?: unknown } = {};
-	const endings: string[] = [];
 	return {
 		announced,
 		dashboard,
-		endings,
-		last,
 		ledger: yield* makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], spanPrefix: "LedgerEntry", tableName: tables.ledger }),
 		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", spanPrefix: "InvoiceLine", tableName: tables.lines }),
 		partialRows: yield* makeRepository(PartialRow, { idColumn: "id", spanPrefix: "PartialRow", tableName: tables.partialRows }),

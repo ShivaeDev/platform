@@ -69,7 +69,7 @@ export function registrationNames(registrations: readonly JobRegistration[]): re
 export const registerJobs = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	registrations: readonly JobRegistration<R>[],
-	schema = "pgboss",
+	schema: string,
 	startWorkers = true,
 	stop?: StopOptions,
 ) {

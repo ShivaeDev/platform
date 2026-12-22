@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import { Effect } from "effect";
 import * as VitestNode from "vitest/node";
+import { dropRepeatedExcludes } from "#dropRepeatedExcludes.ts";
 import { failWith } from "#error.ts";
 import { junitClassname } from "#junitClassname.ts";
 import type { AttemptResult } from "#mergeAttempt.ts";
@@ -43,6 +44,7 @@ export const open = Effect.fn("VitestRerun.open")(function* (vitestArgs: readonl
 		),
 		(instance) => Effect.promise(() => instance.close()),
 	);
+	dropRepeatedExcludes(vitest);
 	return {
 		errors,
 		read: (): AttemptResult => ({ coverage, files: vitest.state.getFiles(), root: vitest.config.root }),

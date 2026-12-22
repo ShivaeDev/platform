@@ -2,7 +2,7 @@ import { Cache, Clock, Context, Effect, Exit, Layer, Option, type Redacted, Sche
 import { Signature } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
-import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
+import { DEFAULT_EXCHANGE_BUDGET } from "@shivaedev/http/defaults.ts";
 import { type AppSigner, appJwt } from "#appJwt.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { GitHubAppError } from "#errors.ts";
@@ -86,7 +86,7 @@ function appRequests(apiUrl: string) {
 			);
 		return yield* readBoundedJson(response, 64 * 1024, schema).pipe(
 			Effect.mapError((cause) => new GitHubAppError({ reason: cause._tag === "HttpClientError" ? "transport" : "response" }, { cause })),
-			withinExchangeBudget(DEFAULT_EXCHANGE_BUDGET, () => new GitHubAppError({ reason: "transport" })),
+			Effect.timeoutOrElse({ duration: DEFAULT_EXCHANGE_BUDGET, orElse: () => Effect.fail(new GitHubAppError({ reason: "transport" })) }),
 		);
 	}, Effect.scoped);
 }

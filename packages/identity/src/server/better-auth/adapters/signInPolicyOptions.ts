@@ -1,8 +1,9 @@
 import type { BetterAuthOptions, ValidateUserInfoResult, ValidateUserInfoSource } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect, Exit } from "effect";
-import { redact } from "@shivaedev/errors/redact.ts";
+import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { authRefusals } from "#authRefusal.ts";
+import type { PolicyRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { fromStorage, type PolicyStorage, type SignInGate } from "#server/better-auth/adapters/signInGate.ts";
 
 type SessionCreateBefore = NonNullable<NonNullable<NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["session"]>["create"]>["before"]>;
@@ -14,7 +15,7 @@ const refused: ValidateUserInfoResult = { error: authRefusals.signInRefused.wire
 const unavailable: ValidateUserInfoResult = { error: authRefusals.signInUnavailable.wire, errorDescription: UNAVAILABLE_MESSAGE };
 
 function logged<A, E>(effect: Effect.Effect<A, E>) {
-	return Effect.tapCause(effect, (cause) => Effect.logError("Sign-in policy check failed", redact(cause)));
+	return Effect.tapCause(effect, (cause) => Effect.logError("Sign-in policy check failed", redactDiagnosticCause(cause)));
 }
 
 async function signingInAccount(
@@ -30,12 +31,15 @@ async function signingInAccount(
 	return typeof subject === "string" || typeof subject === "number" ? { accountId: String(subject), providerId: provider.id } : undefined;
 }
 
-export const signInPolicyOptions = Effect.fnUntraced(function* <E>(
+export function signInPolicyOptions(
 	options: BetterAuthOptions,
-	gate: SignInGate<E>,
+	gate: SignInGate | undefined,
 	storage: () => Promise<PolicyStorage>,
+	runtime: PolicyRuntime,
 ) {
-	const run = Effect.runPromiseWith(yield* Effect.context<never>());
+	if (gate === undefined) {
+		return options;
+	}
 	const sessionBefore = options.databaseHooks?.session?.create?.before;
 	const before: SessionCreateBefore = async (session, endpoint) => {
 		const own = await sessionBefore?.(session, endpoint);
@@ -43,9 +47,10 @@ export const signInPolicyOptions = Effect.fnUntraced(function* <E>(
 			return own;
 		}
 		const userId = typeof own === "object" && typeof own.data.userId === "string" ? own.data.userId : session.userId;
-		const exit = await run(Effect.exit(logged(Effect.flatMap(fromStorage(storage), (auth) => gate.admitsUser(auth, userId)))), {
-			signal: endpoint?.request?.signal,
-		});
+		const exit = await runtime.exitOf(
+			logged(Effect.flatMap(fromStorage(storage), (auth) => gate.admitsUser(auth, userId))),
+			endpoint?.request?.signal,
+		);
 		if (Exit.isFailure(exit)) {
 			throw new APIError("SERVICE_UNAVAILABLE", { code: unavailable.error, message: UNAVAILABLE_MESSAGE });
 		}
@@ -63,17 +68,18 @@ export const signInPolicyOptions = Effect.fnUntraced(function* <E>(
 		if (account === undefined) {
 			return refused;
 		}
-		const exit = await run(Effect.exit(logged(gate.admits([account]))), { signal: endpoint.request?.signal });
+		const exit = await runtime.exitOf(logged(gate.admits([account])), endpoint.request?.signal);
 		if (Exit.isFailure(exit)) {
 			return unavailable;
 		}
 		return exit.value ? undefined : refused;
 	};
 	return {
+		...options,
 		databaseHooks: {
 			...options.databaseHooks,
 			session: { ...options.databaseHooks?.session, create: { ...options.databaseHooks?.session?.create, before } },
 		},
 		user: { ...options.user, validateUserInfo },
 	};
-});
+}

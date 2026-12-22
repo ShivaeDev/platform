@@ -9,8 +9,12 @@ export interface WorkerJob<T = unknown> {
 	id: string;
 	name: string;
 	retryCount: number;
+	retryLimit: number;
 	signal: AbortSignal;
 }
+
+export type JobAttempt = Pick<WorkerJob, "id" | "name" | "retryCount">;
+
 export interface Job<T = unknown> extends WorkerJob<T> {
 	blocked: boolean;
 	blocking: boolean;
@@ -27,7 +31,6 @@ export interface Job<T = unknown> extends WorkerJob<T> {
 	retryBackoff: boolean;
 	retryDelay: number;
 	retryDelayMax?: number;
-	retryLimit: number;
 	singletonKey: string | null;
 	singletonOn: Date | null;
 	sourceCreatedOn: Date | null;

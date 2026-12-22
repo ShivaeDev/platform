@@ -2,7 +2,7 @@
 
 `useEditor` (`@shivaedev/react/client/editor.ts`) and `useCreate` (`@shivaedev/react/client/create.ts`) join three existing pieces: a query atom (for example `api.get.query({ id })` from an `@shivaedev/contract` binding), an `@shivaedev/form` form, and a bound command (`api.save`), which carries its runtime and payload schema. They add no cache, no mutation atom and no second form model. `@shivaedev/react` depends directly on `@shivaedev/form`; `SessionBoundary` also uses form's draft session context to own persisted drafts.
 
-```ts
+```tsx
 const editor = useEditor(api.save, { query: api.get.query({ id }), fields: InvoiceLineFields, fixed: { id } });
 if (editor.form !== undefined) return <InvoiceLineForm form={editor.form} save={editor.save} saving={editor.saving} />;
 if (editor.query.pending) return <Loading />;

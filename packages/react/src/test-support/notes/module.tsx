@@ -1,20 +1,26 @@
 import { createRoute, Outlet } from "@tanstack/react-router";
+import { Effect, Schema } from "effect";
 import type { ReactElement } from "react";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
+import { Everything } from "#test/notes/Everything.tsx";
+import { Find } from "#test/notes/Find.tsx";
+import { Focus } from "#test/notes/Focus.tsx";
 import { Help } from "#test/notes/Help.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
-import { ReadEverything } from "#test/notes/people.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
+
+const Search = Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))) });
 
 export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
-	return clientModule({ notes: Notes }, ({ notes }) => ({
+	return clientModule({ notes: Notes }, ({ notes }, { runtime }) => ({
 		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
 		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
 		routes: (root) => {
@@ -24,12 +30,13 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 					const { data } = listQuery.useQuery();
 					return (
 						<NoteList api={notes} notes={data}>
-							<NewNote draft={{ ...persistence, key: "new-note" }} existing={data} notes={notes} />
+							<NewNote draft={{ ...persistence, key: "new-note" }} notes={notes} />
 						</NoteList>
 					);
 				},
 				getParentRoute: () => root,
 				...listQuery,
+				head: () => ({ meta: [{ title: "Your notes" }, { content: "Every note you wrote", name: "description" }] }),
 				path: "/",
 				staticData: { signedIn: true, title: "Your notes" },
 			});
@@ -45,7 +52,8 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 			const note = createRoute({
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
-					return <NotePage draft={{ ...persistence, key: `note-${loaded.loaded.id}` }} note={loaded} notes={notes} />;
+					const { data } = noteQuery.useQuery();
+					return <NotePage draft={{ ...persistence, key: `note-${data.id}` }} note={loaded} notes={notes} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,
@@ -63,13 +71,31 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				getParentRoute: () => root,
 				path: "/help",
 			});
-			const everything = createRoute({
-				component: (): ReactElement => <h1>Everybody's notes</h1>,
+			const focus = createRoute({
+				component: (): ReactElement => <Focus notes={notes} runtime={runtime} />,
 				getParentRoute: () => root,
+				path: "/focus",
+				staticData: { signedIn: true },
+			});
+			const everythingQuery = queryRoute(() => notes.everything.query());
+			const everything = createRoute({
+				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
+				getParentRoute: () => root,
+				...everythingQuery,
 				path: "/everything",
 				staticData: { permission: ReadEverything },
 			});
-			return [list, layout.addChildren([note]), notebooks, help, everything];
+			const findQuery = queryRoute(({ search }: { search: { text: string } }) => notes.find.query(search));
+			const find = createRoute({
+				component: (): ReactElement => <Find asked={find.useSearch().text} notes={notes} />,
+				getParentRoute: () => root,
+				...findQuery,
+				path: "/find",
+				staticData: { signedIn: true, title: "Find a note" },
+				validateSearch: Schema.toStandardSchemaV1(Search),
+			});
+			return [list, layout.addChildren([note]), notebooks, help, focus, everything, find];
 		},
+		warm: parts.own.has("warm list") ? [notes.list.query()] : [],
 	}));
 }

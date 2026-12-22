@@ -1,26 +1,19 @@
-import { expect } from "@effect/vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { driverScreen } from "#test/driverScreen.tsx";
 
 driverScreen.it(
-	"settling waits for a response that arrives after the click and renders it without an act warning",
+	"entering, clicking and settling drive a React screen without an act warning",
 	[],
-	function* ({ click, respond, settle, text }) {
+	function* ({ click, enter, fieldValue, renderedDraft, respond, settle, text }) {
+		yield* enter("input", "New draft");
 		yield* click("button");
-		expect(text("h1")).toBe("Ready");
-
 		yield* respond("News arrived");
 		yield* settle();
 
-		expect(text("h1")).toBe("News arrived");
+		yield* outcomes([
+			["the field", () => fieldValue(), "New draft"],
+			["the rendered draft", () => renderedDraft(), "New draft"],
+			["the heading", () => text("h1"), "News arrived"],
+		]);
 	},
 );
-
-driverScreen.it("entering text updates the controlled React field and the draft it renders", [], function* ({ enter, fieldValue, renderedDraft }) {
-	yield* enter("input", "New draft");
-
-	yield* outcomes([
-		["field value", () => fieldValue(), "New draft"],
-		["rendered draft", () => renderedDraft(), "New draft"],
-	]);
-});

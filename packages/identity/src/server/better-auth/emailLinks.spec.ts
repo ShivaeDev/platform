@@ -1,45 +1,33 @@
-import * as HttpStatus from "effect/http/HttpStatus";
-import { expect } from "vitest";
-import { emailLinks, signedInUnverifiedAlice, unverifiedAlice } from "#test/better-auth/emailLinks.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
+import { app } from "#test/app/story.ts";
 
-emailLinks.it(
-	"alice's emailed verification link redirects to its callback with an empty body behind bearer sessions",
-	[unverifiedAlice],
-	function* ({ followEmail, requestEmail }) {
-		const callback = "/email-confirmed?from=email";
-		yield* requestEmail("verification", callback);
+app.it(
+	"alice counts as unconfirmed until she opens the link in her email, which takes her on to the invitation",
+	[sendsEmails(), unconfirmed("alice")],
+	function* ({ asksForEmail, opensLink, sees }) {
+		yield* asksForEmail("alice", "ConfirmAccount", { returnTo: "/invite?code=team" });
 
-		const response = yield* followEmail("verification");
-
-		expect(response).toStrictEqual({ body: "", location: callback, status: HttpStatus.fromLiteral("Found") });
+		yield* outcomes([
+			["before", () => sees({ cookie: "alice" }), { user: { emailVerified: false } }],
+			["the link", () => opensLink("ConfirmAccount"), { body: "", location: "/invite?code=team", status: 302 }],
+			["after", () => sees({ cookie: "alice" }), { user: { emailVerified: true } }],
+		]);
 	},
 );
 
-emailLinks.it(
-	"alice's emailed reset link redirects to its callback with the reset token and an empty body behind bearer sessions",
-	[unverifiedAlice],
-	function* ({ followEmail, requestEmail }) {
-		yield* requestEmail("reset", "http://localhost:3000/new-password?from=email");
+app.it(
+	"alice's reset link takes her to the page for a new password together with its token",
+	[sendsEmails(), unconfirmed("alice")],
+	function* ({ asksForEmail, opensLink }) {
+		yield* asksForEmail("alice", "ResetPassword", { returnTo: "https://app.example.test/new-password?from=email" });
 
-		const response = yield* followEmail("reset");
-
-		expect(response).toStrictEqual({
-			body: "",
-			location: expect.stringMatching(/^http:\/\/localhost:3000\/new-password\?from=email&token=[^&]+$/u),
-			status: HttpStatus.fromLiteral("Found"),
-		});
-	},
-);
-
-emailLinks.it(
-	"alice's operation reads her email as unconfirmed until she follows the verification link, then as confirmed",
-	[signedInUnverifiedAlice],
-	function* ({ emailVerifiedInOperation, followEmail, requestEmail }) {
-		yield* requestEmail("verification", "/email-confirmed");
-		expect(yield* emailVerifiedInOperation()).toBe(false);
-
-		yield* followEmail("verification");
-
-		expect(yield* emailVerifiedInOperation()).toBe(true);
+		yield* outcomes([
+			[
+				"the link",
+				() => opensLink("ResetPassword"),
+				{ body: "", location: "https://app.example.test/new-password?from=email&token=<the token>", status: 302 },
+			],
+		]);
 	},
 );

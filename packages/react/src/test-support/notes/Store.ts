@@ -12,6 +12,7 @@ export class Note extends Schema.Class<Note>("Note")({
 	id: Schema.Int,
 	items: Schema.Array(Item),
 	notebook: Schema.Literals(["Home", "Work"]),
+	pinned: Schema.Boolean,
 	text: Schema.String,
 	title: Schema.String,
 	version: Schema.Int,
@@ -20,7 +21,7 @@ export class Note extends Schema.Class<Note>("Note")({
 export const NoteDraft = Schema.Struct({
 	items: Note.fields.items,
 	notebook: Note.fields.notebook,
-	title: Schema.Trim.check(Schema.isNonEmpty()),
+	title: Schema.Trim.check(Schema.isNonEmpty({ message: "Give your note a title" })),
 });
 
 export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", fieldRejection(NoteDraft, ["title"])) {}
@@ -51,13 +52,16 @@ export const notes = collection("notes", Note.fields.id, { owner: Schema.String 
 export class NoteStore extends Context.Service<
 	NoteStore,
 	{
-		readonly add: (draft: Owned<Omit<Note, "id" | "version">>) => Effect.Effect<Note, ItemRepeated | StoreDown | TitleTaken>;
+		readonly add: (draft: Owned<Omit<Note, "id" | "pinned" | "version">>) => Effect.Effect<Note, ItemRepeated | StoreDown | TitleTaken>;
+		readonly everything: Effect.Effect<readonly Note[], StoreDown>;
+		readonly find: (text: string, owner: string) => Effect.Effect<readonly Note[], StoreDown>;
 		readonly list: (owner: string) => Effect.Effect<readonly Note[], StoreDown>;
+		readonly pin: (id: number, pinned: boolean, owner: string) => Effect.Effect<Note, NotFound | Refusal | StoreDown>;
 		readonly read: (id: number, owner: string) => Effect.Effect<Option.Option<Note>, Refusal | StoreDown>;
 		readonly remove: (id: number, owner: string) => Effect.Effect<Note, NotFound | StoreDown>;
 		readonly restore: (note: Owned<Note>) => Effect.Effect<Note, StoreDown | TitleTaken>;
 		// Saves over the version the note names, and refuses when somebody saved a newer one.
-		readonly save: (note: Owned<Omit<Note, "items" | "notebook">>) => Effect.Effect<Note, Refusal | StoreDown | TitleTaken>;
+		readonly save: (note: Owned<Omit<Note, "items" | "notebook" | "pinned">>) => Effect.Effect<Note, Refusal | StoreDown | TitleTaken>;
 	}
 >()("@shivaedev/react/test/NoteStore") {}
 

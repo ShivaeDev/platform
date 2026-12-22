@@ -1,8 +1,15 @@
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import type { Caller, Callers } from "#test/app/callers.ts";
+import { type Caller, type Callers, spanOf } from "#test/app/callers.ts";
 import { client } from "#test/app/clients.ts";
 import type { Host } from "#test/app/host.ts";
+
+function reasonOf(error: unknown) {
+	if (error instanceof Error) {
+		return error.message;
+	}
+	return typeof error === "string" ? error : JSON.stringify(error);
+}
 
 export function recordVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
 	function outputs() {
@@ -71,6 +78,9 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 				tell(`${words(caller)} calls a handler that reads only the identity`);
 				return yield* answered((yield* client(host, headersOf(caller)))("ids.whoami", undefined));
 			}),
+		// Why something failed, each reason once, as the operator reads it from the causes in the log.
+		loggedReasons: () =>
+			Effect.sync(() => [...new Set(host.logs.filter(({ cause }) => cause.reasons.length > 0).map(({ cause }) => reasonOf(Cause.squash(cause))))]),
 		providerFailures: () =>
 			Effect.sync(() =>
 				host.logs
@@ -88,7 +98,8 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 		sees: (caller: Caller) =>
 			Effect.gen(function* () {
 				tell(`${words(caller)} calls a handler that returns all it sees of the caller`);
-				return yield* answered((yield* client(host, headersOf(caller)))("members.profile", undefined));
+				const answer = answered((yield* client(host, headersOf(caller)))("members.profile", undefined));
+				return yield* caller.requestId === undefined ? answer : Effect.withParentSpan(answer, spanOf(caller.requestId));
 			}),
 		// What a caller could put inside a message when its request carries no credential.
 		smuggled: (name: string) =>

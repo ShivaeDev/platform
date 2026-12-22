@@ -4,20 +4,27 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
 import { StrictMode } from "react";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
+import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
+import { deployUpdate } from "#client/deployUpdate.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
+import { hidesPage } from "#test/notes/hidesPage.ts";
+import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
+import { loadsHead } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
+import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
+import { sentPage } from "#test/notes/sentPage.tsx";
 import { tabPersistence } from "#test/notes/tabPersistence.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
@@ -28,30 +35,46 @@ interface Setting {
 	readonly tell: (line: string) => void;
 }
 
+interface BrowserState {
+	readonly connection: { lost: boolean; made: number };
+	readonly kept: ReturnType<typeof memoryQueryStorage>;
+	readonly storage: Latch.Latch;
+}
+
 const openTab = Effect.fnUntraced(function* (
-	{ fetch, transport, visitor }: Device,
+	{ fetch, socket, transport }: Device,
 	{ clock, host, parts, tell }: Setting,
-	{ connection, storage }: { readonly connection: { readonly lost: boolean }; readonly storage: Latch.Latch },
+	{ connection, kept, storage }: BrowserState,
 	path: string,
 ) {
+	const firstPaint = parts.theme === undefined ? undefined : loadsHead(parts.theme);
 	const factory = yield* storyRuntime;
 	const connected = yield* SubscriptionRef.make(false);
 	factory.addGlobalLayer(
 		Layer.succeed(RpcClient.ConnectionHooks, {
-			onConnect: SubscriptionRef.set(connected, true),
+			onConnect: Effect.suspend(() => {
+				connection.made += 1;
+				return SubscriptionRef.set(connected, true);
+			}),
 			onDisconnect: SubscriptionRef.set(connected, false),
 		}),
 	);
+	factory.addGlobalLayer(host.spans.layer);
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
-	const work = yield* screenWork(
-		clientApp([accountModule(auth), notesModule(yield* tabPersistence(storage), parts)], { protocol: visitor.protocol, runtime: factory }),
-		host.faults,
-	);
+	const marketed = parts.own.has("marketing pages");
+	const modules = [accountModule(auth, parts), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
+	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
+	const update = parts.own.has("word of a new version")
+		? deployUpdate({ ...socket, loadedVersion: host.build(), reload: () => globalThis.location.reload(), runtime: factory })
+		: undefined;
+	const routes = routing({ auth, parts, runtime, update });
+	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const history = createMemoryHistory({ initialEntries: [path] });
-	const view = yield* render(
+	const shows = sent?.shows ?? render;
+	const view = yield* shows(
 		<StrictMode>
-			<App app={work.app} auth={auth} history={history} parts={parts} runtime={runtime} />
+			<App app={work.app} auth={auth} history={history} persist={parts.own.has("stored notes") ? kept.layer : undefined} routes={routes} />
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
@@ -83,18 +106,19 @@ const openTab = Effect.fnUntraced(function* (
 	// The client says that it reconnects only once it has done so for a while, so the clock moves on, but not before the socket has gone or come.
 	function becomes(status: ConnectionStatus) {
 		const page = { act: reactAct, root: view.container, tell };
-		const socket = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
+		const wire = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
-		return Effect.andThen(Effect.andThen(socket.settle(), client.settle()), Effect.suspend(driver.settle));
+		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
-	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, view };
+	return { becomes, driver, firstPaint, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
-	const connection = { lost: false };
+	const state: BrowserState = { connection: { lost: false, made: 0 }, kept: memoryQueryStorage(), storage };
+	const { connection } = state;
 	const tabs: Tab[] = [];
 	function tab(): Tab {
 		const front = tabs.at(-1);
@@ -106,27 +130,31 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 	const close = Effect.suspend(() => {
 		const { view } = tab();
 		tabs.pop();
-		return view.unmount;
+		return Effect.andThen(Effect.sync(hidesPage), view.unmount);
 	});
 	const open = Effect.fnUntraced(function* (path: string) {
-		tabs.push(yield* openTab(device, setting, { connection, storage }, path));
+		tabs.push(yield* openTab(device, setting, state, path));
 	});
+	function connectionBecomes(status: ConnectionStatus) {
+		connection.lost = status !== "live";
+		return Effect.forEach(tabs, (shown) => shown.becomes(status), { discard: true });
+	}
 	return {
+		becomes: connectionBecomes,
 		close,
 		comesOnline: Effect.suspend(() => {
-			connection.lost = false;
 			device.line.online();
 			return Effect.andThen(
 				Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event("online")))),
-				Effect.forEach(tabs, ({ becomes }) => becomes("live"), { discard: true }),
+				connectionBecomes("live"),
 			);
 		}),
 		goesOffline: Effect.suspend(() => {
-			connection.lost = true;
 			void device.line.disconnect();
-			return Effect.forEach(tabs, ({ becomes }) => becomes("reconnecting"), { discard: true });
+			return connectionBecomes("reconnecting");
 		}),
 		isOffline: () => connection.lost,
+		kept: state.kept.users,
 		open,
 		reload: Effect.suspend(() => {
 			const { href } = tab().history.location;
@@ -137,6 +165,7 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		storage,
 		tab,
 		tabs,
+		timesConnected: () => connection.made,
 	};
 });
 

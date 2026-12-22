@@ -1,36 +1,65 @@
-import type { BetterAuthOptions } from "better-auth";
-import { admin } from "better-auth/plugins";
+import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import { admin, username } from "better-auth/plugins";
 import { Effect } from "effect";
 import { Migrator } from "effect/sql";
+import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
+import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { quickPasswords } from "#test/quickPasswords.ts";
 
 export const DEFAULT_ROLE = "member";
+
+const credentials = { clientId: "story-client", clientSecret: "story-secret" };
 
 export const appOptions = {
 	// Better Auth skips its origin check under test unless asked; the app keeps it on so stories see the answers a deployment gives.
 	advanced: { disableOriginCheck: false },
-	"baseURL": "http://127.0.0.1",
-	emailAndPassword: { autoSignIn: false, enabled: true },
+	emailAndPassword: { enabled: true, password: quickPasswords },
 	logger: { disabled: true },
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
 	session: { expiresIn: 3600 },
-	socialProviders: { apple: { clientId: "story-client", clientSecret: "story-secret" } },
+	socialProviders: { apple: credentials, github: credentials },
+} satisfies BetterAuthOptions;
+
+export const ownHashingOptions = { ...appOptions, emailAndPassword: { enabled: true } } satisfies BetterAuthOptions;
+
+export type AppOptions = DeclaredOptions & { readonly plugins: BetterAuthPlugin[] };
+
+export const mappedOptions = {
+	...appOptions,
+	account: { fields: { accountId: "externalId", providerId: "providerName", userId: "ownerId" }, modelName: "authAccount" },
+	advanced: { ...appOptions.advanced, database: { generateId: "uuid" } },
+	plugins: [username()],
+	user: {
+		additionalFields: { role: { fieldName: "accessRole", type: "string" } },
+		fields: { createdAt: "registeredAt", email: "contactEmail", name: "displayName", updatedAt: "modifiedAt" },
+		modelName: "authUser",
+	},
 } satisfies BetterAuthOptions;
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
-export const migratedApp = makePostgresTestLayer({
-	fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: appOptions }).pipe(
-		Effect.andThen(
-			migratePostgres({ loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }), lockTimeout: "5 seconds" }),
+// A story about waiting queries holds a lock and two queries open while it watches them.
+function appDatabase(options: AppOptions, maxConnections = 4) {
+	return makePostgresTestLayer({
+		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
+			Effect.andThen(
+				migratePostgres({
+					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration, "0002_rate_limit": postgresMigration }),
+					lockTimeout: "5 seconds",
+				}),
+			),
 		),
-	),
-	// A story about waiting queries holds a lock and two queries open while it watches them.
-	maxConnections: 4,
-	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: testDatabase.url,
-});
+		maxConnections,
+		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
+		url: testDatabase.url,
+	});
+}
+
+export const migratedApp = appDatabase(appOptions);
+export const singleConnection = appDatabase(ownHashingOptions, 1);
+export const mappedDatabase = appDatabase(mappedOptions);

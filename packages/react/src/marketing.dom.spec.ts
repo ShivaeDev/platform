@@ -1,0 +1,100 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { notesApp } from "#test/notes/story.ts";
+import { appHas, has, note, opens, opensTheInstalledApp, pagesFailWith, visits } from "#test/notes/traits.ts";
+
+const OUTAGE = "Your notes are out of reach. Try again in a minute.";
+const WELCOME = "Notes for everybody";
+const app = notesApp.traits(appHas("marketing pages"), has("alice", note("Buy milk")));
+
+notesApp.it(
+	"a visitor keeps the page the server sent and reads on from it before the app knows who they are, up to a page that needs a right",
+	[app, visits("alice", "/")],
+	function* ({ alice, theServer }) {
+		expect(yield* alice.sentPage()).toStrictEqual({ kept: true, screens: [WELCOME] });
+
+		yield* theServer.holdsNext("session");
+		yield* alice.reloads();
+		yield* alice.follows("About us");
+		expect(yield* alice.page()).toBe("About us");
+		yield* theServer.letsGo("session");
+
+		yield* alice.follows("Our figures");
+		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=%2Fabout%2Ffigures");
+		yield* alice.signsInOn("alice");
+		yield* outcomes([
+			["address", () => alice.address(), "/about/figures"],
+			["page", () => alice.page(), "There is no page here"],
+		]);
+	},
+);
+
+notesApp.it(
+	"signed in, she reads the marketing pages without her menu and has her own page at /, which signing out turns back into the marketing home",
+	[app, opens("alice", "/about")],
+	function* ({ alice }) {
+		yield* outcomes([
+			["menu", () => alice.links(), []],
+			["page", () => alice.page(), "About us"],
+			["title bar", () => alice.titleBar(), { description: "Who makes Notes", title: "About Notes" }],
+		]);
+
+		yield* alice.follows("Home");
+		yield* outcomes([
+			["page", () => alice.page(), "Your notes"],
+			["title bar", () => alice.titleBar(), { description: "Every note you wrote", title: "Your notes" }],
+		]);
+
+		yield* alice.presses("Sign out");
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/"],
+			["page", () => alice.page(), WELCOME],
+			["title bar", () => alice.titleBar(), { description: "A place for notes", title: "Notes" }],
+		]);
+	},
+);
+
+notesApp.it(
+	"a returning person sees the sent page until her own is there, and the marketing home again if her session is over",
+	[appHas("remembered session"), app, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("session");
+		yield* alice.reloads();
+		expect(yield* alice.sentPage()).toMatchObject({ screens: [WELCOME, "Your notes"] });
+
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* theServer.letsGo("session");
+		expect(yield* alice.page()).toBe(WELCOME);
+	},
+);
+
+notesApp.it(
+	"a returning person whose own page cannot load goes from the sent page to the failure screen, never to a blank one",
+	[appHas("remembered session"), appHas("note count in the menu"), pagesFailWith(OUTAGE), app, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("list");
+
+		yield* alice.reloads();
+
+		expect(yield* alice.sentPage()).toMatchObject({
+			screens: [WELCOME, `${OUTAGE} Retry`],
+		});
+	},
+);
+
+notesApp.it(
+	"the app installed on her phone asks to sign in instead of showing the marketing home, and its other pages stay open",
+	[app, opensTheInstalledApp("alice")],
+	function* ({ alice }) {
+		expect(yield* alice.page()).toBe("Your notes");
+
+		yield* alice.presses("Sign out");
+		expect(yield* alice.page()).toBe("Sign in");
+
+		yield* alice.opensTab("/");
+		expect(yield* alice.addressInFull()).toBe("/sign-in");
+
+		yield* alice.opensTab("/about");
+		expect(yield* alice.page()).toBe("About us");
+	},
+);

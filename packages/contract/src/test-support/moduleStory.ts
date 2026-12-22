@@ -19,7 +19,7 @@ function pushed(update: QueryUpdate) {
 export const moduleStory = storyKit({
 	clock: "test",
 	create: () => moduleEngine,
-	inspect: ({ heard, state }) => ({ heard, state }),
+	inspect: ({ state }) => ({ state }),
 	name: "a defined module served by its handlers",
 	stages: ["notes", "store"],
 	verbs: (engine, story) => ({
@@ -30,7 +30,6 @@ export const moduleStory = storyKit({
 				titled,
 			);
 		},
-		heardAnnouncements: () => Effect.sync(() => [...engine.heard]),
 		list: (person: Person) => {
 			story.tell(`${person} lists their notes over HTTP RPC`);
 			return answered(
@@ -38,28 +37,7 @@ export const moduleStory = storyKit({
 				(notes) => notes.map(titled).join(", "),
 			);
 		},
-		noteLookups: () => Effect.sync(() => engine.state.lookups),
 		operationSpans: () => Effect.map(engine.spans.names(), (names) => names.filter((name) => name.startsWith("ModuleNotes."))),
-		read: (person: Person, id: number) => {
-			story.tell(`${person} reads note ${id} over HTTP RPC`);
-			return answered(
-				Effect.flatMap(engine.overHttp(person), (client) => client("moduleNotes.get", { id })),
-				titled,
-			);
-		},
-		subscribe: (person: Person, id: number) => {
-			story.tell(`${person} subscribes to note ${id} over WebSocket`);
-			return answered(
-				Effect.flatMap(engine.overSocket(), (client) =>
-					Stream.runHead(client("moduleNotes.$changes", { queries: [{ payload: { id }, query: "get" }] }, { headers: engine.viewerHeaders(person) })),
-				),
-				(update) =>
-					Option.match(update, {
-						onNone: () => "ended without a result",
-						onSome: pushed,
-					}),
-			);
-		},
 		subscribeList: (person: Person) => {
 			story.tell(`${person} subscribes to their notes over WebSocket`);
 			return answered(
@@ -73,13 +51,6 @@ export const moduleStory = storyKit({
 						onNone: () => "ended without a result",
 						onSome: pushed,
 					}),
-			);
-		},
-		touch: (person: Person, title: string) => {
-			story.tell(`${person} touches their note titled ${title} over HTTP RPC`);
-			return answered(
-				Effect.flatMap(engine.overHttp(person), (client) => client("moduleNotes.touch", { title })),
-				titled,
 			);
 		},
 		watchList: (person: Person) => {

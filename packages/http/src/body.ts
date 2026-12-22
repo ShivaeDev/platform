@@ -4,14 +4,9 @@ import { ResponseBodyTooLarge } from "#errors.ts";
 import { releaseBody } from "#releaseBody.ts";
 
 export const readBoundedBody = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse, limit: number) {
-	const empty = response.request.method === "HEAD" || response.status === 204 || response.status === 205 || response.status === 304;
 	const length = response.headers["content-length"];
-	const oversized = response.headers["content-encoding"] === undefined && length !== undefined && Number(length) > limit;
-	if (empty || oversized) {
+	if (response.headers["content-encoding"] === undefined && length !== undefined && Number(length) > limit) {
 		yield* releaseBody(response);
-		if (empty) {
-			return new Uint8Array();
-		}
 		return yield* new ResponseBodyTooLarge({ limit });
 	}
 	const chunks: Uint8Array[] = [];
@@ -25,6 +20,11 @@ export const readBoundedBody = Effect.fnUntraced(function* (response: HttpClient
 			chunks.push(chunk);
 			return Effect.void;
 		}),
+		// The fetch client fails to open the body of an answer that has none, such as an HTTP 204.
+		Effect.catchIf(
+			(error) => error._tag === "HttpClientError" && error.reason._tag === "EmptyBodyError",
+			() => Effect.void,
+		),
 	);
 	const bytes = new Uint8Array(size);
 	let offset = 0;
