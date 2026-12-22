@@ -17,7 +17,6 @@ function isDispatcher(value: unknown): value is Dispatcher {
 interface Registration {
 	readonly origins: ReadonlyMap<string, string>;
 	refused?: Error;
-	readonly strict: boolean;
 }
 
 const registrations = new Set<Registration>();
@@ -25,14 +24,12 @@ let restoreDispatchers: (() => void) | undefined;
 
 function routingFor(hostname: string) {
 	let target: string | undefined;
-	let strict: Registration | undefined;
+	let latest: Registration | undefined;
 	for (const registration of registrations) {
 		target = registration.origins.get(hostname) ?? target;
-		if (registration.strict) {
-			strict = registration;
-		}
+		latest = registration;
 	}
-	return { strict, target };
+	return { latest, target };
 }
 
 function installDispatchers() {
@@ -54,15 +51,15 @@ function installDispatchers() {
 			const router: Dispatcher = {
 				dispatch(options, handler) {
 					const hostname = new URL(options.origin).hostname;
-					const { strict, target } = routingFor(hostname);
+					const { latest, target } = routingFor(hostname);
 					if (
-						strict !== undefined
+						latest !== undefined
 						&& target === undefined
 						&& !["localhost", "[::1]"].includes(hostname)
 						&& !(isIP(hostname) === 4 && hostname.startsWith("127."))
 					) {
-						strict.refused = unrouted(hostname);
-						throw strict.refused;
+						latest.refused = unrouted(hostname);
+						throw latest.refused;
 					}
 					return previous.dispatch(target === undefined ? options : { ...options, origin: target }, handler);
 				},
@@ -76,13 +73,12 @@ function installDispatchers() {
 	return restore;
 }
 
-export function installOutbound(routes: Readonly<Record<string, string>>, strict = true) {
+export function installOutbound(routes: Readonly<Record<string, string>>) {
 	// A data URL initializes Node's bundled Undici without sending an HTTP request.
 	return Effect.promise(() => fetch("data:,")).pipe(
 		Effect.map(() => {
 			const registration: Registration = {
 				origins: new Map(Object.entries(routes).map(([hostname, target]) => [hostname, new URL(target).origin])),
-				strict,
 			};
 			if (restoreDispatchers === undefined) {
 				restoreDispatchers = installDispatchers();

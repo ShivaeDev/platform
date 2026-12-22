@@ -57,7 +57,7 @@ import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 yield* routeOutbound({ "api.github.com": api.url, "github.com": api.url });
 ```
 
-The app's `fetch` then reaches the fake with its path, query, headers and body unchanged. From then on, a request to any other host outside this machine fails the story and names the host, even when the app catches the error. `{ passthrough: true }` as a second argument lets such requests out, but never from a page.
+The app's `fetch` then reaches the fake with its path, query, headers and body unchanged. From then on, a request to any other host outside this machine fails the story and names the host, even when the app catches the error.
 
 A kit whose fake runs outside the story can give the same map as its `outbound` option. A page never reaches a real outside host, with or without routing.
 

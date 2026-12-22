@@ -91,7 +91,8 @@ const openTab = Effect.fnUntraced(function* (
 				!connection.lost
 				&& Effect.runSync(work.connectionStatus) === "live"
 				&& (recalls
-					|| (view.container.querySelector("[aria-busy=true]") !== null && !(holds("add") || holds("save") || isHolding("delete-account")))
+					|| (view.container.querySelector("[aria-busy=true]") !== null
+						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account")))
 					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
 					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting))
 			);

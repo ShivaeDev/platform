@@ -34,7 +34,7 @@ const domEnvironment: Environment = {
 		const { trackReactContexts }: typeof import("#server/trackReactContexts.ts") = load("#server/trackReactContexts.ts");
 		const react = optionalReact(load);
 		const contexts = react === undefined ? undefined : trackReactContexts(react);
-		const restoreOutbound = await Effect.runPromise(installOutbound({}, true));
+		const restoreOutbound = await Effect.runPromise(installOutbound({}));
 		const url = happyDOM.url ?? "http://localhost:3000";
 		const win = new GlobalWindow({
 			...happyDOM,

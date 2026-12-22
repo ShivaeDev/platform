@@ -1,16 +1,17 @@
 import { Array, DateTime, Effect, Order } from "effect";
+import { JobsPage } from "@shivaedev/admin/jobs/Page.ts";
+import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
-import { foundation } from "#admin/foundation.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
-const pages = { jobs: foundation.JobsPage.contract, users: foundation.UsersPage.contract };
+const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 
 export const foundationAdmin = storyKit({
 	around: withIsolatedDatabase,
@@ -40,6 +41,11 @@ export const foundationAdmin = storyKit({
 				return yield* answered(
 					Effect.map(admin["admin.jobs.health"](), ({ activeTotal, failedTotal }) => ({ active: activeTotal, failed: failedTotal })),
 				);
+			}),
+			queues: Effect.fn("FoundationAdmin.queues")(function* (name: string) {
+				story.tell(`${name} reads which queues the jobs page has`);
+				const admin = yield* adminOf(name);
+				return yield* answered(Effect.map(admin["admin.jobs.queues"](), (queues) => queues.map(({ label }) => label)));
 			}),
 			users: Effect.fn("FoundationAdmin.users")(function* (name: string) {
 				story.tell(`${name} reads the users page`);

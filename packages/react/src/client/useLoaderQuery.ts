@@ -2,11 +2,10 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { useLoaderHandoff } from "#adapters/useLoaderHandoff.ts";
 import type { FailureChoices, QueryFailuresOption, Unhandled } from "#client/failures.ts";
-import { type QueryState, useQuery } from "#client/resultState.ts";
-import { useLoadedQueryFailures } from "#client/useLoadedQueryFailures.ts";
+import { type QueryState, useQueryState } from "#client/resultState.ts";
 import { loadedQuery } from "#loadedQuery.ts";
 
-export interface LoadedQueryState<A, E> extends Omit<QueryState<A, E>, "data" | "result"> {
+export interface LoadedQueryState<A, E> extends Omit<QueryState<A, E>, "cause" | "data" | "refusal" | "result"> {
 	readonly data: A;
 }
 
@@ -22,9 +21,7 @@ export function useLoadedQueryState<A, E>(
 	failures: FailureChoices["failures"],
 ): LoadedQueryState<A, E> {
 	useLoaderHandoff(atom);
-	const query = useQuery(atom);
-	useLoadedQueryFailures(query.result, query.refresh, { failures });
-	return loadedQuery(query, loaded);
+	return loadedQuery(useQueryState(atom, { failures, loaded: true }), loaded);
 }
 
 export function useLoaderQuery<A, E>(

@@ -1,5 +1,6 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { oauthConsumer } from "#test/oauthConsumer.ts";
 
 for (const basic of [false, true]) {
@@ -31,19 +32,20 @@ oauthConsumer.it("a code cannot be exchanged twice", [], function* ({ authorize,
 	expect(refusal).toStrictEqual({ error: "invalid_grant", status: 400 });
 });
 
-for (const [name, fields, error, status] of [
-	["wrong client", { "client_id": "another-client" }, "invalid_client", 401],
-	["wrong secret", { "client_secret": "another-secret" }, "invalid_client", 401],
-	["wrong redirect", { "redirect_uri": "http://another.test/callback" }, "invalid_grant", 400],
-	["wrong verifier", { "code_verifier": "another-verifier" }, "invalid_grant", 400],
-	["unknown code", { code: "unknown-code" }, "invalid_grant", 400],
-] as const) {
-	oauthConsumer.it(`an exchange with the ${name} refuses the grant`, [], function* ({ authorize, exchange }) {
-		yield* authorize();
+oauthConsumer.it("an exchange that differs from the sign-in in one field is refused", [], function* ({ authorize, exchange }) {
+	const client = { error: "invalid_client", status: 401 };
+	const grant = { error: "invalid_grant", status: 400 };
+	yield* authorize();
 
-		expect(yield* exchange(fields)).toStrictEqual({ error, status });
-	});
-}
+	yield* outcomes([
+		["another client", () => exchange({ "client_id": "another-client" }), client],
+		["another secret", () => exchange({ "client_secret": "another-secret" }), client],
+		["another redirect", () => exchange({ "redirect_uri": "http://another.test/callback" }), grant],
+		["another verifier", () => exchange({ "code_verifier": "another-verifier" }), grant],
+		["an unknown code", () => exchange({ code: "unknown-code" }), grant],
+		["the right one, after those", () => exchange(), { error: null, status: 200 }],
+	]);
+});
 
 oauthConsumer.it(
 	"a code exchanged one second before its one-minute deadline still grants access",
