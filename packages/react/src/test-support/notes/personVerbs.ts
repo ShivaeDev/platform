@@ -25,6 +25,14 @@ export function personVerbs(world: World, person: Person) {
 	function moves(steps: number) {
 		return Effect.flatMap(tab, ({ history }) => acts(() => Effect.promise(() => reactAct(async () => history.go(steps)))));
 	}
+	// React hears a pointer that leaves an element as one that moves out of it.
+	function pointer(name: string, type: "pointercancel" | "pointerdown" | "pointerleave" | "pointerup") {
+		return acts((driver) =>
+			Effect.map(driver.find({ name, role: "button" }), (button) =>
+				button.dispatchEvent(new PointerEvent(type === "pointerleave" ? "pointerout" : type, { bubbles: true })),
+			),
+		);
+	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
@@ -51,7 +59,6 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "Title" }),
 			})),
 		error: (label: string) => sees((driver) => driver.fieldError({ label })),
-		// The page that stands where a page of the app should be: what it says and whether she can try again.
 		failureScreen: () =>
 			sees((_, container) => {
 				const alert = container.querySelector("[role=alert]");
@@ -63,7 +70,9 @@ export function personVerbs(world: World, person: Person) {
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
+		holdsDown: (name: string) => pointer(name, "pointerdown"),
 		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
+		letsGoOf: (name: string, how: "pointercancel" | "pointerleave" | "pointerup") => pointer(name, how),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
@@ -94,6 +103,7 @@ export function personVerbs(world: World, person: Person) {
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.sync(remembered),
+		sentPage: () => Effect.map(tab, ({ sent }) => sent?.readout()),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
@@ -124,6 +134,9 @@ export function personVerbs(world: World, person: Person) {
 			world.browsers.set(person, shared);
 		}),
 		text: () => sees((_, container) => container.textContent),
+		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
+		titleBar: () =>
+			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
 		tries: Effect.fnUntraced(function* (name: string) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));

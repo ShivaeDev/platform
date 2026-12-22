@@ -3,6 +3,7 @@ import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { JobButton } from "#client/JobButton.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
+import { UnfitPayload } from "#client/JobTable.tsx";
 import type { AdminJob, JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
 
@@ -59,7 +60,9 @@ export function JobRecord({ job, retry }: { readonly job: AdminJob; readonly ret
 					))}
 				</dl>
 				<h3 className="font-medium">Payload</h3>
-				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.data, null, 2)}</pre>
+				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">
+					{Option.match(job.data, { onNone: () => <UnfitPayload />, onSome: (data) => JSON.stringify(data, null, 2) })}
+				</pre>
 				<h3 className="font-medium">Failure</h3>
 				<p className="wrap-anywhere">{failure}</p>
 				<h3 className="font-medium">Output</h3>

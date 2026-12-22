@@ -1,4 +1,4 @@
-import { Predicate } from "effect";
+import { Option, Predicate } from "effect";
 import type { ReactNode } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { JobButton } from "#client/JobButton.tsx";
@@ -63,12 +63,26 @@ function JobRow({
 			<JobCell label="State">{job.state}</JobCell>
 			<JobCell label="Attempt">{job.attempt}</JobCell>
 			<JobCell label="Failure">{failure}</JobCell>
-			{subject.map(({ field, label }) => (
-				<JobCell key={field} label={label}>
-					{subjectValue(job.data, field)}
-				</JobCell>
-			))}
+			<SubjectCells data={job.data} subject={subject} />
 		</tr>
+	);
+}
+
+function SubjectCells({ data, subject }: { readonly data: Option.Option<unknown>; readonly subject: NonNullable<QueueDisplay["subject"]> }) {
+	if (Option.isSome(data)) {
+		return subject.map(({ field, label }) => (
+			<JobCell key={field} label={label}>
+				{subjectValue(data.value, field)}
+			</JobCell>
+		));
+	}
+	if (subject.length === 0) {
+		return null;
+	}
+	return (
+		<JobCell label="Payload" span={subject.length}>
+			<UnfitPayload />
+		</JobCell>
 	);
 }
 
@@ -80,9 +94,13 @@ function subjectValue(data: unknown, field: string): string {
 	return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-export function JobCell({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+export function UnfitPayload() {
+	return "The payload no longer fits its queue.";
+}
+
+export function JobCell({ label, children, span }: { readonly label: string; readonly children: ReactNode; readonly span?: number }) {
 	return (
-		<td className="block min-w-0 p-3 wrap-anywhere sm:table-cell">
+		<td className="block min-w-0 p-3 wrap-anywhere sm:table-cell" colSpan={span}>
 			<span className="block font-medium sm:hidden">{label}</span>
 			<div>{children}</div>
 		</td>

@@ -13,9 +13,9 @@ export class RegisteredQueues extends Context.Service<
 	{
 		readonly activeJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<ActiveJob>, Listing>;
 		readonly counts: (queue: string) => Effect.Effect<QueueCounts, Read>;
-		readonly deadLetteredJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<DeadLetteredJob<unknown>>, Listing>;
-		readonly failedJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<ListedJob<unknown>>, Listing>;
-		readonly getJob: (queue: string, id: string) => Effect.Effect<Option.Option<Job<unknown>>, Read | JobsPayloadInvalid>;
+		readonly deadLetteredJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<DeadLetteredJob<Option.Option<unknown>>>, Listing>;
+		readonly failedJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<ListedJob<Option.Option<unknown>>>, Listing>;
+		readonly getJob: (queue: string, id: string) => Effect.Effect<Option.Option<Job<Option.Option<unknown>>>, Read | JobsPayloadInvalid>;
 		readonly health: () => Effect.Effect<JobsHealth, JobsUnavailable>;
 		readonly retry: (queue: string, id: string) => Effect.Effect<void, Read | JobsPayloadInvalid | JobsNotFailed>;
 		readonly runScheduleNow: (schedule: string) => Effect.Effect<Option.Option<string>, Read>;

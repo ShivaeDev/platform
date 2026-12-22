@@ -9,7 +9,6 @@ import { registryEntries } from "#exceptions/registryEntries.ts";
 import { SetupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { withStagedContent } from "#hooks/withStagedContent.ts";
-import { manifestReader } from "#manifestReader.ts";
 import { type ReportContext, renderFindings } from "#report/render.ts";
 import { failingFindings } from "#rules/biome.ts";
 
@@ -38,7 +37,7 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 					edited,
 					biomeReport(config.root, BIOME, [...config.exceptions, ...withoutScanner], staged, config.nonEffectFolders),
 				).pipe(Effect.mapError(failed));
-	const findings = yield* failingFindings({ readText: yield* manifestReader(config.root) }, report.diagnostics).pipe(Effect.mapError(failed));
+	const findings = failingFindings(report.diagnostics);
 	const violations = findings.map((finding): Violation => ({ ...finding, level: "error", rule: `biome/${finding.subject ?? "internal"}` }));
 	const baseline = yield* readBaseline(config);
 	const evaluated = evaluate(violations, registryEntries(config.exceptions), baseline.entries, config);

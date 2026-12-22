@@ -12,6 +12,7 @@ export function authRequest(host: Host, path: string, headers: Readonly<Record<s
 			...(body === undefined ? {} : { body: JSON.stringify(body), method: "POST" }),
 			credentials: "omit",
 			headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
+			redirect: "manual",
 			signal,
 		});
 		return { body: await response.text(), headers: response.headers, status: response.status };
