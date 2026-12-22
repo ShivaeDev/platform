@@ -39,7 +39,7 @@ test-results/flaky-tests.json
 | `coverage/measured-commits.txt` | a workflow step                                                                                       | The measured commit and its first parent, one SHA per line.                           |
 | `coverage/job.txt`              | a workflow step                                                                                       | The job's check-run ID.                                                               |
 
-The upload names `tests.junit.xml` alone, so the per-attempt `tests.attempt-<n>.junit.xml` files `vitest-rerun` keeps after a rerun stay out of the artifact. Pull requests run on opened, synchronize, reopened and ready-for-review events, with superseded runs cancelled. Pushes run only on `main`, so the default branch has measurements to compare with pull requests; those runs are never cancelled by concurrency. If the app uses another default branch, change the workflow's push branch filter.
+Pull requests run on opened, synchronize, reopened and ready-for-review events, with superseded runs cancelled. Pushes run only on `main`, so the default branch has measurements to compare with pull requests; those runs are never cancelled by concurrency. If the app uses another default branch, change the workflow's push branch filter.
 
 ## Administer the app
 

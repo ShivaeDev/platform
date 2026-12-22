@@ -1,68 +1,22 @@
-import { Effect, FileSystem, Schema } from "effect";
-import { deserializeSnapshot, serializeSnapshot } from "#adapters/snapshotCodec.ts";
-import { failWith } from "#error.ts";
-import { FlakyTest } from "#flakyTests.ts";
-import { SnapshotFiles } from "#SnapshotFiles.ts";
-import type { Task } from "#tasks.ts";
+import { join } from "node:path";
+import type { FlakyTest } from "#flakyTests.ts";
+import type { Files } from "#tasks.ts";
 
-const FailureHistorySchema = Schema.Struct({
-	attempts: Schema.Number,
-	durations: Schema.Array(Schema.Number),
-	messages: Schema.Array(Schema.String),
-});
-export type FailureHistory = typeof FailureHistorySchema.Type;
-
-const SnapshotSchema = Schema.Struct({
-	errors: Schema.Array(Schema.Unknown),
-	failures: Schema.Record(Schema.String, FailureHistorySchema),
-	files: SnapshotFiles,
-	flaky: Schema.Array(FlakyTest),
-	summary: Schema.Struct({
-		added: Schema.Number,
-		didUpdate: Schema.Boolean,
-		failure: Schema.Boolean,
-		filesAdded: Schema.Number,
-		filesRemoved: Schema.Number,
-		filesRemovedList: Schema.Array(Schema.String),
-		filesUnmatched: Schema.Number,
-		filesUpdated: Schema.Number,
-		matched: Schema.Number,
-		total: Schema.Number,
-		unchecked: Schema.Number,
-		uncheckedKeysByFile: Schema.Array(Schema.Struct({ filePath: Schema.String, keys: Schema.Array(Schema.String) })),
-		unmatched: Schema.Number,
-		updated: Schema.Number,
-	}),
-});
-export type Snapshot = typeof SnapshotSchema.Type;
-
-const decodeSnapshot = Schema.decodeUnknownEffect(SnapshotSchema);
-
-const Report = Schema.Struct({ testResults: Schema.Array(Schema.Struct({ name: Schema.String, status: Schema.Literals(["failed", "passed"]) })) });
-const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Report));
-
-export const failedFiles = Effect.fn("VitestRerun.failedFiles")(function* (path: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const contents = yield* fs.readFileString(path);
-	const report = yield* decodeReport(contents).pipe(Effect.mapError(failWith(`Could not decode report ${path}`)));
-	return [...new Set(report.testResults.filter((file) => file.status === "failed").map((file) => file.name))];
-});
-
-export function tests(tasks: readonly Task[]): Task[] {
-	return tasks.flatMap((task) => (task.type === "suite" ? tests(task.tasks) : [task]));
+export interface FailedAttempts {
+	readonly durations: readonly number[];
+	readonly messages: readonly string[];
 }
 
-export function hasSuiteErrors(task: Task): boolean {
-	return task.type === "suite" && ((task.result?.errors?.length ?? 0) > 0 || task.tasks.some(hasSuiteErrors));
+export interface Snapshot {
+	readonly coverage: readonly string[];
+	readonly failures: ReadonlyMap<string, FailedAttempts>;
+	readonly files: Files;
+	readonly flaky: readonly FlakyTest[];
 }
 
-export const saveSnapshot = Effect.fn("VitestRerun.saveSnapshot")(function* (path: string, snapshot: Snapshot) {
-	const fs = yield* FileSystem.FileSystem;
-	yield* fs.writeFile(path, yield* serializeSnapshot(snapshot));
-});
+export const NOTHING_RAN: Snapshot = { coverage: [], failures: new Map(), files: [], flaky: [] };
 
-export const readSnapshot = Effect.fn("VitestRerun.readSnapshot")(function* (path: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const bytes = yield* fs.readFile(path);
-	return yield* deserializeSnapshot(bytes).pipe(Effect.flatMap(decodeSnapshot), Effect.mapError(failWith(`Could not decode snapshot ${path}`)));
-});
+// Only an attempt that a rerun can fix leaves a snapshot, so its presence asks for the next attempt.
+export function snapshotPath(scratch: string, attempt: number) {
+	return join(scratch, `attempt-${attempt}`);
+}
