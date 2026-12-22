@@ -182,6 +182,7 @@ interface NoteStats {
 	readonly events: readonly Event[];
 	readonly nothing: null;
 	readonly unset: undefined;
+	readonly leftover: Omit<{ readonly draft: string }, "draft">;
 	readonly busy: boolean;
 	readonly confirmed: true;
 	readonly archived: false;
@@ -211,6 +212,7 @@ export const Stats = query("stats", {
 			ids: rows.map((row) => row.id),
 			latest: rows[0]?.title ?? null,
 			level: 1,
+			leftover: {},
 			nothing: null,
 			pair: ["a", 1],
 			range: [0, rows.length],

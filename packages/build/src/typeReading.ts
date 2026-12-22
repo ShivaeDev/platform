@@ -1,65 +1,65 @@
-import ts from "typescript";
+import { type Declaration, isClassDeclaration } from "@typescript/native/ast";
+import { type Checker, isTypeReference, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import type { DeclaredClass, Literal } from "#facts.ts";
 
 export interface TypeReading {
-	readonly checker: ts.TypeChecker;
-	readonly program: ts.Program;
-	// Refuses the type at a path with what to write instead, and returns undefined so a caller can stop there.
-	readonly refuse: (type: ts.Type, path: string, instead: string) => undefined;
+	readonly checker: Checker;
+	readonly exactOptionals: boolean;
+	readonly program: Program;
+	readonly refuse: (type: Type, path: string, instead: string) => undefined;
 	readonly refuseServerOnly: (path: string, schemaClass?: string) => undefined;
-	readonly schemasOf: (members: readonly ts.Type[]) => readonly DeclaredClass[];
+	readonly schemasOf: (members: readonly Type[]) => readonly DeclaredClass[];
 }
 
-export function declaredIn(type: ts.Type, module: string): boolean {
-	const pattern = new RegExp(`[/\\\\]effect[/\\\\](?:dist|src)[/\\\\]${module}\\.(?:d\\.)?ts$`, "u");
-	return (type.aliasSymbol ?? type.getSymbol())?.declarations?.some((declaration) => pattern.test(declaration.getSourceFile().fileName)) === true;
+// A symbol names its declarations by file and index; resolving one fetches that file's tree from the compiler.
+export function declarationsOf(symbol: TypeScriptSymbol | undefined): readonly Declaration[] {
+	return symbol?.declarations.flatMap((handle) => handle.resolve() ?? []) ?? [];
 }
 
-export function isLibraryType(reading: TypeReading, type: ts.Type, name: string): boolean {
+// TypeScript spells a declaration's path in lower case where the file system ignores case.
+export function declaredIn(type: Type, module: string): boolean {
+	const pattern = new RegExp(`[/\\\\]effect[/\\\\](?:dist|src)[/\\\\]${module}\\.(?:d\\.)?ts$`, "iu");
+	return (type.getAliasSymbol() ?? type.getSymbol())?.declarations.some(({ path }) => pattern.test(path)) === true;
+}
+
+export function isLibrarySymbol({ program }: TypeReading, symbol: TypeScriptSymbol): boolean {
+	return symbol.declarations.some(({ path }) => program.getSourceFileMetadataByPath(path)?.isDefaultLibrary === true);
+}
+
+export function isLibraryType(reading: TypeReading, type: Type, name: string): boolean {
 	const symbol = type.getSymbol();
-	return (
-		symbol?.name === name
-		&& symbol.declarations?.some((declaration) => reading.program.isSourceFileDefaultLibrary(declaration.getSourceFile())) === true
-	);
+	return symbol?.name === name && isLibrarySymbol(reading, symbol);
 }
 
-export function declaredClass(reading: TypeReading, symbol: ts.Symbol): DeclaredClass | undefined {
-	const declaration = symbol.declarations?.find(ts.isClassDeclaration);
+export function declaredClass({ checker }: TypeReading, symbol: TypeScriptSymbol): DeclaredClass | undefined {
+	const declaration = declarationsOf(symbol).find(isClassDeclaration);
 	if (declaration === undefined) {
 		return undefined;
 	}
 	const file = declaration.getSourceFile();
-	const module = reading.checker.getSymbolAtLocation(file);
+	const module = checker.getSymbolAtLocation(file);
 	const exported =
 		module === undefined
 			? undefined
-			: reading.checker
+			: checker
 					.getExportsOfModule(module)
-					.find((candidate) => (candidate.flags & ts.SymbolFlags.Alias ? reading.checker.getAliasedSymbol(candidate) : candidate) === symbol);
+					.find((candidate) => (candidate.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate) === symbol);
 	return { className: symbol.name, exportName: exported?.name, file: file.fileName };
 }
 
-export function isSchemaClass(reading: TypeReading, symbol: ts.Symbol): boolean {
-	const declaration = symbol.declarations?.find(ts.isClassDeclaration);
+export function isSchemaClass({ checker }: TypeReading, symbol: TypeScriptSymbol): boolean {
+	const declaration = declarationsOf(symbol).find(isClassDeclaration);
 	if (declaration === undefined) {
 		return false;
 	}
-	const staticSide = reading.checker.getTypeOfSymbolAtLocation(symbol, declaration);
+	const staticSide = checker.getTypeOfSymbolAtLocation(symbol, declaration);
 	return staticSide.getProperty("ast") !== undefined && staticSide.getProperty("fields") !== undefined;
 }
 
-// Array, tuple and generic interface instances, such as Effect<A, E, R>, are references that carry their type arguments.
-export function isReference(type: ts.Type): type is ts.TypeReference {
-	return "target" in type;
+export function typeArguments(checker: Checker, type: Type): readonly Type[] {
+	return isTypeReference(type) ? checker.getTypeArguments(type) : [];
 }
 
-export function typeArguments(checker: ts.TypeChecker, type: ts.Type): readonly ts.Type[] {
-	return isReference(type) ? checker.getTypeArguments(type) : [];
-}
-
-export function literalOf(checker: ts.TypeChecker, type: ts.Type): Literal | undefined {
-	if (type.flags & ts.TypeFlags.BooleanLiteral) {
-		return checker.typeToString(type) === "true";
-	}
-	return type.isStringLiteral() || type.isNumberLiteral() ? type.value : undefined;
+export function literalOf(type: Type): Literal | undefined {
+	return type.isStringLiteralType() || type.isNumberLiteralType() || type.isBooleanLiteralType() ? type.value : undefined;
 }

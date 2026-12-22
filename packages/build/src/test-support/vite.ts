@@ -1,7 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Option, Path, Queue } from "effect";
+import { Effect, FileSystem, Layer, Option, Path, Queue } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppViteOptions } from "#appViteConfig.ts";
+import { Compiler } from "#compiler/service.ts";
 import { readIfPresent, writeAtomically } from "#files.ts";
 import { generate } from "#generate.ts";
 import { conditionalEntries } from "#test/conditionalEntries.ts";
@@ -40,7 +41,7 @@ export const vite = storyKit({
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
-	layer: NodeServices.layer,
+	layer: Layer.merge(NodeServices.layer, Compiler.layer),
 	name: "vite",
 	stages: ["project", "generated", "page"],
 	verbs: (engine, story) => ({
@@ -145,6 +146,12 @@ export const vite = storyKit({
 				}),
 				Effect.catch((failure) => Effect.succeed(failure)),
 			);
+		}),
+		stopsTheDevServer: Effect.fn("BuildStory.stopsTheDevServer")(function* () {
+			story.tell("the dev server stops");
+			const { compilersEnded, server } = yield* runningDevServer(engine);
+			yield* Effect.promise(() => server.close());
+			return { compilersEnded: yield* compilersEnded };
 		}),
 		terminalErrors: Effect.fn("BuildStory.terminalErrors")(function* () {
 			return (yield* runningDevServer(engine)).terminal;

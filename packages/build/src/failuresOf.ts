@@ -1,9 +1,9 @@
-import ts from "typescript";
+import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
 import type { Failure } from "#facts.ts";
 import { declaredClass, isSchemaClass, type TypeReading } from "#typeReading.ts";
 
-function failureOf(reading: TypeReading, member: ts.Type): Failure | undefined {
-	if (member.flags & ts.TypeFlags.Never) {
+function failureOf(reading: TypeReading, member: Type): Failure | undefined {
+	if (member.flags & TypeFlags.Never) {
 		return undefined;
 	}
 	if (member.getProperty("isRetryable") !== undefined) {
@@ -12,12 +12,12 @@ function failureOf(reading: TypeReading, member: ts.Type): Failure | undefined {
 	const text = reading.checker.typeToString(member);
 	const tagProperty = member.getProperty("_tag");
 	const tag = tagProperty === undefined ? undefined : reading.checker.getTypeOfSymbol(tagProperty);
-	if (tag === undefined || !tag.isStringLiteral()) {
+	if (tag === undefined || !tag.isStringLiteralType()) {
 		return { kind: "untagged", text };
 	}
 	// Object.assign(new NoteChanged(...), { cause }) raises a NoteChanged whose type is an intersection.
-	const parts = member.isIntersection() ? member.types : [member];
-	const symbol = parts.map((part) => part.getSymbol()).find((candidate) => candidate !== undefined && candidate.flags & ts.SymbolFlags.Class);
+	const parts = member.isIntersectionType() ? member.getTypes() : [member];
+	const symbol = parts.map((part) => part.getSymbol()).find((candidate) => candidate !== undefined && candidate.flags & SymbolFlags.Class);
 	const declared = symbol === undefined ? undefined : declaredClass(reading, symbol);
 	if (symbol === undefined || declared?.exportName === undefined) {
 		return { kind: "unexported", tag: tag.value, text };
@@ -26,6 +26,6 @@ function failureOf(reading: TypeReading, member: ts.Type): Failure | undefined {
 }
 
 // A rejection is the class run raises, so each failure keeps the declaration it came from, never just its shape.
-export function failuresOf(reading: TypeReading, errors: readonly ts.Type[]): readonly Failure[] {
-	return errors.flatMap((error) => (error.isUnion() ? error.types : [error])).flatMap((member) => failureOf(reading, member) ?? []);
+export function failuresOf(reading: TypeReading, errors: readonly Type[]): readonly Failure[] {
+	return errors.flatMap((error) => (error.isUnionType() ? error.getTypes() : [error])).flatMap((member) => failureOf(reading, member) ?? []);
 }

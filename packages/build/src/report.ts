@@ -1,6 +1,6 @@
 import { Data, Runtime } from "effect";
 
-// current: rebuilt and equal to the file; unchanged: inputs as last time, so no program was built; removed and, under
+// current: rebuilt and equal to the file; unchanged: inputs as last time, so not even rebuilt; removed and, under
 // --check, orphaned: a generated file whose module is gone.
 export type ModuleStatus = "current" | "missing" | "orphaned" | "refused" | "removed" | "stale" | "unchanged" | "written";
 
@@ -19,7 +19,6 @@ export interface GenerateReport {
 	readonly inputs: readonly string[];
 	readonly lists: readonly ListOutcome[];
 	readonly modules: readonly ModuleOutcome[];
-	readonly programBuilt: boolean;
 }
 
 export function problemOf(outcome: ModuleOutcome | ListOutcome): string | undefined {

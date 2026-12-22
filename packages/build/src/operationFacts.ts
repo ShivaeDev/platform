@@ -1,4 +1,13 @@
-import ts from "typescript";
+import {
+	type Expression,
+	isCallExpression,
+	isMethodDeclaration,
+	isObjectLiteralExpression,
+	isVariableDeclaration,
+	type Node,
+	type ObjectLiteralExpression,
+} from "@typescript/native/ast";
+import { type Checker, SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
 import { copiedCode } from "#copiedCode.ts";
 import type { Failure, OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";
@@ -12,35 +21,35 @@ export interface OperationReading {
 	readonly refuse: (message: string) => void;
 }
 
-function declarationOf(checker: ts.TypeChecker, element: ts.Expression) {
+function declarationOf(checker: Checker, element: Expression) {
 	const symbol = checker.getSymbolAtLocation(element);
-	const target = symbol !== undefined && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	const declaration = target?.valueDeclaration;
-	const call = declaration !== undefined && ts.isVariableDeclaration(declaration) ? declaration.initializer : undefined;
-	const literal = call !== undefined && ts.isCallExpression(call) ? call.arguments[1] : undefined;
-	return declaration === undefined || literal === undefined || !ts.isObjectLiteralExpression(literal) ? undefined : { declaration, literal };
+	const target = symbol !== undefined && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+	const declaration = target?.valueDeclaration?.resolve();
+	const call = declaration !== undefined && isVariableDeclaration(declaration) ? declaration.initializer : undefined;
+	const literal = call !== undefined && isCallExpression(call) ? call.arguments[1] : undefined;
+	return declaration === undefined || literal === undefined || !isObjectLiteralExpression(literal) ? undefined : { declaration, literal };
 }
 
 // What an Effect-returning property of the operation succeeds and fails with.
-function effectArguments(checker: ts.TypeChecker, owner: ts.Type, property: string, at: ts.Node): readonly ts.Type[] {
+function effectArguments(checker: Checker, owner: Type, property: string, at: Node): readonly Type[] {
 	const symbol = owner.getProperty(property);
 	const [signature] = symbol === undefined ? [] : checker.getTypeOfSymbolAtLocation(symbol, at).getCallSignatures();
 	return signature === undefined ? [] : typeArguments(checker, signature.getReturnType());
 }
 
-function textOf(checker: ts.TypeChecker, owner: ts.Type, property: string): string | undefined {
+function textOf(checker: Checker, owner: Type, property: string): string | undefined {
 	const symbol = owner.getProperty(property);
 	const value = symbol === undefined ? undefined : checker.getTypeOfSymbol(symbol);
-	return value?.isStringLiteral() === true ? value.value : undefined;
+	return value?.isStringLiteralType() === true ? value.value : undefined;
 }
 
 // Without run's types the operation did not compile; a run returning any is the common cause, and gets its own message.
-function refuseUnread(context: OperationReading, label: string, literal: ts.ObjectLiteralExpression) {
+function refuseUnread(context: OperationReading, label: string, literal: ObjectLiteralExpression) {
 	const reading = context.reading(label);
 	const run = propertyOf(literal, "run");
-	const signature = run !== undefined && ts.isMethodDeclaration(run) ? reading.checker.getSignatureFromDeclaration(run) : undefined;
+	const signature = run !== undefined && isMethodDeclaration(run) ? reading.checker.getSignatureFromDeclaration(run) : undefined;
 	const returned = signature === undefined ? undefined : typeArguments(reading.checker, signature.getReturnType())[1];
-	if (returned !== undefined && returned.flags & ts.TypeFlags.Any) {
+	if (returned !== undefined && returned.flags & TypeFlags.Any) {
 		reading.refuse(returned, "success", "decode the value with a schema, or give it a type");
 	} else {
 		context.refuse(`${label}: run's result cannot be read; fix the compile errors on the operation first`);
@@ -57,7 +66,7 @@ function refuseLocalRejections(context: OperationReading, label: string, file: s
 	}
 }
 
-export function operationFacts(context: OperationReading, element: ts.Expression): OperationFacts | undefined {
+export function operationFacts(context: OperationReading, element: Expression): OperationFacts | undefined {
 	const reading = context.reading(context.moduleName);
 	const found = declarationOf(reading.checker, element);
 	if (found === undefined) {
@@ -84,7 +93,10 @@ export function operationFacts(context: OperationReading, element: ts.Expression
 		failures,
 		kind,
 		name,
-		payload: payload === undefined ? undefined : copiedCode({ checker: reading.checker, label: `${label} payload`, refuse: context.refuse }, payload),
+		payload:
+			payload === undefined
+				? undefined
+				: copiedCode({ checker: reading.checker, label: `${label} payload`, program: reading.program, refuse: context.refuse }, payload),
 		success: success === undefined ? undefined : wireForm(context.reading(label), success, "success"),
 	};
 }

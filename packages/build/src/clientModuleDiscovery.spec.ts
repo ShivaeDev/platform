@@ -45,10 +45,13 @@ generator.it(
 );
 
 generator.it(
-	"after a new module folder gains its client module, generate --check names the stale list and generate adds the module",
+	"after a new module folder gains its client module, built through a namespace import, generate --check names the stale list and generate adds the module",
 	[clientModulesProject(), generatedOnce()],
-	function* ({ addsClientModule, generatedFile, generates, generatesWithCheck }) {
-		yield* addsClientModule("Labels");
+	function* ({ generatedFile, generates, generatesWithCheck, writes }) {
+		yield* writes({
+			"src/modules/labels/client/module.tsx":
+				'import * as Client from "@shivaedev/react/client/module.ts";\nexport const labelsModule = Client.clientModule({}, () => ({}));\n',
+		});
 
 		yield* outcomes([
 			[
@@ -62,50 +65,33 @@ generator.it(
 	},
 );
 
-generator.it(
-	"generate lists a client module built through a namespace import",
-	[clientModulesProject(), generatedOnce()],
-	function* ({ addsClientModule, generatedFile, generates }) {
-		yield* addsClientModule("Labels", "through a namespace import");
+const MISSING =
+	"exports no client module, so the client's module list leaves its module out; export the module as a const built by clientModule from @shivaedev/react/client/module.ts";
 
-		yield* outcomes([
-			["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], result: "succeeded" }],
-			["the list", () => generatedFile(LIST), expect.stringContaining('import { labelsModule } from "#modules/labels/client/module.tsx";')],
-		]);
-	},
-);
-
-const REFUSALS = [
+const MISTAKES = [
+	["src/modules/labels/client/admin/module.tsx", "export const labelsAdmin = { routes: () => [] };", MISSING],
+	["src/modules/labels/client/module.tsx", "export const labelsModule = { routes: () => [] };", MISSING],
 	[
-		"exporting something else",
-		"src/modules/labels/client/module.tsx",
-		"exports no client module, so the client's module list leaves its module out; export the module as a const built by clientModule from @shivaedev/react/client/module.ts",
-	],
-	[
-		"for an admin page exporting something else",
-		"src/modules/labels/client/admin/module.tsx",
-		"exports no client module, so the client's module list leaves its module out; export the module as a const built by clientModule from @shivaedev/react/client/module.ts",
-	],
-	[
-		"in server code",
-		"src/modules/labels/server/clientModule.tsx",
-		"exports labelsModule built by clientModule in server code, which the client's module list never imports; move it to the module's client/module.tsx",
+		"src/modules/labels/server/screens.tsx",
+		'import { clientModule } from "@shivaedev/react/client/module.ts";\nexport const labelsScreens = clientModule({}, () => ({}));',
+		"exports labelsScreens built by clientModule in server code, which the client's module list never imports; move it to the module's client/module.tsx",
 	],
 ] as const;
 
-for (const [shape, file, refusal] of REFUSALS) {
-	generator.it(
-		`a client module ${shape} stops generate with a message naming its file, and the list stays as it was`,
-		[clientModulesProject(), generatedOnce()],
-		function* ({ addsClientModule, generatedFile, generates }) {
-			const before = yield* generatedFile(LIST);
+generator.it(
+	"generate names every client module file that exports none and every client module in server code, and the list stays as it was",
+	[clientModulesProject(), generatedOnce()],
+	function* ({ generatedFile, generates, writes }) {
+		const before = yield* generatedFile(LIST);
+		yield* writes(Object.fromEntries(MISTAKES.map(([file, text]) => [file, `${text}\n`])));
 
-			yield* addsClientModule("Labels", shape);
-
-			yield* outcomes([
-				["generate", () => generates(), { files: { [LIST]: "refused" }, problems: [`${file}: ${refusal}`], result: "failed" }],
-				["the list", () => generatedFile(LIST), before],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			[
+				"generate",
+				() => generates(),
+				{ files: { [LIST]: "refused" }, problems: MISTAKES.map(([file, , refusal]) => `${file}: ${refusal}`), result: "failed" },
+			],
+			["the list", () => generatedFile(LIST), before],
+		]);
+	},
+);

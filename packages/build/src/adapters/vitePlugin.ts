@@ -2,7 +2,7 @@ import { Option } from "effect";
 import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
 import { bundleCheck } from "#adapters/bundleCheck.ts";
 import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
-import { runNode } from "#adapters/runNode.ts";
+import { generatorRuntime } from "#adapters/runNode.ts";
 import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
 export interface BuildPluginOptions {
@@ -26,6 +26,7 @@ function tellTheBrowser(environment: HotUpdateContext["environment"], devServer:
 }
 
 function generateFiles(): Plugin {
+	const generator = generatorRuntime();
 	let config: ResolvedConfig | undefined;
 	let server: ViteDevServer | undefined;
 	let generation: Promise<WatchedGeneration> | undefined;
@@ -43,7 +44,7 @@ function generateFiles(): Plugin {
 	}
 	function sharedRound(changed: WatchedGeneration["changed"], file: string, timestamp: number, environments: number) {
 		const key = `${timestamp}\u0000${file}`;
-		const entry = shared.get(key) ?? { round: runNode(changed(file)), seenBy: 0 };
+		const entry = shared.get(key) ?? { round: generator.run(changed(file)), seenBy: 0 };
 		entry.seenBy += 1;
 		shared.set(key, entry);
 		if (entry.seenBy === environments) {
@@ -53,20 +54,21 @@ function generateFiles(): Plugin {
 	}
 	return {
 		async buildStart(this: Rollup.PluginContext) {
-			generation ??= runNode(watchedGeneration(config?.root ?? "."));
+			generation ??= generator.run(watchedGeneration(config?.root ?? "."));
 			const { run } = await generation;
-			started ??= runNode(run);
+			started ??= generator.run(run);
 			const round = remember(await started);
 			if (Option.isSome(round.refusal)) {
 				this.error(round.refusal.value);
 			}
 		},
+		closeBundle: generator.close,
 		configResolved(resolved) {
 			config = resolved;
 		},
 		async configureServer(devServer) {
 			server = devServer;
-			generation ??= runNode(watchedGeneration(devServer.config.root));
+			generation ??= generator.run(watchedGeneration(devServer.config.root));
 			const { sources } = await generation;
 			if (!sources.startsWith(devServer.config.root)) {
 				devServer.watcher.add(sources);

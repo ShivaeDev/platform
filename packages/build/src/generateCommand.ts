@@ -1,5 +1,6 @@
 import { Console, Effect, Path } from "effect";
 import { Command, Flag } from "effect/cli";
+import { Compiler } from "#compiler/service.ts";
 import { generate } from "#generate.ts";
 import type { GenerateReport, ModuleStatus } from "#report.ts";
 
@@ -34,6 +35,7 @@ export const generateCommand = Command.make("generate", { check: Flag.Boolean("c
 		yield* printReport(report);
 	}),
 ).pipe(
+	Command.provide(Compiler.layer),
 	Command.withDescription(
 		"Write src/generated/<module>.ts for every defineModule call of the project in the current directory src/generated/server/modules.ts listing every exported registration written satisfies AppModule and src/generated/client/modules.ts listing every exported clientModule(...) outside server code, and remove each generated file whose module is gone; --check writes nothing and fails on a missing, stale or orphaned file",
 	),

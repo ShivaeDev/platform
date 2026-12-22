@@ -14,10 +14,6 @@ const REFUSALS = {
 	failsUntagged: "refused.failsUntagged: run fails with string, which has no _tag; fail with an exported tagged error class instead",
 	localPayload: `refused.localPayload payload uses Draft, which is declared in ${OPERATIONS}; move it to a module the operation imports it from, such as the module's model file`,
 	relativePayload: `refused.relativePayload payload imports RefusedDraft by the relative path "./payloads.ts" in ${OPERATIONS}; import it through a package import, such as a # specifier, so the generated file can import it too`,
-	returnsAliasedEmptyRecord:
-		"refused.returnsAliasedEmptyRecord: run returns NoKeys at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
-	returnsAliasedLiteralBrandRecord:
-		"refused.returnsAliasedLiteralBrandRecord: run returns LetterRecord at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
 	returnsAliasWithOtherFields:
 		'refused.returnsAliasWithOtherFields: run returns TipInDollars at success, which has no exact wire form; export one schema for the brand Tip, built with Schema.brand("Tip"), from a module the operation imports',
 	returnsAny: "refused.returnsAny: run returns any at success, which has no exact wire form; decode the value with a schema, or give it a type",
@@ -25,16 +21,8 @@ const REFUSALS = {
 		'refused.returnsBrand: run returns NoteId at success, which has no exact wire form; export one schema for the brand NoteId, built with Schema.brand("NoteId"), from a module the operation imports',
 	returnsBrandOrNone:
 		'refused.returnsBrandOrNone: run returns "none" | (string & Brand<"Shelf">) at success, which has no exact wire form; export one schema whose Type is "none" | (string & Brand<"Shelf">), such as Schema.Union([Schema.Literal(...), Shelf]), from a module the operation imports',
-	returnsEmptyOmit:
-		'refused.returnsEmptyOmit: run returns Omit<{ readonly a: number; }, "a"> at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty',
-	returnsEmptyReadonlyRecord:
-		"refused.returnsEmptyReadonlyRecord: run returns ReadonlyRecord<never, number> at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
 	returnsEnum:
 		"refused.returnsEnum: run returns Level at success.level, which has no exact wire form; return string or number literals instead of an enum",
-	returnsGenericMappedLiteralBrandKeys:
-		"refused.returnsGenericMappedLiteralBrandKeys: run returns Counts<Letter> at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
-	returnsGenericMappedNever:
-		"refused.returnsGenericMappedNever: run returns Counts<never> at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
 	returnsHandBranded:
 		"refused.returnsHandBranded: run returns UserId at success, which has no exact wire form; return the unbranded type, or build the brand with Schema.brand and export its schema from a module the operation imports",
 	returnsLiteralBrandKeys:
@@ -43,18 +31,12 @@ const REFUSALS = {
 		"refused.returnsLooseOptional: run returns string | undefined at success.summary, which has no exact wire form; drop undefined from the optional property summary, so an absent key is the only way to leave it out",
 	returnsMap:
 		"refused.returnsMap: run returns Map<string, number> at success, which has no exact wire form; return a plain object, an array or a string-keyed record",
-	returnsMappedLiteralBrandKeys:
-		"refused.returnsMappedLiteralBrandKeys: run returns {} at success, which has no exact wire form; key the record by string or a string brand, or return an array of entries, since TypeScript keeps no property for a branded literal key and the wire would drop it",
-	returnsMemberMappedLiteralBrandKeys:
-		"refused.returnsMemberMappedLiteralBrandKeys: run returns {} at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
 	returnsNullOrUndefined:
 		"refused.returnsNullOrUndefined: run returns null | undefined at success, which has no exact wire form; return either null or undefined, since the wire carries both as one",
 	returnsNumberBrandKeys:
 		"refused.returnsNumberBrandKeys: run returns Record<NoteId, string> at success, which has no exact wire form; key the record by string or a string brand, or return an array of entries, since JSON keys are strings and the wire cannot check them against a brand that is not a string",
 	returnsNumberKeys:
 		"refused.returnsNumberKeys: run returns Record<number, string> at success, which has no exact wire form; use string keys, or keys of a branded string",
-	returnsPartialMappedLiteralBrandKeys:
-		"refused.returnsPartialMappedLiteralBrandKeys: run returns Partial<{}> at success, which has no exact wire form; key the record by string or a string brand, or return an array of entries, since TypeScript keeps no property for a branded literal key and the wire would drop it",
 	returnsPartialRecord:
 		'refused.returnsPartialRecord: run returns Partial<Record<string & Brand<"Shelf">, number>> at success, which has no exact wire form; drop Partial and undefined from the record\'s values, so an absent key is the only way to leave a value out',
 	returnsPlainClass:

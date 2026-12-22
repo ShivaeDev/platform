@@ -1,7 +1,9 @@
-import { Effect, Queue } from "effect";
+import { Effect, type PlatformError, Queue } from "effect";
 import { build, createServer, defaultClientConditions, type InlineConfig, type Logger, type ViteDevServer } from "vite";
+import { vi } from "vitest";
 import { buildPlugin } from "#adapters/vitePlugin.ts";
 import { type AppViteOptions, appViteConfig } from "#appViteConfig.ts";
+import { compilerTimings, TIMINGS_FOLDER } from "#test/compilerTimings.ts";
 
 // What reaches the browser over Vite's HMR socket: a page reload and the file whose change caused it, or the error overlay.
 export type BrowserMessage = { readonly overlay: string } | { readonly reloadAfter: string };
@@ -88,6 +90,7 @@ function messageOf(data: unknown): BrowserMessage | undefined {
 
 export interface DevServer {
 	readonly browser: Queue.Queue<BrowserMessage>;
+	readonly compilersEnded: Effect.Effect<number, PlatformError.PlatformError>;
 	readonly server: ViteDevServer;
 	readonly terminal: readonly string[];
 	readonly url: string;
@@ -96,6 +99,11 @@ export interface DevServer {
 
 export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (root: string) {
 	const terminal: string[] = [];
+	const { compilersEnded, folder } = yield* compilerTimings();
+	yield* Effect.acquireRelease(
+		Effect.sync(() => vi.stubEnv(TIMINGS_FOLDER, folder)),
+		() => Effect.sync(() => vi.unstubAllEnvs()),
+	);
 	const server = yield* Effect.acquireRelease(
 		attempt(() => createServer(configFor(root, terminal))),
 		(started) => Effect.promise(() => started.close()),
@@ -127,6 +135,6 @@ export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (ro
 			Queue.offerUnsafe(written, file);
 		}
 	});
-	const devServer: DevServer = { browser, server, terminal, url, written };
+	const devServer: DevServer = { browser, compilersEnded, server, terminal, url, written };
 	return devServer;
 });

@@ -17,14 +17,10 @@ generator.it(
 			["the second generate", second, { problems: [], result: "succeeded" }],
 			["the first generate", first, { problems: [], result: "succeeded" }],
 			["src/generated", () => everythingUnder("src/generated"), ["modules", "modules/notes", "modules/notes/notes.ts"]],
-			[
-				"the cache",
-				() => everythingUnder("node_modules/.cache/@shivaedev/build"),
-				["src", "src/modules", "src/modules/notes", "src/modules/notes/notes.ts.json"],
-			],
+			["the cache", () => everythingUnder("node_modules/.cache/@shivaedev/build"), ["run.json"]],
 		]);
 		yield* removesTheCache();
-		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
 	},
 );
 

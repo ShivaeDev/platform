@@ -3,6 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path, type PlatformError } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { compilerTimings, TIMINGS_FOLDER } from "#test/compilerTimings.ts";
 
 const PACKAGE = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -108,8 +109,13 @@ export const generatedOncePerFile = Effect.fn("BuildStory.generatedOncePerFile")
 	generatedFor.set(key, Object.fromEntries(written));
 });
 
-const runIn = Effect.fn("BuildStory.runIn")(function* (root: string, executable: string, args: readonly string[]) {
-	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root });
+const runIn = Effect.fn("BuildStory.runIn")(function* (
+	root: string,
+	executable: string,
+	args: readonly string[],
+	env: Readonly<Record<string, string>> = {},
+) {
+	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root, env, extendEnv: true });
 	return { code: exitCode, stderr: stderr.trim(), stdout: stdout.trim() };
 });
 
@@ -120,8 +126,10 @@ export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: stri
 });
 
 export const fromSource = Effect.fn("BuildStory.fromSource")(function* (root: string, args: readonly string[]) {
-	const { code, stderr, stdout } = yield* runIn(root, process.execPath, ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args]);
-	return { code, printed: stdout.split("\n"), problems: stderr.split("\n") };
+	const { compilersEnded, folder } = yield* compilerTimings();
+	const command = ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args];
+	const { code, stderr, stdout } = yield* runIn(root, process.execPath, command, { [TIMINGS_FOLDER]: folder });
+	return { code, compilers: yield* compilersEnded, printed: stdout.split("\n"), problems: stderr.split("\n") };
 });
 
 interface VitestReport {

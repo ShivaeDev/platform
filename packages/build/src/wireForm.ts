@@ -1,44 +1,40 @@
-import ts from "typescript";
+import { ElementFlags, SymbolFlags, type TupleTypeReference, type Type, TypeFlags } from "@typescript/native/sync";
 import { exportedForm, isBranded } from "#brandForm.ts";
 import type { Primitive, WireForm } from "#facts.ts";
 import { classForm, objectForm } from "#objectForm.ts";
 import { isRedacted } from "#serverOnlyPath.ts";
-import { declaredIn, isLibraryType, isReference, literalOf, type TypeReading, typeArguments } from "#typeReading.ts";
+import { declaredIn, isLibraryType, literalOf, type TypeReading, typeArguments } from "#typeReading.ts";
 import { unionForm } from "#unionForm.ts";
 
-const PRIMITIVES: readonly (readonly [ts.TypeFlags, Primitive])[] = [
-	[ts.TypeFlags.String, "String"],
-	[ts.TypeFlags.Number, "Number"],
-	[ts.TypeFlags.Boolean, "Boolean"],
-	[ts.TypeFlags.BigInt, "BigInt"],
-	[ts.TypeFlags.Null, "Null"],
-	[ts.TypeFlags.Void, "Void"],
-	[ts.TypeFlags.Undefined, "Undefined"],
+const PRIMITIVES: readonly (readonly [TypeFlags, Primitive])[] = [
+	[TypeFlags.String, "String"],
+	[TypeFlags.Number, "Number"],
+	[TypeFlags.Boolean, "Boolean"],
+	[TypeFlags.BigInt, "BigInt"],
+	[TypeFlags.Null, "Null"],
+	[TypeFlags.Void, "Void"],
+	[TypeFlags.Undefined, "Undefined"],
 ];
 
-const UNMAPPED: readonly (readonly [ts.TypeFlags, string])[] = [
-	[ts.TypeFlags.Any, "decode the value with a schema, or give it a type"],
-	[ts.TypeFlags.Unknown, "decode the value with a schema, or give it a type"],
-	[ts.TypeFlags.Never, "return a value, or nothing"],
-	[ts.TypeFlags.EnumLike, "return string or number literals instead of an enum"],
-	[ts.TypeFlags.ESSymbolLike, "return a string instead of a symbol"],
-	[ts.TypeFlags.TypeParameter | ts.TypeFlags.Index | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Conditional, "give run's return a concrete type"],
-	[ts.TypeFlags.NonPrimitive, "return a type with known properties"],
+const UNMAPPED: readonly (readonly [TypeFlags, string])[] = [
+	[TypeFlags.Any, "decode the value with a schema, or give it a type"],
+	[TypeFlags.Unknown, "decode the value with a schema, or give it a type"],
+	[TypeFlags.Never, "return a value, or nothing"],
+	[TypeFlags.EnumLike, "return string or number literals instead of an enum"],
+	[TypeFlags.ESSymbolLike, "return a string instead of a symbol"],
+	[TypeFlags.TypeParameter | TypeFlags.Index | TypeFlags.IndexedAccess | TypeFlags.Conditional, "give run's return a concrete type"],
+	[TypeFlags.NonPrimitive, "return a type with known properties"],
 ];
 
-function arrayForm(reading: TypeReading, type: ts.Type, path: string, seen: ReadonlySet<ts.Type>): WireForm | undefined {
+function arrayForm(reading: TypeReading, type: Type, path: string, seen: ReadonlySet<Type>): WireForm | undefined {
 	const [element] = typeArguments(reading.checker, type);
 	const item = element === undefined ? undefined : wireForm(reading, element, `${path}[number]`, seen);
 	return item === undefined ? undefined : { form: "array", item, mutable: type.getSymbol()?.name === "Array" };
 }
 
-function isTuple(target: ts.GenericType): target is ts.TupleType {
-	return "elementFlags" in target;
-}
-
-function tupleForm(reading: TypeReading, type: ts.TypeReference, path: string, seen: ReadonlySet<ts.Type>): WireForm | undefined {
-	const target = type.target;
-	if (!isTuple(target) || target.elementFlags.some((flags) => flags !== ts.ElementFlags.Required)) {
+function tupleForm(reading: TypeReading, type: TupleTypeReference, path: string, seen: ReadonlySet<Type>): WireForm | undefined {
+	const target = type.getTarget();
+	if (target.elementFlags.some((flags) => flags !== ElementFlags.Required)) {
 		return reading.refuse(type, path, "use an array, or a tuple of required elements");
 	}
 	const elements = reading.checker
@@ -48,7 +44,7 @@ function tupleForm(reading: TypeReading, type: ts.TypeReference, path: string, s
 	return elements.every((element) => element !== undefined) ? { elements, form: "tuple", mutable: !target.readonly } : undefined;
 }
 
-function objectTypeForm(reading: TypeReading, type: ts.Type, path: string, seen: ReadonlySet<ts.Type>): WireForm | undefined {
+function objectTypeForm(reading: TypeReading, type: Type, path: string, seen: ReadonlySet<Type>): WireForm | undefined {
 	if (isRedacted(type)) {
 		return reading.refuseServerOnly(path);
 	}
@@ -65,21 +61,21 @@ function objectTypeForm(reading: TypeReading, type: ts.Type, path: string, seen:
 	if (declaredIn(type, "Schema") && type.getSymbol()?.name === "JsonArray") {
 		return { form: "array", item: { form: "primitive", primitive: "Json" }, mutable: false };
 	}
-	if (reading.checker.isTupleType(type) && isReference(type)) {
+	if (type.isTupleType()) {
 		return tupleForm(reading, type, path, seen);
 	}
 	if (reading.checker.isArrayType(type)) {
 		return arrayForm(reading, type, path, seen);
 	}
 	const symbol = type.getSymbol();
-	if (symbol !== undefined && symbol.flags & ts.SymbolFlags.Class) {
+	if (symbol !== undefined && symbol.flags & SymbolFlags.Class) {
 		return classForm(reading, type, symbol, path);
 	}
 	return objectForm(reading, type, path, (property, propertyPath) => wireForm(reading, property, propertyPath, seen));
 }
 
 // The schema whose Type is exactly this type, or undefined after refusing it: the wire never carries a looser form.
-export function wireForm(reading: TypeReading, type: ts.Type, path: string, seen: ReadonlySet<ts.Type> = new Set()): WireForm | undefined {
+export function wireForm(reading: TypeReading, type: Type, path: string, seen: ReadonlySet<Type> = new Set()): WireForm | undefined {
 	if (seen.has(type)) {
 		return reading.refuse(type, path, "return a type that does not contain itself");
 	}
@@ -88,24 +84,24 @@ export function wireForm(reading: TypeReading, type: ts.Type, path: string, seen
 	if (primitive !== undefined) {
 		return { form: "primitive", primitive: primitive[1] };
 	}
-	if (type.flags & (ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping)) {
+	if (type.flags & (TypeFlags.TemplateLiteral | TypeFlags.StringMapping)) {
 		return exportedForm(reading, type, [type], path);
 	}
 	const unmapped = UNMAPPED.find(([flags]) => type.flags & flags);
 	if (unmapped !== undefined) {
 		return reading.refuse(type, path, unmapped[1]);
 	}
-	const literal = literalOf(reading.checker, type);
+	const literal = literalOf(type);
 	if (literal !== undefined) {
 		return { form: "literals", values: [literal] };
 	}
-	if (type.isUnion()) {
-		return unionForm(reading, type, type.types, path, (member, memberPath) => wireForm(reading, member, memberPath, within));
+	if (type.isUnionType()) {
+		return unionForm(reading, type, type.getTypes(), path, (member, memberPath) => wireForm(reading, member, memberPath, within));
 	}
 	if (isBranded(type)) {
 		return exportedForm(reading, type, [type], path);
 	}
-	if (type.flags & ts.TypeFlags.Object || type.isIntersection()) {
+	if (type.flags & TypeFlags.Object || type.isIntersectionType()) {
 		return objectTypeForm(reading, type, path, within);
 	}
 	return reading.refuse(type, path, "return plain data");

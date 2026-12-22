@@ -5,7 +5,6 @@ import type { GenerateFailed, GenerateReport } from "#report.ts";
 export interface GenerateOutcome {
 	readonly files: Readonly<Record<string, string>>;
 	readonly problems: readonly string[];
-	readonly programBuilt: boolean;
 	readonly result: "failed" | "succeeded";
 }
 
@@ -13,7 +12,6 @@ function outcomeOf(report: GenerateReport, failed: GenerateFailed | undefined): 
 	return {
 		files: Object.fromEntries([...report.modules, ...report.lists].map(({ output, status }) => [output, status])),
 		problems: failed?.problems ?? [],
-		programBuilt: report.programBuilt,
 		result: failed === undefined ? "succeeded" : "failed",
 	};
 }
