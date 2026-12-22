@@ -9,6 +9,10 @@ export function generatedFolders(packages: readonly WorkspacePackage[]): readonl
 	return [GENERATED, ...packages.map((owner) => posix.join(owner.directory, GENERATED))];
 }
 
+export function inGeneratedFolder(path: string): boolean {
+	return `/${path}/`.includes(`/${GENERATED}/`);
+}
+
 function generatedFolderOf(folders: readonly string[], path: string): string | undefined {
 	return folders.find((folder) => path.startsWith(`${folder}/`));
 }

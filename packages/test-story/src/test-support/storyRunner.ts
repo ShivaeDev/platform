@@ -12,12 +12,10 @@ import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } fr
 
 export type Fixture =
 	| "atomFinalizerStories"
-	| "carriedDocumentStories"
 	| "compositionStories"
 	| "disabledStories"
 	| "enabledStories"
 	| "failingStories"
-	| "findTimeoutStories"
 	| "genreStories"
 	| "lifetimeStories"
 	| "lifecycleFailureStories"

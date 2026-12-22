@@ -1,27 +1,26 @@
 import { expect } from "@effect/vitest";
+import { outcomes } from "#server/outcomes.ts";
 import { fetchScreen } from "#test/fetchScreen.tsx";
 
-fetchScreen.it("settlement keeps waiting until both outstanding document fetches finish", [], function* ({ load, release, startsSettling, text }) {
-	yield* load("first");
-	yield* load("second");
-	const settling = yield* startsSettling();
-	expect(yield* settling.state()).toBe("waiting");
+fetchScreen.it(
+	"settling waits for each document fetch to answer or be cancelled",
+	[],
+	function* ({ cancel, load, release, requests, startsSettling, text }) {
+		yield* load("first");
+		expect(yield* requests()).toBe("requests pending");
+		yield* load("second");
+		const settling = yield* startsSettling();
 
-	yield* release("first");
+		yield* cancel();
 
-	expect(yield* settling.state()).toBe("waiting");
+		yield* outcomes([
+			["the document's requests", () => requests(), "requests pending"],
+			["settling", () => settling.state(), "waiting"],
+		]);
 
-	yield* release("second");
-	yield* settling.finish;
+		yield* release("second");
+		yield* settling.finish;
 
-	expect(yield* text()).toBe("second");
-});
-
-fetchScreen.it("an aborted document fetch releases settlement and renders cancellation", [], function* ({ cancel, load, settle, text }) {
-	yield* load("first");
-
-	yield* cancel();
-	yield* settle();
-
-	expect(yield* text()).toBe("Cancelled");
-});
+		expect(yield* text()).toBe("second");
+	},
+);

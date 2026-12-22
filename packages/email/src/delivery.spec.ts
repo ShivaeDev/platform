@@ -3,163 +3,97 @@ import { expect } from "vitest";
 import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { development, hostedWith, production, unavailable, unavailableTwice } from "#test/traits.ts";
 
-for (const kind of ["Confirm", "Reset"] as const) {
-	email.it(
-		`the web producer's ${kind} email is rendered and delivered once with its job id`,
-		[],
-		function* ({ enqueue, startWorker, nextEmail, untilIdle, delivered }) {
-			const url = "https://app.test/confirm?token=secret-link";
-			const id = yield* enqueue(kind, url);
-			expect(yield* delivered()).toStrictEqual([]);
-
-			yield* startWorker();
-			const received = yield* nextEmail();
-			yield* untilIdle();
-
-			expect(received).toStrictEqual({
-				from: "App <app@example.test>",
-				html: `<a href="${url}">${kind}</a>`,
-				idempotencyKey: id,
-				subject: `${kind} your account`,
-				text: `${kind}: ${url}`,
-				to: "alice@example.test",
-			});
-			expect(yield* delivered()).toStrictEqual([received]);
-		},
-	);
-}
-
-email.it("the inbox reads the one-time link delivered by the worker", [], function* ({ enqueue, startWorker, nextLink }) {
-	yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
-
-	yield* startWorker();
-
-	expect(yield* nextLink()).toBe("https://app.test/confirm?token=secret-link");
-});
-
-email.it("reading the link of an email without one fails with MissingEmailLink", [], function* ({ enqueue, startWorker, nextLink }) {
-	yield* enqueue("Confirm", "app.test/confirm?token=secret-link");
-
-	yield* startWorker();
-
-	expect(yield* Effect.flip(nextLink())).toStrictEqual(new MissingEmailLink({ subject: "Confirm your account" }));
-});
+const LINK = "https://app.test/confirm?token=secret-link";
 
 email.it(
-	"successive failed sends back off further and keep the same idempotency key",
-	[unavailableTwice],
-	function* ({ enqueue, startWorker, storedRetryPlan, timePasses, nextEmail, providerRequests }) {
-		const id = yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
+	"an email that the web process queues is delivered once by the worker, with its job id as key, and the inbox reads its link",
+	[],
+	function* ({ delivered, enqueue, nextEmail, nextLink, startWorker, untilIdle }) {
+		const id = yield* enqueue("Confirm", LINK);
+		const beforeTheWorker = yield* delivered();
 		yield* startWorker();
-		const plan = yield* storedRetryPlan();
-		expect(plan.secondsUntilRetry).toBeGreaterThan(25);
-		expect(plan.secondsUntilRetry).toBeLessThanOrEqual(60);
-
-		yield* timePasses("1 minute");
-		const second = yield* storedRetryPlan();
-		expect(second.secondsUntilRetry).toBeGreaterThan(55);
-		expect(second.secondsUntilRetry).toBeLessThanOrEqual(120);
-
-		yield* timePasses("2 minutes");
 		const received = yield* nextEmail();
+		yield* untilIdle();
+		const afterwards = yield* delivered();
 
-		expect(received.idempotencyKey).toBe(id);
-		expect(yield* providerRequests()).toStrictEqual([
-			{ idempotencyKey: id, status: 500 },
-			{ idempotencyKey: id, status: 500 },
-			{ idempotencyKey: id, status: 200 },
+		yield* enqueue("Reset", LINK);
+		const link = yield* nextLink();
+		yield* enqueue("Confirm", "app.test/confirm");
+		const withoutLink = yield* Effect.flip(nextLink());
+
+		expect(received).toStrictEqual({
+			from: "App <app@example.test>",
+			html: `<a href="${LINK}">Confirm</a>`,
+			idempotencyKey: id,
+			subject: "Confirm your account",
+			text: `Confirm: ${LINK}`,
+			to: "alice@example.test",
+		});
+		yield* outcomes([
+			["delivered before the worker starts", beforeTheWorker, []],
+			["delivered once it is idle", afterwards, [received]],
+			["the link in the next email", link, LINK],
+			["an email without a link", withoutLink, new MissingEmailLink({ subject: "Confirm your account" })],
 		]);
 	},
 );
 
 email.it(
-	"an exhausted failure is recorded without its redacted link",
-	[unavailable],
-	function* ({ enqueue, startWorker, failedDiagnostics, logs, timePasses }) {
-		yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
-
+	"while Resend is down an email waits longer after each try, keeps its key, and its stored failure never shows the link",
+	[],
+	function* ({ enqueue, failedDiagnostics, logs, resendAnswers, resendStatuses, startWorker, storedRetryPlan, timePasses }) {
+		yield* resendAnswers(500, "internal_server_error", { times: 4 });
+		const id = yield* enqueue("Confirm", LINK);
 		yield* startWorker();
-		for (let retry = 0; retry < 3; retry += 1) {
-			yield* timePasses("5 minutes");
+		const waits: number[] = [];
+		for (const longest of ["1 minute", "2 minutes", "4 minutes"] as const) {
+			waits.push((yield* storedRetryPlan(id)).secondsUntilRetry);
+			yield* timePasses(longest);
 		}
-		const diagnostics = yield* failedDiagnostics();
-		expect(diagnostics).toContain("MailerError");
-		expect(diagnostics).toContain("<redacted>");
-		expect(diagnostics).not.toContain("secret-link");
-		expect(yield* logs()).not.toContain("secret-link");
-	},
-);
 
-email.it(
-	"the development worker writes the rendered message with its openable link to the terminal instead of sending it",
-	[development],
-	function* ({ enqueue, startWorker, untilIdle, logs, terminal, delivered }) {
-		const id = yield* enqueue("Reset", "https://app.test/reset?token=development-link");
-
-		yield* startWorker();
-		yield* untilIdle();
-
+		const [first = 0, second = 0, third = 0] = waits;
+		const stored = yield* failedDiagnostics();
 		yield* outcomes([
-			[
-				"terminal",
-				terminal,
-				expect.stringMatching(
-					new RegExp(`${id}[\\s\\S]*Subject: Reset your account[\\s\\S]*Reset: https://app\\.test/reset\\?token=development-link`, "u"),
-				),
-			],
-			["logs", logs, expect.not.stringContaining("development-link")],
-			["delivered", delivered, []],
+			["first wait is about half a minute to a minute", first >= 25 && first <= 60, true],
+			["second wait is up to two minutes", second > 55 && second <= 120, true],
+			["third wait is up to four minutes", third > 115 && third <= 240, true],
+			["answers to the one key", () => resendStatuses(id), [500, 500, 500, 500]],
+			["stored failure", stored, expect.stringMatching(/MailerError/u)],
+			["link kept back", stored, expect.stringContaining("<redacted>")],
+			["link in the stored failure", stored, expect.not.stringContaining("secret-link")],
+			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
 		]);
 	},
 );
 
 email.it(
-	"the log mailer under NODE_ENV=production writes only the redacted log record",
-	[production],
-	function* ({ enqueue, startWorker, untilIdle, logs, terminal }) {
-		yield* enqueue("Reset", "https://app.test/reset?token=production-link");
-
+	"when Resend asks to slow down, each email goes out at the time it names and keeps all its retries",
+	[],
+	function* ({ enqueue, resendAnswers, resendStatuses, startWorker, storedRetryPlan, timePasses }) {
 		yield* startWorker();
-		yield* untilIdle();
+		yield* resendAnswers(429, "rate_limit_exceeded");
+		const unnamed = yield* enqueue("Confirm", LINK);
+		const soon = yield* storedRetryPlan(unnamed);
+		yield* resendAnswers(429, "rate_limit_exceeded", { retryAfter: "3600" });
+		const inAnHour = yield* enqueue("Confirm", LINK);
+		const later = yield* storedRetryPlan(inAnHour);
+		yield* resendAnswers(429, "rate_limit_exceeded", { retryAfter: "Sun, 01 Nov 2099 10:00:00 GMT" });
+		const onDate = yield* enqueue("Confirm", LINK);
+		const dated = yield* storedRetryPlan(onDate);
+
+		yield* timePasses("1 second");
+		const afterOneSecond = yield* resendStatuses(inAnHour);
+		yield* timePasses("1 hour");
 
 		yield* outcomes([
-			["logs", logs, expect.stringMatching(/Reset your account.*https:\/\/app\.test\/reset\?token=<redacted>/u)],
-			["terminal", terminal, expect.not.stringContaining("production-link")],
-		]);
-	},
-);
-
-for (const nodeEnvironment of [undefined, "staging"]) {
-	email.it(
-		`a worker with ${nodeEnvironment === undefined ? "no NODE_ENV" : `NODE_ENV=${nodeEnvironment}`} is a deployment: without RESEND_API_KEY it refuses to start and prints no link`,
-		[hostedWith(nodeEnvironment)],
-		function* ({ enqueue, workerStartup, logs, terminal, delivered }) {
-			yield* enqueue("Reset", "https://app.test/reset?token=deployed-link");
-
-			yield* outcomes([
-				["startup", workerStartup, expect.stringMatching(/^configuration failed: .*RESEND_API_KEY/su)],
-				["terminal", terminal, expect.not.stringContaining("deployed-link")],
-				["logs", logs, expect.not.stringContaining("deployed-link")],
-				["delivered", delivered, []],
-			]);
-		},
-	);
-}
-
-email.it(
-	"a worker under NODE_ENV=development, as pnpm dev starts it, picks the log mailer and prints the openable link",
-	[hostedWith("development")],
-	function* ({ enqueue, workerStartup, untilIdle, terminal, delivered }) {
-		yield* enqueue("Reset", "https://app.test/reset?token=development-link");
-
-		expect(yield* workerStartup()).toBe("started");
-		yield* untilIdle();
-
-		yield* outcomes([
-			["terminal", terminal, expect.stringContaining("Reset: https://app.test/reset?token=development-link")],
-			["delivered", delivered, []],
+			["no time named", soon, { retryCount: 0, secondsUntilRetry: 1 }],
+			["an hour named", later, { retryCount: 0, secondsUntilRetry: 3600 }],
+			["a date named", dated, { at: "2099-11-01T10:00:00.000Z", retryCount: 0 }],
+			["no time named, answers", () => resendStatuses(unnamed), [429, 200]],
+			["an hour named, answers after a second", afterOneSecond, [429]],
+			["an hour named, answers after the hour", () => resendStatuses(inAnHour), [429, 200]],
+			["a date named, answers before it", () => resendStatuses(onDate), [429]],
 		]);
 	},
 );

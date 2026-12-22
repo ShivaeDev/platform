@@ -1,19 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Clock, Deferred, Effect } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement } from "react";
 import { act, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { reactAct } from "#client/reactAct.ts";
 
 interface State {
 	acquired: number;
 	first?: Rendered;
-	gate: Deferred.Deferred<string>;
-	pending?: Atom.Atom<boolean>;
 	released: number;
 	second?: Rendered;
 	value?: Atom.Atom<number>;
@@ -33,17 +27,10 @@ function second(state: State) {
 function Probe({ label, value }: { readonly label: string; readonly value: Atom.Atom<number> }) {
 	return createElement("output", null, label, useAtomValue(value));
 }
-function ResultProbe({ value }: { readonly value: Atom.Atom<AsyncResult.AsyncResult<string>> }) {
-	return createElement(
-		"output",
-		null,
-		AsyncResult.getOrElse(useAtomValue(value), () => ""),
-	);
-}
 
 export const testing = storyKit({
 	clock: "test",
-	create: () => Effect.map(Deferred.make<string>(), (gate): State => ({ acquired: 0, gate, released: 0 })),
+	create: (): State => ({ acquired: 0, released: 0 }),
 	inspect: (state) => ({ screens: [state.first, state.second].map((view) => view?.container.innerHTML) }),
 	name: "React render helper",
 	stages: ["screen"],
@@ -52,7 +39,6 @@ export const testing = storyKit({
 			return Effect.sync(() => story.tell(line)).pipe(Effect.andThen(act(action)));
 		}
 		return {
-			answer: (value: string) => run(`the atom receives ${value}`, Deferred.succeed(state.gate, value).pipe(Effect.asVoid)),
 			attachment: (mount: "first" | "second") =>
 				Effect.sync(() => ((mount === "first" ? first(state) : second(state)).container.isConnected ? "attached" : "detached")),
 			closeFirst: () =>
@@ -77,30 +63,10 @@ export const testing = storyKit({
 					}),
 				),
 			resources: () => Effect.sync(() => ({ acquired: state.acquired, released: state.released })),
-			settle: () => {
-				const view = first(state);
-				if (!state.pending) {
-					throw new Error("No pending result screen");
-				}
-				return screenDriver({
-					act: reactAct,
-					pending: AtomRegistry.toStream(view.registry, state.pending),
-					root: view.container,
-					tell: story.tell,
-				}).settle();
-			},
-			shown: (mount: "first" | "second" = "first") => Effect.sync(() => (mount === "first" ? first(state) : second(state)).container.textContent),
-			storyTime: () => Clock.currentTimeMillis,
+			shown: (mount: "first" | "second") => Effect.sync(() => (mount === "first" ? first(state) : second(state)).container.textContent),
 		};
 	},
 });
-export function pendingResultScreen() {
-	return testing.trait("screen", "a native atom awaiting a result", function* (state) {
-		const value = Atom.make(Deferred.await(state.gate));
-		state.pending = Atom.map(value, (result) => result.waiting);
-		state.first = yield* render(createElement(ResultProbe, { value }));
-	});
-}
 export function isolatedMounts() {
 	return testing.trait("screen", "two isolated roots reading the same tracked atom", function* (state) {
 		const value = Atom.keepAlive(

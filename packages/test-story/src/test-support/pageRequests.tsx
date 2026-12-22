@@ -21,6 +21,7 @@ export const pageRequests = storyKit({
 				first: { path: "/first", reply: () => ({ body: "first reply" }) },
 				report: { method: "POST", path: "/_platform/errors", reply: () => ({ status: 202 }) },
 				second: { path: "/second", reply: () => ({ body: "second reply" }) },
+				third: { path: "/third", reply: () => ({ body: "third reply" }) },
 			},
 		});
 		const provider = yield* fakeHttpService({ routes: { job: { path: "/jobs/current", reply: () => ({ body: "job finished" }) } } });
