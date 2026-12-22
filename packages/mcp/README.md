@@ -72,7 +72,7 @@ pnpm add @better-auth/oauth-provider
 
 2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
 
-3. In your application host, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
+3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
    ```ts
    import { HttpRouter } from "effect/http";
@@ -95,7 +95,7 @@ pnpm add @better-auth/oauth-provider
    }).pipe(HttpRouter.provideRequest(oauth.sessions));
    ```
 
-   Then add `mounted.routes`, `oauth.routes` and `mcp` to the `routes` of [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), and pass `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
+   Then return `Layer.mergeAll(mounted.routes, oauth.routes, mcp)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
 
 4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them:
 
