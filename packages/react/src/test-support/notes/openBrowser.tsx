@@ -48,7 +48,8 @@ const openTab = Effect.fnUntraced(function* (host: Host, visitor: Visitor, path:
 		tell,
 		transport: fetch.pending,
 	});
-	yield* driver.settle();
+	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
+	yield* driver.settle({ timeoutMs: 10_000 });
 	return { driver, history, view };
 });
 

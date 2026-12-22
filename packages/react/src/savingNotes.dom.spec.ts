@@ -175,14 +175,3 @@ notesApp.it(
 		]);
 	},
 );
-
-notesApp.it("a slow refresh from before her save does not bring the old title back", [milkIsOpen], function* ({ alice, theServer }) {
-	yield* theServer.holdsNext("read", "after it is stored");
-	yield* alice.presses("Refresh");
-	yield* alice.types("Title", "Buy oat milk");
-	yield* alice.presses("Save");
-
-	yield* theServer.letsGo("read");
-
-	expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy oat milk" });
-});

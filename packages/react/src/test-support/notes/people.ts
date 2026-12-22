@@ -1,16 +1,14 @@
 import { Effect, Layer, Option, Schema } from "effect";
 import { Cookies, type Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import type { Permission } from "@shivaedev/access/permission.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
-export type Person = "alice" | "bob" | "owner";
+export type Person = "alice" | "bob";
 
 const SESSION = "session";
-const SignIn = Schema.Struct({ name: Schema.Literals(["alice", "bob", "owner"]) });
+const SignIn = Schema.Struct({ name: Schema.Literals(["alice", "bob"]) });
 
 // Who is signed in where. Identity owns how a person proves who they are; here a name is enough.
 export function people() {
-	const permissions = new Map<Person, readonly Permission[]>();
 	const sessions = new Map<string, Person>();
 	let signIns = 0;
 	function signsIn(name: Person) {
@@ -21,7 +19,7 @@ export function people() {
 	}
 	function current(headers: Headers.Headers) {
 		const name = sessions.get(Cookies.parseHeader(headers.cookie ?? "")[SESSION] ?? "");
-		return Option.map(Option.fromUndefinedOr(name), (id) => ({ user: { id, permissions: permissions.get(id) ?? [] } }));
+		return Option.map(Option.fromUndefinedOr(name), (id) => ({ user: { id, permissions: [] } }));
 	}
 	const routes = Layer.mergeAll(
 		HttpRouter.add(
@@ -47,14 +45,6 @@ export function people() {
 		),
 	);
 	return {
-		endsSessions: (name: Person) =>
-			Effect.sync(() => {
-				for (const [session, person] of sessions) {
-					if (person === name) {
-						sessions.delete(session);
-					}
-				}
-			}),
 		policy: Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: (headers) => Effect.sync(() => current(headers)) } }),
 		routes,
 		signsIn,
