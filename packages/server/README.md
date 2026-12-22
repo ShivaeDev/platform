@@ -462,6 +462,7 @@ For a restart story, pass the current host's `stop()` Effect as the replacement'
 Wrap the kit in the application's story vocabulary:
 
 ```ts
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
@@ -470,6 +471,7 @@ const host = storyKit({
 	name: "application host",
 	clock: "test",
 	stages: [],
+	layer: NodeServices.layer,
 	create: () => hostProcess({ module: new URL("./host.ts", import.meta.url) }),
 	verbs: (process) => ({
 		health: process.health,

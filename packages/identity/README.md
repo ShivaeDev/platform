@@ -1161,7 +1161,6 @@ Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adap
 Use `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -1178,7 +1177,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
+	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",
