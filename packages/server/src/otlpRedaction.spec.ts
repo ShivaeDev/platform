@@ -1,8 +1,8 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { callbackDiagnostics } from "#test/app-host/callbackDiagnostics.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { sensitiveDiagnostics } from "#test/app-host/diagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { callbackDiagnostics } from "#test/app-host/urlDiagnostics.ts";
 
 const texts = ["attribute", "event", "event-attribute", "link-attribute", "span", "status"].map(
 	(field) => `${field} at https://example.test/${field}?code=<redacted>`,
