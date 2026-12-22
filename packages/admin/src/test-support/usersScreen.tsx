@@ -14,6 +14,7 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
+import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import { UsersView } from "#client/UsersView.ts";
 import { ReadUsers } from "#permissions.ts";
 import { Access } from "#test/Access.ts";
@@ -193,7 +194,7 @@ export const viewOpen = usersScreen.trait(
 	},
 );
 
-// The view reads the role names its admin area declares, so the area is mounted the way an app mounts it.
+// The app names its roles around the view, on the page its admin area mounts.
 const openInArea = Effect.fnUntraced(function* (engine: Engine, roleNames: Readonly<Record<string, string>>) {
 	const protocol = yield* engine.protocolAs(engine.actor);
 	const runtime = yield* clientRuntime;
@@ -202,12 +203,16 @@ const openInArea = Effect.fnUntraced(function* (engine: Engine, roleNames: Reado
 			adminScreen(UsersPage, (users) => {
 				const changeRole = users.changeRole.runtime.fn(users.changeRole.run);
 				return {
-					component: () => <UsersView changeRole={changeRole} deleteUser={users.delete} list={users.list.query} roles={Access.Role.literals} />,
+					component: () => (
+						<RoleNamesContext.Provider value={roleNames}>
+							<UsersView changeRole={changeRole} deleteUser={users.delete} list={users.list.query} roles={Access.Role.literals} />
+						</RoleNamesContext.Provider>
+					),
 				};
 			}),
 		],
 	});
-	const area = adminApp({ modules: [usersModule], roleNames, shell: AdminShell });
+	const area = adminApp({ modules: [usersModule], shell: AdminShell });
 	const tracked = yield* connectionActivity(clientApp([usersModule, area], { protocol, runtime, url: "http://localhost/rpc" }));
 	engine.activity = Option.some(tracked.activity);
 	const view = yield* render(
