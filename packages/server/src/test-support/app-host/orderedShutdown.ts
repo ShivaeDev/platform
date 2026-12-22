@@ -15,7 +15,6 @@ interface OrderedShutdownState {
 	host?: Effect.Success<ReturnType<typeof hostProcess>>;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	spans: () => readonly OtlpSpan[];
-	stalled: boolean;
 }
 
 export const orderedShutdownHost = storyKit({
@@ -25,7 +24,6 @@ export const orderedShutdownHost = storyKit({
 		return {
 			database: yield* PostgresTestDatabase,
 			spans: () => [],
-			stalled: false,
 		};
 	},
 	layer: postgres,
@@ -50,14 +48,13 @@ export const orderedShutdownHost = storyKit({
 			finalizers: () => Effect.suspend(() => running().finalizers()),
 			launch: () =>
 				Effect.gen(function* () {
-					story.tell("the host starts with PostgreSQL and an OTLP collector");
-					const receiver = yield* otlpReceiver({ status: state.stalled ? () => undefined : 200 });
+					story.tell("the host starts with PostgreSQL and a collector that accepts spans and never answers");
+					const receiver = yield* otlpReceiver({ status: () => undefined });
 					state.receiver = receiver;
 					state.spans = () => receiver.spans;
 					state.host = yield* hostProcess({
 						databaseUrl: state.database.url,
 						env: {
-							"COLLECTOR_STALLED": state.stalled ? "1" : "0",
 							"OTEL_BSP_EXPORT_TIMEOUT": "1000",
 							"OTEL_BSP_SCHEDULE_DELAY": "60000",
 							"OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
@@ -91,18 +88,10 @@ export const orderedShutdownHost = storyKit({
 						return yield* Effect.die("Launch the host before shutting it down");
 					}
 					yield* state.receiver.untilSpan((span) => span.name === "websocket drain", { name: "drain span reaches the collector" });
-					if (state.stalled) {
-						yield* running().signal("SIGUSR1");
-					}
+					yield* running().signal("SIGUSR1");
 					yield* Fiber.join(shutdown);
 				});
 			},
 		};
 	},
 });
-
-export const stalledCollector = orderedShutdownHost.trait("configured", "the collector accepts exports without answering", (state) =>
-	Effect.sync(() => {
-		state.stalled = true;
-	}),
-);

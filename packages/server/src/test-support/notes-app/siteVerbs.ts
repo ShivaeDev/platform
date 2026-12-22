@@ -1,5 +1,6 @@
-import { Deferred, Effect, Fiber } from "effect";
-import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { Deferred, Effect, Fiber, Option } from "effect";
+import { TestClock } from "effect/testing";
+import { passes, untilTimer, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { HostState } from "#test/app-host/state.ts";
 import { type Asked, asks } from "#test/notes-app/asks.ts";
 import type { Upload } from "#test/notes-app/siteRoutes.ts";
@@ -33,14 +34,19 @@ export function siteVerbs(host: HostState, upload: Upload, tell: (line: string) 
 			}),
 		);
 	}
+	const askedUntil = Effect.fnUntraced(function* (deadline: "1 second" | "2 seconds", path: string, asked: Asked) {
+		// An earlier answer started the same timer, and a watch of its own hears only the one that starts now.
+		yield* watchedClock;
+		const answer = yield* told(path, asked).pipe(Effect.forkScoped);
+		yield* untilTimer(deadline);
+		// What the host does after its deadline runs on real time, and nobody waits for that longer than two seconds.
+		const given = yield* passes(deadline, TestClock.withLive(Effect.timeoutOption(Fiber.join(answer), "2 seconds")));
+		return Option.getOrElse(given, () => "no answer");
+	}, Effect.scoped);
 	return {
 		asksFor: told,
-		asksWhileSessionsStall: (path: string, asked: Asked) =>
-			Effect.gen(function* () {
-				const answer = yield* told(path, asked).pipe(Effect.forkScoped);
-				yield* untilTimer("1 second");
-				return yield* passes("1 second", Fiber.join(answer));
-			}),
+		asksWhileDatabaseStalls: (path: string, asked: Asked) => askedUntil("2 seconds", path, asked),
+		asksWhileSessionsStall: (path: string, asked: Asked) => askedUntil("1 second", path, asked),
 		callsTogether: called,
 		leavesDuringUpload: () =>
 			Effect.gen(function* () {

@@ -8,9 +8,20 @@ import type { NotesApp } from "#test/notes-app/story.ts";
 
 export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		databaseComesBack: () => {
+			tell("the database can be reached and answers again");
+			return Effect.sync(() => {
+				app.first.proxy?.setResponsive(true);
+				app.first.proxy?.setReachable(true);
+			});
+		},
 		databaseGoesAway: () => {
 			tell("the database can no longer be reached");
 			return Effect.sync(() => app.first.proxy?.setReachable(false));
+		},
+		databaseGoesSilent: () => {
+			tell("the database keeps its connections open and answers nothing");
+			return Effect.sync(() => app.first.proxy?.setResponsive(false));
 		},
 		publicationErrors: () =>
 			Effect.sync(() =>

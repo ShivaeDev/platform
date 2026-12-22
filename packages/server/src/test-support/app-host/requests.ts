@@ -5,7 +5,6 @@ import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { answered, decodedErrorWords, resultOf } from "@shivaedev/test-story/server/answers.ts";
 import { call } from "#test/app-host/fixture.ts";
-import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { rawTarget } from "#test/app-host/rawTarget.ts";
@@ -40,11 +39,6 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			tell("an independent native RPC server serves the shared group without host middleware");
 			return directPing();
 		},
-		greet: (viewer: string, headers: Headers = {}) => {
-			tell(`${viewer} calls the greeting RPC`);
-			return io(() => call(state.url, viewer, headers)).pipe(Effect.map((result) => resultOf(result, decodedErrorWords)));
-		},
-		...healthVerbs(state, tell),
 		exportBrowserSpan: () => {
 			tell("a browser-style Effect OTLP tracer exports a span with JSON to the host's browser trace route");
 			const tracer = OtlpTracer.layer({ resource: { serviceName: "browser-app" }, url: `${state.url}${BROWSER_TRACES_PATH}` }).pipe(
@@ -62,6 +56,10 @@ export function requests(state: HostState, tell: (line: string) => void) {
 				}),
 			);
 			return io(() => Effect.runPromise(Effect.provide(span, tracer)));
+		},
+		greet: (viewer: string, headers: Headers = {}) => {
+			tell(`${viewer} calls the greeting RPC`);
+			return io(() => call(state.url, viewer, headers)).pipe(Effect.map((result) => resultOf(result, decodedErrorWords)));
 		},
 		httpAnswer: () => fetched("/").pipe(Effect.match({ onFailure: () => "refuses connections", onSuccess: () => "answers" })),
 		ping: (options?: Parameters<typeof ping>[1]) => {
