@@ -42,7 +42,7 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/api/auth` and `/_platform` on to your host, on the port in `PORT` or 3000. List your host's other routes in the third argument, as `/health` is here. A fourth, `{ webPort: 5273 }`, moves the dev server.
 
-The second is `vitest.config.ts`. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
+The second is `vitest.config.ts`. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
 
 Then add the scripts and the import path to `package.json`:
 
