@@ -1,8 +1,8 @@
 import { storySpecs } from "#rules/stories/specs.ts";
 import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { factoryFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { factoryFiles, spec } from "#testing/storySpecFiles.ts";
 
 const STORIES = spec(`import { test } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";

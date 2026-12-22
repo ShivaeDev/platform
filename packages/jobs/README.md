@@ -102,7 +102,7 @@ const SendEmail = defineQueue({
 });
 ```
 
-`subject` fields are checked against the Schema's decoded keys. Keep labels and columns beside the name and Schema in the browser-safe declaration when using the admin Jobs view, then spread that declaration into `defineQueue`. The browser-safe types `QueueDisplay` and `SubjectColumn<PayloadSchema>` come from `@shivaedev/jobs/display.ts`. Pass the declarations to the admin page and view to show their labels and subjects. Subject columns read the masked inspection payload, so native `Redacted` values and sensitive keys stay masked in failed and dead-letter lists. Dead-letter copies stay with the source queue and use its columns. Definitions without labels display their internal names.
+`subject` fields are checked against the Schema's decoded keys. The admin Jobs page shows the label and columns of each definition it is served with. Subject columns read the masked inspection payload, so native `Redacted` values and sensitive keys stay masked in failed and dead-letter lists. Dead-letter copies stay with the source queue and use its columns. Definitions without labels display their internal names.
 
 ### Once per database: install the schema
 
@@ -401,18 +401,17 @@ Keep handler work interruptible and use cancellation-aware Effect integrations f
 Build the jobs Layer in `runtime.ts`:
 
 ```ts
-import { Layer, type Redacted } from "effect";
+import { Layer } from "effect";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { cleanupWorker, emailWorker } from "./jobs.ts";
 import { Jobs, MailLive } from "./services.ts";
 
-export const jobsLayer = (databaseUrl: Redacted.Redacted<string>) =>
-	Jobs.layer({ jobs: [emailWorker, cleanupWorker] }).pipe(
-		Layer.provide(MailLive),
-		Layer.merge(PgBossInspection.layer),
-		Layer.provide(pgBossLayer({ connectionString: databaseUrl, schema: "app_jobs" })),
-	);
+export const jobsLayer = Jobs.layer({ jobs: [emailWorker, cleanupWorker] }).pipe(
+	Layer.provide(MailLive),
+	Layer.merge(PgBossInspection.layer),
+	Layer.provide(pgBossLayer({ schema: "app_jobs" })),
+);
 ```
 
 The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size, schema, migration and stop settings in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client.
@@ -426,18 +425,17 @@ Keep the Layer in the application's worker runtime scope. A short scope is usefu
 `pgBossLayer` constructs its client with the factory in the `JobsClientFactory` service from `@shivaedev/jobs/server/JobsClientFactory.ts`. The service is a `Context.Reference` whose default constructs a plain `PgBoss`, so production code provides nothing. To construct every client of a runtime differently, such as with a test controller's factory, provide one Layer where that runtime's jobs Layers are built: `Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory))`. A `pgBossLayer` built outside that Layer keeps the default factory.
 
 ```ts
-import { Effect, type Redacted } from "effect";
+import { Effect } from "effect";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { SendEmail } from "./jobs.ts";
 import { jobsLayer } from "./runtime.ts";
 
-const inspectJobs = (databaseUrl: Redacted.Redacted<string>) =>
-	Effect.scoped(
-		Effect.gen(function* () {
-			const inspection = yield* PgBossInspection;
-			return yield* inspection.health([SendEmail]);
-		}).pipe(Effect.provide(jobsLayer(databaseUrl))),
-	);
+const inspectJobs = Effect.scoped(
+	Effect.gen(function* () {
+		const inspection = yield* PgBossInspection;
+		return yield* inspection.health([SendEmail]);
+	}).pipe(Effect.provide(jobsLayer)),
+);
 ```
 
 This Effect starts the jobs Layer, reads health and closes the scope. The client stops when that scope closes.
@@ -662,7 +660,7 @@ Jobs declares its public types independently of pg-boss. The option fields keep 
 
 The adapter settles each job itself and does not expose pg-boss's transaction client to handlers.
 
-`pgBossLayer(options)` accepts `PgBossOptions`: the redacted `connectionString`, `max` connections, `migrate`, `schema` and `stop: { timeout }`. `Jobs.layer(options)` accepts registrations and retired names.
+`pgBossLayer(options)` accepts `PgBossOptions`: the redacted `connectionString` (default `DATABASE_URL`), `max` connections, `migrate`, `schema` and `stop: { timeout }`. `Jobs.layer(options)` accepts registrations and retired names.
 
 pg-boss client `error` events are logged as `{ event: "pg_boss_error", message }` with secrets redacted from the message, at error level, or at debug level for a terminated connection (SQLSTATE `57P01`). Events that arrive after the client stops are logged the same way.
 

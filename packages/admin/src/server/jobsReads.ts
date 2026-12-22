@@ -22,6 +22,13 @@ export const Health = query("health", {
 	},
 });
 
+export const Queues = query("queues", {
+	reads: () => [],
+	*run() {
+		return yield* (yield* RegisteredQueues).queues();
+	},
+});
+
 export const Counts = query("counts", {
 	payload: { queue: Schema.String },
 	reads: ({ queue }) => [jobsKeys.counts.item(queue)],

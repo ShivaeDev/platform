@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Config, Effect, Redacted } from "effect";
 import { clientErrorLogger } from "#server/adapters/clientErrorLogger.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { ClientEngine } from "#server/lifecycle.ts";
@@ -8,7 +8,7 @@ export const acquireClient = Effect.fnUntraced(function* (options: PgBossOptions
 	const { connectionString, stop, ...settings } = options;
 	const constructorOptions = {
 		...settings,
-		connectionString: Redacted.value(connectionString),
+		connectionString: Redacted.value(connectionString ?? (yield* Config.Redacted("DATABASE_URL"))),
 		idleTimeoutMillis: 60_000,
 		maxLifetimeSeconds: 600,
 		useListenNotify: true,

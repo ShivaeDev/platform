@@ -13,6 +13,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
+import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
 import { mcpRoutes } from "#routes.ts";
@@ -22,25 +23,29 @@ import { type Member, TEAM } from "#test/team.ts";
 import { archiveTools, audiences, Roles } from "#test/tools.ts";
 
 const UNSERVED_PUBLIC_URL = "https://mcp.story.test";
+const DEV_SERVER_URL = "http://127.0.0.1:5173";
 
 export type Outage = "the signing keys cannot be read" | "the list of admitted accounts cannot be read";
+
+export type Address = "behind its dev server" | "public";
 
 export type McpHost = Effect.Success<ReturnType<typeof startHost>>;
 
 // The app has a phone app and its own issuer path, and it admits a list of accounts, because each of these makes signing a client in harder.
-export const startHost = Effect.fnUntraced(function* () {
+export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const state: { readonly admitted: Set<string>; outage: Outage | undefined } = { admitted: new Set(Object.keys(TEAM)), outage: undefined };
 	const port = Number(new URL(yield* Effect.scoped(loopbackServer(createServer()))).port);
-	const baseUrl = `http://127.0.0.1:${port}`;
-	const resource = `${UNSERVED_PUBLIC_URL}/mcp`;
+	const hostUrl = `http://127.0.0.1:${port}`;
+	const { baseUrl, publicUrl, settings, tokens } = yield* address === "public" ? publicAddress(hostUrl) : devServer(hostUrl);
+	const resource = `${publicUrl}/mcp`;
 	const options = {
 		advanced: { disableOriginCheck: false },
-		"baseURL": { allowedHosts: ["127.0.0.1:*", new URL(UNSERVED_PUBLIC_URL).host], fallback: UNSERVED_PUBLIC_URL },
+		...settings,
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [
 			admin(),
-			jwt({ jwt: { issuer: `${UNSERVED_PUBLIC_URL}/identity/tenant` } }),
+			tokens,
 			mcpProvider({
 				allowDynamicClientRegistration: true,
 				allowUnauthenticatedClientRegistration: true,
@@ -70,7 +75,9 @@ export const startHost = Effect.fnUntraced(function* () {
 	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters" } })),
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters", "NODE_ENV": "development" } }),
+			),
 		),
 	);
 	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
@@ -124,9 +131,27 @@ export const startHost = Effect.fnUntraced(function* () {
 		desk,
 		grants,
 		logs: recorder.logs,
-		publicUrl: UNSERVED_PUBLIC_URL,
+		publicUrl,
 		resource,
 		state,
 		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob") }),
 	};
 });
+
+function publicAddress(baseUrl: string) {
+	return Effect.succeed({
+		baseUrl,
+		publicUrl: UNSERVED_PUBLIC_URL,
+		settings: { "baseURL": { allowedHosts: ["127.0.0.1:*", new URL(UNSERVED_PUBLIC_URL).host], fallback: UNSERVED_PUBLIC_URL } },
+		tokens: jwt({ jwt: { issuer: `${UNSERVED_PUBLIC_URL}/identity/tenant` } }),
+	});
+}
+
+function devServer(hostUrl: string) {
+	return Effect.map(forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } }), ({ url }) => ({
+		baseUrl: url,
+		publicUrl: DEV_SERVER_URL,
+		settings: {},
+		tokens: jwt(),
+	}));
+}

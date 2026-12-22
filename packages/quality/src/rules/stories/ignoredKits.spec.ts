@@ -1,8 +1,8 @@
 import { storyEngine } from "#rules/stories/engine.ts";
 import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { factoryFiles, prerequisiteFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { factoryFiles, prerequisiteFiles, spec } from "#testing/storySpecFiles.ts";
 
 const IGNORED = spec(`import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { orders as built } from "#test/factoryOrders.ts";

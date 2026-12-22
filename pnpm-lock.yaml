@@ -356,6 +356,9 @@ importers:
       '@shivaedev/create-app':
         specifier: workspace:*
         version: link:packages/create-app
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:packages/errors
       '@shivaedev/github':
         specifier: workspace:*
         version: link:packages/github
