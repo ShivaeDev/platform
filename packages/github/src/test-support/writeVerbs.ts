@@ -2,8 +2,8 @@ import { type Context, Effect, Option } from "effect";
 import type { CreateCheckRun, FindCheckRun, UpdateCheckRun } from "#checkRunSchemas.ts";
 import type { GitHub } from "#github/service.ts";
 import type { StickyComment } from "#stickyCommentSchemas.ts";
+import { answered } from "#test/answered.ts";
 import type { FakeRepository } from "#test/fakeRepository.ts";
-import { answered } from "#test/outcome.ts";
 
 type Client = Context.Service.Shape<typeof GitHub>;
 const HEAD = "a".repeat(40);

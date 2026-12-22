@@ -7,12 +7,11 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { artifactVerbs } from "#test/artifactVerbs.ts";
+import { answered } from "#test/answered.ts";
 import { budgetHeaders } from "#test/budgetHeaders.ts";
 import { decodingVerbs } from "#test/decodingVerbs.ts";
 import { type FakeRepository, fakeRepository, SECONDARY_LIMIT } from "#test/fakeRepository.ts";
 import { FIXTURE_TOKEN, PRIVATE_QUERY, PullRequest } from "#test/fixtures.ts";
-import { answered, clockTime } from "#test/outcome.ts";
 import { pagedReadVerbs } from "#test/pagedReadVerbs.ts";
 import { paginationVerbs } from "#test/paginationVerbs.ts";
 import { readWithCliToken } from "#test/readWithCliToken.ts";
@@ -58,7 +57,7 @@ export const github = storyKit({
 	name: "GitHub REST client",
 	stages: ["github"],
 	verbs: (engine, story) => {
-		const { client, context, failures, recording, server, state } = engine;
+		const { client, context, failures, recording, server } = engine;
 		server.narrate(story.tell);
 		function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof GitHub>>) {
 			return effect.pipe(Effect.provide(context), Effect.withSpan("GitHub request"), Effect.provide(recording.layer));
@@ -82,7 +81,6 @@ export const github = storyKit({
 		}
 		return {
 			...decodingVerbs(context, story.tell),
-			...artifactVerbs(client, engine.archive, story.tell),
 			...paginationVerbs(engine, story.tell),
 			...repositoryReadVerbs(client, story.tell),
 			...stallVerbs(engine, run, failures, story.tell),
@@ -102,16 +100,13 @@ export const github = storyKit({
 					.untilAbandoned((request) => request.path === "/repos/acme/widgets/pulls/1", { name: "rejected pull response released" })
 					.pipe(Effect.as("released"));
 			},
-			coreBudgetSpentElsewhere: (remaining: number, reset: number) =>
-				Effect.sync(() => {
-					story.tell(`other clients spend the core budget down to ${remaining} with its reset moved to ${reset} seconds`);
-					state.budgets.core = { ...state.budgets.core, remaining, reset };
-				}),
 			credentialsSent: () => Effect.sync(() => server.requests.map(({ headers }) => credentialOf(headers.authorization))),
-			downloadArchive: (byteLimit = 1024) =>
+			downloadArchive: (limits: { readonly byteLimit?: number; readonly totalSizeLimit?: number } = {}) =>
 				attempt(
-					`the client downloads artifact 7 within ${byteLimit} bytes`,
-					Effect.flatMap(GitHub, (service) => service.downloadArtifactArchive({ artifactId: 7, byteLimit, owner: "acme", repo: "widgets" })),
+					"the client downloads and extracts artifact 7",
+					Effect.flatMap(GitHub, (service) =>
+						service.downloadArtifactArchive({ artifactId: 7, byteLimit: 1024 * 1024, owner: "acme", repo: "widgets", ...limits }),
+					),
 				),
 			failureCauseStorage: () =>
 				Effect.sync(() =>
@@ -161,8 +156,6 @@ export const github = storyKit({
 					Effect.asVoid,
 				);
 			},
-			observations: () =>
-				Effect.map(client.observations(), (observed) => observed.map(({ reset, ...budget }) => ({ ...budget, reset: clockTime(reset) }))),
 			pacingCalls: () => Effect.sync(() => [...pacingCalls]),
 			pagesRequested: () =>
 				Effect.sync(() => received((path) => path === "/repos/acme/widgets/pulls").map(({ query }) => Number(query.get("page") ?? 1))),
@@ -224,7 +217,6 @@ export const github = storyKit({
 					return answered(readWithCliToken(server.url, undefined, {}, false), failures);
 				}),
 			requests: () => Effect.sync(() => server.requests.map(({ method, path, status }) => `${method} ${path} ${status}`)),
-			resourceOf: (path: string) => Effect.flatMap(GitHub, (service) => service.resource(path)).pipe(Effect.provide(context)),
 			revalidations: () =>
 				Effect.sync(() =>
 					received((path) => path.startsWith("/repos/acme/widgets/pulls/")).map(({ headers }) => headers["if-none-match"] ?? "no ETag"),
@@ -236,14 +228,7 @@ export const github = storyKit({
 						Effect.flatMap((response) => response.decode(SearchResult)),
 					),
 				),
-			searchCode: () =>
-				attempt(
-					"the client searches code",
-					Effect.flatMap(GitHub, (service) => service.read("/search/code?q=widgets")).pipe(
-						Effect.flatMap((response) => response.decode(SearchResult)),
-					),
-				),
-			secondaryLimitStrikesAgain: () =>
+			secondaryLimitStrikes: () =>
 				Effect.gen(function* () {
 					story.tell("GitHub strikes the next read of pull request 1 with a message-only secondary rate limit");
 					yield* server.scriptFault("pull", {

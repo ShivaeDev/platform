@@ -146,7 +146,7 @@ The `GitHub` service includes Schema-decoded reads for common repository work:
 | `listPullRequestFiles(owner, repo, number, options?)`          | Effect containing a Stream of decoded file pages                   |
 | `listCommits(owner, repo, options?)`                           | Effect containing a Stream of decoded commit pages                 |
 
-The Schemas live in `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`. Results use camelCase field names. An issue's `stateReason` is GitHub's `state_reason`: `null` on an open issue and a string such as `not_planned` on a closed one, in `getIssue` and `listIssues` alike. A pull request's `merged` tells whether it merged; `closedAt` and `mergedAt` stay null until it closes or merges, and `mergeCommitSha` can hold GitHub's test-merge SHA while it is open. Commit authors can be null, file patches can be absent for binary files, and renamed files expose `previousFilename`. GitHub answers are hostile input, so the response Schemas cap their strings with the Schemas in `@shivaedev/github/answerStrings.ts`: `Login` (39 characters) for user and repository-owner logins; `Word` (32) for permissions, user types, file statuses, tree modes, issue state reasons and timestamps; `Name` (255) for role, label and repository names; `AuthoredName` (1024) for commit author and committer names and emails and check-run names, which forks and workflows choose; `Url` (2048) for URLs, including a check run's `detailsUrl`; `Sha` (64) for commit, tree, file and pull-request head, base and merge SHAs; and `Path` (4096) for file names, tree paths and pull-request head and base refs. These caps apply to `User`, `Issue`, `PullRequest`, `PullRequestFile`, `CollaboratorPermission`, `Commit`, `CommitDetail`, `Comparison`, `GitTree`, `CheckRun`, `PullRequestComment` and the answers `GitHubApp.viewerRepositories` reads. An answer with one value over a cap fails with `Schema.SchemaError`, and a list page fails with it. Issue and comment bodies, commit messages, patches and check-run output stay bounded only by the response byte limit.
+The Schemas live in `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`. Results use camelCase field names. An issue's `stateReason` is GitHub's `state_reason`: `null` on an open issue and a string such as `not_planned` on a closed one, in `getIssue` and `listIssues` alike. A pull request's `merged` tells whether it merged; `closedAt` and `mergedAt` stay null until it closes or merges, and `mergeCommitSha` can hold GitHub's test-merge SHA while it is open. Commit authors can be null, file patches can be absent for binary files, and renamed files expose `previousFilename`. Strings decode as GitHub sends them, at any length; the response byte limit bounds the answer as a whole.
 
 ```ts
 const review = Effect.gen(function* () {
@@ -289,27 +289,25 @@ const files = Effect.gen(function* () {
 		artifactId: 7,
 		byteLimit: 10 * 1024 * 1024,
 		totalSizeLimit: 100 * 1024 * 1024,
-		compressionRatioLimit: 100,
-		entryLimit: 10_000,
 	});
 });
 ```
 
-Provide an installation client such as `clients(privateKey).background` from the GitHub App example above. The result is an array of `{ path, bytes }` files (`ArtifactFile` from `artifactExtraction.ts`), with relative POSIX paths and `Uint8Array` contents. Directory entries are validated and omitted from the result. Extraction happens in memory and writes no files. The ZIP reader loads on demand.
+Provide an installation client such as `clients(privateKey).background` from the GitHub App example above. The result is an array of `{ path, bytes }` files (`ArtifactFile` from `artifactExtraction.ts`), with relative POSIX paths and `Uint8Array` contents. Directory entries are omitted from the result. Extraction happens in memory and writes no files. The ZIP reader loads on demand.
 
-`byteLimit` caps the downloaded ZIP while streaming and fails with `GitHubArtifactTooLarge({ limit })` from `errors.ts`. Extraction defaults to a `totalSizeLimit` of 100 MiB across all entries, a per-entry `compressionRatioLimit` of 100:1, and an `entryLimit` of 10,000 files and directories. All caps are inclusive. The total and entry limits must be non-negative safe integers; the ratio must be finite and positive. The entry cap is checked before validating or reading each entry, including directories omitted from the result. Limits check declared sizes before decompression and emitted bytes before retaining them. No partial file list is returned after a refusal.
+`byteLimit` caps the downloaded ZIP while streaming and fails with `GitHubArtifactTooLarge({ limit })` from `errors.ts`. `totalSizeLimit` caps the extracted contents of all files together and defaults to 100 MiB. An archive with more than 10,000 files and directories, or with an entry that unpacks to more than 100 times its compressed size, is always refused. Every entry is checked before the first one is unpacked, and an entry that unpacks to more than it declares fails as an invalid archive. No partial file list is returned after a refusal.
 
 Extraction failures come from `artifactErrors.ts`:
 
-| Error                                             | Refusal                                                                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GitHubArtifactPathTraversal({ path })`           | Absolute paths, drive paths, backslashes, colons, NUL, empty or dot path components, and parent traversal         |
-| `GitHubArtifactSymlink({ path })`                 | Symbolic links                                                                                                    |
-| `GitHubArtifactDuplicateEntry({ path })`          | Duplicate paths and file/directory conflicts                                                                      |
-| `GitHubArtifactCompressionRatio({ path, limit })` | An entry exceeds the ratio cap                                                                                    |
-| `GitHubArtifactExtractedTooLarge({ limit })`      | Combined extracted contents exceed the total cap                                                                  |
-| `GitHubArtifactTooManyEntries({ limit })`         | The number of files and directories exceeds the entry cap                                                         |
-| `GitHubArtifactExtractionError({ reason })`       | Missing reader (`"reader-unavailable"`), malformed ZIP (`"invalid-archive"`) or invalid caps (`"invalid-limits"`) |
+| Error                                             | Refusal                                                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GitHubArtifactPathTraversal({ path })`           | Absolute paths, drive paths, backslashes, colons, NUL, empty or dot path components, and parent traversal |
+| `GitHubArtifactSymlink({ path })`                 | Symbolic links                                                                                            |
+| `GitHubArtifactDuplicateEntry({ path })`          | Duplicate paths and file/directory conflicts                                                              |
+| `GitHubArtifactCompressionRatio({ path, limit })` | An entry unpacks to more than 100 times its compressed size                                               |
+| `GitHubArtifactExtractedTooLarge({ limit })`      | Combined extracted contents exceed the total cap                                                          |
+| `GitHubArtifactTooManyEntries({ limit })`         | More than 10,000 files and directories                                                                    |
+| `GitHubArtifactExtractionError({ reason })`       | Missing reader (`"reader-unavailable"`) or malformed ZIP (`"invalid-archive"`)                            |
 
 Paths remain case-sensitive.
 

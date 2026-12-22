@@ -7,9 +7,9 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import type { InstallationScope } from "#githubApp.ts";
 import { githubApp } from "#githubApp.ts";
+import { answered } from "#test/answered.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appServer } from "#test/appServer.ts";
-import { answered } from "#test/outcome.ts";
 
 const TokenScope = Schema.Struct({ scope: Schema.Unknown });
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });

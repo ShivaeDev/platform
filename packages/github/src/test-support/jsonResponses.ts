@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { answered } from "#test/outcome.ts";
+import { answered } from "#test/answered.ts";
 
 const MEBIBYTE = 1024 * 1024;
 

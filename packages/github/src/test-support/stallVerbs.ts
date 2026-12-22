@@ -2,9 +2,9 @@ import { type Context, Effect, Fiber, type Scope } from "effect";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { passes } from "@shivaedev/test-story/server/watchedClock.ts";
 import { GitHub } from "#github/service.ts";
+import { answered } from "#test/answered.ts";
 import type { FakeRepository } from "#test/fakeRepository.ts";
 import { PullRequest } from "#test/fixtures.ts";
-import { answered } from "#test/outcome.ts";
 
 type Run = <A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof GitHub>>) => Effect.Effect<A, E>;
 

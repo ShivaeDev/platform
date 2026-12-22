@@ -2,6 +2,17 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { ARCHIVE } from "#test/artifactFixture.ts";
 import { github } from "#test/github.ts";
+import { type ArchiveEntry, zipArchive } from "#test/zipArchive.ts";
+
+export function artifactHolds(description: string, entries: readonly ArchiveEntry[]) {
+	return github.trait("github", `artifact 7 is a ZIP with ${description}`, ({ archive }) => {
+		archive.archive = { chunks: [zipArchive(entries)] };
+	});
+}
+
+export const artifactUploadedUnzipped = github.trait("github", "artifact 7 was uploaded as a plain file instead of a ZIP", ({ archive }) => {
+	archive.archive = { chunks: ["SF:src/index.ts\nend_of_record\n"] };
+});
 
 export function unavailableArtifact(state: "missing" | "expired") {
 	const status = state === "missing" ? HttpStatus.fromLiteral("NotFound") : HttpStatus.fromLiteral("Gone");
