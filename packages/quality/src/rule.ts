@@ -75,7 +75,7 @@ export type Configured<TServices = RuleServices> =
 
 export type Depth = "deep";
 
-export type Need = "child-process" | "evidence" | "story-program" | "type-checker";
+export type Need = "child-process" | "evidence" | "type-checker";
 
 export interface RegisteredRule<TServices = RuleServices> {
 	readonly depth?: Depth;

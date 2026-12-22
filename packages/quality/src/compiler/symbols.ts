@@ -1,4 +1,4 @@
-import type { CallLikeExpression, Node } from "@typescript/native/ast";
+import { type CallLikeExpression, isShorthandPropertyAssignment, type Node } from "@typescript/native/ast";
 import { type API, type Checker, type Signature, SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 
 interface Asked {
@@ -36,10 +36,14 @@ function ask<TKey, TValue>(
 	}
 }
 
-// Every question waits for the compiler's process, so a rule that knows its questions asks them together before it walks.
+const TOGETHER = 20_000;
+
+// Every question waits for the compiler's process, so a rule that knows its questions asks them together before it walks, in groups because each request holds its whole answer in memory.
 export function askSymbols({ api, checker }: Asked, nodes: readonly Node[]): void {
 	const { symbols, targets } = answers(checker);
-	ask(symbols, nodes, (missing) => checker.getSymbolAtLocation(missing));
+	for (let start = 0; start < nodes.length; start += TOGETHER) {
+		ask(symbols, nodes.slice(start, start + TOGETHER), (missing) => checker.getSymbolAtLocation(missing));
+	}
 	const aliases = nodes.flatMap((node) => symbols.get(node) ?? []).filter((symbol) => symbol.flags & SymbolFlags.Alias);
 	ask(targets, aliases, (missing) => api.batch(...missing.map((symbol) => checker.getAliasedSymbol.gen(symbol))));
 }
@@ -58,6 +62,15 @@ export function targetOf(checker: Checker, symbol: TypeScriptSymbol): TypeScript
 	const target = targets.get(symbol) ?? checker.getAliasedSymbol(symbol);
 	targets.set(symbol, target);
 	return target;
+}
+
+export function valueAt(checker: Checker, node: Node): TypeScriptSymbol | undefined {
+	return isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
+}
+
+export function targetAt(checker: Checker, node: Node): TypeScriptSymbol | undefined {
+	const symbol = symbolAt(checker, node);
+	return symbol === undefined ? undefined : targetOf(checker, symbol);
 }
 
 export function askSignatures({ api, checker }: Asked, calls: readonly CallLikeExpression[]): void {

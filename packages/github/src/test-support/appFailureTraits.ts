@@ -42,17 +42,6 @@ export const exchangeSuspended = appGithub.trait(
 	},
 );
 
-export const lookupDropped = appGithub.trait("github", "GitHub drops installation-lookup connections", function* ({ server }) {
-	yield* server.scriptFault("installation", { kind: "drop" }, { repeat: true });
-});
-
-export const lookupRefused = appGithub.trait("github", "GitHub refuses the installation lookup with 401 Bad credentials", function* ({ server }) {
-	yield* server.scriptFault("installation", {
-		kind: "status",
-		reply: { body: { message: "Bad credentials" }, status: HttpStatus.fromLiteral("Unauthorized") },
-	});
-});
-
 export function rejectsNext(target: "pull request 1" | "the archive", times: number) {
 	const route = target === "pull request 1" ? "pull" : "artifactRedirect";
 	return appGithub.trait(

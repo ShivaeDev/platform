@@ -1,21 +1,26 @@
-import ts from "typescript";
-import { storyBody } from "#bodyReferences.ts";
+import { type BindingName, type Expression, isBindingElement, isIdentifier, type Node } from "@typescript/native/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { symbolAt, valueAt } from "#compiler/symbols.ts";
+import { storyBody } from "#storyBody.ts";
 
-export function storyUsesInputs(body: ts.Expression, checker: ts.TypeChecker): boolean | undefined {
+export function storyUsesInputs(body: Expression, checker: Checker): boolean | undefined {
 	const declaration = storyBody(body, checker);
-	if (declaration?.body === undefined) {
+	if (!(declaration !== undefined && "body" in declaration && declaration.body !== undefined)) {
 		return undefined;
 	}
-	const inputs = new Set<ts.Symbol>();
-	function bind(name: ts.BindingName): void {
-		if (ts.isIdentifier(name)) {
-			const symbol = checker.getSymbolAtLocation(name);
+	const inputs = new Set<TypeScriptSymbol>();
+	function bind(name: BindingName | undefined): void {
+		if (name === undefined) {
+			return;
+		}
+		if (isIdentifier(name)) {
+			const symbol = symbolAt(checker, name);
 			if (symbol !== undefined) {
 				inputs.add(symbol);
 			}
 		} else {
 			for (const element of name.elements) {
-				if (ts.isBindingElement(element)) {
+				if (isBindingElement(element)) {
 					bind(element.name);
 				}
 			}
@@ -24,16 +29,14 @@ export function storyUsesInputs(body: ts.Expression, checker: ts.TypeChecker): b
 	for (const parameter of declaration.parameters.slice(0, 2)) {
 		bind(parameter.name);
 	}
-	function references(node: ts.Node): boolean {
-		if (ts.isIdentifier(node)) {
-			const symbol = ts.isShorthandPropertyAssignment(node.parent)
-				? checker.getShorthandAssignmentValueSymbol(node.parent)
-				: checker.getSymbolAtLocation(node);
+	function references(node: Node): boolean {
+		if (isIdentifier(node)) {
+			const symbol = valueAt(checker, node);
 			if (symbol !== undefined && inputs.has(symbol)) {
 				return true;
 			}
 		}
-		return ts.forEachChild(node, references) ?? false;
+		return node.forEachChild(references) ?? false;
 	}
 	return references(declaration.body);
 }
