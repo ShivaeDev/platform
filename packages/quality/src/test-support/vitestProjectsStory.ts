@@ -12,7 +12,6 @@ import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts"
 
 interface TestRun {
 	readonly output: string;
-	readonly passed: boolean;
 	readonly root: string;
 	readonly stdout: string;
 }
@@ -68,7 +67,6 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 	).pipe(Effect.timeout("30 seconds"), TestClock.withLive);
 	engine.run = {
 		output: `${result.stdout}${result.stderr}`,
-		passed: result.exitCode === 0,
 		root,
 		stdout: result.stdout,
 	};
@@ -90,7 +88,7 @@ export const vitestProjectsStory = storyKit({
 					return `rejected: ${error instanceof Error ? error.message : String(error)}`;
 				}
 			}),
-		coveredFiles: (directory: string) => Effect.sync(() => coveredFiles(ran(engine).root, directory)),
+		coveredFiles: () => Effect.sync(() => coveredFiles(ran(engine).root)),
 		listsTests: (...args: readonly string[]) =>
 			vitestRun(
 				engine,
@@ -101,15 +99,12 @@ export const vitestProjectsStory = storyKit({
 			),
 		output: () => Effect.sync(() => ran(engine).output),
 		projectFiles: () => Effect.sync(() => projectFiles(ran(engine).root, ran(engine).stdout)),
-		result: () => Effect.sync(() => (ran(engine).passed ? "passed" : "failed")),
 		runsTests: () =>
 			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects()", [
 				"--reporter=default",
 				"--reporter=json",
 				"--outputFile=report.json",
 			]),
-		runsTestsInOneWorker: () =>
-			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects() on one worker", ["--maxWorkers=1"]),
 	}),
 });
 

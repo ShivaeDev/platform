@@ -18,10 +18,6 @@ const listedPaths = Effect.fn("Inventory.listedPaths")(function* (directory: str
 		.map((file) => join(directory, file));
 });
 
-export const trackedPaths = Effect.fn("Inventory.trackedPaths")(function* (directory: string, path = ".") {
-	return (yield* listedPaths(directory, [], [path])) ?? [];
-});
-
 export const ignoredTrackedPaths = Effect.fn("Inventory.ignoredTrackedPaths")(function* (directory: string) {
 	return (yield* listedPaths(directory, ["--cached", "--ignored", "--exclude-standard"])) ?? [];
 });

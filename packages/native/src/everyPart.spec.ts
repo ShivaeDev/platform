@@ -99,8 +99,8 @@ everyPart.it(
 						answersAt: ["https://notes.example.com/push/answer"],
 						buttons: ['"log", "Log it", false', '"other", "Something else", true'],
 						channel: ['"Reminders"'],
-						// Under its collapse id or else its own, so a second delivery replaces the first.
-						replaces: ['"k", id'],
+						// Under its own id, so a second delivery replaces the first.
+						replaces: ["id"],
 						settings: googleServicesFor(notes.app.id),
 					},
 					ios: {

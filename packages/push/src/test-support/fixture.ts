@@ -12,7 +12,7 @@ export const PLACEHOLDER = { body: "You have a new reminder", title: "My Notes" 
 export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");
 
 export const Notes = definePush({
-	answers: { lifetime: "1 day", schema: Schema.Struct({ noteId: Schema.String }) },
+	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
 	placeholder: PLACEHOLDER,
 });
 
