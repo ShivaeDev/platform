@@ -147,7 +147,6 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	yield* Effect.addFinalizer(() => stop);
 	const context = yield* Layer.build(
 		appHost({
-			browserErrors: { includeUserId: true, log: true, requireSession: true },
 			config: { ...(maxBodySize === undefined ? {} : { maxBodySize }), port: 0 },
 			group: ServedApi,
 			handlers,

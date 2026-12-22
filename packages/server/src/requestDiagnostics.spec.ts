@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { traced } from "#test/notes-app/reporting.ts";
 import { notesApp } from "#test/notes-app/story.ts";
+import { traced } from "#test/notes-app/traced.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 notesApp.it(
@@ -25,13 +25,12 @@ notesApp.it(
 				[
 					"Server.hostTransport",
 					"Server.prerenderedPages",
-					"Sql.advisoryXactLock",
 					"Sql.applyPostgresSettings",
+					"Sql.assertPostgresMigrations",
 					"Sql.listenForChanges",
 					"Sql.makePostgresClient",
-					"Sql.migratePostgres",
+					"Sql.pendingPostgresMigrations",
 					"Sql.postgresStream",
-					"Sql.transact",
 				],
 			],
 		]);

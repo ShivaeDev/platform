@@ -8,8 +8,8 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 	const fs = yield* FileSystem.FileSystem;
 	const fixtures = path.join(root, "script/starter-published/adoption");
 	const features = (yield* fs.readDirectory(fixtures)).toSorted();
-	const hostPath = path.join(app, "src/server/applicationHost.ts");
-	let host = yield* fs.readFileString(hostPath);
+	const webPath = path.join(app, "src/server/web.ts");
+	let web = yield* fs.readFileString(webPath);
 	for (const [index, feature] of features.entries()) {
 		const source = path.join(fixtures, feature);
 		const name = `adoption${index}`;
@@ -22,14 +22,11 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 			yield* fs.makeDirectory(path.join(destination, ".."), { recursive: true });
 			yield* fs.copyFile(path.join(source, file), destination);
 		}
-		host =
+		web =
 			`import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n`
-			+ host.replace(
-				"routes: Layer.mergeAll(",
-				`routes: Layer.mergeAll(${name}.routes(yield* SqlClient.SqlClient).pipe(Layer.provide(Layer.succeedContext(serviceContext))), `,
-			);
+			+ web.replace("routes: Layer.merge(", `routes: Layer.mergeAll(${name}.routes, `);
 	}
-	yield* fs.writeFileString(hostPath, `import { SqlClient } from "effect/sql";\n${host}`);
+	yield* fs.writeFileString(webPath, web);
 	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));
 	yield* Effect.log(yield* command(app, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/adoption"]));

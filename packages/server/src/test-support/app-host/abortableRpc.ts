@@ -3,9 +3,11 @@ import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
+import { hostCrypto } from "#hostCrypto.ts";
 import { AbortApi, abortHandlers, CHANGED_KEY, type ClientAbortState, changed } from "#test/app-host/clientAbortFixture.ts";
-import { applicationConfig, databaseOf } from "#test/app-host/state.ts";
+import { databaseOf } from "#test/app-host/state.ts";
 import { postgresHost } from "#test/app-host/story.ts";
 
 export function abortableRpc(mode: "transaction" | "subscription") {
@@ -50,7 +52,7 @@ export function abortableRpc(mode: "transaction" | "subscription") {
 				},
 			});
 			return {
-				config: applicationConfig(state).served,
+				config: state.config,
 				group: AbortApi,
 				handlers: abortHandlers(probe),
 				policy: "loopback" as const,
@@ -72,9 +74,10 @@ export function abortableRpc(mode: "transaction" | "subscription") {
 				Layer.provideMerge(Reactivity.layer),
 				Layer.provideMerge(PgClient.layer({ applicationName: table, maxConnections: 1, url: databaseUrl })),
 			);
-			return mode === "subscription"
-				? appHost({ application, config, migrations, postgresSettings: {} })
-				: Layer.unwrap(Effect.map(application, (options) => appHost(options))).pipe(Layer.provideMerge(singleConnection));
+			return Layer.unwrap(Effect.map(application, appHost)).pipe(
+				Layer.provideMerge(mode === "subscription" ? appDatabase({ config, migrations, postgresSettings: {} }) : singleConnection),
+				Layer.provide(hostCrypto),
+			);
 		};
 	});
 }
