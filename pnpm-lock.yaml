@@ -288,8 +288,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     '@zip.js/zip.js':
-      specifier: 2.25.1
-      version: 2.25.1
+      specifier: 2.27.0
+      version: 2.27.0
     better-auth:
       specifier: 1.7.30
       version: 1.7.30
@@ -1348,7 +1348,7 @@ importers:
         version: link:../service
       '@zip.js/zip.js':
         specifier: 'catalog:'
-        version: 2.25.1
+        version: 2.27.0
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
@@ -4448,8 +4448,8 @@ packages:
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
 
-  '@zip.js/zip.js@2.25.1':
-    resolution: {integrity: sha512-/ZRBU5LNmnmj/4SGnvSmYe5UMavqeOg4MvfoMhAr0CRQGpRITwOJ8QD+9ppCIEkuzXJVDz0pIc8ZHCXoKCio1Q==}
+  '@zip.js/zip.js@2.27.0':
+    resolution: {integrity: sha512-l+MBRJNN6a4wt2sVc/8Hl9kh/RqI2N9XZ1YxjB9o9OoJR8dTQpLITZrxYWfBe3cTYAIPhhe7rGLtcv/0A02LPg==}
     engines: {bun: '>=0.7.0', deno: '>=1.0.0', node: '>=18.0.0'}
 
   accepts@2.0.0:
@@ -7371,7 +7371,7 @@ snapshots:
 
   '@xmldom/xmldom@0.9.12': {}
 
-  '@zip.js/zip.js@2.25.1': {}
+  '@zip.js/zip.js@2.27.0': {}
 
   accepts@2.0.0:
     dependencies:
