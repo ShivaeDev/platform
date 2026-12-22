@@ -1,242 +1,203 @@
-import { Deferred, Effect, Option, Queue, Redacted, Ref, Schema } from "effect";
+import { Deferred, Effect, Option, Redacted, Schema } from "effect";
+import { Rpc, RpcGroup } from "effect/rpc";
+import { TestClock } from "effect/testing";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { Access } from "#test/Access.ts";
-import { HELD_MAIL, jobsEngine, postgresLayer, testDatabase } from "#test/jobsEngine.ts";
-import {
-	describeCopy,
-	describeJob,
-	firstPage,
-	idOf,
-	nameCopies,
-	named,
-	nameOf,
-	nextPage,
-	type Page,
-	refused,
-	sourceOf,
-	views,
-} from "#test/jobsNames.ts";
-import { Mail, Sync } from "#test/jobsPages.ts";
+import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
+import { answered } from "#test/answers.ts";
+import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
+import { Mail, Private, queues } from "#test/jobsPages.ts";
+import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
+import { openAdminPage } from "#test/openAdminPage.tsx";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
-import { scheduleActions } from "#test/scheduleActions.ts";
 import { Scheduled } from "#test/scheduled.ts";
+import { type Member, TEAM } from "#test/team.ts";
 
-export type JobsView = keyof ReturnType<typeof views>;
+const UNKNOWN_JOB = "00000000-0000-0000-0000-000000000001";
+const PAGE = { limit: Schema.Number, queue: Schema.String };
+// The page's own client drops what its schemas do not name, so this one keeps every answer as the server sent it.
+const asSent = RpcGroup.make(
+	Rpc.make("admin.jobs.failed", { payload: PAGE, success: Schema.Unknown }),
+	Rpc.make("admin.jobs.deadLettered", { payload: PAGE, success: Schema.Unknown }),
+	Rpc.make("admin.jobs.job", { payload: { id: Schema.String, queue: Schema.String }, success: Schema.Unknown }),
+);
+
+function named({ ids, names }: JobsEngine, id: string, name: string) {
+	ids.set(name, id);
+	names.set(id, name);
+}
+
+const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member, bareNames: boolean, tell: (line: string) => void) {
+	yield* engine.jobs.refreshQueueStats();
+	const { protocol } = yield* engine.visit(person);
+	const { session, user } = engine.team[person];
+	engine.open.page = yield* openAdminPage(
+		{
+			protocol,
+			queues: bareNames ? queues.map(({ name }) => name) : queues,
+			roleNames: {},
+			sessionId: session.id,
+			signOut: Effect.void,
+			tell,
+			user: { id: user.id, role: TEAM[person] },
+		},
+		"/admin/jobs",
+	);
+});
+
+const enqueues = Effect.fnUntraced(function* (engine: JobsEngine, id: number, secrets: Partial<typeof Mail.schema.Type> = {}) {
+	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { ...secrets, id }, { retryLimit: 0 })), `mail ${id}`);
+});
+
+const namesDeadLetters = Effect.fnUntraced(function* (engine: JobsEngine) {
+	const copies = yield* engine.jobs.deadLetteredJobs(Mail, { limit: 100 });
+	for (const { id, sourceId } of copies.jobs) {
+		named(engine, id, `the dead letter of ${nameOf(engine, Option.getOrThrow(sourceId))}`);
+	}
+});
 
 export const jobsStory = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	create: () => jobsEngine,
-	inspect: ({ deliveries, names }) => ({ deliveries: deliveries.map((id) => names.get(id) ?? id), jobs: [...names.values()] }),
+	inspect: ({ deliveries, names, open }) => ({ deliveries, names: Object.fromEntries(names), page: open.page?.container.textContent }),
 	layer: postgresLayer,
-	name: "admin jobs",
+	name: "an app's jobs page",
 	runIf: testDatabase,
-	stages: ["session", "jobs", "statistics", "views"],
+	stages: ["jobs", "page"],
 	verbs: (engine, story) => {
-		const { client } = engine;
+		function clicks(name: string, role = "button") {
+			const { driver } = pageOf(engine);
+			return Effect.andThen(driver.click({ name, role }), driver.settle());
+		}
+		engine.names.set(UNKNOWN_JOB, "an unknown job");
+		const asks = Effect.fnUntraced(function* (door: "retry" | "runScheduleNow", queue: string, id: string) {
+			const rpc = yield* (yield* engine.visit("Ada")).rpc(JobsPageWithRetry.contract);
+			const ask = door === "retry" ? rpc["admin.jobs.retry"]({ id, queue }) : rpc["admin.jobs.runScheduleNow"]({ queue });
+			return yield* answered(Effect.as(ask, "accepted"), (job) => nameOf(engine, job));
+		}, Effect.scoped);
 		return {
-			...scheduleActions(engine, story.tell),
-			counts: (queue: string) => {
-				story.tell(`read the counts of ${queue}`);
-				return refused(engine, client["admin.jobs.counts"]({ queue }));
-			},
-			deadLettered: (queue: string, page: Page = firstPage) => {
-				story.tell(`list the dead-lettered jobs of ${queue}`);
-				return refused(
-					engine,
-					client["admin.jobs.deadLettered"]({ ...page, queue }).pipe(
-						Effect.map((listed) => ({ copies: listed.jobs.map((copy) => describeCopy(engine, copy)), next: nextPage(engine, listed.next) })),
-					),
-				);
-			},
-			deadLetteredPaging: (queue: string, limit: number) =>
-				Effect.gen(function* () {
-					story.tell(`page through the dead-lettered jobs of ${queue}, ${limit} at a time`);
-					const pageSizes: number[] = [];
-					const copiesOf: string[] = [];
-					let cursor: string | undefined;
-					do {
-						const listed = yield* client["admin.jobs.deadLettered"]({ ...(cursor === undefined ? {} : { cursor }), limit, queue });
-						pageSizes.push(listed.jobs.length);
-						copiesOf.push(...listed.jobs.map((copy) => sourceOf(engine, copy)));
-						cursor = Option.getOrUndefined(listed.next);
-					} while (cursor !== undefined);
-					return { copiesOf: copiesOf.toSorted((left, right) => left.localeCompare(right)), pageSizes };
-				}),
+			alerts: () => Effect.sync(() => shownAlerts(pageOf(engine))),
+			answersAsSent: Effect.fnUntraced(function* (queue: string, ...jobs: readonly string[]) {
+				const rpc = yield* (yield* engine.visit("Ada")).rpc(asSent);
+				const page = { limit: 10, queue };
+				const lists = [yield* rpc["admin.jobs.failed"](page), yield* rpc["admin.jobs.deadLettered"](page)];
+				const details = yield* Effect.forEach(jobs, (job) => rpc["admin.jobs.job"]({ id: idOf(engine, job), queue }));
+				return JSON.stringify([...lists, ...details]);
+			}, Effect.scoped),
+			choosesQueue: (name: string) => Effect.andThen(pageOf(engine).driver.select("select", name), pageOf(engine).driver.settle()),
+			clicks: (name: string) => clicks(name),
 			deliveries: () => Effect.sync(() => engine.deliveries.map((id) => nameOf(engine, id))),
-			detail: (name: string, queue: string = Mail.name) => {
-				story.tell(`read the detail of ${name} in ${queue}`);
-				return client["admin.jobs.job"]({ id: idOf(engine, name), queue }).pipe(Effect.map(Option.getOrThrow));
+			detail: () => Effect.sync(() => shownDetail(engine)),
+			figures: (section: "Jobs health" | "Queue counts") => Effect.sync(() => shownFigures(pageOf(engine), section)),
+			heldMailIsDelivered: () => {
+				story.tell("the held mail is delivered");
+				return Effect.andThen(Deferred.succeed(engine.heldMail.released, undefined), engine.testing.runUntilIdle());
 			},
-			failedEntry: (name: string, queue: string = Mail.name) => {
-				story.tell(`find ${name} among the failed jobs of ${queue}`);
-				return client["admin.jobs.failed"]({ ...firstPage, queue }).pipe(
-					Effect.map((listed) => {
-						const entry = listed.jobs.find(({ id }) => id === idOf(engine, name));
-						if (entry === undefined) {
-							throw new Error(`${name} is not among the failed jobs of ${queue}`);
-						}
-						return entry;
-					}),
-				);
+			jobs: () => Effect.sync(() => shownRows(engine).map(({ Job }) => Job)),
+			networkDrops: () => {
+				story.tell("the network drops the connection and holds the next one");
+				return engine.network.drop;
 			},
-			failedJobs: (queue: string, page: Page = firstPage) => {
-				story.tell(`list the failed jobs of ${queue}`);
-				return refused(
-					engine,
-					client["admin.jobs.failed"]({ ...page, queue }).pipe(
-						Effect.map((listed) => ({ jobs: listed.jobs.map((job) => describeJob(engine, job)), next: nextPage(engine, listed.next) })),
-					),
-				);
+			networkReturns: () => {
+				story.tell("the network lets the next connection through, and the page's first retry of two seconds is due");
+				const { driver, reconnected, sync } = pageOf(engine);
+				// The socket opens again in live time, and only then the page's retry on the story's clock can reach the server.
+				return TestClock.testClockWith((clock) =>
+					screenAct(reactAct, Effect.all([engine.network.restore, reconnected, clock.adjust("2 seconds"), sync], { discard: true })),
+				).pipe(Effect.andThen(driver.settle()));
 			},
-			failedPages: (queue: string, limit: number) =>
-				Effect.gen(function* () {
-					story.tell(`page through the failed jobs of ${queue}, ${limit} at a time`);
-					const pages: string[][] = [];
-					let cursor: string | undefined;
-					do {
-						const listed = yield* client["admin.jobs.failed"]({ ...(cursor === undefined ? {} : { cursor }), limit, queue });
-						pages.push(listed.jobs.map(({ id }) => nameOf(engine, id)));
-						cursor = Option.getOrUndefined(listed.next);
-					} while (cursor !== undefined);
-					return pages;
-				}),
-			health: () => {
-				story.tell("read the health of the page's queues");
-				return refused(engine, client["admin.jobs.health"]());
-			},
-			job: (name: string, queue: string) => {
-				story.tell(`read ${name} in ${queue}`);
-				return refused(
-					engine,
-					client["admin.jobs.job"]({ id: idOf(engine, name), queue }).pipe(
-						Effect.map(Option.match({ onNone: () => "no job", onSome: (job) => describeJob(engine, job) })),
-					),
-				);
-			},
-			lastAnswerOnTheWire: () => Effect.sync(() => engine.responses.at(-1) ?? "no answer"),
-			nextAnswer: (view: JobsView) => {
-				story.tell(`wait for the next answer of the mounted ${view} view`);
-				const answers = engine.views.get(view);
-				if (answers === undefined) {
-					throw new Error(`The ${view} view is not mounted`);
-				}
-				return Queue.take(answers);
-			},
-			pgBossReadsSinceRegistration: () => Effect.sync(engine.registrationReads),
+			opensJob: (name: string) => clicks(idOf(engine, name)),
+			opensList: (name: "Dead-lettered" | "Failed" | "Running") => clicks(name, "tab"),
+			paging: () => Effect.sync(() => shownPaging(pageOf(engine))),
 			pgBossStops: () => {
 				story.tell("pg-boss stops");
 				return engine.stopJobs;
 			},
-			profile: () => {
-				story.tell("read the caller's profile");
-				return refused(engine, client["admin.users.profile"]());
+			queues: () => Effect.sync(() => shownQueues(pageOf(engine))),
+			refreshes: (section: "Jobs health" | "Queue counts" | "Job detail" | "Job list") => {
+				const { driver } = pageOf(engine);
+				const target = section === "Job list" ? '[role="tabpanel"]' : `section[aria-label="${section}"]`;
+				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());
 			},
-			retry: (name: string, queue: string = Mail.name) => {
-				story.tell(`retry ${name} in ${queue}`);
-				return refused(engine, engine.run(engine.api.retry.run({ id: idOf(engine, name), queue })).pipe(Effect.as("retried")));
+			refreshesOffline: () => pageOf(engine).driver.within('[role="tabpanel"]').click({ name: "Refresh", role: "button" }),
+			retriesDirectly: (queue: string, name: string) => {
+				story.tell(`Ada sends the request that retries ${name} in ${queue}`);
+				return asks("retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);
 			},
-			runningJobs: (queue: string, page: Page = firstPage) => {
-				story.tell(`list the running jobs of ${queue}`);
-				return refused(
-					engine,
-					client["admin.jobs.running"]({ ...page, queue }).pipe(Effect.map((listed) => listed.jobs.map(({ id }) => nameOf(engine, id)))),
-				);
+			rows: () => Effect.sync(() => shownRows(engine)),
+			runsDirectly: (queue: string) => {
+				story.tell(`Ada sends the request that runs ${queue} now`);
+				return asks("runScheduleNow", queue, "");
 			},
-			stateOf: (name: string, queue: string = Mail.name) => {
-				story.tell(`read the state of ${name} in ${queue}`);
-				return refused(
-					engine,
-					client["admin.jobs.job"]({ id: idOf(engine, name), queue }).pipe(
-						Effect.map(Option.match({ onNone: () => "no job", onSome: ({ state }) => state })),
-					),
-				);
+			scheduledRuns: () => Effect.sync(() => engine.scheduledRuns.length),
+			sendsMail: (id: number) => {
+				story.tell(`mail ${id} is sent`);
+				return enqueues(engine, id);
 			},
+			text: () => Effect.sync(() => pageOf(engine).container.textContent),
 			workersFinish: () => {
 				story.tell("the workers finish every job they can take");
-				return engine.testing.runUntilIdle();
+				return Effect.asVoid(engine.testing.runUntilIdle());
 			},
 		};
 	},
 });
 
-export const signedOut = jobsStory.trait("session", "no caller is signed in", ({ session }) => Ref.set(session, Option.none()));
+export function jobsOpen(person: Member) {
+	return jobsStory.trait("page", `${person} has the jobs page open`, (engine) => opensJobs(engine, person, false, () => undefined));
+}
 
-export function signedInAs(role: typeof Access.Role.Type) {
-	return jobsStory.trait("session", `the caller is signed in as ${role}`, ({ session }) =>
-		Ref.set(session, Option.some({ user: { email: `${role}@example.test`, emailVerified: true, id: role, name: role, role } })),
+export function jobsOpenWithBareNames(person: Member) {
+	return jobsStory.trait("page", `${person} has the jobs page of an app without queue labels open`, (engine) =>
+		opensJobs(engine, person, true, () => undefined),
 	);
 }
 
 export function mailFails(...ids: readonly number[]) {
-	return jobsStory.trait("jobs", `${ids.map((id) => `mail ${id}`).join(", ")} failed on first delivery and moved to mail-dlq`, function* (engine) {
+	return jobsStory.trait("jobs", `${ids.map((id) => `mail ${id}`).join(", ")} failed a second apart and left dead letters`, function* (engine) {
 		for (const id of ids) {
-			named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { id }, { retryLimit: 0 })), `mail ${id}`);
-			// Distinct delivery instants keep chronological paging independent of UUID ordering.
-			yield* engine.testing.timePasses("1 millis");
+			yield* enqueues(engine, id);
+			yield* engine.testing.timePasses("1 second");
 		}
-		const copies = yield* engine.jobs.deadLetteredJobs(Mail, { limit: 100 });
-		nameCopies(engine, copies.jobs, (source) => `the dead-letter copy of ${source}`);
+		yield* namesDeadLetters(engine);
 	});
 }
 
-export const mailHeld = jobsStory.trait("jobs", "the held mail is being delivered and its handler holds it", function* (engine) {
-	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { id: HELD_MAIL }, { retryLimit: 0 })), "the held mail");
+export const secretMailFails = jobsStory.trait("jobs", "mail 42 with a one-time link and token failed and left a dead letter", function* (engine) {
+	yield* enqueues(engine, 42, { href: Redacted.make("https://example.com/one-time-link"), token: "one-time-token" });
+	yield* engine.testing.timePasses("1 second");
+	yield* namesDeadLetters(engine);
+});
+
+export const mailHeld = jobsStory.trait("jobs", `mail ${HELD_MAIL} is being delivered and does not finish`, function* (engine) {
+	yield* enqueues(engine, HELD_MAIL);
 	yield* Deferred.await(engine.heldMail.delivering);
 });
 
-export const syncWaits = jobsStory.trait("jobs", "the waiting sync job has no worker to take it", function* (engine) {
-	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Sync, { key: "sync-key" })), "the waiting sync job");
-});
-
-export const secretMailFails = jobsStory.trait("jobs", "mail with a one-time link failed delivery", function* (engine) {
-	const id = Option.getOrThrow(
-		yield* engine.jobs.enqueue(
-			Mail,
-			{ href: Redacted.make("https://example.com/confirm/one-time-value"), id: 42, token: "one-time-token" },
-			{ retryLimit: 0 },
-		),
-	);
-	named(engine, id, "secret mail");
-	yield* engine.testing.runUntilIdle();
-});
-
-export const privateWaits = jobsStory.trait("jobs", "a job waits in the private queue, which the Jobs page does not show", function* (engine) {
-	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(engine.privateQueue, { id: 9 })), "the private job");
-});
-
-export const invalidMailFails = jobsStory.trait(
-	"jobs",
-	"the invalid mail job, whose payload does not match the mail schema, failed",
-	function* (engine) {
-		named(engine, yield* engine.sendInvalidMail, "the invalid mail job");
-		yield* engine.testing.runUntilIdle();
-	},
+export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that the page was not given", ({ jobs }) =>
+	Effect.asVoid(Effect.orDie(jobs.enqueue(Private, { id: 9 }))),
 );
 
-export const scheduledRunFails = jobsStory.trait("jobs", "the scheduled run was triggered, failed and moved to scheduled-dlq", function* (engine) {
+export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
-	yield* engine.testing.runUntilIdle();
+	yield* engine.testing.timePasses("1 second");
 	const { jobs } = yield* engine.jobs.failedJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
-	for (const run of jobs) {
-		named(engine, run.id, "the scheduled run");
+	for (const { id } of jobs) {
+		named(engine, id, "last night's run");
 	}
-	const copies = yield* engine.jobs.deadLetteredJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
-	nameCopies(engine, copies.jobs, () => "the scheduled run's dead-letter copy");
 });
 
-export const statisticsRefreshed = jobsStory.trait("statistics", "pg-boss refreshes its queue statistics", (engine) => engine.refreshStatistics);
+export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the schedule of the nightly cleanup", ({ jobs }) =>
+	jobs.unschedule(ScheduledWorker),
+);
 
-export function mounted(view: JobsView) {
-	return jobsStory.trait("views", `the ${view} view is mounted`, function* (engine) {
-		const answers = yield* Queue.unbounded<unknown>();
-		engine.views.set(view, answers);
-		const unsubscribe = views(engine)[view]()(engine.registry, (answer) => Queue.offerUnsafe(answers, answer));
-		yield* Effect.addFinalizer(() => Effect.sync(unsubscribe));
+export function olderAppFails(name: string, what: string, output: object, data: object = { key: name }) {
+	return jobsStory.trait("jobs", `an older version of the app sent ${name} and failed it with ${what}`, function* (engine) {
+		named(engine, yield* engine.failsInOlderApp(data, output), name);
+		yield* engine.testing.timePasses("1 second");
 	});
 }
-
-export const nightlyCleanupUnscheduled = jobsStory.trait("jobs", "nightly cleanup was unscheduled in pg-boss", (engine) =>
-	engine.jobs.unschedule(ScheduledWorker),
-);
