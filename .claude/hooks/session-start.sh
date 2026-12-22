@@ -102,7 +102,8 @@ fi
 if ! pg_lsclusters --no-header | awk -v major="$major" -v port="$port" '$1 == major && $3 == port { found = 1 } END { exit !found }'; then
   pg_dropcluster "$major" main 2>/dev/null || true
   pg_createcluster "$major" main --port "$port" --locale C.UTF-8 --encoding UTF8
-  printf "listen_addresses = '127.0.0.1'\nmax_connections = 300\nssl = off\n" >>"/etc/postgresql/$major/main/postgresql.conf"
+  # The session's databases are thrown away with it, so no test waits for the disk.
+  printf "listen_addresses = '127.0.0.1'\nmax_connections = 300\nssl = off\nfsync = off\nfull_page_writes = off\nsynchronous_commit = off\n" >>"/etc/postgresql/$major/main/postgresql.conf"
   pg_ctlcluster "$major" main start 9>&-
   waitForPostgres
   su postgres -c "psql -p $port -qc \"ALTER USER postgres PASSWORD '$password'\""

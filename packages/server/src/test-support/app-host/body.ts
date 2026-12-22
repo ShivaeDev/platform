@@ -1,9 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { sessions } from "#test/app-host/fixture.ts";
 import { host } from "#test/app-host/story.ts";
 
 const Echo = RpcGroup.make(Rpc.make("echo", { payload: { text: Schema.String }, success: Schema.String }));
@@ -30,7 +28,7 @@ export const echoRpc = host.trait("configured", "RPC records accepted NDJSON bod
 						return "accepted";
 					}),
 			}),
+			policy: "loopback",
 			services: Layer.empty,
-			sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
 		});
 });

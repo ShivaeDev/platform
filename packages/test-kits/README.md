@@ -17,16 +17,16 @@ Only what stands outside the application is fake. Its auth, its SQL, its RPC and
 
 Put a kit into the application's own story kit in `test-support/`, behind its traits and verbs; the [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) explains how. Each one is an Effect to acquire in `create` or in a trait, unless its page says otherwise, and it closes with the story.
 
-| Your story has                                                                 | Read                                                                                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Somebody who is signed in, a sign-in through GitHub or Google, an MCP client   | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
-| The app on a phone: links, the back gesture, the store, notifications, tabs    | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
-| A screen on a live connection, a raw stream of changes, stored query results   | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
-| Work in a queue, a schedule, a retry                                           | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                 |
-| A Discord bot                                                                  | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)           |
-| A GitHub App and its webhooks                                                  | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)        |
-| The host as a process of its own                                               | [The server package](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme)            |
-| An email, an encrypted column, a write that nobody announced, a theme's colors | The sections below                                                                                      |
+| Your story has                                                                   | Read                                                                                                    |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
+| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
+| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
+| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                 |
+| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)           |
+| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)        |
+| The host as a process of its own                                                 | [The server package](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme)            |
+| An email, an encrypted column, a write that nobody announced, a theme's colors   | The sections below                                                                                      |
 
 A database comes from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme), and any other outside HTTP service from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 
@@ -48,7 +48,7 @@ A story that writes or reads `encrypted(...)` columns needs `columnKeyTestLayer`
 
 ## Theme colors
 
-`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` is an Effect that reads the theme tokens of an app's stylesheet and lists each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that the stock shadcn components draw on each surface; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
+`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` is an Effect that reads the theme tokens of an app's stylesheet and lists each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that today's shadcn buttons, badges and notices draw on each surface, a danger button's red text on its red tint among them; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
 
 ```ts
 expect(yield* unreadableColors(css, ["highlight"])).toStrictEqual([]);

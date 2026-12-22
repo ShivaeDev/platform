@@ -143,7 +143,7 @@ const SendReceipt = defineQueue({
 });
 ```
 
-`retryDelay` is the first pause in seconds. Each pause is about twice as long as the last one, so these six tries span at least half an hour.
+`retryDelay` is the first pause in seconds. Each pause is about twice as long as the last one, so these six tries span at least half an hour. Set both: `retryDelay: 30` alone spreads nine tries over hours.
 
 Fail with one of these to choose something else:
 

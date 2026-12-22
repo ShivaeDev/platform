@@ -83,7 +83,7 @@ const issues = webhookEvent(IssueEvent, ({ issue }) =>
 
 What it writes with your repositories is saved together with the receipt and the jobs, or not at all. Keep it short and leave calls to other services to the job, because the sender is waiting and the transaction is open.
 
-**An ignored delivery is remembered too.** Sending it again after you turned the setting on, or after you added a missing event, does nothing, and the answer is `already queued`.
+**An ignored delivery is remembered too.** Sending it again after you turned the setting on, or after you added a missing event, does nothing, and the answer is `already received`.
 
 Its second argument is the delivery, with the sender's `id` for it.
 

@@ -1,7 +1,18 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { onGithub } from "#test/onGithub.ts";
 import { worker } from "#test/worker.ts";
-import { cloneOpen, exitedWorker, failingFixtures, noFreeConnection, roleOfItsOwn, workerOnAnotherHost, workerStarted } from "#test/workerTraits.ts";
+import {
+	cloneOpen,
+	exitedWorker,
+	failingFixtures,
+	noFreeConnection,
+	onGithubActions,
+	roleOfItsOwn,
+	serverWaitsForDisk,
+	workerOnAnotherHost,
+	workerStarted,
+} from "#test/workerTraits.ts";
 
 worker.it(
 	"fixtures that fail stop the worker with their own error and leave no database",
@@ -45,6 +56,17 @@ worker.it(
 		yield* outcomes([
 			["starting", () => startWorker(), "succeeded"],
 			["the exited worker's database", () => exitedWorkersDatabase(), "exists"],
+		]);
+	},
+);
+
+worker.it.runIf(onGithub)(
+	"a worker in a GitHub Actions job makes the server stop waiting for the disk",
+	[onGithubActions, serverWaitsForDisk],
+	function* ({ diskSettingsOnceApplied, startWorker }) {
+		yield* outcomes([
+			["starting", () => startWorker(), "succeeded"],
+			["the server's settings", () => diskSettingsOnceApplied(), ["fsync=off", "full_page_writes=off", "synchronous_commit=off"]],
 		]);
 	},
 );

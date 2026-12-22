@@ -60,6 +60,26 @@ database.it(
 	},
 );
 
+const Refunds = defineQueue({
+	name: "refunds",
+	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
+	schema: Schema.Struct({}),
+});
+
+database.it(
+	"an attempt that will be retried is a warning, and the last one is the job's only error line",
+	[
+		running("app", [worker(Refunds, { fails: "Provider is down" }, { fails: "Provider is down" })]),
+		enqueuedUntil(Refunds, {}, { as: "the refund" }, "failed"),
+	],
+	function* ({ recordedJobLog }) {
+		expect(yield* recordedJobLog("the refund")).toMatchObject([
+			{ annotations: { "job.attempt": 1 }, level: "Warn", message: "Job attempt failed" },
+			{ annotations: { "job.attempt": 2 }, level: "Error", message: "Job attempt failed" },
+		]);
+	},
+);
+
 const Traced = defineQueue({
 	name: "traced",
 	queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 },
