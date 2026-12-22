@@ -91,7 +91,7 @@ export const servedAddresses = storyKit({
 				const open = yield* Effect.filter(app.addresses, (address) =>
 					Effect.map(status(address), (answer) => answer !== HttpStatus.fromLiteral("NotFound")),
 				);
-				return [...new Set(open.map(({ path }) => path))].sort();
+				return new Set(open.map(({ path }) => path));
 			}),
 		};
 	},

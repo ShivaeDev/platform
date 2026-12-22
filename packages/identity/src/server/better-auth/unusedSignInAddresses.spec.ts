@@ -63,7 +63,7 @@ for (const [offer, declared, open] of [
 		`an app that declares ${offer} serves only the addresses that ${offer}, sessions and profiles need`,
 		[declares(offer, declared)],
 		function* ({ served }) {
-			expect(yield* served()).toStrictEqual([...open].sort());
+			expect(yield* served()).toStrictEqual(new Set(open));
 		},
 	);
 }
