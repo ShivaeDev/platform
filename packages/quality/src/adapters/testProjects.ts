@@ -106,6 +106,7 @@ export function testProjects(options: TestProjectsOptions = {}): TestUserConfig 
 		],
 		setupFiles: [equalityTesters],
 		...output,
+		// Tests that start real servers, browsers or CLIs need seconds on a busy CI runner, and Vitest's 5s default fails them for load, not behavior.
 		testTimeout: 30_000,
 	};
 }
