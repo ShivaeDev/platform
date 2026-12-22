@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { AdminApi } from "#test/auth/adminApi.ts";
-import { type AdminHost, REVALIDATION_INTERVAL } from "#test/auth/adminHost.ts";
+import type { AdminHost } from "#test/auth/adminHost.ts";
 import { adminRouteVerbs } from "#test/auth/adminRouteVerbs.ts";
 import { profileVerbs } from "#test/auth/profileVerbs.ts";
 
@@ -72,9 +72,9 @@ export function adminVerbs(host: AdminHost, story: { tell: (line: string) => voi
 			story.tell(`read record ${id} through the protected RPC`);
 			return call((client) => client.readRecord({ id }));
 		},
-		revalidationIntervalPasses: () => {
-			story.tell("one stream revalidation interval passes");
-			return untilTimer(REVALIDATION_INTERVAL).pipe(Effect.andThen(passes(REVALIDATION_INTERVAL, feedEnding())), Effect.asVoid);
+		recheckPasses: () => {
+			story.tell("thirty seconds pass, and the host checks every open session again");
+			return untilTimer("30 seconds").pipe(Effect.andThen(passes("30 seconds", feedEnding())), Effect.asVoid);
 		},
 		revokeSession: Effect.fn("AuthStory.revokeSession")(function* () {
 			story.tell("revoke the minted session through Better Auth");
