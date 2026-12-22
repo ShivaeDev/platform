@@ -33,8 +33,6 @@ jobs:
         if: github.event_name == 'pull_request'
         run: echo "CHANGELOG_BASE_REF=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup
-      - name: Load every package's focused-test config before builds
-        run: pnpm test:focused-config
       - run: pnpm lint
 
   build:
@@ -73,6 +71,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Load every package's focused-test config before builds
+        run: pnpm test:focused-config
       - run: pnpm typecheck
 
   shard-plan:
@@ -303,9 +303,6 @@ jobs:
   verify:
     if: always()
     needs: [ shard-plan, lint, build, typecheck, tests, consumers, published-starter ]
-    permissions:
-      contents: read
-      actions: read
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
@@ -322,30 +319,36 @@ jobs:
           const checkedByMergeQueue = new Set(['shard-plan', 'build', 'tests', 'consumers', 'published-starter']);
           if (Object.entries(jobs).some(([name, job]) => job.result !== 'success' && !(mainPush && checkedByMergeQueue.has(name) && job.result === 'skipped'))) process.exit(1);
           JS
+
+  # The next run's shard plan reads these timings; verify leaves this job out so that a merge does not wait for it.
+  timings:
+    if: github.event_name == 'merge_group'
+    needs: [ shard-plan, build, tests, consumers ]
+    name: Save shard timings
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: github.event_name == 'merge_group'
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        if: github.event_name == 'merge_group'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: github.event_name == 'merge_group'
         with:
           pattern: "*-timings-*"
           path: .ci/queue-timings
       - name: Read merge-queue job wall times
-        if: github.event_name == 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node --conditions=@shivaedev/source script/ci/mainJobs.ts > .ci/queue-jobs.json
       - name: Merge successful merge-queue consumer timings
-        if: github.event_name == 'merge_group'
         run: >-
           node --conditions=@shivaedev/source script/ci/mergeConsumerTimings.ts --directory .ci/queue-timings --jobs .ci/queue-jobs.json
           --target-seconds ${{ vars.PLATFORM_CI_SHARD_SECONDS || 240 }}
           --output .ci/consumer-durations.json --count ${{ needs.shard-plan.outputs.consumers-count }} --run-id=${{ github.run_id }} --sha=${{ github.sha }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name == 'merge_group'
         with:
           overwrite: true
           name: consumer-balancing
@@ -353,15 +356,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-
       - name: Merge successful merge-queue test timings
-        if: github.event_name == 'merge_group'
         run: >-
           node --conditions=@shivaedev/source script/ci/mergeTestTimings.ts --directory .ci/queue-timings --jobs .ci/queue-jobs.json
           --target-seconds ${{ vars.PLATFORM_CI_SHARD_SECONDS || 240 }}
           --output .ci/test-durations.json --count ${{ needs.shard-plan.outputs.tests-count }} --run-id=${{ github.run_id }} --sha=${{ github.sha }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name == 'merge_group'
         with:
           overwrite: true
           name: test-balancing
