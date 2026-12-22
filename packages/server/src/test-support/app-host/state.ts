@@ -1,4 +1,3 @@
-import type { Agent } from "node:http";
 import { type Cause, type Deferred, Effect, Layer, type LogLevel, type Tracer } from "effect";
 import type { HttpRouter, HttpServer } from "effect/http";
 import type { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
@@ -17,7 +16,6 @@ import type { otlpReceiver } from "#test/otlpReceiver.ts";
 export interface HostState {
 	address: unknown;
 	adminSession: { role: string; unavailable: boolean };
-	agent?: Agent;
 	aliasHosts?: readonly string[];
 	applicationClockWakeups: number;
 	applicationName?: string;

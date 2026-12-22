@@ -6,7 +6,7 @@ import { hostOptions } from "#test/app-host/story.ts";
 
 export const socketBody = storyKit({
 	...hostOptions(),
-	name: "RPC socket body limit",
+	name: "RPC body limit",
 	verbs: (state, story) => {
 		let connection: { raw: NodeWs.WebSocket; reader: Socket.Reader } | undefined;
 		let closed = false;
@@ -23,11 +23,11 @@ export const socketBody = storyKit({
 		}
 		return {
 			...hostOptions().verbs(state, story),
-			openSocket: (path = "/rpc") =>
+			openSocket: () =>
 				Effect.gen(function* () {
-					story.tell(`a client opens a real WebSocket at ${path}`);
+					story.tell("a client opens a real WebSocket");
 					const raw = yield* Effect.acquireRelease(
-						Effect.sync(() => new NodeWs.WebSocket(`${state.url.replace(/^http/u, "ws")}${path}`)),
+						Effect.sync(() => new NodeWs.WebSocket(`${state.url.replace(/^http/u, "ws")}/rpc`)),
 						(websocket) => Effect.sync(() => websocket.terminate()),
 					);
 					const socket = yield* Socket.fromWebSocket(Effect.succeed(raw));
@@ -38,16 +38,9 @@ export const socketBody = storyKit({
 				(closed ? state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" }) : Effect.void).pipe(
 					Effect.andThen(Effect.sync(warnings)),
 				),
-			sendSocketFragments: (fragments: readonly string[]) =>
+			sendSocketMessage: (body: string) =>
 				Effect.sync(() => {
-					story.tell("the client sends one RPC message in continuation frames");
-					for (const [index, fragment] of fragments.entries()) {
-						connected().raw.send(fragment, { fin: index === fragments.length - 1 });
-					}
-				}),
-			sendSocketMessage: (body: string | Uint8Array) =>
-				Effect.sync(() => {
-					story.tell(`the client sends a ${typeof body === "string" ? "text" : "binary"} RPC message`);
+					story.tell(`the client sends an RPC message of ${Buffer.byteLength(body)} bytes`);
 					connected().raw.send(body);
 				}),
 			socketAnswer: () =>
@@ -69,7 +62,6 @@ export const socketBody = storyKit({
 
 function closure(error: Socket.SocketError) {
 	return {
-		closeReason: error.reason._tag === "SocketCloseError" ? error.reason.closeReason : undefined,
 		code: error.reason._tag === "SocketCloseError" ? error.reason.code : undefined,
 		connection: "closed",
 		error: error._tag,

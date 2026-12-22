@@ -21,7 +21,7 @@ export function nodeHttpServer(
 			const socketPath = config?.socketPath;
 			const options = {
 				gracefulShutdownTimeout: config?.gracefulShutdownTimeout,
-				websocket: config?.maxBodySize === undefined ? undefined : { maxPayload: socketPayloadLimit(config.maxBodySize) },
+				websocket: config?.maxBodySize === undefined ? undefined : { maxPayload: config.maxBodySize },
 				...(config?.disablePreemptiveShutdown === undefined ? {} : { disablePreemptiveShutdown: config.disablePreemptiveShutdown }),
 			};
 			if (socketPath === undefined) {
@@ -56,9 +56,4 @@ export function nodeHttpServer(
 			});
 		}),
 	).pipe(Layer.provideMerge(hostHttpServices));
-}
-
-function socketPayloadLimit(bytes: number) {
-	// ws truncates maxPayload to a signed 32-bit integer; the RPC reader covers zero and larger limits.
-	return bytes > 0x7f_ff_ff_ff ? 0 : Math.max(1, bytes);
 }

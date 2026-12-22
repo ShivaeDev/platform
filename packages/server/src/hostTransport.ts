@@ -13,7 +13,8 @@ interface Options {
 	};
 	readonly policy?: "loopback" | undefined;
 }
-const BodySize = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+// ws reads its limit as a signed 32-bit integer and takes zero for no limit.
+const BodySize = Schema.Int.check(Schema.isBetween({ maximum: 0x7f_ff_ff_ff, minimum: 1 }));
 const DEFAULT_BODY_SIZE = 1024 * 1024;
 
 // An explicit option is held to the schema of its environment variable and fails with the same config error.

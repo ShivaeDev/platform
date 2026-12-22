@@ -48,7 +48,6 @@ export function close(state: HostState) {
 			state.clientAbort?.controller.abort();
 			state.proxy?.setResponsive(true);
 			state.subscription?.outgoing?.destroy();
-			state.agent?.destroy();
 			await state.runtime?.dispose();
 		}),
 	);
