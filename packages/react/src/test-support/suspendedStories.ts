@@ -3,6 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { browserPersistence } from "#test/browserPersistence.ts";
 import type { ViewEditor } from "#test/draftFields.ts";
 import type { Screen } from "#test/Screen.ts";
+import { savedDraft } from "#test/savedDraft.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { suspendedDraftView } from "#test/suspendedDraftView.tsx";
 
@@ -46,11 +47,7 @@ export const suspended = storyKit(
 			firstSessionForm: () => Effect.sync(() => (current(state).editor("first").form === state.firstForm ? "same form" : "replaced form")),
 			loading: () => Effect.sync(() => (current(state).container.textContent?.includes("Loading") ? "shown" : "not shown")),
 			name: () => Effect.sync(() => current(state).container.querySelector<HTMLInputElement>('input[name="name"]')?.value),
-			stored: () =>
-				Effect.sync(() => {
-					const raw = window.localStorage.getItem("transition-draft");
-					return raw === null ? "none" : JSON.parse(raw).values.name;
-				}),
+			stored: () => Effect.sync(() => savedDraft("transition-draft")?.values.name ?? "none"),
 			suspensions: () => Effect.sync(() => (current(state).attempts.length > 0 ? "suspended" : "never suspended")),
 		}),
 	),

@@ -19,8 +19,7 @@ export function withJobsSchema(version: "missing" | "older" | "current" | "witho
 		yield* component.apply;
 		if (version === "without deferrals") {
 			yield* sql`DROP TABLE ${sql(schema)}.effect_job_deferral`;
-		}
-		if (version === "older") {
+		} else if (version === "older") {
 			const boss = new PgBoss({ connectionString: Redacted.value(state.url), migrate: false, schedule: false, schema, supervise: false });
 			yield* Effect.tryPromise(() => boss.start());
 			yield* Effect.tryPromise(() => boss.getDb().executeSql(getRollbackPlans(schema, pgBossPackage.pgboss.schema))).pipe(

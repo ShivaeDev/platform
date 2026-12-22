@@ -37,8 +37,7 @@ function pageContent(request: IncomingMessage) {
 	let heading = "Local app";
 	if (request.url === "/account") {
 		heading = request.headers.cookie?.includes("session=alice") ? "Alice's account" : "Sign in";
-	}
-	if (request.url === "/throws") {
+	} else if (request.url === "/throws") {
 		return '<html><body><h1>Broken page</h1><script>console.error("Logged failure");throw new Error("Uncaught failure");</script></body></html>';
 	}
 	const hidden = request.url?.startsWith("/hidden") ? "<p hidden>Expected text</p>" : "";

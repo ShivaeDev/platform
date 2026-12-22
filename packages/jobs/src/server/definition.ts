@@ -48,9 +48,7 @@ export interface QueueWorker<TPayload extends JobPayloadSchema = JobPayloadSchem
 }
 
 export type JobRegistration<TRequirements = unknown> =
-	| QueueDefinition
-	| QueueWorker<JobPayloadSchema & { readonly DecodingServices: TRequirements }, TRequirements>
-	| ScheduledWorker<TRequirements>;
+	QueueDefinition | QueueWorker<JobPayloadSchema & { readonly DecodingServices: TRequirements }, TRequirements> | ScheduledWorker<TRequirements>;
 
 export interface ScheduleDefinition<TName extends string = string> extends QueueDisplay {
 	readonly _tag: "ScheduleDefinition";

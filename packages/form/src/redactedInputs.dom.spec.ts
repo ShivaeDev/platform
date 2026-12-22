@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { redactedScreen } from "#test/redactedScreen.ts";
 
@@ -68,8 +67,8 @@ redactedScreen.it(
 			["recovery state", () => held("recovery"), '{"label":null,"redacted":"<redacted>","value":"r3c0very"}'],
 			[
 				"recovery saved",
-				() => Effect.map(saved(), (text) => JSON.parse(text ?? "{}").recovery),
-				{ label: null, redacted: "<redacted>", value: "r3c0very" },
+				() => saved(),
+				'{"password":{"label":null,"redacted":"<redacted>","value":"hunter2"},"pin":{"label":null,"redacted":"<redacted>","value":""},"token":{"label":"token","redacted":"<redacted:token>","value":""},"recovery":{"label":null,"redacted":"<redacted>","value":"r3c0very"}}',
 			],
 		]);
 	},

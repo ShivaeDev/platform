@@ -11,14 +11,7 @@ export const ID_BEYOND_NUMBER = 9_007_199_254_740_993n;
 
 export type BucketInsert = "insert" | "insertMany" | "insertOrIgnore" | "insertVoid" | "versionedInsertOrIgnore" | "versionedInsertVoid";
 export type BucketMove =
-	| "conditionalUpsert"
-	| "conditionalUpsertMany"
-	| "update"
-	| "updateVoid"
-	| "upsert"
-	| "upsertMany"
-	| "versionedUpdate"
-	| "versionedUpdateVoid";
+	"conditionalUpsert" | "conditionalUpsertMany" | "update" | "updateVoid" | "upsert" | "upsertMany" | "versionedUpdate" | "versionedUpdateVoid";
 export type BucketDelete = "delete" | "versionedDelete";
 export type OwnedWrite = "delete" | "insertOrIgnore" | "insertVoid" | "update" | "updateVoid";
 export type LedgerWrite = "delete" | "insert" | "update";

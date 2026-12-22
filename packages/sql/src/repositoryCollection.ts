@@ -11,8 +11,7 @@ export interface RepositoryCollection {
 }
 
 export type RepositoryTable =
-	| { readonly collection: RepositoryCollection; readonly tableName?: never }
-	| { readonly collection?: never; readonly tableName: string };
+	{ readonly collection: RepositoryCollection; readonly tableName?: never } | { readonly collection?: never; readonly tableName: string };
 
 // A model without an id field has no default ID column to fall back on, so it must name one.
 export type RepositoryKey<TModel extends Model.Any, TId> = {

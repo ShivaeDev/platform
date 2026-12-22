@@ -165,7 +165,9 @@ export const nothingIgnored = releases.trait("world", "git does not ignore the g
 
 export const pluginWithOwnPermission = releases.trait("world", "a plugin of the app asks for a permission under the app's id", function* ({ root }) {
 	const own = `<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="\${applicationId}.permission.OWN" /></manifest>`;
-	const manifest = JSON.parse(yield* Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(`${root}/package.json`)));
+	const manifest: { readonly dependencies?: object } = JSON.parse(
+		yield* Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(`${root}/package.json`)),
+	);
 	yield* writeFiles(root, {
 		"node_modules/notes-plugin/android/src/main/AndroidManifest.xml": own,
 		"node_modules/notes-plugin/android/src/main/java/notes/NotesPlugin.java":

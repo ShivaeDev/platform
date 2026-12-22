@@ -65,8 +65,8 @@ export function fakePush({ asksPerson = true, permission = "unasked" }: FakePush
 				return Promise.resolve(permissionNow());
 			}
 			questions.push("waits");
-			return new Promise<PermissionStatus>((answer) => {
-				waiting = { answer };
+			return new Promise<PermissionStatus>((resolve) => {
+				waiting = { answer: resolve };
 			});
 		},
 	};

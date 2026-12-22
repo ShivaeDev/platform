@@ -9,8 +9,8 @@ export const validateQueueNames = Effect.fnUntraced(function* (jobs: readonly Jo
 	}
 	const registered = new Set(jobs.map(registrationName));
 	const expected = new Set(declared);
-	const missing = [...expected].filter((name) => !registered.has(name));
-	const unexpected = [...registered].filter((name) => !expected.has(name));
+	const missing = [...expected.difference(registered)];
+	const unexpected = [...registered.difference(expected)];
 	if (missing.length > 0 || unexpected.length > 0) {
 		return yield* Effect.fail(new PgBossQueueNamesError({ missing, unexpected }));
 	}

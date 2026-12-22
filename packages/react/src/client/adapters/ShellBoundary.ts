@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { type AnyRouter, CatchBoundary, type ErrorComponentProps, useRouter } from "@tanstack/react-router";
+import { type AnyRouter, CatchBoundary, type ErrorComponentProps, type RouterHistory, useRouter } from "@tanstack/react-router";
 import { Cause } from "effect";
 import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
@@ -10,16 +10,17 @@ import { useFailureWording } from "#client/useFailureWording.ts";
 function ShellFailure({ error, reset }: ErrorComponentProps): ReactNode {
 	const registry = useContext(RegistryContext);
 	const router = useRouter<AnyRouter>();
+	const history: RouterHistory = router.history;
 	const word = useFailureWording();
 	const [retrying, setRetrying] = useState(false);
 	// The router follows the history from under the shell, so while the shell is gone this does, and the new address renders the app again.
 	useEffect(
 		() =>
-			router.history.subscribe(() => {
+			history.subscribe(() => {
 				void router.load();
 				reset();
 			}),
-		[reset, router],
+		[history, reset, router],
 	);
 	async function readAgain() {
 		setRetrying(true);

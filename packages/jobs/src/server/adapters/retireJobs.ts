@@ -9,8 +9,8 @@ export const retireJobs = Effect.fnUntraced(function* (client: PgBossClient, job
 	yield* Effect.try({
 		catch: (error) => toPgBossError("register", error),
 		try: () => {
-			const active = registrationNames(jobs).flatMap((name) => [name, deadLetterQueueName(name)]);
-			if (retired.some((name) => active.includes(name))) {
+			const active = new Set(registrationNames(jobs).flatMap((name) => [name, deadLetterQueueName(name)]));
+			if (retired.some((name) => active.has(name))) {
 				throw new TypeError("Retired queues must not be registered or used as dead-letter queues");
 			}
 		},

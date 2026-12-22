@@ -17,8 +17,8 @@ export const ignoreGenerated = Effect.fn("Native.ignoreGenerated")(function* (ro
 	const { exitCode, stdout } = yield* runCommand("git", ["check-ignore", "--no-index", ...asked.keys()], { cwd: root, extendEnv: true }).pipe(
 		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed({ exitCode: NO_REPOSITORY, stdout: "" })),
 	);
-	const ignored = stdout.split("\n");
-	const lines = [...asked].flatMap(([name, line]) => (ignored.includes(name) ? [] : [line]));
+	const ignored = new Set(stdout.split("\n"));
+	const lines = [...asked].flatMap(([name, line]) => (ignored.has(name) ? [] : [line]));
 	if (exitCode >= NO_REPOSITORY || lines.length === 0) {
 		return;
 	}

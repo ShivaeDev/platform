@@ -29,5 +29,8 @@ export const configs = Effect.fn("NativeStory.configs")(function* (root: string)
 
 export const updaterSettings = Effect.fn("NativeStory.updaterSettings")(function* (root: string) {
 	const texts = yield* Effect.forEach(CONFIGS, (file) => textOf(root, file));
-	return texts.map((text = "{}"): unknown => JSON.parse(text).plugins?.CapacitorUpdater);
+	return texts.map((text = "{}") => {
+		const { plugins }: { readonly plugins?: { readonly CapacitorUpdater?: unknown } } = JSON.parse(text);
+		return plugins?.CapacitorUpdater;
+	});
 });

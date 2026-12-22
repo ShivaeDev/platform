@@ -126,8 +126,10 @@ export const publishedUpdates = storyKit({
 		},
 		embeddedPage: Effect.fn("NativeStory.embeddedPage")(function* () {
 			const fs = yield* FileSystem.FileSystem;
-			const config = JSON.parse(yield* fs.readFileString(`${rootOf(engine)}/capacitor.config.json`));
-			return pageVersion(config.plugins.CapacitorUpdater.version).page;
+			const { plugins }: { readonly plugins: { readonly CapacitorUpdater: { readonly version: string } } } = JSON.parse(
+				yield* fs.readFileString(`${rootOf(engine)}/capacitor.config.json`),
+			);
+			return pageVersion(plugins.CapacitorUpdater.version).page;
 		}),
 		feed: Effect.fn("NativeStory.feed")(function* () {
 			story.tell("a phone asks the host for an update");

@@ -4,15 +4,7 @@ import type { GitHub } from "#github/service.ts";
 import { answered } from "#test/outcome.ts";
 
 export type RepositoryRead =
-	| "authenticated user"
-	| "issue"
-	| "merged pull request"
-	| "draft pull request"
-	| "compare"
-	| "tree"
-	| "commit"
-	| "permission"
-	| "user";
+	"authenticated user" | "issue" | "merged pull request" | "draft pull request" | "compare" | "tree" | "commit" | "permission" | "user";
 export type RepositoryList = "issues" | "files" | "commits";
 
 export function repositoryReadVerbs(client: Context.Service.Shape<typeof GitHub>, tell: (line: string) => void) {

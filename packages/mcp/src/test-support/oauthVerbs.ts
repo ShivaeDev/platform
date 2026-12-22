@@ -8,6 +8,15 @@ function verifier(client: string) {
 }
 const CALLBACK = "http://localhost:8123/callback";
 
+interface Redirection {
+	readonly url?: string;
+}
+
+interface Tokens {
+	readonly "access_token"?: string;
+	readonly "refresh_token"?: string;
+}
+
 function flow(engine: Engine, client: string) {
 	const registered = engine.flows.get(client);
 	if (registered === undefined) {
@@ -54,8 +63,9 @@ export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 					redirect: "manual",
 				});
 				const body = await response.text();
-				const consentPage = response.ok ? new URL(JSON.parse(body).url, engine.baseUrl) : undefined;
-				if (consentPage?.pathname !== "/consent") {
+				const { url = "" }: Redirection = response.ok ? JSON.parse(body) : {};
+				const consentPage = new URL(url, engine.baseUrl);
+				if (consentPage.pathname !== "/consent") {
 					throw new Error(`Authorization did not lead to the consent page: ${response.status} ${body}`);
 				}
 				flow(engine, client).consentQuery = consentPage.search.slice(1);
@@ -69,7 +79,8 @@ export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 					redirect: "manual",
 				});
 				const body = await response.text();
-				const code = response.ok ? new URL(JSON.parse(body).url).searchParams.get("code") : null;
+				const { url = CALLBACK }: Redirection = response.ok ? JSON.parse(body) : {};
+				const code = new URL(url).searchParams.get("code");
 				if (code === null) {
 					throw new Error(`Consent returned no authorization code: ${response.status} ${body}`);
 				}
@@ -90,14 +101,13 @@ export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 					method: "POST",
 				});
 				const body = await response.text();
-				const token: unknown = response.ok ? JSON.parse(body).access_token : undefined;
-				if (typeof token !== "string") {
+				const { "access_token": token, "refresh_token": refresh }: Tokens = response.ok ? JSON.parse(body) : {};
+				if (token === undefined) {
 					throw new Error(`The code exchange returned no access token: ${response.status} ${body}`);
 				}
 				engine.tokens.set(client, token);
 				engine.clientIds.set(client, flow(engine, client).clientId);
-				const refresh: unknown = JSON.parse(body).refresh_token;
-				if (typeof refresh === "string") {
+				if (refresh !== undefined) {
 					engine.refreshTokens.set(client, refresh);
 				}
 			}),

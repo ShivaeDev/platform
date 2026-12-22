@@ -42,11 +42,7 @@ const Profile = contract("profile", {
 }).middleware(AuthenticatedUser);
 
 export type SessionStorage =
-	| "database"
-	| "cookie cache"
-	| "secondary storage"
-	| "secondary storage and the database"
-	| "secondary storage whose client parses JSON";
+	"database" | "cookie cache" | "secondary storage" | "secondary storage and the database" | "secondary storage whose client parses JSON";
 
 function sessionOptions(storage: SessionStorage) {
 	const session = {

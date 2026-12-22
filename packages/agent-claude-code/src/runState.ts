@@ -34,8 +34,7 @@ export const makeRunState = Effect.fn("ClaudeCode.makeRunState")(function* (
 					yield* Deferred.succeed(acknowledged, receipt);
 					yield* publish({ receipt, type: "acknowledged" });
 				}
-			}
-			if (event.type === "execution") {
+			} else if (event.type === "execution") {
 				yield* Ref.set(state, event.state);
 				if (event.state !== "awaiting-input") {
 					yield* Ref.set(terminalSeen, event.state === "completed" || event.state === "failed" || event.state === "interrupted");

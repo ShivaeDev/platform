@@ -14,7 +14,7 @@ const AccountEntry = Schema.String.pipe(
 	Schema.decodeTo(ProviderAccount, {
 		decode: SchemaGetter.transform((entry) => {
 			const separator = entry.indexOf(":");
-			return separator < 0
+			return separator === -1
 				? { accountId: "", providerId: entry }
 				: { accountId: entry.slice(separator + 1).trim(), providerId: entry.slice(0, separator).trim() };
 		}),

@@ -27,7 +27,7 @@ function hostGlobal(node: ts.Node): boolean {
 export function libraryDeclared(program: ts.Program, workspace: ReadonlySet<string>, declaration: ts.Node): boolean {
 	const file = declaration.getSourceFile();
 	const at = file.fileName.lastIndexOf(INSTALLED);
-	const name = at < 0 ? undefined : nameAt(file.fileName.slice(at + INSTALLED.length));
+	const name = at === -1 ? undefined : nameAt(file.fileName.slice(at + INSTALLED.length));
 	return (
 		name !== undefined
 		&& !(name === "effect" || name.startsWith("@effect/") || name.startsWith("@shivaedev/") || workspace.has(name))

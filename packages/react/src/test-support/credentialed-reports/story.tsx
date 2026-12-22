@@ -83,11 +83,10 @@ export const credentialedReports = storyKit({
 			},
 			received: () =>
 				Effect.sync(() =>
-					reports(servers(state).host).map(({ body, headers: { authorization, cookie } }) => ({
-						authorization,
-						cookie,
-						message: JSON.parse(body.toString()).message,
-					})),
+					reports(servers(state).host).map(({ body, headers: { authorization, cookie } }) => {
+						const { message }: { readonly message: string } = JSON.parse(body.toString());
+						return { authorization, cookie, message };
+					}),
 				),
 			receivedElsewhere: () => Effect.sync(() => reports(servers(state).elsewhere).length),
 			reports: (message: string) => {

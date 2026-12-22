@@ -29,7 +29,12 @@ import {
 } from "#test/updates/screen.tsx";
 
 function reportsTo({ requests }: Host): readonly string[] {
-	return requests.filter(({ method }) => method === "POST").map(({ body }) => JSON.parse(body.toString()).message);
+	return requests
+		.filter(({ method }) => method === "POST")
+		.map(({ body }) => {
+			const report: { readonly message: string } = JSON.parse(body.toString());
+			return report.message;
+		});
 }
 
 export const pageUpdates = storyKit({

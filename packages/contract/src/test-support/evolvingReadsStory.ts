@@ -125,7 +125,7 @@ export const evolvingReadsStory = storyKit({
 						(update) => update._tag === "Result" && update.query === "pushed" && JSON.stringify(update.value) === JSON.stringify(rows),
 					);
 					return (
-						result >= 0
+						result !== -1
 						&& all.some((update) => update._tag === "Result" && update.query === "timeline" && JSON.stringify(update.value) === JSON.stringify(rows))
 					);
 				},
