@@ -1,9 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { browserTime } from "#test/browserTime.ts";
-import { BROWSER_ZONE } from "#test/jobsEngine.ts";
-import { rejection } from "#test/jobsReadouts.ts";
+import { pageTime, rejection } from "#test/jobsReadouts.ts";
 import {
 	jobsOpen,
 	jobsOpenWithBareNames,
@@ -18,7 +16,8 @@ import {
 	staleSyncFails,
 } from "#test/jobsStory.ts";
 
-const MIDNIGHT = browserTime("1970-01-01T00:00:00Z", BROWSER_ZONE);
+const MIDNIGHT = pageTime("1970-01-01T00:00:00Z");
+const NOTHING_ELSE = { Active: "0", Queued: "0", Ready: "0" };
 const MASKED = { "Link": "<redacted>", "Message": "42", "Token": "<redacted>" };
 const SECRETS = /one-time|secret/u;
 const TWELVE = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -28,11 +27,7 @@ jobsStory.it(
 	[mailFails(42, 7), privateWaits, jobsOpen("Ada")],
 	function* ({ detail, figures, jobs, opensJob, opensList, queues, rows }) {
 		yield* outcomes([
-			[
-				"health of the page's queues",
-				() => figures("Jobs health"),
-				{ Health: { "Active": "0", "Dead-lettered": "2", "Failed": "2", "Queued": "0", "Ready": "0" } },
-			],
+			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, "Dead-lettered": "2", "Failed": "2" } }],
 			["mail's counts", () => figures("Queue counts"), { "Email delivery": { Active: "0", Failed: "2", Queued: "0", Total: "2" } }],
 			["the queues to choose from", () => queues(), ["Email delivery", "sync", "Nightly cleanup"]],
 			[
@@ -185,7 +180,7 @@ jobsStory.it(
 		expect(yield* rows()).toStrictEqual([
 			{
 				"Attempt": "1",
-				"Deadline": browserTime("1970-01-01T00:15:00Z", BROWSER_ZONE),
+				"Deadline": pageTime("1970-01-01T00:15:00Z"),
 				"Job": "mail 99",
 				"Queue": "mail",
 				"Started": MIDNIGHT,

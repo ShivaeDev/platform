@@ -1,4 +1,5 @@
-import type { JobsEngine } from "#test/jobsEngine.ts";
+import { browserTime } from "#test/browserTime.ts";
+import { BROWSER_ZONE, type JobsEngine } from "#test/jobsEngine.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
 
 export function pageOf({ open }: JobsEngine) {
@@ -71,4 +72,8 @@ export function shownDetail(engine: JobsEngine) {
 	]);
 	const fields = fieldsIn(detail);
 	return { ...fields, "ID": nameOf(engine, fields.ID ?? ""), ...Object.fromEntries(headed) };
+}
+
+export function pageTime(instant: string) {
+	return browserTime(instant, BROWSER_ZONE);
 }
