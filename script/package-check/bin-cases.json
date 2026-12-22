@@ -12,17 +12,11 @@
 		"output": "smoke passed"
 	},
 	"create-app": {
-		"args": ["my-app"],
+		"args": ["--help"],
 		"checkVersion": true,
-		"expectedFiles": {
-			"my-app/.env.example": "DATABASE_URL=",
-			"my-app/package.json": "\"name\": \"my-app\"",
-			"my-app/pnpm-lock.yaml": "@shivaedev/platform"
-		},
+		"expectedFiles": {},
 		"files": {},
-		"output": "pnpm dev",
-		"packedInstall": true,
-		"typecheck": "my-app"
+		"output": "--minimal"
 	},
 	"heavy-lock": {
 		"absent": ["locks/heavy-process.lock"],

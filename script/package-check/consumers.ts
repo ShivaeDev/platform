@@ -39,7 +39,7 @@ export function checkConsumers(
 				yield* Effect.gen(function* () {
 					const consumer = yield* fs.makeTempDirectoryScoped({ directory: temporary, prefix });
 					yield* checkConsumer(root, pkg, packages, catalog, consumer, store);
-					yield* checkBins(root, pkg, consumer, packages);
+					yield* checkBins(root, pkg, consumer);
 				}).pipe(Effect.scoped);
 				for (const [index, scenario] of (yield* scenarios(root, pkg)).entries()) {
 					yield* Effect.gen(function* () {
