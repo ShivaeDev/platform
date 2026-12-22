@@ -1,27 +1,23 @@
 import type { ServerResponse } from "node:http";
-import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import type { FakeHttpFault, FakeHttpReply } from "#server/fakeHttpService.ts";
+import type { FakeHttpReply } from "#server/fakeHttpService.ts";
 
-export function fakeHttpConnection(response: ServerResponse) {
-	const closed = new Promise<undefined>((resolve) => {
+function closed(response: ServerResponse) {
+	return new Promise<undefined>((resolve) => {
 		response.once("close", () => resolve(undefined));
 	});
-	return {
-		closed,
-		pause: async (pending: Promise<void> | undefined) => {
-			if (pending !== undefined) {
-				await Promise.race([pending, closed]);
-			}
-		},
-	};
 }
 
-async function sendChunks(response: ServerResponse, chunks: NonNullable<FakeHttpReply["chunks"]>, closed: Promise<undefined>) {
+export async function fakeHttpPause(response: ServerResponse, pending: Promise<void>) {
+	await Promise.race([pending, closed(response)]);
+}
+
+async function sendChunks(response: ServerResponse, chunks: NonNullable<FakeHttpReply["chunks"]>) {
+	const hungUp = closed(response);
 	const iterator = Symbol.asyncIterator in chunks ? chunks[Symbol.asyncIterator]() : chunks[Symbol.iterator]();
 	try {
-		while (!(response.destroyed || response.writableEnded)) {
-			const next = await Promise.race([iterator.next(), closed]);
+		while (!response.destroyed) {
+			const next = await Promise.race([iterator.next(), hungUp]);
 			if (!next || next.done) {
 				break;
 			}
@@ -41,43 +37,29 @@ function replyBody(body: unknown) {
 	return JSON.stringify(body);
 }
 
-export async function fakeHttpRespond(response: ServerResponse, reply: FakeHttpReply, pause?: () => Promise<void>) {
-	if (response.destroyed || response.writableEnded) {
-		return;
-	}
-	const connection = fakeHttpConnection(response);
+export async function fakeHttpRespond(response: ServerResponse, reply: FakeHttpReply, stall?: { readonly enter: () => Promise<void> }) {
 	const body = replyBody(reply.body);
 	const framing = reply.body === undefined && reply.chunks === undefined ? {} : { "content-type": "application/json" };
 	response.writeHead(reply.status ?? HttpStatus.fromLiteral("OK"), { ...framing, ...reply.headers });
-	if (pause) {
+	if (stall) {
 		response.flushHeaders();
-		await connection.pause(pause());
+		await fakeHttpPause(response, stall.enter());
 	}
 	if (reply.chunks) {
-		await sendChunks(response, reply.chunks, connection.closed);
+		await sendChunks(response, reply.chunks);
 	}
-	if (!(response.destroyed || response.writableEnded)) {
+	if (!response.destroyed) {
 		response.end(body);
 	}
 }
 
-export function fakeHttpSend(response: ServerResponse, reply: FakeHttpReply) {
-	return Effect.promise(() => fakeHttpRespond(response, reply));
-}
-
-export async function fakeHttpStrike(response: ServerResponse, fault: Exclude<FakeHttpFault, { kind: "status" }>, reply: FakeHttpReply = {}) {
-	if (fault.kind === "reset") {
-		response.writeHead(reply.status ?? HttpStatus.fromLiteral("OK"), { "content-type": "application/json", ...reply.headers });
+export async function fakeHttpStrike(response: ServerResponse, kind: "drop" | "reset") {
+	if (kind === "reset") {
+		response.writeHead(HttpStatus.fromLiteral("OK"), { "content-type": "application/json" });
 		response.flushHeaders();
 		await new Promise<void>((resolve) => {
 			response.write("", () => resolve());
 		});
 	}
 	response.destroy();
-}
-
-export async function fakeHttpPause(response: ServerResponse, pending: () => Promise<void> | undefined) {
-	const connection = fakeHttpConnection(response);
-	await connection.pause(pending());
-	return !(response.destroyed || response.writableEnded || response.headersSent);
 }

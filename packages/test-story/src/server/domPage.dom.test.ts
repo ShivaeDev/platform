@@ -82,18 +82,14 @@ for (const ending of ["abort", "drop"] as const) {
 	pageRequests.it(
 		`a request that ends by ${ending} releases the screen wait`,
 		[],
-		function* ({ hold, start, startSettling, abort, drop, settled, settling }) {
-			const held = yield* hold("first");
+		function* ({ abort, hold, holdAndDrop, settled, settling, start, startSettling }) {
+			const held = yield* { abort: hold, drop: holdAndDrop }[ending]("first");
 			const request = yield* start("/first");
 			yield* held.waiting;
 			yield* startSettling();
 			expect(yield* settling()).toBe("waiting");
 
-			if (ending === "abort") {
-				yield* abort(request);
-			} else {
-				yield* drop("first");
-			}
+			yield* ending === "abort" ? abort(request) : held.release;
 
 			expect(yield* settled()).toBe("succeeded");
 		},

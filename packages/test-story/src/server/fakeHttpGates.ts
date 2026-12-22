@@ -1,21 +1,20 @@
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { fakeHttpSelection } from "#server/fakeHttpSelection.ts";
-import type { FakeHttpHold, FakeHttpRequest, FakeHttpScope } from "#server/fakeHttpService.ts";
+import type { FakeHttpHold, FakeHttpHoldOptions, FakeHttpRequest } from "#server/fakeHttpService.ts";
+
+const TOLD = {
+	hold: { entered: "has a waiting request", made: "held", released: "released" },
+	stall: { entered: "body stalled", made: "body will stall", released: "body released" },
+};
 
 export function fakeHttpGates(tell: (line: string) => void, kind: "hold" | "stall") {
-	const gates = new Map<string, { enter: () => Promise<void>; release: () => void; matches: ReturnType<typeof fakeHttpSelection>["matches"] }>();
+	const told = TOLD[kind];
+	const gates = new Map<string, { enter: () => Promise<void>; matches: ReturnType<typeof fakeHttpSelection>["matches"] }>();
 	return {
-		at: (route: string, scope?: FakeHttpScope) => gates.get(fakeHttpSelection(route, scope).label),
-		close: () => {
-			for (const gate of gates.values()) {
-				gate.release();
-			}
-		},
-		get: (route: string, request: FakeHttpRequest) => [...gates.values()].find((gate) => gate.matches(route, request)),
-		make: Effect.fnUntraced(function* (route: string, scope?: FakeHttpScope, once = false) {
-			const selection = fakeHttpSelection(route, scope);
-			const label = selection.label;
+		at: (route: string, request: FakeHttpRequest) => [...gates.values()].find((gate) => gate.matches(route, request)),
+		make: Effect.fnUntraced(function* (route: string, { once = false, params }: FakeHttpHoldOptions = {}) {
+			const { label, matches } = fakeHttpSelection(route, params);
 			if (gates.has(label)) {
 				return yield* Effect.die(
 					new Error(`Fake HTTP route "${route}" already has a ${kind}.\nhelp: Release its current ${kind} before scripting another.`),
@@ -23,31 +22,29 @@ export function fakeHttpGates(tell: (line: string) => void, kind: "hold" | "stal
 			}
 			const waiting = yield* Deferred.make<void>();
 			// The server enters a gate from its request callback, so registering the gate is a side effect.
-			const gate = yield* Effect.sync(() => {
+			const release = yield* Effect.sync(() => {
 				const released = Promise.withResolvers<void>();
 				let entered = false;
-				const registered = {
+				const gate = {
 					enter: () => {
 						entered = true;
-						tell(kind === "hold" ? `fake HTTP ${label} has a waiting request` : `fake HTTP ${label} body stalled`);
+						tell(`fake HTTP ${label} ${told.entered}`);
 						Deferred.doneUnsafe(waiting, Effect.void);
 						return released.promise;
 					},
-					matches: (name: string, request: FakeHttpRequest) => !(once && entered) && selection.matches(name, request),
-					release: () => {
-						if (gates.get(label) !== registered) {
-							return;
-						}
+					matches: (name: string, request: FakeHttpRequest) => !(once && entered) && matches(name, request),
+				};
+				gates.set(label, gate);
+				return () => {
+					if (gates.get(label) === gate) {
 						gates.delete(label);
 						released.resolve();
-						tell(kind === "hold" ? `fake HTTP ${label} released` : `fake HTTP ${label} body released`);
-					},
+						tell(`fake HTTP ${label} ${told.released}`);
+					}
 				};
-				gates.set(label, registered);
-				return registered;
 			});
-			tell(kind === "hold" ? `fake HTTP ${label} held` : `fake HTTP ${label} body will stall`);
-			return { release: Effect.sync(gate.release), waiting: Deferred.await(waiting) } satisfies FakeHttpHold;
+			tell(`fake HTTP ${label} ${told.made}`);
+			return { release: Effect.sync(release), waiting: Deferred.await(waiting) } satisfies FakeHttpHold;
 		}),
 	};
 }

@@ -33,6 +33,12 @@ export function remoteExplainsAndHoldsOpen(status: number, body: string, describ
 	);
 }
 
+export function remoteBreaksOffExplaining(status: number, body: string) {
+	return httpClient.trait("routes", `the remote answers POST /answer with HTTP ${status} and loses the connection after ${body}`, ({ replies }) => {
+		replies.answer = { chunks: [body], headers: { connection: "close", "content-length": "1000" }, status };
+	});
+}
+
 export const clockReadsTenSeconds = httpClient.trait("routes", "the clock reads 00:00:10", function* () {
 	yield* TestClock.adjust("10 seconds");
 });

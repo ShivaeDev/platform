@@ -1,94 +1,87 @@
-import { Effect, Exit, Scope } from "effect";
+import { type Duration, Effect, Exit, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { fakeHttpService } from "#server/fakeHttpService.ts";
+import * as TestClock from "effect/testing/TestClock";
+import { type FakeHttpRequest, type FakeHttpRequestRecord, fakeHttpService } from "#server/fakeHttpService.ts";
 import { storyKit } from "#server/storyKit.ts";
+import { until } from "#server/until.ts";
 import { attempt } from "#test/attempt.ts";
 import { httpClient } from "#test/httpClient.ts";
 
-const routes = {
-	contents: {
-		path: "/repos/:owner/:repo/contents/:path*",
-		reply: ({ params }: { readonly params: Readonly<Record<string, string>> }) => ({ body: params }),
-	},
-	feed: { path: "/feed", reply: () => ({ chunks: ['{"entries":['] }) },
-	items: { pages: [["paper", "ink"], ["pens"], ["staples"]], path: "/items" },
-	message: { method: "POST", path: "/messages", reply: () => ({ body: { saved: true }, status: HttpStatus.fromLiteral("Created") }) },
-	receipt: {
-		method: "DELETE",
-		path: "/receipts/:id",
-		reply: () => ({ headers: { "content-type": "text/plain" }, status: HttpStatus.fromLiteral("NoContent") }),
-	},
-	role: { method: "DELETE", path: "/roles/:id", reply: () => ({ status: HttpStatus.fromLiteral("NoContent") }) },
-	user: { path: "/users/:id", reply: ({ params }: { readonly params: Readonly<Record<string, string>> }) => ({ body: { id: params.id } }) },
-};
+const API_KEY = { "x-api-key": "story-key" };
+const INSTALLED = { authorization: "Bearer installation-token" };
 
-function answersOk() {
-	return { status: HttpStatus.fromLiteral("OK") };
+function logged({ method, path, status }: FakeHttpRequestRecord) {
+	return `${method} ${path} ${status}`;
 }
 
-function fakeHttpKit(guarded: boolean, acquisitionTell = false) {
-	const name = guarded ? "fake HTTP service" : "public HTTP service";
-	return storyKit({
-		clock: "test",
-		*create() {
-			const scope = yield* Scope.fork(yield* Scope.Scope);
-			let tell: ((line: string) => void) | undefined;
-			const service = yield* fakeHttpService({
-				...(guarded ? { guard: (request) => request.headers.authorization === "Bearer story-key" } : {}),
-				routes,
-				tell: (line) => tell?.(line),
-			}).pipe(Effect.provideService(Scope.Scope, scope));
-			const headers: Record<string, string> = {};
-			return {
-				connectNarration: (sink: (line: string) => void) => {
-					tell = sink;
+export const fakeHttpApp = storyKit({
+	clock: "test",
+	*create() {
+		const comments: string[] = [];
+		const state = { title: "Draft" };
+		const scope = yield* Scope.fork(yield* Scope.Scope);
+		const service = yield* fakeHttpService({
+			guard: ({ headers }) => headers["x-api-key"] === API_KEY["x-api-key"],
+			routes: {
+				broken: {
+					path: "/broken",
+					reply: () => {
+						throw Object.assign(new Error("the fixture is missing"), { fixture: "pull 7" });
+					},
 				},
-				headers,
-				scope,
-				service,
-			};
-		},
-		inspect: ({ service }) => service.requests.map(({ method, path, status }) => `${method} ${path} ${status}`),
-		name: acquisitionTell ? "HTTP acquisition narration" : name,
-		stages: ["ready"],
-		verbs: (engine, story) => {
-			const { connectNarration, scope, service } = engine;
-			if (acquisitionTell) {
-				connectNarration(story.tell);
-			} else {
-				service.narrate(story.tell);
-			}
-			const client = httpClient(
-				() => service.url,
-				story.tell,
-				() => ({ headers: engine.headers }),
-			);
-			return {
-				...client,
-				closesService: () => {
-					story.tell("the fake HTTP service's scope closes");
-					return Scope.close(scope, Exit.void);
+				comment: {
+					method: "POST",
+					path: "/pulls/:number/comments",
+					reply: ({ body }) => {
+						comments.push(body.toString());
+						return { body: { stored: true }, status: HttpStatus.fromLiteral("Created") };
+					},
 				},
-				hold: service.hold,
-				opensServiceWith: (route: string, path: string) => {
-					story.tell(`a second fake HTTP service opens with route ${route} at ${path}`);
-					return attempt(Effect.scoped(fakeHttpService({ routes: { [route]: { path, reply: answersOk } } })));
+				contents: { path: "/contents/:path*", reply: ({ params }) => ({ body: params }) },
+				installation: {
+					guard: ({ headers }) => headers.authorization === INSTALLED.authorization,
+					path: "/installation",
+					reply: () => ({ body: { installed: true } }),
 				},
-				received: () =>
-					Effect.sync(() => service.requests.map(({ body, method, path }) => `${method} ${path}${body.length === 0 ? "" : ` "${body.toString()}"`}`)),
-				requests: () => Effect.sync(() => service.requests.map(({ method, path, status }) => `${method} ${path} ${status}`)),
-				scriptFault: service.scriptFault,
-			};
-		},
-	});
-}
+				label: { method: "DELETE", path: "/labels/:name", reply: () => ({ status: HttpStatus.fromLiteral("NoContent") }) },
+				logo: { path: "/logo", reply: () => ({ body: Uint8Array.from([0, 255, 128]), headers: { "content-type": "image/png" } }) },
+				pull: { path: "/pulls/:number", reply: ({ params }) => ({ body: { number: params.number, title: state.title } }) },
+				user: { path: "/users/:name", reply: ({ params }) => ({ body: { name: params.name } }) },
+			},
+		}).pipe(Effect.provideService(Scope.Scope, scope));
+		return { comments, scope, service, state };
+	},
+	inspect: ({ service }) => service.requests.map(logged),
+	name: "fake HTTP service",
+	stages: [],
+	verbs: ({ comments, scope, service, state }, story) => {
+		service.narrate(story.tell);
+		return {
+			...httpClient(service.url, { ...API_KEY, ...INSTALLED }, story.tell),
+			abandoned: (path: string) => service.untilAbandoned((request) => request.path === path, { name: `abandoned ${path}` }).pipe(Effect.map(logged)),
+			closesService: () => attempt(Scope.close(scope, Exit.void)),
+			comments: () => Effect.sync(() => [...comments]),
+			completed: (path: string) =>
+				until(service.completed, (request) => request.path === path, { name: `completed ${path}` }).pipe(Effect.map(logged)),
+			hold: service.hold,
+			opensServiceAt: (path: string) => attempt(Effect.scoped(fakeHttpService({ routes: { tree: { path, reply: () => ({}) } } }))),
+			received: (path: string) => until(service.received, (request) => request.path === path, { name: `received ${path}` }).pipe(Effect.map(logged)),
+			renamesPulls: (title: string) =>
+				Effect.sync(() => {
+					story.tell(`the pulls are renamed to ${title}`);
+					state.title = title;
+				}),
+			requests: () => Effect.sync(() => service.requests.map(logged)),
+			scriptFault: service.scriptFault,
+			stall: service.stall,
+			timePasses: (duration: Duration.Input) => {
+				story.tell(`${String(duration)} pass`);
+				return TestClock.adjust(duration);
+			},
+		};
+	},
+});
 
-export const fakeHttpApp = fakeHttpKit(true);
-export const publicHttpApp = fakeHttpKit(false);
-export const acquisitionHttpApp = fakeHttpKit(false, true);
-
-export function hasCredential(credential: string) {
-	return fakeHttpApp.trait("ready", "the caller has an API credential", (engine) => {
-		engine.headers.authorization = credential;
-	});
+export function rateLimited({ params }: FakeHttpRequest, now: number) {
+	return { body: { limited: params.number, until: now + 60_000 }, status: HttpStatus.fromLiteral("TooManyRequests") };
 }
