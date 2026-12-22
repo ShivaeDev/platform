@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
 import { openHost } from "#test/notes/host.ts";
 import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
-import { oldPageVerbs } from "#test/notes/oldPage.ts";
+import { oldPageVerbs } from "#test/notes/oldPageVerbs.ts";
 import type { Page } from "#test/notes/page.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
 import { Readings } from "#test/notes/Readings.ts";

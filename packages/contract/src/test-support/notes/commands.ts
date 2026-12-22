@@ -4,7 +4,7 @@ import { Conflict, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { commandResult } from "#commandResult.ts";
 import { command } from "#operation.ts";
-import { caller } from "#test/notes/queries.ts";
+import { caller } from "#test/notes/caller.ts";
 import { replying, saving } from "#test/notes/Readings.ts";
 import { membershipRepository, noteRepository, notes } from "#test/notes/tables.ts";
 

@@ -9,7 +9,7 @@ import { int8 } from "@shivaedev/sql/int8.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { defineModule } from "#defineModule.ts";
 import { command, query } from "#operation.ts";
-import { caller } from "#test/notes/queries.ts";
+import { caller } from "#test/notes/caller.ts";
 import { AgainFields, TitleTaken, TripFields, tripWire } from "#test/trips/model.ts";
 import { trouble } from "#test/trips/Trouble.ts";
 

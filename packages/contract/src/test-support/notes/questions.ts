@@ -2,7 +2,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { ContractClient } from "#makeClient.ts";
 import type { Notes } from "#test/notes/Notes.ts";
-import type { Trips } from "#test/trips/client.ts";
+import type { TripsClient } from "#test/trips/Client.ts";
 import { titles, tripWords } from "#test/trips/words.ts";
 
 export const FIRST_TICKET = 9_007_199_254_740_993n;
@@ -15,7 +15,7 @@ export const questions = {
 } as const;
 export type Question = keyof typeof questions;
 
-export function pageViews({ notes, trips }: { readonly notes: ContractClient<typeof Notes>; readonly trips: ContractClient<typeof Trips> }) {
+export function pageViews({ notes, trips }: { readonly notes: ContractClient<typeof Notes>; readonly trips: ContractClient<typeof TripsClient> }) {
 	return {
 		"alice's day 2": notes.ofDay.query({ day: 2, owner: "alice" }),
 		"alice's notes": notes.of.query({ owner: "alice" }),
