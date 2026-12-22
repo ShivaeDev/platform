@@ -1,7 +1,7 @@
 import { expect } from "vitest";
-import { reporter } from "#test/reporter.ts";
+import { redactedLog } from "#test/redactedLog.ts";
 
-reporter.it(
+redactedLog.it(
 	"the redacting logger masks the password annotation, the message's token and the failure's api key, and keeps the request id",
 	[],
 	function* ({ logFault, loggedLines }) {

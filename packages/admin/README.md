@@ -1,6 +1,6 @@
 # @shivaedev/admin
 
-An application's admin area is the pages it declares and the screens it gives them. This package turns each page into native Effect operations behind one declared permission, serves them and guards their documents on the host, and builds the browser's admin routes, guards and navigation from the same pages.
+An application's admin area is the pages it declares and the screens it gives them. This package turns each page into native Effect operations behind one declared permission, serves them on the host, and builds the browser's admin routes, guards and navigation from the same pages.
 
 ## Declare the tools operators can use
 
@@ -20,7 +20,7 @@ export const jobs = { admin: [serveAdminPage(JobsPage, FailedModule)] } satisfie
 
 With the application host, a generated query subscription returns its first authorized result after registering read keys. Bound admin screens consume that value in one RPC request. Raw subscription readers handle `Result` values alongside later change hints.
 
-An admin page is a native `@shivaedev/contract` contract, normally the browser contract generated from a module built with `defineModule`, plus route metadata and one permission middleware. Its path, under `/admin/`, is its identity. The page applies that middleware to every operation in its contract, so no admin operation exists without a permission check. The application does the rest in two places. On the server, each module lists its pages in its registration's `admin` part as `serveAdminPage(page, module)`, and the host serves them all as one group and guards every `/admin` document. In the browser, the application lists one screen per page with `adminScreen` in one `adminApp`, which mounts the admin routes, guards them with each page's permission, sends `/admin` to the first page the viewer may open and renders the application's shell with the navigation the viewer may see. Admin supplies optional default React views for Users, Sessions and Jobs. The application owns the shell, custom views, styling and session policy.
+An admin page is a native `@shivaedev/contract` contract, normally the browser contract generated from a module built with `defineModule`, plus route metadata and one permission middleware. Its path, under `/admin/`, is its identity. The page applies that middleware to every operation in its contract, so no admin operation exists without a permission check. The application does the rest in two places. On the server, each module lists its pages in its registration's `admin` part as `serveAdminPage(page, module)`, and the host serves them all as one group. In the browser, the application lists one screen per page with `adminScreen` in one `adminApp`, which mounts the admin routes, guards them with each page's permission, sends `/admin` to the first page the viewer may open and renders the application's shell with the navigation the viewer may see. Admin supplies optional default React views for Users, Sessions and Jobs. The application owns the shell, custom views, styling and session policy.
 
 ### Declare a page
 
@@ -65,13 +65,13 @@ import { FailedPage } from "#modules/admin/jobs/pages.ts";
 export const failedJobs = { admin: [serveAdminPage(FailedPage, Failed)] } satisfies AppModule;
 ```
 
-The server's `appModules` collects every module's pages, in module order, with `adminPages` from `@shivaedev/admin/server/adminPages.ts`, and hands the application host its group, handlers and document guard; pass the result's `admin` part to `appHost` as `admin: modules.admin`. The group holds the modules' RPCs, so the host takes each admin query's live keys and each admin command's `invalidates` from the module, never from the browser contract. The handler Layer requires the services the modules' operations yield and identity's `SessionPolicy`. Two pages whose RPC tags collide, including generated subscriptions, or whose paths or detail paths can match the same URL, including a static path that overlaps another page's `$` parameter, fail when the handlers are built; choose distinct routes rather than relying on route order. A custom host calls `adminPages(...served)` itself and serves its `group`, `handlers` and `documents`.
+The server's `appModules` collects every module's pages, in module order, with `adminPages` from `@shivaedev/admin/server/adminPages.ts`, and hands the application host their group and handlers. The group holds the modules' RPCs, so the host takes each admin query's live keys and each admin command's `invalidates` from the module, never from the browser contract. The handler Layer requires the services the modules' operations yield and identity's `SessionPolicy`. Two pages whose RPC tags collide, including generated subscriptions, or whose paths or detail paths can match the same URL, including a static path that overlaps another page's `$` parameter, fail when the handlers are built; choose distinct routes rather than relying on route order. A custom host calls `adminPages(...served)` itself and serves its `group` and `handlers`.
 
 Declare application roles with `@shivaedev/access`, grant the relevant domain permissions explicitly, and supply that role set through the session or auth configuration of `@shivaedev/identity`.
 
-### Guard the admin documents
+### When somebody may not open a page
 
-The host mounts the pages' `documents`, a global HTTP middleware from `adminDocuments` in `@shivaedev/admin/server/adminDocuments.ts`, in front of whatever route serves the application's documents. A `GET` or `HEAD` for a page or its detail page requires the page's permission; `/admin` and `/admin/` require any page's permission, since the index sends each viewer on to the first page they may open; any other path under `/admin/` answers 404. A missing session answers 401 and a missing grant 403; these refusals and the 404 carry `Cache-Control: private, no-store`. Paths outside the admin area pass through untouched. An application with no admin pages gets no guard and leaves `/admin` to its own routes.
+An address under `/admin` gets the app's page like every other address of the app, and the browser's admin routes decide what it shows: somebody who is signed out goes to sign-in and then on to the page, and somebody without the page's permission sees the app's "not found" page, as at an address that no page has. The data stays on the server: it refuses every request of a page to somebody without the page's permission, whatever the browser shows.
 
 ### Mount the admin area in the browser
 

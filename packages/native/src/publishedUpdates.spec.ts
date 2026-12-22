@@ -98,8 +98,8 @@ publishedUpdates.it("an app without updates builds none, and its host has no suc
 	expect(yield* status("/_platform/native-update")).toBe(HttpStatus.fromLiteral("NotFound"));
 });
 
-publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeysFromShell }) {
-	const made = yield* makesKeysFromShell("../keys/update.pem");
+publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeys }) {
+	const made = yield* makesKeys("../keys/update.pem");
 
 	if (typeof made === "string") {
 		return yield* Effect.die(new Error(made));

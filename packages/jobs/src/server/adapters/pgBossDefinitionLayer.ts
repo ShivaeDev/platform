@@ -31,7 +31,7 @@ export function pgBossDefinitionLayer<TIdentifier extends string, R>(
 					const workerScope = yield* Scope.make();
 					const service = yield* makeService;
 					yield* Effect.addFinalizer(() => Scope.close(workerScope, Exit.void));
-					yield* registerReleasedJobs(acquired.client, options.jobs, acquired.schema, acquired.stop, options.retired).pipe(
+					yield* registerReleasedJobs(acquired.client, options.jobs, acquired.schema, options.retired).pipe(
 						Effect.provideService(Scope.Scope, workerScope),
 						Effect.provideService(Service, service),
 						Effect.provide(dependencies),

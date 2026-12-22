@@ -1,5 +1,6 @@
-import { Effect, Option, Predicate } from "effect";
+import { DateTime, Effect, Option, Predicate } from "effect";
 import { SqlClient } from "effect/sql";
+import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
@@ -25,7 +26,7 @@ const versionEngine = Effect.fnUntraced(function* () {
 	yield* ownTable(
 		sql,
 		tables.documents,
-		sql`id integer generated always as identity primary key, name text not null unique, "lockVersion" integer not null`,
+		sql`id integer generated always as identity primary key, name text not null unique, "lockVersion" integer not null, "updatedAt" timestamptz not null`,
 	);
 	yield* ownTable(sql, tables.owned, sql`id text primary key, "ownerId" text not null, name text not null, "lockVersion" integer not null`);
 	const owned = { idColumn: ["id", "ownerId"], tableName: tables.owned, versionColumn: "lockVersion" } as const;
@@ -81,6 +82,11 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 		});
 	}
 	return {
+		clockAt: (iso: string) =>
+			Effect.suspend(() => {
+				tell(`the clock reads ${iso}`);
+				return TestClock.setTime(Date.parse(iso));
+			}),
 		codedRow: (key: OwnedKey) => stored(coded.findById(key)),
 		deleteDocument: (version: number) =>
 			Effect.suspend(() => {
@@ -93,6 +99,7 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 				return endingOf(owned.delete(key, version));
 			}),
 		document: () => stored(documents.findById(1)),
+		documentUpdatedAt: () => Effect.map(documents.findById(1), ({ updatedAt }) => DateTime.formatIso(updatedAt)),
 		insertOwnedOrIgnore: (key: OwnedKey, name: string) =>
 			Effect.suspend(() => {
 				tell(`insertOrIgnore offers ${owner(key)} named ${name}`);
@@ -109,6 +116,11 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 			Effect.suspend(() => {
 				tell(`${write} renames the document ${name} from version ${version}`);
 				return saved(documents[write]({ id: 1, lockVersion: version, name }));
+			}),
+		renameDocumentOnly: (version: number, name: string) =>
+			Effect.suspend(() => {
+				tell(`only the name of the document is updated to ${name} from version ${version}`);
+				return saved(documents.update({ id: 1, lockVersion: version, name }, { columns: ["name"] }));
 			}),
 		renameOwned: (key: OwnedKey, version: number, name: string, write: Write = "update") =>
 			Effect.suspend(() => {
