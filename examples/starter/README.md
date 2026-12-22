@@ -84,7 +84,7 @@ To add an app page, follow notes: write its operations once in a module such as 
 
 When the worker finds pending migrations, the host logs `Waiting for database migrations`, then `Still waiting for database migrations` every 30 seconds, with pending migration IDs and names and component names and details. It logs `Database migrations current` when the worker can proceed, or `Timed out waiting for database migrations` before failing. An already current schema emits none of these host lines. The jobs Layer logs `Worker ready to take jobs` once its workers fetch; with a release, that waits until the release owns the database and the old release's workers have drained. These lines use Effect’s logger.
 
-The browser entry point creates `makeAuth({ baseUrl })` and supplies it to `App`. Session checking and auth actions use that instance.
+The browser entry point creates `makeAuth()` and supplies it to `App`. Session checking and auth actions use that instance.
 
 The TypeScript configuration keeps strict application checking and sets `skipLibCheck: true` for dependencies that declare unused runtime types.
 
