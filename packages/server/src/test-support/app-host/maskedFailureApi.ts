@@ -33,7 +33,7 @@ export const maskedFailureHandlers = rpcHandlers(maskedFailureApi, {
 				profile: { age: 42, city: "private city" },
 			}),
 		),
-	nativeDefect: () => Effect.die(new Error("The ledger is out of balance")),
+	nativeDefect: () => Effect.die(new Error("The ledger is out of balance, password=hidden-ledger-password")),
 });
 
 export function receiveMaskedFailure(url: string) {

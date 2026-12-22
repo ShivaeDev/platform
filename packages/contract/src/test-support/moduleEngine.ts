@@ -5,7 +5,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import { invalidationKeys, readKeys } from "@shivaedev/changes/keys.ts";
+import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
@@ -29,10 +29,6 @@ export const moduleEngine = Effect.gen(function* () {
 	const stored = yield* Ref.make<readonly StoredNote[]>([]);
 	const state: { outage: Outage } = { outage: "none" };
 	const reactivity = yield* Reactivity.make;
-	const heard: string[] = [];
-	for (const id of [1, 2]) {
-		reactivity.registerUnsafe(readKeys([moduleNotes.item(id)]), () => heard.push(`note ${id}`));
-	}
 	const available = Effect.suspend(() => {
 		switch (state.outage) {
 			case "unavailable":
@@ -117,6 +113,6 @@ export const moduleEngine = Effect.gen(function* () {
 		const protocol = RpcClient.layerProtocolSocket().pipe(Layer.provide([layerWebSocket(url.replace(/^http/u, "ws")), RpcSerialization.layerNdjson]));
 		return makeClient({ moduleNotes: Notes }, { protocol, runtime }).api.moduleNotes;
 	}
-	return { boundOverSocket, heard, overHttp, overSocket, registry, spans, state, stored, viewerHeaders };
+	return { boundOverSocket, overHttp, overSocket, registry, spans, state, stored, viewerHeaders };
 });
 export type ModuleEngine = Effect.Success<typeof moduleEngine>;

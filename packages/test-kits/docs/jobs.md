@@ -47,4 +47,4 @@ yield* testing.runUntilIdle([SendEmail]);
 
 ## Read the queue itself
 
-A kit that must read the queue itself uses `jobs(queue, { id })`, which returns stored jobs with their payload decoded, and `linkedWorkerSpans(sender, spans)`, which picks the job spans that link to the sender's span out of a story's recorded spans.
+A kit that must read the queue itself uses `jobs(queue, { id })`, which returns stored jobs with their payload decoded.

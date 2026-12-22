@@ -69,6 +69,8 @@ expect(screen.text({ name: "Notes", role: "list" })).toBe("Buy milk");
 
 `pressKey` sends only the key events. It types no text and does not do what a browser does by itself, such as moving on Tab.
 
+`phoneTheme("dark")` from `@shivaedev/test-story/client/phoneTheme.ts` turns the phone dark until the story ends, and the page's `prefers-color-scheme` queries hear of it.
+
 ## Read
 
 | Readout               | What it returns                                                                      |

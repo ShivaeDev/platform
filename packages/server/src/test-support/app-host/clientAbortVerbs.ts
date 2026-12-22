@@ -66,10 +66,7 @@ export function clientAbortVerbs(state: HostState, tell: (line: string) => void)
 				io(() => observed(probe, () => probe.commits > commits)),
 			);
 		},
-		completedRpc: () => {
-			tell("the browser calls rows over HTTP, which completes");
-			return Effect.asVoid(call(state, "rows"));
-		},
+
 		connectionStates: () =>
 			Effect.gen(function* () {
 				const url = databaseOf(state).url;

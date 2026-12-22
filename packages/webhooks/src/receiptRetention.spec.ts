@@ -7,7 +7,7 @@ inbox.it(
 	function* ({ deliver, handledJobs, retentionRuns, stored, storedReceiptTables }) {
 		yield* outcomes([
 			["the receipt tables", () => storedReceiptTables(), ["webhooks.webhook_receipts", "webhooks.webhook_receipts_migrations"]],
-			["the old delivery, sent again", () => deliver("the signed issue 42 delivery"), "200 OK: already queued"],
+			["the old delivery, sent again", () => deliver("the signed issue 42 delivery"), "200 OK: already received"],
 		]);
 
 		yield* retentionRuns();

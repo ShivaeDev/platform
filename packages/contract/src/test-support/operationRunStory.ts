@@ -28,13 +28,6 @@ export const operationRunStory = storyKit({
 	name: "operations written as payload and run",
 	stages: [],
 	verbs: ({ services, stored }, story) => ({
-		announcedKeys: (operation: "create" | "import") => {
-			story.tell(`the ${operation} command announces its keys after a successful call`);
-			const keys = (operation === "create" ? Create : Import).invalidates({ id: 1, title: "Groceries" }, { id: 1, title: "Groceries" });
-			return Effect.succeed(
-				keys.length === 0 ? "no keys" : keys.map((key) => (key._tag === "List" ? `the ${key.collection} list` : key._tag)).join(", "),
-			);
-		},
 		answers: (tag: "InternalServerError" | "ServiceUnavailable") => {
 			story.tell(`the create command's rejection schema decodes a ${tag} answer`);
 			return answered(Schema.decodeUnknownEffect(Create.error)({ _tag: tag, message: "Try again later" }), (decoded) => `decoded ${decoded._tag}`);

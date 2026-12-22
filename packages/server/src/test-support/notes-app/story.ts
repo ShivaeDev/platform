@@ -5,8 +5,9 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { close, start } from "#test/app-host/lifecycle.ts";
+import { cleanUp, close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
+import { traceVerbs } from "#test/app-host/traceVerbs.ts";
 import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
 import {
 	hostWithoutCalls,
@@ -22,6 +23,7 @@ import { hostVerbs } from "#test/notes-app/hostVerbs.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
 import { migratedNotes } from "#test/notes-app/migrated.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
+import { pageReportVerbs } from "#test/notes-app/pageReportVerbs.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
@@ -90,7 +92,7 @@ export const notesApp = storyKit({
 			upload: { abandoned: yield* Deferred.make<void>(), started: yield* Deferred.make<void>() },
 			without: "nothing",
 		};
-		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie));
+		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie, Effect.andThen(cleanUp(app.first))));
 		return app;
 	},
 	inspect: ({ ledger, members, pages }) => ({ ledger, members, pages: [...pages.keys()] }),
@@ -126,9 +128,11 @@ export const notesApp = storyKit({
 		return {
 			...doorVerbs(app, story.tell),
 			...hostVerbs(app, story.tell),
+			...pageReportVerbs(app.first, story.tell),
 			...phoneVerbs(app.first, story.tell),
 			...siteVerbs(app.first, app.upload, story.tell),
 			...stagedVerbs(app, story.tell),
+			...traceVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),
 			claims: (device: string, account: string, question: Question) => {
 				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { defineRule } from "#rule.ts";
 import { sqlTexts } from "#rules/stories/sqlText.ts";
 
-const QUEUE_SCHEMA = /\bpgboss\b"?\s*\./iu;
+const QUEUE_SCHEMA = /pgboss"?\s*\./iu;
 
 export const queueSql = defineRule({
 	check: (inputs) =>
