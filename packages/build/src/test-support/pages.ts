@@ -55,27 +55,15 @@ import * as Atom from "effect/reactivity/Atom";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
 import { marketing } from "#client/pages.ts";
 
-export const prerender = prerenderPages([marketing], { auth: { signOut: Atom.make(AsyncResult.initial()) } });
+export const prerender = prerenderPages([marketing], { image: "/social.png", auth: { signOut: Atom.make(AsyncResult.initial()) } });
 `;
 
-const PRERENDER_WITH_IMAGE = PRERENDER.replace("{ auth:", '{ image: "/social.png", auth:');
+export const MARKETING_PAGES: Readonly<Record<string, string>> = {
+	"index.html": INDEX_HTML,
+	"src/client/pages.ts": PAGES,
+	"src/client/prerender.ts": PRERENDER,
+	"src/main.ts": `console.log("the app boots");
+`,
+};
 
-const MAIN = `console.log("the app boots");
-`;
-
-export const MARKETING_PROJECT = {
-	"a pricing page with a loader": {
-		"index.html": INDEX_HTML,
-		"src/client/pages.ts": PRICING_WITH_A_LOADER,
-		"src/client/prerender.ts": PRERENDER,
-		"src/main.ts": MAIN,
-	},
-	"marketing pages": { "index.html": INDEX_HTML, "src/client/pages.ts": PAGES, "src/client/prerender.ts": PRERENDER, "src/main.ts": MAIN },
-	"marketing pages and a preview image": {
-		"index.html": INDEX_HTML,
-		"src/client/pages.ts": PAGES,
-		"src/client/prerender.ts": PRERENDER_WITH_IMAGE,
-		"src/main.ts": MAIN,
-	},
-	"marketing pages and no prerender entry": { "index.html": INDEX_HTML, "src/client/pages.ts": PAGES, "src/main.ts": MAIN },
-} as const satisfies Record<string, Readonly<Record<string, string>>>;
+export const PRICING_PAGES: Readonly<Record<string, string>> = { "src/client/pages.ts": PRICING_WITH_A_LOADER };

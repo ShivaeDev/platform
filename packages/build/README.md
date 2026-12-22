@@ -53,8 +53,6 @@ export default appTestConfig();
 
 `appTestConfig` builds on Quality's [`testProjects`](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme), resolves imports for the browser and for the server, inlines the `@shivaedev` packages for the test server and generates as Vitest's global setup, before any test file loads. Its second argument goes to `testProjects`, so `appTestConfig([], { connectionBudget: 84, connectionsPerWorker: 14 })` or `appTestConfig([], { maxWorkers: 4 })` sizes the test workers. The second argument of `appViteConfig` and the first of `appTestConfig` add export conditions for development inside a workspace, such as `["@shivaedev/source"]`; a published application passes none. `appViteConfig` adds them to Vite's own client conditions, so the browser bundle still takes a dependency's `browser` and `module` entries over its default one.
 
-An application whose browser still imports contracts or operation files of the old operation form lists the folders that hold them, as in `{ oldFormFolders: ["src/modules/billing"] }` in the fourth argument of `appViteConfig`, and the bundle check [excuses only those files](#folders-still-on-the-old-operation-form). The option is temporary: it exists for applications still on the old operation form and goes away with that form.
-
 The application's `package.json` names the generator once, `prepare` makes `pnpm install` write the files in a fresh checkout, and `quality lint` runs `generate` before it reads the sources, so `pnpm ready`, `quality ci` and the commit hook type-check fresh files without the type check generating again:
 
 ```json
@@ -96,7 +94,7 @@ node --conditions=@shivaedev/source packages/build/src/cli.ts generate
 The dev server, the build and the tests read the generated files through Vite, so the plugin and the global setup generate before they do:
 
 ```ts
-import { buildPlugin } from "@shivaedev/build/adapters/vitePlugin.ts";
+import { buildPlugin } from "@shivaedev/build/adapters/buildPlugin.ts";
 
 export default {
 	plugins: [buildPlugin()],
@@ -104,13 +102,13 @@ export default {
 };
 ```
 
-`buildPlugin` generates when `vite build` or the dev server starts, in the folder Vite runs in. A refusal stops the build, or keeps the dev server from starting, with the generator's message. While the dev server runs, a change to a file that went into any module's last run, such as an operation's `run`, generates again: each rewritten file's importers are invalidated in Vite's module graph and the browser reloads. A file under `src` that calls `defineModule`, exports a registration or exports a client module and no run has read yet, such as a module file, a `server/registration.ts` or a `client/module.tsx` created while the dev server runs, generates too, so a registration or client module created while the dev server runs joins its module list without a restart, and when the run writes a generated file that did not exist the browser reloads, so a page that failed to resolve its `#generated/...` import loads without a restart. A refusal then prints the generator's message in the terminal and shows it in the browser's error overlay, and the module's last file stays in place until the next run succeeds.
+`buildPlugin` generates when `vite build` or the dev server starts, in the folder Vite runs in. A refusal stops the build, or keeps the dev server from starting, with the generator's message. While the dev server runs, a change to a file that went into any module's last run, such as an operation's `run`, generates again: each rewritten file's importers are invalidated in Vite's module graph and the browser reloads. A file under `src` that calls `defineModule`, exports a registration or exports a client module and no run has read yet, such as a module file, a `server/registration.ts` or a `client/module.tsx` created while the dev server runs, generates too, so a registration or client module created while the dev server runs joins its module list without a restart, and when the run writes a generated file that did not exist the browser reloads, so a page that failed to resolve its `#generated/...` import loads without a restart. A refusal then prints the generator's message in the terminal and shows it in the browser's error overlay, and the module's last file stays in place until the next run succeeds, which takes the overlay off the page.
 
 The global setup generates once before Vitest loads any test file, and a refusal stops the run before a test starts. Two runs that overlap on one project over the same sources, such as two `prepare` scripts that generate at once during an install, both succeed and leave what one run writes: every file is written whole through a rename, and a run passes over a folder or file under `src/generated` that the other run removed after it was listed.
 
 ### Server code in the browser bundle
 
-With a generated client the browser never needs a module or its operations, so the plugin fails a client build whose module graph holds server code. It reads the bundler's module graph, from each client entry, and stops at the nearest module that is:
+With a generated client the browser never needs a module or its operations, so the plugin fails a client build whose module graph holds server code. It follows the imports from each client entry and reports every module it reaches that is:
 
 - a module file, one that imports `defineModule` from `@shivaedev/contract/defineModule.ts`;
 - an operation file, one that imports `query` or `command` from `@shivaedev/contract/operation.ts`;
@@ -118,13 +116,13 @@ With a generated client the browser never needs a module or its operations, so t
 - a Node builtin;
 - `effect/sql`, imported from outside Effect (Effect's own index re-exports modules that import it, which do not count).
 
-A package the browser must not reach, such as a job queue, is imported only from files under `server/`, so the chain ends at that folder.
+A package the browser must not reach, such as a job queue, is imported only from files under `server/`, so the chain ends at that folder. The check does not look behind a module it reports.
 
-An operation file is judged by the names it takes from `operation.ts`, as the bundler holds its code. A namespace import, a dynamic import or a re-export of everything takes every name, and a file that re-exports `query` or `command` is an operation file itself, so neither gets round the check. Where the module's code names `operation.ts` in no import or export statement, such as a `require()`, the check cannot tell what it takes and counts it as an operation file, and a module whose code the check cannot read fails the build with its name. A contract that imports only `stream`, such as the host's own `HostVersion`, is not an operation file, because a stream keeps its own contract, so a browser bundle that uses `@shivaedev/react`'s `deployUpdate`, which watches `HostVersion`, passes the check. An `oldFormFolders` entry whose folder holds only such contracts excuses nothing, and the build fails naming it.
+An operation file is judged by the names it takes from `operation.ts`, as the bundler holds its code. A namespace import, a dynamic import or a re-export of everything takes every name, and a file that re-exports `query` or `command` is an operation file itself, so neither gets round the check. Where the module's code names `operation.ts` in no import or export statement, such as a `require()`, the check cannot tell what it takes and counts it as an operation file. A contract that imports only `stream`, such as the host's own `HostVersion`, is not an operation file, because a stream keeps its own contract, so a browser bundle that uses `@shivaedev/react`'s `deployUpdate`, which watches `HostVersion`, passes the check.
 
 The check finds `defineModule.ts`, `operation.ts` and `effect/sql` as each folder of the module graph resolves them, and as the project's root does. A workspace package that brings its own `@shivaedev/contract` or Effect, as under pnpm when only that package depends on them, is judged by the copy it imports, so its module files, operation files and SQL repositories fail the build even when the project's root resolves no contract or Effect at all. An application with no contract anywhere has no module or operation files, and its build passes the check as before.
 
-The build fails with the import chain from the client entry to that module:
+The build fails with the import chain from the client entry to each such module:
 
 ```text
 Server code reached the browser bundle: src/modules/notes/Notes.ts is a module file: it calls defineModule. The import chain from the client entry:
@@ -132,34 +130,14 @@ Server code reached the browser bundle: src/modules/notes/Notes.ts is a module f
   → src/client.ts
   → src/screens/notes.ts
   → src/modules/notes/Notes.ts
+Server code reached the browser bundle: node:fs is a Node builtin. The import chain from the client entry:
+  index.html
+  → src/client.ts
+  → node:fs
 The browser reaches a defined module through its generated client in src/generated and imports no server code.
 ```
 
 The browser imports `Notes` from `#generated/modules/notes/Notes.ts` instead.
-
-#### Folders still on the old operation form
-
-An application moves to `defineModule` one feature at a time, and the check follows it. `oldFormFolders`, an option of `buildPlugin` and of `appViteConfig`'s fourth argument, lists the folders whose features have not moved yet:
-
-```ts
-import { buildPlugin } from "@shivaedev/build/adapters/vitePlugin.ts";
-
-export default {
-	plugins: [buildPlugin({ oldFormFolders: ["src/modules/billing", "src/modules/report-*"] })],
-};
-```
-
-Each entry is a path or a glob from the project's root that names a folder. A file anywhere under a listed folder may import `query` or `command` and still reach the browser, as a contract of the old operation form does. That is all an entry excuses. The check keeps following the file's imports, so a `server/` folder, a Node builtin, `effect/sql` or an operation file of a defined module reached through it fails the build with the same chain, and so does an old-form contract in a folder the list leaves out.
-
-An entry is removed with its folder's move. Once the browser bundle imports no such file from a listed folder, the build fails and names the entry:
-
-```text
-oldFormFolders lists folders from which the browser bundle imports no old-form contract or operation file:
-  src/modules/billing
-Remove each entry: the bundle check then covers its folder like the rest of the application.
-```
-
-The option is temporary: it goes away together with the old operation form.
 
 ### Prerendered marketing pages
 
