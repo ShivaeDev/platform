@@ -8,7 +8,6 @@ import { ReleaseFailed } from "#server/release/Failed.ts";
 import { prepareIos } from "#server/release/ios/prepare.ts";
 import { refuse } from "#server/release/Refused.ts";
 import { type ReleaseRequest, released } from "#server/release/Request.ts";
-import { refuseDevelopmentProject } from "#server/release/refuseDevelopmentProject.ts";
 import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { sync } from "#sync.ts";
 
@@ -23,7 +22,6 @@ const prepare = Effect.fn("Native.prepare")(function* (platform: Platform, reque
 			origin: EXAMPLE_ORIGIN.test(app.origin)
 				? refuse(`Declare the origin people use in src/nativeApp.ts; no phone reaches ${app.origin}`)
 				: Effect.void,
-			project: refuseDevelopmentProject(root, platform),
 			store: platform === "android" ? prepareAndroid(request) : prepareIos(request),
 			updates: checkUpdates(platform, request),
 		},
