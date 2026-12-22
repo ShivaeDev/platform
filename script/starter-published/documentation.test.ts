@@ -45,6 +45,7 @@ app.it(
 				'import { query, Streaming } from "@shivaedev/contract/operation.ts";',
 				"```",
 				"Narrow a result with `Streamer` from `@shivaedev/contract/operation.ts`.",
+				"| `pause.ts` | `pauseSignal` |",
 			],
 		}),
 	],
@@ -57,6 +58,7 @@ app.it(
 			[
 				`@shivaedev/contract@0.1.0: import Streaming from @shivaedev/contract/operation.ts ${readme}: `,
 				`@shivaedev/contract@0.1.0: import Streamer from @shivaedev/contract/operation.ts ${readme}: `,
+				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/pause.ts ${readme}: `,
 				`@shivaedev/contract@0.1.0: import stream from @shivaedev/contract/operation.ts ${guide}: `,
 				`@shivaedev/contract@0.1.0: import * from @shivaedev/contract/makeLiveServer.ts ${guide}: `,
 				`@shivaedev/contract@0.1.0: import makeLiveServer from @shivaedev/contract/makeLiveServer.ts ${guide}: `,
