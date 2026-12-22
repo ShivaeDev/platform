@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
 	adapterMoved,
+	archiveListedOnly,
 	dependentPinned,
 	generatorReleased,
 	helperDeclared,
@@ -24,6 +25,14 @@ for (const workspaceVersion of ["1.0.0", "1.1.0"]) {
 pinnedStarter.it(
 	"an unpublished starter catalog pin typechecks against its matching release archive",
 	[releasePin("1.1.0")],
+	function* ({ typecheck }) {
+		expect(yield* typecheck()).toBeUndefined();
+	},
+);
+
+pinnedStarter.it(
+	"a starter pin that npm lists but does not serve yet typechecks against its matching release archive",
+	[releasePin("1.0.0"), archiveListedOnly],
 	function* ({ typecheck }) {
 		expect(yield* typecheck()).toBeUndefined();
 	},
