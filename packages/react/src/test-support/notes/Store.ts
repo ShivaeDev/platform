@@ -1,7 +1,7 @@
 import { Context, type Effect, type Option, Schema } from "effect";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { fieldRejection } from "@shivaedev/contract/rejection.ts";
-import type { Conflict } from "@shivaedev/errors/taxonomy.ts";
+import type { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 
 export const Item = Schema.Struct({
 	id: Schema.String,
@@ -27,12 +27,22 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", f
 
 export class ItemRepeated extends Schema.TaggedError<ItemRepeated>()("ItemRepeated", { index: Schema.Int, message: Schema.String }) {}
 
+export class NoteLocked extends Schema.TaggedError<NoteLocked>()("NoteLocked", { message: Schema.String }) {}
+
+export class NoteSyncing extends Schema.TaggedError<NoteSyncing>()("NoteSyncing", { message: Schema.String }) {
+	get isTransient(): true {
+		return true;
+	}
+}
+
 // The database does not answer. A second try can succeed, so the host words it as an outage.
 export class StoreDown extends Schema.TaggedError<StoreDown>()("StoreDown", {}) {
 	get isRetryable(): true {
 		return true;
 	}
 }
+
+export type Refusal = AuthUnavailable | Conflict | Forbidden | NoteLocked | NoteSyncing | TooManyRequests;
 
 export type Owned<A> = A & { readonly owner: string };
 
@@ -42,10 +52,12 @@ export class NoteStore extends Context.Service<
 	NoteStore,
 	{
 		readonly add: (draft: Owned<Omit<Note, "id" | "version">>) => Effect.Effect<Note, ItemRepeated | StoreDown | TitleTaken>;
-		readonly read: (id: number, owner: string) => Effect.Effect<Option.Option<Note>, StoreDown>;
 		readonly list: (owner: string) => Effect.Effect<readonly Note[], StoreDown>;
+		readonly read: (id: number, owner: string) => Effect.Effect<Option.Option<Note>, Refusal | StoreDown>;
+		readonly remove: (id: number, owner: string) => Effect.Effect<Note, NotFound | StoreDown>;
+		readonly restore: (note: Owned<Note>) => Effect.Effect<Note, StoreDown | TitleTaken>;
 		// Saves over the version the note names, and refuses when somebody saved a newer one.
-		readonly save: (note: Owned<Omit<Note, "items" | "notebook">>) => Effect.Effect<Note, Conflict | StoreDown | TitleTaken>;
+		readonly save: (note: Owned<Omit<Note, "items" | "notebook">>) => Effect.Effect<Note, Refusal | StoreDown | TitleTaken>;
 	}
 >()("@shivaedev/react/test/NoteStore") {}
 

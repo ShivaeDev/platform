@@ -53,6 +53,16 @@ const ArchiveTools = Toolkit.make(Tool.make("searchArchive", { failure: Outage, 
 
 const caller = Effect.all([Identity, SessionUser]).pipe(Effect.map(([{ id }, { email }]) => `${id}, ${email}`));
 
+function turnFile({ file }: Desk, state: Desk["file"]["state"]) {
+	return Effect.sync(() => {
+		file.state = state;
+	});
+}
+
+function openFile(desk: Desk) {
+	return Effect.acquireRelease(turnFile(desk, "open"), () => Effect.andThen(turnFile(desk, "closed"), Deferred.succeed(desk.fileClosed, undefined)));
+}
+
 function memberTools(desk: Desk) {
 	return McpServer.toolkit(MemberTools).pipe(
 		Layer.provide(
@@ -64,15 +74,7 @@ function memberTools(desk: Desk) {
 					return { after: yield* caller, before };
 				}),
 				readFile: Effect.fnUntraced(function* ({ slowly = false }) {
-					yield* Effect.acquireRelease(
-						Effect.sync(() => {
-							desk.file.state = "open";
-						}),
-						() =>
-							Effect.sync(() => {
-								desk.file.state = "closed";
-							}).pipe(Effect.andThen(Deferred.succeed(desk.fileClosed, undefined))),
-					);
+					yield* openFile(desk);
 					yield* Deferred.succeed(desk.fileOpened, undefined);
 					return slowly ? yield* Effect.never : { text: "file contents" };
 				}, Effect.scoped),

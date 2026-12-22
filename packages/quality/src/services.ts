@@ -1,5 +1,5 @@
 import { Layer } from "effect";
 import { machine } from "#adapters/runMain.ts";
-import { compilerLayers } from "#compiler/layers.ts";
+import { Compiler } from "#compiler/service.ts";
 
-export const services = Layer.provideMerge(compilerLayers, machine);
+export const services = Layer.provideMerge(Compiler.layer, machine);

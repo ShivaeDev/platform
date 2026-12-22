@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Layer, Redacted, Schema, Stream } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Schema, Stream } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -116,9 +116,4 @@ export const shortLifetime = poolLifetime.trait("configured", "the app chooses a
 
 export const shortIdle = poolLifetime.trait("configured", "the app chooses a thirty-second idle timeout", (state) => {
 	state.config = { ...state.config, idleTimeout: "30 seconds" };
-});
-
-export const separateListener = poolLifetime.trait("configured", "LISTEN uses its own database URL", function* (state) {
-	const database = yield* PostgresTestDatabase;
-	state.config = { ...state.config, listenDatabaseUrl: Redacted.make(Redacted.value(database.url)), maxConnections: 1 };
 });

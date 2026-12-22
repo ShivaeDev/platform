@@ -10,7 +10,11 @@ interface ClearTextProps {
 
 export function ClearText({ note: { id, title, version }, notes }: ClearTextProps) {
 	const clear = useAction(notes.save, {
-		failures: { TitleTaken: "message" },
+		failures: {
+			NoteLocked: ({ message }, { title: name }) => ({ message: `${name} still has its text. ${message}` }),
+			NoteSyncing: "silent",
+			TitleTaken: "message",
+		},
 		notices: { onSuccess: (saved) => ({ message: `Cleared the text of ${saved.title}` }) },
 	});
 	return (

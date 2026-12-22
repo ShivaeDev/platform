@@ -26,7 +26,6 @@ export const migrations = {
 		"1_notes": Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			yield* sql`create table notes (id integer generated always as identity primary key, title text not null)`;
-			yield* sql`insert into notes (title) values ('Buy milk')`;
 		}),
 	}),
 };
