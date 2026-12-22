@@ -98,7 +98,6 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		isOnline: online.await,
 		received,
 		runtime,
-		// A browser keeps one session, so whoever signs in last is who its next connection speaks for.
 		signsIn: (next: string) => {
 			session.person = next;
 		},

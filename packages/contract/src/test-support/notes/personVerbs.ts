@@ -135,7 +135,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} opens ${view}`);
 			return Effect.flatMap(page(), ({ startsOpening }) => startsOpening(view));
 		},
-		// Her page is still on the screen while his first one loads, as it is when an app hands over from one account to the next.
 		takesOverTheBrowserOf: Effect.fnUntraced(function* (owner: Person) {
 			tell(`${person} signs in in ${owner}'s browser, whose page is still open`);
 			const hers = app.pages.get(`${owner} by socket`);
