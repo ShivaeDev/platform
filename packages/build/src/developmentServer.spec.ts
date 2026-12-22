@@ -104,7 +104,7 @@ project.it(
 );
 
 project.it(
-	"an operation that extends a type from a file its author writes next shows the missing import over the page, and the file alone, whose draft the dev server sees first, brings its field to the browser's client",
+	"an operation that extends a type from a file its author writes next shows the missing import over the page, and the file alone brings its field to the browser's client",
 	[notesApplication(), notesPage()],
 	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, savesThroughDraft, startsTheDevServer }) {
 		yield* startsTheDevServer();
