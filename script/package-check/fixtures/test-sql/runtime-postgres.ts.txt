@@ -1,0 +1,11 @@
+import "@shivaedev/test-sql/server/connectionLimitHint.ts"
+import assert from "node:assert/strict"
+import { Layer, Redacted } from "effect"
+import { Migrator } from "effect/sql"
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts"
+
+const layer = makePostgresTestLayer({
+  url: Redacted.make("postgresql://packed-consumer"),
+  migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
+})
+assert.equal(Layer.isLayer(layer), true)
