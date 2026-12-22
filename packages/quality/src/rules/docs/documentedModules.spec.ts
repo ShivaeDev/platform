@@ -17,7 +17,7 @@ const REPOSITORY = "packages/lib/src/repository.ts";
 
 const BROKEN_REFERENCES = [
 	{
-		document: guide("```ts", 'import { missingName } from "@acme/lib/repository.ts";', "```"),
+		document: guide("```ts", 'import { makeRepository as build, type missingName } from "@acme/lib/repository.ts";', "```"),
 		line: 6,
 		message: `"@acme/lib/repository.ts" does not export missingName. Name an export of ${REPOSITORY}, or the module that exports missingName.`,
 		name: "a code import of a name the module does not export",

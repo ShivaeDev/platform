@@ -55,12 +55,12 @@ for (const [description, id, title] of [
 }
 
 comparedPostgres.it(
-	"a socket stalled across 257 PostgreSQL commits reconciles React to the current compared result without a client read",
+	"a socket stalled across 20 PostgreSQL commits catches React up to the last one with one rerun and no client read",
 	[stalledTransport()],
 	function* ({ clientRequests, commitRepeatedly, displayed, reads, results, resume, shown, sockets }) {
 		expect(yield* shown()).toBe("Visible held");
 
-		yield* commitRepeatedly(257);
+		yield* commitRepeatedly(20);
 
 		yield* outcomes([
 			["stalled screen", () => shown(), "Visible held"],
@@ -68,10 +68,10 @@ comparedPostgres.it(
 		]);
 
 		yield* resume();
-		yield* displayed("Visible edit 257");
+		yield* displayed("Visible edit 20");
 
 		yield* outcomes([
-			["rendered query", () => shown(), "Visible edit 257"],
+			["rendered query", () => shown(), "Visible edit 20"],
 			["server query executions after resume", () => reads(), 3],
 			["client requests", () => clientRequests(), ["compared.$changes"]],
 			["screen sockets", () => sockets(), 1],
@@ -82,8 +82,7 @@ comparedPostgres.it(
 					{ _tag: "Syncing" },
 					{ _tag: "Result", value: [{ title: "Visible first" }] },
 					{ _tag: "Result", value: [{ title: "Visible held" }] },
-					{ _tag: "Syncing" },
-					{ _tag: "Result", value: [{ title: "Visible edit 257" }] },
+					{ _tag: "Result", value: [{ title: "Visible edit 20" }] },
 				],
 			],
 		]);

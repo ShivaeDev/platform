@@ -1,9 +1,6 @@
-import { Clock, Effect, FileSystem, Path, Schema } from "effect";
-import { command, requireThat } from "#package-check/io.ts";
-
-const decodeReport = Schema.decodeUnknownSync(
-	Schema.fromJsonString(Schema.Struct({ numPassedTests: Schema.Number, numPendingTests: Schema.Number, numTotalTests: Schema.Number })),
-);
+import { Clock, Effect, FileSystem, Path } from "effect";
+import { command } from "#package-check/io.ts";
+import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
 
 export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (root: string, app: string, database: string) {
 	const started = yield* Clock.currentTimeMillis;
@@ -36,11 +33,7 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));
 	yield* Effect.log(yield* command(app, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/adoption"]));
-	const report = decodeReport(yield* fs.readFileString(path.join(app, "test-results/tests.json")));
-	yield* requireThat(
-		report.numTotalTests > 0 && report.numPendingTests === 0 && report.numPassedTests === report.numTotalTests,
-		"Adoption stories must pass against PostgreSQL without skips.",
-	);
+	yield* requireStoriesRan(path.join(app, "test-results/tests.junit.xml"), "Adoption stories must run against PostgreSQL without skips.");
 	yield* Effect.log(
 		`Packed starter adoption (${features.join(", ")}): ${((yield* Clock.currentTimeMillis) - started) / 1000}s added, including fixture wiring, typecheck and stories; no additional install.`,
 	);

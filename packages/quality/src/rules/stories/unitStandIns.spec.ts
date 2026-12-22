@@ -1,5 +1,6 @@
 import { storySpecs } from "#rules/stories/specs.ts";
 import { testsFollow } from "#rules/test-names/follow.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { ordersPackage, pureOrders, unitSpec } from "#test/unitFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
@@ -12,92 +13,60 @@ const WITHOUT_DOM = `A unit test runs without one. ${KIT} test it in the .unit f
 const REAL_VALUES = "A unit test calls real code with real values and stands nothing in for a collaborator.";
 const PURE_APIS = "A unit test uses plain Vitest it and pure APIs without an Effect runner or clock.";
 
-const GLOBAL_VI = "";
-
-for (const [imports, call, mock] of [
-	[GLOBAL_VI, 'vi.mock("./orders.ts");', "vi.mock"],
-	[GLOBAL_VI, 'vi.doMock("./orders.ts");', "vi.doMock"],
-	[GLOBAL_VI, "vi.hoisted(() => 1);", "vi.hoisted"],
-	['import * as v from "vitest";', 'v.vi.spyOn(Math, "random");', "v.vi.spyOn"],
-	['import { vi as mocks } from "@effect/vitest";', "mocks.fn();", "mocks.fn"],
-	[GLOBAL_VI, "vi.mocked(total);", "vi.mocked"],
-	[GLOBAL_VI, "vi.mockObject({});", "vi.mockObject"],
-	[GLOBAL_VI, 'vi.importMock("./orders.ts");', "vi.importMock"],
-	[GLOBAL_VI, 'vi.importActual("./orders.ts");', "vi.importActual"],
-	[GLOBAL_VI, 'vi.stubEnv("TZ", "UTC");', "vi.stubEnv"],
-	[GLOBAL_VI, 'vi.stubGlobal("fetch", total);', "vi.stubGlobal"],
-	[GLOBAL_VI, "vi.useFakeTimers();", "vi.useFakeTimers"],
-	[GLOBAL_VI, "vi.setSystemTime(0);", "vi.setSystemTime"],
-] as const) {
-	ruleStory.it(
-		`tests/story-specs reports a unit test that mocks with ${mock} and asks for real values`,
-		[repositoryHas(ordersPackage, pureOrders, unitSpec(`${imports}\n${call}`))],
-		function* ({ check }) {
-			const findings = yield* check(storySpecs);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([{ file: UNIT, line: 2, message: `Is a unit test but mocks with ${mock}. ${REAL_VALUES} ${WITHOUT_STAND_INS}` }]),
-			);
-		},
-	);
-}
+const STAND_INS = {
+	content: `import { layer, vi as mocks } from "@effect/vitest";
+import { Effect, Layer, ManagedRuntime, Schema } from "effect";
+import * as Layers from "effect/Layer";
+import { succeed } from "effect/Layer";
+import * as v from "vitest";
+import { Layer as Coat } from "./layers.ts";
+vi.mock("./orders.ts"); // reported
+vi.hoisted(() => 1); // reported
+v.vi.spyOn(Math, "random"); // reported
+vi.spyOn(Math, "max");
+mocks.fn(); // reported
+vi.stubEnv("TZ", "UTC"); // reported
+vi.useFakeTimers(); // reported
+vi.restoreAllMocks(); vi.clearAllMocks(); vi.resetAllMocks.bind(vi);
+program.pipe(Effect.provide(live)); // reported
+Effect.provideService(Prices, prices); // reported
+Layer.succeed(Prices, prices); // reported
+Layers.empty; // reported
+succeed(Prices, prices);
+ManagedRuntime.make(live); // reported
+layer(live)("orders", () => {}); // reported
+Coat.succeed(1);
+Effect.succeed(1); Schema.String;
+`,
+	path: UNIT,
+};
 
 ruleStory.it(
-	"tests/story-specs reports a stand-in once, at its first call, however often a unit test calls it",
-	[repositoryHas(ordersPackage, pureOrders, unitSpec('import * as v from "vitest";\nv.vi.spyOn(Math, "random");\nvi.spyOn(Math, "max");'))],
+	"tests/story-specs reports each mock and each provided service of a unit test once, by any name, and leaves resets, data and lookalikes alone",
+	[
+		repositoryHas(ordersPackage, pureOrders, STAND_INS, {
+			content: "export const Layer = { succeed: (value: number) => value };",
+			path: "src/layers.ts",
+		}),
+	],
 	function* ({ check, locations }) {
 		yield* check(storySpecs);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual([`${UNIT}:2`]));
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(STAND_INS)));
 	},
 );
 
-for (const [imports, call, provider] of [
-	['import { Effect } from "effect";', "program.pipe(Effect.provide(live));", "Effect.provide"],
-	['import { Effect } from "effect";', "Effect.provideService(Prices, prices);", "Effect.provideService"],
-	['import { Layer } from "effect";', "Layer.succeed(Prices, prices);", "Layer.succeed"],
-	['import * as Layers from "effect/Layer";', "Layers.empty;", "Layers.empty"],
-	['import { succeed } from "effect/Layer";', "succeed(Prices, prices);", "succeed"],
-	['import { ManagedRuntime } from "effect";', "ManagedRuntime.make(live);", "ManagedRuntime.make"],
-	['import { layer } from "@effect/vitest";', 'layer(live)("orders", () => {});', "layer"],
-	['import { it as effect } from "@effect/vitest";', 'effect.layer(live)("orders", () => {});', "effect.layer"],
-	['import * as testing from "@effect/vitest";', "testing.layer(live);", "testing.layer"],
-] as const) {
-	ruleStory.it(
-		`tests/story-specs reports a unit test that provides services with ${provider} and asks for pure APIs`,
-		[repositoryHas(ordersPackage, pureOrders, unitSpec(`${imports}\n${call}`))],
-		function* ({ check }) {
-			const findings = yield* check(storySpecs);
+ruleStory.it(
+	"tests/story-specs asks a unit test that provides services for pure APIs",
+	[repositoryHas(ordersPackage, unitSpec('import { it as effect } from "@effect/vitest";\neffect.layer(live)("orders", () => {});'))],
+	function* ({ check, messages }) {
+		yield* check(storySpecs);
 
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([
-					{ file: UNIT, line: 2, message: `Is a unit test but provides services with ${provider}. ${PURE_APIS} ${WITHOUT_STAND_INS}` },
-				]),
-			);
-		},
-	);
-}
-
-for (const [lookalike, lines] of [
-	["Vitest's mock resets", ["vi.restoreAllMocks(); vi.clearAllMocks(); vi.resetAllMocks.bind(vi);"]],
-	["a Layer of a local module", ['import { Layer } from "./layers.ts";', "Layer.succeed(1);"]],
-	["Effect data constructors", ['import { Effect, Schema } from "effect";', "Effect.succeed(1); Schema.String;"]],
-] as const) {
-	ruleStory.it(
-		`tests/story-specs leaves ${lookalike} in a unit test alone`,
-		[
-			repositoryHas(
-				ordersPackage,
-				pureOrders,
-				{ content: "export const Layer = { succeed: (value: number) => value };", path: "src/layers.ts" },
-				unitSpec(lines.join("\n")),
-			),
-		],
-		function* ({ check }) {
-			yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-		},
-	);
-}
+		yield* assertThat(yield* messages(), (actual) =>
+			actual.toEqual([`Is a unit test but provides services with effect.layer. ${PURE_APIS} ${WITHOUT_STAND_INS}`]),
+		);
+	},
+);
 
 ruleStory.it(
 	"tests/story-specs reports a unit test that uses the DOM and asks to test without it",

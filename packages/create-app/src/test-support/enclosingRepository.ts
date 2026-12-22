@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
+import { commitAll } from "#test/commitAll.ts";
 import { updates } from "#test/updates.ts";
 
 export const enclosingRepository = updates.trait(
@@ -17,16 +18,8 @@ export const enclosingRepository = updates.trait(
 			writeFileSync(join(engine.root, ".gitignore"), "/bin/\n");
 			writeFileSync(join(engine.root, "upgrade.txt"), "original\n");
 			writeFileSync(join(engine.root, "added.txt"), "sibling file\n");
-			for (const args of [
-				["init", "--quiet"],
-				["add", "--all"],
-				["-c", "user.name=App", "-c", "user.email=app@example.com", "commit", "-qm", "Commit the enclosing repository"],
-			]) {
-				const result = yield* isolatedGit(engine.root, args);
-				if (result.exitCode !== 0) {
-					return yield* Effect.die(new Error(result.stderr));
-				}
-			}
+			yield* isolatedGit(engine.root, ["init", "--quiet"]);
+			yield* commitAll(engine.root, "Commit the enclosing repository");
 			writeFileSync(join(engine.root, "upgrade.txt"), "staged sibling\n");
 			const staged = yield* isolatedGit(engine.root, ["add", "--", "upgrade.txt"]);
 			if (staged.exitCode !== 0) {

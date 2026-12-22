@@ -54,7 +54,7 @@ const CONNECTING = {
 } as const;
 
 function queuedOne<E>(current: LiveStatus<E>): LiveStatus<E> {
-	return { ...current, connection: "live", needsResync: true, pending: Math.min(256, current.pending + 1), rereading: false, resuming: false };
+	return { ...current, connection: "live", needsResync: true, pending: current.pending + 1, rereading: false, resuming: false };
 }
 
 export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeError>, options: LiveOptions<E, R>) {

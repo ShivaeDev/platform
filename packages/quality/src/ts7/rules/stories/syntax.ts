@@ -23,6 +23,10 @@ export function unwrapped(node: Expression): Expression {
 		: node;
 }
 
+export function unparenthesized(node: Expression): Expression {
+	return isParenthesizedExpression(node) ? unparenthesized(node.expression) : node;
+}
+
 export function memberName(node: Expression): string | undefined {
 	const value = unwrapped(node);
 	if (isPropertyAccessExpression(value)) {

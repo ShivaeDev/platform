@@ -1,60 +1,72 @@
-import ts from "typescript";
+import {
+	type Expression,
+	type Identifier,
+	isAsExpression,
+	isBlock,
+	isIdentifier,
+	isParenthesizedExpression,
+	isPropertyAssignment,
+	isSatisfiesExpression,
+	isShorthandPropertyAssignment,
+	isSourceFile,
+	isStringLiteral,
+	isVariableStatement,
+	type Node,
+	NodeFlags,
+	type ObjectLiteralExpression,
+	type ParameterDeclaration,
+	type Statement,
+} from "@typescript/native/ast";
+import { isFunctionLike } from "#compiler/nodes.ts";
 
-export type BuildBindings = ReadonlyMap<ts.ParameterDeclaration, ts.Expression>;
+export type BuildBindings = ReadonlyMap<ParameterDeclaration, Expression>;
 
-export function declaredValue(statements: readonly ts.Statement[], name: string): ts.Expression | undefined {
-	for (const statement of statements) {
-		if (!(ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const)) {
-			continue;
-		}
-		const declaration = statement.declarationList.declarations.find((entry) => ts.isIdentifier(entry.name) && entry.name.text === name);
-		if (declaration !== undefined) {
-			return declaration.initializer;
-		}
-	}
-	return undefined;
+export function declaredValue(statements: readonly Statement[], name: string): Expression | undefined {
+	return statements
+		.filter(isVariableStatement)
+		.filter(({ declarationList }) => declarationList.flags & NodeFlags.Const)
+		.flatMap(({ declarationList }) => declarationList.declarations)
+		.find((declaration) => isIdentifier(declaration.name) && declaration.name.text === name)?.initializer;
 }
 
-function initializer(node: ts.Identifier, bindings: BuildBindings): ts.Expression | undefined {
-	let scope: ts.Node | undefined = node.parent;
-	while (scope !== undefined) {
-		if (ts.isFunctionLike(scope)) {
-			const parameter = scope.parameters.find((entry) => ts.isIdentifier(entry.name) && entry.name.text === node.text);
-			if (parameter !== undefined) {
-				return bindings.get(parameter);
-			}
+function initializer(node: Identifier, bindings: BuildBindings): Expression | undefined {
+	for (let scope: Node | undefined = node.parent; scope !== undefined; scope = scope.parent) {
+		const parameter = isFunctionLike(scope) ? scope.parameters.find((entry) => isIdentifier(entry.name) && entry.name.text === node.text) : undefined;
+		if (parameter !== undefined) {
+			return bindings.get(parameter);
 		}
-		const value = ts.isSourceFile(scope) || ts.isBlock(scope) ? declaredValue(scope.statements, node.text) : undefined;
+		const value = isSourceFile(scope) || isBlock(scope) ? declaredValue(scope.statements, node.text) : undefined;
 		if (value !== undefined) {
 			return value;
 		}
-		scope = scope.parent;
 	}
 	return undefined;
 }
 
-export function buildEntryValue(node: ts.Expression, active: ReadonlySet<ts.Node> = new Set(), bindings: BuildBindings = new Map()): ts.Expression {
+export function buildEntryValue(node: Expression, bindings: BuildBindings = new Map(), active: ReadonlySet<Node> = new Set()): Expression {
 	if (active.has(node)) {
 		return node;
 	}
 	const visited = new Set([...active, node]);
-	if (ts.isIdentifier(node)) {
+	if (isIdentifier(node)) {
 		const value = initializer(node, bindings);
-		return value === undefined ? node : buildEntryValue(value, visited, bindings);
+		return value === undefined ? node : buildEntryValue(value, bindings, visited);
 	}
-	return ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)
-		? buildEntryValue(node.expression, visited, bindings)
+	return isAsExpression(node) || isSatisfiesExpression(node) || isParenthesizedExpression(node)
+		? buildEntryValue(node.expression, bindings, visited)
 		: node;
 }
 
-export function buildOption(options: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
+export function buildOption(options: ObjectLiteralExpression, name: string): Expression | undefined {
 	for (const property of options.properties) {
-		if (
-			(ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property))
-			&& property.name.getText().replace(/^["']|["']$/gu, "") === name
-		) {
-			return ts.isPropertyAssignment(property) ? property.initializer : property.name;
+		const key = isPropertyAssignment(property) || isShorthandPropertyAssignment(property) ? property.name : undefined;
+		if (key === undefined || !(isIdentifier(key) || isStringLiteral(key)) || key.text !== name) {
+			continue;
 		}
+		if (isPropertyAssignment(property)) {
+			return property.initializer;
+		}
+		return isIdentifier(key) ? key : undefined;
 	}
 	return undefined;
 }

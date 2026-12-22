@@ -1,5 +1,6 @@
 import { Effect, Path } from "effect";
-import { type RouterOptions, tanstackRoutes } from "#adapters/tanstackRoutes.ts";
+import { pluginOptions, type RouterOptions, routerConfig } from "#adapters/tanstackRoutes.ts";
+import { Compiler } from "#compiler/service.ts";
 import { SetupFailure } from "#failure.ts";
 import { readRequiredText } from "#inventory/filesystem.ts";
 import { posix as portable } from "#inventory/ignoreScope.ts";
@@ -30,18 +31,23 @@ function owns(file: string, folder: RouteFolder): boolean {
 export const routeFiles = Effect.fn("Inventory.routeFiles")(function* (root: string) {
 	const { basename, dirname, relative, resolve } = yield* Path.Path;
 	const paths = yield* walk(root);
-	const configs = paths
+	const configPaths = paths
 		.filter((path) => CONFIG.test(basename(path)))
 		.sort((left, right) => Number(basename(right) === "tsr.config.json") - Number(basename(left) === "tsr.config.json"));
+	const configs = yield* Effect.forEach(configPaths, (path) =>
+		Effect.map(readRequiredText(path), (text) => ({ path: portable(relative(root, path)), text })),
+	);
+	const compiler = yield* Compiler;
+	const trees = yield* compiler.sourceTrees(configs);
 	const byApp = new Map<string, RouterOptions>();
-	for (const path of configs) {
-		const text = yield* readRequiredText(path);
+	for (const config of configs) {
+		const tree = trees.get(config);
 		const options = yield* Effect.try({
-			catch: (cause) => new SetupFailure({ cause, message: `cannot read routes from ${path}: ${String(cause)}` }),
-			try: () => tanstackRoutes(path, text),
+			catch: (cause) => new SetupFailure({ cause, message: `cannot read routes from ${resolve(root, config.path)}: ${String(cause)}` }),
+			try: () => (tree === undefined ? [routerConfig(config.text)] : pluginOptions(tree)),
 		});
 		for (const option of options) {
-			const base = dirname(path);
+			const base = resolve(root, dirname(config.path));
 			byApp.set(base, { ...byApp.get(base), ...option });
 		}
 	}

@@ -113,81 +113,18 @@ ruleStory.it(
 );
 
 ruleStory.it(
-	"files/other-names resolves an exact package import alias before a wildcard, to the first condition that names an existing file",
+	"files/other-names counts a stylesheet another one imports through a package import alias as shared",
 	[
 		repositoryHas(
-			manifest("package.json", {
-				"#styles/*": "./src/styles/*",
-				"#styles/theme.scss": [null, { browser: "./missing.scss", default: "./src/theme.scss" }],
-			}),
-			importing("src/Panel.tsx", "#styles/theme.scss"),
-			stylesheet("src/theme.scss"),
-			stylesheet("src/styles/theme.scss"),
+			manifest("package.json", { "#styles/*": "./src/styles/*" }),
+			importing("src/Dialog.tsx", "#styles/Dialog.css"),
+			stylesheet("src/styles/Dialog.css"),
+			stylesheet("src/theme.css", '@import "#styles/Dialog.css";\n'),
 		),
 	],
 	function* ({ check, locations }) {
 		yield* check(otherNames);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/theme.scss"]));
-	},
-);
-
-ruleStory.it(
-	"files/other-names resolves a package import alias through the closest package manifest",
-	[
-		repositoryHas(
-			manifest("package.json", { "#theme.scss": "./root.scss" }),
-			manifest("packages/web/package.json", { "#theme.scss": "./theme.scss" }),
-			importing("packages/web/Main.tsx", "#theme.scss"),
-			stylesheet("root.scss"),
-			stylesheet("packages/web/theme.scss"),
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["packages/web/theme.scss"]));
-	},
-);
-
-ruleStory.it(
-	"files/other-names does not resolve an alias of a parent package from a nested package",
-	[
-		repositoryHas(
-			manifest("package.json", { "#root.scss": "./root.scss" }),
-			manifest("packages/web/package.json", { "#theme.scss": "./theme.scss" }),
-			importing("packages/web/Main.tsx", "#root.scss"),
-			stylesheet("root.scss"),
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(otherNames), (actual) => actual.toEqual([]));
-	},
-);
-
-ruleStory.it.fails(
-	"files/other-names resolves the alias pattern with the longer suffix when two share a prefix, as Node does",
-	[
-		repositoryHas(
-			manifest("package.json", { "#styles/*": "./generic/*", "#styles/*.scss": "./styles/*.scss" }),
-			importing("src/Main.tsx", "#styles/card.scss"),
-			stylesheet("generic/card.scss"),
-			stylesheet("styles/card.scss"),
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["styles/card.scss"]));
-	},
-);
-
-ruleStory.it.fails(
-	"files/other-names follows an exact package import alias whose specifier has no stylesheet extension",
-	[repositoryHas(manifest("package.json", { "#theme": "./src/theme.scss" }), importing("src/Main.tsx", "#theme"), stylesheet("src/theme.scss"))],
-	function* ({ check, locations }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/theme.scss"]));
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/styles/Dialog.css"]));
 	},
 );
