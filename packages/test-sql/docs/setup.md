@@ -1,6 +1,6 @@
 # Setup
 
-For someone who connects an application's own database setup to its tests. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#prepare-one-fixture) shows the usual case.
+For someone who connects an application's own database setup to its tests. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits) shows the usual case.
 
 ## The application sets up its own database
 
