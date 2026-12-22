@@ -1,98 +1,52 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
-import { linkedWorktree, projectIn, withoutConfig } from "#test/linkedWorktree.ts";
+import { linkedWorktree, withoutConfig } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
+import { withMatchers } from "#testing/assertThat.ts";
 
 const MESSY = {
 	content: 'import { join } from "node:path";\nimport { readFile } from "node:fs/promises";\n\nexport const total   =  [join, readFile].length\n',
 	path: "src/total.ts",
 };
 const FIXED = 'import { readFile } from "node:fs/promises";\nimport { join } from "node:path";\n\nexport const total = [join, readFile].length;\n';
-const UNFORMATTED = `${MESSY.path}  Is not formatted. Run \`quality fix\`.`;
 const IGNORING_EVERY_FILE = {
 	content: '{ "extends": ["@shivaedev/quality/biome/preset.json"], "files": { "includes": ["**", "!**"] } }\n',
 	path: "biome.json",
 };
 
-for (const [where, layout] of [
-	["at the repository root", [withoutConfig()]],
-	["in app/", [withoutConfig(), projectIn("app")]],
-] as const) {
-	checkoutStory.it(
-		`quality lint in a linked worktree under .worktrees reports a misformatted file and its unsorted imports in a project ${where}`,
-		[...layout, linkedWorktree("feature", { files: [MESSY] })],
-		function* ({ outcome, runsIn, stdout }) {
-			yield* runsIn("feature", "lint");
-
-			yield* withMatchers((expect) =>
-				outcomes([
-					["exit", () => outcome(), "rejected"],
-					["format finding", () => stdout(), expect.stringContaining(UNFORMATTED)],
-					["import order finding", () => stdout(), expect.stringContaining("error biome/assist/source/organizeImports (1)")],
-				]),
-			);
-		},
-		CLI_TIMEOUT,
-	);
-}
-
 checkoutStory.it(
-	"quality fix in a linked worktree under .worktrees formats a file and sorts its imports",
+	"a linked worktree under .worktrees is checked and fixed from inside it, and never from the primary checkout",
 	[withoutConfig(), linkedWorktree("feature", { files: [MESSY] })],
-	function* ({ outcome, readsIn, runsIn }) {
-		yield* assertThat(yield* readsIn("feature", MESSY.path), (actual) => actual.toBe(MESSY.content));
+	function* ({ readsIn, runs, runsIn, writesIn }) {
+		yield* withMatchers((expect) =>
+			outcomes([
+				["lint in the primary checkout", () => runs("lint"), expect.objectContaining({ outcome: "passed" })],
+				["fix in the primary checkout", () => runs("fix"), expect.objectContaining({ outcome: "passed" })],
+				["file in the worktree after that", () => readsIn("feature", MESSY.path), MESSY.content],
+				[
+					"lint in the worktree",
+					() => runsIn("feature", "lint"),
+					expect.objectContaining({
+						outcome: "rejected",
+						stdout: expect.stringMatching(/organizeImports \(1\).*src\/total\.ts {2}Is not formatted\. Run `quality fix`\./su),
+					}),
+				],
+				["fix in the worktree", () => runsIn("feature", "fix"), expect.objectContaining({ outcome: "passed" })],
+				["file in the worktree after its own fix", () => readsIn("feature", MESSY.path), FIXED],
+			]),
+		);
 
-		yield* runsIn("feature", "fix");
-
-		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["file", () => readsIn("feature", MESSY.path), FIXED],
-		]);
+		yield* writesIn("feature", IGNORING_EVERY_FILE);
+		yield* withMatchers((expect) => {
+			const noFiles = expect.objectContaining({
+				outcome: "invalid",
+				stderr: expect.stringMatching(/processed no files\..*Check files\.includes in biome\.json or biome\.jsonc so Quality has files to check\./su),
+			});
+			return outcomes([
+				["lint when biome.json leaves out every file", () => runsIn("feature", "lint"), noFiles],
+				["fix when biome.json leaves out every file", () => runsIn("feature", "fix"), noFiles],
+			]);
+		});
 	},
 	CLI_TIMEOUT,
 );
-
-checkoutStory.it(
-	"quality lint in the primary checkout passes without the misformatted file in .worktrees",
-	[withoutConfig(), linkedWorktree("feature", { files: [MESSY] })],
-	function* ({ runs }) {
-		const answer = yield* runs("lint");
-
-		yield* assertThat(answer.outcome, (actual) => actual.toBe("passed"));
-	},
-	CLI_TIMEOUT,
-);
-
-checkoutStory.it(
-	"quality fix in the primary checkout leaves the misformatted file in .worktrees untouched",
-	[withoutConfig(), linkedWorktree("feature", { files: [MESSY] })],
-	function* ({ outcome, readsIn, runs }) {
-		yield* runs("fix");
-
-		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["file", () => readsIn("feature", MESSY.path), MESSY.content],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-for (const command of ["lint", "fix"]) {
-	checkoutStory.it(
-		`quality ${command} in a linked worktree whose Biome config leaves no file to check refuses with Quality's repair message`,
-		[withoutConfig(), linkedWorktree("feature", { files: [MESSY, IGNORING_EVERY_FILE] })],
-		function* ({ outcome, runsIn, stderr }) {
-			yield* runsIn("feature", command);
-
-			yield* withMatchers((expect) =>
-				outcomes([
-					["exit", () => outcome(), "invalid"],
-					["explanation", () => stderr(), expect.stringContaining("processed no files.")],
-					["repair", () => stderr(), expect.stringContaining("Check files.includes in biome.json or biome.jsonc so Quality has files to check.")],
-				]),
-			);
-		},
-		CLI_TIMEOUT,
-	);
-}

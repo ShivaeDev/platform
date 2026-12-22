@@ -1,6 +1,6 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 import { expectedPlugins, type Line, namingSource } from "#test/namingFindings.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const IMPORTS: Line = ['import { Effect, Layer, Schema } from "effect";'];
 
@@ -205,14 +205,12 @@ const fixtures: Readonly<Record<string, readonly Line[]>> = {
 	],
 };
 
-for (const [path, lines] of Object.entries(fixtures)) {
-	biomeStory.it(
-		`the preset's naming plugins report exactly the lines of ${path} that break a naming rule`,
-		[presetInstalled(), repositoryHas(namingSource(path, lines))],
-		function* ({ checks, plugins }) {
-			yield* checks();
+biomeStory.it(
+	"names that break the naming rules are refused on their own line, and the forms beside them are accepted",
+	[presetInstalled(), repositoryHas(...Object.entries(fixtures).map(([path, lines]) => namingSource(path, lines)))],
+	function* ({ checks, plugins }) {
+		yield* checks();
 
-			yield* assertThat(yield* plugins(path), (actual) => actual.toEqual(expectedPlugins(lines)));
-		},
-	);
-}
+		yield* outcomes(Object.entries(fixtures).map(([path, lines]) => [path, () => plugins(path), expectedPlugins(lines)] as const));
+	},
+);

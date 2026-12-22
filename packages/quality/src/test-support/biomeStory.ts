@@ -53,6 +53,13 @@ export const biomeStory = storyKit({
 			const config = yield* loadConfig(engine.root, undefined);
 			engine.findings = (yield* scan({ ...config, active: config.active.filter((rule) => rule.id === "biome") })).violations;
 		}),
+		linesOf: (subject: string, path: string) =>
+			Effect.sync(() =>
+				checked(engine)
+					.filter((finding) => finding.file === path && finding.subject === subject)
+					.map((finding) => finding.line ?? 0)
+					.toSorted((left, right) => left - right),
+			),
 		listsRecommendedRules: () => {
 			story.tell("quality asks Biome for the rules its recommended preset enables");
 			return recommendedRules();
@@ -61,10 +68,10 @@ export const biomeStory = storyKit({
 			story.tell("quality asks the installed Biome which of its lint rules belong to the project or types domain");
 			return scannerRuleList();
 		},
-		messages: (path: string, subjects: ReadonlySet<string>) =>
+		messages: (path: string, subjects?: ReadonlySet<string>) =>
 			Effect.sync(() =>
 				checked(engine)
-					.filter((finding) => finding.file === path && subjects.has(finding.subject ?? ""))
+					.filter((finding) => finding.file === path && (subjects?.has(finding.subject ?? "") ?? true))
 					.map((finding) => finding.message),
 			),
 		plugins: (path: string) =>
@@ -74,10 +81,9 @@ export const biomeStory = storyKit({
 					.map((finding) => `${finding.line ?? 0} ${pluginOf(finding.message)}`)
 					.toSorted(),
 			),
-		// A rule named beyond Biome's own list stands in for one a Biome upgrade adds to its recommended preset.
-		presetBelowError: (...added: readonly string[]) => {
+		presetBelowError: () => {
 			story.tell("quality compares its shipped preset with the rules Biome's recommended preset enables");
-			return Effect.flatMap(recommendedRules(), (rules) => presetBelowError([...rules, ...added]));
+			return Effect.flatMap(recommendedRules(), presetBelowError);
 		},
 		reported: (subject: string) =>
 			Effect.sync(() =>
@@ -85,12 +91,6 @@ export const biomeStory = storyKit({
 					.filter((finding) => finding.subject === subject)
 					.toSorted((left, right) => left.file.localeCompare(right.file) || (left.line ?? 0) - (right.line ?? 0))
 					.map(locationOf),
-			),
-		reportedIn: (path: string) =>
-			Effect.sync(() =>
-				checked(engine)
-					.filter((finding) => finding.file === path)
-					.map((finding) => `${finding.subject ?? ""} ${locationOf(finding)}`),
 			),
 	}),
 });

@@ -190,6 +190,20 @@ export const ImportNotes = defineModule({
 	],
 	wire: { importTitle: { rejections: {}, success: Schema.String }, owned: { rejections: {}, success: Schema.String } },
 });
+export const ClaimNotes = defineModule({
+	name: "claimNotes",
+	operations: [
+		command("claimTitle", {
+			payload: RunNotes.NoteId,
+			*run({ id }) {
+				const title = yield* (yield* RunNotes.NoteSource).title(id);
+				const taken = new RunNotes.TitleTaken({ field: "title", message: "You already have a note with that title" });
+				return yield* Effect.fail(Object.assign(taken, { cause: { title } }));
+			},
+		}),
+	],
+	wire: { claimTitle: { rejections: { TitleTaken: RunNotes.TitleTaken }, success: Schema.Never } },
+});
 type Requirements<TLayer> = TLayer extends Layer.Layer<infer _A, infer _E, infer R> ? R : never;
 type Exactly<TActual, TExpected> = [TActual, TExpected] extends [TExpected, TActual] ? true : false;
 // SessionGuard provides SessionUser per call, so the handlers leave it out of what they require.
