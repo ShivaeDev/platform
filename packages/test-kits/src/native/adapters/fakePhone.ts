@@ -26,7 +26,16 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const hostOrigin = pageHost() ?? app.origin;
-	const page = yield* webView({ host, hostOrigin, pageOrigin });
+	const page = yield* webView({
+		host,
+		hostOrigin,
+		pageOrigin,
+		requested: (path) => {
+			for (const part of parts) {
+				part.hostRequested?.(path);
+			}
+		},
+	});
 	const size = yield* pageWindow(system);
 	function safeAreaBottom() {
 		return system === "iOS" ? parts.reduce((bottom, part) => bottom + (part.addsToBottom?.() ?? 0), iphoneBottom()) : 0;

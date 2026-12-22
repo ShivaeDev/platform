@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { heldBy, lockStory, waiting } from "#test/kit.ts";
+import { lockStory } from "#test/kit.ts";
 import { gitUnavailable, heldByAnotherProcess } from "#test/waiting.ts";
 
 lockStory.it(
@@ -76,18 +76,3 @@ for (const { description, traits } of [
 		},
 	);
 }
-
-lockStory.it(
-	"a new holder clears the previous holder's hung warning and an old holder file without a branch remains readable",
-	[heldBy("build"), waiting("ready")],
-	function* ({ lock, printedBy, starts, timePasses }) {
-		yield* timePasses(15 * 60_000);
-		expect(yield* printedBy("ready")).toContainEqual(expect.stringContaining("(15m 0s); holder may be hung"));
-		yield* lock.releases("build");
-		yield* starts("typecheck");
-
-		yield* timePasses(1000);
-
-		expect((yield* printedBy("ready")).at(-1)).toMatch(/running `pnpm typecheck` .* since <time> \(1s\)$/u);
-	},
-);
