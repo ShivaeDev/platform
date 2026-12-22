@@ -1,3 +1,4 @@
+import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouter, CatchBoundary, useRouter } from "@tanstack/react-router";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext, useState } from "react";
 import { FailingPage, reportCrash } from "#client/crashReports.ts";
@@ -16,11 +17,12 @@ function unchanged() {
 
 // Shows the application's failure screen, or the default one once the application's has thrown.
 export function AppFailure(layout: FailureLayout): ReactNode {
+	const registry = useContext(RegistryContext);
 	const router = useRouter<AnyRouter>();
 	const screen = useContext(LoadFailureContext);
 	const [broken, setBroken] = useState(false);
 	function replace(error: unknown) {
-		reportCrash(router, error);
+		reportCrash(router, registry, error);
 		setBroken(true);
 	}
 	const children = createElement(screen, layout);
