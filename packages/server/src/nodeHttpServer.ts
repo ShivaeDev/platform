@@ -21,7 +21,7 @@ export function nodeHttpServer(
 			const socketPath = config?.socketPath;
 			const options = {
 				gracefulShutdownTimeout: config?.gracefulShutdownTimeout,
-				websocket: config?.maxBodySize === undefined ? undefined : { maxPayload: config.maxBodySize },
+				websocket: { perMessageDeflate: true, ...(config?.maxBodySize === undefined ? {} : { maxPayload: config.maxBodySize }) },
 				...(config?.disablePreemptiveShutdown === undefined ? {} : { disablePreemptiveShutdown: config.disablePreemptiveShutdown }),
 			};
 			if (socketPath === undefined) {
