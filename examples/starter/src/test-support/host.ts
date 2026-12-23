@@ -1,6 +1,7 @@
-import { Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { workerHost } from "@shivaedev/server/workerHost.ts";
@@ -26,13 +27,27 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: { r
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;
 
-export const startWorker = Effect.fn("AppStory.startWorker")(function* (env: Readonly<Record<string, string>> = {}) {
-	const database = yield* PostgresTestDatabase;
-	const jobs = makePgBossTesting();
-	yield* Layer.build(
-		workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory) }).pipe(
-			Layer.provide(environment({ ...env, "DATABASE_URL": Redacted.value(database.url) })),
-		),
-	);
-	return { finishesJobs: () => jobs.runUntilIdle() };
-});
+const mailing = { "EMAIL_FROM": "Accounts <accounts@app.test>", "RESEND_API_KEY": "re_story" };
+
+// Only a production worker sends its emails instead of logging them. A story that reads them starts `inbox()` first.
+export const startWorker = Effect.fn("AppStory.startWorker")(
+	function* () {
+		const database = yield* PostgresTestDatabase;
+		const jobs = makePgBossTesting();
+		yield* Layer.build(
+			workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory) }).pipe(
+				Layer.provide(environment({ ...mailing, "DATABASE_URL": Redacted.value(database.url) })),
+			),
+		);
+		return {
+			// A crashed job would otherwise look like a job that nobody enqueued.
+			finishesJobs: Effect.fn("AppStory.finishesJobs")(function* () {
+				const crashed = yield* jobs.runUntilIdle();
+				if (crashed.length > 0) {
+					return yield* Effect.die(new Error(crashed.map(({ failure, queue }) => `A job in ${queue} failed: ${failure}`).join("\n")));
+				}
+			}),
+		};
+	},
+	Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),
+);

@@ -8,6 +8,7 @@ import type { FailureContext } from "#server/adapters/storyFailure.ts";
 import { hooked } from "#server/hooked.ts";
 import { narrate, narrateCreation } from "#server/narration.ts";
 import { runUntil } from "#server/runUntil.ts";
+import { StoryTell } from "#server/StoryTell.ts";
 
 type Capture = (stack: string | undefined) => Effect.Effect<string, never, unknown>;
 
@@ -56,5 +57,7 @@ export const start = Effect.fnUntraced(function* <A>(
 			);
 		}),
 	);
-	return yield* seed(definition, engine, narration, given, bodyEffect, onFailure);
+	return yield* seed(definition, engine, narration, given, bodyEffect, onFailure).pipe(
+		Effect.provideService(StoryTell, (line) => narration.tellAt(line, narration.at)),
+	);
 });

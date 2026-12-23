@@ -2,9 +2,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt, testUtils } from "better-auth/plugins";
 import { Clock, DateTime, Effect, Layer, Option } from "effect";
-import { SqlClient } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
-import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
@@ -17,15 +15,6 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 type Person = "alice" | "bob";
 
 export const HOUR = 3_600_000;
-
-function failure<A>(effect: Effect.Effect<A, AuthUnavailable>) {
-	return effect.pipe(
-		Effect.match({
-			onFailure: (error) => (error instanceof AuthUnavailable && error.cause !== undefined ? "auth unavailable with cause" : "missing cause"),
-			onSuccess: () => "succeeded",
-		}),
-	);
-}
 
 export const oauthGrants = storyKit({
 	around: withIdentityDatabase,
@@ -53,7 +42,7 @@ export const oauthGrants = storyKit({
 		}
 		const denied = new Set<string>();
 		const layer = betterAuthOauthGrants({ admitsUser: (id) => Effect.sync(() => !denied.has(id)), auth });
-		return { auth, context: yield* Layer.build(layer), denied, grantIds: new Map<string, string>(), people, sql: yield* SqlClient.SqlClient };
+		return { auth, context: yield* Layer.build(layer), denied, grantIds: new Map<string, string>(), people };
 	},
 	inspect: ({ people }) => ({ people: [...people.keys()] }),
 	layer: postgres,
@@ -85,16 +74,6 @@ export const oauthGrants = storyKit({
 					story.tell(`admission denies ${name}`);
 					engine.denied.add(id(name));
 				}),
-			// What each call of the service says while the grant storage is away.
-			failures: () =>
-				Effect.flatMap(service, (grants) =>
-					Effect.all({
-						"list": failure(grants.list(id("alice"), { limit: 100 })),
-						"lookup": failure(grants.resolveGrant(grantOf("alice", "desktop"), id("alice"), "desktop")),
-						"revoke all": failure(grants.revokeAllClients(id("alice"))),
-						"revoke client": failure(grants.revokeClient(id("alice"), "desktop")),
-					}),
-				),
 			list: (name: Person) =>
 				Effect.flatMap(service, (grants) => grants.list(id(name), { limit: 100 })).pipe(
 					Effect.map((grants) => [...grants].sort((a, b) => a.clientId.localeCompare(b.clientId))),
@@ -106,10 +85,6 @@ export const oauthGrants = storyKit({
 			revokeClient: (name: Person, client: string) => {
 				story.tell(`${name} revokes ${client}`);
 				return Effect.flatMap(service, (grants) => grants.revokeClient(id(name), client));
-			},
-			storageFails: () => {
-				story.tell("grant storage becomes unavailable");
-				return engine.sql`alter table "oauthConsent" rename to "unavailableConsent"`;
 			},
 			storedTokens: Effect.fnUntraced(function* (name: Person) {
 				const { adapter } = yield* Effect.promise(() => engine.auth.$context);
