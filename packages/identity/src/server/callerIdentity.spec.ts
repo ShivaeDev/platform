@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { OUTAGE_WORDS } from "#test/app/host.ts";
 import { signedInAs } from "#test/app/memberTraits.ts";
 import { app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
@@ -56,6 +57,7 @@ app.it(
 		followsEverything,
 		greeting,
 		identity,
+		messageShown,
 		openedDoors,
 		opensEveryDoor,
 		providerFailures,
@@ -84,6 +86,7 @@ app.it(
 				() => opensEveryDoor({ cookie: "alice" }),
 				{ books: AUTH_UNAVAILABLE, notes: AUTH_UNAVAILABLE, sessions: AUTH_UNAVAILABLE, shredder: AUTH_UNAVAILABLE },
 			],
+			["what she reads", () => messageShown({ cookie: "alice" }), OUTAGE_WORDS],
 			["the handlers that ran, all while she opened her page", () => openedDoors(), ["the notes: alice"]],
 		]);
 		yield* announceChange();
