@@ -27,8 +27,8 @@ function npmPatterns(manifest: PackageManifest | undefined): readonly string[] {
 	return "packages" in workspaces ? workspaces.packages : workspaces;
 }
 
-function normalized(pattern: string): string {
-	return pattern.replace(LEADING_DOT, "").replace(TRAILING_SLASHES, "");
+function manifestPattern(pattern: string): string {
+	return posix.join(pattern.replace(LEADING_DOT, "").replace(TRAILING_SLASHES, ""), MANIFEST);
 }
 
 const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
@@ -37,11 +37,11 @@ const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
 		...(pnpm === undefined ? [] : yield* Effect.fromResult(pnpmWorkspacePatterns(pnpm))),
 		...npmPatterns(yield* readPackageManifest(inputs.readText, MANIFEST)),
 	];
-	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(normalized);
-	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => normalized(pattern.slice(NEGATION.length)));
-	return (directory: string) => {
+	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(manifestPattern);
+	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => manifestPattern(pattern.slice(NEGATION.length)));
+	return (manifest: string) => {
 		function matches(pattern: string): boolean {
-			return posix.matchesGlob(directory, pattern);
+			return posix.matchesGlob(manifest, pattern);
 		}
 		return included.some(matches) && !excluded.some(matches);
 	};
@@ -52,8 +52,8 @@ export const workspacePackages = Effect.fn("Imports.workspacePackages")(function
 	const manifests = manifestFiles(inputs);
 	const directories = manifests
 		.filter((file) => posix.basename(file) === MANIFEST && file !== MANIFEST)
-		.map((manifest) => posix.dirname(manifest))
-		.filter(member);
+		.filter(member)
+		.map((manifest) => posix.dirname(manifest));
 	const named = yield* Effect.forEach(
 		directories,
 		(directory) =>
