@@ -1,6 +1,6 @@
 ---
 name: worth-it
-description: "Use this skill before you add a guard, retry, timeout, limit, fallback, option, check or test, before you ask for one in a review or report one as missing, and when a change has grown much larger than its idea."
+description: "Use this skill before you add a guard, retry, timeout, limit, fallback, option, check or test, before you ask for one in a review or report one as missing, before you write the message of a failure, and when a change has grown much larger than its idea."
 metadata:
   author: marvin-bitterlich
   user-invocable: "true"
@@ -35,6 +35,10 @@ The same event can be harmless in one place and lasting in another. When Postgre
 ## Ask who can choose the value
 
 GitHub's record of a pull request, an answer from PostgreSQL and a variable on Railway come from services we chose to trust. A file that somebody committed to a fork is a stranger's, even though GitHub delivers it. Then ask what the stranger gains that ordinary input would not give them. A malformed host name that ends in the same refusal as a well-formed one gains nothing. Whoever already runs scripts in our page, holds the signing key or sits at the developer's laptop has what the guard would protect.
+
+## Tell the one who can repair it
+
+Before you write the message of a failure, ask who can repair it. When our own setup is wrong, such as an expired key or a role that somebody deleted, the person who pressed the button can do nothing about it, so the app's ordinary failure is enough for them. The owner needs an error that names the cause and the repair. Write "Try again" only where a second try can work.
 
 ## Signs that you have gone too far
 
