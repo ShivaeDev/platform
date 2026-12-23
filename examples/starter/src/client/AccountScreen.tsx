@@ -1,24 +1,37 @@
-import { Option, Redacted } from "effect";
-import { useEffect, useEffectEvent, useId } from "react";
+import { Link } from "@tanstack/react-router";
+import { Redacted } from "effect";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { Account } from "@shivaedev/identity/generated/Account.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import type { AuthActions } from "#client/adapters/auth.ts";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
-import { Input } from "#client/ui/input.tsx";
 
-export function AccountScreen({ client, onDeleted }: { readonly client: ContractClient<typeof Account>; readonly onDeleted: () => void }) {
+interface DeleteAccountProps {
+	readonly client: ContractClient<typeof Account>;
+	readonly onDeleted: () => void;
+}
+
+export function AccountScreen({ auth, client, onDeleted }: DeleteAccountProps & { readonly auth: AuthActions }) {
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
 			<header className="space-y-2">
 				<h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
-				<a className="inline-block text-sm underline" href="/">
+				<Link className="inline-block text-sm underline" to="/">
 					Back to the app
-				</a>
+				</Link>
 			</header>
+			<section aria-label="Change password">
+				<Card>
+					<CardContent className="space-y-3">
+						<h2 className="text-lg font-semibold">Change password</h2>
+						<ChangePassword auth={auth} />
+					</CardContent>
+				</Card>
+			</section>
 			<section aria-label="Delete account">
 				<Card>
 					<CardContent className="space-y-3">
@@ -32,19 +45,35 @@ export function AccountScreen({ client, onDeleted }: { readonly client: Contract
 	);
 }
 
-function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<typeof Account>; readonly onDeleted: () => void }) {
-	const passwordId = useId();
-	const errorId = useId();
-	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") } });
-	const password = useField(deletion.form, "password");
-	const deleted = useEffectEvent(onDeleted);
-	useEffect(() => {
-		if (Option.isSome(deletion.created)) {
-			deleted();
-		}
-	}, [deletion.created]);
+function ChangePassword({ auth }: { readonly auth: AuthActions }) {
+	const change = useCreate(auth.changePassword, {
+		initialValues: { currentPassword: Redacted.make(""), newPassword: Redacted.make("") },
+		notices: { onSuccess: () => ({ expiresIn: "5 seconds", message: "Password changed. Your other devices are signed out." }) },
+	});
+	const currentPassword = useField(change.form, "currentPassword");
+	const newPassword = useField(change.form, "newPassword");
 	return (
-		<Dialog>
+		<form
+			className="space-y-4"
+			onSubmit={(event) => {
+				event.preventDefault();
+				change.save();
+			}}
+		>
+			<TextField autoComplete="current-password" field={currentPassword} label="Current password" required type="password" />
+			<TextField autoComplete="new-password" field={newPassword} label="New password" required type="password" />
+			<Button disabled={change.saving} type="submit">
+				{change.saving ? "Please wait…" : "Change password"}
+			</Button>
+		</form>
+	);
+}
+
+function DeleteAccount({ client, onDeleted }: DeleteAccountProps) {
+	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") }, onSuccess: onDeleted });
+	const password = useField(deletion.form, "password");
+	return (
+		<Dialog onOpenChange={deletion.revert}>
 			<DialogTrigger render={<Button variant="destructive" />}>Delete account</DialogTrigger>
 			<DialogContent>
 				<form
@@ -58,20 +87,7 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 						<DialogTitle>Delete your account?</DialogTitle>
 						<DialogDescription>Enter your password to confirm. This cannot be undone.</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-2">
-						<label htmlFor={passwordId}>Password</label>
-						<Input
-							aria-describedby={password.error ? errorId : undefined}
-							aria-invalid={Boolean(password.error)}
-							autoComplete="current-password"
-							id={passwordId}
-							onBlur={password.onBlur}
-							onChange={(event) => password.onChange(event.target.value)}
-							type="password"
-							value={password.value}
-						/>
-					</div>
-					<FieldError error={password.error} id={errorId} />
+					<TextField autoComplete="current-password" field={password} label="Password" type="password" />
 					<DialogFooter>
 						<Button disabled={deletion.saving} type="submit" variant="destructive">
 							{deletion.saving ? "Deleting…" : "Delete my account"}
