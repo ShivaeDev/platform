@@ -26,7 +26,7 @@ export function pgBossDefinitionLayer<TIdentifier extends string, R>(
 			Layer.effect(
 				Service,
 				Effect.gen(function* () {
-					yield* validateQueueNames(options.jobs, queueNames);
+					yield* validateQueueNames(Service.key, options.jobs, queueNames);
 					const acquired = yield* PgBoss;
 					const workerScope = yield* Scope.make();
 					const service = yield* makeService;
