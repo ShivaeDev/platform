@@ -3,8 +3,8 @@ import type { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { ColumnKey } from "#ColumnKey.ts";
-import { EncryptedKeyError } from "#repositoryCollection.ts";
-import { refuseServerOnlyKeys } from "#serverOnly.ts";
+import { EncryptedKeyError, ServerOnlyKeyError } from "#repositoryCollection.ts";
+import { serverOnlyStored } from "#serverOnly.ts";
 
 export const ENCRYPTED = "@shivaedev/sql/encrypted";
 
@@ -38,27 +38,26 @@ export type RepositoryBuild<TModel extends Model.Any, TShape> = Effect.Effect<
 	SqlClient.SqlClient | (HasSealed<TModel> extends true ? ColumnKey : never)
 >;
 
-const refuseEncryptedKeys = Effect.fnUntraced(function* (table: string, columns: readonly string[], fields: Schema.Struct.Fields) {
-	const announced = [...new Set([...columns, ...declaredBuckets(fields).map(({ field }) => field)])];
-	const refused = announced.filter((column) => {
-		const schema = fields[column];
-		return schema !== undefined && isEncrypted(schema);
-	});
-	if (refused.length > 0) {
-		return yield* Effect.die(new EncryptedKeyError({ fields: refused, tableName: table }));
-	}
-});
-
 export const refuseKeyFields = Effect.fnUntraced(function* (
-	table: string,
+	tableName: string,
 	fields: Schema.Struct.Fields,
 	keys: {
 		readonly conflictColumns: readonly string[] | undefined;
 		readonly idColumns: readonly string[];
 	},
 ) {
-	yield* refuseServerOnlyKeys(table, keys.idColumns, fields);
-	yield* refuseEncryptedKeys(table, [...keys.idColumns, ...(keys.conflictColumns ?? [])], fields);
+	const announced = [...keys.idColumns, ...declaredBuckets(fields).map(({ field }) => field)];
+	function refused(columns: readonly string[], matches: (field: Schema.Constraint) => boolean) {
+		return [...new Set(columns)].filter((column) => fields[column] !== undefined && matches(fields[column]));
+	}
+	const serverOnly = refused(announced, (field) => serverOnlyStored(field) !== undefined);
+	if (serverOnly.length > 0) {
+		return yield* Effect.die(new ServerOnlyKeyError({ fields: serverOnly, tableName }));
+	}
+	const encrypted = refused([...announced, ...(keys.conflictColumns ?? [])], isEncrypted);
+	if (encrypted.length > 0) {
+		return yield* Effect.die(new EncryptedKeyError({ fields: encrypted, tableName }));
+	}
 });
 
 export const loadColumnKeyFor = Effect.fnUntraced(function* (fields: Schema.Struct.Fields) {

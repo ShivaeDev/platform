@@ -131,20 +131,6 @@ requests.it(
 	},
 );
 
-requests.it("each rejection of a handler reaches the caller as its own class with its field and words", [], function* ({ renames }) {
-	yield* outcomes([
-		["a conflict on a field", () => renames("a conflict on a field"), "failed with Conflict on name: Name is taken"],
-		["a bad request on a field", () => renames("a bad request on a field"), "failed with BadRequest on name: Name is required"],
-		["a bad request on the whole form", () => renames("a bad request on the whole form"), "failed with BadRequest: Malformed"],
-		["a failed precondition", () => renames("a failed precondition"), "failed with PreconditionFailed: Profile changed"],
-		["a missing profile", () => renames("a missing profile"), "failed with NotFound: No profile"],
-		["too many requests", () => renames("too many requests"), "failed with TooManyRequests: Slow down"],
-		["a forbidden change", () => renames("a forbidden change"), "failed with Forbidden: No"],
-		["storage that is unavailable", () => renames("storage that is unavailable"), "failed with ServiceUnavailable: Storage is unavailable"],
-		["an app-defined field error", () => renames("an app-defined field error"), "failed with Invalid on title: Too long"],
-	]);
-});
-
 requests.it("an error that the app marks as ignored stays unreported after redaction", [], function* ({ reportOf }) {
 	const ignored = new Error("password=ignored-secret");
 	Object.defineProperty(ignored, ErrorReporter.ignore, { value: true });

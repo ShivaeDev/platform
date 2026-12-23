@@ -49,7 +49,6 @@ const AdminTools = Toolkit.make(
 	Tool.make("audit", { failure: Outage }),
 	Tool.make("reconcile", { failure: Outage }),
 );
-const ArchiveTools = Toolkit.make(Tool.make("searchArchive", { failure: Outage, success: Answer }));
 
 const caller = Effect.all([Identity, SessionUser]).pipe(Effect.map(([{ id }, { email }]) => `${id}, ${email}`));
 
@@ -103,7 +102,3 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 export function audiences(desk: Desk) {
 	return [{ tools: memberTools(desk) }, { permission: Access.any, tools: adminTools }];
 }
-
-export const archiveTools = McpServer.toolkit(ArchiveTools).pipe(
-	Layer.provide(toolHandlers(ArchiveTools, { searchArchive: () => Effect.succeed({ text: "found in the archive" }) })),
-);

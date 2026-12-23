@@ -4,7 +4,7 @@ import type { DiscordDirectory } from "#discord/directory.ts";
 import { MISSING_ACCESS } from "#discord/replies.ts";
 
 export function guildDenial(directory: DiscordDirectory) {
-	const denials = new Set<{ readonly guild: string }>();
+	const denials = new Set<string | undefined>();
 	// Asked on each request, so the denial also covers a channel or thread the story adds after it.
 	function guildOf({ params }: FakeHttpRequest) {
 		const channel = params.channel ?? "";
@@ -12,23 +12,16 @@ export function guildDenial(directory: DiscordDirectory) {
 	}
 	function guarded(route: FakeHttpRoute): FakeHttpRoute {
 		const { reply } = route;
-		if (reply === undefined) {
-			return route;
-		}
 		return {
 			...route,
-			reply: (request) => {
-				const asked = guildOf(request);
-				return [...denials].some(({ guild }) => guild === asked) ? MISSING_ACCESS : reply(request);
-			},
+			reply: (request) => (denials.has(guildOf(request)) ? MISSING_ACCESS : reply(request)),
 		};
 	}
 	return {
 		denyGuild: (guild: string) =>
 			Effect.sync(() => {
-				const denial = { guild };
-				denials.add(denial);
-				return { lift: Effect.sync(() => void denials.delete(denial)) };
+				denials.add(guild);
+				return { lift: Effect.sync(() => void denials.delete(guild)) };
 			}),
 		guarded,
 	};

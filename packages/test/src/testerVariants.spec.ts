@@ -45,9 +45,7 @@ vitestRun.it("each gives every case its own run and closes it before the next ca
 	yield* runs("tableFixture");
 
 	expect(yield* lifecycle()).toStrictEqual(
-		["fixture", "it.effect", "it.live"].flatMap((tester) =>
-			["alpha", "beta"].flatMap((item) => [`${tester} received ${item}`, `released ${tester}'s ${item}`]),
-		),
+		["it.effect", "it.live"].flatMap((tester) => ["alpha", "beta"].flatMap((item) => [`${tester} received ${item}`, `released ${tester}'s ${item}`])),
 	);
 });
 

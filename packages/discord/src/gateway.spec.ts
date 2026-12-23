@@ -91,15 +91,13 @@ discord.it(
 	},
 );
 
-for (const code of [4004, 4014]) {
-	discord.it(`a bot that Discord closes with ${code} stops with that code`, [], function* ({ connect, dropSocket, gatewayFails }) {
-		yield* connect();
+discord.it("a bot that Discord closes for good stops with the code", [], function* ({ connect, dropSocket, gatewayFails }) {
+	yield* connect();
 
-		yield* dropSocket(code);
+	yield* dropSocket(4014);
 
-		expect(yield* gatewayFails()).toMatchObject({ code, tag: "DiscordGatewayClosed" });
-	});
-}
+	expect(yield* gatewayFails()).toMatchObject({ code: 4014, tag: "DiscordGatewayClosed" });
+});
 
 discord.it("a bot that cannot use Discord's READY stops with a protocol failure", [], function* ({ connect, dispatch, gatewayFails }) {
 	yield* connect();

@@ -11,7 +11,7 @@ import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
-import { useFailureWording } from "#client/useFailureWording.ts";
+import { useFailureLayout } from "#client/useFailureLayout.ts";
 
 function routeOptions(router: AnyRouter, routeId: string): unknown {
 	return router.routesById[routeId]?.options;
@@ -69,10 +69,6 @@ function screenAbove(router: AnyRouter, routeId: string | undefined): boolean {
 	return route !== undefined;
 }
 
-function noField(): undefined {
-	return undefined;
-}
-
 // A loader that failed and a page that threw while rendering show the application's one failure screen. A rejection the app declared reads as the
 // route's handler words its refresh notice; anything else is worded as a notice would be. An error thrown
 // while rendering goes to the nearest route above that has an error screen of its own.
@@ -89,18 +85,17 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 			refreshRouteQuery(router, match);
 		}
 	});
-	const word = useFailureWording();
+	const layoutOf = useFailureLayout();
 	useTransientRecovery(error, loadFailed);
 	if (isNotFound(error) || (!loadFailed && screenAbove(router, routeId))) {
 		throw error;
 	}
-	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }, noField) : undefined;
-	const message = decision?._tag === "notice" ? decision.descriptor.message : word(Cause.fail(error));
+	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }) : undefined;
 	function readAgain() {
 		setRereading(!loadFailed);
 		void retry();
 	}
 	const offered = loadFailed ? defaultRetry(error, readAgain) : readAgain;
-	const layout = { error, heading, message, retrying: retrying || rereading };
-	return createElement(AppFailure, offered === undefined ? layout : { ...layout, retry: offered });
+	const layout = layoutOf({ cause: Cause.fail(error), heading, retry: offered, retrying: retrying || rereading });
+	return createElement(AppFailure, decision?._tag === "notice" ? { ...layout, message: decision.descriptor.message } : layout);
 }

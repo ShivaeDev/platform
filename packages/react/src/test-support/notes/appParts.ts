@@ -15,11 +15,9 @@ export interface AppParts {
 		| "marketing pages"
 		| "note count in the menu"
 		| "notebooks in the menu"
-		| "notice host in the shell"
 		| "remembered session"
 		| "stored notes"
 		| "warm list"
-		| "word of a new version"
 	>;
 	theme?: Theme;
 }

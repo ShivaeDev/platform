@@ -2,8 +2,8 @@ import { useState } from "react";
 import { untilReflected } from "@shivaedev/contract/commandSignal.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailuresOption } from "#client/failures.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
 import { type ActionState, useActionState } from "#client/resultState.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 export type PendingCommandOptions<TInput, TValue, E = never, R = never, TSilent extends boolean = false> = {
 	readonly value: TValue;

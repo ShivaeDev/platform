@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isBinaryExpression,
@@ -13,9 +14,8 @@ import {
 	type Node,
 	SyntaxKind,
 	type SourceFile as TypeScriptSourceFile,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
-import { Effect } from "effect";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { isExported, isFunctionLike } from "#compiler/nodes.ts";
 import type { ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";

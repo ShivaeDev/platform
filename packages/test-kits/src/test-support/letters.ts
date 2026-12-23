@@ -1,0 +1,132 @@
+import { Cause, Effect, Exit, Layer, Schema, type Scope } from "effect";
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Migrator, SqlClient } from "effect/sql";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
+import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
+import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
+import { appModules } from "@shivaedev/server/appModules.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { appTestDatabase } from "#host/appTestDatabase.ts";
+import { type StartedHostOptions, startedHost } from "#host/started.ts";
+
+const Letter = defineQueue({ name: "letters.send", schema: Schema.Struct({ to: Schema.String }) });
+const Letters = makePgBoss("test/Letters");
+const sentLetters = Effect.gen(function* () {
+	const sql = yield* SqlClient.SqlClient;
+	yield* sql`create table sent_letters (recipient text not null)`;
+});
+
+const reportsSent = SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`select recipient from sent_letters`).pipe(
+	Effect.flatMap((sent) => Effect.logInfo(`sent to ${sent.map(({ recipient }) => recipient).join()}`)),
+);
+
+const app = {
+	database: {},
+	jobs: { client: pgBossLayer(), runIn: "web" },
+	modules: appModules([
+		{
+			...jobModule(Letters.layer, {
+				jobs: [
+					Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid))),
+				],
+			}),
+			migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters }) },
+			name: "letters",
+			services: Letters.layer({ jobs: [Letter] }),
+		},
+	]),
+} as const satisfies AppDescription;
+
+const web = Effect.succeed({
+	routes: Layer.mergeAll(
+		HttpRouter.add(
+			"POST",
+			"/letters/:to",
+			Effect.gen(function* () {
+				const { to = "nobody" } = yield* HttpRouter.params;
+				yield* Letters.use((jobs) => jobs.enqueue(Letter, { to }));
+				return HttpServerResponse.empty();
+			}),
+		),
+		HttpRouter.add(
+			"GET",
+			"/address",
+			Effect.gen(function* () {
+				const { headers } = yield* HttpServerRequest.HttpServerRequest;
+				return yield* HttpServerResponse.json({ asked: headers["x-forwarded-host"], publicUrl: (yield* publicOrigin).origin });
+			}),
+		),
+	),
+});
+
+interface State {
+	host?: Effect.Success<ReturnType<typeof start>>;
+	options: StartedHostOptions;
+	refusal?: string;
+}
+
+function start(options: StartedHostOptions) {
+	return startedHost(webHost(app, web), options);
+}
+
+export const letters = storyKit({
+	...appTestDatabase(app),
+	after: {
+		*configured(state) {
+			const exit = yield* Effect.exit(start(state.options));
+			if (Exit.isSuccess(exit)) {
+				state.host = exit.value;
+			} else {
+				state.refusal = Cause.pretty(exit.cause);
+			}
+		},
+	},
+	create: (): Effect.Effect<State, never, Scope.Scope> => Effect.succeed({ options: {} }),
+	inspect: ({ host, options, refusal }) => ({ baseUrl: host?.baseUrl, options, refusal }),
+	name: "letters",
+	stages: ["configured"],
+	verbs: ({ host, refusal }, story) => {
+		const visiting = Effect.fnUntraced(function* (path: string, method: string) {
+			const visitor = yield* host?.visitor() ?? Effect.die(`The app did not start: ${refusal}`);
+			return yield* visitor.request(path, { method });
+		});
+		return {
+			addressSeen: Effect.fnUntraced(function* () {
+				story.tell("a visitor asks the app at which address it is");
+				const response = yield* visiting("/address", "GET");
+				return yield* Effect.promise(() => response.json());
+			}),
+			jobsFinish: () => {
+				story.tell("the jobs finish");
+				return host?.jobs.runUntilIdle() ?? Effect.die("The app did not start");
+			},
+			refusal: () => Effect.sync(() => refusal ?? "the app started"),
+			sentLogged: Effect.fnUntraced(function* () {
+				story.tell("the story runs the app's own report of its sent letters");
+				if (host === undefined) {
+					return yield* Effect.die("The app did not start");
+				}
+				yield* reportsSent.pipe(Effect.provideContext(host.context));
+				return host.logs.map(({ message }) => message).filter((message) => String(message).startsWith("sent to"));
+			}),
+			writesTo: (name: string) => {
+				story.tell(`a visitor writes to ${name}`);
+				return visiting(`/letters/${name}`, "POST");
+			},
+		};
+	},
+});
+
+export const behindProxy = letters.trait("configured", "the app runs behind a proxy", (state) => {
+	state.options = { ...state.options, behindProxy: true };
+});
+
+export function without(setting: string) {
+	return letters.trait("configured", `${setting} is not set`, (state) => {
+		state.options = { ...state.options, env: { [setting]: undefined } };
+	});
+}

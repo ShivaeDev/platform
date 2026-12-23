@@ -49,7 +49,7 @@ stampedNotes.it(
 				[
 					{ createdAt: MARCH, title: "Market", updatedAt: APRIL },
 					{ body: "whites", createdAt: MARCH, title: "Laundry", updatedAt: APRIL },
-					{ body: "paid", createdAt: MARCH, title: "Rent", updatedAt: MARCH },
+					{ body: "paid", createdAt: MARCH, title: "Rent", updatedAt: APRIL },
 				],
 			],
 		]);

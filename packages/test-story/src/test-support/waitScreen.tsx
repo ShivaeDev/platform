@@ -39,7 +39,6 @@ export const waitScreen = storyKit({
 		const waits = background();
 		return {
 			...driver,
-			cancelWait: () => waits.cancel("wait"),
 			finished: () => waits.finished("wait"),
 			location: () => window.location.href,
 			navigationObserver: () => (Object.hasOwn(window.location, "href") ? "observing" : "released"),

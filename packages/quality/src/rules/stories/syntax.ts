@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isAsExpression,
@@ -12,8 +13,7 @@ import {
 	type Node,
 	SyntaxKind,
 	type SourceFile as TypeScriptSourceFile,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import type { Finding, SourceFile } from "#rule.ts";
 

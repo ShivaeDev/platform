@@ -109,6 +109,10 @@ export const userWithoutEmailVerified = configured("the app's session provider l
 	settings.user = ({ id, ...user }) => ({ ...user, emailVerified: undefined, id });
 });
 
+export const usualSessionTimes = configured("a session lasts a week and is renewed once a day, as Better Auth has it", (settings) => {
+	settings.options = { ...settings.options, session: {} };
+});
+
 export const originRequired = configured("the app refuses a caller that sends no Origin", (settings) => {
 	settings.missingOrigin = "reject";
 });
@@ -165,12 +169,6 @@ export function passwordMember(...names: string[]) {
 		for (const name of names) {
 			state.accounts.set(name, yield* mintPasswordMember(started(state), name));
 		}
-	});
-}
-
-export function accountLookupFails(times: number) {
-	return app.trait("accounts", `the first ${times} account lookups fail`, (state) => {
-		started(state).lookups.failingAccounts = times;
 	});
 }
 

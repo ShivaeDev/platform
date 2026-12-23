@@ -2,10 +2,12 @@ import type { Cause } from "effect";
 import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
+import { type GeneratedOnUpdate, generatedOnUpdate } from "#generatedOnUpdate.ts";
 import { generatedValues } from "#generatedValues.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
 export type UpdateInput<TModel extends Model.Any> = WriteInput<TModel["update"]>;
+export type WholeRow<TModel extends Model.Any> = Omit<UpdateInput<TModel>, GeneratedOnUpdate<TModel>>;
 
 export type Column<TModel extends Model.Any, TId extends PropertyKey> = Exclude<Extract<keyof UpdateInput<TModel>, string>, TId>;
 export type Selected<TModel extends Model.Any, TId extends PropertyKey, TColumn extends PropertyKey> = Required<
@@ -26,8 +28,8 @@ export interface Update<TModel extends Model.Any, TId extends PropertyKey> {
 		options: Columns<TColumn> & { readonly onMissing: "fail" },
 	): WriteResult<TModel, TModel["Type"], Cause.NoSuchElementError>;
 	<TColumn extends Column<TModel, TId>>(input: Selected<TModel, TId, TColumn>, options: Columns<TColumn>): WriteResult<TModel, TModel["Type"]>;
-	(input: UpdateInput<TModel>, options: { readonly onMissing: "fail" }): WriteResult<TModel, TModel["Type"], Cause.NoSuchElementError>;
-	(input: UpdateInput<TModel>): WriteResult<TModel, TModel["Type"]>;
+	(input: WholeRow<TModel>, options: { readonly onMissing: "fail" }): WriteResult<TModel, TModel["Type"], Cause.NoSuchElementError>;
+	(input: WholeRow<TModel>): WriteResult<TModel, TModel["Type"]>;
 }
 
 export interface UpdateVoid<TModel extends Model.Any, TId extends PropertyKey> {
@@ -35,18 +37,7 @@ export interface UpdateVoid<TModel extends Model.Any, TId extends PropertyKey> {
 		input: Selected<TModel, TId, TColumn>,
 		options: Columns<TColumn>,
 	): Effect.Effect<void, SqlError | Schema.SchemaError, TModel["update"]["EncodingServices"]>;
-	(input: UpdateInput<TModel>): Effect.Effect<void, SqlError | Schema.SchemaError, TModel["update"]["EncodingServices"]>;
-}
-
-function constructorDefault(schema: { readonly ast: SchemaAST.AST } | undefined) {
-	return schema?.ast.context?.constructorDefault;
-}
-
-// An ordinary default, such as a status that starts as "open", is the same on every variant and would undo what the row holds;
-// a default that only the update variant has, such as the time of Model.DateTimeUpdateFromDate, is meant for every update.
-function generatedByUpdate(model: Model.Any, field: SchemaAST.PropertySignature) {
-	const generated = constructorDefault({ ast: field.type });
-	return generated !== undefined && generated !== constructorDefault(model.fields[String(field.name)]);
+	(input: WholeRow<TModel>): Effect.Effect<void, SqlError | Schema.SchemaError, TModel["update"]["EncodingServices"]>;
 }
 
 export const selectedUpdate = Effect.fnUntraced(function* (
@@ -67,7 +58,8 @@ export const selectedUpdate = Effect.fnUntraced(function* (
 		return yield* Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([missing], new SchemaIssue.MissingKey(undefined))));
 	}
 	const given = new Set([...idColumns, ...columns]);
-	const written = fields.filter((field) => given.has(String(field.name)) || generatedByUpdate(model, field));
+	const generated = generatedOnUpdate(model);
+	const written = fields.filter((field) => given.has(String(field.name)) || generated.includes(field));
 	const Request = Schema.make<Schema.Constraint>(new SchemaAST.Objects(written, []));
 	const values = Object.fromEntries(Object.entries(input).filter(([column]) => given.has(column)));
 	return { Request, values: yield* generatedValues(Request)(values) };

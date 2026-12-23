@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Deferred, Effect, Layer, PubSub, Queue, Schema, Stream } from "effect";
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
@@ -35,7 +35,7 @@ export const ReadPage = contract("page", {
 
 export const readPageHost = Effect.gen(function* () {
 	const titles = new Map([[1, "First page"]]);
-	const held = yield* Deferred.make<"hint" | "end" | "defect">();
+	const held = yield* Deferred.make<"hint" | "defect">();
 	let readGate: Deferred.Deferred<void> | undefined;
 	const reading = yield* Queue.unbounded<void>();
 	function holdRead() {
@@ -83,9 +83,6 @@ export const readPageHost = Effect.gen(function* () {
 					yield* PubSub.publish(opened, id);
 					yield* Effect.fail(new QueryReadDenied({ message: "Private page" })).pipe(Effect.when(Effect.succeed(id === 3)));
 					const reply = id === 2 ? yield* Deferred.await(held) : "hint";
-					if (reply === "end") {
-						return Stream.empty;
-					}
 					if (reply === "defect") {
 						return Stream.die(new Error("Live page stream failed"));
 					}
@@ -103,14 +100,7 @@ export const readPageHost = Effect.gen(function* () {
 		Layer.provide([handlers, RpcSerialization.layerNdjson]),
 	);
 	const context = yield* Layer.build(
-		HttpRouter.serve(
-			Layer.mergeAll(
-				routes,
-				HttpRouter.add("POST", "/sign-in", HttpServerResponse.text("alice")),
-				HttpRouter.add("POST", "/sign-out", HttpServerResponse.text("")),
-			),
-			{ disableLogger: true },
-		).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
+		HttpRouter.serve(routes, { disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
 	if (!NetAddress.isInetAddress(server.address)) {

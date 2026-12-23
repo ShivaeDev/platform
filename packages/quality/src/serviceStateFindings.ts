@@ -10,8 +10,8 @@ import {
 	isYieldExpression,
 	type Node,
 	type ObjectLiteralExpression,
-} from "@typescript/native/ast";
-import { type Checker, SymbolFlags, TypeFlags } from "@typescript/native/sync";
+} from "typescript/ast";
+import { type Checker, SymbolFlags, TypeFlags } from "typescript/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";

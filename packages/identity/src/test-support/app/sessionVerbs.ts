@@ -4,8 +4,10 @@ import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { answered, decodedErrorWords } from "@shivaedev/test-story/server/answers.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { SessionListInput } from "#signedInSessions.ts";
-import type { Caller, Callers } from "#test/app/callers.ts";
+import { Api } from "#test/app/api.ts";
+import { type Caller, type Callers, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { client } from "#test/app/clients.ts";
+import { accountOf } from "#test/app/people.ts";
 import { type State, started } from "#test/app/state.ts";
 
 const Seen = Schema.fromJsonString(Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schema.String }) })));
@@ -19,6 +21,23 @@ export function sessionVerbs(state: State, { account, headersOf, named, words }:
 		return yield* (yield* client(host, headersOf(caller)))("identity.sessions.list", input);
 	});
 	return {
+		comesEveryDay: Effect.fnUntraced(function* (name: string, days: number, through: "a browser" | "the installed app") {
+			tell(`${name} comes back every day for ${days} days in ${through}, where open data is read before the session is checked`);
+			const minted = yield* mintUser(host.declaration, { origin: host.baseUrl }, name);
+			const phone = { authorization: `Bearer ${accountOf(minted).credential}`, origin: NATIVE_ORIGIN };
+			const visitor = yield* httpVisitor(host.baseUrl, through === "a browser" ? {} : { headers: phone });
+			yield* through === "a browser" ? visitor.seedCookies(minted.cookies) : Effect.void;
+			const checked = Effect.gen(function* () {
+				const response = yield* visitor.request("/api/auth/get-session");
+				return Schema.decodeUnknownSync(Seen)(yield* Effect.promise(() => response.text())) === null ? "signed out" : "signed in";
+			});
+			const day = Effect.gen(function* () {
+				yield* TestClock.adjust("1 day");
+				yield* answered(Effect.scoped(Effect.flatMap(visitor.rpc(Api), (rpc) => rpc["linked.accounts"]())));
+				return yield* checked;
+			});
+			return yield* Effect.replicateEffect(day, days);
+		}),
 		isUsed: Effect.fnUntraced(function* (label: string, after: Duration.Input) {
 			tell(`${String(after)} later ${label} is used`);
 			yield* TestClock.adjust(after);

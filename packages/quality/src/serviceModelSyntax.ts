@@ -9,8 +9,8 @@ import {
 	isVariableDeclaration,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker, Type, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Type, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { propertyOf, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";

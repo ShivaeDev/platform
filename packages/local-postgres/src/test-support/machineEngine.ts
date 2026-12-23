@@ -2,7 +2,7 @@ import { Effect, PlatformError, Predicate } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
 
-const READS = new Set(["container", "context", "exec", "info", "inspect", "ps"]);
+const READS = new Set(["container", "context", "exec", "info", "ps"]);
 const REFUSED = 'psql: error: connection to server at "127.0.0.1", port 5432 failed: Connection refused';
 
 interface Server {
@@ -12,7 +12,7 @@ interface Server {
 
 export interface MachineEngine {
 	readonly commands: string[][];
-	container?: { readonly image: string; running: boolean; readonly server: Server };
+	container?: { running: boolean; readonly server: Server };
 	readonly contexts: Record<string, string>;
 	docker: "answers" | "not installed" | "not running";
 	environment: Record<string, string>;
@@ -54,9 +54,6 @@ function docker(engine: MachineEngine, args: readonly string[]) {
 	}
 	if (command === "exec" && container) {
 		return answer(container.server, rest);
-	}
-	if (command === "inspect" && container) {
-		return container.image;
 	}
 	const listed = command === "container" ? container : container?.running && command === "ps";
 	return listed ? "container-id" : "";

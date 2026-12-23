@@ -69,11 +69,7 @@ peopleStory.it(
 				() => alert("Bob"),
 				"The last user who can assign roles cannot be removed. Assign another user permission to change roles first.",
 			],
-			[
-				"Ada reads",
-				() => alert("Ada"),
-				"The last user who can assign roles cannot be deleted. Assign another user permission to change roles first.",
-			],
+			["Ada reads", () => alert("Ada"), "The last user who can manage users cannot be deleted. Give another user the same role first."],
 			["everyone's role", () => roles("Bob"), { Ada: "steward", Audrey: "auditor", Bob: "delegate", Otto: "operator" }],
 		]);
 

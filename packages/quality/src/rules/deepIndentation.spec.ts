@@ -1,38 +1,26 @@
 import { maxDepth } from "#rules/maxDepth.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const MESSAGE = "Indentation is 8+ tabs deep. Extract a named function or component.";
+const SEVEN = "\t".repeat(7);
+
+const NESTED = {
+	"src/common.d.cts": `${SEVEN}\tvalue\n`,
+	"src/deep.ts": `shallow
+${SEVEN}allowed
+${SEVEN}\ttooDeep // reported: Indentation is 8+ tabs deep. Extract a named function or component.
+${SEVEN}\t\tdeeper // reported
+`,
+	"src/module.d.mts": `${SEVEN}\tvalue\n`,
+	"src/types.d.ts": `${SEVEN}\tvalue\n`,
+};
 
 ruleStory.it(
-	"nesting/max-depth reports each line indented with eight or more tabs at its line",
-	[repositoryHas({ content: `ok\n${"\t".repeat(8)}value\n${"\t".repeat(9)}deeper\n`, path: "src/deep.ts" })],
-	function* ({ check }) {
-		const findings = yield* check(maxDepth);
+	"a line indented with more than seven tabs is reported, except in a declaration file",
+	[repositoryShows(NESTED)],
+	function* ({ check, marked }) {
+		yield* check(maxDepth);
 
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([
-				{ file: "src/deep.ts", line: 2, message: MESSAGE },
-				{ file: "src/deep.ts", line: 3, message: MESSAGE },
-			]),
-		);
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(NESTED));
 	},
 );
-
-ruleStory.it(
-	"nesting/max-depth accepts a line indented with seven tabs",
-	[repositoryHas({ content: `${"\t".repeat(7)}value\n`, path: "src/shallow.tsx" })],
-	function* ({ check }) {
-		yield* assertThat(yield* check(maxDepth), (actual) => actual.toEqual([]));
-	},
-);
-
-for (const extension of ["ts", "mts", "cts"]) {
-	ruleStory.it(
-		`nesting/max-depth ignores eight tabs in a .d.${extension} declaration file`,
-		[repositoryHas({ content: `${"\t".repeat(8)}value\n`, path: `src/types.d.${extension}` })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(maxDepth), (actual) => actual.toEqual([]));
-		},
-	);
-}

@@ -1,10 +1,10 @@
-import type { BetterAuthOptions } from "better-auth";
 import type { Effect, Layer } from "effect";
 import type { Reactivity } from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { Store } from "@shivaedev/rate-limit/Store.ts";
 import type { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
+import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
@@ -28,9 +28,9 @@ export interface AppSettings {
 	mount: BetterAuthMountOptions<string | SeedFailure, Membership | SqlClient.SqlClient>;
 	nativeOrigins: readonly string[] | undefined;
 	options: Pick<
-		BetterAuthOptions,
+		DeclaredOptions,
 		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
-	> & { readonly session?: { readonly updateAge: number } };
+	> & { readonly session?: { readonly updateAge?: number } };
 	roles: typeof Roles | undefined;
 	siblingOrigins: readonly string[] | undefined;
 	store: Layer.Layer<Store, never, Reactivity | SqlClient.SqlClient>;
