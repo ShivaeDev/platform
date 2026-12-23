@@ -157,8 +157,6 @@ Signing out removes all her drafts, also those of an earlier page load. So does 
 
 A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a picked photo or a text that does not fit into 256 KiB; the other fields come back.
 
-To keep drafts elsewhere, provide `DraftStorageProvider` from `@shivaedev/form/persistence.ts` with a `DraftStorage`, and merge that Layer into the `persist` of react's `SessionApp` or `SessionBoundary`. `keys` lists the stored keys that begin with a text. `removeItem` and `setItem` may receive the `expected` stored text; they must then compare and write in one step, changing nothing when the stored text is another. In Electron, do this in the process that owns the store. `storage` is called once per form. `subscribe` tells it each change by another form, in this window or elsewhere, in the order it was stored, and leaves out the form's own changes.
-
 ### Secret inputs
 
 ```tsx

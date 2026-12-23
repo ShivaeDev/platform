@@ -4,7 +4,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
 import { StrictMode } from "react";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
-import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
@@ -14,12 +13,13 @@ import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
-import { browserAuth, remembered } from "#test/notes/browserAuth.ts";
+import { browserAuth } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
+import { type OwnStorage, ownStorage } from "#test/notes/ownStorage.ts";
 import { loadsHead } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import { routing } from "#test/notes/routing.tsx";
@@ -39,7 +39,7 @@ interface Setting {
 
 interface BrowserState {
 	readonly connection: { lost: boolean; made: number; reloads: boolean };
-	readonly kept: ReturnType<typeof memoryQueryStorage>;
+	readonly kept: OwnStorage;
 	readonly storage: Latch.Latch;
 }
 
@@ -66,20 +66,19 @@ const openTab = Effect.fnUntraced(function* (
 	);
 	factory.addGlobalLayer(host.spans.layer);
 	const runtime = factory(Layer.empty);
-	const auth = yield* browserAuth(fetch, runtime, parts);
+	const auth = browserAuth(fetch, runtime);
 	const marketed = parts.own.has("marketing pages");
 	const modules = [accountModule(auth, parts), notesModule(parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ auth, noticeCorner, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
-	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage, stored) : undefined;
-	const persist = parts.own.has("stored notes") ? kept.layer : bridged;
+	const device = parts.own.has("drafts behind a slow bridge") ? Layer.merge(kept.layer, bridgedStorage(storage, stored)) : kept.layer;
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
 	const view = yield* shows(
 		<StrictMode>
-			<App app={work.app} auth={auth} history={history} persist={persist} routes={routes} />
+			<App app={work.app} auth={auth} history={history} routes={routes} storage={device} />
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
@@ -91,7 +90,7 @@ const openTab = Effect.fnUntraced(function* (
 			const { holds, isDown, isHolding } = host.faults;
 			const session = registry.get(auth.session.atom);
 			const checks = !isHolding("session") && (AsyncResult.isInitial(session) || !isDown("session"));
-			const recalls = parts.own.has("remembered session") && remembered() !== null && Option.isNone(AsyncResult.value(session));
+			const recalls = Effect.runSync(kept.remembered) !== null && Option.isNone(AsyncResult.value(session));
 			return (
 				!connection.lost
 				&& Effect.runSync(work.connectionStatus) === "live"
@@ -142,7 +141,7 @@ type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
-	const state: BrowserState = { connection: { lost: false, made: 0, reloads: false }, kept: memoryQueryStorage(), storage };
+	const state: BrowserState = { connection: { lost: false, made: 0, reloads: false }, kept: yield* ownStorage, storage };
 	const { connection } = state;
 	const tabs: Tab[] = [];
 	function tab(): Tab {
@@ -183,7 +182,9 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 			return connectionBecomes("reconnecting");
 		}),
 		isOffline: () => connection.lost,
-		kept: state.kept.users,
+		kept: state.kept.notes,
+		losesStoredData: state.kept.emptied,
+		olderSession: state.kept.olderSession,
 		open,
 		reload,
 		reloadsIfAsked: Effect.suspend(() => {
@@ -191,6 +192,7 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 			connection.reloads = false;
 			return asked ? reload : Effect.void;
 		}),
+		remembered: state.kept.remembered,
 		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
 		signIn: (person: Person) => device.visitor.seedCookies([setting.host.people.signsIn(person)]),
 		storageAnswers: setting.stored.during(storage.open),

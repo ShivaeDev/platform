@@ -4,7 +4,7 @@ import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
-const appStores = notesApp.traits(appHas("stored notes"), notes);
+const appStores = notesApp.traits(notes);
 
 notesApp.it(
 	"a note she goes back to within five minutes is there at once and then as it is now, and after that it loads again",
@@ -60,7 +60,7 @@ notesApp.it(
 
 notesApp.it(
 	"an app that remembers her shows her notes even while its server is down",
-	[appHas("remembered session"), appStores, opens("alice", "/")],
+	[appStores, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("session");
 		yield* theServer.stopsAnswering("list");
@@ -142,11 +142,7 @@ notesApp.it(
 
 notesApp.it(
 	"the browser keeps at most 5 MB of notes, the ones she saw last",
-	[
-		appHas("stored notes"),
-		has("alice", note("Diary", "today ".repeat(500_000)), note("Novel", "it was ".repeat(400_000))),
-		opens("alice", "/notes/1"),
-	],
+	[has("alice", note("Diary", "today ".repeat(500_000)), note("Novel", "it was ".repeat(400_000))), opens("alice", "/notes/1")],
 	function* ({ alice }) {
 		yield* alice.follows("Next note");
 		yield* alice.waits("1 second");

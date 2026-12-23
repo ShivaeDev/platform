@@ -1,18 +1,10 @@
 import { Effect, type Latch, Layer } from "effect";
-import { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { type DraftStorage, DraftStorageProvider } from "@shivaedev/form/persistence.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
 
 // The tabs of a story share one happy-dom window, so what a tab changes is told here to the others, and never to itself, as browsers do.
 // A desktop app keeps its drafts behind a slow bridge, so every answer waits until this storage answers.
-const noStoredNotes = Layer.succeed(QueryStorageProvider, () => ({
-	clear: () => undefined,
-	getAll: () => [],
-	removeItems: () => undefined,
-	setItems: () => undefined,
-}));
-
 export function bridgedStorage(answers: Latch.Latch, { during }: Pick<StorageWork, "during">) {
 	function answered<A, E>(work: Effect.Effect<A, E>) {
 		return answers.whenOpen(during(work));
@@ -53,5 +45,5 @@ export function bridgedStorage(answers: Latch.Latch, { during }: Pick<StorageWor
 		DraftStorageProvider,
 		Effect.map(DraftStorageProvider, (open) => () => announced(open())),
 	);
-	return Layer.merge(noStoredNotes, Layer.provide(announcing, browserDraftStorage));
+	return Layer.provide(announcing, browserDraftStorage);
 }

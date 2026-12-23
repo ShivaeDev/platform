@@ -42,6 +42,7 @@ notesApp.it(
 		yield* outcomes([["once it is answered", () => alice.noticeButtons(), ["Reload", "Undo Buy milk"]]]);
 
 		yield* alice.dismisses("A new version is ready.");
+		yield* alice.waits("10 seconds");
 		yield* alice.losesTheConnection();
 		yield* alice.getsBackOnline();
 		yield* outcomes([["the same version again", () => alice.notices(), []]]);
