@@ -38,21 +38,21 @@ reconciliation.it(
 );
 
 reconciliation.it(
-	"a running pass shows in the state, and changes during it merge into one more pass reading current state",
+	"changes during a pass merge into one more pass reading current state, and then none runs",
 	[],
-	function* ({ startBlocked, commit, release, settled, state, passes, queries }) {
+	function* ({ startBlocked, commit, release, settled, advance, passes, state }) {
 		yield* startBlocked("tasks");
-		expect(yield* state("tasks")).toStrictEqual({ status: "running" });
 
 		yield* commit("first");
 		yield* commit("latest");
 		yield* release("tasks");
 		yield* settled("tasks");
 		yield* settled("tasks");
+		yield* advance("1 day");
 
 		yield* outcomes([
 			["actions", () => passes("tasks"), [["initial"], ["latest"]]],
-			["query snapshots", () => queries("tasks"), [["initial"], ["latest"]]],
+			["state", () => state("tasks"), { nextDue: undefined, status: "waiting" }],
 		]);
 	},
 );
