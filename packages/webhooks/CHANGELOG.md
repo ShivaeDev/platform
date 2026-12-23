@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1 - 2026-12-23
+
+### Changed
+
+- the schedule that removes old receipts is "Webhook receipts retention" on the Jobs page.
+
 ## 0.16.0 - 2026-12-22
 
 ### Changed

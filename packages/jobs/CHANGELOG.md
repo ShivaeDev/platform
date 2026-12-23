@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.60.0 - 2026-12-23
+
+### Changed
+
+- A stop gives running jobs 65 seconds to finish, in place of 30, before it interrupts them. `webService` and `workerService` from `@shivaedev/deploy` give the process 75. Another host needs more than 65 too.
+- The schema component leaves the upgrade and its index builds to pg-boss and opens a connection of its own for them.
+- a connection that PostgreSQL ends is an error line in the log, as every other error of the pg-boss client is; before, it was a debug line.
+
+### Fixed
+
+- The lines that a worker logs about itself, such as `Worker ready to take jobs`, hide a secret in the log annotations it started under. Before, only the lines of a job did, unless the host masked its logs as the app host does.
+
+### Breaking
+
+- `pgBossLayer` takes only `connectionString`, `max` and `schema`. Delete `migrate` and `stop` from every call. An app whose `jobsLayer.ts` only passed these on deletes that file and calls `pgBossLayer({ connectionString, max })`; both may be `undefined`.
+- `pgBossLayer` never installs or upgrades the queue tables, as `migrate: false` did. An app that left `migrate` out adds `pgBossSchema()` from `@shivaedev/jobs/server/schema.ts` to its migration `components`, and to those of `makePostgresTestLayer` in its tests. Without the tables, the start fails with `pg-boss is not installed`.
+- `pgBossSchema` needs `PgClient` from `@effect/sql-pg/PgClient` and no longer runs on another `SqlClient`. `appDatabase`, `postgresLayer` and `makePostgresTestLayer` already provide it.
+- `defineQueue` and `defineSchedule` have no `label`. Delete it: the Jobs page writes the name of the queue in words.
+
 ## 0.59.0 - 2026-12-22
 
 ### Added
