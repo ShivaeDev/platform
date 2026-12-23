@@ -1,0 +1,133 @@
+name: Verify trial
+on:
+  push:
+    branches: [ claude/garden-ci-minutes-verify-trial ]
+permissions:
+  contents: read
+jobs:
+  standard1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard1
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard2
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard3
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard4
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard5
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard6
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  standard8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: standard7
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim1:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim2:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim1
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim3:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim2
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim4:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim3
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim5:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim4
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim6:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim5
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim7:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim6
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
+  slim8:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: slim7
+    steps:
+      - env:
+          JOB_RESULTS: '{"a":{"result":"success"}}'
+        run: jq --exit-status 'map_values(.result), all(to_entries[]; .value.result == "success")' <<< "$JOB_RESULTS"
