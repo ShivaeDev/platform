@@ -19,8 +19,8 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 				app.readings.nextCatchUp.breaks = true;
 			});
 		},
-		// Somebody with a database console tells the app nothing.
 		catchUpsAsked: () => Effect.map(app.spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
+		// Somebody with a database console tells the app nothing.
 		changesByHand: (id: number, text: string) => {
 			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
 			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
