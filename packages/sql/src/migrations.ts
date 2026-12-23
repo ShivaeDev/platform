@@ -44,7 +44,7 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	const appliedMigrations = yield* Effect.gen(function* () {
 		yield* sql`select set_config('lock_timeout', ${timeout}, true)`;
 		if (!extendedLock) {
-			yield* advisoryXactLock(`effect_sql_migrations:${table}`).pipe(Effect.catchTag("AdvisoryLockOutsideTransaction", Effect.die));
+			yield* advisoryXactLock(`effect_sql_migrations:${table}`);
 		}
 		yield* sql`create table if not exists ${sql(table)} (
   migration_id integer primary key,
