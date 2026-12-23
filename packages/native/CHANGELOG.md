@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.14.0 - 2026-12-23
+
+### Added
+
+- A page update names the Capacitor it was built with. An installed app with an older one, the store builds with Capacitor 8 included, keeps its page and shows `tooOld`. You do not raise `minimumBuild` for it. Release the store build with Capacitor 9 before you deploy the site.
+- `ios: { widgets: "native/widgets" }` puts the Swift widgets of that folder on an iPhone's home screen and lock screen. `sync` makes the target, which shares the app's Keychain, and `release` signs and checks it. Register an App ID with `.widgets` behind your `id` first. Widgets has the steps for both phones.
+
+### Changed
+
+- An iPhone gives a light touch when the person switches tabs in the `tabBar` part, and Android release builds are smaller, because they leave out unused code.
+
+### Breaking
+
+- The phone app runs on Capacitor 9. Install `@capacitor/android`, `@capacitor/cli`, `@capacitor/core` and `@capacitor/ios` 9.2.0 and `@capacitor/app` 9.0.2, and for the parts you use `@capacitor/haptics` 9.0.0, `@capacitor/push-notifications` 9.0.2, `@capawesome/capacitor-app-update` 9.0.0, `@capgo/capacitor-native-navigation` 9.2.2 and `@capgo/capacitor-updater` 9.1.4. `@aparajita/capacitor-secure-storage` stays at 8.0.1. Then run `pnpm shivaedev-native sync`. The app still runs on Android 8 and iOS 16.4. The change reaches phones with your next store build.
+- Building for iOS needs Xcode 27, and building for Android needs the SDK platform `android-37.0`. A JDK from 21 to 27 works.
+- Two lines under `overrides` in `pnpm-workspace.yaml` keep one copy of Capacitor in the app, because the storage plugin still asks for Capacitor 8: `"@aparajita/capacitor-secure-storage>@capacitor/app": 9.0.2` and `"@aparajita/capacitor-secure-storage>@capacitor/core": 9.2.0`. It works without them.
+- `sync` points the `Package.swift` of a native plugin of your own at the app's Capacitor. Commit that change once.
+- A page update no longer waits for text in a form, because the text is there again after the restart. `waitsFor` is `"saving"` or `"nothing"`; delete the words for `"typing"`. Text kept outside `useEditor` and `useCreate` is lost in a restart.
+
 ## 0.13.0 - 2026-12-22
 
 ### Added

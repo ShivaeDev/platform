@@ -3,8 +3,7 @@ import { Effect, FileSystem, type PlatformError, Schema } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { MIGRATION_FILE_PATTERN, MIGRATIONS_FOLDER } from "@shivaedev/sql/migration.ts";
 import { CreateAppError } from "#CreateAppError.ts";
-import { bytesOf, textOf } from "#fileContent.ts";
-import { prepareFile, prepareManifest, type Template, Versions } from "#template.ts";
+import { prepareFile, type Template, Versions } from "#template.ts";
 
 const appPaths = new Map([
 	["app-agents.md", "AGENTS.md"],
@@ -50,13 +49,5 @@ export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (start
 		}
 	});
 	yield* visit("");
-	const manifest = entries.find((entry) => entry.path === "package.json");
-	if (manifest !== undefined) {
-		const minimal = yield* Effect.fromResult(Base64.decode(manifest.content)).pipe(
-			Effect.flatMap((bytes) => prepareManifest(textOf(bytes), versions, true)),
-			Effect.mapError((cause) => new CreateAppError({ message: "Failed to prepare minimal template file package.minimal.json" }, { cause })),
-		);
-		entries.push({ content: Base64.encode(bytesOf(minimal)), path: "package.minimal.json" });
-	}
 	yield* fs.writeFileString(output, `${JSON.stringify(entries)}\n`);
 });

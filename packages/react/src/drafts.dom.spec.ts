@@ -92,6 +92,23 @@ notesApp.it("a save that failed is still there to try again after a reload", [ha
 });
 
 notesApp.it(
+	"what alice began to write for bob is not in the same form for carol or for herself, and is there again for bob",
+	[hasMilk, opens("alice", "/clients/bob")],
+	function* ({ alice }) {
+		yield* alice.types("New note", "Run 5 km");
+
+		yield* alice.follows("carol");
+		expect(yield* alice.field("New note")).toBe("");
+
+		yield* alice.opensTab("/");
+		expect(yield* alice.field("New note")).toBe("");
+
+		yield* alice.opensTab("/clients/bob");
+		expect(yield* alice.field("New note")).toBe("Run 5 km");
+	},
+);
+
+notesApp.it(
 	"signing out leaves nothing of what alice typed for bob, who signs in on the same browser",
 	[hasMilk, opens("alice", "/")],
 	function* ({ alice, bob }) {
@@ -130,6 +147,7 @@ notesApp.it(
 notesApp.it("a page that finds her session over removes what she typed before", [hasMilk, opens("alice", "/")], function* ({ alice, theServer }) {
 	yield* alice.types("New note", "Call the doctor");
 	yield* alice.closesTheTab();
+	expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
 	yield* theServer.endsTheSessionsOf("alice");
 
 	yield* alice.opensTab("/");
@@ -146,6 +164,7 @@ notesApp.it(
 	function* ({ alice, bob }) {
 		yield* alice.types("New note", "Call the doctor");
 		yield* alice.closesTheTab();
+		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
 
 		yield* bob.opensSignedInOn("alice", "/");
 

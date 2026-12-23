@@ -35,7 +35,7 @@ export function moduleFacts(opened: ModuleProgram, file: string, reached: readon
 	function refuse(message: string) {
 		refusals.add(message);
 	}
-	const empty = { exportName: "", file, keyScope: undefined, middleware: undefined, name: "", operations: [], subject: undefined };
+	const empty = { exportName: "", file, middleware: undefined, name: "", operations: [], subject: undefined };
 	const source = program.getSourceFile(file);
 	const calls = source === undefined ? [] : moduleCalls(source);
 	const [call, ...others] = calls;
@@ -67,7 +67,6 @@ export function moduleFacts(opened: ModuleProgram, file: string, reached: readon
 	return {
 		exportName,
 		file,
-		keyScope: copy("keyScope"),
 		middleware: copy("middleware"),
 		name,
 		operations,

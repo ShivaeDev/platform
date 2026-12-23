@@ -2,8 +2,8 @@ import { DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Note } from "#modules/notes/model.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -12,7 +12,7 @@ import { startWorkerProcess } from "#platform-stories/test-support/startWorkerPr
 import { app } from "#server/app.ts";
 import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
@@ -21,17 +21,14 @@ const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) 
 });
 
 const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
-	const connection = yield* (yield* SqlClient.SqlClient).reserve;
-	yield* Effect.acquireRelease(connection.executeRaw("begin", []), () => connection.executeRaw("rollback", []).pipe(Effect.orDie));
-	const [holder]: readonly { readonly pid: number }[] = yield* connection.executeUnprepared("select pg_backend_pid() as pid", [], undefined);
-	yield* connection.executeRaw("select id from notes where id = $1 for update", [id]);
-	return { holder: holder?.pid ?? 0, release: connection.executeRaw("rollback", []) };
+	const sql = yield* SqlClient.SqlClient;
+	return yield* heldLock(sql`select id from notes where id = ${id} for update`);
 });
 
 const clock = Effect.runSync(DateTime.now);
 
 export const release = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock,
 	*create() {
 		const host = yield* startHost();
@@ -46,9 +43,7 @@ export const release = storyKit({
 		return engine;
 	},
 	inspect: ({ workers }) => ({ workers: [...workers.keys()] }),
-	layer: postgres,
 	name: "release",
-	runIf: testDatabase,
 	stages: ["release"],
 	verbs: (engine, story) => {
 		function workerOf(version: string) {
@@ -106,7 +101,7 @@ export const release = storyKit({
 				yield* workerStarts(version);
 				// A worker stops only after its note, so a story that fails must free the note before it stops the worker.
 				yield* Effect.addFinalizer(() => lock.release.pipe(Effect.orDie));
-				yield* waitForBlockedSessions(lock.holder, { within: "15 seconds" });
+				yield* waitForBlockedSessions(lock.pid, { within: "15 seconds" });
 				story.tell(`the ${version} worker is in the middle of counting ${JSON.stringify(title)}`);
 				return note;
 			}),

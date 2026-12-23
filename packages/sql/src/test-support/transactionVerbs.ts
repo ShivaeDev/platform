@@ -1,5 +1,6 @@
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { SqlClient } from "effect/sql";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { Body, Step } from "#test/body.ts";
 import { attempt, outcomeOf } from "#test/outcome.ts";
@@ -87,16 +88,8 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 			Effect.gen(function* () {
 				tell("the main client begins a transaction, and its caller stops waiting while PostgreSQL still works on the COMMIT");
 				yield* saveOn(main, tables.orders, HELD_ORDER);
-				const held = yield* Deferred.make<void>();
-				const release = yield* Deferred.make<void>();
 				// The deferred foreign key locks its order at COMMIT, so a session that holds the order holds the COMMIT.
-				const holder = yield* other`select id from ${other(tables.orders)} where id = ${HELD_ORDER} for update`.pipe(
-					Effect.andThen(Deferred.succeed(held, undefined)),
-					Effect.andThen(Deferred.await(release)),
-					other.withTransaction,
-					Effect.forkChild,
-				);
-				yield* Deferred.await(held);
+				const lock = yield* heldLock(other`select id from ${other(tables.orders)} where id = ${HELD_ORDER} for update`).pipe(onClient(other));
 				const backend = yield* Deferred.make<number>();
 				const fiber = yield* Effect.gen(function* () {
 					yield* Effect.gen(body);
@@ -112,8 +105,7 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 					{ clock: "test" },
 				);
 				yield* Effect.sync(() => fiber.interruptUnsafe());
-				yield* Deferred.succeed(release, undefined);
-				yield* Fiber.join(holder);
+				yield* lock.release;
 				return ending(yield* Fiber.await(fiber));
 			}).pipe(Effect.orDie),
 		inUnmappedTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>

@@ -14,4 +14,7 @@ export interface NamedOperation<TInput, A, E, R, TRuntimeError> extends BoundOpe
 	readonly name: string;
 }
 
-export type LooseOperation = NamedOperation<object, unknown, unknown, unknown, unknown> & { readonly payload?: unknown };
+export type LooseOperation = NamedOperation<object, unknown, unknown, unknown, unknown> & {
+	readonly payload?: unknown;
+	readonly subject?: string;
+};

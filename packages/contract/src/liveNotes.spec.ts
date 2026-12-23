@@ -68,6 +68,24 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a view alice closes is not read for her again and its trouble is gone with it, while her other view goes on",
+	[wrote("alice", "Buy milk")],
+	function* ({ alice, bob, theServer }) {
+		yield* theServer.listsFail("are being moved");
+		yield* alice.opens("my notes", "note 1", "my lists");
+		const before = yield* alice.liveUpdates();
+		yield* alice.closesView("my lists");
+		yield* alice.closesView("note 1");
+
+		yield* outcomes([
+			["read again for bob's change", () => alice.rereadsAfter(bob.edits(1, "Buy oat milk")), ["alice's own notes"]],
+			["her notes", () => alice.sees("my notes"), "Buy oat milk"],
+			["her live updates before and after", () => Effect.map(alice.liveUpdates(), (after) => [before, after]), ["failed", "live"]],
+		]);
+	},
+);
+
+notesApp.it(
 	"a note bob saves while alice's page is still reading reaches her, on the first look, on a later one and after her connection was gone",
 	[],
 	function* ({ alice, bob, theServer }) {

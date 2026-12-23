@@ -1,6 +1,6 @@
 import { type ServiceConfigInput, service } from "railway/iac";
 
-export function webService(name: string, config: ServiceConfigInput) {
+export function webService(name: string, config: Omit<ServiceConfigInput, "variables">) {
 	return service(name, {
 		tracing: { autoInstrumentation: false, enabled: true },
 		...config,
@@ -16,7 +16,6 @@ export function webService(name: string, config: ServiceConfigInput) {
 			"AUTH_CLIENT_IP_HEADER": "x-real-ip",
 			"HOST": "0.0.0.0",
 			"TRUSTED_PROXY": "100.64.0.0/10",
-			...config.variables,
 			...config.env,
 		},
 	});

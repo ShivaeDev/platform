@@ -21,7 +21,7 @@ rerunStory.it(
 	"a failure that no rerun repairs fails the run after the last rerun and keeps its message in the report, beside a recovery",
 	[broken(), brokenHook(), breaksInRerun(), skippedByRerun()],
 	function* ({ exitCode, flakyTests, jobSummary, junitResults, runs, testsRun }) {
-		yield* runs("--reruns", "2");
+		yield* runs("--reruns", "1");
 
 		yield* outcomes([
 			["exit code", () => exitCode(), 1],
@@ -37,17 +37,16 @@ rerunStory.it(
 						"skipped.spec.ts > skipped test",
 					],
 					["broken.spec.ts > stays broken", "cleanup.spec.ts > cart > closes", "skipped.spec.ts > recovers", "skipped.spec.ts > skipped test"],
-					["broken.spec.ts > stays broken", "cleanup.spec.ts > cart > closes", "skipped.spec.ts > recovers", "skipped.spec.ts > skipped test"],
 				],
 			],
 			[
 				"JUnit results",
 				() => junitResults(),
 				[
-					"broken.spec.ts stays broken: broken in attempt 3",
+					"broken.spec.ts stays broken: broken in attempt 2",
 					"cleanup.spec.ts cart > closes: breaks in the rerun",
 					"setup.spec.ts cart > opens: skipped",
-					"setup.spec.ts cart: beforeAll fails in attempt 3",
+					"setup.spec.ts cart: beforeAll fails in attempt 2",
 					"skipped.spec.ts recovers: passed",
 					"skipped.spec.ts skipped suite > passes: passed",
 					"skipped.spec.ts skipped suite: afterAll fails before it is skipped",
@@ -101,19 +100,6 @@ rerunStory.it(
 	},
 );
 
-rerunStory.it(
-	"without --reruns, a failed test runs once on a developer's machine, so the author gets one answer at once",
-	[flaky()],
-	function* ({ exitCode, runs, testsRun }) {
-		yield* runs();
-
-		yield* outcomes([
-			["exit code", () => exitCode(), 1],
-			["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > passes", "flaky.spec.ts > recovers"]]],
-		]);
-	},
-);
-
 rerunStory.it("without --reruns, a failed test gets a second chance in CI", [inCi(), flaky()], function* ({ exitCode, runs, testsRun }) {
 	yield* runs();
 
@@ -152,14 +138,14 @@ rerunStory.it(
 );
 
 rerunStory.it(
-	"a filter with a line runs that test alone in the caller's own environment and clears the reports of an earlier run",
+	"on a developer's machine, a filter with a line runs that test alone and once, although it fails, in the caller's own environment, and clears the reports of an earlier run",
 	[callerSets(DEVELOPER), staleReports(), flaky()],
 	function* ({ environmentSeen, exitCode, reports, runs, testsRun }) {
-		yield* runs("flaky.spec.ts:6");
+		yield* runs("flaky.spec.ts:3");
 
 		yield* outcomes([
-			["exit code", () => exitCode(), 0],
-			["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > passes"]]],
+			["exit code", () => exitCode(), 1],
+			["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > recovers"]]],
 			["environment", () => environmentSeen(), [DEVELOPER]],
 			["reports", () => reports(), ["test-results/tests.junit.xml"]],
 		]);

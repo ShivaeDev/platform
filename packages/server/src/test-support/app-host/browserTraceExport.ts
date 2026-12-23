@@ -13,6 +13,7 @@ const nestedSpan = {
 		{ key: "app.blob", value: { bytesValue: hiddenBytes } },
 		text("app.kept", "kept-nested-note"),
 		text("url.full", "https://app.example/orders/hidden-12345/items"),
+		{ key: "url.full", value: { arrayValue: { values: [{ stringValue: "https://app.example/orders/hidden-12345/items" }] } } },
 		text("url.path", "/orders/hidden-12345/items"),
 		text("http.url", "https://app.example/orders/hidden-12345/items"),
 	],
@@ -20,12 +21,12 @@ const nestedSpan = {
 	events: [
 		{
 			attributes: [text("secret", "hidden-event-secret"), text("exception.message", 'Cannot save "hidden-quoted-order"')],
-			name: "kept-event",
+			name: "kept-event?code=hidden-event-code",
 			timeUnixNano: "1",
 		},
 	],
 	links: [{ ...ids, attributes: [text("password", "hidden-link-password")], spanId: "0000000000000002" }],
-	name: "nested render",
+	name: "nested render https://app.example/?code=hidden-name-code",
 	startTimeUnixNano: "1",
 	status: { code: 2, message: 'failed with "hidden-status-detail"' },
 };

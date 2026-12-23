@@ -119,7 +119,6 @@ export const plan = Effect.fn("Build.plan")(function* (placement: Placement, fac
 	const moduleSpecifier = (yield* specifierFor(placement.root, placement.output, facts.file)) ?? facts.file;
 	const planned: PlannedModule = {
 		exportName: facts.exportName,
-		keyScope: yield* copiedOf(placement, facts.keyScope),
 		middleware: yield* copiedOf(placement, facts.middleware),
 		module: importOf(moduleSpecifier, facts.exportName, { typeOnly: true }),
 		name: facts.name,
