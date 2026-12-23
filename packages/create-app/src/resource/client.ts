@@ -2,15 +2,14 @@ import type { ResourceNames } from "#resource/names.ts";
 
 export function resourceClientModule({ camel, name, pascal }: ResourceNames) {
 	return `import { createRoute } from "@tanstack/react-router";
-import type { ReactElement } from "react";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { ${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 import { ${pascal}Screen } from "#modules/${name}/client/Screen.tsx";
 
-export const ${camel}Module = clientModule({ ${camel}: ${pascal} }, (clients) => ({
+export const ${camel}Module = clientModule({ ${camel}: ${pascal} }, () => ({
 	routes: (root) => [
 		createRoute({
-			component: (): ReactElement => <${pascal}Screen client={clients.${camel}} />,
+			component: ${pascal}Screen,
 			getParentRoute: () => root,
 			path: "/${name}",
 			staticData: { signedIn: true },
@@ -22,10 +21,10 @@ export const ${camel}Module = clientModule({ ${camel}: ${pascal} }, (clients) =>
 
 export function resourceScreen({ name, pascal }: ResourceNames) {
 	return `import type { ReactElement } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import type { ${pascal} } from "#generated/modules/${name}/${pascal}.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { ${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 
 function listOf(items: readonly { readonly id: number; readonly title: string }[]): ReactElement {
 	if (items.length === 0) {
@@ -40,15 +39,11 @@ function listOf(items: readonly { readonly id: number; readonly title: string }[
 	);
 }
 
-interface ScreenProps {
-	readonly client: ContractClient<typeof ${pascal}>;
-}
-
-export function ${pascal}Screen({ client }: ScreenProps): ReactElement {
+export function ${pascal}Screen(): ReactElement {
 	return (
 		<main className="space-y-4 p-8">
 			<h1 className="text-3xl font-semibold">${pascal}</h1>
-			<QueryView content={listOf} query={useQuery(client.list.query())} />
+			<QueryView content={listOf} query={useQuery(useClient(${pascal}).list.query())} />
 		</main>
 	);
 }

@@ -85,6 +85,7 @@ export class FixtureAccount extends Context.Service<FixtureAccount, { readonly i
 export const SubjectNotes = contract("subjectNotes", {
 	commands: [command("touch", { invalidates: () => [] })],
 	subject: {
+		delegated: false,
 		error: Schema.Never,
 		middleware: Effect.succeed<RpcMiddleware.RpcMiddleware<FixtureAccount, never, never>>((effect) =>
 			Effect.provideService(effect, FixtureAccount, { id: "alice" }),

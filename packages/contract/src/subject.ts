@@ -3,6 +3,8 @@ import type { Rpc, RpcMiddleware } from "effect/rpc";
 import type { subjectMiddleware } from "#subjectMiddleware.ts";
 
 export interface SubjectDeclaration {
+	// Whether a caller may name another account's data, which tells a browser which contracts to bind to that account.
+	readonly delegated: boolean;
 	readonly error: Schema.Top;
 	readonly middleware: Effect.Effect<RpcMiddleware.Any, unknown, unknown>;
 }
