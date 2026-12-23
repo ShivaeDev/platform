@@ -42,7 +42,7 @@ export function rejectionsOf(label: string, failures: readonly Failure[], packag
 		if (refusal !== undefined) {
 			refusals.push(refusal);
 		}
-		if (!(failure.kind === "class" && rejection)) {
+		if (failure.kind !== "class" || !rejection) {
 			continue;
 		}
 		const known = byTag.get(failure.tag);

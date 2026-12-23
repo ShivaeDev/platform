@@ -51,10 +51,8 @@ export const repositoryPathFindings = Effect.fn("Docs.repositoryPathFindings")(f
 		const text = yield* readText(file);
 		for (const reference of references(text ?? "")) {
 			const { path, span, line } = reference;
-			if (!(path.startsWith("./") || path.startsWith("../") || roots.has(path.split("/")[0]))) {
-				continue;
-			}
-			if (yield* missingPath(root, file, path)) {
+			const local = path.startsWith("./") || path.startsWith("../") || roots.has(path.split("/")[0]);
+			if (local && (yield* missingPath(root, file, path))) {
 				findings.push({
 					file,
 					line,

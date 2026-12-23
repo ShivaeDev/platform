@@ -24,11 +24,10 @@ export function replaceWhole(text: string, part: string, shown: string): string 
 		const before = text[at - 1] ?? "";
 		const after = text[at + part.length] ?? "";
 		const startsWhole = part.startsWith("/") || !PATH_CHARACTER.test(before);
-		if (!(startsWhole && !PATH_CHARACTER.test(after))) {
-			continue;
+		if (startsWhole && !PATH_CHARACTER.test(after)) {
+			result += `${text.slice(from, at)}${shown}`;
+			from = at + part.length;
 		}
-		result += `${text.slice(from, at)}${shown}`;
-		from = at + part.length;
 	}
 	return result + text.slice(from);
 }

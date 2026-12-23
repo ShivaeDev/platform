@@ -14,11 +14,10 @@ function exportedSchemas({ model }: OwnedModel) {
 	const fields: Record<string, Schema.Constraint> = {};
 	for (const property of SchemaAST.isObjects(json) ? json.propertySignatures : []) {
 		const field = typeof property.name === "string" ? model.fields[property.name] : undefined;
-		if (!(typeof property.name === "string" && field !== undefined)) {
-			continue;
+		if (typeof property.name === "string" && field !== undefined) {
+			properties.push(property);
+			fields[property.name] = field;
 		}
-		properties.push(property);
-		fields[property.name] = field;
 	}
 	return {
 		columns: Object.keys(fields),
