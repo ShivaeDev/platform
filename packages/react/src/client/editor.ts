@@ -19,6 +19,7 @@ import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { useEditorQuery } from "#client/useEditorQuery.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
+import { useTextFromBefore } from "#client/useTextFromBefore.ts";
 import { loadedQuery } from "#loadedQuery.ts";
 import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
@@ -122,6 +123,7 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 			form.receive(values(received));
 		}
 	}, [form, values, received]);
+	useTextFromBefore(form);
 	const saveState = useSaveState(current?.editing, options.onSuccess);
 	if ("loaded" in config && form !== undefined) {
 		return { ...saveState, form, query: loadedQuery(query, config.loaded) };
