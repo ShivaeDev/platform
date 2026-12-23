@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
+import { appHas, has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const milkIsOpen = notesApp.traits(hasMilk, opens("alice", "/notes/1"));
@@ -165,12 +165,23 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
-			["page", () => alice.page(), "We cannot check who you are right now."],
+			["page", () => alice.page(), "Something went wrong. Try again. Retry"],
 		]);
 
 		yield* theServer.answersAgain();
 		yield* alice.waits("2 seconds");
 
 		expect(yield* alice.list()).toStrictEqual(["Buy milk in Home"]);
+	},
+);
+
+notesApp.it(
+	"an app opened while the server is out of reach says so on its own failure screen",
+	[appHas("failure screen"), hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+		yield* alice.reloads();
+
+		expect(yield* alice.page()).toBe("The app is having a bad day");
 	},
 );
