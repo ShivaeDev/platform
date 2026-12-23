@@ -107,7 +107,6 @@ export const passwordResets = app.trait("configured", "the app sends a link to s
 export const twoSignInsPerMinute = configured(
 	"a visitor may try to sign in twice a minute, although the app's own options switch limits off",
 	(settings) => {
-		settings.env.AUTH_RATE_LIMIT_ENABLED = undefined;
 		settings.options = { ...settings.options, rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, enabled: false } };
 	},
 );

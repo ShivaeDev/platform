@@ -30,8 +30,6 @@ catalog:
   "@capawesome/capacitor-app-update": 9.0.0
   "@capgo/capacitor-native-navigation": 9.2.2
   "@capgo/capacitor-updater": 9.1.4
-  "@mdn/browser-compat-data": 8.1.13
-  browserslist: 4.29.6
   "@zip.js/zip.js": 2.27.0
   resend: 6.45.0
   playwright: 1.66.0

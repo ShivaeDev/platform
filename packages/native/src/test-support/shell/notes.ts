@@ -15,7 +15,6 @@ class Note extends Model.Class<Note>("NativeStoryNote")({
 const notes = collection("notes", Schema.Number);
 
 export const Notes = contract("notes", {
-	keyScope: "session",
 	queries: [query("list", { readPolicy: () => Effect.succeed(true), reads: () => [notes.list], success: Schema.Array(Schema.String) })],
 }).middleware(AuthenticatedUser);
 

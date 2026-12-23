@@ -14,7 +14,7 @@ import { declarationsOf } from "#compiler/nodes.ts";
 import { targetAt } from "#compiler/symbols.ts";
 import { lastName } from "#rules/stories/lastName.ts";
 
-const SERVICES = /^(?:defineService|Service|Tag|GenericTag|Reference)$/u;
+const SERVICES = /^(?:defineService|Service|Reference)$/u;
 const CAPITAL = /^[A-Z]/u;
 
 // `class Orders extends Context.Service<Orders>()("Orders") {}` or `const Orders = defineService({ ... })`

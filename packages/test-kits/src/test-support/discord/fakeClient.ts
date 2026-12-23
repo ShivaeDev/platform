@@ -6,7 +6,6 @@ import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 import { GatewayTransport } from "@shivaedev/discord/GatewayTransport.ts";
 import { DiscordGateway } from "@shivaedev/discord/gateway/service.ts";
 import type { GatewayDispatch } from "@shivaedev/discord/gatewayProtocol.ts";
-import { layer as restLayer } from "@shivaedev/discord/rest/layer.ts";
 import { DiscordRest } from "@shivaedev/discord/rest/service.ts";
 import { fakeDiscord } from "#discord/fake.ts";
 
@@ -16,7 +15,7 @@ export const fakeWithClient = Effect.fnUntraced(function* () {
 	const fake = yield* fakeDiscord();
 	const context = yield* Layer.build(
 		DiscordGateway.layer.pipe(
-			Layer.provideMerge(restLayer),
+			Layer.provideMerge(DiscordRest.layer),
 			Layer.provide(
 				Layer.mergeAll(
 					FetchHttpClient.layer,

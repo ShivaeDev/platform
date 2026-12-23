@@ -1,6 +1,6 @@
 import { Effect, Queue } from "effect";
 import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
-import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { offerPageUpdates } from "#client/pageUpdate.ts";
@@ -9,6 +9,7 @@ import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdate
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { restartInto } from "#client/parts/restartInto.ts";
+import { resumes } from "#client/parts/resumes.ts";
 import { rememberLeftRoute } from "#client/parts/routeAfterUpdate.ts";
 import { CAPACITOR, shellOf } from "#feed/capacitorShell.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
@@ -22,7 +23,7 @@ type Updates = NonNullable<NonNullable<NativeApp["parts"]>["updates"]>;
 const failureReports = Effect.fnUntraced(function* (updater: PageUpdater) {
 	const told = new Set<string>();
 	const { number, system } = yield* updater.build;
-	return Effect.fnUntraced(function* ({ cause, message }: Pick<PageUpdateFailed, "cause" | "message">) {
+	return Effect.fnUntraced(function* ({ cause, message }: Pick<NativeFailed, "cause" | "message">) {
 		const reason = cause instanceof Error ? `${message}: ${cause.message}` : message;
 		yield* Effect.logWarning(reason, cause);
 		if (told.has(reason)) {
@@ -52,11 +53,16 @@ const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report
 	return rolledBack?.archive;
 });
 
-const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { publicKey }: Updates, updater: PageUpdater, asked: Queue.Queue<void>) {
+const watchHost = Effect.fn("Native.watchHost")(function* (
+	app: NativeApp,
+	{ publicKey }: Updates,
+	updater: PageUpdater,
+	resumed: Queue.Dequeue<void>,
+) {
 	const drawn = yield* pageBeforeDrawing;
 	const report = yield* failureReports(updater);
 	const phone = yield* PhonePlugins;
-	let next: Effect.Effect<void, PageUpdateFailed> = Effect.void;
+	let next: Effect.Effect<void, NativeFailed> = Effect.void;
 	const show = yield* offerPageUpdates(Effect.suspend(() => next));
 	const offer = Effect.gen(function* () {
 		const token = yield* updater.askHost;
@@ -64,7 +70,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 			? undefined
 			: yield* Effect.mapError(
 					verifyRelease(app, publicKey, token),
-					(cause) => new PageUpdateFailed({ cause, message: "The host's update was refused" }),
+					(cause) => new NativeFailed({ cause, message: "The host's update was refused" }),
 				);
 	});
 
@@ -98,11 +104,11 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		// The screen's action runs it, which knows no phone.
 		next = restartInto(updater, ready).pipe(Effect.provideService(PhonePlugins, phone), Effect.tapError(report));
 		return show("ready");
-	}).pipe(Effect.catchTag("PageUpdateFailed", report));
+	}).pipe(Effect.catchTag("NativeFailed", report));
 
 	yield* drawn;
-	yield* Effect.catchTag(updater.confirm, "PageUpdateFailed", report);
-	return yield* Effect.forever(Effect.andThen(check, Queue.take(asked)));
+	yield* Effect.catchTag(updater.confirm, "NativeFailed", report);
+	return yield* Effect.forever(Effect.andThen(check, Queue.take(resumed)));
 });
 
 function declared({ parts }: NativeApp) {
@@ -116,20 +122,16 @@ export const updates: PhonePart<"updates"> = {
 		}
 	}),
 	name: "updates",
-	start: Effect.fnUntraced(function* (app, { onResume }) {
+	start: Effect.fnUntraced(function* (app, shell) {
 		const chosen = declared(app);
 		if (chosen === undefined) {
 			return;
 		}
-		const asked = yield* Queue.sliding<void>(1);
-		yield* Effect.acquireRelease(
-			Effect.sync(() => onResume(() => Queue.offerUnsafe(asked, undefined))),
-			(stop) => Effect.sync(stop),
-		);
+		const resumed = yield* resumes(shell);
 		yield* Effect.acquireRelease(
 			Effect.sync(() => document.addEventListener("visibilitychange", rememberLeftRoute)),
 			() => Effect.sync(() => document.removeEventListener("visibilitychange", rememberLeftRoute)),
 		);
-		yield* watchHost(app, chosen, yield* pageUpdater(app.origin), asked);
+		yield* watchHost(app, chosen, yield* pageUpdater(app.origin), resumed);
 	}),
 };
