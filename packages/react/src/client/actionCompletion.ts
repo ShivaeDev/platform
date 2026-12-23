@@ -2,12 +2,13 @@ import { RegistryContext } from "@effect/atom-react";
 import { Cause, Effect, Option } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { useContext, useInsertionEffect, useMemo, useRef } from "react";
+import { useContext, useMemo } from "react";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresOption } from "#client/failures.ts";
-import type { NoticeDescriptor, NoticeFeedback } from "#client/notices.ts";
 import { useFeedback } from "#client/useFeedback.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";
+import type { NoticeDescriptor, NoticeFeedback } from "#noticeTypes.ts";
+import { useLatestCallback } from "#useLatestCallback.ts";
 
 export interface ActionOptions<TInput, A, E, R = never> {
 	readonly concurrent?: boolean;
@@ -45,13 +46,10 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 	const owned = "runtime" in source ? source.runtime : source;
 	const registry = useContext(RegistryContext);
 	const feedback = useFeedback("runtime" in source ? source.runtime : undefined);
-	const latestRef = useRef({ options, source });
+	const latest = useLatestCallback(() => ({ options, source }));
 	const onFailure = useWhileShown(options.onFailure);
 	const onSuccess = useWhileShown(options.onSuccess);
 	const concurrent = options.concurrent;
-	useInsertionEffect(() => {
-		latestRef.current = { options, source };
-	}, [options, source]);
 	return useMemo((): ActionSource<TInput, A, E | TRuntimeError> => {
 		if (!("fn" in owned)) {
 			return { atom: owned, dispatch: (input) => registry.set(owned, input) };
@@ -83,11 +81,11 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		return {
 			atom,
 			dispatch: (input) => {
-				const latest = latestRef.current;
-				if ("run" in latest.source) {
-					registry.set(atom, { input, options: latest.options, run: latest.source.run });
+				const pressed = latest();
+				if ("run" in pressed.source) {
+					registry.set(atom, { input, options: pressed.options, run: pressed.source.run });
 				}
 			},
 		};
-	}, [owned, registry, concurrent, feedback, onFailure, onSuccess]);
+	}, [owned, registry, concurrent, feedback, latest, onFailure, onSuccess]);
 }

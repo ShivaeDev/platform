@@ -2,10 +2,9 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect, Layer } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { createElement, Fragment, type ReactNode, useContext, useInsertionEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createElement, Fragment, type ReactNode, useContext, useLayoutEffect, useMemo } from "react";
 import { newerPageNow, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { closeInactiveNotice } from "#client/adapters/closeInactiveNotice.ts";
-import { refuseNestedNoticeHost } from "#client/adapters/refuseNestedNoticeHost.ts";
 import { type FailureHost, FailureHostContext } from "#client/FailureHostContext.ts";
 import { landingNotice } from "#client/landingNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
@@ -15,9 +14,9 @@ import { noticeNewerPage } from "#client/noticeNewerPage.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
 import type { NoticeClock, NoticeKind } from "#noticeEntry.ts";
 import { noticeStore, publishNotice } from "#noticeStore.ts";
-import type { NoticeDescriptor as SharedNoticeDescriptor, NoticeFeedback as SharedNoticeFeedback } from "#noticeTypes.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
+import { useLatestCallback } from "#useLatestCallback.ts";
 
-export interface NoticeDescriptor<R = never> extends SharedNoticeDescriptor<R, ReactNode> {}
 export interface Notice {
 	readonly action?:
 		| {
@@ -32,7 +31,6 @@ export interface Notice {
 	readonly kind: NoticeKind;
 	readonly message: ReactNode;
 }
-export interface NoticeFeedback<TInput, A, R = never> extends SharedNoticeFeedback<TInput, A, R, ReactNode> {}
 export type FailureNotice = Omit<NoticeDescriptor, "action">;
 const defaultClock = Atom.runtime(Layer.empty);
 const retryRuntime = Atom.runtime(Layer.empty);
@@ -75,16 +73,12 @@ export function NoticeHost({
 	readonly runtime?: NoticeClock | undefined;
 }): ReactNode {
 	const registry = useContext(RegistryContext);
-	refuseNestedNoticeHost(useContext(NoticeContext), registry);
-	const store = useMemo(() => noticeStore<ReactNode>(registry, runtime), [registry, runtime]);
-	const wordingRef = useRef(failure);
-	useInsertionEffect(() => {
-		wordingRef.current = failure;
-	}, [failure]);
+	const store = useMemo(() => noticeStore(registry, runtime), [registry, runtime]);
+	const wording = useLatestCallback(() => failure);
 	const host = useMemo<FailureHost>(
 		() => ({
 			report: (unexpected, retry) => {
-				const descriptor = wordingRef.current(unexpected);
+				const descriptor = wording()(unexpected);
 				if (descriptor === "silent") {
 					return undefined;
 				}
@@ -94,9 +88,9 @@ export function NoticeHost({
 				const action = retry === undefined ? undefined : { label: "Retry", run: Effect.sync(retry) };
 				return publishNotice(store, retryRuntime, { ...descriptor, action }, "failure");
 			},
-			word: (unexpected) => wordingOf(unexpected, wordingRef.current),
+			word: (unexpected) => wordingOf(unexpected, wording()),
 		}),
-		[store],
+		[store, wording],
 	);
 	useLayoutEffect(() => {
 		store.open();

@@ -3,6 +3,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+import { betterAuthOauthGrants, type OauthGrantAuth } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import {
 	betterAuthOauthProvider,
 	type OauthResourceOptions,
@@ -12,28 +13,34 @@ import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
+import { type McpOptions, mcpRoutes } from "#routes.ts";
 
 export function mcpProvider({ scopes = ["mcp"], ...options }: OauthResourceOptions): ReturnType<typeof betterAuthOauthProvider> {
 	return betterAuthOauthProvider({ ...options, scopes });
 }
 
-export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: {
+export interface BetterAuthMcpOptions<E, R> extends Pick<McpOptions<E, R>, "audiences" | "name" | "version"> {
 	readonly mounted: {
-		readonly auth: SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
+		readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
+		readonly auth: OauthGrantAuth & SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
 		readonly sessions: { readonly origin: OriginPolicy; readonly roles?: RoleSet };
 	};
 	readonly resource: string;
-}) {
+}
+
+export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <E, R>(options: BetterAuthMcpOptions<E, R>) {
 	const config = yield* Effect.tryPromise({
 		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth provider configuration failed" }), { cause }),
 		try: () => options.mounted.auth.api.getOAuthServerConfig(),
 	});
-	const grants = yield* OauthGrants;
-	const { mounted, resource } = options;
+	const { audiences, mounted, name, resource, version } = options;
+	const grants = betterAuthOauthGrants(mounted);
+	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
 	const { origin, roles } = mounted.sessions;
 	const url = new URL(resource);
-	const metadataPath = `/.well-known/oauth-protected-resource${url.pathname}` as const;
+	const path = `/${url.pathname.slice(1)}` as const;
+	const metadataPath = `/.well-known/oauth-protected-resource${path}` as const;
 	const resourceMetadataUrl = new URL(metadataPath, url).href;
 	const authorizationMetadataPath = `/.well-known/oauth-authorization-server${new URL(config.issuer).pathname.replace(/\/$/u, "")}` as const;
 	const verify = accessTokenVerifier(auth, resource, config.issuer);
@@ -46,7 +53,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 		if (Option.isNone(claims)) {
 			return Option.none();
 		}
-		const grant = yield* grants.resolveGrant(claims.value.grantId, claims.value.sub, claims.value.clientId);
+		const grant = yield* resolveGrant(claims.value.grantId, claims.value.sub, claims.value.clientId);
 		return Option.filter(grant, (live) => live.scopes.includes("mcp")).pipe(Option.map(({ user }) => ({ user })));
 	});
 	const sessions = Layer.succeed(SessionPolicy, {
@@ -57,7 +64,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 			get: (headers) => (headers.cookie === undefined ? authenticate(headers.authorization) : Effect.succeed(Option.none())),
 		},
 	});
-	const routes = HttpRouter.use((router) =>
+	const metadata = HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			yield* router.add(
 				"GET",
@@ -76,5 +83,6 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 			);
 		}),
 	);
-	return { resourceMetadataUrl, routes, sessions };
+	const endpoint = mcpRoutes({ audiences, name, path, resourceMetadataUrl, version }).pipe(HttpRouter.provideRequest(sessions));
+	return { grants, routes: Layer.mergeAll(metadata, endpoint) };
 });

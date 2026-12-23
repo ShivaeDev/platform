@@ -11,7 +11,6 @@ import { rowValues } from "#client/adapters/rowValues.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
 import { draftKey } from "#client/draftKey.ts";
 import type { EditorQueryFailuresOption, FailureChoices, FormFailuresOption } from "#client/failures.ts";
-import type { NoticeFeedback } from "#client/notices.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, MissingFromRow, NoFixed, Unfixed, ValuesOption } from "#client/operationForm.ts";
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import type { QueryState } from "#client/resultState.ts";
@@ -21,6 +20,7 @@ import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
 import { useTextFromBefore } from "#client/useTextFromBefore.ts";
 import { loadedQuery } from "#loadedQuery.ts";
+import type { NoticeFeedback } from "#noticeTypes.ts";
 import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
@@ -91,8 +91,8 @@ export type LooseEditor = (
 const useLooseEditor: LooseEditor = (operation, options) => {
 	const { fixed } = options;
 	const { runtime } = operation;
-	const fields = formFields(operation.payload, options.fields, fixed);
-	const config = { ...options, fields, runtime, values: options.values ?? rowValues(fields) };
+	const [fields] = useState(() => formFields(operation.payload, options.fields, fixed));
+	const config = { ...options, fields, runtime };
 	const session = useContext(DraftSessionContext);
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), config, runtime, config.notices);
 	const { query, row } = useEditorQuery(config);
@@ -101,17 +101,18 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 	if (current === undefined && Option.isSome(row)) {
 		// An application's own query has no request to name the record, so there `fixed` has to.
 		const about = queryRequest(config.query) ?? fixed;
+		const values = config.values ?? rowValues(fields);
 		current = {
 			editing: submission({
 				...callbacks,
 				fields,
-				initialValues: config.values(row.value),
+				initialValues: values(row.value),
 				persistedDraft: about === undefined ? undefined : { key: draftKey(operation, fields.fields, about), session },
 				runtime,
-				savedValues: config.values,
+				savedValues: values,
 			}),
 			query: config.query,
-			values: config.values,
+			values,
 		};
 		hold(current);
 	}
