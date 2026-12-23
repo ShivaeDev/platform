@@ -75,3 +75,4 @@ export function safeOtlpSerialization(trustedPeer: (address: string) => boolean)
 		}),
 	);
 }
+// Measured: the files of #3295.

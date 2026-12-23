@@ -123,3 +123,4 @@ export function redactTraceRequest(request: OtlpTraceRequest, sensitive: Sensiti
 		})),
 	};
 }
+// Measured: the files of #3295.
