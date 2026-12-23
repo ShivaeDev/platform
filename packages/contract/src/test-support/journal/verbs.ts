@@ -1,5 +1,4 @@
 import { Effect, Option, type Scope, Stream } from "effect";
-import * as Atom from "effect/reactivity/Atom";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { untilReflected } from "#commandSignal.ts";
 import { forSubject } from "#forSubject.ts";
@@ -10,27 +9,18 @@ interface Call {
 	readonly naming?: string;
 }
 
-function serializationKey(atom: Atom.Atom<unknown>) {
-	return Atom.isSerializable(atom) ? atom[Atom.SerializableTypeId].key : "not serializable";
-}
-
 export function journalVerbs(person: string, page: Effect.Effect<Page, unknown, Scope.Scope>, tell: (line: string) => void) {
 	function bound(journal: Page["journal"], account: string | undefined) {
 		return account === undefined ? journal : forSubject(journal, account);
 	}
 	return {
-		journalKeys: () =>
-			Effect.map(page, ({ journal }) => {
-				const [first, second] = [forSubject(journal, "alice"), forSubject(journal, "alice")];
-				return {
-					"alice's journal named in the call": serializationKey(journal.entries.query(undefined, { serializationKey: "journal", subject: "alice" })),
-					"alice's journal through her binding": serializationKey(
-						forSubject(journal, "alice").entries.query(undefined, { serializationKey: "journal" }),
-					),
-					"her own journal": serializationKey(journal.entries.query(undefined, { serializationKey: "journal" })),
-					"the write of a second binding": first.write.run === second.write.run ? "the same" : "another",
-				};
-			}),
+		bindsTwice: (account: string) => {
+			tell(`${person}'s page binds ${account}'s journal, and binds it again on its next render`);
+			return Effect.map(page, ({ journal }) => {
+				const [first, second] = [forSubject(journal, account), forSubject(journal, account)];
+				return first.write.run === second.write.run ? "the same write action" : "another write action";
+			});
+		},
 		journalOwner: (account: string) =>
 			answered(
 				Effect.flatMap(page, ({ journal, run }) =>

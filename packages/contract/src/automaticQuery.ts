@@ -2,9 +2,7 @@ import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
-import { updateHeld } from "#heldAtoms.ts";
 import type { LiveStatus } from "#live.ts";
-import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
 import { statusResult } from "#statusResult.ts";
 
@@ -12,9 +10,7 @@ export function automaticQuery<A, E>({
 	anchor,
 	clientStatuses,
 	equivalent,
-	paused,
 	ready,
-	signals,
 	source,
 	statuses,
 	subscription,
@@ -22,7 +18,6 @@ export function automaticQuery<A, E>({
 }: AutomaticQueryOptions<A, E>) {
 	return Atom.readable(
 		(get) => {
-			get.mount(signals);
 			const mounted = anchor(get.registry);
 			mounted.mounted = true;
 			get.addFinalizer(() => {
@@ -37,15 +32,12 @@ export function automaticQuery<A, E>({
 			let stopSource: (() => void) | undefined;
 			get.addFinalizer(() => stopSource?.());
 			get.set(ready, false);
-			get.set(signals, { ...get.once(signals), pending: true, subscription: "opening" });
 			const token = {};
 			let active = true;
 			function show(result: AsyncResult.AsyncResult<A, unknown>) {
 				get.setSelf(result);
-				updateHeld(get, signals, (current) => recordCompletion(current, result));
 			}
 			function observe(value: LiveStatus<unknown>) {
-				updateHeld(get, signals, (current) => recordSubscription(current, value));
 				dispatcher.scheduleTask(() => {
 					if (active) {
 						for (const state of [statuses, clientStatuses]) {
@@ -91,12 +83,6 @@ export function automaticQuery<A, E>({
 				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
 				if (result !== undefined) {
 					show(result);
-				}
-			});
-			get.addFinalizer(registry.subscribe(paused, (value) => registry.set(subscription.paused, value), { immediate: true }));
-			get.subscribe(paused, (value) => {
-				if (!value && get.once(subscription.status).connection !== "failed") {
-					get.refresh(subscription.connection);
 				}
 			});
 			// The subscription settles its own failures, so a failed connection means its runtime never started, such as a protocol Layer

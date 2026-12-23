@@ -44,6 +44,25 @@ for (const [browser, given] of [
 }
 
 notesApp.it(
+	"a line she writes while a note is being added starts the next note, and the title of the added one does not come back",
+	[listIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("add");
+		yield* alice.types("New note", "Call mum");
+		yield* alice.presses("Add note");
+		yield* alice.presses("Add item");
+		yield* alice.types("Item 1", "Ask about Sunday");
+
+		yield* theServer.letsGo("add");
+		expect(yield* alice.newNote()).toStrictEqual({ items: ["Ask about Sunday"], status: "Added Call mum to Home", title: "" });
+
+		yield* alice.reloads();
+
+		expect(yield* alice.newNote()).toStrictEqual({ items: ["Ask about Sunday"], status: "", title: "" });
+	},
+);
+
+notesApp.it(
 	"a form she opens again while her note is still being added is empty once it has been added",
 	[listIsOpen],
 	function* ({ alice, theServer }) {
