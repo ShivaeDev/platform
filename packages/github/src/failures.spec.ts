@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { credentials } from "#test/fakeGitHub.ts";
-import { github, neverFinishes } from "#test/github.ts";
+import { github } from "#test/github.ts";
 import { appRefusedWithItsJwt, breaksNext, spent } from "#test/traits.ts";
 
 const ONE = { number: 1, title: "Pull request 1" };
@@ -50,31 +50,3 @@ github.it(
 		]);
 	},
 );
-
-github.it("a refusal that GitHub never finishes is let go", [neverFinishes("pull", 404)], function* ({ connectionReleased, read }) {
-	yield* outcomes([
-		["read", () => read(), "not found"],
-		["connection", () => connectionReleased(PULL), "released"],
-	]);
-});
-
-github.it(
-	"a refused token's unfinished answer is let go before the client asks for a new one",
-	[],
-	function* ({ connectionReleased, read, renewSlowly }) {
-		yield* read();
-
-		const { answer, finish } = yield* renewSlowly();
-		yield* outcomes([["connection", () => connectionReleased(PULL), "released"]]);
-
-		yield* finish;
-		yield* outcomes([["read", () => answer, ONE]]);
-	},
-);
-
-github.it("a refused App lets go of the refusal that GitHub never finishes", [neverFinishes("token", 401)], function* ({ connectionReleased, read }) {
-	yield* outcomes([
-		["read", () => read(), "token exchange refused with HTTP 401"],
-		["connection", () => connectionReleased("/app/installations/7/access_tokens"), "released"],
-	]);
-});

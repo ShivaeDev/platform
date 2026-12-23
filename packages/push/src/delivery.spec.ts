@@ -1,9 +1,11 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
+import { providers } from "#test/traits.ts";
 
-// With the "My Notes" placeholder and the title "Water the plants", this body seals into an APNs payload of exactly 4096 bytes.
-const MAX_BODY = 2883;
+// Sealing grows in steps of four bytes, so with the kit's placeholder this is the longest body that fits.
+const MAX_BODY = 2871;
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
 
 push.it(
@@ -60,9 +62,9 @@ push.it(
 );
 
 push.it(
-	"a message of exactly 4096 bytes is sent, and four bytes more is refused before anything is queued",
-	[],
-	function* ({ deliver, received, register, send }) {
+	"a message that makes Apple's request exactly 4096 bytes is sent, and one more character is refused before anything is queued",
+	[providers],
+	function* ({ appleRequests, deliver, register, send }) {
 		yield* register("alice", "alice's iPhone");
 
 		const fits = yield* send("alice", { body: "x".repeat(MAX_BODY), title: "Water the plants" });
@@ -70,9 +72,9 @@ push.it(
 		yield* deliver();
 
 		yield* outcomes([
-			["exactly 4096 bytes", fits, { devices: 1 }],
+			["fits", fits, { devices: 1 }],
 			["one more character", over, "refused: 4100 bytes is too large"],
-			["alice's iPhone", () => received("alice's iPhone"), [{ body: "x".repeat(MAX_BODY) }]],
+			["requests to Apple", () => Effect.map(appleRequests("alice's iPhone"), (requests) => requests.map(({ bytes }) => bytes)), [4096]],
 		]);
 	},
 );

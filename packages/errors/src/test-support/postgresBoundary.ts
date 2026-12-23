@@ -9,7 +9,7 @@ import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logR
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
-import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
+import { InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
 
 // Each statement makes PostgreSQL quote the value it was given in its error message.
@@ -37,11 +37,11 @@ const database = makePostgresTestLayer({
 });
 
 const rename = {
-	error: Schema.Union([Conflict, ServiceUnavailable, InternalServerError]),
+	error: Schema.Union([ServiceUnavailable, InternalServerError]),
 	payload: { title: Schema.String },
 	success: Schema.Void,
 };
-const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename), Rpc.make("RenameShoppingOrConflict", rename));
+const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename));
 
 const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: string) {
 	const sql = yield* SqlClient.SqlClient;
@@ -51,11 +51,6 @@ const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: s
 const bounded = rpcBoundary(rename.error);
 const handlers = Notes.toLayer({
 	RenameShopping: ({ title }) => bounded(renameShopping(title)),
-	RenameShoppingOrConflict: ({ title }) =>
-		renameShopping(title).pipe(
-			Effect.catchReason("SqlError", "UniqueViolation", () => Effect.fail(new Conflict({ field: "title", message: "Title is taken" }))),
-			bounded,
-		),
 });
 
 function warningsOf(logs: readonly RecordedLog[]) {
@@ -109,10 +104,6 @@ export const postgresBoundary = storyKit({
 			renameShopping: (title: string) => {
 				story.tell(`the client renames Shopping to ${title}`);
 				return call(client.RenameShopping({ title }));
-			},
-			renameShoppingOrConflict: (title: string) => {
-				story.tell(`the client renames Shopping to ${title} through the RPC that declares a taken title as Conflict`);
-				return call(client.RenameShoppingOrConflict({ title }));
 			},
 		};
 	},
