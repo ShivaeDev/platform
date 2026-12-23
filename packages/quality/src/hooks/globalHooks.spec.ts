@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { globalHooks, pushDestination } from "#test/globalHooks.ts";
@@ -63,7 +62,7 @@ checkoutStory.it(
 		yield* outcomes([
 			["commit without Quality", () => commitOutcome(), "rejected"],
 			["Quality's checks", () => qualityChecks(), []],
-			["global hooks", () => Effect.succeed(log.slice(5)), ["pre-commit"]],
+			["global hooks", log.slice(5), ["pre-commit"]],
 		]);
 	},
 	CLI_TIMEOUT,

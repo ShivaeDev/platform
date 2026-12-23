@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { DEEP_FINDINGS, FAST_FINDINGS, lintedPackages } from "#test/lintedPackages.ts";
 import { effectInstalled, environmentSets, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
@@ -19,11 +18,11 @@ repositoryStory.it(
 	function* ({ outcome, reads, runs, stderr, stdout }) {
 		const { stdout: report } = yield* runs("lint", "--config", "quality.config.ts");
 		yield* outcomes([
-			["fast findings", () => Effect.succeed(reported(report, FAST_FINDINGS)), FAST_FINDINGS],
-			["deep findings", () => Effect.succeed(reported(report, DEEP_FINDINGS)), []],
+			["fast findings", reported(report, FAST_FINDINGS), FAST_FINDINGS],
+			["deep findings", reported(report, DEEP_FINDINGS), []],
 			[
 				"closing line",
-				() => Effect.succeed(report.trimEnd().split("\n").at(-1)),
+				report.trimEnd().split("\n").at(-1),
 				`quality: fast run skipped ${DEEP_CHECKS}; CI runs them. Run \`quality lint --full --config quality.config.ts\` to check now.`,
 			],
 		]);
@@ -53,9 +52,9 @@ repositoryStory.it(
 		const { stdout: report } = yield* runs("lint");
 
 		yield* outcomes([
-			["fast findings", () => Effect.succeed(reported(report, FAST_FINDINGS)), FAST_FINDINGS],
-			["deep findings", () => Effect.succeed(reported(report, DEEP_FINDINGS)), DEEP_FINDINGS],
-			["closing line", () => Effect.succeed(report.trimEnd().split("\n").at(-1)), `quality: full run ran ${DEEP_CHECKS}.`],
+			["fast findings", reported(report, FAST_FINDINGS), FAST_FINDINGS],
+			["deep findings", reported(report, DEEP_FINDINGS), DEEP_FINDINGS],
+			["closing line", report.trimEnd().split("\n").at(-1), `quality: full run ran ${DEEP_CHECKS}.`],
 		]);
 	},
 	CLI_TIMEOUT,
@@ -69,14 +68,10 @@ repositoryStory.it(
 		yield* outcomes([
 			[
 				"findings of the named rules, deep ones included",
-				() => Effect.succeed(reported(report, [...FAST_FINDINGS, ...DEEP_FINDINGS])),
+				reported(report, [...FAST_FINDINGS, ...DEEP_FINDINGS]),
 				[...FAST_FINDINGS, ...DEEP_FINDINGS].filter((finding) => /(?:fail|stop|guard|settle|due)\.ts:/u.test(finding)),
 			],
-			[
-				"closing line",
-				() => Effect.succeed(report.trimEnd().split("\n").at(-1)),
-				"quality: checked only effect/boundary, local/days, not the whole gate.",
-			],
+			["closing line", report.trimEnd().split("\n").at(-1), "quality: checked only effect/boundary, local/days, not the whole gate."],
 		]);
 
 		yield* runs("baseline", "write");

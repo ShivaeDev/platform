@@ -62,7 +62,7 @@ host.it(
 		yield* close();
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(status), expect.stringMatching(/^HTTP\/1\.1 \d{3}/u)],
+			["answer", status, expect.stringMatching(/^HTTP\/1\.1 \d{3}/u)],
 			["spans", () => exportedSpanNames(), expect.arrayContaining(["GET"])],
 		]);
 	},

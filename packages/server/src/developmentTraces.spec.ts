@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { localTraceHost, nodeEnvironment } from "#test/localTraceHost.ts";
@@ -57,7 +56,7 @@ localTraces.it(
 		const shutdown = yield* stopsWhileStoreIsHeld("web");
 
 		yield* outcomes([
-			["shutdown", () => Effect.succeed(shutdown), "stopped"],
+			["shutdown", shutdown, "stopped"],
 			[
 				"warnings",
 				() => loggedWarnings(),

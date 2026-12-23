@@ -1,5 +1,4 @@
 import { expect } from "@effect/vitest";
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ALPHA, ALPHA_NOTES, BETA, GAMMA } from "#test/fixture.ts";
 import { skills } from "#test/skills.ts";
@@ -33,7 +32,7 @@ skills.it(
 		const report = yield* sync();
 
 		yield* outcomes([
-			["report", () => Effect.succeed(report), "Synced alpha from @shivaedev/skills 1.2.0."],
+			["report", report, "Synced alpha from @shivaedev/skills 1.2.0."],
 			["skills in the repository", () => agentFolders(), ALPHA_FOLDERS],
 			["check", () => check(), "The shared skills match @shivaedev/skills 1.2.0."],
 		]);
@@ -84,7 +83,7 @@ skills.it(
 		const report = yield* sync();
 
 		yield* outcomes([
-			["report", () => Effect.succeed(report), "Synced alpha, gamma from @shivaedev/skills 1.3.0.\nRemoved beta."],
+			["report", report, "Synced alpha, gamma from @shivaedev/skills 1.3.0.\nRemoved beta."],
 			["skills in the repository", () => agentFolders(), { ...ALPHA_FOLDERS, ...GAMMA_FOLDERS, ".agents/skills/alpha/SKILL.md": NEW_ALPHA }],
 			["check", () => check(), "The shared skills match @shivaedev/skills 1.3.0."],
 		]);
@@ -100,7 +99,7 @@ skills.it(
 		const report = yield* sync();
 
 		yield* outcomes([
-			["report", () => Effect.succeed(report), "Synced no skills from @shivaedev/skills 1.2.0.\nRemoved alpha, beta."],
+			["report", report, "Synced no skills from @shivaedev/skills 1.2.0.\nRemoved alpha, beta."],
 			["skills in the repository", () => agentFolders(), OWN_FOLDERS],
 		]);
 	},
@@ -115,7 +114,7 @@ skills.it(
 		yield* outcomes([
 			[
 				"refusal",
-				() => Effect.succeed(refusal),
+				refusal,
 				[
 					"failed: shivaedev-skills sync would overwrite what .agents/skills/.shivaedev-skills.json does not list:",
 					"- .agents/skills/alpha",
@@ -135,11 +134,7 @@ skills.it(
 		const refusal = yield* sync();
 
 		yield* outcomes([
-			[
-				"refusal",
-				() => Effect.succeed(refusal),
-				"failed: .agents/skills and .claude/skills resolve to the same directory. Use separate directories, then sync again.",
-			],
+			["refusal", refusal, "failed: .agents/skills and .claude/skills resolve to the same directory. Use separate directories, then sync again."],
 			["skills in the repository", () => agentFolders(), {}],
 		]);
 	},

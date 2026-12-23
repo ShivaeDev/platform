@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
@@ -39,22 +38,18 @@ repositoryStory.it(
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["fast report", () => Effect.succeed(fast.stdout), expect.not.stringContaining("noFloatingPromises")],
-				["fast closing line", () => Effect.succeed(fast.stdout), expect.stringContaining("biome scanner half")],
-				[
-					"full report",
-					() => Effect.succeed(full.stdout),
-					expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6"),
-				],
+				["fast report", fast.stdout, expect.not.stringContaining("noFloatingPromises")],
+				["fast closing line", fast.stdout, expect.stringContaining("biome scanner half")],
+				["full report", full.stdout, expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6")],
 				[
 					"baseline",
-					() => Effect.succeed(baseline),
+					baseline,
 					expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1,"deep":1}\n'),
 				],
-				["fast lint of a baselined finding", () => Effect.succeed(baselined.outcome), "passed"],
-				["fast lint of a stale exception", () => Effect.succeed(stale.outcome), "passed"],
-				["full lint of a stale exception", () => Effect.succeed(fullStale.outcome), "rejected"],
-				["its report", () => Effect.succeed(fullStale.stdout), expect.stringContaining("matches no finding")],
+				["fast lint of a baselined finding", baselined.outcome, "passed"],
+				["fast lint of a stale exception", stale.outcome, "passed"],
+				["full lint of a stale exception", fullStale.outcome, "rejected"],
+				["its report", fullStale.stdout, expect.stringContaining("matches no finding")],
 			]),
 		);
 	},
