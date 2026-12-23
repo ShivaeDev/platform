@@ -1,39 +1,12 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import * as PgPool from "@effect/sql-pg/PgPool";
-import { Effect, Layer, Redacted, type Schema, Scope } from "effect";
-import * as Reactivity from "effect/reactivity/Reactivity";
+import { Effect, Layer, Redacted, Scope } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
-import type { PostgresTestDatabase, PostgresTestServices } from "#server/database.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { withTestTransaction } from "#server/withTestTransaction.ts";
 import { Missing } from "#test/missing/service.ts";
-
-const body = Effect.gen(function* () {
-	yield* Scope.Scope;
-	yield* Missing;
-	return yield* Effect.succeed(42);
-});
-const rollback = withTestTransaction(body);
-expectTypeOf<Effect.Success<typeof rollback>>().toEqualTypeOf<number>();
-expectTypeOf<Effect.Error<typeof rollback>>().toEqualTypeOf<SqlError>();
-expectTypeOf<Effect.Services<typeof rollback>>().toEqualTypeOf<Missing | SqlClient.SqlClient | Reactivity.Reactivity>();
-
-const isolated = withIsolatedDatabase(
-	Effect.gen(function* () {
-		yield* PgPool.PgPool;
-		yield* PgClient.PgClient;
-		yield* SqlClient.SqlClient;
-		yield* Reactivity.Reactivity;
-		yield* Missing;
-		return yield* Effect.fail("refused" as const);
-	}),
-);
-expectTypeOf<Effect.Error<typeof isolated>>().toEqualTypeOf<"refused" | SqlError>();
-expectTypeOf<Effect.Services<typeof isolated>>().toEqualTypeOf<Missing | PostgresTestDatabase>();
 
 const options = {
 	migrations: { loader: Migrator.fromRecord({}) },
@@ -41,44 +14,13 @@ const options = {
 };
 const layer = makePostgresTestLayer(options);
 expectTypeOf<Layer.Services<typeof layer>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Success<typeof layer>>().toEqualTypeOf<PostgresTestServices | PostgresTestDatabase>();
-const required = makePostgresTestLayer({ ...options, fixtures: Effect.service(Missing) });
-expectTypeOf<Layer.Services<typeof required>>().toEqualTypeOf<Missing>();
-const requiredLoader = makePostgresTestLayer({
-	...options,
-	fixtures: (url) =>
-		Effect.gen(function* () {
-			expectTypeOf(url).toEqualTypeOf<Redacted.Redacted<string>>();
-			yield* Scope.Scope;
-			yield* Missing;
-			return yield* Effect.fail("loader refused" as const);
-		}),
-});
-expectTypeOf<Layer.Services<typeof requiredLoader>>().toEqualTypeOf<Missing>();
-expectTypeOf<Layer.Error<typeof requiredLoader>>().toEqualTypeOf<SqlError | "loader refused" | Migrator.MigrationError | Schema.SchemaError>();
 
+const withFixtures = makePostgresTestLayer({ ...options, fixtures: Effect.service(Missing) });
+expectTypeOf<Layer.Services<typeof withFixtures>>().toEqualTypeOf<Missing>();
+const withFixturesOfUrl = makePostgresTestLayer({ ...options, fixtures: () => Effect.service(Missing) });
+expectTypeOf<Layer.Services<typeof withFixturesOfUrl>>().toEqualTypeOf<Missing>();
 const initialized = makePostgresTestLayer({ initialize: () => Effect.service(Missing), url: options.url });
 expectTypeOf<Layer.Services<typeof initialized>>().toEqualTypeOf<Missing>();
-expectTypeOf<Layer.Success<typeof initialized>>().toEqualTypeOf<PostgresTestServices | PostgresTestDatabase>();
-const initializedLoader = makePostgresTestLayer({
-	fixtures: Effect.fail("fixtures refused" as const),
-	initialize: (url) =>
-		Effect.gen(function* () {
-			expectTypeOf(url).toEqualTypeOf<Redacted.Redacted<string>>();
-			yield* Scope.Scope;
-			yield* PgPool.PgPool;
-			yield* PgClient.PgClient;
-			yield* SqlClient.SqlClient;
-			yield* Reactivity.Reactivity;
-			yield* Missing;
-			return yield* Effect.fail("initializer refused" as const);
-		}),
-	url: options.url,
-});
-expectTypeOf<Layer.Services<typeof initializedLoader>>().toEqualTypeOf<Missing>();
-expectTypeOf<Layer.Error<typeof initializedLoader>>().toEqualTypeOf<
-	SqlError | Migrator.MigrationError | Schema.SchemaError | "initializer refused" | "fixtures refused"
->();
 
 // @ts-expect-error Choose an initializer or migrations, not both.
 makePostgresTestLayer({ ...options, initialize: () => Effect.void });

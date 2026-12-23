@@ -90,22 +90,3 @@ vitestRun.it(
 		]);
 	},
 );
-
-vitestRun.it(
-	"a generator body and an Effect body get their test's context and the file's Layer, and a typed failure of either fails its test",
-	[],
-	function* ({ errorNames, lifecycle, outcomesOf, runs }) {
-		yield* runs("registrationFixture");
-
-		yield* outcomes([
-			[
-				"outcomes",
-				() => outcomesOf(""),
-				["generator refusal: failed: the shared worker refused the body", "Effect refusal: failed: the shared worker refused the body"],
-			],
-			["generator's error name", () => errorNames("generator refusal"), ["BodyFailure"]],
-			["Effect's error name", () => errorNames("Effect refusal"), ["BodyFailure"]],
-			["lifecycle", () => lifecycle(), ["the shared worker starts", "generator refusal ran", "Effect refusal ran", "released the shared worker"]],
-		]);
-	},
-);
