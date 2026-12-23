@@ -7,16 +7,6 @@ bucketRegistration.it("a repository whose lists its collection cannot announce i
 	yield* outcomes([
 		["a boolean list", () => register("a boolean list"), `${REFUSED} fields ["value"] must decode to strings, numbers or absent values`],
 		[
-			"a pair with a boolean",
-			() => register("a pair with a boolean"),
-			`${REFUSED} tuple columns ["pair.flag"] must be model fields that decode to strings, numbers or absent values`,
-		],
-		[
-			"a pair with a missing field",
-			() => register("a pair with a missing field"),
-			`${REFUSED} tuple columns ["pair.missing"] must be model fields that decode to strings, numbers or absent values`,
-		],
-		[
 			"a collection with another list",
 			() => register("a collection with another list"),
 			`${REFUSED} collection bucket fields ["title"] must equal model bucket fields ["ownerId"]`,

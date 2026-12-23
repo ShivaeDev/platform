@@ -38,14 +38,12 @@ Context.Service<Store>("@shivaedev/store"); // reported: Service id "@shivaedev/
 Context.Reference("Store", { defaultValue: () => 0 }); // reported
 defineService({ id: "Store", methods: {} }); // reported
 RpcMiddleware.Service<Store>()("Store"); // reported
-RpcMiddleware.Tag<Store>()("Store"); // reported
 
 Context.Service<Store>()("@shivaedev/store/Store");
 Context.Service<Store>("@shivaedev/store/Other");
 Context.Reference("@shivaedev/store/Count", { defaultValue: () => 0 });
 defineService({ id: "@shivaedev/store/Defined", methods: {} });
 RpcMiddleware.Service<Store>()("@shivaedev/store/Guard");
-RpcMiddleware.Tag<Store>()("@shivaedev/store/LegacyGuard");
 
 const id = "Store";
 Context.Service<Store>()(id);

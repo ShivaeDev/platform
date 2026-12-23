@@ -36,10 +36,7 @@ const openOldPage = Effect.fnUntraced(function* (url: string, person: string) {
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const device = yield* openDevice(url, person);
-	const made = makeClient(
-		{ notes: NotesBefore },
-		{ registry, runtime: device.runtime, url: `${url}/rpc`, webSocketConstructor: device.webSocketConstructor },
-	);
+	const made = makeClient({ notes: NotesBefore }, { runtime: device.runtime, url: `${url}/rpc`, webSocketConstructor: device.webSocketConstructor });
 	const { notes } = made.api;
 	const views = {
 		"a search": Atom.map(notes.search.query({ word: "milk" }), wordsOf),

@@ -18,7 +18,7 @@ The caller chooses a key and budget. The store handles admission, including comp
 
 ### Choose a store once
 
-A window starts on the first admitted call for a key. Up to `per` calls are admitted before its expiry; subsequent calls fail without increasing the count or extending the window. At expiry the next call starts a fresh window. Use one stable policy per key and include the operation and user in the key to keep their budgets separate.
+A window starts on the first admitted call for a key. Up to `per` calls are admitted before its expiry; subsequent calls fail without extending the window. At expiry the next call starts a fresh window. Use one stable policy per key and include the operation and user in the key to keep their budgets separate.
 
 Provide the memory layer for a single process:
 
@@ -32,7 +32,7 @@ const admitted = rateLimit({ key: "notes:alice", per: 10, window: "1 minute" }).
 
 Share the layer across requests. Each layer build owns its counters; rebuilding it for every request resets the budget. An application hosted by `@shivaedev/server` declares its store once, in one registration's `ports`: the HTTP host and the worker give every registration's services and operations the ports of all registrations, and the starter hands the same registrations' context to its Better Auth mount, so the auth routes and the module operations spend in one store. Memory uses Effect's clock and removes expired entries on subsequent calls. It counts attempts admitted by the limiter, even if the following application write fails.
 
-For a shared PostgreSQL budget, install the optional `@shivaedev/sql` peer, include `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` in the application's numbered migration loader, and provide `postgresStore` from `@shivaedev/rate-limit/adapters/postgresStore.ts`. The layer requires native `SqlClient` and `Reactivity`, supplied by the SQL package's PostgreSQL layer. It uses database time after taking a per-key transaction advisory lock, so independent processes share the same window. It runs through `transact`; call it before the application's write transaction, since admission commits independently. SQL failures become typed `StoreError` values with their original cause. `StoreError` takes `isRetryable` from its cause, and is retryable when the cause does not state it, so the boundary `webHost` puts around every handler answers a lost connection or a lock timeout with `ServiceUnavailable` when the RPC declares it, while a missing table or a refused permission answers the unexpected rejection and is reported.
+For a shared PostgreSQL budget, include `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` in the application's numbered migration loader, and provide `postgresStore` from `@shivaedev/rate-limit/adapters/postgresStore.ts`. The layer requires native `SqlClient`, supplied by the SQL package's PostgreSQL layer. Each attempt is one statement on database time that locks the key's row, so independent processes share the same window. Call it before the application's write transaction: inside one, an attempt is only counted when that transaction commits. SQL failures become typed `StoreError` values with their original cause. `StoreError` takes `isRetryable` from its cause, and is retryable when the cause does not state it, so the boundary `webHost` puts around every handler answers a lost connection or a lock timeout with `ServiceUnavailable` when the RPC declares it, while a missing table or a refused permission answers the unexpected rejection and is reported.
 
 The migration creates `rate_limit_windows`. PostgreSQL retains one row per key; an application with unbounded key churn should delete expired rows as part of its own retention policy. The adapter disables SQL name transforms for its owned table.
 
@@ -54,4 +54,4 @@ A custom store implements `Store.consume` from `@shivaedev/rate-limit/Store.ts`,
 pnpm add @shivaedev/rate-limit @shivaedev/errors effect
 ```
 
-For PostgreSQL, also install `@shivaedev/sql` and its PostgreSQL driver peer. Applications depending on `@shivaedev/platform` reach the limiter through the framework hoist.
+For PostgreSQL, also install `@shivaedev/sql` and its PostgreSQL driver peer, which supply the `SqlClient`. Applications depending on `@shivaedev/platform` reach the limiter through the framework hoist.

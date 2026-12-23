@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.49.0 - 2026-12-23
+
+### Added
+
+- `aiClient(audiences, person)` from `mcp/aiClient.ts` lets a story call MCP tools as Claude, connected as that person, without a sign-in. `localAiClient(tools)` does it for a local program. When a tool breaks, the answer also has the `cause` that a client is never told. It needs `@shivaedev/mcp`, an optional peer.
+- `publishes` of `fakeUpdates` takes `capacitor`, the major version that the page was built with.
+- `runUntilIdle()` and `timePasses()` tell the story about every job whose last attempt failed, so a story about an email that never arrived shows the error that stopped it.
+- `appTestDatabase(app)` from `host/appTestDatabase.ts` gives an app's story kits their database: the app's own migrations and column names, a copy per story and the skip without `TEST_DATABASE_URL`. Export it once as `postgres` and write `...postgres` in each kit in place of `around`, `layer` and `runIf`. A kit that takes them one by one reads `postgres.layer` and `postgres.runIf`.
+
+### Breaking
+
+- The Capacitor peers move to `@capacitor/core` 9.2.0, `@capacitor/haptics` 9.0.0, `@capacitor/push-notifications` 9.0.2, `@capawesome/capacitor-app-update` 9.0.0, `@capgo/capacitor-native-navigation` 9.2.2 and `@capgo/capacitor-updater` 9.1.4. Install the ones your app uses.
+- `runUntilIdle()` and `timePasses()` fail with `JobsCrashed` when a job crashed, also when it waits for its retry, and `runUntilIdle()` no longer returns the failed jobs. A story that goes red now had a job that crashed unseen: fix the job. A story that expects the crash wraps its verb: `yield* answered(deliver())`, or `Effect.flip(testing.runUntilIdle())`, whose `jobs` are the failed ones. Delete a guard of your own that fails when the returned list is not empty. `FailedJob` moved to `@shivaedev/test-kits/jobs/Crashed.ts`.
+- `fakeGitHubApp` no longer takes `suspended`. Call `app.suspend(installationId)` on the fake it returns.
+- `fakeGitHubApp` no longer records `repositoryIds` in the token requests and scopes it shows.
+
 ## 0.48.0 - 2026-12-22
 
 ### Added

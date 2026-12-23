@@ -25,7 +25,7 @@ export function matchAdminRoute(routes: readonly AdminRoute[], pathname: string)
 }
 `;
 
-// Copied from @shivaedev/quality: browserslist returns plain values, so the call needs no adapter.
+// browserslist returns plain values, so the call needs no adapter.
 const BROWSER_TARGETS = `import { dirname } from "node:path";
 import browserslist from "browserslist";
 

@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
-import { pnpmWorkspacePatterns } from "#imports/pnpmWorkspacePatterns.ts";
+import { pnpmWorkspaceList } from "#imports/pnpmWorkspaceList.ts";
 import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import type { RuleInputs } from "#rule.ts";
@@ -18,23 +18,20 @@ const PNPM_WORKSPACE = "pnpm-workspace.yaml";
 
 const NEGATION = "!";
 
-const LEADING_DOT = /^\.\//u;
-
-const TRAILING_SLASHES = /\/+$/u;
-
 function npmPatterns(manifest: PackageManifest | undefined): readonly string[] {
 	const workspaces = manifest?.workspaces ?? [];
 	return "packages" in workspaces ? workspaces.packages : workspaces;
 }
 
+// Joining also makes `./packages/*` and `packages/*/` the same as `packages/*`; matchesGlob compares patterns as written.
 function manifestPattern(pattern: string): string {
-	return posix.join(pattern.replace(LEADING_DOT, "").replace(TRAILING_SLASHES, ""), MANIFEST);
+	return posix.join(pattern, MANIFEST);
 }
 
 const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
 	const pnpm = yield* inputs.readText(PNPM_WORKSPACE);
 	const patterns = [
-		...(pnpm === undefined ? [] : yield* Effect.fromResult(pnpmWorkspacePatterns(pnpm))),
+		...(pnpm === undefined ? [] : yield* Effect.fromResult(pnpmWorkspaceList(pnpm, "packages"))),
 		...npmPatterns(yield* readPackageManifest(inputs.readText, MANIFEST)),
 	];
 	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(manifestPattern);

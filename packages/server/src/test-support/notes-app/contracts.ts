@@ -23,7 +23,6 @@ export const Theme = contract("theme", {
 			payload: { theme: Schema.String },
 		}),
 	],
-	keyScope: "session",
 	queries: [query("current", { payload: {}, readPolicy: signedIn, reads: () => [settings.item("theme")], success: Schema.String })],
 })
 	.middleware(RequestTracing)

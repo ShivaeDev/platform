@@ -40,14 +40,6 @@ A query with `findMany({ where: { listId } })` now runs again when a note in tha
 
 Buckets need PostgreSQL 18. A bucket column holds a string or a number and may be empty. Rows where it is empty are in no bucket, so a query for "notes without a list" listens on the whole table.
 
-When people read by two columns at once, such as one person's entries of one day, name the pair in the collection:
-
-```ts
-export const entries = collection("entries", Schema.Number, { ownerId: Schema.String }, { ownerDay: ["ownerId", "day"] });
-
-entries.bucket.ownerDay({ ownerId: "alice", day: 1 });
-```
-
 ## Announce a write that a repository does not see
 
 Raw SQL, a trigger and a cascade announce nothing. Say what changed beside the write:
@@ -86,7 +78,7 @@ export const titles = Effect.fn("Notes.titles")(function* (listId: number) {
 });
 ```
 
-**Before, not after:** a write between the statement and a later `recordRead` would be missed, and the screen stays old. The same happens in a `REPEATABLE READ` or `SERIALIZABLE` transaction, whose later statements still see the data of the first one; there, give the query its keys in [`reads`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#query-policies-record-keys-and-buckets).
+**Before, not after:** a write between the statement and a later `recordRead` would be missed, and the screen stays old. The same happens in a `REPEATABLE READ` or `SERIALIZABLE` transaction, whose later statements still see the data of the first one; there, give the query its keys in [`reads`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#a-query-with-sql-of-its-own).
 
 When the key stands in the `where` anyway, [`readSql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#write-the-sql-yourself) does both in one.
 

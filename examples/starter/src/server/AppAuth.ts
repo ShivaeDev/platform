@@ -7,7 +7,6 @@ import { User } from "#roles/User.ts";
 export const AppAuth = defineAuth({
 	defaultRole: User.name,
 	options: {
-		advanced: { database: { validateSchema: true } },
 		emailAndPassword: { enabled: true },
 		user: { changeEmail: { enabled: true } },
 	},

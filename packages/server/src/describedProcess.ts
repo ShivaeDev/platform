@@ -3,6 +3,7 @@ import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
+import type { sessionSweep } from "#sessionSweep.ts";
 
 type AnyEffect = Effect.Effect<unknown, unknown, unknown>;
 export type Part<T, TKey extends PropertyKey> = T extends unknown ? (TKey extends keyof T ? Exclude<T[TKey], undefined> : never) : never;
@@ -26,7 +27,8 @@ type Queued<TApp> = Replaced<TApp> | Layer.Success<LayerPart<Part<TApp, "jobs">,
 export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;
 
 type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
-type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers">;
+type SessionSweep<TApp> = [Part<TApp, "auth">] extends [never] ? never : ReturnType<typeof sessionSweep>["worker"];
+type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers"> | SessionSweep<TApp>;
 export type RunningServices<TApp> = Exclude<
 	Layer.Services<JobServices<TApp>> | Exclude<Layer.Services<Workers<TApp>>, Layer.Success<JobServices<TApp>>>,
 	Served<TApp>

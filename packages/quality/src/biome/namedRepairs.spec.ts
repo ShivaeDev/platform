@@ -7,7 +7,6 @@ const FILES = {
 		"export const cwd = process.cwd();",
 		"use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config",
 	],
-	"src/page.css": ["div { appearance: base-select; }", "under browserslist in its package.json"],
 	"src/parse.ts": ["export const parseURL = (text: string) => text;", "Spell an acronym as a word"],
 	"src/prices.test.ts": ['import { it } from "vitest";\nit.skip("adds", () => {});', "through postgresTestUrl(name)"],
 	"src/routes.ts": ['import { home } from "#home.ts";\nexport { home };', "Import it from the module that defines it"],
@@ -18,7 +17,6 @@ const SUBJECTS = new Set([
 	"lint/style/noExportedImports",
 	"lint/style/useNamingConvention",
 	"lint/suspicious/noSkippedTests",
-	"lint/suspicious/useBaseline",
 ]);
 
 biomeStory.it(
