@@ -47,8 +47,8 @@ function readRequest(query: string, name: string | undefined): Option.Option<Con
 	const request = new URLSearchParams(query);
 	const address = Option.fromNullishOr(URL.parse(request.get("redirect_uri") ?? ""));
 	return Option.map(address, ({ host, protocol }) => ({
-		// A program on the person's computer can have a scheme of its own without a host.
-		answersTo: host === "" ? protocol : host,
+		// Behind a scheme of its own a program can write any host, such as evil://claude.ai, so only the scheme says where the answer goes.
+		answersTo: protocol === "https:" || protocol === "http:" ? host : protocol,
 		name,
 		staysConnected: (request.get("scope") ?? "").split(" ").includes("offline_access"),
 	}));

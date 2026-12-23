@@ -20,6 +20,7 @@ export function ConsentView({ app, calls }: ConsentViewProps) {
 				boxSizing: "border-box",
 				display: "grid",
 				gap: "1.25rem",
+				gridTemplateColumns: "minmax(0, 1fr)",
 				margin: "0 auto",
 				maxWidth: "28rem",
 				overflowWrap: "anywhere",

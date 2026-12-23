@@ -44,7 +44,7 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 	return (
 		<>
 			<ConsentHeading>Let a program use {app} as you?</ConsentHeading>
-			<dl style={{ display: "grid", gap: "0.75rem", margin: 0 }}>
+			<dl style={{ display: "grid", gap: "0.75rem", gridTemplateColumns: "minmax(0, 1fr)", margin: 0 }}>
 				<Fact label="Program">
 					<ProgramName name={name} />
 				</Fact>

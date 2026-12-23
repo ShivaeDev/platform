@@ -31,20 +31,21 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 	yield* asks({ name: null });
 	yield* outcomes([
 		["who asks", () => opens(), expect.stringContaining("Program\nIt gave no name.\nYour")],
+		["what it can do", () => opens(), expect.stringContaining("It can\nuse the tools of Notes as you\nAllow only")],
 		["her answer", () => presses("Not now"), DONE],
 		["the program", () => toolsOfProgram(), "access_denied"],
 	]);
 });
 
 consentStory.it(
-	"a request that somebody changed, that is missing or that has expired leaves Ada nothing to allow",
+	"a request that somebody changed, that is missing or that has expired leaves Ada nothing to allow, and a program on her computer is shown by its scheme",
 	[],
 	function* ({ asks, opens, passes, presses }) {
-		yield* asks();
+		yield* asks({ callback: "cursor://claude.ai/callback" });
 		yield* outcomes([
 			["somebody changed it", () => opens("another address for her answer"), NOTHING_WAITS],
 			["it is missing", () => opens("no request"), NOTHING_WAITS],
-			["it only stays for this session", () => opens(), expect.stringContaining("It can\nuse the tools of Notes as you\nAllow only")],
+			["it goes to a program on her computer", () => opens(), expect.stringContaining("Your answer goes to\ncursor:\nSigned in as")],
 		]);
 		yield* passes("11 minutes");
 		yield* outcomes([

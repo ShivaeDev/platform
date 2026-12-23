@@ -33,6 +33,7 @@ const Tokens = Schema.Struct({ accessToken: Schema.String, refreshToken: Schema.
 const Next = Schema.Struct({ url: Schema.String });
 
 export interface ClientKind {
+	readonly callback?: string;
 	readonly name?: string | null;
 	readonly offline?: boolean;
 	readonly origin?: string;
@@ -85,13 +86,16 @@ const discover = Effect.fnUntraced(function* (host: McpHost) {
 	};
 });
 
-const register = Effect.fnUntraced(function* (endpoint: string, { name = "Story client", offline = false, origin, secret = false }: ClientKind) {
+const register = Effect.fnUntraced(function* (
+	endpoint: string,
+	{ callback = CALLBACK, name = "Story client", offline = false, origin, secret = false }: ClientKind,
+) {
 	const { answer } = yield* ask(Registered, endpoint, {
 		body: JSON.stringify({
 			"application_type": "native",
 			...(name === null ? {} : { "client_name": name }),
 			"grant_types": offline ? ["authorization_code", "refresh_token"] : ["authorization_code"],
-			"redirect_uris": [CALLBACK],
+			"redirect_uris": [callback],
 			"response_types": ["code"],
 			scope: offline ? "mcp offline_access" : "mcp",
 			"token_endpoint_auth_method": secret ? "client_secret_basic" : "none",
@@ -126,12 +130,13 @@ export const startSignIn = Effect.fnUntraced(function* (host: McpHost, kind: Cli
 	const { documents, resource, server } = yield* discover(host);
 	const client =
 		registered === undefined ? yield* register(reach(host, server.registrationEndpoint), kind) : { clientId: registered, clientSecret: undefined };
+	const callback = kind.callback ?? CALLBACK;
 	const authorization = new URL(reach(host, server.authorizationEndpoint));
 	authorization.search = new URLSearchParams({
 		"client_id": client.clientId,
 		"code_challenge": createHash("sha256").update(VERIFIER).digest("base64url"),
 		"code_challenge_method": "S256",
-		"redirect_uri": CALLBACK,
+		"redirect_uri": callback,
 		resource: resource.resource,
 		"response_type": "code",
 		scope: [...resource.scopesSupported, ...(kind.offline === true ? ["offline_access"] : [])].join(" "),
@@ -145,7 +150,7 @@ export const startSignIn = Effect.fnUntraced(function* (host: McpHost, kind: Cli
 				code: new URL(answeredAt).searchParams.get("code") ?? "",
 				"code_verifier": VERIFIER,
 				"grant_type": "authorization_code",
-				"redirect_uri": CALLBACK,
+				"redirect_uri": callback,
 				resource: resource.resource,
 			}),
 			headers: {
