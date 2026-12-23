@@ -12,7 +12,7 @@ import {
 	type Node,
 	SyntaxKind,
 	type TypeNode,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import type { ImportBindings } from "#rules/stories/importBindings.ts";
 import { singleReturn } from "#rules/stories/singleReturn.ts";
 import { unparenthesized } from "#rules/stories/syntax.ts";

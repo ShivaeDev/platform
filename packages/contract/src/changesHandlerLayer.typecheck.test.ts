@@ -4,7 +4,8 @@ import { expectTypeOf } from "vitest";
 import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { changesHandlerLayer } from "#changesHandlerLayer.ts";
 import { contract } from "#contract.ts";
-import type { makeLiveServer } from "#makeLiveServer.ts";
+import { LiveServer } from "#live-server/service.ts";
+import { subscribe } from "#live-server/subscribe.ts";
 import { query } from "#operation.ts";
 import { querySubscription } from "#querySubscription.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
@@ -27,7 +28,7 @@ const Api = contract("custom", {
 		}),
 	],
 });
-declare const live: Effect.Success<typeof makeLiveServer>;
+declare const live: Context.Service.Shape<typeof LiveServer>;
 const handlers = changesHandlerLayer(Api, (rpc) => {
 	const pending = querySubscription(rpc, [], Option.none());
 	expectTypeOf<Effect.Services<typeof pending>>().toEqualTypeOf<Database>();
@@ -40,7 +41,7 @@ const handlers = changesHandlerLayer(Api, (rpc) => {
 			Effect.gen(function* () {
 				const subscription = yield* querySubscription(rpc, queries, Option.none());
 				const value = yield* Reader;
-				return live.subscribe(subscription, () => Effect.succeed(value));
+				return Stream.unwrap(subscribe(subscription, () => Effect.succeed(value))).pipe(Stream.provideService(LiveServer, live));
 			}),
 		);
 	};

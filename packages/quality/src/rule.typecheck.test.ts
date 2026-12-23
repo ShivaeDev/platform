@@ -43,7 +43,7 @@ export const mixed = defineConfig({
 	local: registry,
 	rules: {
 		"local/line-limit": { options: { max: "2" } },
-		"local/none": "error",
+		"local/none": {},
 		"local/numeric": { options: { max: 2 } },
 		"local/textual": { options: { label: "hello" } },
 	},

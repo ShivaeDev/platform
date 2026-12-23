@@ -1,5 +1,5 @@
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 import type { SourceFile } from "#rule.ts";
 

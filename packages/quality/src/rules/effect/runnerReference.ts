@@ -5,8 +5,8 @@ import {
 	isPropertyAccessExpression,
 	isShorthandPropertyAssignment,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { runMainReference } from "#rules/effect/entryModule.ts";
 

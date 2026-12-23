@@ -6,7 +6,7 @@ import {
 	isPropertyAccessExpression,
 	isSatisfiesExpression,
 	type SourceFile,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type ExportedVariable, exportedVariables } from "#exportedVariables.ts";
 import { type ImportedNames, importedNames } from "#importedNames.ts";
 

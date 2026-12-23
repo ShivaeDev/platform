@@ -34,6 +34,10 @@ export function InteractionPage() {
 			<output aria-label="Keys">{keys.join(", ") || "None"}</output>
 			<output aria-label="Pointer">{pointer}</output>
 			<output aria-label="Hover">{hover}</output>
+			<label>
+				Window seat
+				<input type="checkbox" />
+			</label>
 			<select aria-label="Destination" defaultValue="lon">
 				<option value="lon">London</option>
 				<option label="Paris" value="par">

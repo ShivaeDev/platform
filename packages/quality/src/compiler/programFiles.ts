@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { isCallExpression, isIdentifier, isPropertyAccessExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
+import { isCallExpression, isIdentifier, isPropertyAccessExpression, type Node, type SourceFile as Tree } from "typescript/ast";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSymbols } from "#compiler/symbols.ts";
 import type { Finding, SourceFile } from "#rule.ts";

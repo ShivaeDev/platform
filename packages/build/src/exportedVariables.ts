@@ -9,7 +9,7 @@ import {
 	type Statement,
 	SyntaxKind,
 	type VariableDeclaration,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 
 export interface ExportedVariable {
 	readonly name: string;

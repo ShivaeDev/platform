@@ -45,6 +45,9 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 	function unexpected(key: string, operator: string) {
 		return Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([key, operator], new SchemaIssue.UnexpectedKey(model.ast, operator))));
 	}
+	function at(...path: readonly string[]) {
+		return Effect.mapError(({ issue }: Schema.SchemaError) => new Schema.SchemaError(new SchemaIssue.Pointer(path, issue)));
+	}
 	function reference(value: unknown) {
 		return references !== undefined
 			&& typeof value === "object"
@@ -64,8 +67,10 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 			return Effect.as(fieldAt(incoming), sql`${column(key)} ${sql.literal(operators[operator])} excluded.${sql(incoming)}`);
 		}
 		const validate = Schema.decodeUnknownEffect(operator === "like" ? Schema.String : Ordered);
-		return Effect.flatMap(validate(operand), (decoded) =>
-			Effect.map(Schema.encodeEffect(field)(decoded), (encoded) => sql`${column(key)} ${sql.literal(operators[operator])} ${encoded}`),
+		return validate(operand).pipe(
+			Effect.flatMap(Schema.encodeEffect(field)),
+			at(key, operator),
+			Effect.map((encoded) => sql`${column(key)} ${sql.literal(operators[operator])} ${encoded}`),
 		);
 	}
 	function compared(key: string, field: Schema.Constraint, value: unknown, accepts: (input: unknown) => boolean) {
@@ -102,7 +107,10 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 	}
 	function predicate(key: string, value: unknown, allowIn: boolean, allowComparisons: boolean) {
 		return Effect.flatMap(fieldAt(key), (field) => {
-			const encode = Schema.encodeEffect(field);
+			const encodeField = Schema.encodeEffect(field);
+			function encode(entry: unknown) {
+				return encodeField(entry).pipe(at(key));
+			}
 			function equality() {
 				return Effect.map(encode(value), (encoded) =>
 					value === null || encoded === null ? sql`${column(key)} is null` : sql`${column(key)} = ${encoded}`,

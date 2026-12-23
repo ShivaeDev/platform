@@ -14,7 +14,7 @@ import {
 	isVariableStatement,
 	type Node,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type BuildBindings, buildEntryValue } from "#buildEntryValue.ts";
 import type { BuildModules } from "#buildModules.ts";
 import { importedName } from "#importedName.ts";

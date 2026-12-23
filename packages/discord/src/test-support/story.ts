@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Context, Effect, Layer, Queue, Redacted } from "effect";
+import { Config, ConfigProvider, Context, type Duration, Effect, Layer, Queue, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -30,6 +30,7 @@ export const discord = storyKit({
 			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(DiscordRest.layer)), recording.layer).pipe(Layer.provide(dependencies)),
 		);
 		const silence: { hold?: FakeHttpHold } = {};
+		const answering: { takes?: Duration.Input } = {};
 		const logs = yield* logRecorder;
 		function restFromEnvironment(variables: Record<string, string>, token?: Config.Config<Redacted.Redacted<string>>) {
 			return Layer.build(
@@ -43,6 +44,7 @@ export const discord = storyKit({
 		}
 		return {
 			...fake,
+			answering,
 			context,
 			events,
 			gatewayClient: Context.get(context, DiscordGateway),
@@ -61,6 +63,12 @@ export const discord = storyKit({
 		spanPaths: () => engine.recording.paths(),
 	}),
 });
+
+export const slowAnswers = discord.trait("provider", "the bot works two minutes on each message", ({ answering }) =>
+	Effect.sync(() => {
+		answering.takes = "2 minutes";
+	}),
+);
 
 export const rateLimited = discord.trait("provider", "Discord rate limits the next message for two seconds", ({ server }) =>
 	server.scriptFault("create", { kind: "status", reply: { body: { global: false, "retry_after": 2 }, status: 429 } }),

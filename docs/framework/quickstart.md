@@ -1,145 +1,78 @@
-# Start a Platform app
+# Your first app
 
-Use Node 24 or newer and the pnpm version in the starter's `packageManager` field. The [starter](../../examples/starter) is a private notes app with PostgreSQL, the app host of `server`, RPC, shared query state, routing, a form, Vite, React and Tailwind with stock shadcn components.
+At the end of this page a notes app runs on your machine, with accounts, a database, a background worker and lists that update by themselves, and you have changed it.
 
-1. Run `pnpm create @shivaedev/app my-app`, then `cd my-app`. The command writes the starter with `@shivaedev/platform` and `@shivaedev/deploy` at their exact published versions as its framework dependencies and `publicHoistPattern: ["@shivaedev/*"]` in `pnpm-workspace.yaml`, keeps its self-contained pnpm catalog, installs dependencies, and generates a git-ignored `.env.local` with a fresh authentication secret and `my_app_dev`/`my_app_test` database URLs. Use an absent or empty folder; existing files are never overwritten.
-2. Run `pnpm dev` and open `http://127.0.0.1:5173`. It first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`; have local PostgreSQL 18 on port 55432 or Docker available. The server and background worker watch TypeScript, Vite serves React, and `pnpm migrate` applies migrations, including Better Auth's tables, before either process starts. Follow the sign-in link, create an account, then add a note. The worker counts each note's words; the count appears without refreshing. Sign out and sign back in to see your saved notes.
+You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18 on port 55432](../../packages/local-postgres/README.md#what-the-machine-needs).
 
-Run `pnpm test` to load `TEST_DATABASE_URL` from `.env.local` and test the app against its dedicated local test database. Run `pnpm db:setup` separately when you want to prepare databases without starting development. See [what the machine needs](../../packages/local-postgres/README.md#what-the-machine-needs) for the shared local service requirements.
-
-The command initializes Git when it is available and the target is outside an existing repository, then runs `pnpm run setup` to install dependencies and Quality's pre-commit hook before staging the generated files and installed lockfile. The first commit runs the hook, which checks the staged files with Biome; a failed check leaves it uncommitted. Pass `--no-git` to skip repository creation. Setup installs a hook only when the app has its own `.git`, so it leaves an enclosing repository's hooks alone. After cloning the generated repository, run `pnpm run setup` to install dependencies and the hook for that checkout. In the generated app, run `pnpm ready` for the full local gate: lint, typecheck, build and tests. Run `pnpm lint` to check that every installed package supports the running Node.js and the shared Quality policy, and `pnpm format` to apply its fixes and formatting. The starter's `biome.json` extends `@shivaedev/quality/biome/preset.json`, its `quality.config.ts` holds only the app's own exceptions and rule options, and its Quality baseline starts empty. The included `.github/workflows/ci.yml` runs the same checks through `pnpm ready` against a PostgreSQL service on pushes and pull requests.
-
-The starter passes queue definitions to the jobs package's `NoteJobs.layer({ jobs: [CountWords] })` in `src/modules/notes/server/producer.ts` to create its queues and dead-letter queues before serving requests, without starting a consumer. The separate worker registers the handler.
-
-Change the example’s operations, table and services in `src/modules/notes/server`, its module in `src/modules/notes/Notes.ts`, and its screen in `src/modules/notes/client`. The CSS declaration is local; no `vite/client` types are needed. `pnpm build && pnpm migrate && pnpm start` serves the built app on port 3000; run `pnpm worker` in a second process to handle jobs.
-
-The notes route loads an authenticated RPC query; the create command is also protected. Missing or revoked sessions return typed `Unauthorized` failures that the UI presents as a sign-in prompt. Each account sees its own notes. The app mounts its routes once, in `src/client/App.tsx`, with react's [`SessionApp`](../../packages/react/README.md#start-the-app): it hands over the generated client module list, its auth actions, the current session and `src/client/routing.tsx`, which names its home page, shell and not-found page. Every route comes from a client module, the sign-in and password reset screens included (`src/client/accountModule.tsx`), and react builds the root route, a permission guard on each top-level route, one router per session and the signed-out router, which sends a visitor to `/sign-in` and back to the page they asked for. `SessionApp`'s session boundary replaces the query registry and drafts when the user changes or signs out; a session rotation for the same user keeps the signed-in screen's state. Better Auth's HTTP endpoints share the app host at `/api/auth/*`; Vite proxies both auth and RPC to that host during development.
-
-The starter uses strict application checking with `skipLibCheck: true`, matching Quality's application configuration. Better Auth's published declarations also reference runtimes this Node app does not use. Auth options, roles and the default role live in one declaration, `src/server/AppAuth.ts`; the foundation migration `src/server/migrations/0001_auth.ts` calls Better Auth's [programmatic migration API](https://better-auth.com/docs/concepts/database#programmatic-migrations), so no separate auth CLI step is needed. With `PUBLIC_URL` unset, auth accepts both `127.0.0.1` and `localhost` over HTTP on any port, including `http://localhost:5173` through the development proxy. `betterAuthMount` defaults `baseURL.allowedHosts` to `["127.0.0.1:*", "localhost:*"]` and has Better Auth trust `http://127.0.0.1:*` and `http://localhost:*`; an explicit `baseURL` in `AppAuth.ts` replaces its default. Browser origins are listed once, in the mount's `origin` policy, which the starter leaves at its `PUBLIC_URL` default.
-
-## Coverage reports
-
-The starter's single `CI` job runs `pnpm ready --coverage`; locally, `pnpm ready` runs the same checks without the coverage flag. `quality ci --coverage` runs the test script once with V8 coverage, including when tests fail. The starter's test script runs [`vitest-rerun`](../../packages/vitest-rerun/README.md), which in CI reruns failed tests in a fresh process, merges the coverage of every attempt into the git-ignored `coverage/` folder and writes its test reports to the git-ignored `test-results/` folder. No application coverage dependency or configuration is needed.
-
-CI uploads a `coverage-tests` artifact for 14 days, including after test failures. The upload names several paths, so the artifact is rooted at their common folder, the app's root, and each file keeps its folder:
-
-```text
-coverage/lcov.info
-coverage/measured-commits.txt
-coverage/job.txt
-test-results/tests.junit.xml
-test-results/flaky-tests.json
-```
-
-| File                            | Written by                                                                                            | Holds                                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `coverage/lcov.info`            | Vitest's V8 coverage, enabled by `quality ci --coverage` and merged across attempts by `vitest-rerun` | Line coverage of the whole run.                                                       |
-| `test-results/tests.junit.xml`  | `vitest-rerun`                                                                                        | The final JUnit report of the whole run, with each test's file in a `file` attribute. |
-| `test-results/flaky-tests.json` | `vitest-rerun`, only when a test passed only on a rerun                                               | The tests that needed a rerun, with their attempts.                                   |
-| `coverage/measured-commits.txt` | a workflow step                                                                                       | The measured commit and its first parent, one SHA per line.                           |
-| `coverage/job.txt`              | a workflow step                                                                                       | The job's check-run ID.                                                               |
-
-Pull requests run on opened, synchronize, reopened and ready-for-review events, with superseded runs cancelled. Pushes run only on `main`, so the default branch has measurements to compare with pull requests; those runs are never cancelled by concurrency. If the app uses another default branch, change the workflow's push branch filter.
-
-## Administer the app
-
-The starter has its admin area from [`@shivaedev/admin`](../../packages/admin/README.md). Open `/admin` in development on port 5173 or in the built app on port 3000. Vite serves the React routes and proxies their `/rpc` requests to the same app host as notes. The Jobs page shows health, queue counts, running, failed and dead-lettered jobs and job detail; `/admin/notes` shows aggregate statistics across users.
-
-After `pnpm migrate`, provision an administrator with a new email address:
+## Make it
 
 ```sh
-ADMIN_EMAIL=operator@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
+pnpm create @shivaedev/app my-app
+cd my-app
+pnpm dev
 ```
 
-Sign in with those credentials, then open `/admin/jobs`. The command uses the server's `DATABASE_URL` and `BETTER_AUTH_SECRET`; `ADMIN_NAME` defaults to `Administrator`. Existing email addresses are rejected. Every admin query and change subscription requires its declared domain permission (`jobs.read`, `users.read` or `notes.statistics.read`): signed-out requests receive `Unauthorized`, and roles without that grant receive `Forbidden`.
+The first command writes the app, installs it and makes the first commit. The last one prepares the databases, applies the migrations, and starts the server, the worker and the browser build. It keeps running and picks up every file you save, a new migration too.
 
-Each module owns its pages and serves them. The module of the notes statistics page is `src/modules/notes/admin/Statistics.ts`, and `src/modules/notes/server/registration.ts` serves it. The host serves the built-in Jobs, Users and Sessions pages, because `src/server/app.ts` names `auth`. In the browser, `pnpm generate` lists every exported `adminScreen(...)` in `src/generated/client/adminScreens.ts`; `src/client/modules.ts` gives `adminApp` that list and passes the area to `clientApp` with the generated client module list. `adminApp` adds the built-in pages, and the navigation is in the order of the pages' addresses; member pages read the viewer's permitted admin pages with `useAdminNavigation()` instead of importing the area. `src/server/modules.ts` combines the registrations of the foundation and every feature, which `pnpm generate` lists in `src/generated/server/modules.ts`, including its admin handlers, on the existing `/rpc` host, which refuses each page's data to a caller without the page's permission. The host gives the Jobs page the queues of all these registrations. Each page wraps a contract. On the Jobs page, a role that grants `RetryJobs` can retry a failed job and run a schedule now. The application owns its admin shell, `src/client/admin/Shell.tsx`, passed once to `adminApp`, and the screens of its own pages.
+## Use it
 
-`--minimal` keeps the foundation Users and Jobs pages while omitting notes and its statistics page. Add page declarations, handlers and client routes in their owning module when you need operator tooling.
+Open `http://127.0.0.1:5173`. Create an account with any name, email address and password. No mail leaves your machine: the worker writes it to the terminal.
 
-## Add a job
+You land on your notes. Add "Buy milk". A moment later the note says that it has two words. The worker counted them in a job, and the page received the number without a reload.
 
-Declare the queue with `defineQueue` in the module's `server/jobs.ts`, as `src/modules/notes/server/jobs.ts` does. Its name, written in words, and its `subject` columns are what an operator reads on the Jobs page. The module's server registration supplies a producer Layer that registers the queue definitions without starting a consumer, as `server/producer.ts` does. Use `jobModule` from `@shivaedev/jobs/server/jobModule.ts` in the module's `server/worker.ts` to contribute `queues` and `workers` fields to its server registration. The module's registration joins the generated server module list by its folder; the application's description holds that list, and both processes start from the description.
+Now open the same address in a second window beside the first, and add "Call Ben" in one of them. The note appears in both.
 
-Call `jobs.enqueue(queue, payload)` inside the command's `transact` alongside the repository write, as the notes `create` operation does in `server/Create.ts`. An enqueue failure rolls back the note write, so a saved note always has its word-count work queued.
+## Change it
 
-Mark the stored model's owner field with `bucket` from `@shivaedev/changes/buckets.ts` and pass the shared collection to `makeRepository`, as [the notes repository](../../examples/starter/src/modules/notes/server/Repository.ts) does. The [word-count worker](../../examples/starter/src/modules/notes/server/worker.ts) updates one row and needs no `transact`. Use `transact` from `@shivaedev/sql/transact.ts` only for writes that must commit together, including a note write and its job enqueue. Repository writes announce their record and affected bucket keys when the write or transaction commits; PostgreSQL delivers the hint to the server, which reruns each affected subscription under its viewer's session and policy and pushes changed results. A command whose writes go through repositories declares no `invalidates`; declare it only for a change that no repository write or recorded `changes` announces, as the [live-update guide](./live-updates.md#mark-buckets-on-the-stored-model) explains.
+Your notes are in `src/modules/notes`. Everything the server does for them is one small file each under `server/`. This is `List.ts`:
 
-Only raw-SQL writers declare write keys manually, using `changes` from `@shivaedev/sql/changes.ts` and its `record()` method inside the same `transact` as the SQL write. The [live-update guide](./live-updates.md#raw-sql-writers) shows this exception.
+```ts
+import { query } from "@shivaedev/contract/operation.ts";
+import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { NotesRepository } from "#modules/notes/server/Repository.ts";
+
+export const List = query("list", {
+	*run() {
+		const repository = yield* NotesRepository;
+		const { id: userId } = yield* SessionUser;
+		return yield* repository.findMany({
+			orderBy: { direction: "desc", field: "id" },
+			select: ["id", "title", "wordCount", "version"],
+			where: { userId },
+		});
+	},
+});
+```
+
+It reads the notes of the person who asks, newest first. Change `"desc"` to `"asc"`, save, and look at the two windows: the server restarts and both lists turn around.
+
+The screen is not told what this query returns. `select` decides it, the browser's client is written from that, and the compiler reports a screen that shows a field you took away.
+
+## Test it
+
+```sh
+pnpm test
+```
+
+The tests start the real server on a clean PostgreSQL database and use the app the way a person does. They are [stories](../../packages/test-story/README.md), and each module keeps its own beside its code.
+
+`pnpm ready` runs everything that CI runs: the checks, the types, the build and the tests. Run it before you push.
+
+## Where things are
+
+| Folder              | What is in it                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `src/modules/`      | One folder for each thing your app is about, with its tables, operations and pages. |
+| `src/server/`       | What the app is made of, who may sign in and how, and the programs that start it.   |
+| `src/client/`       | The frame around every page, the home page, the sign-in pages and your buttons.     |
+| `src/generated/`    | The browser's client, written from your modules. Never edit it.                     |
+| `src/test-support/` | What the stories of all modules share.                                              |
+| `.railway/`         | The web server, the worker and the database in production.                          |
+
+## Next
+
+[Add a feature](./add-a-feature.md) builds a new module from the table to the screen. When you no longer need the notes, delete `src/modules/notes`. [How Platform fits together](./README.md) shows the parts behind all this.
 
 ## Deploy
 
-Railway's native GitHub push deploys own the rollout. Web's pre-deploy command migrates the schema and records `RAILWAY_GIT_COMMIT_SHA` as the database release. The old worker stops fetching, finishes its active jobs, and steps aside; the new worker waits for its release marker and for old workers to drain before fetching. Background jobs pause for about a minute while web keeps serving. The old web can serve for a few seconds against the migrated schema, so migrations must tolerate that edge. The worker must deploy from every push: do not use watch paths that can skip its deployment, because a skipped worker stays paused.
-
-Each process reads its release as it starts; without `RAILWAY_GIT_COMMIT_SHA`, as on your own computer, there is no release and nobody waits. Workers refresh their typed heartbeat rows every second, including while draining. A heartbeat older than five polling intervals (five seconds by default) no longer blocks takeover after a crash. Clean shutdown and completed drain delete the worker's row. `CountWords` expires after 60 seconds, pg-boss's graceful stop timeout is 65 seconds, and Railway's `deploy.drainingSeconds` is 75 seconds, leaving a margin before Railway kills the process.
-
-The `webService` and `workerService` of `@shivaedev/deploy` enable Railway tracing for the starter's web and worker. Leave exporter endpoints unset on Railway: its injected OpenTelemetry configuration sends application spans, log events and Effect error reports through `@shivaedev/server`'s redacting OTLP pipeline. The root React component mounts browser error reporting; the host receives uncaught errors and rejections at `POST /_platform/errors`, redacts them and limits each client to 20 reports per minute per process. Open the project's Traces page to inspect failures. On other hosting, [name a collector](../../packages/server/docs/traces.md#somewhere-else). Locally, `pnpm dev` [writes traces to a file](../../packages/server/docs/traces.md#on-your-machine) and exports nothing.
-
-### Railway with PostgreSQL
-
-1. Push the generated repository to GitHub. Install the [Railway CLI](https://docs.railway.com/guides/cli) (5.85.2 or newer), run `railway login`, and create an empty project with `railway init` or link an empty project with `railway link`. Run these commands from the generated app's root, after `pnpm run setup` has installed its pinned `railway` TypeScript SDK.
-2. In the Railway dashboard, add an empty service named `web`, keeping its source disconnected. Generate its public domain in Networking settings. In the selected environment's shared variables, create `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32` and `PUBLIC_URL` with that full HTTPS URL. Also create shared `RESEND_API_KEY` with your Resend API key and `EMAIL_FROM` with a sender on your verified Resend domain, such as `Accounts <accounts@example.com>`. Create all four shared values before the first plan/apply; the configuration references them through `ctx.shared`.
-3. Run `railway config plan`. The CLI evaluates `.railway/railway.ts`, reuses `web`, and previews a `Postgres` database and `worker` service. Review that plan, then run `railway config apply` and confirm it. The configuration uses the linked project's name, connects both services' `DATABASE_URL` to `Postgres`, gives web references to the shared authentication secret and public URL, and gives worker references to `RESEND_API_KEY` and `EMAIL_FROM`. It sets `HOST=0.0.0.0`, `AUTH_CLIENT_IP_HEADER=x-real-ip` and `TRUSTED_PROXY=100.64.0.0/10` on `web`; Railway supplies `PORT`. The worker needs no public domain. Keep PostgreSQL's persistent volume and credentials in Railway.
-4. Connect both services to the GitHub repository in their source settings, keeping the service root at the repository root, then deploy both. Railpack installs dependencies and runs `pnpm build`. Web runs `pnpm migrate` in its pre-deploy container to apply the numbered notes and Better Auth migrations and install or upgrade the registered pg-boss schema component. A failed migration stops the new web deployment while the old version keeps serving. Neither service migrates at boot. The worker uses migration mode `"wait"` until the ledger and pg-boss component are current, since Railway may start the services in any order. The web service starts `pnpm start`, and Railway checks `GET /health` with a 120-second timeout before routing traffic. The worker starts `pnpm worker` without an HTTP health check.
-5. Open the application domain, sign up and create a note. Confirm the word count appears, then sign out and back in to check the saved note. Change production settings in the environment's shared variables and redeploy the affected services: web for the auth secret, worker for the Resend key or sender, and both for the public URL. Keep these values in shared variables rather than service-specific overrides; later plan/apply runs retain the references without putting the values in source.
-
-After editing `.railway/railway.ts`, run `railway config plan` and `railway config apply` again. Railway deploys do not apply the TypeScript file automatically. Keep the file as the complete configuration for this project's environment; review any resource deletions in the plan before applying. See [Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code) for the CLI workflow.
-
-The server and worker use the same PostgreSQL database. Local `pnpm db:setup` is for development and must not run against the hosted database.
-
-### Server environment
-
-`pnpm migrate` needs only `DATABASE_URL`, shared with web and worker. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, the worker also needs these settings:
-
-| Variable         | Value                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `RESEND_API_KEY` | Your Resend API key, kept in the host's secret settings.                            |
-| `EMAIL_FROM`     | A sender on your verified Resend domain, such as `Accounts <accounts@example.com>`. |
-
-The web process queues auth emails; the worker renders and delivers them through Resend. Production worker startup fails with a typed configuration error naming `RESEND_API_KEY` or `EMAIL_FROM` when either is missing. Development logs rendered emails without Resend credentials.
-
-Set these variables on web:
-
-| Variable                | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Your PostgreSQL connection URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `BETTER_AUTH_SECRET`    | A random secret of at least 32 characters, kept in the host's secret settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `PUBLIC_URL`            | Your public app URL, such as `https://app.example`. Its origin configures Better Auth's base URL, trusted origins and RPC session Origin policy. HTTPS enables secure cookies. A deployment refuses to start without it; leave it unset for loopback HTTP development.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `PORT`                  | The port supplied by your host; defaults to `3000`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MAX_BODY_SIZE`         | Maximum body size in bytes of an RPC request or WebSocket message and of a request to a Fetch API route, Better Auth's included; defaults to `1048576` (1 MiB).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `HOST`                  | `0.0.0.0` to listen on the container's network interface; defaults to loopback.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `AUTH_CLIENT_IP_HEADER` | The forwarded client-IP header the host reads from trusted proxy peers for Better Auth and other Fetch API routes; defaults to `x-forwarded-for`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `TRUSTED_PROXY`         | A comma-separated list of proxy peer addresses or CIDR ranges, such as `10.0.0.0/24,2001:db8::/32`. IPv4, IPv6 and IPv4-mapped IPv6 peers are supported. The same peer matching controls forwarded RPC authority and Better Auth client IPs for rate limiting. Without it, the RPC guard retains its loopback default and auth ignores forwarded IP headers, using the connection peer address for separate rate-limit buckets without Better Auth's missing-IP warning. A session host bound to a non-loopback `HOST` refuses to boot without this setting, with a typed `TrustedProxyRequired` error naming `TRUSTED_PROXY` and how to supply peer IP addresses or CIDR ranges. Local loopback hosts and the `loopback` policy keep working without it. |
-
-Railway works out of the box: the starter's deploy configuration supplies the proxy settings without hand-written environment variables. It sets `AUTH_CLIENT_IP_HEADER=x-real-ip` with `TRUSTED_PROXY=100.64.0.0/10` because Railway's edge sets `X-Real-IP` to the client address; see [Railway's networking specs](https://docs.railway.com/networking/public-networking/specs-and-limits). The CIDR is the observed source range of its edge proxy. Railway does not promise this range, and it also trusts other services in the same Railway project. A matching proxy peer must forward `X-Forwarded-Host` and `X-Forwarded-Proto` (`http` or `https`) for the public URL; any browser `Origin` must match that authority. With the default `AUTH_CLIENT_IP_HEADER=x-forwarded-for`, the proxy must overwrite `X-Forwarded-For` with the client IP or append the actual client IP to the incoming chain; the host resolves the first untrusted address from the right, skipping the configured trusted hops. Auth ignores forwarded client-IP headers from peers outside `TRUSTED_PROXY`.
-
-### Database connection security
-
-A deployed app shares the Effect SQL pool of the host with Better Auth, while pg-boss keeps its own worker pool. Both use `DATABASE_URL`. Without `sslmode`, both pools connect in plaintext even when PostgreSQL offers TLS, under the starter's default configuration. HTTPS on the web service does not encrypt these database connections.
-
-Plaintext PostgreSQL is acceptable inside a private network such as Railway's: [Railway documents](https://docs.railway.com/networking/private-networking) that inter-service traffic stays off the public internet, uses encrypted WireGuard tunnels, and is isolated per environment. Use its private database address for that protection. Elsewhere, add `sslmode=require` or `sslmode=verify-full` to `DATABASE_URL` on every service, including migrations and workers:
-
-```sh
-DATABASE_URL=postgresql://user:password@db.example/app?sslmode=verify-full
-```
-
-These drivers do not follow all libpq SSL-mode semantics. The native `@effect/sql-pg` driver and the `pg` driver used by pg-boss, with its `pg-connection-string` parser, behave as follows with their default settings:
-
-| Driver                  | `sslmode` behavior                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native `@effect/sql-pg` | Accepts `disable`, `allow`, `prefer`, `require`, `verify-ca` and `verify-full`.`disable` uses plaintext. `allow` and `prefer` try TLS first and fall back to plaintext only when the server refuses TLS. `require`, `verify-ca` and `verify-full` require TLS and verify the certificate. Unknown values, including `no-verify`, fail configuration. The custom stream does not bypass TLS negotiation. |
-| `pg` (pg-boss)          | `disable` uses plaintext. `prefer`, `require` and `verify-ca` are aliases for `verify-full`: they require TLS and verify the certificate, without plaintext fallback. `no-verify` requires TLS but disables certificate verification. The parser does not reject unknown mode strings; `allow` has no special handling and enables verified TLS without fallback.                                       |
-
-Both drivers verify the server certificate for `require`, unlike libpq's usual `require` behavior. `pg` can opt into different libpq-compatible semantics with `uselibpqcompat=true`; the starter does not set it. Prefer `verify-full` to make the intended policy explicit. A server without TLS makes app-host database startup and jobs Layer startup fail.
-
-For a private certificate authority, set `NODE_EXTRA_CA_CERTS=/path/to/ca.pem` before starting each Node process. The native driver ignores the URL's `sslrootcert`, although `pg` reads it; `NODE_EXTRA_CA_CERTS` supplies trust to both drivers. Keep certificate verification enabled.
-
-### Health and migrations
-
-Use `GET /health` for the web service healthcheck. It queries PostgreSQL on each request, returns `200` only when the query succeeds within two seconds, and returns `503` when the database is unavailable or the probe times out. Neither response requires authentication, and both disable caching. The `200` has an empty body, and the `503` carries an RFC 9457 `application/problem+json` body without detail. Better Auth’s `/api/auth/ok` only checks the auth process.
-
-Web’s pre-deploy step owns migrations. The starter's web service, built with `webService` from `@shivaedev/deploy/railway/webService.ts`, sets `preDeployCommand: ["pnpm migrate"]` by default to run migrations in a separate pre-deploy container before the new web version starts. A failed migration exits nonzero and stops that deployment; Railway keeps the previous version serving. The migration list registers `pgBossSchema()` alongside the numbered loader. The command installs or upgrades pg-boss after the ledger transaction commits; web and worker register their queues at startup. The migration command needs only `DATABASE_URL`, and rerunning it preserves applied migrations and application rows.
-
-Neither web nor worker runs migrations at boot. Web starts after its pre-deploy migration command and requires the numbered migrations of its modules and the pg-boss component to be current before initializing authentication or HTTP. This prevents web from initializing Better Auth while its `user`, `session`, `account` and `verification` tables are still missing. The worker has no pre-deploy command and waits for the shared ledger and pg-boss component before initializing jobs, because deploy platforms may start services in any order. It polls every second and fails with the schema check’s `MigrationError` once its five-minute polling budget is exceeded while still behind. For local production runs, run `pnpm migrate` before `pnpm start` or `pnpm worker`; `pnpm dev` performs this step before starting watchers.
-
-If the worker’s first check finds pending work, the host logs `Waiting for database migrations`, then `Still waiting for database migrations` every 30 seconds independently of polling. Both carry `pendingMigrations` (ID and name) and `pendingComponents` (name and detail) annotations. The host logs `Database migrations current` once when a later check passes, or `Timed out waiting for database migrations` with the pending annotations before failing. An already current schema emits none of these host lines. The jobs Layer logs `Worker ready to take jobs` once its workers fetch; with a release, that waits until the release owns the database and the old release's workers have drained. These lines use Effect’s logger and include no connection details or secrets.
+The app is ready for [Railway](https://railway.com): `.railway/project.ts` describes the web server, the worker and the database. [Put your app on Railway](../../packages/deploy/docs/first-deploy.md) goes through it once, from an empty project to the first account.

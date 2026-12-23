@@ -20,6 +20,10 @@ const sentLetters = Effect.gen(function* () {
 	yield* sql`create table sent_letters (recipient text not null)`;
 });
 
+const reportsSent = SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`select recipient from sent_letters`).pipe(
+	Effect.flatMap((sent) => Effect.logInfo(`sent to ${sent.map(({ recipient }) => recipient).join()}`)),
+);
+
 const app = {
 	database: {},
 	jobs: { client: pgBossLayer(), runIn: "web" },
@@ -101,10 +105,14 @@ export const letters = storyKit({
 				return host?.jobs.runUntilIdle() ?? Effect.die("The app did not start");
 			},
 			refusal: () => Effect.sync(() => refusal ?? "the app started"),
-			sent: () =>
-				SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`select recipient from sent_letters`).pipe(
-					Effect.map((rows) => rows.map(({ recipient }) => recipient)),
-				),
+			sentLogged: Effect.fnUntraced(function* () {
+				story.tell("the story runs the app's own report of its sent letters");
+				if (host === undefined) {
+					return yield* Effect.die("The app did not start");
+				}
+				yield* reportsSent.pipe(Effect.provideContext(host.context));
+				return host.logs.map(({ message }) => message).filter((message) => String(message).startsWith("sent to"));
+			}),
 			writesTo: (name: string) => {
 				story.tell(`a visitor writes to ${name}`);
 				return visiting(`/letters/${name}`, "POST");

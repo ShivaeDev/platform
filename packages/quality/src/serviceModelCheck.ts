@@ -1,5 +1,5 @@
-import { isObjectLiteralExpression } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isObjectLiteralExpression } from "typescript/ast";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import type { Finding, SourceFile } from "#rule.ts";

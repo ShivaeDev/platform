@@ -1,5 +1,5 @@
-import { type Expression, isBinaryExpression, SyntaxKind } from "@typescript/native/ast";
-import { type Checker, TypeFlags } from "@typescript/native/sync";
+import { type Expression, isBinaryExpression, SyntaxKind } from "typescript/ast";
+import { type Checker, TypeFlags } from "typescript/sync";
 
 export function presenceCheck(checker: Checker, value: Expression): boolean {
 	const comparison = value.parent;

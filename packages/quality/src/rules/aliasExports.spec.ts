@@ -1,89 +1,114 @@
 import { biome } from "#rules/biome.ts";
 import { noBarrel } from "#rules/noBarrel.ts";
-import { repositoryHas, repositoryLinks, ruleStory } from "#test/ruleStory.ts";
-import {
-	facadeFiles,
-	importForms,
-	localAliasFacade,
-	realWrappers,
-	registrationFiles,
-	secondNameFiles,
-	typeImportForms,
-} from "#test/secondNameFiles.ts";
-import { DEFAULT_FILES, packageRoot } from "#testing/adapters/tree.ts";
+import { qualityInstalled, repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { DEFAULT_FILES } from "#testing/adapters/tree.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const PRESET = [
-	repositoryHas(...DEFAULT_FILES.filter((file) => file.path !== "src/value.ts")),
-	repositoryLinks("node_modules/@shivaedev/quality", packageRoot),
-];
-
-for (const file of secondNameFiles) {
-	ruleStory.it(`the author sees a ${file.shape} and its defining module`, [...PRESET, repositoryHas(file)], function* ({ check }) {
-		const findings = yield* check(file.shape === "type alias" ? biome : noBarrel);
-		yield* assertThat(
-			findings.filter(({ message }) => message.includes("second name")),
-			(actual, expect) => actual.toEqual([expect.objectContaining({ file: file.path, line: 2, message: expect.stringContaining("Help: Import") })]),
-		);
-		yield* assertThat(findings.find(({ message }) => message.includes("second name"))?.message, (actual) => actual.toContain('"./owner.ts"'));
-	});
-}
-
-ruleStory.it("local const aliases cannot hide an imported facade", [repositoryHas(localAliasFacade)], function* ({ check }) {
-	yield* assertThat(yield* check(noBarrel), (actual, expect) =>
-		actual.toEqual([{ file: "src/chain.ts", line: 4, message: expect.stringContaining('Help: Import directly from "./owner.ts"') }]),
-	);
-});
-
-ruleStory.it("wrappers that add behaviour keep their own names", [...PRESET, repositoryHas(realWrappers)], function* ({ check }) {
-	yield* assertThat(yield* check(noBarrel), (actual) => actual.toEqual([]));
-	const findings = yield* check(biome);
-	yield* assertThat(
-		findings.filter(({ message }) => message.startsWith("A module never re-exports")),
-		(actual) => actual.toEqual([]),
-	);
-});
-
-ruleStory.it("aliases through default, namespace, renamed and later exports name their owners", [repositoryHas(importForms)], function* ({ check }) {
-	const findings = yield* check(noBarrel);
-	yield* assertThat(
-		findings.map(({ line }) => line),
-		(actual) => actual.toEqual([4, 5, 6]),
-	);
-	yield* assertThat(
-		findings.map(({ message }) => message),
-		(actual, expect) =>
-			actual.toEqual([expect.stringContaining('"./default.ts"'), expect.stringContaining('"./owner.ts"'), expect.stringContaining('"./renamed.ts"')]),
-	);
-});
+const SECOND_NAMES = {
+	"src/columns.ts": `import { createColumnHelper } from "library";
+export const plain = () => createColumnHelper(); // reported: "library"
+export const arrow = () => createColumnHelper<Feature>();
+export function declared() { return createColumnHelper<Feature>(); }
+export const expression = function () { return createColumnHelper<Feature>(); };
+export const configured = (options: Options) => createColumnHelper<Feature>(options);
+`,
+	"src/index.d.ts": `export declare const version: string;
+`,
+	"src/index.ts": `// reported: Name the module after its purpose and import it directly.
+export function index() { return 1; }
+`,
+	"src/indexed.tsx": `export function indexed() { return 1; }
+`,
+	"src/names.ts": `import { original, read, write } from "./owner.ts";
+import initial from "./default.ts";
+import * as owner from "./owner.ts";
+import { original as imported } from "./renamed.ts";
+export const annotated: typeof original = original; // reported: Help: Import directly from "./owner.ts" and remove the second name.
+export const facade = { read, save: write } as const; // reported: "./owner.ts"
+export const mixed = { ...owner, imported }; // reported: "./owner.ts", "./renamed.ts"
+export function declared(value: string) { return original(value); } // reported: "./owner.ts"
+export const arrow = (value: string) => owner.original(value); // reported: "./owner.ts"
+export const spread = (...values: string[]) => imported(...values); // reported: "./renamed.ts"
+const later = initial; // reported: "./default.ts"
+export { later };
+const direct: typeof original = original;
+const next = direct;
+export const chained = { read: next }; // reported: "./owner.ts"
+`,
+	"src/nested/index.tsx": `// reported: Name the module after its purpose and import it directly.
+export function index() { return 1; }
+`,
+	"src/server/facades.ts": `import type { AppModule } from "@shivaedev/server/AppModule.ts";
+import type { AppModule as OwnModule } from "./AppModule.ts";
+import type { Api } from "./api.ts";
+import { Water } from "./water.ts";
+import { waterRepositories } from "./waterRepositories.ts";
+export const api = { Water, waterRepositories } satisfies Api; // reported: "./water.ts", "./waterRepositories.ts"
+export const cast = { module: Water, services: waterRepositories } as AppModule; // reported: "./water.ts", "./waterRepositories.ts"
+export const annotated: AppModule = { module: Water, services: waterRepositories }; // reported: "./water.ts", "./waterRepositories.ts"
+export const unchecked = { module: Water, services: waterRepositories }; // reported: "./water.ts", "./waterRepositories.ts"
+export const own = { module: Water, services: waterRepositories } satisfies OwnModule; // reported: "./water.ts", "./waterRepositories.ts"
+`,
+	"src/server/registrations.ts": `import { Layer } from "effect";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+import type * as Server from "@shivaedev/server/AppModule.ts";
+import { TrainingTables } from "./trainingTables.ts";
+import { usageAdmin } from "./usageAdmin.ts";
+import { Water } from "./water.ts";
+import { waterRepositories } from "./waterRepositories.ts";
+export const water = { module: Water, services: waterRepositories } satisfies AppModule;
+export const household = { module: Water, services: Layer.empty } satisfies AppModule;
+export const training = { module: Water, services: TrainingTables.layer } satisfies AppModule;
+export const namespaced = { module: Water, services: waterRepositories } satisfies Server.AppModule;
+export const usage = { admin: usageAdmin } satisfies AppModule;
+const registered = ({ module: Water, services: waterRepositories }) satisfies AppModule;
+export { registered as listed };
+`,
+	"src/wrappers.ts": `import { original } from "./owner.ts";
+export const normalized = (value: string) => original(value.trim());
+export function logged(value: string) { console.log(value); return original(value); }
+export const configured = (value: string) => original(value, true);
+export const swapped = (left: string, right: string) => original(right, left);
+export const defaulted = (value = "default") => original(value);
+export const shadowed = (original: (value: string) => string) => original(original);
+export async function promised(value: string) { return original(value); }
+export function adapted(value: string): unknown;
+export function adapted(value: string) { return original(value); }
+const originalName = 1;
+export const localAlias = originalName;
+`,
+};
 
 ruleStory.it(
-	"type aliases of renamed, inline-type and default imports identify their defining modules",
-	[...PRESET, repositoryHas(typeImportForms)],
-	function* ({ check }) {
-		const findings = (yield* check(biome)).filter(({ message }) => message.startsWith("A module never re-exports"));
-		yield* assertThat(
-			findings.map(({ line }) => line),
-			(actual) => actual.toEqual([4, 5, 6]),
-		);
-		yield* assertThat(
-			findings.map(({ message }) => message),
-			(actual, expect) =>
-				actual.toEqual([expect.stringContaining('"./owner.ts"'), expect.stringContaining('"./other.ts"'), expect.stringContaining('"./default.ts"')]),
-		);
+	"an import keeps one name: a second name or an index module is reported, a wrapper that adds something and an app module's registration are not",
+	[repositoryShows(SECOND_NAMES)],
+	function* ({ check, marked }) {
+		yield* check(noBarrel);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SECOND_NAMES));
 	},
 );
 
-for (const file of registrationFiles) {
-	ruleStory.it(`the ${file.shape} registration written satisfies AppModule is not a second name`, [repositoryHas(file)], function* ({ check }) {
-		yield* assertThat(yield* check(noBarrel), (actual) => actual.toEqual([]));
-	});
-}
+const SECOND_TYPE_NAMES = {
+	"src/types.ts": `import type Default from "./default.ts";
+import type { Other } from "./other.ts";
+import { create, type First, type Original as Renamed } from "./owner.ts";
 
-for (const file of facadeFiles) {
-	ruleStory.it(`an object of imports ${file.shape} is still a second name`, [repositoryHas(file)], function* ({ check }) {
-		yield* assertThat(yield* check(noBarrel), (actual, expect) =>
-			actual.toEqual([expect.objectContaining({ file: file.path, message: expect.stringContaining("Help: Import directly from") })]),
-		);
-	});
-}
+export type Alias = Renamed; // reported: Help: Import the type from "./owner.ts", the module that defines it, and remove the second name.
+export type Another = Other; // reported: "./other.ts"
+export type DefaultAlias = Default; // reported: "./default.ts"
+export type Refined = First & { readonly extra: string };
+export type Selected = Pick<First, "id">;
+export const first: First = create("first");
+`,
+};
+
+ruleStory.it(
+	"an imported type keeps one name too, while a type built from it gets its own",
+	[qualityInstalled(), repositoryHas(...DEFAULT_FILES.filter(({ path }) => path !== "src/value.ts")), repositoryShows(SECOND_TYPE_NAMES)],
+	function* ({ check, marked }) {
+		yield* check(biome);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SECOND_TYPE_NAMES));
+	},
+);

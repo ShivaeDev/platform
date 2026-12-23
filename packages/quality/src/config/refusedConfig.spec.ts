@@ -81,7 +81,7 @@ repositoryStory.it(
 						`  - nonEffectFolders.2: ${folder}`,
 						`  - nonEffectFolders.3: ${folder}`,
 						`  - nonEffectFolders.4: ${folder}`,
-						'  - rules.comments/no-jsdoc.level: Expected "error"',
+						"  - rules.comments/no-jsdoc.level: Expected no excess property",
 						"  - rules.structure/max-lines: Expected",
 					),
 				],
