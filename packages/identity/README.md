@@ -150,16 +150,15 @@ export const AppAuth = defineAuth({
 
 The role is a column of the user table, so [write a migration](#change-your-auth-options-later). It gives the default role to everybody who has none.
 
-To keep a whole module or one operation to people with a permission, declare a middleware for it and use it in place of `AuthenticatedUser`:
+To keep a whole module or one operation to people with a permission, name the permission in place of `AuthenticatedUser`:
 
 ```ts
-import { PublishNotes } from "#modules/notes/PublishNotes.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 
-export class PublishNotesPermission extends permissionMiddleware<PublishNotesPermission>()("app/PublishNotesPermission", PublishNotes) {}
+middleware: permissionMiddleware(PublishNotes),
 ```
 
-Its server half, `permissionLayer(PublishNotesPermission)` from `@shivaedev/identity/server/permissionLayer.ts`, goes into the `services` of the module's registration.
+Its server half, `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, goes into the `services` of the module's registration. A check of `PublishNotes` and one of `PublishNotes.any` each need their own.
 
 When it depends on the record, ask inside the operation. `PublishNotes` is enough for a person's own note, and somebody else's needs `PublishNotes.any`:
 

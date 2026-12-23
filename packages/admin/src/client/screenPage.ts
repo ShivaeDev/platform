@@ -1,0 +1,23 @@
+import type { RouteComponent } from "@tanstack/react-router";
+import type { ClientContract } from "@shivaedev/contract/makeClient.ts";
+import type { ADMIN_INDEX } from "#adminIndex.ts";
+import type { AdminDetail } from "#page.ts";
+
+export type AdminScreenRoute = { readonly component: RouteComponent } & Readonly<Record<string, unknown>>;
+
+export interface ScreenPage {
+	readonly contract: ClientContract;
+	readonly detail?: AdminDetail;
+	readonly path: `${typeof ADMIN_INDEX}/${string}`;
+	readonly title: string;
+}
+
+export type DetailBelowPage<TPage extends ScreenPage> = TPage extends { readonly detail: object }
+	? { readonly detail: { readonly path: `${TPage["path"]}/${string}` } }
+	: unknown;
+
+type DetailRoutes<TPage extends ScreenPage> = TPage extends { readonly detail: object }
+	? { readonly detail: AdminScreenRoute }
+	: { readonly detail?: never };
+
+export type AdminScreenRoutes<TPage extends ScreenPage> = AdminScreenRoute & DetailRoutes<TPage>;

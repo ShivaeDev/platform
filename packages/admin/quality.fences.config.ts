@@ -14,7 +14,6 @@ const identityDeclarations = anyOf(
 		"packages/identity/src/permissionMiddleware.ts",
 		"packages/identity/src/roles.ts",
 		"packages/identity/src/users.ts",
-		"packages/identity/src/sessionPermissions.ts",
 		"packages/identity/src/signedInSessions.ts",
 	),
 );
