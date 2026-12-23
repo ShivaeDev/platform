@@ -42,7 +42,7 @@ The app uses Tailwind's neutral theme and stock shadcn components in `src/client
 
 After `pnpm migrate`, run `pnpm db:seed` to create `owner@demo.test` and `user@demo.test` with password `local-demo-password` and their `owner` and `user` roles. `src/server/seed.ts` passes `AppAuth` and the personas to identity's `defineSeed`. Running it again reuses the accounts and passwords. Add application data creation to its `run` Effect and keep that work repeatable. Seeding refuses non-local database URLs before connecting.
 
-For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only [the addresses that the options need](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#addresses-the-mount-serves), so the password addresses close with it.
+For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only the addresses that the options need, so the password addresses close with it.
 
 `AUTH_RATE_LIMIT_ENABLED` is an Effect Config boolean that defaults to `true` in every environment, including tests. Set it to `false` to disable Better Auth rate limiting for this app.
 
@@ -129,7 +129,7 @@ The web process enqueues identity's auth emails on `email.auth-emails` through `
 
 ### Auth schema changes
 
-Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
+Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
 
 `src/server/accountData.spec.ts` calls `assertBetterAuthSchema` after all numbered migrations, so missing schema changes fail with their names. A migration calling Better Auth's `getMigrations` or identity's `migrateBetterAuth` live is not frozen; option changes and Better Auth upgrades can change its DDL.
 
