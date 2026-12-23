@@ -84,6 +84,7 @@
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
+		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
@@ -124,6 +125,9 @@
 			"optional": true
 		},
 		"@effect/platform-node": {
+			"optional": true
+		},
+		"@shivaedev/admin": {
 			"optional": true
 		},
 		"@shivaedev/mcp": {

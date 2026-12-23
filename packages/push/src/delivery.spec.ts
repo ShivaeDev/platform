@@ -1,9 +1,10 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
+import { providers } from "#test/traits.ts";
 
-// With the "My Notes" placeholder and the title "Water the plants", this body seals into an APNs payload of exactly 4096 bytes.
-const MAX_BODY = 2883;
+// With the kit's placeholder and the title "Blumen gießen", this body seals into an APNs payload of exactly 4096 bytes.
+const LONGEST = "x".repeat(2882);
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
 
 push.it(
@@ -60,19 +61,21 @@ push.it(
 );
 
 push.it(
-	"a message of exactly 4096 bytes is sent, and four bytes more is refused before anything is queued",
-	[],
-	function* ({ deliver, received, register, send }) {
+	"a message that fills Apple's 4096 bytes is sent, umlauts counted as they travel, and one more character is refused before anything is queued",
+	[providers],
+	function* ({ appleRequests, deliver, open, register, send }) {
 		yield* register("alice", "alice's iPhone");
 
-		const fits = yield* send("alice", { body: "x".repeat(MAX_BODY), title: "Water the plants" });
-		const over = yield* send("alice", { body: "x".repeat(MAX_BODY + 1), title: "Water the plants" });
+		const fits = yield* send("alice", { body: LONGEST, title: "Blumen gießen" });
+		const over = yield* send("alice", { body: `${LONGEST}x`, title: "Blumen gießen" });
 		yield* deliver();
 
+		const requests = yield* appleRequests("alice's iPhone");
 		yield* outcomes([
-			["exactly 4096 bytes", fits, { devices: 1 }],
+			["the longest message", fits, { devices: 1 }],
 			["one more character", over, "refused: 4100 bytes is too large"],
-			["alice's iPhone", () => received("alice's iPhone"), [{ body: "x".repeat(MAX_BODY) }]],
+			["bytes that Apple received", requests.map(({ bytes }) => bytes), [4096]],
+			["what her phone opens", () => open("alice's iPhone", requests[0]?.sealed ?? ""), { b: LONGEST, t: "Blumen gießen" }],
 		]);
 	},
 );
