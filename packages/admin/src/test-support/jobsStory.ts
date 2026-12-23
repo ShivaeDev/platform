@@ -160,7 +160,7 @@ export const jobsStory = storyKit({
 			text: () => Effect.sync(() => pageOf(engine).container.textContent),
 			workersFinish: () => {
 				story.tell("the workers finish every job they can take");
-				return Effect.asVoid(engine.testing.runUntilIdle());
+				return engine.testing.runUntilIdle();
 			},
 		};
 	},
@@ -185,7 +185,7 @@ export function mailFails(...ids: readonly number[]) {
 	return jobsStory.trait("jobs", `${ids.map((id) => `mail ${id}`).join(", ")} failed a second apart and left dead letters`, function* (engine) {
 		for (const id of ids) {
 			yield* enqueues(engine, id);
-			yield* engine.testing.timePasses("1 second");
+			yield* Effect.flip(engine.testing.timePasses("1 second"));
 		}
 		yield* namesDeadLetters(engine);
 	});
@@ -193,7 +193,7 @@ export function mailFails(...ids: readonly number[]) {
 
 export const secretMailFails = jobsStory.trait("jobs", "mail 42 with a one-time link and token failed and left a dead letter", function* (engine) {
 	yield* enqueues(engine, 42, { href: Redacted.make("https://example.com/one-time-link"), token: "one-time-token" });
-	yield* engine.testing.timePasses("1 second");
+	yield* Effect.flip(engine.testing.timePasses("1 second"));
 	yield* namesDeadLetters(engine);
 });
 
@@ -208,7 +208,7 @@ export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that
 
 export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
-	yield* engine.testing.timePasses("1 second");
+	yield* Effect.flip(engine.testing.timePasses("1 second"));
 	const { jobs } = yield* engine.inspection.failedJobs(ScheduledWorker, { limit: 10 });
 	for (const { id } of jobs) {
 		named(engine, id, "last night's run");
@@ -222,7 +222,7 @@ export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the sche
 function olderAppFails(name: string, what: string, output: object) {
 	return jobsStory.trait("jobs", `an older version of the app sent ${name} and failed it with ${what}`, function* (engine) {
 		named(engine, yield* engine.failsInOlderApp({ key: name }, output), name);
-		yield* engine.testing.timePasses("1 second");
+		yield* Effect.flip(engine.testing.timePasses("1 second"));
 	});
 }
 
@@ -231,7 +231,7 @@ export const unfitMailFails = jobsStory.trait(
 	"mail 13, sent before a deploy changed what a mail holds, failed and left a dead letter",
 	function* (engine) {
 		named(engine, yield* engine.olderAppSends(Mail.name, { password: "old-secret", recipient: "old-secret" }), "mail 13");
-		yield* engine.testing.timePasses("1 second");
+		yield* Effect.flip(engine.testing.timePasses("1 second"));
 		yield* namesDeadLetters(engine);
 	},
 );

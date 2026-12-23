@@ -1,10 +1,9 @@
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
 import { ruleCases } from "#test/ruleCases.ts";
+import { assertThat } from "#testing/assertThat.ts";
 
 const repository = ruleCases.repository(effectResolves());
-
-import { assertThat } from "#testing/assertThat.ts";
 
 // A Reference whose value is a function, so a parameter of that function type must not count as carrying it.
 const CALLBACK_REFERENCE = [

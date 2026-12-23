@@ -19,6 +19,7 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 
 | Your story has                                                                   | Read                                                                                                                  |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                              |
 | Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)                         |
 | The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                           |
 | A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)               |
@@ -29,7 +30,11 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 | The colors of a theme, or a program whose commands it replaces                   | [Colors and commands](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/colors-and-commands.md) |
 | An email, an encrypted column, the keys a write published                        | The sections below                                                                                                    |
 
-A database comes from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme), and any other outside HTTP service from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
+A package that is no app takes its database from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme). Any other outside HTTP service comes from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
+
+## The app's database
+
+`appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. Spread the result into a story kit. The [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows it, and what to do when a story starts on an empty database.
 
 ## Email delivery
 

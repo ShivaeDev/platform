@@ -1,6 +1,5 @@
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { globMatcher } from "#imports/globMatcher.ts";
 import type { Finding, RuleContext } from "#rule.ts";
 
 export interface ForbiddenCharacter {
@@ -61,8 +60,7 @@ function nonAsciiLines(bytes: Uint8Array): readonly number[] {
 
 export const asciiFindings = Effect.fn("Quality.asciiFindings")(function* ({ files, options, root }: RuleContext<AsciiOptions>) {
 	const fs = yield* FileSystem.FileSystem;
-	const patterns = yield* Effect.forEach(options.files, (pattern) => Effect.fromResult(globMatcher(pattern)));
-	const selected = files.filter((file) => patterns.some((matches) => matches(file)));
+	const selected = files.filter((file) => options.files.some((pattern) => posix.matchesGlob(file, pattern)));
 	const findings = yield* Effect.forEach(selected, (file) =>
 		Effect.gen(function* () {
 			const bytes = yield* fs.readFile(join(root, file));

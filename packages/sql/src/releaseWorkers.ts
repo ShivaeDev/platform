@@ -1,4 +1,4 @@
-import { Clock, Effect, Option, Random, Schema, Semaphore } from "effect";
+import { Clock, Effect, Option, Random, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { WorkerReleaseClock } from "#WorkerReleaseClock.ts";
 
@@ -6,8 +6,6 @@ export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release
 	const sql = yield* SqlClient.SqlClient;
 	const processId = `${yield* Random.nextInt}:${yield* Random.nextInt}`;
 	const workers = `${table}_workers`;
-	// A story's heartbeat runs beside the loop's own. Without this, the one that read the earlier time could be written last.
-	const oneHeartbeat = yield* Semaphore.make(1);
 	const testing = yield* Effect.serviceOption(WorkerReleaseClock);
 	const now = Option.isSome(testing)
 		? Clock.currentTimeMillis.pipe(
@@ -36,8 +34,7 @@ export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release
 			}),
 		),
 		heartbeat: now.pipe(
-			Effect.flatMap((timestamp) => sql`update ${sql(workers)} set heartbeat = ${timestamp} where process_id = ${processId}`),
-			oneHeartbeat.withPermits(1),
+			Effect.flatMap((timestamp) => sql`update ${sql(workers)} set heartbeat = greatest(heartbeat, ${timestamp}) where process_id = ${processId}`),
 			Effect.asVoid,
 		),
 		remove: sql`delete from ${sql(workers)} where process_id = ${processId}`.pipe(Effect.asVoid),

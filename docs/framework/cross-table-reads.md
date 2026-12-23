@@ -80,7 +80,7 @@ export const Reports = query("reports", {
 });
 ```
 
-`pullRequests` and `reports` are the tables' collections, declared with `collection` from `@shivaedev/changes/keys.ts`. A read through the native `sql` tag names no key, so the query declares the tables it joins in `reads` and reruns when either changes, as the [contract guide](../../packages/contract/README.md#query-policies-record-keys-and-buckets) explains. The generator writes the result's wire from `run`'s type: `updatedAt` travels as a `DateTime.Utc` and `score` as a number. The module's registration provides the configuration beside the host's `SqlClient`, with `services: Layer.succeed(DashboardConfig, { pullRequests: "pull_requests", reports: "reports" })`. Authorization and any caller-specific filters belong in the operation.
+`pullRequests` and `reports` are the tables' collections, declared with `collection` from `@shivaedev/changes/keys.ts`. A read through the native `sql` tag names no key, so the query declares the tables it joins in `reads` and reruns when either changes, as the [contract guide](../../packages/contract/README.md#a-query-with-sql-of-its-own) explains. The generator writes the result's wire from `run`'s type: `updatedAt` travels as a `DateTime.Utc` and `score` as a number. The module's registration provides the configuration beside the host's `SqlClient`, with `services: Layer.succeed(DashboardConfig, { pullRequests: "pull_requests", reports: "reports" })`. Authorization and any caller-specific filters belong in the operation.
 
 ## Keep the boundary explicit
 
