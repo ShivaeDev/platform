@@ -1,11 +1,10 @@
+import { twoFactor } from "better-auth/plugins";
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
-import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
@@ -15,6 +14,7 @@ import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/
 import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
+import { Departures, deskDeparture, notesDeparture } from "#test/departures.ts";
 import { Handover } from "#test/Handover.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
@@ -29,16 +29,21 @@ const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
+interface Office {
+	readonly departures: Departures["Service"];
+	readonly tasks: Ref.Ref<readonly string[]>;
+}
+
 interface OfficeJobs {
 	readonly queues: readonly JobsEntry[];
 	readonly replacements: Layer.Layer<never>;
 }
 
-function officeApp<TOptions extends DeclaredOptions>(
-	auth: AppAuth<TOptions>,
-	tasks: Ref.Ref<readonly string[]>,
-	{ queues, replacements }: OfficeJobs,
-) {
+function mountedAuth<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) {
+	return { ...auth, options: { ...auth.options, plugins: [...(auth.options.plugins ?? []), twoFactor()] } };
+}
+
+function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, office: Office, { queues, replacements }: OfficeJobs) {
 	return {
 		auth,
 		database: {},
@@ -47,12 +52,15 @@ function officeApp<TOptions extends DeclaredOptions>(
 			{
 				admin: [Tasks, Handover],
 				migrations: {
-					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }),
+					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(mountedAuth(auth))) }),
 				},
 				name: "office",
+				ports: Layer.succeed(Departures, office.departures),
 				queues,
-				services: Layer.mergeAll(accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer),
+				services: Layer.mergeAll(Layer.succeed(OpenTasks, office.tasks), Notes.layer),
 			},
+			notesDeparture,
+			deskDeparture,
 		]),
 		replacements,
 	} satisfies AppDescription;
@@ -63,14 +71,16 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 	jobs: OfficeJobs = { queues: [], replacements: Layer.empty },
 ) {
 	const tasks = yield* Ref.make<readonly string[]>([]);
-	const app = officeApp(auth, tasks, jobs);
-	const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
+	const departures: Departures["Service"] = { clearedDesks: [], deskLocked: false, notesGoTo: undefined };
+	const app = officeApp(auth, { departures, tasks }, jobs);
+	const mounted = mountedAuth(auth);
+	const web = Effect.map(betterAuthMount(mounted), ({ routes, sessions }) => ({
 		routes: Layer.merge(routes, documents),
-		sessions: Layer.succeed(SessionPolicy, sessions),
+		sessions,
 	}));
 	const { baseUrl: url, context, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));
-	const signedIn = yield* storyAuth(auth, { origin: url });
-	const { internalAdapter: accounts } = yield* Effect.promise(() => signedIn.$context);
+	const signedIn = yield* storyAuth(mounted, { origin: url });
+	const { adapter, internalAdapter: accounts } = yield* Effect.promise(() => signedIn.$context);
 	// The user list is ordered by id, so each person's id is their name. A story's clock starts at 1970 while Better Auth reads the wall clock, so no session may end by time.
 	const join = Effect.fnUntraced(function* (name: string, role: Role) {
 		const id = name.toLowerCase();
@@ -84,7 +94,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		Bob: join("Bob", TEAM.Bob),
 		Otto: join("Otto", TEAM.Otto),
 	});
-	return { accounts, context, join, logs, tasks, team, url };
+	return { accounts, adapter, context, departures, join, logs, tasks, team, url };
 });
 
 export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;

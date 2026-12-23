@@ -7,9 +7,9 @@ For an app whose sessions come from somewhere else, or a server that does not st
 A session policy says where sessions come from and which websites may use them. Return it from `web` in place of the mount's:
 
 ```ts
-import { Effect, Layer, Option } from "effect";
+import { Effect, Option } from "effect";
 import type { SessionProvider, UserSessionShape } from "@shivaedev/identity/server/session.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 
 const provider: SessionProvider<UserSessionShape> = {
@@ -20,11 +20,11 @@ const provider: SessionProvider<UserSessionShape> = {
 		),
 };
 
-const sessions = Layer.succeed(SessionPolicy, {
+const sessions = {
 	origin: trustedOrigins({ allow: ["https://notes.example.com"], missing: "allow" }),
 	provider,
 	roles: AppAccess,
-});
+} satisfies SessionPolicy["Service"];
 ```
 
 `findSession` is yours and answers with `id`, `name`, `email` and `emailVerified`, and with `role` when you pass `roles`. It is asked for every request and again before each change that an open screen receives, so read what is true now. When your store does not answer, fail with `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts`: `None` means that nobody is signed in, and signs people out.
@@ -61,12 +61,13 @@ export const greetingRoute = HttpRouter.use((router) =>
 import { Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { RequestTracing } from "@shivaedev/identity/middleware.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { requestTracingLayer } from "@shivaedev/identity/server/tracing.ts";
 
 const served = RpcServer.layer(Notes.middleware(RequestTracing)).pipe(
 	Layer.provide(Layer.mergeAll(noteHandlers, authenticatedUserLayer(), requestTracingLayer())),
-	Layer.provide(sessions),
+	Layer.provide(Layer.succeed(SessionPolicy, sessions)),
 );
 ```
 
