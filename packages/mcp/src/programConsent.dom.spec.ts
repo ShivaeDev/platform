@@ -1,0 +1,55 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { consentStory } from "#test/consentStory.ts";
+
+const DONE = "Done.\nYou can go back to your program.";
+const NOTHING_WAITS = "No connection is waiting\nThis request is not complete or has expired. Connect again from your program.";
+const QUESTION = `Let a program use Notes as you?
+Program
+Claude
+It chose this name itself.
+Your answer goes to
+localhost:8123
+Signed in as
+Ada · ada@app.test
+It can
+use the tools of Notes as you
+stay connected without asking you again
+Allow only if you started this yourself just now.
+Not nowAllow`;
+
+consentStory.it("Ada reads who asks for what, allows it, and the program lists its tools", [], function* ({ asks, opens, presses, toolsOfProgram }) {
+	yield* asks({ name: "Claude", offline: true });
+	yield* outcomes([
+		["the page", () => opens(), QUESTION],
+		["her answer", () => presses("Allow"), DONE],
+		["the program", () => toolsOfProgram(), ["whoami", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
+	]);
+});
+
+consentStory.it("Ada answers not now, and the program gets no token", [], function* ({ asks, opens, presses, toolsOfProgram }) {
+	yield* asks({ name: null });
+	yield* outcomes([
+		["who asks", () => opens(), expect.stringContaining("Program\nIt gave no name.\nYour")],
+		["her answer", () => presses("Not now"), DONE],
+		["the program", () => toolsOfProgram(), "access_denied"],
+	]);
+});
+
+consentStory.it(
+	"a request that somebody changed, that is missing or that has expired leaves Ada nothing to allow",
+	[],
+	function* ({ asks, opens, passes, presses }) {
+		yield* asks();
+		yield* outcomes([
+			["somebody changed it", () => opens("another address for her answer"), NOTHING_WAITS],
+			["it is missing", () => opens("no request"), NOTHING_WAITS],
+			["it only stays for this session", () => opens(), expect.stringContaining("It can\nuse the tools of Notes as you\nAllow only")],
+		]);
+		yield* passes("11 minutes");
+		yield* outcomes([
+			["she allows it too late", () => presses("Allow"), expect.stringContaining("That did not work. Connect again from your program.")],
+			["it has expired", () => opens(), NOTHING_WAITS],
+		]);
+	},
+);

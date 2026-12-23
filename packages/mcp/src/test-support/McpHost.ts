@@ -49,18 +49,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			},
 		},
 		logger: { disabled: true },
-		plugins: [
-			admin(),
-			tokens,
-			mcpProvider({
-				allowDynamicClientRegistration: true,
-				allowUnauthenticatedClientRegistration: true,
-				consentPage: "/consent",
-				loginPage: "/login",
-				resource,
-				scopes: ["mcp", "offline_access"],
-			}),
-		],
+		plugins: [admin(), tokens, mcpProvider({ resource })],
 	};
 	const database = yield* betterAuthDatabase();
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database })).runMigrations());

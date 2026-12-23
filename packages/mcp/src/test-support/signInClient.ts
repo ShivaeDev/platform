@@ -30,7 +30,10 @@ const Tokens = Schema.Struct({ accessToken: Schema.String, refreshToken: Schema.
 	Schema.encodeKeys({ accessToken: "access_token", refreshToken: "refresh_token" }),
 );
 
+const Next = Schema.Struct({ url: Schema.String });
+
 export interface ClientKind {
+	readonly name?: string | null;
 	readonly offline?: boolean;
 	readonly origin?: string;
 	readonly secret?: boolean;
@@ -82,11 +85,11 @@ const discover = Effect.fnUntraced(function* (host: McpHost) {
 	};
 });
 
-const register = Effect.fnUntraced(function* (endpoint: string, { offline = false, origin, secret = false }: ClientKind) {
+const register = Effect.fnUntraced(function* (endpoint: string, { name = "Story client", offline = false, origin, secret = false }: ClientKind) {
 	const { answer } = yield* ask(Registered, endpoint, {
 		body: JSON.stringify({
 			"application_type": "native",
-			"client_name": "Story client",
+			...(name === null ? {} : { "client_name": name }),
 			"grant_types": offline ? ["authorization_code", "refresh_token"] : ["authorization_code"],
 			"redirect_uris": [CALLBACK],
 			"response_types": ["code"],
@@ -99,29 +102,27 @@ const register = Effect.fnUntraced(function* (endpoint: string, { offline = fals
 	return answer;
 });
 
-const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
-	const { cookie } = host.team[person];
-	const Next = Schema.Struct({ url: Schema.String });
-	const asked = yield* ask(Next, authorization.href, { headers: { accept: "application/json", cookie } });
+export const consentAddress = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
+	const asked = yield* ask(Next, authorization.href, { headers: { accept: "application/json", cookie: host.team[person].cookie } });
 	const page = new URL(asked.answer.url, host.baseUrl);
 	if (page.pathname !== "/consent") {
 		return yield* Effect.die(`${person} was led to ${page.pathname} instead of the consent page`);
 	}
-	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
-		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
-		headers: { "content-type": "application/json", cookie, origin: host.pageOrigin },
-		method: "POST",
-	});
-	return new URL(allowed.answer.url).searchParams.get("code") ?? "";
+	return page;
 });
 
-// The whole way a client takes from nothing but the endpoint's address to an access token. A client that is already registered passes its id.
-export const signInClient = Effect.fnUntraced(function* (
-	host: McpHost,
-	person: Member,
-	kind: ClientKind = {},
-	registered?: string,
-): Effect.fn.Return<SignedInClient> {
+const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
+	const page = yield* consentAddress(host, person, authorization);
+	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
+		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
+		headers: { "content-type": "application/json", cookie: host.team[person].cookie, origin: host.pageOrigin },
+		method: "POST",
+	});
+	return allowed.answer.url;
+});
+
+// A client on its way to an access token, from nothing but the endpoint's address. It waits for the address that the person's answer leads to.
+export const startSignIn = Effect.fnUntraced(function* (host: McpHost, kind: ClientKind = {}, registered?: string) {
 	const { documents, resource, server } = yield* discover(host);
 	const client =
 		registered === undefined ? yield* register(reach(host, server.registrationEndpoint), kind) : { clientId: registered, clientSecret: undefined };
@@ -137,22 +138,30 @@ export const signInClient = Effect.fnUntraced(function* (
 		state: "story-state",
 	}).toString();
 	const tokenEndpoint = reach(host, server.tokenEndpoint);
-	const { answer } = yield* ask(Tokens, tokenEndpoint, {
-		body: new URLSearchParams({
-			"client_id": client.clientId,
-			code: yield* consent(host, person, authorization),
-			"code_verifier": VERIFIER,
-			"grant_type": "authorization_code",
-			"redirect_uri": CALLBACK,
-			resource: resource.resource,
-		}),
-		headers: {
-			...(kind.origin === undefined ? {} : { origin: kind.origin }),
-			...(client.clientSecret === undefined
-				? {}
-				: { authorization: `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString("base64")}` }),
-		},
-		method: "POST",
+	const finish = Effect.fnUntraced(function* (answeredAt: string): Effect.fn.Return<SignedInClient> {
+		const { answer } = yield* ask(Tokens, tokenEndpoint, {
+			body: new URLSearchParams({
+				"client_id": client.clientId,
+				code: new URL(answeredAt).searchParams.get("code") ?? "",
+				"code_verifier": VERIFIER,
+				"grant_type": "authorization_code",
+				"redirect_uri": CALLBACK,
+				resource: resource.resource,
+			}),
+			headers: {
+				...(kind.origin === undefined ? {} : { origin: kind.origin }),
+				...(client.clientSecret === undefined
+					? {}
+					: { authorization: `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString("base64")}` }),
+			},
+			method: "POST",
+		});
+		return { clientId: client.clientId, documents, refreshToken: answer.refreshToken, token: answer.accessToken, tokenEndpoint };
 	});
-	return { clientId: client.clientId, documents, refreshToken: answer.refreshToken, token: answer.accessToken, tokenEndpoint };
+	return { authorization, finish };
+});
+
+export const signInClient = Effect.fnUntraced(function* (host: McpHost, person: Member, kind: ClientKind = {}, registered?: string) {
+	const { authorization, finish } = yield* startSignIn(host, kind, registered);
+	return yield* finish(yield* consent(host, person, authorization));
 });

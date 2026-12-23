@@ -15,8 +15,20 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
 import { type McpOptions, mcpRoutes } from "#routes.ts";
 
-export function mcpProvider({ scopes = ["mcp"], ...options }: OauthResourceOptions): ReturnType<typeof betterAuthOauthProvider> {
-	return betterAuthOauthProvider({ ...options, scopes });
+// A program that nobody knows yet introduces itself, its person signs in and answers on `consentPage`, and it stays connected.
+export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "resource" | "schema">): ReturnType<typeof betterAuthOauthProvider> {
+	return betterAuthOauthProvider({
+		allowDynamicClientRegistration: true,
+		allowPublicClientPrelogin: true,
+		allowUnauthenticatedClientRegistration: true,
+		clientRegistrationDefaultApplicationType: "infer",
+		consentPage: "/consent",
+		grantTypes: ["authorization_code", "refresh_token"],
+		loginPage: "/sign-in",
+		resource,
+		...(schema === undefined ? {} : { schema }),
+		scopes: ["mcp", "offline_access"],
+	});
 }
 
 export interface BetterAuthMcpOptions<E, R> extends Pick<McpOptions<E, R>, "audiences" | "name" | "version"> {

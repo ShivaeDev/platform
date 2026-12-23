@@ -33,7 +33,6 @@ export const ownHashingOptions = { ...appOptions, emailAndPassword: { enabled: t
 
 export const programOptions = {
 	...appOptions,
-	// The provider names itself by this address as soon as it starts.
 	"baseURL": "http://127.0.0.1",
 	plugins: [
 		...appOptions.plugins,
