@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-23
+
+### Added
+
+- `localSettings` reads `.env.local` and never replaces a variable that is set.
+
 ## 0.3.0 - 2026-12-23
 
 ### Added

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-23
+
+### Breaking
+
+- `RoleSet` has `holders` too. Every set that `roleSet` makes has it.
+
 ## 0.9.0 - 2026-12-23
 
 ### Added

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.59.2 - 2026-12-23
+
+### Changed
+
+- a new app has one entry file in place of eight.
+- the notes example of a new app lists its job once, and `producer.ts` is gone.
+
 ## 0.59.1 - 2026-12-23
 
 ### Fixed
