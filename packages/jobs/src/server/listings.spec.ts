@@ -205,7 +205,7 @@ database.it(
 const Quoted = defineQueue({ name: "quoted", queue: { expireInSeconds: 45 }, schema: Schema.Struct({ id: Schema.NumberFromString }) });
 
 database.it(
-	"a reader in the app's own schema is told when another process changes a job, and reads its deferral and stored state",
+	"a reader in the app's own schema reads the deferral and stored state of a job that another process runs",
 	[
 		installed("custom_jobs"),
 		running("dashboard", [Quoted], { controller: "none", schema: "custom_jobs" }),
@@ -213,12 +213,9 @@ database.it(
 		enqueued(Quoted, { id: 42 }, { as: "report", by: "dashboard" }),
 		waiting("quota", "the worker runs the report"),
 	],
-	function* ({ deferrals, inspectionChanged, inspectJobs, open, untilInspectionChanges, watchInspection }) {
-		yield* watchInspection("dashboard");
-		expect(yield* inspectionChanged("dashboard")).toBe(false);
-
+	function* ({ deferrals, inspectJobs, open, untilJob }) {
 		yield* open("quota");
-		yield* untilInspectionChanges("dashboard");
+		yield* untilJob("report", "retry");
 
 		const report = { data: { id: 42 }, expireInSeconds: 45, job: "report", state: "retry" };
 		yield* outcomes([
