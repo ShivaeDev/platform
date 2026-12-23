@@ -52,9 +52,14 @@ adminStory.it(
 adminStory.it(
 	"an app that registers a page twice, or one whose module asks for no permission, does not start, and the failure names it",
 	[],
-	function* ({ starts }) {
+	function* ({ servesItsOwnUsersPage, starts }) {
 		yield* outcomes([
 			["the same page twice", () => starts("with the tasks page twice"), "Error: Duplicate admin RPC tag: admin.tasks.open"],
+			[
+				"a page that the host serves itself",
+				servesItsOwnUsersPage,
+				"Error: Duplicate admin RPC tag: admin.users.list. The host serves this page itself, so take its module out of the app's registrations",
+			],
 			[
 				"a page without a permission",
 				() => starts("with a page that needs no permission"),

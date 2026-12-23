@@ -11,3 +11,11 @@ it("a role declared again under a name the compiler cannot check keeps the permi
 
 	expect(access.grants("reader")).toStrictEqual([ReadUsers]);
 });
+
+it("the roles that hold a permission are those that grant it or its override, and an own grant holds no override", () => {
+	const ReadUsers = permission("users.read");
+	const access = roleSet(role("guest", []), role("member", [ReadUsers]), role("operator", [ReadUsers.any]));
+
+	expect(access.holders(ReadUsers)).toStrictEqual(["member", "operator"]);
+	expect(access.holders(ReadUsers.any)).toStrictEqual(["operator"]);
+});

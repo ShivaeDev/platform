@@ -27,7 +27,7 @@ type Queued<TApp> = Replaced<TApp> | Layer.Success<LayerPart<Part<TApp, "jobs">,
 export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;
 
 type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
-type SessionSweep<TApp> = [Part<TApp, "auth">] extends [never] ? never : ReturnType<typeof sessionSweep>["worker"];
+type SessionSweep<TApp> = [Part<TApp, "auth">] extends [never] ? never : ReturnType<typeof sessionSweep>;
 type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers"> | SessionSweep<TApp>;
 export type RunningServices<TApp> = Exclude<
 	Layer.Services<JobServices<TApp>> | Exclude<Layer.Services<Workers<TApp>>, Layer.Success<JobServices<TApp>>>,
