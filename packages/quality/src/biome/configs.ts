@@ -79,7 +79,7 @@ const fromPackage = Effect.fn("Biome.fromPackage")(function* (readText: ReadText
 
 const extended = Effect.fn("Biome.extended")(function* (readText: ReadText, from: string, entry: Json) {
 	const specifier = textOf(entry);
-	if (specifier === undefined || specifier === "//") {
+	if (specifier === undefined) {
 		return { layers: [], problems: [] };
 	}
 	if (RELATIVE.test(specifier)) {

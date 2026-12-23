@@ -1,6 +1,6 @@
-import { Duration, Effect, Option } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Duration, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { runtimeTimer } from "#adapters/runtimeTimer.ts";
 
 export const RETAINED_CAPACITY = 100;
 const RETAINED_FOR = Duration.minutes(5);
@@ -23,13 +23,7 @@ export const retainedQueries = Atom.keepAlive(
 					release();
 				}
 				idle.set(query, { expire, release });
-				const timer = Atom.make((context) => {
-					const services = context(runtime);
-					if (AsyncResult.isSuccess(services)) {
-						context.addFinalizer(Effect.runCallbackWith(services.value)(Effect.sleep(RETAINED_FOR).pipe(Effect.andThen(Effect.sync(expire)))));
-					}
-				}).pipe(Atom.setIdleTTL(0));
-				const stop = registry.mount(timer);
+				const stop = registry.mount(runtimeTimer(runtime, RETAINED_FOR, expire));
 				while (idle.size > RETAINED_CAPACITY) {
 					const oldest = idle.keys().next().value;
 					if (oldest !== undefined) {

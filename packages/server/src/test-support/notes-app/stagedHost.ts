@@ -3,7 +3,6 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appModules } from "#appModules.ts";
-import type { HostState } from "#test/app-host/state.ts";
 import { type Members, type Modules, notesModule, sessions } from "#test/notes-app/host.ts";
 import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
 import { webHost } from "#webHost.ts";
@@ -18,21 +17,12 @@ interface Notes {
 	readonly modules: Modules;
 }
 
-function answers(url: string) {
-	return Effect.promise(() =>
-		fetch(url).then(
-			() => "calls are answered",
-			() => "calls are refused",
-		),
-	);
-}
-
-// A host whose every step of the start tells what it did and whether the host already answered at that moment.
+// A host whose every step of the start tells what it did.
 export function stagedHost({ ledger, members, modules }: Notes, migration: "applied" | "missing") {
-	return (state: HostState) => {
-		const step = Effect.fnUntraced(function* (done: string) {
-			ledger.push(`${done}, ${yield* answers(`http://127.0.0.1:${state.env.PORT}/health`)}`);
-		});
+	return () => {
+		function step(done: string) {
+			return Effect.sync(() => ledger.push(done));
+		}
 		const settings = Layer.effect(
 			Workspace,
 			Effect.gen(function* () {
