@@ -1,46 +1,39 @@
 # Story kits
 
-For someone who starts a kit for a new engine, or changes how one starts. To write a story or add a trait to a kit that exists, the [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md) is enough.
+For someone who starts a kit for an engine that is no page of an app, or changes how one starts. A kit for a new screen is in the [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#start-a-kit-for-a-new-screen).
+
+## The smallest kit
+
+An engine is anything that a story can start and move:
+
+```ts
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
+export const mill = storyKit({
+	create: () => ({ sacks: 0, sails: "furled" }),
+	name: "mill",
+	stages: ["yard"],
+	verbs: (state, story) => ({
+		grinds: (sacks: number) => {
+			story.tell(`the miller grinds ${sacks} sacks`);
+			state.sacks += sacks;
+		},
+		sacks: () => state.sacks,
+	}),
+});
+
+export function sailsAreTurning() {
+	return mill.trait("yard", "the sails are turning", (state) => {
+		state.sails = "turning";
+	});
+}
+```
+
+`create` and a trait may be generators that yield Effects. Open services there and keep them on the engine: a verb that builds its own tests a different one.
 
 ## The hooks of a kit
 
-`storyKit(definition)` from `@shivaedev/test-story/server/storyKit.ts` infers the types of the engine, the stages, the verbs and the services from one definition. This is a shorter copy of the bakery that this package tests itself with:
-
-```ts
-export const bakery = storyKit({
-	after: {
-		*kitchen(state) {
-			if (state.bowls === 0) {
-				return yield* new NoBowls();
-			}
-			state.capacity = state.bowls * DOUGH_PER_BOWL;
-		},
-	},
-	create: emptyBakery,
-	inspect: (state) => state,
-	layer: Supplier.layer,
-	name: "bakery",
-	run: {
-		diagnose: stillWaiting,
-		failed: ovenTrouble,
-		maxSteps: 60,
-		*step(state, tell) {
-			state.minute += 1;
-			state.dough -= 1;
-			state.loaves += 1;
-			tell(`${state.minute}m a loaf comes out of the oven`);
-		},
-	},
-	stages: ["kitchen", "pantry"],
-	verbs: (state, story) => ({
-		oven: {
-			bakesEverything: () => story.runUntil((current) => current.dough === 0),
-			loaves: () => state.loaves,
-			minutes: () => state.minute,
-		},
-	}),
-});
-```
+`storyKit(definition)` from `@shivaedev/test-story/server/storyKit.ts` infers the types of the engine, the stages, the verbs and the services from one definition.
 
 A story runs its hooks in this order: `around` opens, `create` runs, then each stage applies its traits and runs its `after` hook, then the body runs. Everything that these open closes in reverse order when the story ends, however it ends.
 
@@ -48,7 +41,7 @@ A story runs its hooks in this order: `around` opens, `create` runs, then each s
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`                 | What failures call the engine, and the start of every test's name: `Bakery Story: …`.                                                                                                           |
 | `create()`             | Starts a fresh engine for each story.                                                                                                                                                           |
-| `stages`               | The order in which traits are applied. The dough of `hasDough(6)` needs the bowls of `hasBowls(2)`, so the kitchen comes before the pantry, whatever order the spec uses.                       |
+| `stages`               | The order in which traits are applied. Put a stage before the ones that need what it makes; the order in the spec does not matter.                                                              |
 | `after`                | One hook per stage, for what follows from that stage's traits. It runs even when a story names none of them. When it returns an Effect `Context`, later stages and the body get those services. |
 | `verbs(engine, story)` | The verbs and readouts that the spec receives.                                                                                                                                                  |
 | `inspect`              | What a failure shows of the engine. Without it, the failure prints a short summary. Leave secrets out.                                                                                          |
@@ -139,6 +132,24 @@ A story of `village` takes traits from both and receives the verbs of both. The 
 
 A simulation does nothing until somebody moves it. Its `run` hook says how, and a verb calls `story.runUntil(condition, { maxSteps })`:
 
+```ts
+run: {
+	diagnose: stillWaiting,
+	failed: ovenTrouble,
+	maxSteps: 60,
+	*step(state, tell) {
+		state.minute += 1;
+		state.dough -= 1;
+		state.loaves += 1;
+		tell(`${state.minute}m a loaf comes out of the oven`);
+	},
+},
+verbs: (state, story) => ({
+	bakesEverything: () => story.runUntil((current) => current.dough === 0),
+	loaves: () => state.loaves,
+}),
+```
+
 - `step(engine, tell)` moves the engine once and tells what happened.
 - `failed(engine)` returns a sentence when the engine is broken for good. The story then fails with that sentence, even when the condition holds as well.
 - `maxSteps` ends a run that never gets there, and `diagnose(engine)` says why it has not.
@@ -151,9 +162,9 @@ Every body also receives `story`. `yield* story.apply(traits)` gives the running
 
 ```ts
 const second = yield* story.restart([ovenIsLit(), hasDough(2)]);
-yield* second.oven.bakesEverything();
+yield* second.bakesEverything();
 
-expect(second.oven.loaves()).toBe(2);
+expect(second.loaves()).toBe(2);
 ```
 
 ## Answers in your own words

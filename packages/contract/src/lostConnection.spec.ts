@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, wrote } from "#test/notes/story.ts";
 
 notesApp.it(
 	"a note alice writes after a tunnel waits until the dead connection is replaced, is saved once, and a healthy connection is kept",
@@ -121,5 +121,21 @@ notesApp.it(
 		yield* alice.waitsOut("5 seconds");
 		yield* alice.untilOnline();
 		expect(yield* alice.connections()).toMatchObject({ open: 1, opened: 7 });
+	},
+);
+
+notesApp.it(
+	"every time alice's connection is lost her app tries again after half a second, and her page is up to date as soon as it is connected",
+	[wrote("alice", "One")],
+	function* ({ alice, theServer }) {
+		yield* alice.opens("my notes");
+		for (const loss of ["first", "second", "third", "fourth", "fifth"]) {
+			yield* alice.losesConnection();
+			yield* theServer.changesByHand(1, `Changed during the ${loss} loss`);
+			yield* alice.networkReturns();
+			yield* alice.waitsOut("500 millis");
+			yield* alice.untilShows("my notes", `Changed during the ${loss} loss`);
+		}
+		expect(yield* alice.connections()).toMatchObject({ open: 1, opened: 6 });
 	},
 );

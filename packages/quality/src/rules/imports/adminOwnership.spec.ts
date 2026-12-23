@@ -43,22 +43,24 @@ import { Download } from "#modules/exports/client/Download.tsx";
 
 export const exportsModule = { admin: [Download, makeExports] };
 `,
+	"src/modules/polls/admin/pages.ts": 'export const pages = ["/admin/results"];\n',
 	"src/modules/polls/admin/permissions.ts": "export const ReadResults = {};\n",
-	"src/modules/polls/admin/ResultsPage.ts": `import { adminPage } from "@shivaedev/admin/page.ts";
+	"src/modules/polls/admin/Results.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { ReadResults } from "#modules/polls/admin/permissions.ts";
 import { summarize } from "#modules/polls/summarize.ts";
 
-export const ResultsPage = adminPage({ permission: ReadResults, title: summarize });
+export const Results = defineModule({ middleware: permissionMiddleware(ReadResults), operations: [summarize] });
 `,
 	"src/modules/polls/client/admin/Legend.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/client/.
 export const Legend = () => null;
 `,
 	"src/modules/polls/client/admin/resultsScreen.tsx": `import { Chart } from "@polls/ui/Chart.tsx";
-import { ResultsPage } from "#modules/polls/admin/ResultsPage.ts";
+import { Results } from "#modules/polls/admin/Results.ts";
 import { Bars } from "#modules/polls/client/charts/Bars.tsx";
 import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
 
-export const resultsScreen = [ResultsPage, Bars, Chart, PollScreen];
+export const resultsScreen = [Results, Bars, Chart, PollScreen];
 `,
 	"src/modules/polls/client/charts/Bars.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/charts/.
 export const Bars = () => null;
@@ -77,46 +79,38 @@ export const PollScreen = () => Avatar();
 	"src/modules/polls/client/votersScreen.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/.
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 
-export const votersScreen = adminScreen({});
+export const votersScreen = adminScreen({ path: "/admin/voters" });
 `,
-	"src/modules/polls/pages.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
-import { adminPage } from "@shivaedev/admin/page.ts";
-
-export const VotersPage = adminPage({});
+	"src/modules/polls/server/admin/Recount.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/server/.
+export const Recount = {};
 `,
-	"src/modules/polls/server/admin/registration.ts": `import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
-import { ResultsPage } from "#modules/polls/admin/ResultsPage.ts";
-import { countVotes } from "#modules/polls/server/queries/countVotes.ts";
+	"src/modules/polls/server/admin/registration.ts": `import { countVotes } from "#modules/polls/server/queries/countVotes.ts";
 import { votes } from "#modules/polls/server/votes.ts";
 
-export const adminRegistration = [serveAdminPage(ResultsPage, [countVotes, votes])];
+export const adminRegistration = [countVotes, votes];
 `,
 	"src/modules/polls/server/queries/countVotes.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/queries/.
 export const countVotes = () => 0;
 `,
-	"src/modules/polls/server/registration.ts": `import { VotersPage } from "#modules/polls/pages.ts";
+	"src/modules/polls/server/registration.ts": `import { pages } from "#modules/polls/admin/pages.ts";
+import { Results } from "#modules/polls/admin/Results.ts";
+import { Recount } from "#modules/polls/server/admin/Recount.ts";
 import { adminRegistration } from "#modules/polls/server/admin/registration.ts";
 import { votes } from "#modules/polls/server/votes.ts";
-import { votersRegistration } from "#modules/polls/server/votersRegistration.ts";
 
-export const polls = { admin: [adminRegistration, votersRegistration, VotersPage], votes };
+export const polls = { admin: [Results, adminRegistration], operations: [Recount], pages, votes };
 `,
 	"src/modules/polls/server/results.spec.ts": `import { ReadResults } from "#modules/polls/admin/permissions.ts";
 
 export const asked = ReadResults;
 `,
-	"src/modules/polls/server/votersRegistration.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/.
-import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
-
-export const votersRegistration = serveAdminPage({}, {});
-`,
 	"src/modules/polls/server/votes.ts": "export const votes = {};\n",
 	"src/modules/polls/summarize.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
 export const summarize = () => "";
 `,
-	"src/server/legacyPage.ts": `import { adminPage } from "#server/html.ts";
+	"src/server/legacyScreen.ts": `import { adminScreen } from "#server/html.ts";
 
-export const legacyPage = adminPage("Polls moved to the new address");
+export const legacyScreen = adminScreen("Polls moved to the new address");
 `,
 	"tests/admin/signIn.ts": "export const signIn = () => {};\n",
 	"tests/start.ts": `import { signIn } from "./admin/signIn.ts";

@@ -15,6 +15,7 @@ import { CommandSignal, untilReflected } from "#commandSignal.ts";
 import { waitForConnection } from "#connectionReadiness.ts";
 import { LIVE_SYNC } from "#liveSyncRpc.ts";
 import type { CommandShape, QueryShape } from "#operation.ts";
+import { rememberRequest } from "#queryRequest.ts";
 import { type CommandObserver, reflectCommand } from "#reflectCommand.ts";
 import { retainQuery } from "#retainQuery.ts";
 import { storedForm } from "#storedQueries.ts";
@@ -77,7 +78,9 @@ export function clientOperations(
 					headers,
 				);
 				const watched = activity.watch(result);
-				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, inputSubject(headers)));
+				const asked = inputSubject(headers);
+				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, asked));
+				rememberRequest(tracked, { name: tag, payload, subject: asked });
 				cached.set(atom, tracked);
 				return tracked;
 			},
@@ -99,6 +102,7 @@ export function clientOperations(
 			);
 		}
 		return {
+			name: tag,
 			payload: command.payload,
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
 				Effect.flatMap(observed, (observer) => run(send(observer, payload, runSubject(options)))),

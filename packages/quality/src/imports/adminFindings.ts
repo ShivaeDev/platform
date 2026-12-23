@@ -9,9 +9,12 @@ import type { SourceFile } from "#rule.ts";
 
 const REGISTERED = /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|make|module|pages)\.[cm]?[jt]sx?$/u;
 
+// A feature's own admin/ folder holds the modules its registration lists; client/admin/ and server/admin/ hold implementation.
+const LISTED = /^(?!.*\/(?:client|server)\/).*\/admin\/[A-Z][^/]*\.ts$/u;
+
 const COMPOSES = /\/(?:registration|modules?)\.[cm]?[jt]sx?$/u;
 
-const BUILDERS = /^(?:adminApp|adminPage|adminScreen|serveAdminPage)$/u;
+const BUILDERS = /^(?:adminApp|adminScreen)$/u;
 
 function buildsAdmin(tree: Tree): boolean {
 	return namedImports(tree).some(({ module, name }) => module.startsWith("@shivaedev/admin/") && BUILDERS.test(name));
@@ -63,7 +66,7 @@ export const adminFindings = Effect.fn("Imports.adminFindings")(function* (graph
 	const admin = reachable([...seeds], next);
 	const member = reachable(
 		paths.filter((path) => !seeds.has(path) && (!admin.has(path) || COMPOSES.test(path))),
-		(path) => next(path).filter((target) => !(seeds.has(target) && COMPOSES.test(path) && REGISTERED.test(target))),
+		(path) => next(path).filter((target) => !(seeds.has(target) && COMPOSES.test(path) && (REGISTERED.test(target) || LISTED.test(target)))),
 	);
 	return paths.flatMap((path) => {
 		if (inAdmin(path)) {
