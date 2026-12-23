@@ -102,5 +102,5 @@ Platform does not decide who may see what, what your texts say, how your screens
 ## More about one topic
 
 - Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [reading several tables](./cross-table-reads.md), [settings with defaults](./entity-settings.md).
-- Requests: [a request and its caller](./request-context.md), [Better Auth](./auth-boundary.md), [native RPC](./native-rpc.md), [cancellation](./cancellation.md).
+- Requests: [a request and its caller](./request-context.md), [Better Auth](./auth-boundary.md), [native RPC](./native-rpc.md).
 - Screens: [live updates](../../packages/contract/docs/live-updates.md), [how they work](../../packages/contract/docs/how-live-updates-work.md), [editing](./editing.md), [the life of the client](./client-lifecycle.md).

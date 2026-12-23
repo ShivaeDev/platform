@@ -4,12 +4,12 @@ On Railway, [`@shivaedev/deploy`](https://github.com/ShivaeDev/platform/tree/mai
 
 ## Give it its settings
 
-| Setting              | What to put there                                                                                                                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | The address of PostgreSQL, the same for the migration, the web server and the worker. Over an open network add [`sslmode`](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security). |
-| `PUBLIC_URL`         | The address that people open, such as `https://app.example.com`. Signing in at any other address is refused, unless you listed it.                                                                                                     |
-| `BETTER_AUTH_SECRET` | A random text of at least 32 characters that signs the sessions                                                                                                                                                                        |
-| `PORT`               | The port, if it is not 3000                                                                                                                                                                                                            |
+| Setting              | What to put there                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | The address of PostgreSQL, the same for the migration, the web server and the worker. Over an open network end it with `?sslmode=verify-full`. |
+| `PUBLIC_URL`         | The address that people open, such as `https://app.example.com`. Signing in at any other address is refused, unless you listed it.             |
+| `BETTER_AUTH_SECRET` | A random text of at least 32 characters that signs the sessions                                                                                |
+| `PORT`               | The port, if it is not 3000                                                                                                                    |
 
 The database must exist; the migration fills it but does not create it. Without `PUBLIC_URL` a deployed app with the sign-in does not start, also when it has no proxy.
 
