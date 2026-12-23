@@ -6,6 +6,7 @@ interface Operation {
 	readonly query?: (payload: unknown, options?: RunOptions) => unknown;
 	readonly run: (payload: unknown, options?: RunOptions | Atom.FnContext) => unknown;
 	readonly runtime: unknown;
+	readonly subject?: string;
 }
 
 interface BindableRecord {
@@ -37,6 +38,7 @@ function boundOperation(operation: Operation, subject: string): Operation {
 	const { query, run } = operation;
 	return {
 		...operation,
+		subject,
 		...(query === undefined ? {} : { query: (payload, options = {}) => query(payload, { subject: options.subject ?? subject }) }),
 		run: (payload, options) => run(payload, { subject: runSubject(options) ?? subject }),
 	};

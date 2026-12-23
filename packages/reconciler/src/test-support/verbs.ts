@@ -16,9 +16,9 @@ export function verbs(engine: Engine) {
 	}
 	return {
 		advance: (duration: Duration.Input) => TestClock.adjust(duration),
-		break: (name: string, kind: "defect" | "typed" = "defect") =>
+		break: (name: string) =>
 			Effect.sync(() => {
-				workerByName(engine, name).failure = kind;
+				workerByName(engine, name).broken = true;
 			}),
 		clearDue: () =>
 			Effect.gen(function* () {
@@ -47,11 +47,9 @@ export function verbs(engine: Engine) {
 		loseFailureStorage: () => engine.sql`drop table failures`,
 		passes: (name: string) => Effect.sync(() => workerByName(engine, name).passes),
 		queries: (name: string) => Effect.sync(() => workerByName(engine, name).reads.map((rows) => rows.map((row) => row.title))),
-		reconcilerSpans: (name: string) =>
-			Effect.map(workerByName(engine, name).spans(), (spans) => spans.filter((span) => span.startsWith("Reconciler."))),
 		recover: (name: string) =>
 			Effect.sync(() => {
-				workerByName(engine, name).failure = undefined;
+				workerByName(engine, name).broken = false;
 			}),
 		refresh: (name: string) => workerByName(engine, name).handle.refresh,
 		release: (name: string) =>
@@ -82,7 +80,5 @@ export function verbs(engine: Engine) {
 		startReading: (name: string) => open(engine, name, { readBlocked: true }),
 		state: (name: string) => SubscriptionRef.get(workerByName(engine, name).handle.state),
 		storedFailures: () => engine.sql<{ name: string; cause: string }>`select name, cause from failures order by name`,
-		typedFailure: (name: string) =>
-			workerByName(engine, name).handle.await.pipe(Effect.match({ onFailure: (error) => error, onSuccess: () => "ended" })),
 	};
 }

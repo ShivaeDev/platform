@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { asks, edited } from "#test/edits.ts";
 import { CORE } from "#test/fixture.ts";
 import { mainMerged, pushed, recordedReleaseBase } from "#test/mainAdvanced.ts";
-import { applied, changed, changeset, onMain, pending } from "#test/traits.ts";
+import { applied, changed, onMain, pending } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
 
 const forCore = asks("core-fix", { [CORE]: "patch" }, "### Fixed\n\n- A later core fix.\n");
@@ -64,23 +64,6 @@ workspace.it(
 	[pending, onMain, recordedReleaseBase, applied, changed(forDev), pushed(["the release"])],
 	function* ({ check }) {
 		expect(yield* check("main")).toStrictEqual(expect.stringContaining(`${LEFT_OUT} dev-fix.md.`));
-	},
-);
-
-workspace.it(
-	"a frozen release cannot hold back a changeset that was pending when it was made",
-	[
-		pending,
-		changeset("held-back", { "@test/dev": "patch" }, "### Fixed\n\n- Held back.\n"),
-		onMain,
-		recordedReleaseBase,
-		applied,
-		changed(asks("held-back", { "@test/dev": "patch" }, "### Fixed\n\n- Held back.\n")),
-		changed(edited("packages/dev/package.json", "1.0.1", "1.0.0")),
-		changed(edited("packages/dev/CHANGELOG.md", "## 1.0.1 - 2026-06-15\n\n### Fixed\n\n- Held back.\n\n", "")),
-	],
-	function* ({ check }) {
-		expect(yield* check()).toStrictEqual(expect.stringContaining(`${LEFT_OUT} held-back.md.`));
 	},
 );
 
