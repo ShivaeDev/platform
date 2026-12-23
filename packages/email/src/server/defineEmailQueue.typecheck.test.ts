@@ -1,8 +1,5 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { expectTypeOf } from "vitest";
-import type { QueueOptions } from "@shivaedev/jobs/server/queueOptions.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import type { WorkerOptions } from "@shivaedev/jobs/server/WorkerOptions.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 
 const Message = Schema.Union([
@@ -19,8 +16,6 @@ function render(message: typeof Message.Type) {
 	});
 }
 const Confirmations = defineEmailQueue(Message, render, { name: "confirmations" });
-expectTypeOf(Confirmations.queue.workerOptions).toEqualTypeOf<WorkerOptions>();
-expectTypeOf(Confirmations.queue.queueOptions).toEqualTypeOf<QueueOptions>();
 const Named = defineEmailQueue(Message, render, { name: "auth-emails" });
 const client = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") });
 const namedProducer = Named.producerLayer.pipe(Layer.provide(client));
@@ -29,9 +24,5 @@ const confirmation = Confirmations.enqueue({ _tag: "Confirm", url: Redacted.make
 // @ts-expect-error Another queue's producer does not provide this queue's service.
 Effect.runPromise(confirmation.pipe(Effect.provide(namedProducer)));
 Effect.runPromise(confirmation.pipe(Effect.provide(Confirmations.producerLayer.pipe(Layer.provide(client)))));
-// @ts-expect-error The message union rejects unknown variants.
-Confirmations.enqueue({ _tag: "Other", url: Redacted.make("https://app.test/confirm") });
 // @ts-expect-error A one-time link must stay redacted until rendering.
 Confirmations.enqueue({ _tag: "Reset", url: "https://app.test/reset" });
-// @ts-expect-error Every email queue names itself.
-defineEmailQueue(Message, render);

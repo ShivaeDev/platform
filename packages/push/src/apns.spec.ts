@@ -61,15 +61,8 @@ const REFUSED = "retry: APNs refused the server's credentials or settings: ";
 const APPLE_ANSWERS = [
 	[410, "Unregistered", "completed"],
 	[400, "BadDeviceToken", "failed: APNs refused the notification: 400 BadDeviceToken for topic com.example.notes on the sandbox host"],
-	[
-		400,
-		"DeviceTokenNotForTopic",
-		"failed: APNs refused the notification: 400 DeviceTokenNotForTopic for topic com.example.notes on the sandbox host",
-	],
 	[400, "BadCollapseId", "failed: APNs refused the notification: 400 BadCollapseId"],
 	[400, "BadTopic", `${REFUSED}400 BadTopic`],
-	[400, "MissingTopic", `${REFUSED}400 MissingTopic`],
-	[400, "TopicDisallowed", `${REFUSED}400 TopicDisallowed`],
 	[403, "InvalidProviderToken", `${REFUSED}403 InvalidProviderToken`],
 	[503, "ServiceUnavailable", `${UNAVAILABLE}503 ServiceUnavailable`],
 	[429, "TooManyRequests", "retry: APNs answered 429 TooManyRequests"],

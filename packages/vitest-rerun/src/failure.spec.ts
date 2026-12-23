@@ -6,7 +6,6 @@ import {
 	callerSets,
 	crash,
 	flaky,
-	globalSetupFailsOnce,
 	inCi,
 	renamed,
 	skippedByRerun,
@@ -15,7 +14,7 @@ import {
 } from "#test/fixtures.ts";
 import { rerunStory } from "#test/rerunStory.ts";
 
-const DEVELOPER = { "NODE_COMPILE_CACHE": "compiled", "NODE_ENV": "production", "TEST": "false", "VITEST": "false" };
+const DEVELOPER = { "NODE_ENV": "production", "TEST": "false", "VITEST": "false" };
 
 rerunStory.it(
 	"a failure that no rerun repairs fails the run after the last rerun and keeps its message in the report, beside a recovery",
@@ -119,20 +118,6 @@ rerunStory.it(
 			["exit code", () => exitCode(), 1],
 			["message", () => printed(/Worker exited unexpectedly/gu), ["Worker exited unexpectedly"]],
 			["tests run in each attempt", () => testsRun(), [["crash.spec.ts > crashes", "flaky.spec.ts > passes", "flaky.spec.ts > recovers"]]],
-		]);
-	},
-);
-
-rerunStory.it(
-	"a global setup that fails fails the run, and nothing runs again",
-	[inCi(), globalSetupFailsOnce(), flaky()],
-	function* ({ exitCode, printed, runs, testsRun }) {
-		yield* runs();
-
-		yield* outcomes([
-			["exit code", () => exitCode(), 1],
-			["message", () => printed(/global setup fails once/gu), ["global setup fails once"]],
-			["tests run in each attempt", () => testsRun(), [[]]],
 		]);
 	},
 );

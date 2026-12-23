@@ -40,11 +40,11 @@ export const BROWSER_PAGE: Readonly<Record<string, string>> = {
 	"src/client.ts": `import { entry as browserOrDefault } from "entry-fixture";
 import { entry as moduleOrDefault } from "entry-fixture/module";
 import { total } from "@fixture/billing/total.ts";
-import { deployUpdate } from "@shivaedev/react/client/deployUpdate.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
 import { Notes } from "#generated/modules/notes/notes.ts";
 import { Ticks } from "#modules/ticks/contract.ts";
 
-console.log(browserOrDefault, moduleOrDefault, total([1, 2]), deployUpdate, Notes, Ticks);
+console.log(browserOrDefault, moduleOrDefault, total([1, 2]), clientApp, Notes, Ticks);
 `,
 	"src/modules/ticks/contract.ts": `import { Schema } from "effect";
 import { contract } from "@shivaedev/contract/contract.ts";

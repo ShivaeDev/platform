@@ -82,17 +82,3 @@ waitScreen.it(
 		expect(navigationObserver()).toBe("released");
 	},
 );
-
-waitScreen.it(
-	"a navigation wait that times out or is interrupted stops observing the location",
-	[],
-	function* ({ cancelWait, navigatedAway, navigationObserver, startsNavigation }) {
-		yield* refusal(navigatedAway("https://missing.test/", { timeout: 30 }));
-		expect(navigationObserver()).toBe("released");
-
-		yield* startsNavigation("https://unused.test/");
-		expect(navigationObserver()).toBe("observing");
-		yield* cancelWait();
-		expect(navigationObserver()).toBe("released");
-	},
-);

@@ -8,7 +8,7 @@ export type Command =
 	| { readonly _tag: "Ci"; readonly coverage: boolean }
 	| { readonly _tag: "Setup"; readonly config: string | undefined }
 	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly rules: readonly string[]; readonly set: RunSet | undefined }
-	| { readonly _tag: "Fix"; readonly config: string | undefined; readonly rules: readonly string[] }
+	| { readonly _tag: "Fix"; readonly config: string | undefined }
 	| { readonly _tag: "BaselineMerge"; readonly base: string; readonly ours: string; readonly theirs: string }
 	| { readonly _tag: "BaselineInstallDriver" }
 	| {
@@ -54,7 +54,7 @@ function commandFor(name: string, values: Values): Parsed {
 			}
 			return parsed({ _tag: "Lint", config, rules: values.rule ?? [], set: runSetOf(values) });
 		case "fix":
-			return parsed({ _tag: "Fix", config, rules: values.rule ?? [] });
+			return parsed({ _tag: "Fix", config });
 		case "baseline install-driver":
 			return parsed({ _tag: "BaselineInstallDriver" });
 		case "baseline write":

@@ -17,9 +17,9 @@ It starts PostgreSQL if none runs and makes the databases that are missing. A na
 
 ## What the machine needs
 
-Either Docker, or your own PostgreSQL 18.6 on port 55432 and `psql`. `LOCAL_SERVER` signs in as `postgres` with the password `postgres`. With Docker, the first run makes the container `development-postgres` and a volume of the same name for its data.
+Either Docker, or your own PostgreSQL 18 on port 55432 and `psql`. `LOCAL_SERVER` signs in as `postgres` with the password `postgres`. With Docker, the first run makes the container `development-postgres` and a volume of the same name for its data.
 
-**Another version of PostgreSQL on that port is refused, never upgraded.** Your data stays as it is, and moving it to 18.6 is up to you.
+**An older or newer major version on that port is refused, never upgraded.** Your data stays as it is, and moving it to PostgreSQL 18 is up to you. Any 18.x is fine.
 
 ## Keep tests away from other databases
 

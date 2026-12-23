@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { accessStory, signedIn, signedOut } from "#test/accessStory.ts";
+import { accessStory, signedIn } from "#test/accessStory.ts";
 
 accessStory.it("a reader, holding users.read, is shown her own record and not bob's", [signedIn("reader")], function* ({ checkRead }) {
 	yield* outcomes([
@@ -20,8 +20,9 @@ accessStory.it("a guest, owning her record but holding no grant, is not shown it
 	expect(yield* checkRead("alice")).toBe(false);
 });
 
-for (const user of [undefined, null]) {
-	accessStory.it(`a signed-out caller passing ${String(user)} as the user is not shown alice's record`, [signedOut(user)], function* ({ checkRead }) {
-		expect(yield* checkRead("alice")).toBe(false);
-	});
-}
+accessStory.it("a signed-out caller is not shown alice's record, whichever empty user the app passes", [], function* ({ checkSignedOutRead }) {
+	yield* outcomes([
+		["undefined", () => checkSignedOutRead(undefined), false],
+		["null", () => checkSignedOutRead(null), false],
+	]);
+});

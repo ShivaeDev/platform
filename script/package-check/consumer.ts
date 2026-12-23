@@ -12,7 +12,7 @@ import type { Scenario } from "#package-check/scenarios.ts";
 import { checkUnhoisted } from "#package-check/unhoisted.ts";
 import { writeFixtures } from "#package-check/writeFixtures.ts";
 
-const compilerOptions = {
+export const compilerOptions = {
 	customConditions: ["source"],
 	exactOptionalPropertyTypes: true,
 	lib: ["ESNext", "DOM", "DOM.Iterable"],

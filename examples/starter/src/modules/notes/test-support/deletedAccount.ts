@@ -4,7 +4,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const deletedAccountNotes = storyKit({
 	...postgres,
@@ -14,7 +13,7 @@ export const deletedAccountNotes = storyKit({
 		return {
 			...screen,
 			alice: yield* notesRequests(screen.visitor),
-			bob: yield* notesRequests(yield* signedInVisitor(screen.host, "bob")),
+			bob: yield* notesRequests(yield* screen.host.signedIn("bob")),
 		};
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),

@@ -21,7 +21,7 @@ observation.it("a wait goes on while the story's own clock stands still", [alice
 });
 
 observation.it("a wait that never settles says what it waited for and what it saw last", [aliceConnected], function* ({ waitForNoSessions }) {
-	expect(yield* waitForNoSessions({ clock: "test", every: "1 minute", within: "2 minutes" })).toBe(
-		"failed with Timed out after 2m waiting for every session to close: 2 reads, last value 1",
+	expect(yield* waitForNoSessions({ clock: "test", within: "50 millis" })).toBe(
+		"failed with Timed out after 50ms waiting for every session to close: 2 reads, last value 1",
 	);
 });

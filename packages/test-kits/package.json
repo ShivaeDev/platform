@@ -64,6 +64,7 @@
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",

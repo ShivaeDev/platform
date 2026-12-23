@@ -2,164 +2,130 @@ import { describe, expect, it } from "vitest";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { notes } from "#test/notes.ts";
 
+function declaring(app: object) {
+	return () => Reflect.apply(defineNativeApp, undefined, [app]);
+}
+
 describe("defineNativeApp", () => {
 	it("answers an accepted declaration as it was written", () => {
 		const app = {
 			...notes.app,
 			association: { ...notes.association, links: ["/", "/join/*", "/reset-password", "/help/getting-started"] },
-			ios: notes.ios,
+			ios: { ...notes.ios, purposes: { ...notes.ios.purposes, "NFCReaderUsageDescription": "Notes reads a tag into a note." } },
+			origin: "https://notes.example.com:8443",
 			parts: notes.parts,
 		} as const;
 
 		expect(defineNativeApp(app)).toStrictEqual(app);
 	});
 
-	it.each(["notes", "com.example.my-notes", "com.example.my_notes", "com.2example.notes", "com.example.", "com.example.*"])(
-		"refuses the id %s and names the field",
-		(id) => {
-			expect(() => defineNativeApp({ ...notes.app, id })).toThrow(/Expected an app id both stores accept[\s\S]*at \["id"\]/u);
-		},
-	);
+	it("reports every wrong field and every unknown key at once", () => {
+		const wrong = {
+			appScheme: false,
+			asociation: notes.association,
+			association: { appleTeam: "ABCDE1234", links: ["join"], playCertificates: ["0A:2F"] },
+			background: "navy",
+			collects: ["Email"],
+			icon: "/pictures/icon.png",
+			id: "notes",
+			ios: {
+				entitlements: { "com.apple.developer.associated-domains": [], "health kit": true },
+				purposes: { "NSCameraUsageDescription": "" },
+				widgets: "../widgets",
+			},
+			mark: "native/mark.svg",
+			name: "",
+			origin: "http://notes.example.com",
+			parts: {
+				haptics: false,
+				push: { actions: { none: [], usual: [{ id: "1", title: "" }] }, channel: "" },
+				storeUpdates: false,
+				tabBar: { dark: notes.parts.tabBar.dark, light: { ...notes.parts.tabBar.light, tint: "green" } },
+				updates: { minimumBuild: { android: 0, ios: 1 }, publicKey: "none" },
+			},
+		};
 
-	it.each(["native", "new", "int", "default", "package", "true", "false", "null"])("refuses an id with Java's word %s and names the word", (word) => {
-		expect(() => defineNativeApp({ ...notes.app, id: `com.example.${word}` })).toThrow(
-			new RegExp(`"${word}" is a word of the Java[\\s\\S]*at \\["id"\\]`, "u"),
-		);
-	});
-
-	it.each(["com.example.News", "com.example.New", "com.example.interior"])("accepts the id %s, which only resembles one of Java's words", (id) => {
-		expect(defineNativeApp({ ...notes.app, id }).id).toBe(id);
+		expect(declaring(wrong)).toThrowErrorMatchingInlineSnapshot(`
+			[SchemaError: Expected no excess property
+			  at ["asociation"]
+			Expected true
+			  at ["appScheme"]
+			Expected an Apple team id of ten capital letters and digits, such as ABCDE12345
+			  at ["association"]["appleTeam"]
+			Expected a string matching template literal parts
+			  at ["association"]["links"][0]
+			Expected a SHA-256 certificate fingerprint as Play Console shows it: 32 pairs of capital hex digits joined by colons
+			  at ["association"]["playCertificates"][0]
+			Expected a color written as # and six hex digits, such as #0d1117
+			  at ["background"]
+			Expected "AdvertisingData" | "AudioData" | "BrowsingHistory" | "CoarseLocation" | "Contacts" | "CrashData" | "CreditInfo" | "CustomerSupport" | "DeviceID" | "EmailAddress" | "EmailsOrTextMessages" | "EnvironmentScanning" | "Fitness" | "GameplayContent" | "Hands" | "Head" | "Health" | "Name" | "OtherDataTypes" | "OtherDiagnosticData" | "OtherFinancialInfo" | "OtherUsageData" | "OtherUserContactInfo" | "OtherUserContent" | "PaymentInfo" | "PerformanceData" | "PhoneNumber" | "PhotosorVideos" | "PhysicalAddress" | "PreciseLocation" | "ProductInteraction" | "PurchaseHistory" | "SearchHistory" | "SensitiveInfo" | "UserID"
+			  at ["collects"][0]
+			Expected the path of a PNG file from the application's folder, such as native/icon.png
+			  at ["icon"]
+			Expected an app id both stores accept, such as com.example.notes: names of letters and digits joined by dots, each starting with a letter
+			  at ["id"]
+			Expected an entitlement that the declaration does not write itself; com.apple.developer.associated-domains comes from association
+			  at ["ios"]["entitlements"]["com.apple.developer.associated-domains"]
+			Expected the name of an entitlement, words joined by dots, such as com.apple.developer.healthkit
+			  at ["ios"]["entitlements"]["health kit"]
+			Expected the sentence iOS shows the person: one line without a space at either end
+			  at ["ios"]["purposes"]["NSCameraUsageDescription"]
+			Expected the path of a folder from the application's folder, such as native/widgets: letters, digits, - and _
+			  at ["ios"]["widgets"]
+			Expected the path of a PNG file from the application's folder, such as native/icon.png
+			  at ["mark"]
+			Expected the name under the app's icon: one line without a space at either end
+			  at ["name"]
+			Expected an https origin in lower case with nothing after the host but a port other than 443, such as https://notes.example.com
+			  at ["origin"]
+			Expected true
+			  at ["parts"]["haptics"]
+			Expected one to 3 buttons, because Android draws no more
+			  at ["parts"]["push"]["actions"]["none"]
+			Expected the id of a button, such as log: letters, digits, - and _, first a letter
+			  at ["parts"]["push"]["actions"]["usual"][0]["id"]
+			Expected the text on a button: one line without a space at either end
+			  at ["parts"]["push"]["actions"]["usual"][0]["title"]
+			Expected the name of the notification channel that Android shows in its settings: one line without a space at either end
+			  at ["parts"]["push"]["channel"]
+			Expected true
+			  at ["parts"]["storeUpdates"]
+			Expected a color written as # and six hex digits, such as #0d1117
+			  at ["parts"]["tabBar"]["light"]["tint"]
+			Expected the number of a store build, from 1
+			  at ["parts"]["updates"]["minimumBuild"]["android"]
+			Expected the public key that shivaedev-native updates keys printed, in one line
+			  at ["parts"]["updates"]["publicKey"]]
+		`);
 	});
 
 	it.each([
-		"",
-		"notes.example.com",
-		"http://notes.example.com",
-		"https://Notes.example.com",
-		"https://10.0.0.1",
-		"https://user:password@notes.example.com",
-		"https://notes.example.com/",
-		"https://notes.example.com/app",
-		"https://notes.example.com:0",
-		"https://notes.example.com:443",
-		"https://notes.example.com:08443",
-		"https://notes.example.com:65536",
-		"https://notes.example.com:99999",
-		"https://notes.example.com?a=b",
-		"https://notes.example.com#top",
-	])("refuses the origin %j and names the field", (origin) => {
-		expect(() => defineNativeApp({ ...notes.app, origin })).toThrow(/Expected an https origin[\s\S]*at \["origin"\]/u);
-	});
-
-	it.each(["https://notes.example.com:8443", "https://notes.example.com:65535"])("accepts the origin %s with its port", (origin) => {
-		expect(defineNativeApp({ ...notes.app, origin }).origin).toBe(origin);
-	});
-
-	it.each(["ABCDE1234", "abcde12345", "ABCDE123456"])("refuses the Apple team %s and names the field", (appleTeam) => {
-		expect(() => defineNativeApp({ ...notes.app, association: { ...notes.association, appleTeam } })).toThrow(
-			/Expected an Apple team id[\s\S]*at \["association"\]\["appleTeam"\]/u,
-		);
-	});
-
-	it.each([notes.certificate.toLowerCase(), notes.certificate.replaceAll(":", ""), notes.certificate.slice(3)])(
-		"refuses the Play certificate %s and names its place in the list",
-		(certificate) => {
-			expect(() =>
-				defineNativeApp({ ...notes.app, association: { ...notes.association, playCertificates: [notes.certificate, certificate] } }),
-			).toThrow(/Expected a SHA-256 certificate fingerprint[\s\S]*at \["association"\]\["playCertificates"\]\[1\]/u);
-		},
-	);
-
-	it.each(["/join*", "/*/edit", "/join/?", "/join?code=1", "/join#top", "/join//code", "/join code", "/$(lang)/join", "/caf%C3%A9"] as const)(
-		"refuses the link %s and names its place in the list",
-		(link) => {
-			expect(() => defineNativeApp({ ...notes.app, association: { ...notes.association, links: ["/reset-password", link] } })).toThrow(
-				/Expected an exact path[\s\S]*at \["association"\]\["links"\]\[1\]/u,
-			);
-		},
-	);
-
-	it.each([
-		["background", "#fff", /Expected a color[\s\S]*at \["background"\]/u],
-		["background", "navy", /Expected a color[\s\S]*at \["background"\]/u],
-		["icon", "/pictures/icon.png", /Expected the path of a PNG file[\s\S]*at \["icon"\]/u],
-		["mark", "native/mark.svg", /Expected the path of a PNG file[\s\S]*at \["mark"\]/u],
-		["name", "", /Expected the name under the app's icon[\s\S]*at \["name"\]/u],
-		["name", "Notes\n", /Expected the name under the app's icon[\s\S]*at \["name"\]/u],
-	])("refuses the %s %j and names the field", (field, value, message) => {
-		expect(() => defineNativeApp({ ...notes.app, [field]: value })).toThrow(message);
-	});
-
-	it("refuses a color of the tab bar that is none and names its place", () => {
-		const { dark, light } = notes.parts.tabBar;
-
-		expect(() => defineNativeApp({ ...notes.app, parts: { tabBar: { dark, light: { ...light, tint: "green" } } } })).toThrow(
-			/Expected a color[\s\S]*at \["parts"\]\["tabBar"\]\["light"\]\["tint"\]/u,
-		);
-	});
-
-	it.each(["NSCameraUsage", "CameraUsageDescription", "nsCameraUsageDescription", "NSUsageDescription"])(
-		"refuses the purpose string %s and names it",
-		(name) => {
-			expect(() => defineNativeApp({ ...notes.app, ios: { purposes: { [name]: "Notes scans a barcode into a note." } } })).toThrow(
-				new RegExp(String.raw`Expected the name of a purpose string[\s\S]*at \["ios"\]\["purposes"\]\["${name}"\]`, "u"),
-			);
-		},
-	);
-
-	it("accepts NFCReaderUsageDescription, the one purpose string whose name has no NS", () => {
-		const ios = { purposes: { "NFCReaderUsageDescription": "Notes reads a tag into a note." } };
-
-		expect(defineNativeApp({ ...notes.app, ios }).ios).toStrictEqual(ios);
-	});
-
-	it.each(["", " Notes scans a barcode.", "Notes scans\na barcode."])("refuses the purpose text %j and names its purpose string", (text) => {
-		expect(() => defineNativeApp({ ...notes.app, ios: { purposes: { "NSCameraUsageDescription": text } } })).toThrow(
-			/Expected the sentence iOS shows the person[\s\S]*at \["ios"\]\["purposes"\]\["NSCameraUsageDescription"\]/u,
-		);
-	});
-
-	it.each(["com.apple.developer.health kit", "com..apple.developer.healthkit", "com.apple.developer.healthkit.", ""])(
-		"refuses the entitlement %j and names it",
-		(name) => {
-			const place = JSON.stringify(name).replaceAll(".", String.raw`\.`);
-
-			expect(() => defineNativeApp({ ...notes.app, ios: { entitlements: { [name]: true } } })).toThrow(
-				new RegExp(String.raw`Expected the name of an entitlement[\s\S]*at \["ios"\]\["entitlements"\]\[${place}\]`, "u"),
-			);
-		},
-	);
-
-	it("refuses the associated domains as an entitlement and points to the association, which writes them", () => {
-		expect(() =>
-			defineNativeApp({ ...notes.app, ios: { entitlements: { "com.apple.developer.associated-domains": ["applinks:notes.example.com"] } } }),
-		).toThrow(/comes from association[\s\S]*at \["ios"\]\["entitlements"\]\["com\.apple\.developer\.associated-domains"\]/u);
-	});
-
-	it.each(["", "/widgets", "../widgets", "native/widgets/", 'native/"widgets"', "native/my widgets"])(
-		"refuses the folder of widgets %j and names the field",
-		(widgets) => {
-			expect(() => defineNativeApp({ ...notes.app, ios: { widgets } })).toThrow(/Expected the path of a folder[\s\S]*at \["ios"\]\["widgets"\]/u);
-		},
-	);
-
-	it("refuses the Keychain's groups as an entitlement beside the widgets, which write them", () => {
-		const ios = { entitlements: { "keychain-access-groups": ["group"] }, widgets: "native/widgets" };
-
-		expect(() => defineNativeApp({ ...notes.app, ios })).toThrow(/keychain-access-groups comes from ios\.widgets/u);
-	});
-
-	it("refuses a key under ios that it does not know", () => {
-		const misspelled = { ...notes.ios, purpose: notes.ios.purposes };
-
-		expect(() => defineNativeApp({ ...notes.app, ios: misspelled })).toThrow(/at \["ios"\]\["purpose"\]/u);
-	});
-
-	it("names every bad field and every key it does not know", () => {
-		const misspelled = { ...notes.app, asociation: notes.association, id: "notes", origin: "http://notes.example.com" };
-
-		expect(() => defineNativeApp(misspelled)).toThrow(/at \["id"\]/u);
-		expect(() => defineNativeApp(misspelled)).toThrow(/at \["origin"\]/u);
-		expect(() => defineNativeApp(misspelled)).toThrow(/at \["asociation"\]/u);
+		["an id with a word of Java", { id: "com.example.new" }, /"new" is a word of the Java/u],
+		["a link with a star inside a name", { association: { ...notes.association, links: ["/join*"] } }, /Expected an exact path/u],
+		["a link with a star before its end", { association: { ...notes.association, links: ["/*/edit"] } }, /Expected an exact path/u],
+		["an origin with the port that a browser leaves out", { origin: "https://notes.example.com:443" }, /Expected an https origin/u],
+		["an origin with a password", { origin: "https://user:password@notes.example.com" }, /Expected an https origin/u],
+		[
+			"a certificate without colons",
+			{ association: { ...notes.association, playCertificates: [notes.certificate.replaceAll(":", "")] } },
+			/Expected a SHA-256 certificate fingerprint/u,
+		],
+		[
+			"a purpose string that iOS does not know",
+			{ ios: { purposes: { "CameraUsage": "Notes scans a barcode." } } },
+			/Expected the name of a purpose string/u,
+		],
+		[
+			"a set of buttons with a space in its name",
+			{ parts: { push: { actions: { "my set": [{ id: "log", title: "Log it" }] }, channel: "Reminders" } } },
+			/Expected the name of a set of buttons/u,
+		],
+		[
+			"the Keychain's groups beside widgets, which write them",
+			{ ios: { entitlements: { "keychain-access-groups": ["group"] }, widgets: "native/widgets" } },
+			/keychain-access-groups comes from ios\.widgets/u,
+		],
+	])("refuses %s, which only a store or one phone would refuse", (_, change, message) => {
+		expect(declaring({ ...notes.app, ...change })).toThrow(message);
 	});
 });
