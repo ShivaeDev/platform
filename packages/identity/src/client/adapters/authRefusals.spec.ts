@@ -12,7 +12,7 @@ app.it(
 		allowedList(githubEntries("bob", "carol", "dana", "erin")),
 		onlyMembersSignIn(members),
 		nativeHookRefuses("erin"),
-		roleSeedFailsFor("carol"),
+		roleSeedFailsFor("carol", "erin"),
 		passwordMember("alice", "bob", "carol", "dana", "erin"),
 	],
 	function* ({ allowedAccountsBecome, clientSignIn, logged, storedSessions }) {

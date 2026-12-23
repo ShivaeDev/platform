@@ -19,7 +19,7 @@ mappedApp.it(
 			["bob's doors", () => opensEveryDoor({ cookie: "bob" }), { books: "the books for bob", notes: "failed with forbidden" }],
 			["dana signs up as owner", () => signUp("dana", { role: "owner" }), "signed up"],
 			["the people", () => people(), ["alice is member and goes by AliceW", "bob is accountant", "dana is member", "owner is owner"]],
-			["some names", () => namesOf("alice", "nobody"), ["alice"]],
+			["some names", () => namesOf("alice", "nobody"), ["alice", "nobody by that id"]],
 		]);
 		expect((yield* pagesThroughPeople(1)).flat().toSorted()).toStrictEqual(["alice", "bob", "dana", "owner"]);
 	},

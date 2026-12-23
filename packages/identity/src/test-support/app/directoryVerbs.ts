@@ -79,7 +79,8 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			return migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: host.base });
 		},
 		namesOf: Effect.fnUntraced(function* (...names: string[]) {
-			return (yield* directory.names(names.map(idOf))).map(({ name }) => name).toSorted();
+			const found = yield* directory.names(names.map(idOf));
+			return names.map((name) => found.get(idOf(name)) ?? "nobody by that id");
 		}),
 		pagesThroughPeople: Effect.fnUntraced(function* (limit: number) {
 			tell(`someone pages through the people list by ${limit}`);

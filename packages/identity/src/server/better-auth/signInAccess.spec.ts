@@ -127,10 +127,16 @@ app.it(
 app.it(
 	"when the app's own hook hands a session to somebody else, the list decides about the person who receives it",
 	[allowedList(githubEntries("alice")), nativeHookHandsSessionsTo("bob"), passwordMember("alice", "bob")],
-	function* ({ passwordSignIn, storedSessions }) {
+	function* ({ allowedAccountsBecome, passwordSignIn, storedSessions }) {
 		yield* outcomes([
 			["alice's sign-in", () => passwordSignIn("alice"), REFUSED],
 			["bob's sessions", () => storedSessions("bob"), ["valid"]],
+		]);
+		yield* allowedAccountsBecome(githubEntries("bob"));
+		yield* passwordSignIn("alice");
+		yield* outcomes([
+			["alice's sessions, with bob on the list", () => storedSessions("alice"), ["valid"]],
+			["bob's sessions, with bob on the list", () => storedSessions("bob"), ["valid", "valid"]],
 		]);
 	},
 );
