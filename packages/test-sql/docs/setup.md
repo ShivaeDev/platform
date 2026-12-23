@@ -46,7 +46,7 @@ A copy is dropped in the background after its test, and the end of the file wait
 
 ## In a GitHub Actions job
 
-There the layer turns off `fsync`, `full_page_writes` and `synchronous_commit` for the whole server before it creates its first database. The job throws the server away, so its data need not survive a power cut, and a slow disk no longer stops all tests at once. The user in `url` must be a superuser there, like `postgres` in the official image. Anywhere else the layer changes no server setting.
+There the layer turns off `fsync`, `full_page_writes` and `synchronous_commit` for the whole server before it creates its first database. The job throws the server away, so its data need not survive a power cut, and a slow disk no longer stops all tests at once. Only a superuser may change these settings, like `postgres` in the official image. With any other user, and anywhere else, the layer changes no server setting.
 
 ## The test server's address
 

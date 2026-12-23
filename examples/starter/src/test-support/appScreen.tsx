@@ -32,12 +32,7 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 	function pending() {
 		const session = view.registry.get(auth.session.atom);
 		// A failed session check waits for its next retry, which a clock that stands still never reaches.
-		return (
-			(session.waiting && session._tag !== "Failure")
-			|| view.registry.get(auth.actions.submit).waiting
-			|| view.registry.get(auth.actions.signOut).waiting
-			|| view.registry.get(auth.actions.resetPassword).waiting
-		);
+		return (session.waiting && session._tag !== "Failure") || view.registry.get(auth.actions.signOut).waiting;
 	}
 	return { activity, history, pending, sync, transport: fetch.pending, view };
 });

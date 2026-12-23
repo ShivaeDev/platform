@@ -1,5 +1,72 @@
 # Changelog
 
+## 0.109.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.74.0 to 0.74.1.
+
+## 0.109.0 - 2026-12-23
+
+### Added
+
+- `tests/raw-servers` also reports `Effect.scoped(loopbackServer(...))` in test-support, which closes a server only to learn a free port. Something else can take that port before the test uses it. Let the server under test listen on port 0 and read its address once it listens.
+- `imports/admin-paths` lets the app's `client/modules.ts` import the admin shell, so `adminApp(...)` can stand there and `client/admin/module.ts` can go.
+
+### Changed
+
+- `files/other-names` now checks the name an author gives a variant of `tsconfig.json` and every `*.config.*` document, asset or data file: `tsconfig.Build.json` is named `tsconfig.build.json`.
+- `files/folder-names` accepts every folder directly under `src/` of an Android module, because each is a source set, and every `.lproj` folder. An Android module is recognised by its `src/main/AndroidManifest.xml`.
+- `browserslist` and `@mdn/browser-compat-data` (21 MB) are no longer installed with Quality.
+- The finding on a contract that groups `queries` and `commands` links the contract guide, which shows a module made of operations.
+- `quality fix` adds the missing `with { type: "json" }` to an import of a JSON file. It used to report the import only.
+- A Biome config that is extended from a package is found by its named entry in `exports` or by its file path. Patterns, conditions, arrays and a package's main entry are reported as a config that cannot be resolved; name the entry or the file instead.
+- The Effect rules no longer look for names that only Effect 3 has, such as `catchAll`, `forkDaemon` and `Context.Tag`.
+- `imports/manifest` accepts a devDependency in tests, test support, tooling and configs, wherever they stand. It no longer asks whether other code reaches the file, and it no longer reads exports that are `null`.
+- A package that only holds things for tests is not test code by itself any more. Put its code in `test-support/`, or it counts as code that ships, for `imports/no-test-code` and `structure/max-lines` too.
+- `imports/runtime` reads browser globals by name. It no longer reports `globalThis["document"]`, a global taken apart from `globalThis`, or a class that extends a DOM class.
+- `imports/fences` refuses a package name that no workspace package has as `packages("name") is no workspace package`. Two workspace packages that share the name without their scope are both meant.
+- `imports/fences` refuses `folders("packages/billing/")` with a slash at the end. Write `folders("packages/billing")`.
+- `imports/fences` no longer refuses a blank name or reason, or a selector without names.
+- `imports/admin-paths` counts a file as admin code when it imports a permission check of `@shivaedev` and a file of an `admin/` folder. The export name `adminRegistration` has no meaning any more.
+- `imports/aliased` no longer checks `vi.unmock`, `vi.doUnmock` and `vi.importMock`, and it gives no other path for a relative import into `node_modules/`.
+- `imports/cycles` reports a module that imports itself with the message of every other loop.
+- A lint of a workspace with several packages keeps the library files they share from one package to the next, and no longer reads them again for each. A full run of a large workspace takes about a seventh less time.
+
+### Fixed
+
+- `quality fix` no longer empties a component such as `const Card = () => (…)` with its `export` below. Biome's fix put the markup on the line after `return`, so the component returned nothing. `useReactFunctionComponentDefinition` still reports it, and the author writes the function.
+- `manifests/dependency-pins` says that a merged catalog, such as `<<: *shared`, needs its entries written out. It gave the advice for a loose version before.
+
+### Breaking
+
+- `testProjects` takes no options and starts five workers. For another number write `{ ...testProjects(), maxWorkers: 3 }`; for coverage in every run set Vitest's own `coverage` the same way. `connectionBudget: 80, connectionsPerWorker: 14` was the default, so it can go. The type `TestProjectsOptions` is gone.
+- `quality fix --rule files/ascii` is gone, with the `replacement` of a `forbidden` character. The rule still reports each one. Remove `replacement`, or say in `message` what to write instead.
+- The project's `generate` script runs with pnpm, whatever `packageManager` says, as `quality ci` runs the others.
+- `files/named-after-export` and `files/folder-names` no longer read the options of TanStack Router's file routes from `tsr.config.json` or `vite.config.*`. An app that declares its routes in code has nothing to do. An app with file routes names them in `quality.config.ts`; the finding ends with the entry to copy:
+
+  ```ts
+  exceptions: [
+  	{
+  		files: ["src/routes/posts.$postId.tsx", "src/routes/(account)/index.tsx"],
+  		reason: "TanStack Router reads the URL from the file name.",
+  		rules: ["files/named-after-export"],
+  	},
+  	{
+  		files: ["src/routes/(account)"],
+  		reason: "TanStack Router reads the URL from the folder name.",
+  		rules: ["files/folder-names"],
+  	},
+  ],
+  ```
+- Quality no longer reads `browserslist` from a `package.json` or a `.browserslistrc`. CSS in every app is checked against the shared Baseline default. An app that needs a feature outside it registers an exception for `biome/lint/suspicious/useBaseline` in `quality.config.ts`.
+- TypeScript 7 has one name. A repository with a rule of its own replaces `@typescript/native/ast` with `typescript/ast` and `@typescript/native/sync` with `typescript/sync`, and declares `typescript` 7.1.2 in place of `@typescript/native`.
+- `comments/max-per-file` and `comments/no-jsdoc` take no options any more. The limit is two comments for every file, and no pragma is exempt. Delete the `allow` and `max` options from `quality.config.ts`. If they allowed `@vitest-environment`, name the file `*.dom.test.ts` or `*.dom.spec.ts` and delete the comment, as `comments/no-environment-pragma` asks.
+- `mayImportOnly(...).of(...)` of a fence is gone. Forbid the other modules by name: `.mayNotImport(folders("packages/billing/src").except(files("packages/billing/src/api.ts")))`.
+- a rule's setting in `quality.config.ts` is only `{ options }`. Every rule always runs and always fails the check, so delete a setting that is just `"error"` and the `level` of the others.
+- `baseline` and `extensions` are gone from `quality.config.ts`. The baseline is always `quality-baseline.jsonl`, and Quality reads every TypeScript and JavaScript file.
+- a line of the baseline has no `reason`. Delete the field; write a permanent reason in `exceptions`.
+
 ## 0.108.0 - 2026-12-23
 
 ### Added

@@ -85,7 +85,6 @@ export function readLocalTraces(path: string) {
 	const db = new DatabaseSync(path, { readOnly: true });
 	try {
 		return {
-			attributes: plainRows(db, "SELECT key, value FROM span_attributes ORDER BY key"),
 			logs: plainRows(db, "SELECT trace_id, span_id, data FROM logs"),
 			spans: plainRows(db, "SELECT name, trace_id, span_id, data FROM spans ORDER BY rowid"),
 		};

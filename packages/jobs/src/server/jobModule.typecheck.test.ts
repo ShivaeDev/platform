@@ -13,6 +13,9 @@ const module = jobModule(Jobs.layer, { jobs: [Queue.handle(() => Port.pipe(Effec
 expectTypeOf<Layer.Services<typeof module.workers>>().toEqualTypeOf<PgBoss | Port>();
 expectTypeOf<Layer.Success<typeof module.workers>>().toEqualTypeOf<"test/ModuleJobs">();
 
+expectTypeOf<Layer.Services<typeof module.producer>>().toEqualTypeOf<PgBoss>();
+expectTypeOf<Layer.Success<typeof module.producer>>().toEqualTypeOf<"test/ModuleJobs">();
+
 expectTypeOf<(typeof module.queues)[number]["schema"]>().toEqualTypeOf<typeof Queue.schema>();
 
 const producer = jobModule(Jobs.layer, { jobs: [Queue] });

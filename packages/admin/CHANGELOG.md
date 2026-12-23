@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.41.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/react` from 0.85.0 to 0.85.1.
+
+## 0.41.0 - 2026-12-23
+
+### Added
+
+- An `adminScreen(UsersPage, ...)` of your own takes the place of the ready screen for that page. To show other names for roles, put `RoleNamesContext` around the pages in your admin shell.
+
+### Changed
+
+- When the last such person cannot be deleted, the Users page says "The last user who can manage users cannot be deleted. Give another user the same role first."
+
+### Breaking
+
+- The admin menu is in the order of the pages' addresses, no longer in the order of the features, and `/admin` opens the first page of it that the person may see.
+- `adminApp` takes `screens` in place of `modules`. Pass it `adminScreens` from `#generated/client/adminScreens.ts`, and export every `adminScreen(...)`.
+- `adminApp` adds the ready Jobs, Users and Sessions pages itself. Delete your own screens around `JobsView`, `UsersView` and `SessionsView`, and write `adminApp({ screens: adminScreens, shell: AdminShell })`. The sessions screen signs out a person who ends their own session.
+- `pgBossQueues` is gone, and so is its list of queues. An app whose description names `jobs` and an `auth` with roles needs nothing in its place: delete the jobs service that you made for the page. An app with its own host writes `services: RegisteredQueues.layer` from `@shivaedev/admin/server/RegisteredQueues.ts` in the registration that lists `Jobs`, and provides the queues with `Layer.succeed(AppQueues, [SendWelcome])` from `@shivaedev/admin/server/AppQueues.ts`.
+
 ## 0.40.0 - 2026-12-23
 
 ### Added

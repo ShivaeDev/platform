@@ -28,20 +28,15 @@ function attempt(path: string, run: () => void): Effect.Effect<void, TraceStoreB
 	});
 }
 
-export const localTraceDatabase = Effect.fnUntraced(function* (
-	path: string,
-	retainedRuns: number,
-	indexedAttributes: readonly string[],
-	startedAtMillis: number,
-) {
+export const localTraceDatabase = Effect.fnUntraced(function* (path: string, retainedRuns: number, startedAtMillis: number) {
 	const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
 	return yield* Effect.try({
 		catch: (error) => (isBusy(error) ? new TraceStoreBusy({ path }) : new Cause.UnknownError(error)),
-		try: () => open(path, runId, retainedRuns, indexedAttributes, startedAtMillis),
+		try: () => open(path, runId, retainedRuns, startedAtMillis),
 	});
 });
 
-function open(path: string, runId: string, retainedRuns: number, indexedAttributes: readonly string[], startedAtMillis: number) {
+function open(path: string, runId: string, retainedRuns: number, startedAtMillis: number) {
 	mkdirSync(dirname(path), { recursive: true });
 	// No busy timeout: the recorder waits for another process's write on its own maintenance clock.
 	const db = new DatabaseSync(path, { timeout: 0 });
@@ -56,12 +51,6 @@ function open(path: string, runId: string, retainedRuns: number, indexedAttribut
 				name TEXT NOT NULL, started_at_millis INTEGER NOT NULL, data TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS spans_trace ON spans(trace_id, started_at_millis);
-			CREATE TABLE IF NOT EXISTS span_attributes (
-				span_id TEXT NOT NULL REFERENCES spans(span_id) ON DELETE CASCADE,
-				key TEXT NOT NULL, value TEXT NOT NULL
-			);
-			CREATE INDEX IF NOT EXISTS span_attributes_lookup ON span_attributes(key, value, span_id);
-			CREATE INDEX IF NOT EXISTS span_attributes_span ON span_attributes(span_id);
 			CREATE VIEW IF NOT EXISTS logs AS
 				SELECT run_id, trace_id, parent_span_id AS span_id, started_at_millis AS at_millis,
 					json_extract(data, '$.events[0].attributes') AS data FROM spans WHERE name = 'effect.log';
@@ -72,22 +61,11 @@ function open(path: string, runId: string, retainedRuns: number, indexedAttribut
 			"DELETE FROM runs WHERE completed > 0 AND id NOT IN (SELECT id FROM runs WHERE completed > 0 ORDER BY completed DESC LIMIT ?)",
 		);
 		const insert = db.prepare("INSERT INTO spans VALUES (?, ?, ?, ?, ?, ?, ?)");
-		const index = db.prepare("INSERT INTO span_attributes VALUES (?, ?, ?)");
-		const indexed = new Set(indexedAttributes);
-		function append(row: LocalTraceRow) {
-			insert.run(runId, row.spanId, row.traceId, row.parentSpanId, row.name, row.startedAtMillis, traceJson(row));
-			for (const key of indexed) {
-				const value = row.attributes[key];
-				if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-					index.run(row.spanId, key, String(value));
-				}
-			}
-		}
 		function transaction(rows: readonly LocalTraceRow[], finished: boolean) {
 			db.exec("BEGIN");
 			try {
 				for (const row of rows) {
-					append(row);
+					insert.run(runId, row.spanId, row.traceId, row.parentSpanId, row.name, row.startedAtMillis, traceJson(row));
 				}
 				if (finished) {
 					complete.run(runId);

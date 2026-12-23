@@ -78,22 +78,13 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 		}
 		entries.push([column, field]);
 	}
-	const fields = Object.fromEntries(entries);
-	const Key = columns.length === 1 ? model.fields[columns[0] ?? ""] : Schema.Struct(fields);
-	if (Key === undefined) {
-		return yield* Effect.die(new Error("Unknown repository ID column"));
-	}
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	function predicate(input: Readonly<Record<string, unknown>>) {
 		return sql.and(columns.map((column) => sql`${sql(column)} = ${input[column]}`));
 	}
 	const find = SqlSchema.findOne({
-		execute: (input) =>
-			Effect.flatMap(
-				record(columns.length === 1 ? { [columns[0] ?? ""]: input } : input),
-				(key) => sql`select * from ${sql(tableName)} where ${predicate(key)}`,
-			),
-		Request: Key,
+		execute: (key) => sql`select * from ${sql(tableName)} where ${predicate(key)}`,
+		Request: Schema.Struct(Object.fromEntries(entries)),
 		Result: model,
 	});
 
@@ -101,8 +92,8 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 		...(yield* repositoryWrites(model, { ...options, idColumns: columns }, changes)),
 		findById: (id: unknown) =>
 			record(columns.length === 1 ? { [columns[0] ?? ""]: id } : id).pipe(
-				Effect.flatMap(recordRead),
-				Effect.andThen(find(id)),
+				Effect.tap(recordRead),
+				Effect.flatMap(find),
 				Effect.withSpan(`${spanPrefix}.findById`),
 			),
 	};

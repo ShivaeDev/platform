@@ -1,9 +1,9 @@
 import type * as Atom from "effect/reactivity/Atom";
-import type { QueryOptions, RunOptions } from "#Bound.ts";
+import type { RunOptions } from "#Bound.ts";
 import { runSubject } from "#clientOperations.ts";
 
 interface Operation {
-	readonly query?: (payload: unknown, options?: QueryOptions) => unknown;
+	readonly query?: (payload: unknown, options?: RunOptions) => unknown;
 	readonly run: (payload: unknown, options?: RunOptions | Atom.FnContext) => unknown;
 	readonly runtime: unknown;
 	readonly subject?: string;
@@ -39,7 +39,7 @@ function boundOperation(operation: Operation, subject: string): Operation {
 	return {
 		...operation,
 		subject,
-		...(query === undefined ? {} : { query: (payload, options = {}) => query(payload, { ...options, subject: options.subject ?? subject }) }),
+		...(query === undefined ? {} : { query: (payload, options = {}) => query(payload, { subject: options.subject ?? subject }) }),
 		run: (payload, options) => run(payload, { subject: runSubject(options) ?? subject }),
 	};
 }

@@ -109,11 +109,15 @@ notesApp.it(
 );
 
 notesApp.it(
-	"signing out leaves nothing of what alice typed for bob, who signs in on the same browser",
+	"signing out leaves nothing of what alice typed or was told for bob, who signs in on the same browser",
 	[hasMilk, opens("alice", "/")],
 	function* ({ alice, bob }) {
+		yield* alice.presses("Delete Buy milk");
 		yield* alice.types("New note", "Call the doctor");
-		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+		yield* outcomes([
+			["notices", () => alice.notices(), ["Deleted Buy milk"]],
+			["stored", () => alice.storedInTheBrowser(), expect.arrayContaining([expect.anything()])],
+		]);
 
 		yield* alice.presses("Sign out");
 		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
@@ -122,6 +126,7 @@ notesApp.it(
 		yield* outcomes([
 			["list", () => bob.list(), []],
 			["new note", () => bob.newNote(), { items: [], status: "", title: "" }],
+			["notices", () => bob.notices(), []],
 		]);
 	},
 );
@@ -190,6 +195,7 @@ notesApp.it(
 
 		yield* alice.types("Title", "Buy soy milk");
 		yield* alice.switchesTab();
+		yield* alice.types("Title", "Buy rice milk");
 		yield* alice.types("Text", "2 litres");
 		yield* alice.switchesTab();
 		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy soy milk" });

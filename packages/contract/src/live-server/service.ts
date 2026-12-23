@@ -5,7 +5,6 @@ import { LiveDispatcher } from "#LiveDispatcher.ts";
 import { initialize } from "#live-server/initialize.ts";
 import { register } from "#live-server/register.ts";
 import { resync } from "#live-server/resync.ts";
-import { stream } from "#live-server/stream.ts";
 import { synced } from "#live-server/synced.ts";
 
 export const LiveServer = defineService({
@@ -14,7 +13,6 @@ export const LiveServer = defineService({
 	methods: (state) => ({
 		register: register(state),
 		resync: resync(state),
-		stream: stream(state),
 		synced: synced(state),
 	}),
 	requires: [Reactivity.Reactivity, LiveDispatcher, Random.Random],

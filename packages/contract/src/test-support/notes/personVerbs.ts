@@ -101,10 +101,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} opens ${views.join(", ")}`);
 			return Effect.flatMap(page(), ({ opens }) => Effect.forEach(views, opens, { discard: true }));
 		},
-		pausesUpdates: () => {
-			tell(`${person}'s app pauses its live updates`);
-			return Effect.map(page(), ({ pauses }) => pauses(true));
-		},
 		received: (word: string) => Effect.map(page(), ({ device }) => device.received.some((frame) => frame.includes(word))),
 		refreshes: (view: View) => {
 			tell(`${person} refreshes ${view}`);
@@ -121,10 +117,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 				const read = app.readings.read.splice(0);
 				return answer === "done" ? [...opened].flatMap((question) => read.filter((again) => again === question)) : answer;
 			}),
-		resumesUpdates: () => {
-			tell(`${person}'s app resumes its live updates`);
-			return Effect.map(page(), ({ pauses }) => pauses(false));
-		},
 		sees: (view: View) =>
 			Effect.map(
 				Effect.flatMap(page(), ({ seen }) => seen(view)),
@@ -156,7 +148,6 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			yield* next.signsIn;
 			app.pages.set(`${person} by socket`, next);
 		}),
-		untilHeldBack: (count: number) => Effect.flatMap(page(), ({ untilHeldBack }) => untilHeldBack(count)),
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
 		...networkVerbs(app, person, Effect.suspend(page), tell),
 		...tripVerbs(person, page, tell),

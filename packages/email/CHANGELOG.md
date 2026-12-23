@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+
+## 0.14.0 - 2026-12-23
+
+### Added
+
+- `authEmailQueue` needs no `paths`. The confirmation emails link to Better Auth's own `/api/auth/verify-email`, which leads to the page the person came from or home, a password reset to `/reset-password`, and the email about an existing account to `/sign-in`. Name in `paths` only what differs, and delete your own confirmation route one release later, because links that are already sent stay valid for an hour.
+
 ## 0.13.1 - 2026-12-23
 
 ### Changed

@@ -1,7 +1,6 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Schedule } from "effect";
 import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { CiFailure } from "#ci/Failure.ts";
 
 // These name the session that holds up a server-wide barrier, such as the one every DROP DATABASE waits on.
@@ -34,11 +33,6 @@ const enablePostgresLogging = Effect.fn("Ci.enablePostgresLogging")(function* ()
 	return yield* untilNewSessionsShow("on");
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
-		enablePostgresLogging().pipe(
-			Effect.tap((shown) => Effect.log(`PostgreSQL logs with ${shown}`)),
-			Effect.provide(NodeServices.layer),
-		),
-	);
-}
+defineScript(import.meta, {
+	run: () => enablePostgresLogging().pipe(Effect.tap((shown) => Effect.log(`PostgreSQL logs with ${shown}`))),
+});

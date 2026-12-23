@@ -2,7 +2,6 @@ import { Context, type Effect, type Redacted, type Schema } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { AuthUnavailable, BadRequest, PreconditionFailed, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
-import type { StoreError } from "@shivaedev/rate-limit/Store.ts";
 import type { SessionUser } from "#identity.ts";
 
 // The account module's port, so the module stays free of the provider that implements the deletion. erase runs inside the caller's
@@ -12,11 +11,7 @@ export class AccountDeletion extends Context.Service<
 	{
 		readonly delete: (
 			password: Redacted.Redacted<string>,
-		) => Effect.Effect<
-			void,
-			AuthUnavailable | BadRequest | PreconditionFailed | Schema.SchemaError | SqlError | StoreError | TooManyRequests,
-			SessionUser
-		>;
+		) => Effect.Effect<void, AuthUnavailable | BadRequest | PreconditionFailed | Schema.SchemaError | SqlError | TooManyRequests, SessionUser>;
 		readonly erase: (user: {
 			readonly email: string;
 			readonly id: string;

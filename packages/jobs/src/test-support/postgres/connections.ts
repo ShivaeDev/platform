@@ -20,7 +20,7 @@ export function connectionVerbs(engine: DatabaseEngine, tell: (line: string) => 
 				}
 			});
 		},
-		lockTable: (table: "job" | "version") => {
+		lockTable: (table: "job") => {
 			tell(`a second connection locks the ${table} table`);
 			return Effect.gen(function* () {
 				const context = yield* Layer.build(postgresLayer(engine.url, { maxConnections: 1 }));
@@ -35,28 +35,12 @@ export function connectionVerbs(engine: DatabaseEngine, tell: (line: string) => 
 			tell("the second connection lets the table go");
 			return Effect.suspend(() => unlock);
 		},
-		untilBlocked: (name: string) => {
-			tell(`wait until ${name} has a connection that waits for a lock`);
-			return observeUntil(
-				engine.sql`select pid from pg_stat_activity where datname = current_database() and application_name = ${name} and wait_event_type = 'Lock'`,
-				(rows) => rows.length > 0,
-				`a connection of ${name} to wait for a lock`,
-			);
-		},
 		untilClientErrors: (count: number) => {
 			tell(`wait until ${count} client errors are logged`);
 			return observeUntil(
 				Effect.sync(() => clientErrorLines(engine)),
 				(lines) => lines.length >= count,
 				`${count} logged client errors`,
-			);
-		},
-		untilDisconnected: (name: string) => {
-			tell(`wait until PostgreSQL holds no connection of ${name}`);
-			return observeUntil(
-				engine.sql`select pid from pg_stat_activity where datname = current_database() and application_name = ${name}`,
-				(rows) => rows.length === 0,
-				`every connection of ${name} to close`,
 			);
 		},
 	};

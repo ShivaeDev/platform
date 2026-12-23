@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.66.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.0 to 0.41.1.
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+
+## 0.66.0 - 2026-12-23
+
+### Added
+
+- An app that names its sign-in in its description, `auth: AppAuth`, has its expired sessions removed every day at midnight UTC in the process that runs its jobs. The Jobs page that the host serves lists it as "Sweep expired auth sessions" with its **Run now** button. Delete your own schedule named `sweep-expired-auth-sessions` when you add the line, because the framework uses that name.
+- `setupDatabases` takes `--fresh` from the command line, so `pnpm db:setup --fresh` empties your local development database. The test database stays, and a database on another machine is refused.
+- An app whose description names a sign-in with roles, `auth: AppAuth`, gets the admin area's Jobs, Sessions and Users pages from the host. The Users page opens for roles that hold `users.read`. A page that a registration also lists is refused at the start: take `Jobs`, `Users` and `Sessions` out of your `admin` lists, and `betterAuthUserDirectory(AppAuth)` out of the services of your web server.
+
+### Changed
+
+- a web server that runs no jobs starts without the warning about a missing `RAILWAY_GIT_COMMIT_SHA`.
+- when a command is saved but its declared changes cannot be sent, the server logs one error, and open pages show the change when they next read.
+
+### Fixed
+
+- workers also start again when the database went away just while the process checked its release. Before, the check could stop for good, and jobs waited until a restart.
+- The host's own traces mask the ids in the addresses on a span's links, in lists and in nested values, as they already did on the span itself.
+- A page's trace masks the codes and tokens in the names of its spans and events, and the ids in a list of addresses.
+- a public file with a size or a date in its name, such as `icon-maskable-192.png`, is asked for again on each visit. The browser used to keep it for a year. Only files in `assets/` with a hash in their name are kept.
+
+### Breaking
+
+- `runDevelopment` moved to `@shivaedev/build/adapters/runDevelopment.ts`, and it prepares and migrates the databases itself. In `src/server/dev.ts`, change the import, delete `conditions` if you pass it, and add `setup: "src/server/setup-database.ts"` and `migrate: "src/server/migrate.ts"`. In `package.json`, let `dev` be only `node --env-file-if-exists=.env.local src/server/dev.ts`.
+- `appHost` takes no `config.buildVersion`, and `platform.hostVersion.watch` names the script of the page in `assets`. Serve your pages through `assets`; a host that serves them with a route of its own announces nothing.
+- the host no longer provides a rate limit store. Limits on sign-in and in operations are counted in the application's database.
+- `config.changes` of `appDatabase` takes only `channel`.
+- The Jobs page shows every queue and schedule that a registration lists under `queues`, so list each one there. TypeScript refuses a queue whose payload schema needs a service to decode.
+- A web server with sessions whose sign-in has roles needs `services: accountDeletion(AppAuth)` in a registration, because the Users page deletes accounts. The compiler names the line when it is missing.
+- `rerunQuery` is gone from the exports. The host reruns the queries of an open page itself, so an app that used it deletes the import and serves its contract with `webHost`.
+- `assets` takes only `root`, and an address that is no file always opens the app. Write `assets: { root: "dist" }` for `assets: { root: "dist", spa: true }`. `index`, `mimeTypes` and `prefix` are gone: name the page `index.html` and serve it at `/`.
+- what `web` returns takes no `rpcPath`. Calls answer at `/rpc`, where the client sends them, so an API of your own moves to another address.
+- `appHost` takes no `preflight`. Name it in the app's description, for `webHost` and `workerHost`.
+- `PLATFORM_TRACE_INDEXED_ATTRIBUTES` and the `indexedAttributes` of `localTracing` are gone. Every attribute is in `data`: `SELECT DISTINCT trace_id FROM spans WHERE data ->> '$.attributes.orderId' = 'order-42'`.
+- `PLATFORM_TRACE_STORE` is gone. `pnpm dev` writes its traces to `node_modules/.cache/@shivaedev/server/traces.db`.
+- the types `EffectServices`, `HostPreflight` and `HttpHostFactory` are gone.
+
 ## 0.65.0 - 2026-12-23
 
 ### Added

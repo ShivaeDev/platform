@@ -1,6 +1,7 @@
-import { Effect, Layer, type Scope } from "effect";
+import { Effect, Layer, Predicate, type Scope } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import type { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
@@ -15,24 +16,27 @@ import type { HostRouteRequirements } from "#hostOptions.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
+import type { ReadyPages } from "#readyPages.ts";
 import { redactedHost } from "#redactedHost.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
-type Rpcs<TApp> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any>>;
-type Handlers<TApp> = LayerPart<ModulesOf<TApp>, "handlers">;
+type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<Part<TApp, "auth">>;
+type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
+type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
+type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services">;
 type RequestLayer<TApp> = LayerPart<ModulesOf<TApp>, "requestServices">;
 type Routes<TWeb> = LayerPart<TWeb, "routes">;
 type Sessions<TWeb> = [LayerPart<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
 type ServedApp<TApp, TWeb> = ReturnType<
 	typeof servedHost<
-		Rpcs<TApp>,
-		Layer.Success<Handlers<TApp>> | ([Sessions<TWeb>] extends [never] ? never : AuthenticatedUser),
-		Layer.Error<Handlers<TApp>>,
-		Layer.Services<Handlers<TApp>>,
-		Layer.Success<LayerPart<TWeb, "services">>,
-		Layer.Error<LayerPart<TWeb, "services">>,
-		Layer.Services<LayerPart<TWeb, "services">>,
+		Rpcs<TApp, TWeb>,
+		Layer.Success<Handlers<TApp, TWeb>> | ([Sessions<TWeb>] extends [never] ? never : AuthenticatedUser),
+		Layer.Error<Handlers<TApp, TWeb>>,
+		Layer.Services<Handlers<TApp, TWeb>>,
+		Layer.Success<WebServices<TApp, TWeb>>,
+		Layer.Error<WebServices<TApp, TWeb>>,
+		Layer.Services<WebServices<TApp, TWeb>>,
 		Layer.Error<Routes<TWeb>>,
 		[Routes<TWeb>] extends [never] ? HostRouteRequirements : Layer.Services<Routes<TWeb>>,
 		Layer.Success<RequestLayer<TApp>>,
@@ -51,14 +55,19 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 	| RunningServices<RunsJobs<TApp>>
 >;
 
-type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
+type DeletesAccounts<TApp> = [Part<Part<TApp, "auth">, "roles">] extends [never]
 	? unknown
+	: AccountDeletion extends Layer.Success<LayerPart<ModulesOf<TApp>, "services">>
+		? unknown
+		: { readonly "Auth with roles serves the Users page, so a registration needs services: accountDeletion(auth)": never };
+
+type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
+	? DeletesAccounts<TApp>
 	: [Rpcs<TApp>] extends [never]
 		? unknown
 		: TWeb extends { readonly policy: "loopback" }
 			? unknown
 			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
-// A description without jobs would leave its modules' workers and the session sweep out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown
@@ -82,10 +91,11 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 				}
 				const served = Effect.gen(function* () {
-					const group = rpcGroup(modules);
-					const options = webOptions(yield* web, group, modules);
+					const options = yield* web;
+					const pages = yield* pagesFor(app, options, modules);
+					const group = joinedGroups(modules?.group, pages?.group);
 					yield* sensitive.serve({ group });
-					return servedHost(options, sensitive);
+					return servedHost(webOptions(options, group, modules, pages), sensitive);
 				});
 				return Layer.unwrap(served).pipe(
 					Layer.provideMerge(yield* describedServices(app, modules, "web")),
@@ -96,23 +106,27 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
 }
 
-function rpcGroup(modules: DescribedModules | undefined) {
-	return RpcGroup.make().merge(...(modules === undefined ? [] : [modules.group]));
-}
+const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
+	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
+	return auth?.roles === undefined || sessions === undefined
+		? undefined
+		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages({ ...auth, roles: auth.roles }, modules);
+});
 
 function webOptions(
 	{ maxBodySize, policy, services, sessions, ...web }: WebOptions,
-	group: ReturnType<typeof rpcGroup>,
+	group: ReturnType<typeof joinedGroups>,
 	modules: DescribedModules | undefined,
+	pages: Effect.Success<ReturnType<typeof pagesFor>>,
 ) {
 	const shared = {
 		...web,
 		config: maxBodySize === undefined ? {} : { maxBodySize },
-		services: Layer.mergeAll(Layer.empty, services ?? Layer.empty),
+		services: Layer.mergeAll(pages?.services ?? Layer.empty, services ?? Layer.empty),
 	};
 	const served = {
 		group,
-		handlers: Layer.mergeAll(Layer.empty, modules?.handlers ?? Layer.empty),
+		handlers: Layer.mergeAll(pages?.handlers ?? Layer.empty, modules?.handlers ?? Layer.empty),
 		requestServices: modules?.requestServices ?? Layer.empty,
 	};
 	if (sessions !== undefined) {
@@ -124,4 +138,8 @@ function webOptions(
 		};
 	}
 	return policy === undefined ? shared : { ...shared, ...served, policy };
+}
+
+function joinedGroups(...groups: readonly (RpcGroup.Any | undefined)[]) {
+	return RpcGroup.make().merge(...groups.filter(Predicate.isNotUndefined));
 }

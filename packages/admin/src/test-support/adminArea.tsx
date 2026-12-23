@@ -2,12 +2,14 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { clientApp } from "@shivaedev/react/client/app.ts";
+import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { Access } from "#test/Access.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { homeModule } from "#test/homeModule.tsx";
@@ -16,8 +18,9 @@ import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
+const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h1>Every job</h1> }));
 const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }));
-const adminModule = adminApp({ screens: [usersScreen, tasksScreen], shell: AdminShell });
+const adminModule = adminApp({ screens: [usersScreen, tasksScreen, jobsScreen], shell: AdminShell });
 
 interface Visit {
 	readonly history: RouterHistory;
@@ -47,7 +50,7 @@ const visit = Effect.fnUntraced(function* (person: Person, path: string, area: b
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const signOut = Atom.fn<void>()(() => Effect.void);
 	const view = yield* render(
-		<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
+		<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} session={authSession(Effect.succeed(session))} />,
 	);
 	yield* settle(view);
 	return { history, shell: shellOf(view), view };

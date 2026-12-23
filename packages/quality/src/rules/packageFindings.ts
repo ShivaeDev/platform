@@ -1,8 +1,9 @@
 import { Deferred, Effect } from "effect";
-import { programFiles } from "#compiler/programFiles.ts";
+import { askNames, programFiles } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { contextCaptureCheck } from "#contextCaptureCheck.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
+import { messageOf } from "#messageOf.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
 import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
@@ -18,6 +19,8 @@ const CHECKS = [
 	{ id: "suppressions/no-double-cast", prepare: typedCastCheck },
 ] as const;
 
+const READ_FEW_NAMES: ReadonlySet<string> = new Set(["effect/context-capture", "effect/service-model"]);
+
 type CheckId = (typeof CHECKS)[number]["id"];
 type Checked = ReadonlyMap<CheckId, readonly Finding[]>;
 
@@ -29,16 +32,15 @@ interface Selected {
 	readonly id: CheckId;
 }
 
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
-}
-
 // One program per package serves every check and is dropped before the next package, so memory stays bounded by the largest package.
 const checkPackage = Effect.fn("PackageChecks.checkPackage")(function* (root: string, directory: string, selected: readonly Selected[]) {
 	const compiler = yield* Compiler;
 	const wanted = [...new Set(selected.flatMap(({ files }) => files))];
 	const compiled = yield* compiler.packageProgram(root, directory, wanted);
 	const read = programFiles(compiled, root, wanted);
+	if (selected.some(({ id }) => !READ_FEW_NAMES.has(id))) {
+		askNames(compiled, read);
+	}
 	return yield* Effect.forEach(selected, ({ check, files, id }) => {
 		const paths = new Set(files.map((file) => file.path));
 		return Effect.sync(() => ({

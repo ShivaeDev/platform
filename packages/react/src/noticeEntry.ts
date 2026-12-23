@@ -2,50 +2,69 @@ import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type { ReactNode } from "react";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 
-export interface NoticeAction<TMessage = unknown> {
+export interface NoticeAction {
 	readonly atom: Atom.AtomResultFn<void, unknown, unknown>;
-	readonly label: TMessage;
+	readonly label: ReactNode;
 }
 export type NoticeClock = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
 // A success reports what a command did, a rejection why the server refused it, a failure that the framework could not complete it.
 export type NoticeKind = "failure" | "rejection" | "success";
-export interface NoticeEntry<TMessage = unknown> {
-	readonly action?: { readonly label: TMessage; readonly run: () => void } | undefined;
+export interface NoticeEntry {
+	readonly action?: { readonly label: ReactNode; readonly run: () => void } | undefined;
 	readonly dismiss: () => void;
 	readonly id: number;
 	readonly kind: NoticeKind;
-	readonly message: TMessage;
+	readonly message: ReactNode;
 	readonly release: () => void;
 	readonly status: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 }
 const idle = Atom.make(AsyncResult.initial<unknown, unknown>());
-export function noticeEntry<TMessage>(
+export function noticeEntry(
 	registry: AtomRegistry.AtomRegistry,
 	clock: NoticeClock,
 	id: number,
-	descriptor: Pick<NoticeDescriptor<never, TMessage>, "message" | "expiresIn">,
+	descriptor: Pick<NoticeDescriptor, "message" | "expiresIn">,
 	remove: (id: number) => void,
-	action: NoticeAction<TMessage> | undefined,
+	action: NoticeAction | undefined,
 	kind: NoticeKind,
-): NoticeEntry<TMessage> {
+): NoticeEntry {
 	let active = true;
+	function answering() {
+		return action !== undefined && registry.get(action.atom).waiting;
+	}
+	// A person started the action, so its answer ends it, not its notice, whose time starts again with that answer.
 	function dismiss() {
-		if (active) {
-			remove(id);
-			release();
+		if (!active) {
+			return;
 		}
+		active = false;
+		remove(id);
+		if (action === undefined || !answering()) {
+			release();
+			return;
+		}
+		const stop = registry.subscribe(action.atom, ({ waiting }) => {
+			if (!waiting) {
+				stop();
+				unmount();
+			}
+		});
 	}
 	function run() {
-		if (active && action && !registry.get(action.atom).waiting) {
+		if (active && action && !answering()) {
 			registry.set(action.atom, undefined);
 		}
 	}
+	const { expiresIn } = descriptor;
 	const expiry =
-		descriptor.expiresIn === undefined
+		expiresIn === undefined
 			? undefined
-			: clock.atom(Effect.andThen(Effect.sleep(descriptor.expiresIn), Effect.sync(dismiss))).pipe(Atom.setIdleTTL(0));
+			: clock
+					.atom((get) => (action && get(action.atom).waiting ? Effect.never : Effect.andThen(Effect.sleep(expiresIn), Effect.sync(dismiss))))
+					.pipe(Atom.setIdleTTL(0));
 	const resource = Atom.make((get) => {
 		if (action) {
 			get.mount(action.atom);

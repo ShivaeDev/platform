@@ -2,7 +2,7 @@ import { Effect, FileSystem } from "effect";
 import { type BaselineEntry, decodeBaseline, encodeBaseline } from "#baseline/format.ts";
 import { validOrFail } from "#decoded.ts";
 import { keyOf } from "#engine/violation.ts";
-import { SetupFailure } from "#failure.ts";
+import { setupFailure } from "#failure.ts";
 
 function merged(a: BaselineEntry, b: BaselineEntry): BaselineEntry {
 	const { deep: _recorded, ...entry } = a;
@@ -28,16 +28,13 @@ function mergeEntries(base: readonly BaselineEntry[], ours: readonly BaselineEnt
 	});
 }
 
-export const mergeBaseline = Effect.fn("Baseline.mergeBaseline")(
-	function* (base: string, ours: string, theirs: string) {
-		const fs = yield* FileSystem.FileSystem;
-		const entries = yield* Effect.forEach([base, ours, theirs], (path) =>
-			Effect.gen(function* () {
-				const raw = yield* fs.readFileString(path);
-				return yield* validOrFail(path, decodeBaseline(raw));
-			}),
-		);
-		yield* fs.writeFileString(ours, encodeBaseline(mergeEntries(entries[0] ?? [], entries[1] ?? [], entries[2] ?? [])));
-	},
-	Effect.mapError((failure) => new SetupFailure({ cause: failure, message: failure.message })),
-);
+export const mergeBaseline = Effect.fn("Baseline.mergeBaseline")(function* (base: string, ours: string, theirs: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const entries = yield* Effect.forEach([base, ours, theirs], (path) =>
+		Effect.gen(function* () {
+			const raw = yield* fs.readFileString(path);
+			return yield* validOrFail(path, decodeBaseline(raw));
+		}),
+	);
+	yield* fs.writeFileString(ours, encodeBaseline(mergeEntries(entries[0] ?? [], entries[1] ?? [], entries[2] ?? [])));
+}, Effect.mapError(setupFailure));

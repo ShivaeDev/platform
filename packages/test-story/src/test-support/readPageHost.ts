@@ -12,7 +12,6 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
-import { rerunQuery } from "@shivaedev/server/rerunQuery.ts";
 
 export const ReadPage = contract("page", {
 	commands: [command("write", { invalidates: () => [], payload: { id: Schema.Number, title: Schema.String }, success: Schema.String })],
@@ -33,6 +32,8 @@ export const ReadPage = contract("page", {
 	],
 });
 
+const decodePage = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.Number }));
+
 export const readPageHost = Effect.gen(function* () {
 	const titles = new Map([[1, "First page"]]);
 	const held = yield* Deferred.make<"hint" | "defect">();
@@ -50,17 +51,20 @@ export const readPageHost = Effect.gen(function* () {
 	}
 	const opened = yield* PubSub.unbounded<number>();
 	const changes = yield* PubSub.unbounded<LiveHint>();
+	const get = Effect.fnUntraced(function* ({ id }: { readonly id: number }) {
+		if (readGate !== undefined) {
+			yield* Queue.offer(reading, undefined);
+			yield* Deferred.await(readGate);
+		}
+		const title = titles.get(id);
+		return title === undefined ? yield* ReadPage.declaration.queries[0].reject.Missing({ id }) : title;
+	});
+	function second() {
+		return Effect.succeed("Second page");
+	}
 	const application = ReadPage.application.toLayer({
-		"page.get": ({ id }) =>
-			Effect.gen(function* () {
-				if (readGate !== undefined) {
-					yield* Queue.offer(reading, undefined);
-					yield* Deferred.await(readGate);
-				}
-				const title = titles.get(id);
-				return title === undefined ? yield* ReadPage.declaration.queries[0].reject.Missing({ id }) : title;
-			}),
-		"page.second": () => Effect.succeed("Second page"),
+		"page.get": get,
+		"page.second": second,
 		"page.write": ({ id, title }) =>
 			Effect.gen(function* () {
 				titles.set(id, title);
@@ -87,7 +91,7 @@ export const readPageHost = Effect.gen(function* () {
 						return Stream.die(new Error("Live page stream failed"));
 					}
 					const subscription = yield* querySubscription(options.rpc, queries, yield* CurrentViewer);
-					const compare = compareQueries(subscription, rerunQuery(ReadPage.application.omit("page.write"), options));
+					const compare = compareQueries(subscription, ({ payload, query: { name } }) => (name === "get" ? get(decodePage(payload)) : second()));
 					return Stream.concat(Stream.succeed({ _tag: "Resync" } as const), related).pipe(
 						Stream.mapEffect((hint) => compare(hint)),
 						Stream.flatMap(Stream.fromIterable),

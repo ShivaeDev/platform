@@ -8,7 +8,6 @@ const milkIsOpen = notesApp.traits(has("alice", note("Buy milk", "1 litre"), not
 for (const [failure, notices] of [
 	["Conflict", ["Somebody else is changing this note."]],
 	["AuthUnavailable", ["We cannot check who you are right now."]],
-	["Outage", ["Your notes are out of reach. Try again in a minute."]],
 	["Crash", ["The notes server broke. We have been told. Your notes are safe."]],
 	["NoteLocked", ["Buy milk still has its text. This note is locked."]],
 	["NoteSyncing", []],

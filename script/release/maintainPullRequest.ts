@@ -1,9 +1,7 @@
-import { join } from "node:path";
-import process from "node:process";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
+import { join, resolve } from "node:path";
 import { Config, Console, Effect, FileSystem } from "effect";
 import { applyRelease } from "@shivaedev/releases/applyRelease.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import { compareRelease } from "#release/compare.ts";
 import { frozenPasses } from "#release/frozenPasses.ts";
@@ -50,12 +48,11 @@ export const maintainPullRequest = Effect.fn("Release.maintainPullRequest")(func
 	return "updated";
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
+defineScript(import.meta, {
+	run: () =>
 		Effect.gen(function* () {
 			const repository = yield* Config.String("GITHUB_REPOSITORY");
-			const result = yield* maintainPullRequest(process.cwd(), releaseGitHub(repository));
+			const result = yield* maintainPullRequest(resolve("."), releaseGitHub(repository));
 			yield* Console.log(`Release PR: ${result}`);
-		}).pipe(Effect.provide(githubLayer), Effect.provide(NodeServices.layer)),
-	);
-}
+		}).pipe(Effect.provide(githubLayer)),
+});

@@ -1,4 +1,5 @@
 import type { JobRegistration, QueueDefinition, QueueWorker, ScheduledWorker } from "#server/definition.ts";
+import { queueOf } from "#server/queueOf.ts";
 import type { PgBossDefinition, PgBossLayerOptions } from "#server/service.ts";
 
 export function jobModule<TIdentifier extends string, const TJobs extends readonly JobRegistration[]>(
@@ -6,6 +7,7 @@ export function jobModule<TIdentifier extends string, const TJobs extends readon
 	options: PgBossLayerOptions<TJobs>,
 ) {
 	return {
+		producer: layer({ jobs: options.jobs.map(queueOf).filter((queue) => queue._tag === "QueueDefinition") }),
 		queues: moduleQueues(options.jobs),
 		workers: layer(options),
 	};
@@ -21,10 +23,5 @@ type ModuleQueue<TJob extends JobRegistration> = TJob extends QueueDefinition
 
 function moduleQueues<const TJobs extends readonly JobRegistration[]>(jobs: TJobs): ModuleQueue<TJobs[number]>[];
 function moduleQueues(jobs: readonly JobRegistration[]) {
-	return jobs.map((job) => {
-		if (job._tag === "QueueDefinition") {
-			return job;
-		}
-		return job._tag === "QueueWorker" ? job.queue : job.schedule;
-	});
+	return jobs.map(queueOf);
 }

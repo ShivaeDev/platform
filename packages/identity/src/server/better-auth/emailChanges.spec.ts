@@ -13,13 +13,16 @@ app.it(
 		yield* outcomes([
 			["no password", () => changesEmail(alice, undefined), REFUSED],
 			["an empty one", () => changesEmail(alice, ""), REFUSED],
-			["a number", () => changesEmail(alice, 123), REFUSED],
 			["one that is too long", () => changesEmail(alice, "a".repeat(129)), REFUSED],
 			["a wrong one", () => changesEmail(alice, "wrong-password"), REFUSED],
 			["none, on alice's phone", () => changesEmail({ bearer: "alice" }, undefined), REFUSED],
 			["a wrong one, on alice's phone", () => changesEmail({ bearer: "alice" }, "wrong-password"), REFUSED],
 			["bob, whose address is confirmed", () => changesEmail({ cookie: "bob" }, "wrong-password"), REFUSED],
-			["bob, in the app's client", () => clientChangesEmail("bob", "wrong-password"), { code: REFUSED, known: true }],
+			[
+				"bob, in the app's client",
+				() => clientChangesEmail("bob", "wrong-password"),
+				"BadRequest INVALID_PASSWORD at password: The password is incorrect.",
+			],
 			["carol, who has only GitHub", () => changesEmail({ cookie: "carol" }, CURRENT_PASSWORD), REFUSED],
 			["a stranger", () => changesEmail({}, CURRENT_PASSWORD), "UNAUTHORIZED"],
 			["the addresses", () => storedEmails(), ["alice@example.test", "bob@example.test", "carol@example.test"]],

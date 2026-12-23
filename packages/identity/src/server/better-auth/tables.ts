@@ -24,7 +24,13 @@ export function tables(options: AuthTableOptions = {}) {
 			table: account.table,
 			userId: account.column("userId"),
 		},
-		session: { expiresAt: session.column("expiresAt"), table: session.table },
+		session: {
+			createdAt: session.column("createdAt"),
+			expiresAt: session.column("expiresAt"),
+			table: session.table,
+			updatedAt: session.column("updatedAt"),
+			userId: session.column("userId"),
+		},
 		user: {
 			createdAt: user.column("createdAt"),
 			// Better Auth's username plugin adds displayUsername and username; without it the user table has neither.

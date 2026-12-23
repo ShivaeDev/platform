@@ -1,6 +1,8 @@
 import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect, Option } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,7 +14,7 @@ import { marketingPages } from "#client/marketingPages.ts";
 import type { ClientModule, RegisteredAuth } from "#client/module.ts";
 import { offlineProtocol } from "#client/offlineProtocol.ts";
 import { PrerenderFailure } from "#client/PrerenderFailure.ts";
-import { SessionApp } from "#client/SessionApp.ts";
+import { SessionApp, type SessionAppProps } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 
@@ -27,6 +29,8 @@ export interface PrerenderRouting extends SessionRouting {
 	readonly image?: string | undefined;
 }
 
+const UNANSWERED: SessionAppProps["session"] = { atom: Atom.make(AsyncResult.initial<null, unknown>(true)), refresh: Effect.never };
+
 type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;
 
 function headElement(meta: Meta, index: number): ReactElement | undefined {
@@ -38,7 +42,7 @@ function headElement(meta: Meta, index: number): ReactElement | undefined {
 }
 
 function routerAt(app: ClientApp, routing: PrerenderRouting, history: RouterHistory) {
-	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make()).router;
+	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make());
 }
 
 function attributeOf(meta: Meta, name: string): unknown {
@@ -90,8 +94,7 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 				...routing,
 				app,
 				history: createMemoryHistory({ initialEntries: [path] }),
-				recheck: () => undefined,
-				session: undefined,
+				session: UNANSWERED,
 			}),
 		),
 	);

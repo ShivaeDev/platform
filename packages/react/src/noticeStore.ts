@@ -4,8 +4,8 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type NoticeAction, type NoticeClock, type NoticeEntry, type NoticeKind, noticeEntry } from "#noticeEntry.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 
-export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegistry, clock: NoticeClock) {
-	const entries = Atom.make<readonly NoticeEntry<TMessage>[]>([]);
+export function noticeStore(registry: AtomRegistry.AtomRegistry, clock: NoticeClock) {
+	const entries = Atom.make<readonly NoticeEntry[]>([]);
 	let nextId = 0;
 	let unmountEntries: (() => void) | undefined;
 	function remove(id: number) {
@@ -36,7 +36,7 @@ export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegis
 			store.active = true;
 			unmountEntries ??= registry.mount(entries);
 		},
-		publish: (descriptor: Pick<NoticeDescriptor<never, TMessage>, "message" | "expiresIn">, kind: NoticeKind, action?: NoticeAction<TMessage>) => {
+		publish: (descriptor: Pick<NoticeDescriptor, "message" | "expiresIn">, kind: NoticeKind, action?: NoticeAction) => {
 			if (!store.active) {
 				return undefined;
 			}
@@ -49,10 +49,10 @@ export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegis
 	};
 	return store;
 }
-export function publishNotice<R, E, TMessage = unknown>(
-	store: ReturnType<typeof noticeStore<TMessage>> | undefined,
+export function publishNotice<R, E>(
+	store: ReturnType<typeof noticeStore> | undefined,
 	runtime: Atom.AtomRuntime<R, E>,
-	descriptor: NoticeDescriptor<R, TMessage> | undefined,
+	descriptor: NoticeDescriptor<R> | undefined,
 	kind: NoticeKind,
 ) {
 	if (!(store?.active && descriptor)) {

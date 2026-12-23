@@ -1,6 +1,6 @@
 import { countOf } from "#baseline/compare.ts";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy, isSplit, keyOf, levelOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { covers, groupBy, isKnown, isSplit, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 
 export interface Adoption {
 	readonly added: number;
@@ -89,9 +89,8 @@ export function prune(
 		if (!inScope(before, scope)) {
 			return [{ after: before, before }];
 		}
-		const level = levelOf(index, before.rule);
 		const now = current.get(keyOf(before.rule, before.file)) ?? destination(before, current, scope.moves, taken);
-		if (now === undefined || level === undefined) {
+		if (now === undefined || !isKnown(index, before.rule)) {
 			return [];
 		}
 		const by = deepGrowth(before, now);

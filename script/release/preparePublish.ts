@@ -1,8 +1,7 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Console, Effect, FileSystem, Path, Schema, SemVer } from "effect";
 import { PackageManifest } from "@shivaedev/releases/model.ts";
 import { packageFolders } from "@shivaedev/releases/workspace.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { git } from "#release/git.ts";
 import type { PublishedPackage } from "#release/publishedPackages.ts";
 
@@ -33,8 +32,8 @@ export const preparePublish = Effect.fn("Release.preparePublish")(function* (roo
 	return { base: before, head, packages };
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
+defineScript(import.meta, {
+	run: () =>
 		Effect.gen(function* () {
 			const path = yield* Path.Path;
 			const release = yield* preparePublish(path.resolve("."), yield* Config.String("GITHUB_SHA"), yield* Config.String("CHANGELOG_BASE_REF"));
@@ -47,6 +46,5 @@ if (import.meta.main) {
 			yield* Console.log(
 				`Push ${release.base}..${release.head}: ${release.packages.map(({ name, version }) => `${name}@${version}`).join(", ") || "no version bumps"}.`,
 			);
-		}).pipe(Effect.provide(NodeServices.layer)),
-	);
-}
+		}),
+});

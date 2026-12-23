@@ -7,11 +7,9 @@ import {
 	isDeleteExpression,
 	isElementAccessExpression,
 	isIdentifier,
-	isNumericLiteral,
 	isPostfixUnaryExpression,
 	isPrefixUnaryExpression,
 	isPropertyAccessExpression,
-	isStringLiteralLikeNode,
 	type Node,
 	SyntaxKind,
 } from "typescript/ast";
@@ -21,9 +19,6 @@ import { propertyOf, typeAt } from "#compiler/symbols.ts";
 import { freshObject } from "#freshObject.ts";
 
 function propertyName(node: Expression, checker: Checker): string | undefined {
-	if (isStringLiteralLikeNode(node) || isNumericLiteral(node)) {
-		return node.text;
-	}
 	const type = typeAt(checker, node);
 	return type.isStringLiteralType() || type.isNumberLiteralType() ? String(type.value) : undefined;
 }
