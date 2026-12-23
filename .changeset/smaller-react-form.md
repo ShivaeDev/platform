@@ -14,3 +14,4 @@
 ### Changed
 
 - `@shivaedev/react`: when the server answers 404 for browser traces, the page pauses its traces for a minute and tries again, as after any other refusal. It no longer logs a warning and stops.
+- `@shivaedev/react`: a `NoticeHost` inside another `NoticeHost` no longer stops the app. Mount one, as `notices` of `SessionApp`. With two, a notice shows in the host nearest to the command.
