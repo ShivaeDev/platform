@@ -14,12 +14,6 @@ export const describedDatabase = Effect.fnUntraced(function* (
 	release: string | undefined,
 ) {
 	const { components = [], loader } = modules?.migrations ?? NO_MIGRATIONS;
-	const listed = jobs === undefined ? undefined : components.find(({ name }) => name.startsWith("pg-boss:"));
-	if (listed !== undefined) {
-		return yield* Effect.die(
-			`A module lists pgBossSchema() for ${listed.name}. Delete it: the app's description brings these tables, in the schema that jobs.schema names`,
-		);
-	}
 	const tables = jobs === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/jobs/server/schema.ts"))).pgBossSchema(jobs)];
 	return appDatabase({
 		config: clientOptions({ ...pool, applicationName: process }),

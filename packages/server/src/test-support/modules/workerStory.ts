@@ -2,10 +2,9 @@ import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, Redacted, type Sco
 import { FetchHttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import { Migrator, SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -147,16 +146,6 @@ export const moduleWorkers = storyKit({
 				story.tell(`a visitor adds the member ${name} living at ${address} over HTTP`);
 				return Effect.flatMap(members(), (api) => api.join({ address, name }));
 			},
-			migrationListing: Effect.fnUntraced(function* (schema: string) {
-				story.tell(`a deployment migrates an app with jobs whose module still lists pg-boss's tables in the schema ${schema}`);
-				const { url } = yield* PostgresTestDatabase;
-				const left = { migrations: { components: [pgBossSchema({ schema })], loader: Migrator.fromRecord({}) }, name: "left" };
-				return yield* migrateApp({ database: {}, jobs: { runIn: "worker" }, modules: appModules([left]) }).pipe(
-					Effect.as("migrated"),
-					Effect.catchDefect((defect) => Effect.succeed(String(defect))),
-					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(url) } }))),
-				);
-			}),
 			preview: (title: string) => Effect.flatMap(client(), (api) => api.preview({ title })),
 			printCard: (id: number) => {
 				story.tell(`a visitor asks for a card for member ${id}, whose job logs the member's row and stores the address it prints`);

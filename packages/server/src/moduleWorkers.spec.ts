@@ -18,18 +18,13 @@ moduleWorkers.it(
 );
 
 moduleWorkers.it(
-	"an app that names its own schema has its jobs there and nowhere else, and one whose module still lists pg-boss's tables is refused before a second schema exists",
+	"an app that names its own schema has its jobs there and nowhere else",
 	[jobsIn("club_jobs")],
-	function* ({ complete, jobSchemas, migrationListing, publish, published }) {
+	function* ({ complete, jobSchemas, publish, published }) {
 		yield* publish("A note");
 		yield* complete();
 		yield* outcomes([
 			["finished jobs", () => published(), ["Published: A note"]],
-			[
-				"leftover pgBossSchema()",
-				() => migrationListing("old_jobs"),
-				expect.stringContaining("lists pgBossSchema() for pg-boss:old_jobs. Delete it"),
-			],
 			["schemas with jobs", () => jobSchemas(), ["club_jobs"]],
 		]);
 	},
