@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 - 2026-12-23
+
+### Breaking
+
+- `defineEmailQueue` takes no `label`, which already did nothing. Delete it.
+
 ## 0.14.1 - 2026-12-23
 
 ### Changed

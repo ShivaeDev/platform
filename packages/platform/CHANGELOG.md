@@ -1,5 +1,93 @@
 # Changelog
 
+## 0.82.0 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/access` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/admin` from 0.41.1 to 0.41.2.
+- Update `@shivaedev/changes` from 0.16.0 to 0.17.0.
+- Update `@shivaedev/contract` from 0.74.0 to 0.75.0.
+- Update `@shivaedev/email` from 0.14.1 to 0.15.0.
+- Update `@shivaedev/environment` from 0.3.0 to 0.4.0.
+- Update `@shivaedev/form` from 0.26.0 to 0.27.0.
+- Update `@shivaedev/identity` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/jobs` from 0.61.0 to 0.62.0.
+- Update `@shivaedev/mcp` from 0.19.1 to 0.19.2.
+- Update `@shivaedev/native` from 0.15.1 to 0.15.2.
+- Update `@shivaedev/push` from 0.2.2 to 0.2.3.
+- Update `@shivaedev/react` from 0.85.1 to 0.86.0.
+- Update `@shivaedev/reconciler` from 0.4.4 to 0.4.5.
+- Update `@shivaedev/server` from 0.66.1 to 0.67.0.
+- Update `@shivaedev/sql` from 0.67.0 to 0.68.0.
+- Update `@shivaedev/webhooks` from 0.16.2 to 0.17.0.
+
+### Breaking
+
+- `@shivaedev/server`: the web server deletes accounts by itself, with the sign-in that `web.ts` mounts, so it knows the tables of every plugin that runs. Delete `services: accountDeletion(auth)` from your registration and the import from `@shivaedev/identity/server/better-auth/accountDeletion.ts`, which is gone. `{ module: Account }` is all that lets people delete their own account, and an app that only has the Users page needs no registration for it. A worker has no `AccountDeletion`.
+- `@shivaedev/server`: an app that hands data over before an account goes names the service in the registration: `services: accountDeletion(auth, { handOver: HouseholdHandOver }).pipe(Layer.provide(HouseholdHandOver.layer))` becomes `accountHandOver: HouseholdHandOver, services: HouseholdHandOver.layer`. Several registrations can each name one, and all of them run in the deletion's transaction.
+- `@shivaedev/server`: `web` returns the sessions themselves: `sessions: Layer.succeed(SessionPolicy, mounted.sessions)` becomes `sessions: mounted.sessions`. An app that builds its sessions without `betterAuthMount` and lets people delete accounts gives them an `accountDeletion` Layer.
+- `@shivaedev/access`: `RoleSet` has `holders` too. Every set that `roleSet` makes has it.
+- `@shivaedev/identity`: `accountDeletion` is gone, because the sessions that `betterAuthMount` returns bring the deletion with them. A server without `webHost` takes the Layer from `mounted.sessions.accountDeletion`.
+- `@shivaedev/react`: Every app now keeps two things in the browser of a signed-in person, so that the next visit opens at once: who they are (id, name, email address, permissions and when the session ends, never the login itself), and the last 100 answers they saw. Anybody who uses the same browser profile can read them. Signing out removes both; a sign-out on another device removes them once the app is online here again. Delete the lines that turned this on: `persist` from `SessionApp` and `SessionBoundary`, `remember` from `authSession`, your `deviceStorage` Layer, and the `session.signOut(…)` around the sign-out request, which leaves `Atom.fn<void>()(() => account.signOut.run({}))`. An app with a `SessionBoundary` of its own passes it `signOut`.
+- `@shivaedev/react`: The session of `authSession` has the user's `id`, `name`, `email`, `emailVerified` and `permissions`, and the session's `id` and `expiresAt`. Read any other field with a query. A test that makes a session by hand gives these fields. A test that wants a storage of its own puts a Layer into the atom `deviceStorage` of `@shivaedev/react/client/deviceStorage.ts`. Drafts always stay in the browser.
+- `@shivaedev/identity`: `SessionMemory` uses the browser when nothing else is given, and `browserSessionMemory` is no Layer any more. Delete `Effect.provide(browserSessionMemory)` around `recallSession`, `rememberSession` and `forgetSession`. `forgetSession` also removes the stored answers.
+- `@shivaedev/contract`: `QueryStorageProvider` uses the browser when nothing else is given, and `browserQueryStorage` is no Layer any more. Delete the line that provides it.
+- `@shivaedev/email`: `defineEmailQueue` takes no `label`, which already did nothing. Delete it.
+- `@shivaedev/server`: **an app that keeps its jobs in its own PostgreSQL schema moves the name to `jobs.schema` in its description, or the jobs that wait at the moment of the update stay behind in the old tables.** Delete `pgBossSchema()` from your registration. The description brings pg-boss's connection and tables itself:
+
+  ```ts
+  // before
+  jobs: { client: pgBossLayer({ max: 4, schema: "club_jobs" }), runIn: "worker" },
+  // after
+  jobs: { maxConnections: 4, runIn: "worker", schema: "club_jobs" },
+  ```
+
+  An app without its own schema name writes only `jobs: { runIn: "worker" }`. The jobs use `DATABASE_URL`, as the app does. A test that gave `client` its own `JobsClientFactory` puts that Layer in `replacements`.
+- `@shivaedev/sql`: `migratePostgres`, `assertPostgresMigrations` and `pendingPostgresMigrations` take no `release` any more, and `postgresRelease.ts` and `makeWorkerRelease.ts` are gone. Delete the option. `release` in the `migrations` of the app host and the worker host stays as it is. A program that calls `coordinateWorkerRelease` without that host adds `workerTable()` from `@shivaedev/sql/workerTable.ts` to the `components` of its `migratePostgres`.
+- `@shivaedev/sql`: `changes` from `@shivaedev/sql/changes.ts` is gone. `invalidateOnCommit` from `@shivaedev/sql/transact.ts` does the same, and takes the keys as one list.
+  - Before: `yield* changes({ notes: [notes.item(id)], lists: [lists.item(listId)] }).record()`
+  - After: `yield* invalidateOnCommit([notes.item(id), lists.item(listId)])`
+  - Before: `yield* changes({ notes: [notes.item(id)] }).record({ publication: "local" })`
+  - After: `yield* invalidateOnCommit([notes.item(id)], { publication: "local" })`
+- `@shivaedev/server`: one file starts everything. Write `src/server/main.ts`:
+
+  ```ts
+  import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
+  import { Owner } from "#roles/Owner.ts";
+
+  appCommands({
+  	admin: Owner.name,
+  	app: () => import("#server/app.ts"),
+  	seed: () => import("#server/seed.ts"),
+  	web: () => import("#server/web.ts"),
+  });
+  ```
+
+  Leave out `admin` or `seed` if your app has no such thing. Then replace these scripts, whose names stay the same:
+
+  ```json
+  "admin:create": "node src/server/main.ts admin",
+  "db:seed": "node src/server/main.ts seed",
+  "db:setup": "node src/server/main.ts setup",
+  "dev": "shivaedev-build dev",
+  "migrate": "node src/server/main.ts migrate",
+  "start": "node src/server/main.ts start",
+  "worker": "node src/server/main.ts worker",
+  ```
+
+  Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `setupDatabases` now takes the arguments of the command.
+- `@shivaedev/webhooks`: a `WebhookReceiptsSchema` that you provide around `webHost` and `migrateApp` no longer reaches the migration, so write `webhookReceipts({ schema })` in the registration that lists the table, and `Layer.succeed(WebhookReceiptsSchema, schema)` in its `services`. Nothing fails if you leave both out: the migration makes a new, empty `webhook_receipts` in the default schema, the route reads that one, and a delivery that the sender repeats runs its jobs a second time. With only one of the two, a new database answers every delivery with 503. An app without a schema of its own changes nothing.
+- `@shivaedev/jobs`: `makePgBoss` takes no list of queue names. Replace `makePgBoss("app/MailJobs", [SendWelcome.name])` with `makePgBoss("app/MailJobs")`. `PgBossQueueNamesError` is gone.
+- `@shivaedev/sql`: a `ChangeObserver` gets the list of published keys, and no event any more.
+  - Before: `Effect.provideService(ChangeObserver, (event) => (event._tag === "Published" ? look(event.changes) : Effect.void))`
+  - After: `Effect.provideService(ChangeObserver, (keys) => look(keys))`
+  - An observer that ignores its argument, such as `() => refresh()`, still compiles, but it is called only when keys are published, and no longer when they are recorded or rolled back.
+- `@shivaedev/changes`: the `Observer` of a channel changes in the same way, and the type `Observation` is gone. Nobody can observe recorded or rolled-back changes any more.
+- `@shivaedev/changes`: `makeCapture` from `capture.ts` is gone. In a test, `expectPublished` from `@shivaedev/test-kits/sql/testing.ts` checks the published keys.
+  - Before: `const capture = yield* makeCapture<unknown>(); yield* save.pipe(Effect.provide(capture.layer(ChangeObserver)));` and then a check of `yield* capture.attempted`
+  - After: `yield* save.pipe(expectPublished(keys))`
+
 ## 0.81.1 - 2026-12-23
 
 ### Changed

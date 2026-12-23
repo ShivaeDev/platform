@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-23
+
+### Breaking
+
+- a `WebhookReceiptsSchema` that you provide around `webHost` and `migrateApp` no longer reaches the migration, so write `webhookReceipts({ schema })` in the registration that lists the table, and `Layer.succeed(WebhookReceiptsSchema, schema)` in its `services`. Nothing fails if you leave both out: the migration makes a new, empty `webhook_receipts` in the default schema, the route reads that one, and a delivery that the sender repeats runs its jobs a second time. With only one of the two, a new database answers every delivery with 503. An app without a schema of its own changes nothing.
+
 ## 0.16.2 - 2026-12-23
 
 ### Changed

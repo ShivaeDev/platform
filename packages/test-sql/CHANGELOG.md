@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.0 - 2026-12-23
+
+### Breaking
+
+- the `migrations` of a test layer and of `migrationSteps` take no `release` any more. Delete it.
+
 ## 0.35.1 - 2026-12-23
 
 ### Fixed
