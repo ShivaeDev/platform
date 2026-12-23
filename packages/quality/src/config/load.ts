@@ -1,29 +1,25 @@
 import { Effect, type FileSystem, Path } from "effect";
 import { type ConfigInput, decodeConfig } from "#config/decode.ts";
-import { DEFAULT_EXTENSIONS } from "#config/defaultExtensions.ts";
 import { readConfig } from "#config/read.ts";
 import { type ResolvedRules, resolveRules } from "#config/resolve.ts";
 import { validOrFail } from "#decoded.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import type { SetupFailure } from "#failure.ts";
-import type { InventoryScope } from "#inventory/collect.ts";
 
-export interface ResolvedConfig extends ResolvedRules, InventoryScope {
-	readonly baseline: string;
+export interface ResolvedConfig extends ResolvedRules {
 	readonly entries: readonly string[];
 	readonly exceptions: readonly ExceptionDeclaration[];
 	readonly file: string;
 	readonly nonEffectFolders: readonly string[];
 	readonly root: string;
+	readonly sources: readonly string[];
 }
 
 function resolved(root: string, file: string, config: ConfigInput, rules: ResolvedRules): ResolvedConfig {
 	return {
 		...rules,
-		baseline: config.baseline ?? "quality-baseline.jsonl",
 		entries: config.entries ?? [],
 		exceptions: config.exceptions ?? [],
-		extensions: config.extensions ?? DEFAULT_EXTENSIONS,
 		file,
 		nonEffectFolders: config.nonEffectFolders ?? [],
 		root,

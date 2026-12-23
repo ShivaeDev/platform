@@ -9,7 +9,7 @@ import type { Violation } from "#engine/violation.ts";
 import { biomeExceptions } from "#exceptions/biomeFindings.ts";
 import type { RegistryEntry, StaleRegistryEntry } from "#exceptions/registry.ts";
 import { registryEntries } from "#exceptions/registryEntries.ts";
-import { SetupFailure } from "#failure.ts";
+import { type SetupFailure, setupFailure } from "#failure.ts";
 import { collectInventory, type Inventory } from "#inventory/collect.ts";
 import { setManifestFiles } from "#manifestInventory.ts";
 import { manifestReader } from "#manifestReader.ts";
@@ -24,18 +24,12 @@ export interface Session {
 	readonly violations: readonly Violation[];
 }
 
-function setup<TValue, TRequirements>(effect: Effect.Effect<TValue, Error, TRequirements>): Effect.Effect<TValue, SetupFailure, TRequirements> {
-	return Effect.mapError(effect, (failure) =>
-		failure instanceof SetupFailure ? failure : new SetupFailure({ cause: failure, message: failure.message }),
-	);
-}
-
 export const scan = Effect.fn("Engine.scan")(function* (
 	config: ResolvedConfig,
 ): Effect.fn.Return<Pick<Session, "inventory" | "staleRegistry" | "violations">, SetupFailure, RuleServices> {
 	const { relative } = yield* Path.Path;
 
-	const inventory = yield* setup(collectInventory(config.root, config));
+	const inventory = yield* Effect.mapError(collectInventory(config.root, config.sources), setupFailure);
 	const readText = yield* manifestReader(config.root);
 	setManifestFiles(readText, inventory.manifestFiles);
 	const inputs = {
@@ -48,7 +42,10 @@ export const scan = Effect.fn("Engine.scan")(function* (
 		root: config.root,
 		sources: inventory.sources,
 	};
-	const { kept, stale } = yield* setup(biomeExceptions(yield* runRules(config.active, inputs, config.skippedHalves), inputs, config.skippedHalves));
+	const { kept, stale } = yield* Effect.mapError(
+		biomeExceptions(yield* runRules(config.active, inputs, config.skippedHalves), inputs, config.skippedHalves),
+		setupFailure,
+	);
 	return { inventory, staleRegistry: stale, violations: kept };
 });
 
