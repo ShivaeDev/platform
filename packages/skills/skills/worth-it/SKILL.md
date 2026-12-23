@@ -60,3 +60,4 @@ In a pull request, do not list the cases that you decided against. A list makes 
 These questions are about guards against what hardly happens. Types, names, structure and lint rules stay strict, because everyone meets them every day. A feature that people enjoy may cost many lines.
 
 They also apply to code that is already there. When you touch a guard or a test that fails them, take it out in the same change. Read its `git log` first: what came from a real bug has its person and its day.
+A trial line.
