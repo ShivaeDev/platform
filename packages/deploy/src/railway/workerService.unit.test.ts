@@ -20,3 +20,9 @@ it("workers retain application settings alongside the draining default", () => {
 	expect(worker.variables).not.toHaveProperty("TRUSTED_PROXY");
 	expect(worker.variables).not.toHaveProperty("AUTH_CLIENT_IP_HEADER");
 });
+
+it("the app's own draining time replaces the default", () => {
+	const worker = workerService("jobs", { deploy: { drainingSeconds: 120 }, start: "pnpm jobs" });
+
+	expect(worker.deploy?.drainingSeconds).toBe(120);
+});
