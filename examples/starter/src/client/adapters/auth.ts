@@ -3,6 +3,7 @@ import { Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { browserQueryStorage } from "@shivaedev/contract/adapters/browserQueryStorage.ts";
 import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
+import { type AccountClient, accountClient } from "@shivaedev/identity/client/account.ts";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
@@ -15,7 +16,7 @@ import type { Credentials } from "#client/Credentials.ts";
 export type AppSession = PermissionSession & { readonly user: { readonly id: string }; readonly session?: { readonly id: string } };
 
 export interface AuthActions {
-	readonly resetPassword: Atom.AtomResultFn<{ readonly token: string; readonly newPassword: string }, unknown, AuthFailure>;
+	readonly resetPassword: AccountClient["resetPassword"];
 	readonly signOut: Atom.AtomResultFn<void, unknown, AuthFailure>;
 	readonly submit: Atom.AtomResultFn<{ readonly mode: "sign-in" | "sign-up"; readonly credentials: Credentials }, unknown, AuthFailure>;
 }
@@ -35,7 +36,7 @@ export function makeAuth(
 		{ remember: deviceStorage, runtime: options.runtime },
 	);
 	const actions: AuthActions = {
-		resetPassword: authAction(authCall((body, signal) => client.resetPassword({ ...body, fetchOptions: { signal } }))),
+		resetPassword: accountClient(client).resetPassword,
 		signOut: Atom.fn<void>()(() => session.signOut(authCall((_: undefined, signal) => client.signOut({ fetchOptions: { signal } }))(undefined))),
 		submit: authAction(
 			authCall(({ mode, credentials }, signal) =>

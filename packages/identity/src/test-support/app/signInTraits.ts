@@ -112,6 +112,11 @@ export const twoSignInsPerMinute = configured(
 	},
 );
 
+export const twoPasswordChangesPerMinute = configured("a visitor may try to change a password twice a minute", (settings) => {
+	settings.env.AUTH_RATE_LIMIT_ENABLED = undefined;
+	settings.options = { ...settings.options, rateLimit: { customRules: { "/change-password": { max: 2, window: 60 } } } };
+});
+
 export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0.0.1, which names each visitor in X-Real-IP", (settings) => {
 	Object.assign(settings.env, { "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" });
 });
