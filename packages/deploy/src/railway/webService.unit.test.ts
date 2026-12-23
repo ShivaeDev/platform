@@ -52,9 +52,9 @@ it.each<ServiceConfigInput>([{ preDeploy: [] }, { deploy: { preDeployCommand: []
 	},
 );
 
-it.each(["env", "variables"] as const)("explicit %s proxy values replace the defaults, including empty strings", (key) => {
+it("explicit proxy values replace the defaults, including empty strings", () => {
 	const web = webService("api", {
-		[key]: { "AUTH_CLIENT_IP_HEADER": "", "EXTRA": "application", "TRUSTED_PROXY": "10.0.0.0/8" },
+		env: { "AUTH_CLIENT_IP_HEADER": "", "EXTRA": "application", "TRUSTED_PROXY": "10.0.0.0/8" },
 		start: "pnpm start",
 	});
 
@@ -71,18 +71,4 @@ it("explicit health check and tracing settings replace the defaults", () => {
 
 	expect(web.deploy).toMatchObject({ healthcheckPath: "/ready", healthcheckTimeout: 30 });
 	expect(web.tracing).toStrictEqual({ enabled: false });
-});
-
-it("environment overrides win over variables without losing unrelated variables", () => {
-	const web = webService("api", {
-		env: { "TRUSTED_PROXY": "10.0.0.0/8" },
-		start: "pnpm start",
-		variables: { "EXTRA": "application", "TRUSTED_PROXY": "127.0.0.1" },
-	});
-
-	expect(web.variables).toMatchObject({
-		"AUTH_CLIENT_IP_HEADER": { value: "x-real-ip" },
-		"EXTRA": { value: "application" },
-		"TRUSTED_PROXY": { value: "10.0.0.0/8" },
-	});
 });

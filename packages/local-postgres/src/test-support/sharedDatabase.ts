@@ -4,12 +4,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, PlatformError } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { LOCAL_SERVER, localPostgres } from "#server/localPostgres.ts";
+import { LOCAL_SERVER, prepareDatabases, sql as runSql } from "#server/localPostgres.ts";
 import { environmentGate } from "#test/environmentGate.ts";
 
 const SERVER = `${LOCAL_SERVER}/postgres`;
 const PASSWORD = "query-role-%+:@/password";
-const setup = localPostgres({});
 
 export const sharedContainer = await environmentGate("the shared container development-postgres", "docker", ["inspect", "development-postgres"]);
 
@@ -24,7 +23,7 @@ export const sharedDatabase = storyKit({
 		});
 		const name = `story_${randomUUID().replaceAll("-", "")}`;
 		yield* Effect.addFinalizer(() =>
-			setup.sql(SERVER, `DROP DATABASE IF EXISTS "${name}"`).pipe(Effect.andThen(setup.sql(SERVER, `DROP ROLE IF EXISTS "${name}"`)), Effect.orDie),
+			runSql(SERVER, `DROP DATABASE IF EXISTS "${name}"`).pipe(Effect.andThen(runSql(SERVER, `DROP ROLE IF EXISTS "${name}"`)), Effect.orDie),
 		);
 		const state: { answer?: string; failure?: Error } = {};
 		return { ...state, commandLines, name, spawner };
@@ -36,7 +35,7 @@ export const sharedDatabase = storyKit({
 	stages: ["machine"],
 	verbs(engine, story) {
 		function sql(url: string | URL, query: string) {
-			return setup.sql(url, query).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, engine.spawner));
+			return runSql(url, query).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, engine.spawner));
 		}
 		const database = `${LOCAL_SERVER}/${engine.name}`;
 		return {
@@ -53,7 +52,7 @@ export const sharedDatabase = storyKit({
 				}),
 			prepare: Effect.fn("SharedDatabase.prepare")(function* () {
 				story.tell("setup prepares the app's database");
-				yield* setup.prepareDatabases([database]);
+				yield* prepareDatabases([database]);
 			}),
 			query: Effect.fn("SharedDatabase.query")(function* (parameters: string, query: string) {
 				story.tell(`a script runs ${query} at a URL with ?${parameters}`);
