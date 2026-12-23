@@ -413,7 +413,7 @@
 				"noYamlEmptyMapValues": "error",
 				"noYamlEmptySequenceEntries": "error",
 				"noZeroFractions": "error",
-				"noZeroLengthUnit": "error",
+				"noZeroLengthUnit": "off",
 				"useAccessorPairs": "error",
 				"useBetterDomTraversing": "error",
 				"useBigintLiterals": "error",
