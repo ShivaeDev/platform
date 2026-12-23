@@ -112,6 +112,18 @@ notesApp.it(
 	},
 );
 
+notesApp.it("a refresh that fails keeps the note open with what she typed", [milkIsOpen], function* ({ alice, theServer }) {
+	yield* alice.types("Title", "Buy oat milk");
+	yield* theServer.stopsAnswering("read");
+
+	yield* alice.presses("Refresh");
+
+	yield* outcomes([
+		["editor", () => alice.editor(), { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" }],
+		["notices", () => alice.notices(), ["Your notes are out of reach. Try again in a minute."]],
+	]);
+});
+
 notesApp.it(
 	"a save answered only after her phone changed the note again leaves the phone's change on her screen",
 	[milkIsOpen],
