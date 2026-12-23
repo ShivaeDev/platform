@@ -44,7 +44,6 @@ export function useLeaveSession(): Leaving {
 	);
 }
 
-// Written out, so that an app reads the failures of its own sign-out and not those this package was compiled with.
 type SignOutState = RegisteredAuth["signOut"] extends Atom.AtomResultFn<void, infer A, infer E> ? ActionState<void, A, E> : never;
 
 export function useSignOut(): SignOutState {
