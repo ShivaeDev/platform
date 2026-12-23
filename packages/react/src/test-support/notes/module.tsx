@@ -26,7 +26,7 @@ export function notesModule(parts: AppParts) {
 					const { data } = listQuery.useQuery();
 					return (
 						<NoteList api={notes} notes={data}>
-							<NewNote draft="new-note" notes={notes} />
+							<NewNote notes={notes} />
 						</NoteList>
 					);
 				},
@@ -49,7 +49,7 @@ export function notesModule(parts: AppParts) {
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
 					const { data } = noteQuery.useQuery();
-					return <NotePage draft={`note-${data.id}`} note={loaded} notes={notes} title={data.title} />;
+					return <NotePage note={loaded} notes={notes} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,
