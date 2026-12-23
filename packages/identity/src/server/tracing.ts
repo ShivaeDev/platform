@@ -48,15 +48,17 @@ function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: Se
 	const mapped = Option.flatMap(Cause.findErrorOption(cause), (error) =>
 		ErrorReporter.isIgnored(error) && Predicate.hasProperty(error, "cause") && Cause.isCause(error.cause) ? Option.some(error.cause) : Option.none(),
 	);
+	// A native RPC server composed without the host logs through unmasked loggers, and this layer's sensitive option is its only mask.
+	function defectLogged(defect: Cause.Cause<unknown>) {
+		return Effect.annotateLogs(Effect.logError("RPC defect", redactDiagnosticCause(defect, sensitive)), annotations);
+	}
 	if (Option.isSome(mapped)) {
-		// A native RPC server composed without the host logs through unmasked loggers, and this layer's sensitive option is its only mask.
-		return Effect.annotateLogs(Effect.logError("RPC defect", redactDiagnosticCause(mapped.value, sensitive)), annotations);
+		return defectLogged(mapped.value);
 	}
 	if (!Cause.hasDies(cause)) {
 		return Effect.annotateLogs(Effect.logInfo("RPC failure"), { ...annotations, "rpc.failure": failureTag(cause, sensitive) });
 	}
-	const defects = cause.reasons.filter(Cause.isDieReason).map((reason) => reason.defect);
-	return Effect.annotateLogs(Effect.logError("RPC defect"), { ...annotations, "rpc.defect": defects });
+	return defectLogged(cause);
 }
 export function requestTracingLayer(options: RequestTracingOptions = {}): Layer.Layer<RequestTracing> {
 	return Layer.succeed(RequestTracing, (effect, { headers, payload, rpc }) =>

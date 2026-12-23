@@ -6,10 +6,12 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
+import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
 import type { AdminScreenRoute, AdminScreenRoutes, DetailBelowPage, ScreenPage } from "#client/screenPage.ts";
 import { UsersView } from "#client/UsersView.ts";
+import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
 import { SessionsPage } from "#sessions/Page.ts";
@@ -47,6 +49,7 @@ export function adminScreen<const TPage extends ScreenPage>(
 }
 
 const readyScreens = [
+	adminScreen(ErrorsPage, () => ({ component: ErrorsView })),
 	adminScreen(JobsPage, () => ({ component: JobsView })),
 	adminScreen(SessionsPage, () => ({ component: SignedInSessions })),
 	adminScreen(UsersPage, () => ({ component: UsersView })),

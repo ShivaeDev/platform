@@ -22,6 +22,8 @@ export interface DescribedAuth extends AuthSchemaDeclaration {
 	readonly roles?: RoleTables<string>["roles"] | undefined;
 }
 
+export type RoleAuth = DescribedAuth & { readonly roles: NonNullable<DescribedAuth["roles"]> };
+
 export interface DescribedDatabase {
 	readonly maxConnections?: number;
 	// An app in production keeps the table its first deployment wrote. Under another name every migration would run again.

@@ -1,5 +1,5 @@
 import { twoFactor } from "better-auth/plugins";
-import { Context, Effect, Layer, Ref } from "effect";
+import { type Config, Context, Effect, Layer, Ref } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
 import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -11,11 +11,13 @@ import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Departures, deskDeparture, notesDeparture } from "#test/departures.ts";
 import { Handover } from "#test/Handover.ts";
+import { Invoices } from "#test/Invoices.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
@@ -35,6 +37,7 @@ interface Office {
 }
 
 interface OfficeJobs {
+	readonly jobs?: { readonly runIn: "web" | "worker"; readonly services?: Layer.Layer<never, Config.ConfigError> };
 	readonly queues: readonly JobsEntry[];
 	readonly replacements: Layer.Layer<never>;
 }
@@ -43,11 +46,15 @@ function mountedAuth<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) 
 	return { ...auth, options: { ...auth.options, plugins: [...(auth.options.plugins ?? []), twoFactor()] } };
 }
 
-function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, office: Office, { queues, replacements }: OfficeJobs) {
+function officeApp<TOptions extends DeclaredOptions>(
+	auth: AppAuth<TOptions>,
+	office: Office,
+	{ jobs = { runIn: "worker" }, queues, replacements }: OfficeJobs,
+) {
 	return {
 		auth,
 		database: {},
-		jobs: { runIn: "worker" },
+		jobs,
 		modules: appModules([
 			{
 				admin: [Tasks, Handover],
@@ -59,6 +66,7 @@ function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, of
 				queues,
 				services: Layer.mergeAll(Layer.succeed(OpenTasks, office.tasks), Notes.layer),
 			},
+			{ module: Invoices },
 			notesDeparture,
 			deskDeparture,
 		]),
@@ -94,7 +102,12 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		Bob: join("Bob", TEAM.Bob),
 		Otto: join("Otto", TEAM.Otto),
 	});
-	return { accounts, adapter, context, departures, join, logs, tasks, team, url };
+	const visit = Effect.fnUntraced(function* (person: Member, arrives: ReturnType<typeof httpVisitor> = httpVisitor(url)) {
+		const browser = yield* arrives;
+		yield* browser.seedCookies(team[person].cookies);
+		return browser;
+	});
+	return { accounts, adapter, context, departures, join, logs, tasks, team, url, visit };
 });
 
 export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;

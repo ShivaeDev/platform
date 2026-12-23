@@ -33,19 +33,14 @@ const peopleEngine = Effect.fnUntraced(function* <TOptions extends DeclaredOptio
 	const host = yield* startHost(auth);
 	const sql = yield* SqlClient.SqlClient;
 	yield* browserZone("Europe/Berlin");
-	const visit = Effect.fnUntraced(function* (person: Member) {
-		const browser = yield* httpVisitor(host.url);
-		yield* browser.seedCookies(host.team[person].cookies);
-		return browser;
-	});
-	const browsers = new Map<string, Effect.Success<ReturnType<typeof visit>>>();
+	const browsers = new Map<string, Effect.Success<ReturnType<typeof host.visit>>>();
 	// Someone outside the team keeps one browser, whose cookies follow what they do; a team member arrives signed in.
 	const browserOf = Effect.fnUntraced(function* (name: string) {
-		const browser = browsers.get(name) ?? (isMember(name) ? yield* visit(name) : yield* httpVisitor(host.url));
+		const browser = browsers.get(name) ?? (isMember(name) ? yield* host.visit(name) : yield* httpVisitor(host.url));
 		browsers.set(name, browser);
 		return browser;
 	});
-	return { ...host, browserOf, open: new Map<Member, OpenPage>(), roleNames, sql, visit };
+	return { ...host, browserOf, open: new Map<Member, OpenPage>(), roleNames, sql };
 });
 type Engine = Effect.Success<ReturnType<typeof peopleEngine>>;
 

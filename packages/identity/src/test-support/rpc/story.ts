@@ -36,19 +36,23 @@ function causeOf(error: unknown) {
 	return Predicate.hasProperty(error, "cause") && Cause.isCause(error.cause) ? described(Cause.squash(error.cause)) : described(error);
 }
 
+function thrownBy(reason: Cause.Reason<unknown>) {
+	if (Cause.isDieReason(reason)) {
+		return [reason.defect];
+	}
+	return Cause.isFailReason(reason) ? [reason.error] : [];
+}
+
 function logLine({ annotations, cause, level, message }: RecordedLog) {
-	const defects = annotations["rpc.defect"];
+	const defects = cause.reasons.flatMap(thrownBy);
 	return {
-		defects: Array.isArray(defects) ? defects.map(described) : cause.reasons.filter(Cause.isFailReason).map(({ error }) => described(error)),
+		defects: defects.map(described),
 		failure: annotations["rpc.failure"],
 		level,
 		message: String(message),
 		method: annotations["rpc.method"],
 		payload: annotations["rpc.payload"],
-		stacks: cause.reasons.flatMap((reason) => {
-			const error = Cause.isFailReason(reason) ? reason.error : undefined;
-			return error instanceof Error ? [error.stack] : [];
-		}),
+		stacks: defects.flatMap((defect) => (defect instanceof Error ? [defect.stack] : [])),
 	};
 }
 

@@ -24,7 +24,11 @@ database.it(
 			["details", () => job("confirmation"), expect.objectContaining({ data: masked })],
 			["failed jobs", () => listed("app", "failed", Mail), expect.objectContaining({ jobs: [expect.objectContaining({ data: masked })] })],
 			["listed failure", () => listedOutputs("app", "failed", Mail), [rejected]],
-			["log annotations", () => logContext("mail attempted"), expect.objectContaining({ annotations: { component: "mail", token: "<redacted>" } })],
+			[
+				"log annotations",
+				() => logContext("mail attempted"),
+				expect.objectContaining({ annotations: { component: "mail", "job.id": expect.any(String), "job.queue": Mail.name, token: "<redacted>" } }),
+			],
 			["logs", () => logged("app"), expect.arrayContaining([{ level: "Info", message: masked }])],
 			["logs with a secret", () => loggedWith([LINK, "private note", payload.token]), []],
 			["stored failure", () => storedOutput("confirmation"), rejected],

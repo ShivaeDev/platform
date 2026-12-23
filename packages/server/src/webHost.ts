@@ -9,6 +9,7 @@ import { announcedRelease } from "#appRelease.ts";
 import { describedDatabase } from "#describedDatabase.ts";
 import type { LayerPart, ModulesOf, Part, ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
+import { errorLines } from "#errorLines.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
 import type { HostRouteRequirements } from "#hostOptions.ts";
@@ -98,7 +99,10 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 				);
 			}),
 		),
-	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
+	).pipe(
+		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
+		Layer.provide(Layer.mergeAll(errorLines(app), hostCrypto, hostModels())),
+	);
 }
 
 const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined) {

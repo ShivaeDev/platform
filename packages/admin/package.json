@@ -64,7 +64,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
-		"@shivaedev/jobs": "workspace:*"
+		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",
@@ -73,7 +74,6 @@
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
-		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
