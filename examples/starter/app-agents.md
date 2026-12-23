@@ -18,7 +18,7 @@ Decide whether a change is needed before you decide how to build it. For a guard
 
 ## Screens
 
-A page reads its data with `queryRoute`, and a part of a page with `useQuery` inside `QueryView`, which shows that the data is loading or could not be read. Give both one look for the whole app, as `queryLoading` and `queryFailure` in `src/client/routing.tsx`. Never show an error or a "Refreshing…" beside data: a refresh that fails is a notice, which the framework publishes. A sheet or dialog about one row keeps the row's id in state and reads the row from the query, so it follows changes and closes when the row is gone.
+A page reads its data with `queryRoute`, and a part of a page with `useQuery` inside `QueryView`, which shows that the data is loading or could not be read. Each component gets its client with `useClient(Contract)`, as in `useQuery(useClient(Notes).list.query())`, and hands none down as a prop. Give both one look for the whole app, as `queryLoading` and `queryFailure` in `src/client/routing.tsx`. Never show an error or a "Refreshing…" beside data: a refresh that fails is a notice, which the framework publishes. A sheet or dialog about one row keeps the row's id in state and reads the row from the query, so it follows changes and closes when the row is gone.
 
 A ternary, `&&`, `||` or `??` never picks JSX. Extract a component that receives the data, decides with an `if` and an early return, and returns `null` when there is nothing to show. Name it after what the screen shows, not a general `<Show when={…}>`.
 
