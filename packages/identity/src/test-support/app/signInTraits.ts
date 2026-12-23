@@ -112,7 +112,6 @@ export const twoSignInsPerMinute = configured(
 );
 
 export const twoPasswordChangesPerMinute = configured("a visitor may try to change a password twice a minute", (settings) => {
-	settings.env.AUTH_RATE_LIMIT_ENABLED = undefined;
 	settings.options = { ...settings.options, rateLimit: { customRules: { "/change-password": { max: 2, window: 60 } } } };
 });
 

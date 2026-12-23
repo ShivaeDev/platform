@@ -1,41 +1,108 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { accountRefusal } from "#client/accountRefusal.ts";
+import type { AuthFailure } from "#client/AuthFailure.ts";
+import { accountRefusal, type RefusedFields } from "#client/accountRefusal.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 
-type Route<TInput> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<unknown, object>>;
+type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
 
 export interface AccountRoutes {
+	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
 	readonly changePassword: Route<{ currentPassword: string; newPassword: string; revokeOtherSessions: boolean }>;
 	readonly requestPasswordReset: Route<{ email: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
+	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
+	readonly signIn: { readonly email: Route<{ "callbackURL"?: string; email: string; password: string }> };
+	readonly signOut: Route<Record<never, never>>;
+	readonly signUp: {
+		readonly email: Route<
+			{ "callbackURL"?: string; email: string; name: string; password: string },
+			{ readonly token?: string | null | undefined } | null
+		>;
+	};
+	readonly updateUser: Route<{ name: string }>;
+	readonly verifyEmail: Route<{ query: { token: string } }>;
 }
 
 const Password = Schema.Redacted(Schema.String);
+const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
 const runtime = Atom.runtime(Layer.empty);
 
-function accountCommand<TPayload extends Schema.Struct<Schema.Struct.Fields>>(
-	payload: TPayload,
-	send: (input: TPayload["Type"], signal: AbortSignal) => ReturnType<Route<never>>,
+function accountCommand<TFields extends Schema.Struct.Fields, A>(
+	fields: TFields,
+	call: (input: Schema.Struct<TFields>["Type"]) => Effect.Effect<A, AuthFailure>,
+	refused: RefusedFields = {},
 ) {
-	const call = authCall(send);
-	return { payload, run: (input: TPayload["Type"]) => call(input).pipe(Effect.asVoid, Effect.mapError(accountRefusal)), runtime };
+	return {
+		payload: Schema.Struct(fields),
+		run: (input: Schema.Struct<TFields>["Type"]) => Effect.mapError(call(input), accountRefusal(refused)),
+		runtime,
+	};
 }
 
 export function accountClient(client: AccountRoutes) {
+	const signUp = accountCommand(
+		{ ...nextPage, email: Schema.String, name: Schema.String, password: Password },
+		authCall(({ password, ...input }, signal) => client.signUp.email({ ...input, password: Redacted.value(password) }, { signal })),
+		{ email: "email", newPassword: "password" },
+	);
 	return {
-		changePassword: accountCommand(Schema.Struct({ currentPassword: Password, newPassword: Password }), ({ currentPassword, newPassword }, signal) =>
-			client.changePassword(
-				{ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword), revokeOtherSessions: true },
-				{ signal },
+		changeEmail: accountCommand(
+			{ ...nextPage, newEmail: Schema.String, password: Password },
+			authCall(({ password, ...input }, signal) => client.changeEmail({ ...input, password: Redacted.value(password) }, { signal })),
+			{ email: "newEmail", password: "password" },
+		),
+		changeName: accountCommand(
+			{ name: Schema.String },
+			authCall((input, signal) => client.updateUser(input, { signal })),
+		),
+		changePassword: accountCommand(
+			{ currentPassword: Password, newPassword: Password },
+			authCall(({ currentPassword, newPassword }, signal) =>
+				client.changePassword(
+					{ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword), revokeOtherSessions: true },
+					{ signal },
+				),
 			),
+			{ newPassword: "newPassword", password: "currentPassword" },
 		),
-		requestPasswordReset: accountCommand(Schema.Struct({ email: Schema.String }), ({ email }, signal) =>
-			client.requestPasswordReset({ email }, { signal }),
+		confirmEmail: accountCommand(
+			{ token: Schema.String },
+			authCall((query, signal) => client.verifyEmail({ query }, { signal })),
 		),
-		resetPassword: accountCommand(Schema.Struct({ newPassword: Password, token: Schema.String }), ({ newPassword, token }, signal) =>
-			client.resetPassword({ newPassword: Redacted.value(newPassword), token }, { signal }),
+		requestPasswordReset: accountCommand(
+			{ email: Schema.String },
+			authCall((input, signal) => client.requestPasswordReset(input, { signal })),
+			{
+				email: "email",
+			},
 		),
+		resetPassword: accountCommand(
+			{ newPassword: Password, token: Schema.String },
+			authCall(({ newPassword, token }, signal) => client.resetPassword({ newPassword: Redacted.value(newPassword), token }, { signal })),
+			{ newPassword: "newPassword" },
+		),
+		sendConfirmation: accountCommand(
+			{ ...nextPage, email: Schema.String },
+			authCall((input, signal) => client.sendVerificationEmail(input, { signal })),
+			{
+				email: "email",
+			},
+		),
+		signIn: accountCommand(
+			{ ...nextPage, email: Schema.String, password: Password },
+			authCall(({ password, ...input }, signal) => client.signIn.email({ ...input, password: Redacted.value(password) }, { signal })),
+			{ email: "email" },
+		),
+		signOut: accountCommand(
+			{},
+			authCall((_, signal) => client.signOut({}, { signal })),
+		),
+		// A page of the app gets no token to read, only `null` when the person must confirm their address first.
+		signUp: {
+			...signUp,
+			run: (input: Parameters<typeof signUp.run>[0]) => Effect.map(signUp.run(input), (created) => ({ signedIn: created?.token !== null })),
+		},
 	};
 }
 

@@ -1,15 +1,72 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { sendsEmails } from "#test/app/emailTraits.ts";
-import { twoPasswordChangesPerMinute } from "#test/app/signInTraits.ts";
+import { confirmsSignUps, sendsEmails } from "#test/app/emailTraits.ts";
+import { allowedList, twoPasswordChangesPerMinute } from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
 const NEW_PASSWORD = "alice-new-password";
-const SPENT = "PreconditionFailed: This link has expired or was already used. Ask for a new one.";
-const TOO_LONG = "BadRequest at newPassword: Choose a shorter password.";
-const TOO_SHORT = "BadRequest at newPassword: Choose a longer password.";
-const TOO_MANY = "TooManyRequests: Too many attempts. Wait a moment and try again.";
-const WRONG = "BadRequest at currentPassword: The password is incorrect.";
+const NO_ADDRESS = "BadRequest VALIDATION_ERROR at email: Enter an email address.";
+const SIGNED_OUT = "Unauthorized UNKNOWN: You are signed out. Sign in and try again.";
+const SPENT = "PreconditionFailed INVALID_TOKEN: This link has expired or was already used. Ask for a new one.";
+const TOO_LONG = "BadRequest PASSWORD_TOO_LONG at newPassword: Choose a shorter password.";
+const TOO_SHORT = "BadRequest PASSWORD_TOO_SHORT at newPassword: Choose a longer password.";
+const TOO_MANY = "TooManyRequests RATE_LIMITED: Too many attempts. Wait a moment and try again.";
+const WRONG_SIGN_IN = "BadRequest INVALID_EMAIL_OR_PASSWORD: The email address or the password is incorrect.";
+const WRONG = "BadRequest INVALID_PASSWORD at currentPassword: The password is incorrect.";
+
+app.it(
+	"dana signs up, must confirm her address before she gets in, and asks for that email again",
+	[sendsEmails(), confirmsSignUps],
+	function* ({ confirmsAddress, mailbox, signsIn, signsUp, wantsConfirmation, windowsPass }) {
+		yield* outcomes([
+			["half an address", () => signsUp("dana", { email: "dana@" }), NO_ADDRESS],
+			["a short password", () => signsUp("dana", { password: "short" }), "BadRequest PASSWORD_TOO_SHORT at password: Choose a longer password."],
+			["her sign-up", () => signsUp("dana"), { signedIn: false }],
+			[
+				"her sign-in before",
+				() => signsIn("dana"),
+				"PreconditionFailed EMAIL_NOT_VERIFIED: Confirm your email address first. Use the link in the email that we sent you.",
+			],
+		]);
+		yield* windowsPass("1 minute");
+		yield* outcomes([
+			["the email again", () => wantsConfirmation({}, "dana"), "accepted"],
+			["the page after each link", () => Effect.map(mailbox(), (emails) => emails.map(({ returnTo }) => returnTo)), ["/notes", "/notes"]],
+			["the link", () => confirmsAddress(), "accepted"],
+			["her sign-in after", () => signsIn("dana"), "accepted"],
+		]);
+	},
+);
+
+app.it(
+	"without a confirmation dana is in at once, and each refusal at the door has its own code",
+	[passwordMember("alice", "bob")],
+	function* ({ changesName, leavesInTheApp, signsIn, signsUp, storedSessions }) {
+		yield* outcomes([
+			["dana's sign-up", () => signsUp("dana"), { signedIn: true }],
+			[
+				"an address of somebody else",
+				() => signsUp("alice"),
+				"Conflict USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL at email: An account with this email address already exists.",
+			],
+			["a wrong password", () => signsIn("alice", "guessed"), WRONG_SIGN_IN],
+			["an address nobody has", () => signsIn("nobody"), WRONG_SIGN_IN],
+			["her new name", () => changesName({ cookie: "alice" }, "Alice B."), "accepted"],
+			["her sign-out", () => leavesInTheApp({ cookie: "alice" }), "accepted"],
+			["her sessions", () => storedSessions("alice"), []],
+			["her name after that", () => changesName({ cookie: "alice" }, "Mallory"), SIGNED_OUT],
+		]);
+	},
+);
+
+app.it(
+	"alice, who is not on the list of the app, reads that she may not sign in",
+	[allowedList("github:1"), passwordMember("alice")],
+	function* ({ signsIn }) {
+		expect(yield* signsIn("alice")).toBe("Forbidden SIGN_IN_REFUSED: This account may not sign in here.");
+	},
+);
 
 app.it(
 	"alice, who forgot her password, sets a new one through the link in her email, and each refusal on the way stands at the field it is about",
@@ -17,7 +74,7 @@ app.it(
 	function* ({ forgotPassword, passwordSignIn, resetsPassword, sentEmails }) {
 		yield* outcomes([
 			["a link that nobody sent", () => resetsPassword(NEW_PASSWORD), SPENT],
-			["half an address", () => forgotPassword("alice", "alice@"), "BadRequest at email: Enter an email address."],
+			["half an address", () => forgotPassword("alice", "alice@"), NO_ADDRESS],
 			["her address", () => forgotPassword("alice"), "accepted"],
 			["the emails", () => sentEmails(), ["ResetPassword to alice"]],
 			["a short password", () => resetsPassword("short"), TOO_SHORT],
@@ -43,12 +100,12 @@ app.it(
 			["her sessions so far", () => storedSessions("alice"), ["valid", "valid"]],
 			["a good password", () => changesPassword(alice, NEW_PASSWORD), "accepted"],
 			["her sessions now", () => storedSessions("alice"), ["valid"]],
-			["the device she left behind", () => changesPassword(alice, NEW_PASSWORD), "Unauthorized: You are signed out. Sign in and try again."],
+			["the device she left behind", () => changesPassword(alice, NEW_PASSWORD), SIGNED_OUT],
 			["her sign-in", () => passwordSignIn("alice", { password: NEW_PASSWORD }), "signed in"],
 			[
 				"bob, who has only GitHub",
 				() => changesPassword({ cookie: "bob" }, NEW_PASSWORD),
-				"PreconditionFailed: This account has no password to change.",
+				"PreconditionFailed CREDENTIAL_ACCOUNT_NOT_FOUND: This account has no password to change.",
 			],
 		]);
 	},
@@ -65,6 +122,6 @@ app.it(
 			["one too many", () => changesPassword(alice, NEW_PASSWORD), TOO_MANY],
 		]);
 		yield* hostStops();
-		expect(yield* changesPassword(alice, NEW_PASSWORD)).toBe("AuthUnavailable: The account could not be reached.");
+		expect(yield* changesPassword(alice, NEW_PASSWORD)).toBe("AuthUnavailable UNKNOWN: The account could not be reached.");
 	},
 );
