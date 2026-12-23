@@ -52,3 +52,4 @@ export function redactAttributes(attributes: readonly Attribute[], redaction: Re
 	}));
 }
 // Measured: the files of #3295.
+// Measured: the files of #3295.
