@@ -14,6 +14,8 @@ export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
 export const OUTCOME_STORIES = fixture("outcomeStories");
 
+export const PLAIN_VALUE_STORIES = fixture("plainValueStories");
+
 export const SNAPSHOT_MEMORY_STORIES = fixture("snapshotMemoryStories");
 
 export const LARGE_BAKERY =
@@ -34,6 +36,6 @@ export function report(...lines: string[]): string {
 }
 
 export function rerun(test: string, file = STORIES): string {
-	const command = `Rerun: vitest run '${file}' -t '${test}'`;
-	return command.length > 120 ? `Rerun: vitest run '${file}' \\\n  -t '${test}'` : command;
+	const command = `Rerun: vitest run ${file} -t '${test}'`;
+	return command.length > 120 ? `Rerun: vitest run ${file} \\\n  -t '${test}'` : command;
 }

@@ -82,7 +82,6 @@ type KeyedPolicy = Exclude<QueuePolicy, "standard">;
 
 export type DefineQueueOptions<TName extends string, TPayload extends JobPayloadSchema> = {
 	readonly id?: PayloadParts<NoInfer<TPayload>>;
-	readonly label?: string;
 	readonly name: TName;
 	readonly schema: TPayload;
 	readonly subject?: readonly SubjectColumn<NoInfer<TPayload>>[];
@@ -108,7 +107,6 @@ export function defineQueue<const TName extends string, const TPayload extends J
 		_tag: "QueueDefinition",
 		id: options.id === undefined ? undefined : Object.freeze([...options.id]),
 		...(options.key === undefined ? {} : { key: Object.freeze([...options.key]) }),
-		...(options.label === undefined ? {} : { label: options.label }),
 		...(options.subject === undefined ? {} : { subject: Object.freeze(options.subject.map((column) => Object.freeze({ ...column }))) }),
 		handle: (handler) =>
 			Object.freeze({

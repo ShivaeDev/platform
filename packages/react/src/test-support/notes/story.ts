@@ -48,7 +48,12 @@ export const openWorld = Effect.fnUntraced(function* (host: Host) {
 });
 
 export function screensIn({ browsers }: World) {
-	return Object.fromEntries([...browsers].map(([person, browser]) => [person, browser.tabs.map(({ view }) => view.container.textContent)]));
+	return Object.fromEntries(
+		[...browsers].map(([person, browser]) => [
+			person,
+			browser.tabs.map(({ noticesIn, view }) => `${view.container.textContent}${noticesIn()?.textContent ?? ""}`),
+		]),
+	);
 }
 
 export function appStoryVerbs(world: World) {

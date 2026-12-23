@@ -327,7 +327,7 @@ A story can say what is missing before you deploy. `assertBetterAuthSchema(AppAu
 | `AUTH_UNAVAILABLE`, or 503 from `/api/auth`        | The database did not answer, or a hook of yours failed. The log has the reason     |
 | 404 from `/api/auth`                               | Your options do not turn that part of Better Auth on                               |
 
-When your server answers on two addresses, such as `example.com` and `www.example.com`, let [one lead to the other](https://github.com/ShivaeDev/platform/tree/main/packages/server#send-other-hosts-to-the-public-origin). A website that is served from elsewhere goes into [the list of origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md).
+When your server answers on two addresses, such as `example.com` and `www.example.com`, let [one lead to the other](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A website that is served from elsewhere goes into [the list of origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md).
 
 ## When you need more
 

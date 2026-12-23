@@ -21,7 +21,7 @@ Keys stay outside the repository. The command finds them through these variables
 | `ANDROID_SIGNING_KEY_ALIAS`  | Android | The name of the key inside the keystore                                                            |
 | `PLAY_SERVICE_ACCOUNT_FILE`  | Android | The path of the JSON key of a Google Cloud service account. A dry run goes without it              |
 | `GOOGLE_SERVICES_FILE`       | Android | The path of `google-services.json`, only with the [`push` part](notifications.md#set-push-up-once) |
-| `JAVA_HOME`                  | Android | The folder of a JDK from 21 to 24                                                                  |
+| `JAVA_HOME`                  | Android | The folder of a JDK from 21 to 27                                                                  |
 | `ANDROID_HOME`               | Android | The folder of the Android SDK                                                                      |
 | `APPLE_API_KEY_ID`           | iOS     | The ID of an App Store Connect team key                                                            |
 | `APPLE_API_ISSUER_ID`        | iOS     | The Issuer ID above the team keys                                                                  |
@@ -80,7 +80,7 @@ The new release replaces one on internal testing that waits there, unless that o
 ## The first iOS release
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/). Apple charges a yearly fee.
-2. Install Xcode 26 or newer from the App Store and open it once. The `tabBar` part needs [27.1 or later](tab-bar.md).
+2. Install Xcode 27 or newer from the App Store and open it once. The `tabBar` part needs [27.1 or later](tab-bar.md).
 3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). With an `association`, tick **Associated Domains**. With the `push` part, do the [steps for the iPhone](notifications.md#set-push-up-once) too.
 4. In [App Store Connect](https://appstoreconnect.apple.com), choose **Apps > + > New App** and pick that bundle id.
 5. Make a key under **Users and Access > Integrations > App Store Connect API > Team Keys**, with **Admin** access, because developers report that Apple refuses to sign for a lower role. Download the `.p8` file into `~/.appstoreconnect/private_keys/` and note the key's ID and the Issuer ID.
