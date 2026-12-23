@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.2 - 2026-12-23
+
+### Fixed
+
+- a key from `collection` whose schema stores another form than its value carries that schema, so `readSql` can encode it.
+
 ## 0.15.1 - 2026-12-22
 
 ### Changed
