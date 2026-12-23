@@ -7,7 +7,7 @@ Declare which permissions each application role grants and use that policy in se
 Applications need to check what a user can do wherever the action appears. Explicit grants keep those decisions together, including the difference between acting on your own records and acting on anyone's.
 
 ```ts
-import { permission } from "@shivaedev/access/permission.ts";
+import { hasPermission, permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 
@@ -16,11 +16,12 @@ const Member = role("member", [ReadUsers]);
 const Operator = role("operator", [ReadUsers.any]);
 const Access = roleSet(Member, Operator);
 
-Access.canAccess({ id: "alice", role: "member" }, ReadUsers, "alice");
-Access.canAccess({ id: "alice", role: "operator" }, ReadUsers, "bob");
+hasPermission(Access.grants("member"), ReadUsers);
+hasPermission(Access.grants("member"), ReadUsers.any);
+hasPermission(Access.grants("operator"), ReadUsers.any);
 ```
 
-Both checks return `true`: the member owns the first record, and the operator holds the explicit override.
+A member may read their own record and not somebody else's, so the second check returns `false`. The operator holds the explicit override and may read both.
 
 ## Declare and use access
 
@@ -60,8 +61,6 @@ const decodeRole = Schema.decodeUnknownEffect(Access.Role);
 `hasPermission(grants, permission)` from `@shivaedev/access/permission.ts` is the one rule that decides whether grants cover a permission: an `any` grant covers both strengths, and an `own` grant covers only `own`. `Access.grants(role)` returns the grants a role declares, so `hasPermission(Access.grants(role), permission)` answers for a role, and `hasPermission(user.permissions, permission)` answers for grants already resolved onto a session. Enforcing a grant during a request belongs to `@shivaedev/identity`: its permission middleware and its `requirePermission(permission)` call this same rule over the session user's grants. `forbidden(permission)` and `unauthorized()` from `@shivaedev/access/refusal.ts` construct the shared failures from `@shivaedev/errors/taxonomy.ts`. Their messages are written for the person using the application, `You do not have permission to do this.` and `Sign in to continue`, because the client shows them as they arrive. A `Forbidden` from `forbidden(permission)` carries a `MissingPermission` as its `cause`, whose `permission` names the grant that was missing, for logs and for code.
 
 ```ts
-import { hasPermission } from "@shivaedev/access/permission.ts";
-
 const user = { id: "alice", role: "operator" } as const;
 const resolved = yield* Access.resolve(user.role);
 const showAssignment = hasPermission(Access.grants(user.role), AssignRoles);
@@ -72,15 +71,13 @@ Use permissions in application decisions instead of comparing role names.
 
 ### Check record ownership
 
-`canAccess(user, permission, ownerId)` returns a boolean for a record. Pass the default permission and the record's owner ID: the default grant requires the acting user's ID to match, while its `.any` override permits either owner. Ownership alone grants nothing. Signed-out callers get `false`.
-
-Enforcing ownership during a request belongs to `@shivaedev/identity`: its `requirePermission` checks the session user's resolved grants and fails with `Forbidden`. A handler asks it for the `own` permission when the session user owns the record, and for its `any` override otherwise.
+A grant says nothing about who owns a record, and ownership alone grants nothing. Compare the owner first, then ask for the default permission on the person's own record and for its `.any` override on somebody else's:
 
 ```ts
-const canRead = Access.canAccess(user, ReadUsers, "bob");
+const canRead = hasPermission(resolved.permissions, ownerId === user.id ? ReadUsers : ReadUsers.any);
 ```
 
-Use the ownership check when an action targets a record; the grant checks do not check an owner.
+Enforcing this during a request belongs to `@shivaedev/identity`: a handler makes the same choice and passes it to `requirePermission`, which checks the session user's resolved grants and fails with `Forbidden`.
 
 ### Install
 

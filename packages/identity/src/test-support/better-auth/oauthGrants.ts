@@ -1,8 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt, testUtils } from "better-auth/plugins";
-import { Clock, DateTime, Effect, Layer, Option } from "effect";
-import * as TestClock from "effect/testing/TestClock";
+import { DateTime, Effect, Layer, Option } from "effect";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
@@ -14,7 +13,7 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Person = "alice" | "bob";
 
-export const HOUR = 3_600_000;
+const HOUR = 3_600_000;
 
 export const oauthGrants = storyKit({
 	around: withIdentityDatabase,
@@ -62,13 +61,6 @@ export const oauthGrants = storyKit({
 			return engine.grantIds.get(`${id(name)}-${client}`) ?? "";
 		}
 		return {
-			ban: Effect.fnUntraced(function* (name: Person, length: "for good" | "for an hour") {
-				story.tell(`${name} is banned ${length}`);
-				const now = yield* Clock.currentTimeMillis;
-				const { internalAdapter } = yield* Effect.promise(() => engine.auth.$context);
-				const banExpires = length === "for good" ? null : new Date(now + HOUR);
-				yield* Effect.promise(() => internalAdapter.updateUser(id(name), { banExpires, banned: true }));
-			}),
 			deny: (name: Person) =>
 				Effect.sync(() => {
 					story.tell(`admission denies ${name}`);
@@ -98,10 +90,6 @@ export const oauthGrants = storyKit({
 				Effect.flatMap(service, (grants) => grants.resolveGrant(grantOf(granted.name ?? name, granted.client ?? client), id(name), client)).pipe(
 					Effect.map(Option.match({ onNone: () => "refused", onSome: (grant) => grant.user.name })),
 				),
-			timePasses: (milliseconds: number) => {
-				story.tell(`${milliseconds} milliseconds pass`);
-				return TestClock.adjust(milliseconds);
-			},
 		};
 	},
 });

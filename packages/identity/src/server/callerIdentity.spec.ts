@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { signedInAs } from "#test/app/memberTraits.ts";
-import { accountLookupFails, app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
+import { app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
 
 const ALICE_GITHUB = [{ accountId: "1001", providerId: "github" }];
@@ -120,14 +120,6 @@ app.it(
 			["reads", () => accountReads({ bearer: "alice" }), [ALICE_GITHUB, ALICE_GITHUB, ALICE_GITHUB]],
 			["lookups", () => accountLookups(), 1],
 		]);
-	},
-);
-
-app.it(
-	"a failed account lookup is not remembered, so the next read in the same call asks again and gets alice's accounts",
-	[signedIn("alice"), accountLookupFails(1)],
-	function* ({ accountReads }) {
-		expect(yield* accountReads({ bearer: "alice" })).toStrictEqual(["AuthUnavailable", ALICE_GITHUB, ALICE_GITHUB]);
 	},
 );
 

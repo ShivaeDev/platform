@@ -175,7 +175,7 @@ export const composed = appModules([foundation(), ...modules]);
 
 `foundation` stands for what belongs to no module. It is a function that returns its registration, so the list does not find it a second time.
 
-The order is that of the files' paths, and the admin menu follows it. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
+The order is that of the files' paths. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
 
 ## The browser's module list
 
@@ -187,6 +187,8 @@ import { modules } from "#generated/client/modules.ts";
 
 export const clientModules = clientApp(modules);
 ```
+
+Every exported `adminScreen(...)` from [`@shivaedev/admin`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) joins `src/generated/client/adminScreens.ts` in the same way. The [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) is built from that list.
 
 ## Keep server code out of the browser
 

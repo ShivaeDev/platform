@@ -1,4 +1,5 @@
 import { Effect, Option, Path } from "effect";
+import { adminScreens } from "#adminScreens.ts";
 import { byText } from "#byText.ts";
 import { clientModulesIn } from "#clientModules.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
@@ -13,8 +14,9 @@ import { specifierFor } from "#specifiers.ts";
 export interface ListSource {
 	readonly find: (relative: string, source: SourceTree["tree"], parts: readonly string[]) => Omit<FileRegistrations, "file">;
 	readonly holds: string;
+	readonly list: "client/adminScreens" | "client/modules" | "server/modules";
+	readonly name: "adminScreens" | "modules";
 	readonly readsParts: boolean;
-	readonly side: "client" | "server";
 }
 
 export interface ListEntry {
@@ -39,14 +41,23 @@ const LIST_SOURCES: readonly ListSource[] = [
 	{
 		find: registrationsIn,
 		holds: "the server's module list, every exported registration written `satisfies AppModule` in path order",
+		list: "server/modules",
+		name: "modules",
 		readsParts: true,
-		side: "server",
 	},
 	{
 		find: clientModulesIn,
 		holds: "the client's module list, every exported `clientModule(...)` outside server code in path order",
+		list: "client/modules",
+		name: "modules",
 		readsParts: false,
-		side: "client",
+	},
+	{
+		find: adminScreens,
+		holds: "the admin area's screens, every exported `adminScreen(...)` outside server code in path order",
+		list: "client/adminScreens",
+		name: "adminScreens",
+		readsParts: false,
 	},
 ];
 
@@ -58,7 +69,7 @@ const moduleList = Effect.fn("Build.moduleList")(function* (
 	trees: readonly SourceTree[],
 ) {
 	const path = yield* Path.Path;
-	const output = path.join(generated, source.side, "modules.ts");
+	const output = path.join(generated, `${source.list}.ts`);
 	const found = trees
 		.map(({ file, tree }): FileRegistrations => ({ file, ...source.find(path.relative(root, file), tree, parts.names) }))
 		.filter((file) => file.registrations.length + file.refusals.length > 0);
@@ -70,13 +81,13 @@ const moduleList = Effect.fn("Build.moduleList")(function* (
 	if (refusals.length > 0) {
 		return [list];
 	}
-	if (found.length === 0 && !trees.some(({ text }) => text.includes(`generated/${source.side}/modules`))) {
+	if (found.length === 0 && !trees.some(({ text }) => text.includes(`generated/${source.list}`))) {
 		return [];
 	}
 	const items = yield* Effect.forEach(inPathOrder(found), ({ file, name }) =>
 		Effect.map(specifierFor(root, output, file), (specifier) => importOf(specifier ?? file, name)),
 	);
-	return [{ ...list, content: Option.some(emitList({ holds: source.holds, items, name: "modules" })) }];
+	return [{ ...list, content: Option.some(emitList({ holds: source.holds, items, name: source.name })) }];
 });
 
 // Written from syntax alone, so it needs no program.
