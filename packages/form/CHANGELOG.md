@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.25.0 - 2026-12-23
+
+### Added
+
+- A form has `fromBefore`, which is true while it holds text that an earlier visit left.
+
+### Changed
+
+- A draft leaves out a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth, also when its schema is plain text.
+- A field that cannot be stored, such as a picked photo, no longer keeps the other fields out of the draft.
+
+### Breaking
+
+- A form stores nothing while nobody is signed in.
+- A `DraftStorage` of your own needs `keys(start)`, which lists the stored keys that begin with `start`, and its `removeItem` removes without a comparison when `expected` is missing. Under `SessionBoundary`, merge its `DraftStorageProvider` Layer into `persist`.
+- Drafts that an earlier version stored are not read again, and stay in the browser until the application removes their keys.
+- `usePersistedDraft`, `@shivaedev/form/unsavedWork.ts` and `@shivaedev/form/adapters/draftPersistence.ts` are gone. A form made with `form` keeps nothing; use `useEditor` or `useCreate`.
+
 ## 0.24.0 - 2026-12-22
 
 ### Added
