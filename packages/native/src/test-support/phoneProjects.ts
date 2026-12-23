@@ -15,6 +15,8 @@ import { type Decoder, decoderOf } from "#test/push/decoders.ts";
 import { type GoogleServices, placeGoogleServices } from "#test/push/googleServices.ts";
 import { runCommandLine } from "#test/runCommandLine.ts";
 
+const STORED = "stored-Package.swift";
+
 const putLink = Effect.fn("NativeStory.putLink")(function* (root: string, file: string, target: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -89,6 +91,11 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.chmod(path.join(engine.root, file), 0o644);
 		}),
+		reads: Effect.fn("NativeStory.reads")(function* (file: string) {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			return yield* fs.readFileString(path.join(engine.root, file));
+		}),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = contentsOf(yield* filesOf(engine.root));
 		}),
@@ -99,6 +106,11 @@ export const phoneProjects = storyKit({
 			yield* fs.remove(path.join(engine.root, file), { recursive: true });
 		}),
 		runs: (file: string) => Effect.map(runCommand("test", ["-x", file], { cwd: engine.root, extendEnv: true }), ({ exitCode }) => exitCode === 0),
+		stored: Effect.fn("NativeStory.stored")(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			return yield* fs.readFileString(path.join(engine.keys, STORED));
+		}),
 		syncs: (...platforms: readonly Platform[]) => {
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
 			return runSync(engine, platforms);
@@ -171,6 +183,15 @@ export function ownPlugin() {
 		yield* fs.symlink(path.join(engine.root, "scanner"), path.join(engine.root, "node_modules/notes-scanner"));
 		const file = path.join(engine.root, "package.json");
 		yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replace('"vite": "*"', '"notes-scanner": "*",\n\t\t"vite": "*"'));
+	});
+}
+
+// pnpm links a package's files to its store, which every project of the computer shares.
+export function linkedToPnpmStore(plugin: string) {
+	return phoneProjects.trait("application", `pnpm has linked ${plugin}'s Package.swift to its store`, function* ({ keys, root }) {
+		const fs = yield* FileSystem.FileSystem;
+		const path = yield* Path.Path;
+		yield* fs.link(path.join(root, "node_modules", plugin, "Package.swift"), path.join(keys, STORED));
 	});
 }
 

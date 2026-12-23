@@ -1,7 +1,8 @@
 import { basename, join, resolve } from "node:path";
-import { Console, Effect, FileSystem } from "effect";
+import { Console, Effect, FileSystem, Result } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Base64Url from "effect/encoding/Base64Url";
+import { CommandLine } from "effect/process";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { databaseName } from "#appFiles.ts";
 import { CreateAppError } from "#CreateAppError.ts";
@@ -58,6 +59,5 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		}
 		yield* commitGit(target);
 	}
-	const quotedFolder = `'${folder.replaceAll("'", "'\"'\"'")}'`;
-	yield* Console.log(`Created ${folder}.\n\nNext steps:\n  cd ${quotedFolder}\n  pnpm dev`);
+	yield* Console.log(`Created ${folder}.\n\nNext steps:\n  cd ${Result.getOrThrow(CommandLine.quote(folder))}\n  pnpm dev`);
 });

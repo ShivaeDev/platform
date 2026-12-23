@@ -1,6 +1,7 @@
 import { Clock, Console, Effect, Option, type Redacted } from "effect";
 import { Digest } from "effect/crypto";
 import { buildWeb } from "#buildWeb.ts";
+import { CAPACITOR, NO_BUILD } from "#feed/capacitorShell.ts";
 import { FEED_FILE, UPDATE_FOLDER } from "#feed/PageRelease.ts";
 import { PublishFailed } from "#feed/PublishFailed.ts";
 import { pageIdentity } from "#feed/pageIdentity.ts";
@@ -37,7 +38,16 @@ const signedUpdate = Effect.fn("Native.signedUpdate")(function* (
 	const sealed = yield* sealArchive(bytes, archive, key).pipe(
 		Effect.mapError(() => new PublishFailed({ message: `${SIGNING_KEY} is no RSA key of 2048 bits that shivaedev-native updates keys wrote` })),
 	);
-	const release = { archive, channel: "stable", checksum: sealed.checksum, iat: builtAt, minimumBuild, page, sessionKey: sealed.sessionKey } as const;
+	const release = {
+		archive,
+		channel: "stable",
+		checksum: sealed.checksum,
+		iat: builtAt,
+		minimumBuild: NO_BUILD,
+		page,
+		sessionKey: sealed.sessionKey,
+		shell: { capacitor: CAPACITOR, minimumBuild },
+	} as const;
 	const token = yield* signRelease(app, publicKey, release, key);
 	return new Map([
 		[`${archive}.zip`, sealed.bytes],

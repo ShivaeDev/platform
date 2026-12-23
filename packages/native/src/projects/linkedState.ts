@@ -27,7 +27,7 @@ const WRITTEN_BY_CAPACITOR: Readonly<Record<Platform, CapacitorFiles>> = {
 	ios: {
 		cordova: "ios/capacitor-cordova-ios-plugins",
 		files: ["ios/App/App/capacitor.config.json", "ios/App/App/config.xml", "ios/App/CapApp-SPM/Package.swift"],
-		folders: ["ios/App/App/public"],
+		folders: ["ios/App/App/public", "ios/App/CapApp-SPM/symlinks"],
 	},
 };
 

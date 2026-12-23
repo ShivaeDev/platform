@@ -1,4 +1,4 @@
-import { type CallExpression, isArrayLiteralExpression, isCallExpression, isFunctionLike, isIdentifier } from "@typescript/native/ast";
+import { type CallExpression, isArrayLiteralExpression, isCallExpression, isFunctionLike } from "@typescript/native/ast";
 import { Effect } from "effect";
 import { askSymbols } from "#compiler/symbols.ts";
 import { importGraph } from "#imports/graph.ts";
@@ -9,6 +9,7 @@ import { defineRule, type Finding } from "#rule.ts";
 import { engineEscapes } from "#rules/stories/engineEscapes.ts";
 import { importBindings } from "#rules/stories/importBindings.ts";
 import { storyPrerequisites } from "#rules/stories/prerequisites.ts";
+import { mayNameService } from "#rules/stories/readsService.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 import { storyProgram } from "#storyProgram.ts";
 
@@ -41,7 +42,7 @@ export const storyEngine = defineRule({
 		});
 		askSymbols(
 			program,
-			specs.flatMap(({ stories, tree }) => (stories.length === 0 ? [] : nodesWhere(tree, isIdentifier))),
+			specs.flatMap(({ stories }) => stories.flatMap((story) => nodesWhere(story, mayNameService))),
 		);
 		return specs.flatMap(({ file, name, stories, tree }) =>
 			stories.flatMap((story): readonly Finding[] => {

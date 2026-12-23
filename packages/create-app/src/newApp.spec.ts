@@ -25,7 +25,7 @@ application.it(
 		yield* createApp("Anna's apps/my-app");
 
 		yield* outcomes([
-			["closing message", () => closingMessage(), `Created Anna's apps/my-app.\n\nNext steps:\n  cd 'Anna'"'"'s apps/my-app'\n  pnpm dev`],
+			["closing message", () => closingMessage(), `Created Anna's apps/my-app.\n\nNext steps:\n  cd 'Anna'\\''s apps/my-app'\n  pnpm dev`],
 			["the printed cd leads to", () => printedCdLeadsTo(), "Anna's apps/my-app"],
 			["commits", () => commits(), ["Create App <create-app@localhost>: Initialize a generated app"]],
 			["uncommitted changes", () => uncommittedChanges(), []],
