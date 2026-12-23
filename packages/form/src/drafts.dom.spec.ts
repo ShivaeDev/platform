@@ -189,21 +189,12 @@ orders.it(
 );
 
 orders.it(
-	"a draft that grows too big, is too old or is damaged goes, and the form still works",
+	"a draft that is too old or damaged goes, and the form still works",
 	[keepsDrafts],
-	function* ({ discards, fields, reloads, spoilsTheDraft, storedDraft, types, waits }) {
+	function* ({ fields, reloads, spoilsTheDraft, storedDraft, types, waits }) {
 		yield* types("Name", "Grace");
 		expect(yield* storedDraft()).toContain("Grace");
 
-		const novel = "word ".repeat(60_000);
-		yield* types("Note", novel);
-		yield* outcomes([
-			["fields", () => fields(), { Name: "Grace", Note: novel }],
-			["stored draft", () => storedDraft(), undefined],
-		]);
-
-		yield* discards();
-		yield* types("Name", "Grace");
 		yield* waits("6 days");
 		yield* reloads();
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
@@ -249,5 +240,29 @@ orders.it(
 		yield* serverAnswers();
 
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
+	},
+);
+
+orders.it(
+	"a picked photo and a text too long to keep are gone after a reload, and everything else she typed is there",
+	[keepsDrafts],
+	function* ({ fields, photo, picksPhoto, reloads, storedDraft, types }) {
+		yield* picksPhoto("bike.jpg");
+		expect(yield* storedDraft()).toBeUndefined();
+
+		yield* types("Name", "Grace");
+		yield* types("Note", "word ".repeat(60_000));
+		yield* types("At most", "25");
+		yield* outcomes([
+			["photo", () => photo(), "bike.jpg"],
+			["fields", () => fields(), { "At most": "25", Name: "Grace" }],
+		]);
+
+		yield* reloads({ boxes: { least: "10", most: "20" } });
+
+		yield* outcomes([
+			["photo", () => photo(), undefined],
+			["fields", () => fields(), { "At most": "25", Name: "Grace", Note: "" }],
+		]);
 	},
 );
