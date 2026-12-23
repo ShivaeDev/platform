@@ -91,6 +91,17 @@ export const developmentHosts = Effect.gen(function* () {
 		}
 		return rounds === undefined || Option.isNone(rounds.refusal);
 	});
+	function migrations() {
+		return [...waiting].filter((file) => MIGRATION.test(file)).length;
+	}
+	const migrate = Effect.fnUntraced(function* () {
+		if (!(yield* succeeds("migrate"))) {
+			yield* Effect.logError(`${MAIN} migrate failed, so the app was not restarted. Save a change to try again.`);
+			return false;
+		}
+		ledger.applied();
+		return true;
+	});
 	const follow = Effect.fnUntraced(function* () {
 		// The files of one save arrive one by one, and the generator starts its round a moment after the first.
 		yield* Effect.sleep("50 millis");
@@ -98,17 +109,18 @@ export const developmentHosts = Effect.gen(function* () {
 			return;
 		}
 		yield* Effect.forEach(ledger.takeEdited(), (file) => Effect.logWarning(editedMigration(path.relative(path.resolve(), file))));
-		const migrates = down || [...waiting].some((file) => MIGRATION.test(file));
-		if (migrates) {
-			if (!(yield* succeeds("migrate"))) {
-				return yield* Effect.logError(`${MAIN} migrate failed, so the app was not restarted. Save a change to try again.`);
-			}
-			ledger.applied();
+		const known = migrations();
+		if ((down || known > 0) && !(yield* migrate())) {
+			return;
 		}
 		if (!(yield* collect())) {
 			return;
 		}
-		const restarts = migrates || !waiting.isDisjointFrom(loaded);
+		const arrivedMeanwhile = migrations() > known;
+		if (arrivedMeanwhile && !(yield* migrate())) {
+			return;
+		}
+		const restarts = down || migrations() > 0 || !waiting.isDisjointFrom(loaded);
 		waiting.clear();
 		if (restarts) {
 			yield* restart();
