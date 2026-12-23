@@ -303,6 +303,8 @@ import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
 NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
 ```
 
+To start with an empty database, stop `pnpm dev` and run `pnpm db:setup --fresh`. **It deletes the data in your local database without asking.** The test database stays, and a database on another machine is refused.
+
 To open the app on your phone, start it at your computer's address in your home network:
 
 ```sh
