@@ -33,3 +33,4 @@ const nestedSpan = {
 export const browserTraceExport = JSON.stringify({
 	resourceSpans: [{ resource: { attributes: [deployment] }, scopeSpans: [{ spans: [nestedSpan] }] }],
 });
+// Measured: the files of #3295.

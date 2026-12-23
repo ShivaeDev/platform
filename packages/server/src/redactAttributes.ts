@@ -51,3 +51,4 @@ export function redactAttributes(attributes: readonly Attribute[], redaction: Re
 		value: redaction.sensitive(key) ? { stringValue: REDACTED } : redactValue(value, key, redaction),
 	}));
 }
+// Measured: the files of #3295.
