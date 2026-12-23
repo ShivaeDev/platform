@@ -5,7 +5,7 @@
 
 ### Added
 
-- `@shivaedev/admin`: `tailwind.css` holds the `--color-*` names of the ready admin pages and of stock shadcn components, the variants `dark`, `data-open`, `data-closed`, `data-active`, `data-horizontal` and `data-vertical`, and the `@source` of the ready pages.
+- `@shivaedev/admin`: `tailwind.css` holds the `--color-*` names of the ready admin pages and of stock shadcn components, the variants `dark`, `data-horizontal` and `data-vertical`, and the `@source` of the ready pages.
 - `@shivaedev/build`: `appViteConfig` adds that file behind the `@import "tailwindcss"` of an application's stylesheet. Delete these lines from your stylesheet and keep the values in `:root`. A line that you keep wins over the added one.
 - `@shivaedev/build`: `vite build` fails when a page uses one of these colors and the stylesheet gives it no value, and names the color.
 
