@@ -46,6 +46,10 @@ function on<T>(type: abstract new (...args: never[]) => T, phrase: (error: T) =>
 	return (error: unknown) => (error instanceof type ? phrase(error) : undefined);
 }
 
+function messages(cause: unknown): string {
+	return cause instanceof Error ? [cause.message, ...(cause.cause === undefined ? [] : [messages(cause.cause)])].join(", ") : String(cause);
+}
+
 const phrases = [
 	on(Config.ConfigError, ({ message }) => `not configured: ${message}`),
 	on(GitHubGraphqlError, ({ message }) => `GraphQL refused: ${message}`),
@@ -60,8 +64,11 @@ const phrases = [
 	on(GitHubPermissionDenied, ({ path }) => `permission denied at ${path}`),
 	on(GitHubConversationLocked, ({ path }) => `conversation locked at ${path}`),
 	on(GitHubTokenError, ({ reason }) => `authentication ${reason} failed`),
-	on(GitHubTransportError, ({ path }) => `transport failure at ${path}`),
-	on(GitHubAppError, ({ detail, reason, status }) => {
+	on(GitHubTransportError, ({ cause, path }) => `transport failure at ${path}: ${messages(cause)}`),
+	on(GitHubAppError, ({ cause, detail, reason, status }) => {
+		if (reason === "transport") {
+			return `token exchange transport failed: ${messages(cause)}`;
+		}
 		if (reason !== "status") {
 			return `token exchange ${reason} failed`;
 		}

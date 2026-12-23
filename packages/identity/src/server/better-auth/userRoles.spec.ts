@@ -81,7 +81,7 @@ app.it(
 			["pages of three", pages.map((page) => page.length), [3, 1]],
 			["everyone, once", pages.flat().toSorted(), ["alice", "bob", "carol", "owner"]],
 			["an exact last page", exact.map((page) => page.length), [2, 2]],
-			["the names of some", () => namesOf("carol", "alice", "alice", "nobody"), ["alice", "carol"]],
+			["the names of some", () => namesOf("carol", "alice", "alice", "nobody"), ["carol", "alice", "alice", "nobody by that id"]],
 			["the names of none", () => namesOf(), []],
 		]);
 	},

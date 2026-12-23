@@ -1,7 +1,7 @@
 import { Effect, Layer, type Redacted, type Scope } from "effect";
 import type { PostgresMigrationOptions } from "@shivaedev/sql/migrations.ts";
 import type { PostgresOptions } from "@shivaedev/sql/postgresLayer.ts";
-import { connectionLimitHint } from "#server/connectionLimitHint.ts";
+import { connectionHint } from "#server/connectionHint.ts";
 import type { PostgresTestServices } from "#server/database.ts";
 import { postgresTestContext } from "#server/postgresTestContext.ts";
 
@@ -19,11 +19,11 @@ export type PostgresTestOptions<E = never, R = never, TFixtures = never> = Postg
 	(
 		| { readonly migrations: PostgresMigrationOptions<R, E>; readonly initialize?: never }
 		| {
-				readonly initialize: Effect.Effect<unknown, E, R | PostgresTestServices | Scope.Scope> | PostgresTestLoader<E, R>;
+				readonly initialize: PostgresTestLoader<E, R>;
 				readonly migrations?: never;
 		  }
 	);
 
 export function makePostgresTestLayer<E = never, R = never, TFixtures = never>(options: PostgresTestOptions<E, R, TFixtures>) {
-	return Layer.effectContext(postgresTestContext(options).pipe(Effect.mapError(connectionLimitHint)));
+	return Layer.effectContext(postgresTestContext(options).pipe(Effect.mapError(connectionHint)));
 }

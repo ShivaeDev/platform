@@ -98,6 +98,23 @@ app.it(
 );
 
 app.it(
+	"an operator who looks for erin finds her calls on bob's desk in the log and the trace under her own name, and alice's refused one in the trace",
+	[signedInAs({ alice: "member", bob: "guest", erin: "editor" })],
+	function* ({ handled, hostStops, readsDeskOf, tracedCallers }) {
+		yield* outcomes([
+			["erin, bob's", () => readsDeskOf({ cookie: "erin", requestId: "request-1" }, "bob"), "bob"],
+			["alice, bob's", () => readsDeskOf({ cookie: "alice", requestId: "request-2" }, "bob"), "failed with not your notes"],
+		]);
+		yield* hostStops();
+
+		yield* outcomes([
+			["the log", () => handled(), ["request-1: erin"]],
+			["the trace", () => tracedCallers(), ["request-1: erin", "request-2: alice"]],
+		]);
+	},
+);
+
+app.it(
 	"the vault asks for two permissions, and the view of an owner who loses either one ends at the next change",
 	[signedInAs({ alice: "owner", bob: "owner", owner: "owner" })],
 	function* ({ announceChange, becomes, followsVaultAs, streamEndings }) {
@@ -109,28 +126,6 @@ app.it(
 		yield* announceChange();
 
 		expect(yield* streamEndings()).toStrictEqual({ "alice's view of the vault": FORBIDDEN, "bob's view of the vault": FORBIDDEN });
-	},
-);
-
-app.it(
-	"while the session storage is down even the owner opens no door, and no handler runs",
-	[signedInAs({ owner: "owner" })],
-	function* ({ openedDoors, opensEveryDoor, sessionStorageFails }) {
-		yield* sessionStorageFails();
-
-		yield* outcomes([
-			[
-				"the doors",
-				() => opensEveryDoor({ cookie: "owner" }),
-				{
-					books: UNAVAILABLE,
-					notes: UNAVAILABLE,
-					sessions: UNAVAILABLE,
-					shredder: UNAVAILABLE,
-				},
-			],
-			["the handlers that ran", () => openedDoors(), []],
-		]);
 	},
 );
 

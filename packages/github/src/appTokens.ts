@@ -13,6 +13,7 @@ import { rateLimits } from "#rateLimits.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
 import { githubMessage } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
+import { transportReason, unanswered } from "#transportFailure.ts";
 
 const AccessToken = Schema.Struct({ expiresAt: Schema.DateFromString, token: Schema.RedactedFromValue(Schema.String) }).pipe(
 	Schema.encodeKeys({ expiresAt: "expires_at" }),
@@ -84,8 +85,15 @@ function appRequests(apiUrl: string) {
 				}),
 			);
 		return yield* readBoundedJson(response, 64 * 1024, schema).pipe(
-			Effect.mapError((cause) => new GitHubAppError({ reason: cause._tag === "HttpClientError" ? "transport" : "response" }, { cause })),
-			Effect.timeoutOrElse({ duration: DEFAULT_EXCHANGE_BUDGET, orElse: () => Effect.fail(new GitHubAppError({ reason: "transport" })) }),
+			Effect.mapError((cause) =>
+				cause._tag === "HttpClientError"
+					? new GitHubAppError({ reason: "transport" }, { cause: transportReason(cause) })
+					: new GitHubAppError({ reason: "response" }, { cause }),
+			),
+			Effect.timeoutOrElse({
+				duration: DEFAULT_EXCHANGE_BUDGET,
+				orElse: () => Effect.fail(new GitHubAppError({ reason: "transport" }, { cause: unanswered() })),
+			}),
 		);
 	}, Effect.scoped);
 }

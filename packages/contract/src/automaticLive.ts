@@ -10,6 +10,7 @@ import { changesClient } from "#adapters/erasedClient.ts";
 import { aggregateLiveStatus } from "#aggregateLiveStatus.ts";
 import { automaticQuery } from "#automaticQuery.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
+import { connectionReopened } from "#connectionReadiness.ts";
 import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
@@ -76,11 +77,12 @@ export function automaticLive(
 			if (existing !== undefined) {
 				return existing;
 			}
-			const made: StreamAnchor = { armedAt: undefined, mounted: false, reflection: undefined, supported: undefined };
+			const made: StreamAnchor = { armedAt: undefined, mounted: false, reflection: undefined };
 			anchors.set(registry, made);
 			return made;
 		}
 		const subscription = live(service.runtime, {
+			reopened: service.use(connectionReopened),
 			resume: signal,
 			stream: Stream.unwrap(
 				service.use((client) =>

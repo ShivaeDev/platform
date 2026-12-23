@@ -15,7 +15,7 @@ notes.list; // all notes
 
 A `collection` is a table and its id, and a **bucket** is a column by which people read it: "the notes in this list", "my entries".
 
-**With repositories from [`@shivaedev/sql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#transactions-and-invalidation) you rarely name a key yourself.** They announce every row they write, and a query that reads through them listens on what it filters by. The rest of this page is for that set-up and for what a repository cannot see.
+**With repositories from [`@shivaedev/sql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md) you rarely name a key yourself.** They announce every row they write, and a query that reads through them listens on what it filters by. The rest of this page is for that set-up and for what a repository cannot see.
 
 ## Let a list refresh by itself
 
@@ -86,9 +86,9 @@ export const titles = Effect.fn("Notes.titles")(function* (listId: number) {
 });
 ```
 
-**Before, not after:** a write between the statement and a later `recordRead` would be missed, and the screen stays old. The same happens in a `REPEATABLE READ` or `SERIALIZABLE` transaction, whose later statements still see the data of the first one; there, give the query its keys in [`reads`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#query-policies-record-keys-and-buckets).
+**Before, not after:** a write between the statement and a later `recordRead` would be missed, and the screen stays old. The same happens in a `REPEATABLE READ` or `SERIALIZABLE` transaction, whose later statements still see the data of the first one; there, give the query its keys in [`reads`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#a-query-with-sql-of-its-own).
 
-When the key stands in the `where` anyway, [`readSql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#a-raw-read-names-its-key-at-its-parameter) does both in one.
+When the key stands in the `where` anyway, [`readSql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#write-the-sql-yourself) does both in one.
 
 A key gives nobody access. Who may read is decided by the query's read policy.
 

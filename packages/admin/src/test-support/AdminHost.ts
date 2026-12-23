@@ -1,11 +1,10 @@
-import type { BetterAuthOptions } from "better-auth";
 import { ConfigProvider, Context, Effect, Layer, Logger, Redacted, Ref } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Migrator } from "effect/sql";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
-import type { AuthDeclaration, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
+import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
@@ -17,31 +16,25 @@ import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { Jobs } from "#Jobs.ts";
-import { JobsPage } from "#jobs/Page.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
-import { serveAdminPage } from "#server/serveAdminPage.ts";
-import { SessionsPage } from "#sessions/Page.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
-import { HandoverPage } from "#test/HandoverPage.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
-import { TasksPage } from "#test/TasksPage.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { Users } from "#Users.ts";
-import { UsersPage } from "#users/Page.ts";
 
 type Role = typeof Access.Role.Type;
-export type AppAuth<TOptions extends BetterAuthOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
+export type AppAuth<TOptions extends DeclaredOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
 
 const SESSION_END = new Date("2100-01-01T12:00:00Z");
 const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
-function officeApp<TOptions extends BetterAuthOptions>(
+function officeApp<TOptions extends DeclaredOptions>(
 	auth: AppAuth<TOptions>,
 	tasks: Ref.Ref<readonly string[]>,
 	queues: Layer.Layer<RegisteredQueues>,
@@ -50,13 +43,7 @@ function officeApp<TOptions extends BetterAuthOptions>(
 		database: {},
 		modules: appModules([
 			{
-				admin: [
-					serveAdminPage(TasksPage, Tasks),
-					serveAdminPage(HandoverPage, Handover),
-					serveAdminPage(UsersPage, Users),
-					serveAdminPage(SessionsPage, Sessions),
-					serveAdminPage(JobsPage, Jobs),
-				],
+				admin: [Tasks, Handover, Users, Sessions, Jobs],
 				migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 				name: "office",
 				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, queues),
@@ -67,7 +54,7 @@ function officeApp<TOptions extends BetterAuthOptions>(
 
 const jobsPageUnused = Layer.mock(RegisteredQueues, {});
 
-export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
 	auth: AppAuth<TOptions>,
 	queues: Layer.Layer<RegisteredQueues> = jobsPageUnused,
 ) {

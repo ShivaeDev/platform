@@ -44,7 +44,8 @@ export const checkRerun = Effect.fn("Published.checkRerun")(function* (cwd: stri
 		() =>
 			Effect.gen(function* () {
 				yield* Effect.log("Generated app: checking pnpm test holds the lock and reruns a failed test in a fresh process.");
-				yield* command(cwd, "env", [...env, "pnpm", "run", "test", "src/tooling.spec.ts", "--maxWorkers=1"]);
+				// The lock works only outside CI, and there a second attempt has to be asked for.
+				yield* command(cwd, "env", [...env, "pnpm", "run", "test", "src/tooling.spec.ts", "--maxWorkers=1", "--reruns", "1"]);
 				const report = yield* fs.readFileString(path.join(cwd, "test-results/flaky-tests.json"));
 				yield* requireThat(report.includes("Generated app test must rerun"), "Generated app: missing recovered test in flaky-tests.json.");
 			}),

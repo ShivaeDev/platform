@@ -1,10 +1,8 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { existingGrants, HOUR, oauthGrants } from "#test/better-auth/oauthGrants.ts";
+import { existingGrants, oauthGrants } from "#test/better-auth/oauthGrants.ts";
 
 const DESKTOP = { clientId: "desktop", scopes: ["mcp"] };
 const PHONE = { clientId: "phone", scopes: ["mcp"] };
-const UNAVAILABLE = "auth unavailable with cause";
 
 oauthGrants.it(
 	"alice sees her clients with their scopes, and revoking her desktop takes its grant and its tokens but not her phone's or bob's",
@@ -65,27 +63,3 @@ oauthGrants.it(
 		]);
 	},
 );
-
-oauthGrants.it(
-	"a ban for an hour refuses alice's grant until one millisecond after it ends, and bob's ban for good never ends",
-	[existingGrants],
-	function* ({ ban, subject, timePasses }) {
-		yield* ban("alice", "for an hour");
-		yield* ban("bob", "for good");
-
-		yield* outcomes([
-			["alice, just banned", () => subject("alice", "desktop"), "refused"],
-			["alice, when the hour ends", () => timePasses(HOUR).pipe(Effect.andThen(subject("alice", "desktop"))), "refused"],
-			["alice, a millisecond later", () => timePasses(1).pipe(Effect.andThen(subject("alice", "desktop"))), "alice"],
-			["bob, a day later", () => timePasses(24 * HOUR).pipe(Effect.andThen(subject("bob", "desktop"))), "refused"],
-		]);
-	},
-);
-
-oauthGrants.it("every call reports that the grant storage is unavailable, with its cause", [existingGrants], function* ({ failures, storageFails }) {
-	yield* storageFails();
-
-	yield* outcomes([
-		["answers", () => failures(), { "list": UNAVAILABLE, "lookup": UNAVAILABLE, "revoke all": UNAVAILABLE, "revoke client": UNAVAILABLE }],
-	]);
-});

@@ -1,13 +1,12 @@
-import { ConfigProvider, Context, Deferred, type Duration, Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, Context, DateTime, Deferred, type Duration, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
-import type { FailedJob } from "@shivaedev/test-kits/jobs/testingIdle.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { defineQueue } from "#server/definition.ts";
+import { defineQueue, RetryAt } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossService, pgBossLayer } from "#server/service.ts";
 import { installedPostgres, testDatabase } from "#test/postgres/layer.ts";
@@ -21,8 +20,8 @@ const Reports = defineQueue({
 });
 
 interface MailApp {
+	readonly closed: Set<string>;
 	readonly database: PostgresTestDatabase["Service"];
-	failed: readonly Omit<FailedJob, "id">[];
 	readonly inbox: string[];
 	jobs: PgBossService | undefined;
 	readonly refusals: Map<string, number>;
@@ -38,8 +37,8 @@ export const mailApp = storyKit({
 	clock: "test",
 	*create(): Effect.fn.Return<MailApp, never, PostgresTestDatabase | SqlClient.SqlClient> {
 		return {
+			closed: new Set(),
 			database: yield* PostgresTestDatabase,
-			failed: [],
 			inbox: [],
 			jobs: undefined,
 			refusals: new Map(),
@@ -50,13 +49,12 @@ export const mailApp = storyKit({
 			writing: yield* Deferred.make<void>(),
 		};
 	},
-	inspect: ({ failed, inbox, reports }) => ({ failed, inbox, reports }),
+	inspect: ({ inbox, reports }) => ({ inbox, reports }),
 	layer: installedPostgres,
 	name: "an app whose worker sends mail and writes reports",
 	runIf: testDatabase,
 	stages: ["mailboxes", "app", "earlier"],
 	verbs: (engine, story) => ({
-		failed: () => Effect.sync(() => engine.failed),
 		inbox: () => Effect.sync(() => engine.inbox),
 		moveClock: (duration: Duration.Input) => {
 			story.tell(`${String(duration)} pass on the story's clock`);
@@ -77,13 +75,14 @@ export const mailApp = storyKit({
 			story.tell(`${String(duration)} pass for the app and its jobs`);
 			return Effect.suspend(() => running(engine.testing).timePasses(duration));
 		},
+		told: () => Effect.sync(() => story.lines.at(-1)),
 		untilIdle: () => {
 			story.tell("the worker runs until it is idle");
-			return runs(engine);
+			return Effect.suspend(() => running(engine.testing).runUntilIdle());
 		},
 		untilMailIsIdle: () => {
 			story.tell("the worker runs until no mail is left");
-			return runs(engine, [Mail]);
+			return Effect.suspend(() => running(engine.testing).runUntilIdle([Mail]));
 		},
 	}),
 });
@@ -95,18 +94,14 @@ function running<A>(started: A | undefined): A {
 	return started;
 }
 
-const runs = Effect.fnUntraced(function* (engine: MailApp, queues?: readonly { readonly name: string }[]) {
-	const failed = yield* running(engine.testing).runUntilIdle(queues);
-	engine.failed = failed.map(({ failure, queue }) => ({ failure, queue }));
+const delivers = Effect.fnUntraced(function* (engine: MailApp, to: string) {
+	if (engine.closed.delete(to)) {
+		return yield* new RetryAt({ at: DateTime.add(yield* DateTime.now, { days: 1 }), reason: `${to}'s post office is closed` });
+	}
+	const left = engine.refusals.get(to) ?? 0;
+	engine.refusals.set(to, left - 1);
+	return yield* left > 0 ? Effect.fail(new Error(`${to}'s mailbox is full`)) : Effect.sync(() => engine.inbox.push(to));
 });
-
-function delivers(engine: MailApp, to: string) {
-	return Effect.suspend(() => {
-		const left = engine.refusals.get(to) ?? 0;
-		engine.refusals.set(to, left - 1);
-		return left > 0 ? Effect.fail(new Error(`${to}'s mailbox is full`)) : Effect.sync(() => engine.inbox.push(to));
-	});
-}
 
 // The first attempt never comes back, like a provider that stopped answering.
 function writes(engine: MailApp, about: string) {
@@ -115,10 +110,13 @@ function writes(engine: MailApp, about: string) {
 	);
 }
 
-export function appRunning(time: "the story's clock" | "real time") {
-	return mailApp.trait("app", `the app and its worker run on ${time}`, function* (engine) {
+export function appRunning(time: "the story's clock" | "real time", retries: "after their delay" | "at once" = "at once") {
+	return mailApp.trait("app", `the app and its worker run on ${time} and retry ${retries}`, function* (engine) {
 		const clock = yield* TestClock.testClockWith(Effect.succeed);
-		const testing = makePgBossTesting({ retryPolicy: testRetryPolicy, ...(time === "real time" ? {} : { clock }) });
+		const testing = makePgBossTesting({
+			...(retries === "at once" ? { retryPolicy: testRetryPolicy } : {}),
+			...(time === "real time" ? {} : { clock }),
+		});
 		const context = yield* Layer.build(
 			Jobs.layer({
 				jobs: [Mail.handle(({ to }) => delivers(engine, to)), Reports.handle(({ about }) => writes(engine, about))],
@@ -144,10 +142,16 @@ export function mailboxFull(who: string, attempts: number) {
 	);
 }
 
+export function postOfficeClosed(who: string) {
+	return mailApp.trait("mailboxes", `${who}'s post office is closed today, so the worker puts the mail off until tomorrow`, (engine) =>
+		Effect.sync(() => engine.closed.add(who)),
+	);
+}
+
 export function mailFailedEarlier(who: string) {
 	return mailApp.trait("earlier", `mail to ${who} has already failed`, function* (engine) {
 		yield* running(engine.jobs).enqueue(Mail, { to: who });
-		yield* runs(engine);
+		yield* Effect.flip(running(engine.testing).runUntilIdle());
 	});
 }
 

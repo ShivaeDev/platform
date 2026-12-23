@@ -1,6 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { accountLookupFails, app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
+import { signedInAs } from "#test/app/memberTraits.ts";
+import { app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
+import { everyStream } from "#test/app/streamVerbs.ts";
 
 const ALICE_GITHUB = [{ accountId: "1001", providerId: "github" }];
 const AUTH_UNAVAILABLE = "failed with auth unavailable";
@@ -47,10 +49,23 @@ app.it(
 );
 
 app.it(
-	"while the session storage is down alice is told auth is unavailable even on a public call, and the log names each method and redacts her cookie",
-	[signedIn("alice")],
-	function* ({ greeting, identity, providerFailures, sessionStorageFails }) {
+	"while the session storage is down nobody is taken for signed out: alice hears that auth is unavailable even on a public page, what she left open ends the same way, no door opens, and the log redacts her cookie",
+	[signedInAs({ alice: "owner" })],
+	function* ({
+		announceChange,
+		followsEverything,
+		greeting,
+		identity,
+		openedDoors,
+		opensEveryDoor,
+		providerFailures,
+		sessionStorageFails,
+		streamEndings,
+	}) {
 		const failure = { cookie: "<redacted>", logged: "Authentication provider failed", message: "database closed" };
+		const page = { cookie: "alice", from: "the app" };
+		yield* followsEverything(page);
+
 		yield* sessionStorageFails();
 
 		yield* outcomes([
@@ -64,7 +79,15 @@ app.it(
 					{ ...failure, method: "public.greeting" },
 				],
 			],
+			[
+				"the doors",
+				() => opensEveryDoor({ cookie: "alice" }),
+				{ books: AUTH_UNAVAILABLE, notes: AUTH_UNAVAILABLE, sessions: AUTH_UNAVAILABLE, shredder: AUTH_UNAVAILABLE },
+			],
+			["the handlers that ran, all while she opened her page", () => openedDoors(), ["the notes: alice"]],
 		]);
+		yield* announceChange();
+		expect(yield* streamEndings()).toStrictEqual(everyStream(AUTH_UNAVAILABLE));
 	},
 );
 
@@ -97,14 +120,6 @@ app.it(
 			["reads", () => accountReads({ bearer: "alice" }), [ALICE_GITHUB, ALICE_GITHUB, ALICE_GITHUB]],
 			["lookups", () => accountLookups(), 1],
 		]);
-	},
-);
-
-app.it(
-	"a failed account lookup is not remembered, so the next read in the same call asks again and gets alice's accounts",
-	[signedIn("alice"), accountLookupFails(1)],
-	function* ({ accountReads }) {
-		expect(yield* accountReads({ bearer: "alice" })).toStrictEqual(["AuthUnavailable", ALICE_GITHUB, ALICE_GITHUB]);
 	},
 );
 

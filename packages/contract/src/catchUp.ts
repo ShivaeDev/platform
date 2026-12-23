@@ -1,6 +1,7 @@
 import { Effect, Queue } from "effect";
 import type { Rpc, RpcClient } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
 import { liveSyncRequest } from "#liveSyncRequest.ts";
 import type { LiveSyncRpc } from "#liveSyncRpc.ts";
@@ -13,12 +14,11 @@ export function catchUp(
 	connected: Effect.Effect<void, RpcClientError>,
 	activity: Pick<ActivityTracker, "catchUp">,
 ) {
-	return Queue.take(reflection.catchUps).pipe(
-		Effect.andThen(connected),
+	const asked = connected.pipe(
 		Effect.andThen(activity.catchUp(Effect.suspend(() => liveSyncRequest(client, { client: reflection.client, id: reflection.token() })))),
-		// A host that cannot answer the sync will never confirm it, so the waits it covered end here.
-		Effect.catchCause(() => Effect.sync(reflection.abandon)),
-		Effect.forever,
-		Effect.forkScoped,
+		// The commands that wait for it end only once a host has taken it, so a failed request is asked again even when no stream reopens.
+		Effect.retry(backoff("1 second", "30 seconds")),
+		Effect.catchDefect((defect) => Effect.logError("The host could not take a catch-up, so commands that wait for it stay unconfirmed", defect)),
 	);
+	return Queue.take(reflection.catchUps).pipe(Effect.andThen(asked), Effect.forever, Effect.forkScoped);
 }

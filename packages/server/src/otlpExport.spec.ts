@@ -63,14 +63,14 @@ host.it(
 			status: (attempt) => [refused, refused, accepted, refused][attempt - 1],
 		}),
 	],
-	function* ({ collectorAnswers, exporterPausePasses, exportWarnings, flushedPing, logMentions }) {
+	function* ({ collectorAnswers, exporterPausePasses, warnings, flushedPing, logMentions }) {
 		const first = yield* flushedPing();
 		yield* exporterPausePasses();
 		const second = yield* flushedPing();
 		expect([first, second]).toStrictEqual(["pong", "pong"]);
 		yield* outcomes([
 			["collector answers", () => collectorAnswers(), [refused, refused]],
-			["warnings", () => exportWarnings(), [refusal]],
+			["warnings", () => warnings(), [refusal]],
 		]);
 
 		yield* exporterPausePasses();
@@ -78,7 +78,7 @@ host.it(
 		yield* flushedPing();
 		yield* outcomes([
 			["collector answers", () => collectorAnswers(), [refused, refused, accepted, refused]],
-			["warnings", () => exportWarnings(), [refusal, refusal]],
+			["warnings", () => warnings(), [refusal, refusal]],
 			["logged secrets", () => logMentions("hidden-exporter-secret", "hidden-collector-token"), []],
 		]);
 	},
@@ -87,14 +87,14 @@ host.it(
 host.it(
 	"a collector that drops each connection costs no request its answer and is logged once, without secrets",
 	[collector({ drops: true, env: secretHeader })],
-	function* ({ exporterPausePasses, exportWarnings, flushedPing, logMentions }) {
+	function* ({ exporterPausePasses, warnings, flushedPing, logMentions }) {
 		const first = yield* flushedPing();
 		yield* exporterPausePasses();
 		const second = yield* flushedPing();
 
 		expect([first, second]).toStrictEqual(["pong", "pong"]);
 		yield* outcomes([
-			["warnings", () => exportWarnings(), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
+			["warnings", () => warnings(), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
 			["logged secrets", () => logMentions("hidden-exporter-secret"), []],
 		]);
 	},
@@ -113,14 +113,14 @@ const stalledCollector = collector({
 host.it(
 	"a collector that never answers holds up no request, and the host logs the timeout once",
 	[stalledCollector],
-	function* ({ exportWarnings, firstExportArrives, ping, exportTimeoutPasses }) {
+	function* ({ warnings, firstExportArrives, ping, exportTimeoutPasses }) {
 		yield* ping();
 		yield* firstExportArrives();
 
 		expect(yield* ping()).toBe("pong");
 		yield* exportTimeoutPasses("4 seconds");
 
-		expect(yield* exportWarnings()).toMatchObject([{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]);
+		expect(yield* warnings()).toMatchObject([{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]);
 	},
 );
 

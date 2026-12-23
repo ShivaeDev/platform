@@ -12,7 +12,9 @@ export type WayBack = (typeof waysBack)[number] | "still hidden";
 
 // The computer or phone of one person. Its app lives on the story's clock, where each new try waits exactly as long as the last one doubled.
 export const openDevice = Effect.fnUntraced(function* (url: string, person: string) {
+	const session = { person };
 	const sockets: NodeWs.WebSocket[] = [];
+	const received: string[] = [];
 	const deaf = new Set<NodeWs.WebSocket>();
 	const unanswered = new Set<NodeWs.WebSocket>();
 	const heartbeat = Latch.makeUnsafe(true);
@@ -35,7 +37,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		}
 	}
 	function dial(address: string) {
-		const socket = new NodeWs.WebSocket(address, { headers: { cookie: `person=${person}`, origin: url } });
+		const socket = new NodeWs.WebSocket(address, { headers: { cookie: `person=${session.person}`, origin: url } });
 		const send = socket.send.bind(socket);
 		sockets.push(socket);
 		socket
@@ -43,7 +45,10 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 				offline.closeUnsafe();
 				online.openUnsafe();
 			})
-			.on("message", () => answered(socket))
+			.on("message", (data) => {
+				received.push(String(data));
+				answered(socket);
+			})
 			.on("close", () => {
 				online.closeUnsafe();
 				offline.openUnsafe();
@@ -91,7 +96,13 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		heartbeat: heartbeat.await,
 		isOffline: offline.await,
 		isOnline: online.await,
+		received,
 		runtime,
+		signsIn: (next: string) => {
+			session.person = next;
+		},
 		webSocketConstructor: Layer.succeed(Socket.WebSocketConstructor, dial),
 	};
 });
+
+export type Device = Effect.Success<ReturnType<typeof openDevice>>;

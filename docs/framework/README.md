@@ -1,92 +1,106 @@
-# Native Effect application framework
+# How Platform fits together
 
-Start a new app with the [quickstart](./quickstart.md) and [copyable starter](../../examples/starter).
+Platform gives an app written in Effect one way to do each job: store data, answer a request, show the answer on a screen, run work later, test all of it. You write what is special about your app. The wiring between the parts is there already, and it stays plain Effect: your services, errors and scopes work as Effect's own guide describes them.
 
-An application depends on [`@shivaedev/platform`](../../packages/platform/README.md), which brings every published runtime package below. For development it takes `@shivaedev/test-story`, which brings `test` and `test-sql`, `@shivaedev/build` for `pnpm generate`, and `@shivaedev/quality`. It imports each module from the package that owns it, by that package's name; [the application path](#the-application-path) names the owner of each job and where its boundary lies.
+Start with [your first app](./quickstart.md), then [add a feature](./add-a-feature.md) to it. This page shows the parts and names the package that owns each job.
 
-Platform gives an Effect application one path from its data schemas to services, persistence, operations and client state. Shared conventions remove repeated wiring while keeping native Effect dependencies, errors, scopes and interruption visible.
+## The way of a request
 
-Schema describes data once. Each operation is written once as its payload and `run`, repositories execute SQL, services hold shared state and ports, and native RPC connects ordinary results and typed failures to atom-based queries, actions and editable forms. Applications own authorization policy, user-facing text, layout and deployment choices.
+Ada opens her notes on her phone and on her laptop, and adds one on the phone.
+
+```mermaid
+flowchart LR
+    Screen["Ada's phone<br/>react, form"] -->|"create a note"| Host["Your server<br/>server, identity"]
+    Host --> Operation["Your command<br/>contract"]
+    Operation --> Repository["Your repository<br/>sql"]
+    Repository --> Database[("PostgreSQL")]
+    Database -->|"notes changed"| Live["Your server<br/>runs the open queries again"]
+    Live -->|"the new list"| Other["Ada's laptop"]
+    Database -->|"a job is waiting"| Worker["Your worker<br/>jobs"]
+```
+
+1. The screen calls a command. Its client is typed, because `build` writes it from the command's own code.
+2. The server finds out who is asking, and `identity` gives that person to the command. The command never takes a user id from the browser.
+3. The command does its work through a repository, which writes to PostgreSQL. All writes of one command can share a transaction, and a job for later can be part of it.
+4. Once the transaction is saved, the server learns which rows changed. It runs the open queries that show them again and sends the new answers to every screen, the laptop included.
+5. The worker, a second process, picks up the job.
+
+You write the screen, the command, the repository's model and the job. A failure such as "this title is taken" has a type all the way from the command to the screen.
 
 ## The application path
 
-| Job                               | Package                                                                                                | Boundary                                                                                                                                                                                                                                                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Declare services                  | [service](../../packages/service/README.md)                                                            | Declare requirements once; operations yield their dependencies and the caller, and where a Layer is registered sets its lifetime.                                                                                                                                                                                      |
-| Persist data and run migrations   | [sql](../../packages/sql/README.md)                                                                    | Derive common operations from native models; use explicit SQL for unusual queries.                                                                                                                                                                                                                                     |
-| Announce committed changes        | [changes](../../packages/changes/README.md)                                                            | Repositories announce table and row keys at commit; command declarations name additional dependencies.                                                                                                                                                                                                                 |
-| Write queries and commands        | [contract](../../packages/contract/README.md)                                                          | Write each operation as its payload and `run`; a defined module serves it, and the build generates its browser contract for native RPC.                                                                                                                                                                                |
-| Share expected failures           | [errors](../../packages/errors/README.md)                                                              | Use the shared failure taxonomy and field rejections on both sides of RPC; retry transient failures on the shared `backoff`; redact sensitive values before they reach logs or traces.                                                                                                                                 |
-| Resolve identity and permissions  | [identity](../../packages/identity/README.md)                                                          | Its RPC middleware provides the caller to each request; applications decide session, Origin and permission policy.                                                                                                                                                                                                     |
-| Declare roles and their grants    | [access](../../packages/access/README.md)                                                              | Declare which permissions each role grants once; identity enforces the grants on the server and react guards routes with them.                                                                                                                                                                                         |
-| Receive signed webhooks           | [webhooks](../../packages/webhooks/README.md)                                                          | Verify raw deliveries and record receipts with queued jobs in one SQL transaction; applications register sources, schemas and workers.                                                                                                                                                                                 |
-| Call outside HTTP APIs            | [http](../../packages/http/README.md)                                                                  | Call each outside JSON API through one `makeApiClient` over the native HTTP client, with bounded bodies, a time budget, typed failures and Schema decoding; applications own retries and credentials.                                                                                                                  |
-| Serve tools to AI clients         | [mcp](../../packages/mcp/README.md)                                                                    | Mount native Effect toolkits with identity and permission-based audiences; the Better Auth edge adapter connects clients through OAuth.                                                                                                                                                                                |
-| Host the application              | [server](../../packages/server/README.md)                                                              | Compose the app host, health, tracing export, migrations and development mode; applications supply their RPC groups and routes.                                                                                                                                                                                        |
-| Render queries and invoke actions | [react](../../packages/react/README.md)                                                                | Bind native atoms to React; session boundaries own registries and live connections.                                                                                                                                                                                                                                    |
-| Route React screens               | [react/client/adapters/queryRoute.ts](../../packages/react/README.md#a-page-and-its-address)           | A client module's `routes` are the one way to add a screen; TanStack Router serves them, and loaders read contract query atoms in the shared registry and expose tagged failures to route error components.                                                                                                            |
-| Serve public and marketing pages  | [react/client/sessionRouter.ts](../../packages/react/README.md#a-page-that-is-there-before-javascript) | A client module route with `staticData: { marketing: true }` is public in both session states and renders outside the shell; at `/` it is the signed-out home, and sign-out lands there. `vite build` writes it as static HTML that the host's `assets` serves and the browser hydrates.                               |
-| Wrap the app for phones           | [native](../../packages/native/README.md)                                                              | Declare the phone app once; its Capacitor projects are generated, one call starts the client on the phone, its page origins go to the auth declaration and its association files to the host's routes.                                                                                                                 |
-| Edit and submit data              | [form](../../packages/form/README.md)                                                                  | Keep encoded field input and decode for submission; applications supply UI and save effects.                                                                                                                                                                                                                           |
-| Run durable jobs                  | [jobs](../../packages/jobs/README.md)                                                                  | Integrate pg-boss with Effect services; applications choose queue and retry policy.                                                                                                                                                                                                                                    |
-| Author administrator pages        | [admin](../../packages/admin/README.md)                                                                | Register native contracts behind each page's declared domain permission; admin supplies optional default React views on the existing RPC transport.                                                                                                                                                                    |
-| Read and write GitHub             | [github](../../packages/github/README.md)                                                              | Decode GitHub REST responses with Schema, reuse unchanged responses and keep rate limits typed; applications supply the HTTP client and token.                                                                                                                                                                         |
-| Keep durable event history        | [events](../../packages/events/README.md)                                                              | Record versioned Schema events beside ordinary SQL rows in one transaction; stored events rebuild projections.                                                                                                                                                                                                         |
-| Reconcile background work         | [reconciler](../../packages/reconciler/README.md)                                                      | Wake on startup, changes keys or a reported deadline, each reconciler in its own scope; applications supply the work.                                                                                                                                                                                                  |
-| Talk to Discord                   | [discord](../../packages/discord/README.md)                                                            | Call the bot REST API and hold gateway sessions in Effect scopes; applications supply the token and handlers.                                                                                                                                                                                                          |
-| Run child processes               | [command](../../packages/command/README.md)                                                            | Start every child process through it: `runCommand` answers a finished command's exit code, stdout and stderr, `commandOutput` answers stdout or fails with `CommandFailed`, and `startCommand` starts a child that runs while the caller works and stops when the caller's scope closes; interruption stops the child. |
-| Run local PostgreSQL              | [local-postgres](../../packages/local-postgres/README.md)                                              | Share one persistent local service for development and tests; each application's setup script owns its database names and schema preparation.                                                                                                                                                                          |
-| Share TypeScript type helpers     | [types](../../packages/types/README.md)                                                                | Type-only helpers such as `Bivariant` where packages need the same TypeScript rule; no runtime code.                                                                                                                                                                                                                   |
-| Test Effect code                  | [test](../../packages/test/README.md)                                                                  | Compose test Layers and Vitest; applications supply the real services under test.                                                                                                                                                                                                                                      |
-| Isolate PostgreSQL tests          | [test-sql](../../packages/test-sql/README.md)                                                          | Prepare migrations and fixtures once; use rollback or cloned databases for real commits.                                                                                                                                                                                                                               |
-| Tell tests as stories             | [test-story](../../packages/test-story/README.md)                                                      | Put shared engine setup in a kit and feature setup in traits; a spec tells its own story.                                                                                                                                                                                                                              |
+An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), which brings every package in the first three tables. It imports each module from the package that owns it, such as `@shivaedev/sql/transact.ts`.
 
-## Secure invite codes and tokens
+### Every app
 
-Use Effect's native `effect/crypto` services for secure values: `SecureRandom` for random bytes, integers, UUIDv4/v7 and ULIDs, `Digest` for hashes, and `Mac` for HMAC signatures and constant-time comparison. `Mac.verify` checks a received HMAC tag in constant time; `Mac.timingSafeEqual` compares other secrets of a known length. The application host supplies the Node implementations from `NodeCrypto.layer`, including during preflight and deferred application construction; Platform adds no wrapper. Use Effect's `Random` for non-secure choices such as sampling or jitter.
+| Package                                             | Its job                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [contract](../../packages/contract/README.md)       | Queries and commands: what a screen can ask for and what it can do.              |
+| [sql](../../packages/sql/README.md)                 | Models, repositories, transactions and migrations on PostgreSQL.                 |
+| [service](../../packages/service/README.md)         | Services of your own that name what they need.                                   |
+| [errors](../../packages/errors/README.md)           | The failures that server and screen share, and hiding secrets in logs.           |
+| [identity](../../packages/identity/README.md)       | Signing in, who is asking, and what that person may do.                          |
+| [access](../../packages/access/README.md)           | The roles of your app and what each one allows.                                  |
+| [server](../../packages/server/README.md)           | The host that serves your modules, your pages and the live updates.              |
+| [react](../../packages/react/README.md)             | Queries, commands, routes and the signed-in session on the screen.               |
+| [form](../../packages/form/README.md)               | Forms that keep what a person typed and check it with your schema.               |
+| [changes](../../packages/changes/README.md)         | The keys that say which rows changed, for code that writes outside a repository. |
+| [environment](../../packages/environment/README.md) | Whether this process is a deployment, and the address people reach it at.        |
 
-```ts
-import { Effect } from "effect";
-import { SecureRandom } from "effect/crypto";
-import * as Hex from "effect/encoding/Hex";
+### When your app needs it
 
-const inviteCode = Effect.gen(function* () {
-	const random = yield* SecureRandom.SecureRandom;
-	return Hex.encode(yield* random.randomBytes(8));
-});
-```
+| Package                                           | Its job                                                                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [jobs](../../packages/jobs/README.md)             | Work that runs later in the worker and survives a restart.                    |
+| [email](../../packages/email/README.md)           | Mail through Resend, sent by a job.                                           |
+| [push](../../packages/push/README.md)             | Notifications on phones that only the receiving phone can read.               |
+| [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                                   |
+| [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.               |
+| [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                               |
+| [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.                  |
+| [reconciler](../../packages/reconciler/README.md) | Work in the background that wakes when your data changes or a deadline comes. |
+| [events](../../packages/events/README.md)         | The history of a thing, kept beside its current row.                          |
 
-Use `inviteCode` in the command that issues an invite. This produces a short, 16-character hexadecimal invite code. Choose the byte count and expiry policy for the application's use. Story kits supply a `SecureRandom` seeded with `0`, restarted for each story, so the same command can have an exact token assertion. Test values are deterministic and belong only in tests.
+### Talking to something outside
 
-## Design priorities
+| Package                                     | Its job                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| [http](../../packages/http/README.md)       | Any JSON API, with a time limit, a size limit and typed failures. |
+| [github](../../packages/github/README.md)   | GitHub's API, with care for its rate limits.                      |
+| [discord](../../packages/discord/README.md) | Discord's API and its live connection.                            |
+| [mcp](../../packages/mcp/README.md)         | Tools that AI clients call as a signed-in person.                 |
+| [command](../../packages/command/README.md) | Other programs on the same machine, stopped when your code stops. |
 
-Native Effect comes first, then one path per job, then proven behavior, then speed. Add a helper when a real feature repeats wiring and the helper leaves the native pieces accessible. Preserve typed failures, cancellation, transaction ownership and authorization across its boundary.
+### Building, testing and running it
 
-Author fields and codecs with Effect Schema and native model variants. Start repositories with model-derived CRUD and demonstrated common queries. Explicit SQL with composed schemas remains useful for joins, aggregates and other unusual queries; the framework does not require a second authored ORM model or a general database language.
+An app takes these for itself, most of them as development dependencies. The starter has them set up.
 
-Return ordinary values from queries and commands. Database hosts deliver commit-bound change hints across processes, and React session boundaries connect bound queries automatically. Each live query declares its own read policy, and its repository reads name the record, bucket or table it listens on; a raw SQL read marks its key with `readSql` or the query declares its keys. A list with extra filters still reruns for any change in its bucket. The session supplies the viewer, and the same policy guards reads and subscriptions. Contract groups carry their read-policy guard into native `RpcServer` hosts: ordinary queries evaluate their policy once per request and return `QueryReadDenied` when it is false. Real HTTP stories prove this boundary on native hosts and Platform’s application host. `@shivaedev/changes/keys.ts` owns the keys writers and subscribers share. Queries remain the source of current values; explicit live APIs support other transports and lifecycle owners.
+| Package                                                   | Its job                                                                          |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [create-app](../../packages/create-app/README.md)         | Makes a new app from the starter, and brings later changes of the starter to it. |
+| [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite and Vitest.             |
+| [test-story](../../packages/test-story/README.md)         | Tests that read like a short story and run the real thing.                       |
+| [test-kits](../../packages/test-kits/README.md)           | A signed-in person, an inbox, a phone or a Discord server for those stories.     |
+| [test](../../packages/test/README.md)                     | The runner below the stories, for a plain Effect test.                           |
+| [test-sql](../../packages/test-sql/README.md)             | A clean PostgreSQL database for every test.                                      |
+| [quality](../../packages/quality/README.md)               | The checks every change passes, with the rules already chosen.                   |
+| [local-postgres](../../packages/local-postgres/README.md) | One PostgreSQL on your machine for all your apps. Platform brings it.            |
+| [browser-check](../../packages/browser-check/README.md)   | A screenshot of the running app, for you or your agent.                          |
+| [vitest-rerun](../../packages/vitest-rerun/README.md)     | Runs a failed test again and tells you which ones are flaky.                     |
+| [heavy-lock](../../packages/heavy-lock/README.md)         | Lets only one heavy command run at a time on your machine.                       |
+| [skills](../../packages/skills/README.md)                 | Instructions for coding agents, copied into your repository.                     |
+| [deploy](../../packages/deploy/README.md)                 | The web server, the worker and the database on Railway.                          |
 
-Reuse native migration execution and the durable job system. Keep application authorization, UI wording and layout, device features beyond the installed app's start and offline conflict policy in applications.
+### For authors of packages
 
-Event sourcing, projection replay, mandatory streaming, a second cache and automatic relationship loading are outside the default path.
+[script](../../packages/script/README.md) runs a script or a command line tool, [releases](../../packages/releases/README.md) turns change notes into versions, and [types](../../packages/types/README.md) holds helpers for TypeScript's types.
 
-## Composing a feature
+## What stays yours
 
-Follow [Add a resource to the starter](./add-a-feature.md) to build a feature in order, from a migration and Model through the repository, operations, defined module, host registration, route and form to PostgreSQL and DOM tests. Each step points to the starter's notes implementation.
+Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.
 
-The [starter quickstart](./quickstart.md) begins with a runnable app, and its notes module is the reference composition: Schema, migrated SQL, operations in a defined module, authenticated native RPC, atoms, an editor, a background job and open lists the server pushes each committed change to. Use each package's README for its mental model and API.
+## More about one topic
 
-- [Native RPC](./native-rpc.md) explains handlers, middleware and transport.
-- [Request context](./request-context.md) explains errors, session resolution, Origin policy and redacted request diagnostics; [BetterAuth at the RPC boundary](./auth-boundary.md) shows the session provider.
-- [Commit-bound changes](./changes.md) connects transaction bindings to application change vocabularies.
-- [Live updates](./live-updates.md) explains default query refresh and explicit hint-stream coordination.
-- [Editing](./editing.md) connects queries, forms and saves; [client lifetime](./client-lifecycle.md) ties the client registry, stored results, warm queries and the remembered session to the authenticated session.
-- [Entity settings](./entity-settings.md) composes typed defaults, an authorized query, an upsert and a live form editor without a new helper.
-- [Cancellation](./cancellation.md) covers interruption from React actions to Node requests.
-- [Migrations](./migrations.md) and [PostgreSQL migrations](./postgres-migrations.md) explain authoring and runner ownership.
-- [Cross-table reads](./cross-table-reads.md) composes repository model fields with native `SqlSchema` for joins a module's operations read.
-- [PostgreSQL codecs](./postgres-codecs.md) and [constraint failures](./constraint-errors.md) cover the database value boundary.
-
-## What counts as evidence
-
-A useful feature fixture calls actual services through actual boundaries. It checks values and typed failures, rollback, cancellation and release, refetching, and preservation of edits while fresh data arrives. Source-local tests and installed-package consumers answer different questions, so both matter. PostgreSQL, authenticated HTTP, SSR isolation, browser lifecycle and native device behavior each need their own evidence.
+- Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [reading several tables](./cross-table-reads.md), [settings with defaults](./entity-settings.md).
+- Requests: [a request and its caller](./request-context.md), [Better Auth](./auth-boundary.md), [native RPC](./native-rpc.md), [cancellation](./cancellation.md).
+- Screens: [live updates](./live-updates.md), [changes at commit](./changes.md), [editing](./editing.md), [the life of the client](./client-lifecycle.md).

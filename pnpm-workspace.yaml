@@ -29,7 +29,7 @@ catalog:
   "@capacitor/push-notifications": 9.0.2
   "@capawesome/capacitor-app-update": 9.0.0
   "@capgo/capacitor-native-navigation": 9.2.2
-  "@capgo/capacitor-updater": 9.1.3
+  "@capgo/capacitor-updater": 9.1.4
   "@mdn/browser-compat-data": 8.1.13
   browserslist: 4.29.6
   "@zip.js/zip.js": 2.27.0
@@ -72,6 +72,10 @@ catalog:
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
 
+# `pnpm add` writes `catalog:` and one exact version, as the lint asks.
+catalogMode: strict
+savePrefix: ""
+
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   # Framework releases must be usable together as soon as they publish.
@@ -82,8 +86,6 @@ minimumReleaseAgeExclude:
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 trustPolicy: no-downgrade
-trustPolicyExclude:
-  - semver@6.3.1
 # Re-verifying every lockfile entry costs pnpm about 1 GB more memory, which
 # pushes Renovate's lockfile updates past the 3 GB of the Mend-hosted runner.
 # Newly resolved versions are still verified; CI and publish re-verify every
@@ -93,6 +95,5 @@ blockExoticSubdeps: true
 strictDepBuilds: true
 allowBuilds:
   esbuild: true
-  msgpackr-extract: false
 patchedDependencies:
   happy-dom@21.0.4: patches/happy-dom@21.0.4.patch

@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Option, Predicate, Stream } from "effect";
+import { Deferred, Effect, Fiber, Option, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { readKeys } from "@shivaedev/changes/keys.ts";
@@ -9,13 +9,12 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import type { Callers } from "#test/app/callers.ts";
-import { authRequest } from "#test/app/clients.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import type { Host } from "#test/app/host.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 import { roleKeys, userKeys } from "#users.ts";
 
-export const NOBODY = "00000000-0000-4000-8000-000000000000";
+const NOBODY = "00000000-0000-4000-8000-000000000000";
 
 interface Row {
 	readonly name: string;
@@ -80,7 +79,8 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			return migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: host.base });
 		},
 		namesOf: Effect.fnUntraced(function* (...names: string[]) {
-			return (yield* directory.names(names.map(idOf))).map(({ name }) => name).toSorted();
+			const found = yield* directory.names(names.map(idOf));
+			return names.map((name) => found.get(idOf(name)) ?? "nobody by that id");
 		}),
 		pagesThroughPeople: Effect.fnUntraced(function* (limit: number) {
 			tell(`someone pages through the people list by ${limit}`);
@@ -94,21 +94,6 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			return pages;
 		}),
 		people: () => answered(everyone),
-		profileReads: () => Effect.sync(() => host.lookups.profiles.map((ids) => ids.map(named))),
-		profilesOf: Effect.fnUntraced(function* (...names: string[]) {
-			tell(`the app looks up the profiles of ${names.join(", ") || "nobody"}`);
-			const answer = yield* host.profilesOf(names.map(idOf)).pipe(
-				Effect.map((profiles) => profiles.map((profile) => ({ ...profile, id: named(profile.id) }))),
-				Effect.result,
-			);
-			return answer._tag === "Success"
-				? answer.success
-				: { cause: Predicate.hasProperty(answer.failure, "cause") ? answer.failure.cause : undefined, failure: String(answer.failure) };
-		}),
-		renames: (name: string, to: string, image: string) => {
-			tell(`${name} changes the name to ${to} and the image to ${image}`);
-			return authRequest(host, "update-user", { cookie: account(name).cookie, origin: host.baseUrl }, { image, name: to });
-		},
 		roleColumn: () => Effect.flatMap(authTestDatabase, (storage) => storage.roleColumn),
 		roleOf: (name: string) => answered(directory.role(idOf(name))),
 		// What a page shows that someone left open, one value for each time it is drawn.

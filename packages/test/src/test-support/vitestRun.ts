@@ -16,6 +16,7 @@ type Fixture =
 	| "registrationFixture"
 	| "scopeFixture"
 	| "sharedLayerFixture"
+	| "slowCleanupFixture"
 	| "startupFailureFixture"
 	| "stuckCleanupFixture"
 	| "tableFixture"

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { pageTime, rejection } from "#test/jobsReadouts.ts";
 import {
@@ -28,8 +29,8 @@ jobsStory.it(
 	function* ({ detail, figures, jobs, opensJob, opensList, queues, rows }) {
 		yield* outcomes([
 			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, "Dead-lettered": "3", "Failed": "3" } }],
-			["mail's counts", () => figures("Queue counts"), { "Email delivery": { Active: "0", Failed: "3", Queued: "0", Total: "3" } }],
-			["the queues to choose from", () => queues(), ["Email delivery", "sync", "Nightly cleanup"]],
+			["mail's counts", () => figures("Queue counts"), { Mail: { Active: "0", Failed: "3", Queued: "0", Total: "3" } }],
+			["the queues to choose from", () => queues(), ["Mail", "Sync", "Scheduled"]],
 			[
 				"failed mail, newest first",
 				() => rows(),
@@ -127,7 +128,7 @@ jobsStory.it(
 		yield* opensList("Failed");
 		yield* opensJob("mail 13");
 		yield* clicks("Retry job");
-		yield* workersFinish();
+		yield* answered(workersFinish());
 		yield* refreshes("Job detail");
 		expect(yield* detail()).toMatchObject({ "Retry count / limit": "1 / 1", "State": "failed" });
 	},
@@ -205,7 +206,7 @@ jobsStory.it(
 		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
 		yield* clicks("Run now");
 		expect(yield* text()).toContain("Run requested.");
-		yield* workersFinish();
+		yield* answered(workersFinish());
 		yield* refreshes("Job list");
 		yield* outcomes([
 			["runs", () => scheduledRuns(), 2],
@@ -260,7 +261,7 @@ jobsStory.it(
 	function* ({ alerts, jobs, networkDrops, networkReturns, refreshesOffline, sendsMail, workersFinish }) {
 		yield* networkDrops();
 		yield* sendsMail(7);
-		yield* workersFinish();
+		yield* answered(workersFinish());
 		yield* refreshesOffline();
 		yield* outcomes([
 			["failed mail while offline", () => jobs(), ["mail 42"]],

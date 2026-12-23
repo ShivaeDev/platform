@@ -3,7 +3,6 @@ import { SqlClient } from "effect/sql";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Note } from "#modules/notes/model.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -12,7 +11,7 @@ import { startWorkerProcess } from "#platform-stories/test-support/startWorkerPr
 import { app } from "#server/app.ts";
 import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
@@ -20,7 +19,6 @@ const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) 
 	yield* migrateApp(app).pipe(Effect.provide(environment({ "DATABASE_URL": Redacted.value(url), "RAILWAY_GIT_COMMIT_SHA": version })));
 });
 
-// A row lock keeps the worker in the middle of counting one note.
 const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 	const connection = yield* (yield* SqlClient.SqlClient).reserve;
 	yield* Effect.acquireRelease(connection.executeRaw("begin", []), () => connection.executeRaw("rollback", []).pipe(Effect.orDie));
@@ -32,7 +30,7 @@ const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 const clock = Effect.runSync(DateTime.now);
 
 export const release = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock,
 	*create() {
 		const host = yield* startHost();
@@ -47,9 +45,7 @@ export const release = storyKit({
 		return engine;
 	},
 	inspect: ({ workers }) => ({ workers: [...workers.keys()] }),
-	layer: postgres,
 	name: "release",
-	runIf: testDatabase,
 	stages: ["release"],
 	verbs: (engine, story) => {
 		function workerOf(version: string) {
@@ -102,9 +98,12 @@ export const release = storyKit({
 			workerStarts,
 			workerStartsCounting: Effect.fn("ReleaseStory.workerStartsCounting")(function* (version: string, title: string) {
 				const note = yield* alicesNotes.create(title);
-				engine.lock = yield* lockNote(note.id);
+				const lock = yield* lockNote(note.id);
+				engine.lock = lock;
 				yield* workerStarts(version);
-				yield* waitForBlockedSessions(engine.lock.holder, { within: "15 seconds" });
+				// A worker stops only after its note, so a story that fails must free the note before it stops the worker.
+				yield* Effect.addFinalizer(() => lock.release.pipe(Effect.orDie));
+				yield* waitForBlockedSessions(lock.holder, { within: "15 seconds" });
 				story.tell(`the ${version} worker is in the middle of counting ${JSON.stringify(title)}`);
 				return note;
 			}),

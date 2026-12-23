@@ -79,13 +79,13 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requestServices`   | services that are built for each call because they need to know who is calling                                                                                                 |
-| `ports`             | services from outside that a test may want to replace                                                                                                                          |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                                                       |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                                                          |
-| `group`, `handlers` | [operations that you serve by hand](https://github.com/ShivaeDev/platform/tree/main/packages/contract#operations-declared-without-run), such as a stream, in place of `module` |
+| Field               | What it brings                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `requestServices`   | services that are built for each call because they need to know who is calling                        |
+| `ports`             | services from outside that a test may want to replace                                                 |
+| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
+| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
+| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -118,7 +118,7 @@ The `sessions` that `web` returns are the app's sign-in, and the server asks the
 | any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie. |
 | somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.           |
 
-You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth), and the calls, the sign-in and your own routes all follow that list:
+You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md), and the calls, the sign-in and your own routes all follow that list:
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, {
@@ -239,6 +239,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
 | a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
+| a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.         |
 | a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
 | an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
@@ -294,6 +295,14 @@ runDevelopment({ server: "src/server/server.ts", worker: "src/server/worker.ts" 
 ```
 
 They come from `@shivaedev/server/setupDatabases.ts` and `@shivaedev/server/adapters/development.ts`. Run the migration between the two.
+
+To open the app on your phone, start it at your computer's address in your home network:
+
+```sh
+PUBLIC_URL=http://192.168.1.20:5173 pnpm dev
+```
+
+Everybody in that network can then open the app and Vite's copy of its source, so do this only at home. Your own browser uses that address too.
 
 A tool that runs only beside its user, with no database or no sign-in, is described in [Apps for your own machine](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/on-your-own-machine.md).
 

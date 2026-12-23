@@ -31,8 +31,8 @@ function save(values: Values) {
 
 export function useFormOptionsExamples() {
 	const config = { fields: Draft, initialValues };
-	const created = useCreate({ run: create, runtime }, config);
-	const editor = useEditor({ run: save, runtime }, { fields: Draft, query, values: (row) => row });
+	const created = useCreate({ name: "create", run: create, runtime }, config);
+	const editor = useEditor({ name: "save", run: save, runtime }, { fields: Draft, query, values: (row) => row });
 	const submitted = submission({ ...config, runtime, save: (values) => Effect.succeed(values.title) });
 	expectTypeOf(created.created).toEqualTypeOf<Option.Option<string>>();
 	expectTypeOf(editor.query.data).toEqualTypeOf<Option.Option<typeof initialValues>>();

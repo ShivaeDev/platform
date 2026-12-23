@@ -1,10 +1,7 @@
-import type { Context } from "effect";
-import type { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
+import { Option } from "effect";
+import type { Rpc, RpcGroup } from "effect/rpc";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import type { Contract } from "@shivaedev/contract/contract.ts";
-import type { CommandShape, QueryShape, StreamShape } from "@shivaedev/contract/operation.ts";
-import type { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
-import type { IdentityFailures } from "@shivaedev/identity/middleware.ts";
+import { checkedPermission, type PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
 
 export interface AdminDetail {
 	readonly path: string;
@@ -18,50 +15,22 @@ export interface AdminRoute {
 	readonly title: string;
 }
 
-const AdminPageTypeId = Symbol.for("@shivaedev/admin/Page");
-
-type PagePermission = Context.Key<unknown, RpcMiddleware.RpcMiddleware<Identity | SessionUser, IdentityFailures, never>> & {
-	readonly permission: Permission;
-};
-
-export interface AdminPage {
-	readonly contract: RpcGroup.Any & {
-		readonly application: RpcGroup.Any;
-		readonly requests: ReadonlyMap<string, Rpc.AnyWithProps>;
-	};
-	readonly permissionKey: string;
-	readonly route: AdminRoute;
-	readonly [AdminPageTypeId]: true;
+interface Operations {
+	readonly requests: ReadonlyMap<string, Rpc.Any>;
 }
 
-export function adminPage<
-	const TRoute extends Omit<AdminRoute, "permission">,
-	const TName extends string,
-	const TQueries extends readonly QueryShape[],
-	const TCommands extends readonly CommandShape[],
-	TRpcs extends Rpc.AnyWithProps,
-	const TStreams extends readonly StreamShape[],
-	TMiddleware extends RpcMiddleware.AnyService & PagePermission,
-	const TScope extends "session" | undefined = undefined,
->(page: {
-	readonly route: TRoute;
-	readonly permission: TMiddleware;
-	readonly contract: Contract<TName, TQueries, TCommands, TRpcs, TStreams, TScope>;
-}): AdminPage & {
-	readonly route: TRoute & { readonly permission: Permission };
-	readonly permissionKey: TMiddleware["key"];
-	readonly contract: Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TMiddleware>, TStreams, TScope>;
-};
-// The page's path is its identity: the browser routes and the server guards its documents by it, and serveAdminPage serves its contract.
-export function adminPage(page: {
-	readonly route: Omit<AdminRoute, "permission">;
-	readonly permission: PagePermission & RpcMiddleware.AnyService;
-	readonly contract: AdminPage["contract"] & { middleware: (middleware: RpcMiddleware.AnyService) => AdminPage["contract"] };
-}): AdminPage {
-	return {
-		contract: page.contract.middleware(page.permission),
-		permissionKey: page.permission.key,
-		route: { ...page.route, permission: page.permission.permission },
-		[AdminPageTypeId]: true as const,
-	};
+type Unchecked<TRpc> = TRpc extends unknown ? ([Extract<Rpc.Middleware<TRpc>, PermissionCheck>] extends [never] ? TRpc : never) : never;
+
+// Every operation asks for a permission, the change subscription included, so nobody follows a page that they may not open.
+export type ChecksPermission<TContract> = [Unchecked<RpcGroup.Rpcs<TContract>>] extends [never]
+	? unknown
+	: { readonly "An admin page needs a permission: give its module middleware: permissionMiddleware(YourPermission)": never };
+
+function middlewaresOf(rpc: Rpc.Any): readonly unknown[] {
+	return "middlewares" in rpc && rpc.middlewares instanceof Set ? [...rpc.middlewares] : [];
+}
+
+export function permissionOf({ requests }: Operations): Option.Option<Permission> {
+	const permissions = [...requests.values()].map((rpc) => Option.firstSomeOf(middlewaresOf(rpc).map(checkedPermission)));
+	return permissions.every(Option.isSome) ? Option.flatten(Option.fromUndefinedOr(permissions[0])) : Option.none();
 }

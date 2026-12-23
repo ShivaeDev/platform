@@ -78,10 +78,10 @@ export const usersAreRenamed = configured(
 	},
 );
 
-export function roleSeedFailsFor(name: string) {
-	return app.trait("configured", `the app cannot store the starting role of ${name}`, (state) => {
+export function roleSeedFailsFor(...names: readonly string[]) {
+	return app.trait("configured", `the app cannot store the starting role of ${names.join(" and ")}`, (state) => {
 		function onSignIn(userId: string) {
-			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
+			return names.includes(nameIn(state)(userId) ?? "") ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
 		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
 	});
@@ -107,7 +107,6 @@ export const passwordResets = app.trait("configured", "the app sends a link to s
 export const twoSignInsPerMinute = configured(
 	"a visitor may try to sign in twice a minute, although the app's own options switch limits off",
 	(settings) => {
-		settings.env.AUTH_RATE_LIMIT_ENABLED = undefined;
 		settings.options = { ...settings.options, rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, enabled: false } };
 	},
 );
