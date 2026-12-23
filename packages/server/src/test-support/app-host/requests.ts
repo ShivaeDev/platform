@@ -12,9 +12,9 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			return { body: await response.text(), headers: response.headers, status: response.status };
 		});
 	}
-	function recordedNdjson(body: string, chunked: boolean) {
+	function recordedNdjson(body: string) {
 		return io(async () => {
-			const response = await postNdjson(state.url, body, chunked);
+			const response = await postNdjson(state.url, body);
 			state.response = { body: response.body, cacheControl: null, status: response.status };
 			return response;
 		});
@@ -22,11 +22,11 @@ export function requests(state: HostState, tell: (line: string) => void) {
 	return {
 		callRpc: (tag: string, payload: unknown) => {
 			tell(`a client calls the ${tag} RPC over NDJSON`);
-			return recordedNdjson(`${JSON.stringify({ _tag: "Request", headers: [], id: "1", payload, tag })}\n`, false);
+			return recordedNdjson(`${JSON.stringify({ _tag: "Request", headers: [], id: "1", payload, tag })}\n`);
 		},
 		callRpcs: (calls: readonly { readonly id: string | number; readonly payload: unknown; readonly tag: string }[]) => {
 			tell(`a client sends ${calls.map(({ id, tag }) => `${tag} as request ${id}`).join(", ")} in one NDJSON batch`);
-			return recordedNdjson(calls.map((value) => `${JSON.stringify({ _tag: "Request", headers: [], ...value })}\n`).join(""), false);
+			return recordedNdjson(calls.map((value) => `${JSON.stringify({ _tag: "Request", headers: [], ...value })}\n`).join(""));
 		},
 
 		httpAnswer: () => fetched("/").pipe(Effect.match({ onFailure: () => "refuses connections", onSuccess: () => "answers" })),
@@ -35,9 +35,9 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			return io(() => ping(`${state.url}/rpc`));
 		},
 
-		postNdjson: (body: string, options: { readonly chunked?: boolean } = {}) => {
-			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc${options.chunked ? " in chunks" : ""}`);
-			return recordedNdjson(body, options.chunked ?? false);
+		postNdjson: (body: string) => {
+			tell(`a client posts ${Buffer.byteLength(body)} bytes of NDJSON to /rpc`);
+			return recordedNdjson(body);
 		},
 		preflight: (path: string, method: string) => {
 			tell(`https://reader.example sends a CORS preflight for ${method} ${path}`);
@@ -76,15 +76,12 @@ export function requests(state: HostState, tell: (line: string) => void) {
 	};
 }
 
-function postNdjson(url: string, body: string, chunked: boolean) {
+function postNdjson(url: string, body: string) {
 	return new Promise<{ status: number; body: string }>((resolve, reject) => {
 		const outgoing = request(
 			`${url}/rpc`,
 			{
-				headers: {
-					"content-type": "application/ndjson",
-					...(chunked ? { "transfer-encoding": "chunked" } : { "content-length": Buffer.byteLength(body) }),
-				},
+				headers: { "content-length": Buffer.byteLength(body), "content-type": "application/ndjson" },
 				method: "POST",
 			},
 			(response) => {
