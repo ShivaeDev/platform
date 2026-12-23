@@ -13,6 +13,8 @@ interface Share {
 }
 
 const THREADS = 2;
+// Below this many files a thread and its compiler take longer to start than the walk takes.
+const SMALL = 100;
 
 // The largest packages are dealt out first, each to the thread with the fewest files so far.
 function shared(groups: PackageGroups): readonly PackageGroups[] {
@@ -34,6 +36,9 @@ export const walkShare = Effect.fn("PackageChecks.walkShare")(function* ({ group
 // Each thread has a compiler of its own, and the run's other rules keep this one.
 export const walkInThreads = Effect.fn("PackageChecks.walkInThreads")(function* ({ readText, ...inputs }: RuleInputs, ids: ReadonlySet<string>) {
 	const groups = yield* packageGroups({ ...inputs, readText });
+	if (groups.size === 1 && inputs.sources.length < SMALL) {
+		return byCheck(yield* walkGroups({ ...inputs, readText }, ids, groups));
+	}
 	const manifests = manifestFiles({ ...inputs, readText });
 	const walked = yield* Effect.forEach(
 		shared(groups),

@@ -10,7 +10,12 @@ repositoryStory.it(
 	[
 		qualityInstalled(),
 		effectInstalled(),
-		repositoryHas({ content: "export const value = 1;\n", path: "src/value.ts" }),
+		repositoryHas(
+			{ content: "export const value = 1;\n", path: "src/value.ts" },
+			{ content: "packages:\n  - packages/*\n", path: "pnpm-workspace.yaml" },
+			{ content: '{ "name": "piece" }\n', path: "packages/piece/package.json" },
+			{ content: "export const part = 1;\n", path: "packages/piece/src/part.ts" },
+		),
 		environmentSets({ "NODE_OPTIONS": `--import=data:text/javascript,${encodeURIComponent(STOPS_THREADS)}` }),
 	],
 	function* ({ outcome, spawns, stderr }) {
