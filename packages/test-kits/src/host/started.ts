@@ -16,7 +16,6 @@ const PROXIED = { "HOST": "0.0.0.0", "PUBLIC_URL": PUBLIC_URL, "TRUSTED_PROXY": 
 const FORWARDED = { "host": "internal.test", "x-forwarded-host": new URL(PUBLIC_URL).host, "x-forwarded-proto": "https" };
 
 export interface StartedHostOptions<TAuth extends AuthDeclaration = AuthDeclaration> {
-	// The app's declaration of its sign-in, which signedIn needs.
 	readonly auth?: TAuth;
 	readonly behindProxy?: boolean;
 	// A setting that is undefined is missing, also when the kit would have set it.

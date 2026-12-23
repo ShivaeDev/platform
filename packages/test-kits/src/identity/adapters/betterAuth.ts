@@ -5,7 +5,7 @@ import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/def
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { type LinkContext, linkAccount, type ProviderAccount } from "#identity/adapters/providerAccounts.ts";
-import { signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
+import { cookieSameSite, signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
 
 type TestContext = ReturnType<ReturnType<typeof testUtils>["init"]>["context"];
 type UserFields = NonNullable<Parameters<TestContext["test"]["createUser"]>[0]>;
@@ -22,17 +22,6 @@ function saveUser(context: AccountContext, fields: UserFields) {
 
 function savePassword(context: AccountContext, userId: string, password: string) {
 	return Effect.promise(() => context.internalAdapter.createAccount({ accountId: userId, password, providerId: "credential", userId }));
-}
-
-function cookieSameSite(value: string | undefined) {
-	switch (value?.toLowerCase()) {
-		case "strict":
-			return "Strict";
-		case "none":
-			return "None";
-		default:
-			return "Lax";
-	}
 }
 
 export const signedInUser = Effect.fnUntraced(function* (
