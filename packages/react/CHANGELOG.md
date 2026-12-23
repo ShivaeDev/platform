@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.1 - 2026-12-23
+
+### Fixed
+
+- a person whose session ended elsewhere, or who has just reset their password, gets the sign-in page when they open `/sign-in`. In an app with a public home page they landed on that page first and had to open sign-in a second time.
+
 ## 0.85.0 - 2026-12-23
 
 ### Added
