@@ -41,7 +41,7 @@ Use `Schema.Redacted(Schema.String)` for one-time links and keep them wrapped un
 
 The returned `producerLayer` registers the queue without running a worker or requiring a mailer. `enqueue(message)` reads its `Jobs` service and returns the native optional job id. `queue`, `worker` and `Jobs` remain available for native jobs composition and diagnostics.
 
-Provide `producerLayer` to the web process and `workerLayer` to the worker process. Both read the scoped `PgBoss` client provided by `pgBossLayer` from `@shivaedev/jobs/server/service.ts`. Install the jobs schema through that package's migration path.
+In a module's registration, put `producerLayer` into `services` and `workerLayer` into `workers`. When the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host connects both to pg-boss, and your migration step makes its tables.
 
 ```ts
 import { Layer } from "effect";
