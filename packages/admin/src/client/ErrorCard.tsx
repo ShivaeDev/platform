@@ -3,14 +3,15 @@ import { Timestamp } from "#client/Timestamp.tsx";
 import type { ErrorsRow } from "#errors/Row.ts";
 
 export function ErrorCard({ error, onRepaired, pending }: { readonly error: ErrorsRow; readonly onRepaired: () => void; readonly pending: boolean }) {
+	const headline = error.place ?? error.what;
 	return (
 		<li className="min-w-0 space-y-3 rounded-md border p-4 wrap-anywhere">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<p className="font-medium">{error.what}</p>
-					<Place name={error.place} />
+					<p className="font-medium">{headline}</p>
+					<What error={error} />
 				</div>
-				<AdminButton aria-label={`Repaired: ${error.what}`} disabled={pending} onClick={onRepaired}>
+				<AdminButton aria-label={`Repaired: ${headline}`} disabled={pending} onClick={onRepaired}>
 					Repaired
 				</AdminButton>
 			</div>
@@ -55,9 +56,9 @@ function Request({ id }: { readonly id: string | null }) {
 	return <p className="text-muted-foreground text-xs">Request {id}</p>;
 }
 
-function Place({ name }: { readonly name: string | null }) {
-	if (name === null) {
+function What({ error }: { readonly error: ErrorsRow }) {
+	if (error.place === null) {
 		return null;
 	}
-	return <p>{name}</p>;
+	return <p>{error.what}</p>;
 }

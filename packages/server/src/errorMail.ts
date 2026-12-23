@@ -13,7 +13,7 @@ function escaped(text: string) {
 }
 
 function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place: string | null; readonly what: string }>) {
-	const lines = Arr.dedupe(errors.map(({ place, what }) => (place === null ? what : `${what} (${place})`)));
+	const lines = Arr.dedupe(errors.map(({ place, what }) => (place === null ? what : `${place}: ${what}`)));
 	const { host } = new URL(origin);
 	const page = `${origin}/admin/errors`;
 	const opening = `Something failed in ${host} that was not known before:`;

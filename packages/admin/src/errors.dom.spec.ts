@@ -7,7 +7,7 @@ const PAGE = "http://127.0.0.1:5173/admin/errors";
 const JAMMED = {
 	happened: "3 times",
 	reason: expect.stringContaining("the printer is jammed: password=<redacted>"),
-	what: "Invoice not printed in invoices.print",
+	what: "invoices.print: Invoice not printed",
 };
 
 errorsStory.it(
@@ -31,11 +31,11 @@ errorsStory.it(
 				sent,
 				[{ html: expect.stringContaining(PAGE), subject: "New error in 127.0.0.1:5173", text: expect.stringContaining(PAGE), to: "ada@app.test" }],
 			],
-			["what the mail names", sent[0]?.text, expect.stringContaining("- Invoice not printed (invoices.print)")],
+			["what the mail names", sent[0]?.text, expect.stringContaining("- invoices.print: Invoice not printed")],
 			["the reason in the mail", JSON.stringify(sent), expect.not.stringMatching(/jammed|printer|Miller/u)],
 		]);
 
-		yield* clicks("Repaired: Invoice not printed");
+		yield* clicks("Repaired: invoices.print");
 		expect(yield* text()).toContain("No errors.");
 
 		yield* prints();

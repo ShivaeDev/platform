@@ -71,7 +71,7 @@ function cards({ container }: OpenPage) {
 	return [...container.querySelectorAll('ul[aria-label="Errors"] > li')].map((card) => ({
 		happened: card.querySelector("dd")?.textContent,
 		reason: card.querySelector("pre")?.textContent ?? "",
-		what: [...card.querySelectorAll("div > p")].map(({ textContent }) => textContent).join(" in "),
+		what: [...card.querySelectorAll("div > p")].map(({ textContent }) => textContent).join(": "),
 	}));
 }
 

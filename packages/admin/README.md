@@ -1,6 +1,6 @@
 # @shivaedev/admin
 
-Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages for users, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
+Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages for errors, users, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
 
 ```tsx
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
@@ -12,9 +12,9 @@ import { modules } from "#generated/client/modules.ts";
 export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens, shell: AdminShell })]);
 ```
 
-`adminScreens` are your own pages, which `pnpm generate` finds. The three ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
+`adminScreens` are your own pages, which `pnpm generate` finds. The four ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
 
-An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all three ready pages. Make yourself its first owner, then open `/admin`:
+An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all four ready pages. Make yourself its first owner, then open `/admin`:
 
 ```sh
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
@@ -115,6 +115,7 @@ The ready pages use these permissions. Give them to your roles:
 | `AssignRoles`    | `@shivaedev/identity/roles.ts`    | change a person's role on the Users page            |
 | `DeleteUsers`    | `@shivaedev/identity/roles.ts`    | delete an account on the Users page                 |
 | `ManageSessions` | `@shivaedev/identity/roles.ts`    | see who is signed in and sign them out              |
+| `ReadErrors`     | `@shivaedev/admin/permissions.ts` | see the Errors page, clear it, and get its mail     |
 | `ReadJobs`       | `@shivaedev/admin/permissions.ts` | see the Jobs page                                   |
 | `RetryJobs`      | `@shivaedev/admin/permissions.ts` | run a failed job again and start a schedule at once |
 
@@ -133,6 +134,16 @@ The Users page shows roles by their key. To show other names, put `RoleNamesCont
 import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";
 
 <RoleNamesContext.Provider value={{ support: "Support team", user: "Member" }}>{children}</RoleNamesContext.Provider>;
+```
+
+## Hear of an error
+
+Whatever the server logs with `Effect.logError` or `Effect.logFatal`, and whatever crashes in a call, is on the Errors page: what failed and where, how often, when first and last, and the latest reason with its secrets masked. The same failure again only counts up. **Repaired** takes it off the page, and if it comes back, it is a new error. An error that has not happened for 30 days is removed when the next one is written.
+
+Five minutes after a new error, everybody whose role has `ReadErrors` gets one mail that names it and everything else that is new. This needs the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description; without it, the page is all there is. The mail carries the text you gave to `Effect.logError`, not the reason, so keep personal data out of that text:
+
+```ts
+yield* Effect.logError("Invoice not sent", error);
 ```
 
 ## Make the Jobs page easy to read
