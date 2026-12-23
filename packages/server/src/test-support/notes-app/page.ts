@@ -65,7 +65,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		post: { protocol: posted(`${url}/rpc`, cookieOf(device)) },
 		socket: { webSocketConstructor },
 	};
-	const made = makeClient(contracts, { ...doors[door], registry, runtime: Atom.context(), url: `${url}/rpc` });
+	const made = makeClient(contracts, { ...doors[door], runtime: Atom.context(), url: `${url}/rpc` });
 	const visiting = Atom.map(made.api.visits[LiveConnection].status, ({ connection }) => connection);
 	yield* Effect.sync(() => registry.mount(visiting));
 	const { identity } = made.api.theme[LiveConnection];

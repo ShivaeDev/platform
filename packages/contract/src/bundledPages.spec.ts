@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import type { BundledPage } from "#test/notes/bundleVerbs.ts";
 import { notesApp } from "#test/notes/story.ts";
 
-const NO_SESSION = "failed with no session";
+const NO_SESSION = "failed with unauthorized";
 
 const OUTSIDE =
 	"died with This client does not know its host, because it runs outside a page.\nhelp: Pass url or protocol to makeClient, or name the host with nameHost from @shivaedev/contract/namedHost.ts before the client is first used.";

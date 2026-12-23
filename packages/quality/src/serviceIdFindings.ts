@@ -39,9 +39,7 @@ function literalId(checker: Checker, call: CallExpression, ownPackage: boolean):
 	} else if (
 		!(
 			/^effect(?:\.Context|\/Context)\.(?:Service|Reference)$/u.test(reference)
-			|| /^(?:effect\/(?:unstable\/)?rpc(?:\.RpcMiddleware|\/RpcMiddleware)|@effect\/rpc(?:\.RpcMiddleware|\/RpcMiddleware))\.(?:Service|Tag)$/u.test(
-				reference,
-			)
+			|| /^effect\/rpc(?:\.RpcMiddleware|\/RpcMiddleware)\.Service$/u.test(reference)
 		)
 	) {
 		return undefined;
@@ -62,7 +60,7 @@ function wrongIds(checker: Checker, file: ProgramFile, prefix: string): readonly
 		);
 }
 
-const NAMES_SERVICE = /Service|Reference|Tag/u;
+const NAMES_SERVICE = /Service|Reference/u;
 
 export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(function* (inputs: RuleInputs) {
 	const packages = yield* workspacePackages(inputs);

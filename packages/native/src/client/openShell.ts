@@ -3,7 +3,7 @@ import { backGesture } from "#client/adapters/backGesture.ts";
 import { openLinks } from "#client/adapters/openLinks.ts";
 import { resumeEvents } from "#client/adapters/resumeEvents.ts";
 import { themedBars } from "#client/adapters/themedBars.ts";
-import { NativeStartFailed } from "#client/NativeStartFailed.ts";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
@@ -12,7 +12,7 @@ import type { NativeApp } from "#NativeApp.ts";
 export const openShell = Effect.fn("Native.openShell")(function* (app: NativeApp) {
 	const { platform } = yield* PhonePlugins;
 	if (!platform.isNativePlatform()) {
-		return yield* new NativeStartFailed({
+		return yield* new NativeFailed({
 			message: "This page was built for the installed app and runs outside it, where the browser would keep the login unencrypted",
 		});
 	}

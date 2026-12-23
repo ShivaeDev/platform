@@ -1,9 +1,7 @@
 import { createConnection, createServer, type Socket } from "node:net";
 import { Effect, Latch } from "effect";
-import { notificationFilter } from "#test/notificationFilter.ts";
 
 interface DisconnectProxyOptions {
-	readonly dropNotifications?: boolean;
 	readonly holdDisconnects?: boolean;
 }
 
@@ -21,7 +19,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 	const clients = new Set<Socket>();
 	const pending = new Set<Socket>();
 	const allHeld = Latch.makeUnsafe(false);
-	const dropped = Latch.makeUnsafe(false);
 	let held = options.holdDisconnects === true;
 	let reachable = true;
 	let responsive = true;
@@ -48,8 +45,7 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 			});
 		}
 		client.pipe(upstream, { end: false });
-		const incoming = options.dropNotifications === true ? upstream.pipe(notificationFilter(() => dropped.openUnsafe())) : upstream;
-		incoming.pipe(client, { end: false });
+		upstream.pipe(client, { end: false });
 		client.on("end", () => {
 			clients.delete(client);
 			upstream.end();
@@ -79,9 +75,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 	}
 	target.hostname = "127.0.0.1";
 	target.port = String(listening.port);
-	if (options.dropNotifications === true) {
-		target.searchParams.set("sslmode", "disable");
-	}
 	return {
 		allHeld: allHeld.await,
 		close: Effect.promise(() => {
@@ -90,7 +83,6 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 				server.close(() => resolve());
 			});
 		}),
-		dropped: dropped.await,
 		openClients: () => clients.size,
 		release: () => {
 			held = false;
