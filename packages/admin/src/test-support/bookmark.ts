@@ -4,23 +4,13 @@ import { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import type { Access } from "#test/Access.ts";
 import type { JobsEngine } from "#test/jobsEngine.ts";
 import { openAdminPage } from "#test/openAdminPage.tsx";
+import { posts } from "#test/posts.ts";
 
 type Browser = Effect.Success<JobsEngine["freshBrowser"]>;
 
 const ServerSession = Schema.fromJsonString(
 	Schema.NullOr(Schema.Struct({ user: Schema.Struct({ id: Schema.String, permissions: PermissionSession.fields.user.fields.permissions }) })),
 );
-
-const posts = Effect.fnUntraced(function* (browser: Browser, path: string, body: object) {
-	const response = yield* browser.request(`/api/auth/${path}`, {
-		body: JSON.stringify(body),
-		headers: { "content-type": "application/json" },
-		method: "POST",
-	});
-	if (!response.ok) {
-		return yield* Effect.die(`${path} answered HTTP ${response.status}`);
-	}
-});
 
 const sessionIn = Effect.fnUntraced(function* (browser: Browser) {
 	const response = yield* browser.request("/api/auth/get-session");

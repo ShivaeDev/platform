@@ -10,6 +10,7 @@ import { agentLinks } from "#rules/docs/agentLinks.ts";
 import { docsReferences } from "#rules/docs/references.ts";
 import { repositoryPaths } from "#rules/docs/repositoryPaths.ts";
 import { docsUnversionedInstalls } from "#rules/docs/unversionedInstalls.ts";
+import { duplicateFunction } from "#rules/duplicateFunction.ts";
 import { effectPolicy } from "#rules/effect/policy.ts";
 import { ascii } from "#rules/files/ascii.ts";
 import { distinctCase } from "#rules/files/distinctCase.ts";
@@ -61,6 +62,7 @@ export const builtInRules = [
 	ascii,
 	manifestsDependencyPins,
 	unusedCode,
+	duplicateFunction,
 	jsxConditionals,
 	maxLines,
 	maxDepth,

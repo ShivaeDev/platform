@@ -1,10 +1,11 @@
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
+import { writeAll } from "#lib/test-support/writeAll.ts";
 import { checkPackedArchive } from "#package-check/archive.ts";
 import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { blockedEntries, exportEntries, packedFiles } from "#package-check/exports.ts";
@@ -12,14 +13,6 @@ import { command } from "#package-check/io.ts";
 import type { Manifest } from "#package-check/model.ts";
 
 export type Files = Readonly<Record<string, string>>;
-
-const writeAll = Effect.fn("PackageCheckStory.writeAll")(function* (folder: string, files: Files) {
-	const fs = yield* FileSystem.FileSystem;
-	for (const [path, source] of Object.entries(files)) {
-		yield* fs.makeDirectory(dirname(join(folder, path)), { recursive: true });
-		yield* fs.writeFileString(join(folder, path), source);
-	}
-});
 
 function answer<A, R>(check: Effect.Effect<A, { readonly message: string }, R>) {
 	return Effect.match(check, { onFailure: (error) => error.message.split("\n"), onSuccess: (): readonly string[] => [] });

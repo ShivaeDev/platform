@@ -7,11 +7,11 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
+import type { SpanCollector } from "#test/collectsSpans.ts";
 import { type Construction, constructionVerbs, logDuringConstruction, makeConstruction } from "#test/defined-modules/constructionLogs.ts";
 import { maskedDiagnosticsVerbs } from "#test/defined-modules/maskedDiagnostics.ts";
 import { membersModule } from "#test/defined-modules/members.ts";
@@ -25,7 +25,7 @@ import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 interface State {
-	collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
+	collector?: SpanCollector;
 	columnKey: string | undefined;
 	readonly construction: Construction;
 	readonly env: Record<string, string>;
