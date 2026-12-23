@@ -1,4 +1,5 @@
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Duration, Effect, Layer, Schema } from "effect";
+import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -12,7 +13,7 @@ import { postgres, testDatabase } from "#test/fixture.ts";
 interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
-	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">;
+	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">;
 	process: Layer.Layer<never>;
 }
 
@@ -106,16 +107,17 @@ export const authEmails = storyKit({
 		openLink: ({ link, subject }: { readonly link: string; readonly subject: string }) => {
 			story.tell(`alice opens the link in "${subject}"`);
 			const { pathname, search } = new URL(link);
-			return Effect.promise(async () => {
-				const response = await fetch(`${started(engine).baseUrl}${pathname}${search}`, { redirect: "manual" });
-				await response.text();
-				const page = response.headers.get("location");
-				return page === "/" ? "her home page" : `HTTP ${response.status}, on to ${page}`;
-			});
+			return Effect.promise(() => fetch(`${started(engine).baseUrl}${pathname}${search}`, { redirect: "manual" })).pipe(
+				Effect.map(({ headers }) => headers.get("location")),
+			);
 		},
 		request: (kind: Requested) => {
 			story.tell(`alice requests ${kind}`);
 			return Effect.promise(() => send(engine, kind)).pipe(Effect.flatMap(answer));
+		},
+		timePasses: (duration: Duration.Input) => {
+			story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
+			return TestClock.adjust(duration);
 		},
 	}),
 });
@@ -141,7 +143,7 @@ export const ownResetCopy = authEmails.trait("configured", "the app writes its o
 
 export const branded = authEmails.trait(
 	"configured",
-	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a millisecond after the first',
+	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a second after the first, which leads to /new-password',
 	(engine) => {
 		engine.options = {
 			copy: {
@@ -159,7 +161,8 @@ export const branded = authEmails.trait(
 					footer === undefined ? "<footer>No footer</footer>" : `<footer>${footer}</footer>`,
 					"</body></html>",
 				].join(""),
-			windows: { ResetPassword: "1 millis" },
+			paths: { ResetPassword: "/new-password" },
+			windows: { ResetPassword: "1 second" },
 		};
 	},
 );

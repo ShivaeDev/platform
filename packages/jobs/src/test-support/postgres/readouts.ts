@@ -124,8 +124,6 @@ export function readouts(engine: DatabaseEngine) {
 						message: messageOf(log),
 					}));
 			}),
-		remainingBudgets: (queue: Pick<QueueDefinition, "name">) =>
-			Effect.sync(() => engine.work.started.filter((attempt) => attempt.queue === queue.name).map(({ budget }) => budget)),
 		seenBeforeCommit: () => Effect.sync(() => engine.seenBeforeCommit),
 		spans: () =>
 			Effect.sync(() =>

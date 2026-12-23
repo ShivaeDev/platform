@@ -177,16 +177,16 @@ database.it(
 		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
 		deletedOutside("deleted", "deleted-dlq"),
 	],
-	function* ({ answered, ask }) {
+	function* ({ answered, ask, monitorPasses }) {
 		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0 };
 		const first = { activeCount: 1, deadLetteredCount: 1, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
 		const second = { activeCount: 2, deadLetteredCount: 2, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
 
-		yield* ask("app", "refresh the first queue's statistics", (jobs) => jobs.refreshQueueStats(First));
+		yield* monitorPasses("first");
 		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
 		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 2 }, { readyCount: 0 }] });
 
-		yield* ask("app", "refresh every queue's statistics", (jobs) => jobs.refreshQueueStats());
+		yield* monitorPasses("first", "first-dlq", "second", "second-dlq");
 		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
 		expect(yield* answered()).toStrictEqual({
 			activeTotal: 3,
@@ -205,7 +205,7 @@ database.it(
 const Quoted = defineQueue({ name: "quoted", queue: { expireInSeconds: 45 }, schema: Schema.Struct({ id: Schema.NumberFromString }) });
 
 database.it(
-	"a reader in the app's own schema is told when another process changes a job, and reads its deferral and stored state",
+	"a reader in the app's own schema reads the deferral and stored state of a job that another process runs",
 	[
 		installed("custom_jobs"),
 		running("dashboard", [Quoted], { controller: "none", schema: "custom_jobs" }),
@@ -213,12 +213,9 @@ database.it(
 		enqueued(Quoted, { id: 42 }, { as: "report", by: "dashboard" }),
 		waiting("quota", "the worker runs the report"),
 	],
-	function* ({ deferrals, inspectionChanged, inspectJobs, open, untilInspectionChanges, watchInspection }) {
-		yield* watchInspection("dashboard");
-		expect(yield* inspectionChanged("dashboard")).toBe(false);
-
+	function* ({ deferrals, inspectJobs, open, untilJob }) {
 		yield* open("quota");
-		yield* untilInspectionChanges("dashboard");
+		yield* untilJob("report", "retry");
 
 		const report = { data: { id: 42 }, expireInSeconds: 45, job: "report", state: "retry" };
 		yield* outcomes([

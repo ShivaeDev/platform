@@ -40,6 +40,5 @@ export function serverVerbs(world: World) {
 					spans.filter((span) => span.traceId === traceId && span.name.startsWith("Notes.")).map(({ name }) => name),
 				);
 			}),
-		trustsTheSessionsAgain: () => Effect.sync(() => people.doubts(undefined)),
 	};
 }

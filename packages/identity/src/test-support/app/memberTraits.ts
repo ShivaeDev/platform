@@ -81,3 +81,13 @@ export function chosenUsername(name: string, spelling: string) {
 		}),
 	);
 }
+
+export const ownPermissionsField = app.trait(
+	"configured",
+	"the app has no roles, and a person may write the field permissions of their own record",
+	({ settings }) => {
+		settings.roles = undefined;
+		settings.options = { ...settings.options, user: { additionalFields: { permissions: { required: false, type: "json" } } } };
+		return Effect.flatMap(authTestDatabase, (storage) => storage.addPermissionsColumn);
+	},
+);

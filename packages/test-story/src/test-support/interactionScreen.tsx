@@ -1,5 +1,6 @@
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
+import { pageState } from "#server/pageState.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { InteractionPage } from "#test/InteractionPage.tsx";
@@ -41,6 +42,7 @@ export const interactionScreen = storyKit({
 			fieldEvents: () => events.splice(0),
 			narration: () => [...lines],
 			previousScreen: previous,
+			stateInFailures: () => pageState(view.container),
 		};
 	},
 });

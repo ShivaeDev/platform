@@ -4,18 +4,11 @@ import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { Body, Step } from "#test/body.ts";
 import { attempt, outcomeOf } from "#test/outcome.ts";
+import { postgresOptions } from "#test/postgres.ts";
 import { onSqlError, Rejected, type TransactionEngine } from "#test/transactionEngine.ts";
-import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
+import { invalidateOnCommit, transact } from "#transact.ts";
 
 const HELD_ORDER = 7;
-
-function isList(keys: InvalidationKeys): keys is readonly unknown[] {
-	return Array.isArray(keys);
-}
-
-function printed(keys: InvalidationKeys) {
-	return JSON.stringify(isList(keys) ? keys : Object.entries(keys));
-}
 
 function onClient(client: SqlClient.SqlClient) {
 	return Effect.provideService(SqlClient.SqlClient, client);
@@ -39,15 +32,15 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 		return main`insert into ${main(tables.notes)} (order_id) values (${orderId})`;
 	}
 	return {
-		announce: (keys: InvalidationKeys) =>
+		announce: (keys: readonly unknown[]) =>
 			Effect.suspend(() => {
-				tell(`${printed(keys)} is announced`);
+				tell(`${JSON.stringify(keys)} is announced`);
 				return invalidateOnCommit(keys);
 			}),
 		announced: () => Effect.sync(() => announced.splice(0)),
-		announceForOther: (keys: InvalidationKeys) =>
+		announceForOther: (keys: readonly unknown[]) =>
 			Effect.suspend(() => {
-				tell(`${printed(keys)} is announced for the other client`);
+				tell(`${JSON.stringify(keys)} is announced for the other client`);
 				return invalidateOnCommit(keys).pipe(onClient(other));
 			}),
 		inForeignTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
@@ -108,6 +101,14 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 				yield* lock.release;
 				return ending(yield* Fiber.await(fiber));
 			}).pipe(Effect.orDie),
+		interruptWhileWaiting: <TStep extends Step, A>(body: Body<TStep, A>) =>
+			Effect.gen(function* () {
+				tell("every connection of the main client is taken, and a caller that waits for one stops waiting");
+				yield* Effect.replicateEffect(main.reserve, postgresOptions.maxConnections);
+				const fiber = yield* Effect.forkChild(transactOn(main, Effect.gen(body)), { startImmediately: true });
+				yield* Fiber.interrupt(fiber);
+				return ending(yield* Fiber.await(fiber));
+			}).pipe(Effect.scoped),
 		inUnmappedTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the main client begins a transaction that maps no SqlError");
@@ -119,6 +120,12 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 					.filter(({ level }) => level === "Error")
 					.map(({ annotations, cause }) => `${Cause.pretty(cause).split("\n")[0]} (${String(annotations.changes)} changes)`),
 			),
+		losesTheConnection: () =>
+			Effect.gen(function* () {
+				tell("PostgreSQL ends the transaction's connection, as a restart does");
+				const [row] = yield* main<{ readonly pid: number }>`select pg_backend_pid() as pid`;
+				yield* other`select pg_terminate_backend(${row?.pid ?? -1}, 5000)`;
+			}),
 		orders: () => ordersOn(main, tables.orders),
 		otherOrders: () => ordersOn(other, tables.others),
 		rejects: () =>

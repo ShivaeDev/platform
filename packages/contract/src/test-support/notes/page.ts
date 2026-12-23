@@ -11,7 +11,6 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
 import { clientActivity, isClientIdle, isClientSettled } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
-import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
@@ -56,7 +55,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 	function viewOf(view: View): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
 		return views[view];
 	}
-	const { paused, status } = notes[LiveConnection];
+	const { status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
 	const stops = new Map<View, () => void>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
@@ -109,12 +108,9 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 			yield* startsOpening(view);
 			yield* until(AtomRegistry.toStream(registry, viewOf(view)), answered, { name: `${view} answered` });
 		}),
-		pauses: (pause: boolean) => registry.set(paused, pause),
 		refreshes: (view: View) => {
-			const signals = querySignals(viewOf(view));
-			const before = registry.get(signals).completed;
 			registry.refresh(viewOf(view));
-			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${view} refreshed` });
+			return until(AtomRegistry.toStream(registry, viewOf(view)), ({ waiting }) => !waiting, { name: `${view} refreshed` });
 		},
 		run,
 		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),
@@ -129,8 +125,6 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		startsOpening,
 		sync: screenSync(made, registry),
 		trips,
-		untilHeldBack: (count: number) =>
-			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
 		untilShows: (view: View, words: string) =>
 			until(AtomRegistry.toStream(registry, viewOf(view)), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
 	};

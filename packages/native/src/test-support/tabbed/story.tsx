@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
-import { createRoot } from "react-dom/client";
+import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeTabBarOptions, fakeTabBar } from "@shivaedev/test-kits/native/adapters/fakeTabBar.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
@@ -42,12 +42,6 @@ function phoneOf({ phone }: TabsStory) {
 		throw new Error("No phone holds the app; give the story an installed trait");
 	}
 	return phone;
-}
-
-function show(container: HTMLElement) {
-	const root = createRoot(container);
-	root.render(notesView());
-	return root;
 }
 
 function fieldOf(name: string) {
@@ -152,8 +146,8 @@ export function installed(system: PhoneSystem, { link, project, ...bar }: Given 
 				host: notes.app.origin,
 				link,
 				parts: [engine.tabs],
-				start: (container) => {
-					const starting = startNative(tabbedApp, () => show(container), { tabBar });
+				start: () => {
+					const starting = startNative(tabbedApp, () => startClient(notesView()), { tabBar });
 					return project === undefined ? starting : Effect.provide(starting, olderProject);
 				},
 				system,

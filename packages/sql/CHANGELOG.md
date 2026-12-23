@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.67.0 - 2026-12-23
+
+### Fixed
+
+- Two migrations with the same number are both named in the message, also when they come from two modules.
+- A filter with a wrong value names its field and operator, as in `at ["note"]["gt"]`. Before, the error said only which type was expected.
+- During a deployment, the new worker now always waits until the old one has finished its running jobs. It could start too early when several modules of an app have jobs.
+- a transaction whose connection is lost, such as when the database restarts, now fails with a `SqlError`. Before, it ended as a defect: `onSqlError` of `transact` was not asked, and the person got an unexpected error instead of the application's own answer.
+- with `migrations.release` set, the workers of a process start again by themselves after the database was away. Before, an outage of about a second stopped all jobs of the process until somebody restarted it.
+
+### Breaking
+
+- An `update` or `updateVoid` of a whole row always sets a field such as `Model.DateTimeUpdateFromDate` to now, also when the row was read before and still holds its old time. The type no longer accepts such a field written out by hand. To store a time of your own, name the field: `books.update({ id, updatedAt }, { columns: ["updatedAt"] })`.
+- **The compiler does not report this one:** an `upsert` or `upsertMany` whose `updateColumns` leaves such a field out used to keep the stored time, and now sets it to now. A field that is listed still takes the value of the row that comes in.
+- The pool option `minConnections`, which no app set, and the modules `MigrationStartedAt.ts` and `postgresRelease` of `postgresRelease.ts` are gone. `migratePostgres` with `release` still records the release.
+- `postgresLayer`, and with it `appDatabase` and `appHost`, no longer provides the `PgPool` service. For a connection of your own, take `reserve` from `SqlClient`; for the use of the pool, read `poolStats` of `PgClient`.
+- a repository no longer has `select`, which built a statement to place inside native SQL. Read with `findMany`, or write the whole statement as native SQL.
+- `@shivaedev/sql/ChangeDeclarations.ts` is gone, and what `changes` returns has only `record`. To test which keys a write announces, use `expectPublished` from `@shivaedev/test-kits/sql/testing.ts`.
+- `postgresChanges` takes no `heartbeatInterval`, `heartbeatTimeout` or `connectionSetting`, and `PostgresListenerError` is gone; delete them, a lost connection is replaced as before.
+- `invalidateOnCommit` takes a list of keys only. Replace `invalidateOnCommit({ orders: [id] })` with `invalidateOnCommit([orders.item(id)])`, where `orders` is the table's `collection`. The type `InvalidationKeys` is gone; write `readonly unknown[]`.
+- `advisoryXactLock` takes a text key only. Name the lock, as in `advisoryXactLock("import-books")`. Raw SQL that must meet it takes `pg_advisory_xact_lock(hashtextextended('import-books', 0))`.
+- `where` of `makeFilter` takes the filter alone and always accepts `in` and comparisons. Delete the two booleans after it.
+
 ## 0.66.1 - 2026-12-23
 
 ### Changed

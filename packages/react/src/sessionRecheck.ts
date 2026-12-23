@@ -1,7 +1,9 @@
+import { Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 
-const rechecks = new WeakMap<AtomRegistry.AtomRegistry, () => void>();
+type SessionRecheck = Effect.Effect<unknown, unknown>;
+const rechecks = new WeakMap<AtomRegistry.AtomRegistry, SessionRecheck>();
 // A failure a route's loader met reaches the page through the query's result too, as one error.
 const reported = new WeakSet<object>();
 
@@ -13,15 +15,15 @@ export function firstUnauthorized(error: unknown): boolean {
 	return true;
 }
 
-export function registerSessionRecheck(registry: AtomRegistry.AtomRegistry, recheck: () => void): () => void {
+export function registerSessionRecheck(registry: AtomRegistry.AtomRegistry, recheck: SessionRecheck): () => void {
 	rechecks.set(registry, recheck);
 	return () => {
 		rechecks.delete(registry);
 	};
 }
 
-export function recheckUnauthorized(registry: AtomRegistry.AtomRegistry, error: unknown): void {
-	if (firstUnauthorized(error)) {
-		rechecks.get(registry)?.();
-	}
+// Answers whether the session was asked for again, so that the refused call is worth another try.
+export function recheckUnauthorized(registry: AtomRegistry.AtomRegistry, error: unknown): Effect.Effect<boolean> {
+	const recheck = firstUnauthorized(error) ? rechecks.get(registry) : undefined;
+	return recheck === undefined ? Effect.succeed(false) : Effect.isSuccess(recheck);
 }

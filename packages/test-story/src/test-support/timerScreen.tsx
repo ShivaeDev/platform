@@ -1,4 +1,4 @@
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect, Latch, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
@@ -9,6 +9,7 @@ import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { watchedClock } from "#server/watchedClock.ts";
+import { background } from "#test/attempt.ts";
 import { TimerSearch } from "#test/TimerSearch.tsx";
 
 export const timerScreen = storyKit({
@@ -23,16 +24,25 @@ export const timerScreen = storyKit({
 			</ConnectionProvider>,
 		);
 		const pending = yield* screenPending().pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
-		return { clock, pending, view };
+		const outOfTimers = yield* Latch.make();
+		const advanceNext = Effect.tap(clock.advanceNext, (advanced) => (advanced ? Effect.void : outOfTimers.open));
+		return { clock: { ...clock, advanceNext }, outOfTimers, pending, view };
 	},
 	inspect: ({ view, pending }) => ({ pending: pending(), text: view.container.textContent }),
 	name: "timer screen",
 	stages: [],
-	verbs: ({ clock, pending, view }, story) => {
+	verbs: ({ clock, outOfTimers, pending, view }, story) => {
 		const driver = screenDriver({ act: reactAct, clock, pending, root: view.container, tell: story.tell });
+		const waiting = background();
 		return {
 			...driver,
 			results: () => Effect.sync(() => driver.text("output")),
+			startsWaitingFor: (text: string) => Effect.andThen(waiting.starts(text, driver.findText(text)), outOfTimers.await),
+			suggests: (text: string) => {
+				story.tell(`the server suggests ${JSON.stringify(text)}, which the page takes over 300 ms later`);
+				return waiting.starts("suggestion", Effect.andThen(Effect.sleep("300 millis"), driver.enter("input", text)));
+			},
+			waitedFor: (text: string) => waiting.finished(text),
 		};
 	},
 });

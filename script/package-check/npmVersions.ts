@@ -1,16 +1,17 @@
-import { Config, Effect, Option, Schema } from "effect";
+import { Config, DateTime, Duration, Effect, Option, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
 import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts";
 import { Versions } from "#package-check/model.ts";
 
 const PublishedVersion = Schema.Struct({
 	dependencies: Schema.optional(Versions),
-	dist: Schema.Struct({ tarball: Schema.String }),
 	optionalDependencies: Schema.optional(Versions),
 	peerDependencies: Schema.optional(Versions),
 });
-const RegistryPackage = Schema.Struct({ versions: Schema.Record(Schema.String, PublishedVersion) });
+const RegistryPackage = Schema.Struct({ modified: Schema.DateTimeUtcFromString, versions: Schema.Record(Schema.String, PublishedVersion) });
+
+// For minutes after a publish, one npm server lists a version while another still denies it or its archive. The longest wait in our CI was four minutes.
+const SETTLES_WITHIN = Duration.minutes(10);
 
 export const npmVersions = Effect.fn("Packed.npmVersions")(function* () {
 	const registry = yield* Config.String("npm_config_registry").pipe(Config.withDefault("https://registry.npmjs.org"));
@@ -20,19 +21,16 @@ export const npmVersions = Effect.fn("Packed.npmVersions")(function* () {
 		const packument = yield* packuments
 			.read(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
 			.pipe(Effect.mapError((error) => lookupFailure(name, error)));
-		const published = Option.getOrUndefined(packument)?.versions[version];
+		if (Option.isNone(packument)) {
+			return;
+		}
+		const { modified, versions } = packument.value;
+		const published = versions[version];
 		if (published === undefined) {
 			return;
 		}
-		// After a publish, npm lists a version for up to minutes before it serves the archive.
-		return yield* packuments.send(HttpClientRequest.head(published.dist.tarball)).pipe(
-			Effect.as(published),
-			Effect.catchIf(
-				({ status }) => status === HttpStatus.fromLiteral("NotFound"),
-				() => Effect.undefined,
-			),
-			Effect.mapError((error) => lookupFailure(name, error)),
-		);
+		const settled = DateTime.isLessThan(DateTime.addDuration(modified, SETTLES_WITHIN), yield* DateTime.now);
+		return { ...published, settled };
 	});
 });
 

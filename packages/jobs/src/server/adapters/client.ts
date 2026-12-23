@@ -64,11 +64,9 @@ export interface PgBossClient {
 	readonly findJobs: (name: string, options?: JobReadOptions) => Promise<readonly Job<unknown>[]>;
 	readonly getDb: () => ClientDatabase;
 	readonly getQueue: (name: string) => Promise<ClientQueue | null>;
-	readonly getSchedule: (name: string, key?: string) => Promise<{ readonly name: string; readonly key: string } | null>;
 	readonly getSchedules: (name?: string, key?: string) => Promise<EngineSchedule[]>;
 	readonly getWipData: (options?: { includeInternal?: boolean }) => { id: string; workId: string; name: string; count: number }[];
 	readonly notifyWorker: (workerId: string) => void;
-	readonly off: (event: "error", listener: (error: Error) => void) => unknown;
 	readonly offWork: (name: string, options?: { id?: string; wait?: boolean }) => Promise<void>;
 	readonly on: (event: "error", listener: (error: Error) => void) => unknown;
 	readonly retry: (name: string, id: string | string[], options?: ClientConnectionOptions) => Promise<object>;
@@ -76,8 +74,6 @@ export interface PgBossClient {
 	readonly send: (name: string, data?: object | null, options?: ClientSendOptions) => Promise<string | null>;
 	readonly start: () => Promise<unknown>;
 	readonly stop: (options?: StopOptions) => Promise<void>;
-	readonly supervise: (name?: string) => Promise<void>;
-	readonly unschedule: (name: string, key?: string, options?: ClientConnectionOptions) => Promise<void>;
 	readonly update: {
 		(request: ClientUpdateRequest): Promise<ClientUpdateResult>;
 		(name: string, data: object | null | undefined, options?: ClientUpdateOptions): Promise<ClientUpdateResult>;

@@ -38,13 +38,6 @@ expectTypeOf<Layer.Services<typeof withoutServices>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof withoutServices>>().not.toBeUnknown();
 expectTypeOf<Extract<Layer.Success<typeof withoutDatabase>, SessionPolicy>>().toEqualTypeOf<never>();
 
-class PreflightInput extends Context.Service<PreflightInput, string>()("@shivaedev/server/host-test/PreflightInput") {}
-const preflight = Layer.effect(Required, PreflightInput.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
-const preflightHttp = appHost({ group: Api, handlers, policy: "loopback", preflight });
-expectTypeOf<Layer.Services<typeof preflightHttp>>().toEqualTypeOf<PreflightInput>();
-expectTypeOf<Extract<Layer.Success<typeof preflightHttp>, Required>>().toEqualTypeOf<Required>();
-expectTypeOf<Extract<Layer.Error<typeof preflightHttp>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
-
 const routeOptions = {
 	group: Api,
 	handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }),

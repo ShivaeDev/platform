@@ -22,7 +22,6 @@ export const localTraceHost = storyKit({
 			workingDirectory.mockRestore();
 			rmSync(application, { force: true, recursive: true });
 		});
-		state.env = { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId, privateField" };
 		state.config.sensitiveKeys = ["privateField"];
 		state.routes = HttpRouter.add(
 			"GET",

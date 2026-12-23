@@ -27,4 +27,4 @@ The page is yours. The browser takes the contract from `@shivaedev/identity/gene
 
 After `disconnect` the client's next call is refused, and it cannot renew its token. The list is current as soon as the command is done.
 
-Setting a new password through the reset link, banning a person or deleting them ends all their clients without any code of yours. To do the same from your own server code, call `revokeAllClients(userId)` of `OauthGrants`.
+Changing a password, setting a new one through the reset link, banning a person or deleting them ends all their clients without any code of yours. To do the same from your own server code, call `revokeAllClients(userId)` of `OauthGrants`.

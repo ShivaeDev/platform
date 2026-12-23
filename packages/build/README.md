@@ -98,7 +98,7 @@ runDevelopment({
 Only `server` is required. Then save, and look at the page:
 
 - **A file that the server or the worker loads** restarts both, once, after the client is generated.
-- **A file in a `migrations` folder** is applied first. If the migration fails, its message is in the terminal and the app keeps running as it was. Repair the file and save.
+- **A file in a `migrations` folder** is applied first. If the migration fails, its message is in the terminal and the app keeps running as it was. Repair the file and save. A migration that is applied already is not applied again: write a new one, or [start with an empty database](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md#develop-on-your-machine).
 - **A server or worker that ends on a mistake** starts again with your next save.
 
 ## Add an operation

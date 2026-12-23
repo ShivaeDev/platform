@@ -36,15 +36,13 @@ A list gives one page, newest first (`activeJobs`: longest running first); pass 
 
 `jobs.retry` takes the id of the failed job, not of its copy in the dead-letter queue. When the job then succeeds, the copy goes away by itself.
 
-## Run or remove by hand
+## Run a schedule by hand
 
 ```ts
 yield* jobs.runScheduleNow(RemoveDrafts);
-yield* jobs.unschedule(RemoveDrafts);
-yield* jobs.deleteQueue({ name: "old-imports" });
 ```
 
-`unschedule` stops the timetable and keeps the queue. A worker that still lists the schedule puts it back when it starts. `deleteQueue` deletes the queue's jobs too; for a queue your code no longer has, [`retired`](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/README.md#rename-remove-or-change-a-queue) does it with the release.
+It runs once now, and the timetable stays as it is. To remove a queue or a schedule, list its name under [`retired`](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/README.md#rename-remove-or-change-a-queue).
 
 ## Follow a job in traces
 

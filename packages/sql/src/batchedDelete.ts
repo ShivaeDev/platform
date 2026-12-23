@@ -92,7 +92,7 @@ export const makeBatchedDelete = Effect.fnUntraced(function* (
 
 	return (options: BatchedDeleteOptions<Model.Any>) =>
 		Effect.gen(function* () {
-			const predicate = yield* Effect.cached(Effect.flatMap(restrictingFilter(options.where), (filter) => where(filter, true, true)));
+			const predicate = yield* Effect.cached(Effect.flatMap(restrictingFilter(options.where), (filter) => where(filter)));
 			return yield* runPurgeBatches(
 				tableName,
 				options,

@@ -39,7 +39,6 @@ function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, {
 	window.location.href = `${pageOrigin}/`;
 	// The document's history outlives a story, and its entry would still hold the last page's address and state.
 	window.history.replaceState(null, "", "/");
-	// Server work in a DOM story shares this global fetch, so only requests for the named host are the page's.
 	async function send(url: string, request: Request) {
 		const headers = new Headers(request.headers);
 		headers.set("origin", pageOrigin);
@@ -54,9 +53,13 @@ function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, {
 		}
 		return readable(response, pageOrigin, url);
 	}
-	globalThis.fetch = async (input, init) => {
+	function addressOf(input: Parameters<typeof fetch>[0]) {
 		const url = input instanceof Request ? input.url : String(input);
 		const { origin, pathname } = new URL(url, pageOrigin);
+		return { origin, pathname, url };
+	}
+	globalThis.fetch = async (input, init) => {
+		const { origin, pathname, url } = addressOf(input);
 		if (origin !== hostOrigin) {
 			return previous.fetch(input, init);
 		}
@@ -75,7 +78,9 @@ function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, {
 	}
 	Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: PageSocket, writable: true });
 	return () => {
-		globalThis.fetch = previous.fetch;
+		// React lets go of a closed page half a second later, and the traces it sends then belong to no story.
+		globalThis.fetch = async (input, init) =>
+			addressOf(input).origin === hostOrigin ? new Response(null, { status: 204 }) : previous.fetch(input, init);
 		Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: previous.socket, writable: true });
 		window.location.href = previous.url;
 	};
