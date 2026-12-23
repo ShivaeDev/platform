@@ -1,8 +1,9 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { pendingPostgresMigrations } from "@shivaedev/sql/pendingPostgresMigrations.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
+import { tableExists } from "@shivaedev/sql/tableExists.ts";
 import { receiptMigrations } from "#server/receiptMigrations.ts";
 import { receiptsTable, WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 
@@ -20,11 +21,7 @@ export function webhookReceipts(): SchemaComponent {
 		pending: Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			const table = yield* receiptsTable;
-			const identifier = sql`${sql(table)}`.compile()[0];
-			const [row] = yield* sql`select to_regclass(${identifier})::text as name`.withoutTransform.pipe(
-				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String) })))),
-			);
-			if (row === undefined || row.name === null) {
+			if (!(yield* tableExists(sql`${sql(table)}`))) {
 				return `${table} is missing`;
 			}
 			const { migrations: pending } = yield* pendingPostgresMigrations(receiptMigrations(yield* WebhookReceiptsSchema));

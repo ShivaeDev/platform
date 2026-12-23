@@ -70,8 +70,7 @@ export function purgeVerbs(engine: PurgeEngine, tell: (line: string) => void) {
 				return yield* drivePauses(run, options).pipe(
 					Effect.as("succeeded"),
 					Effect.catchTag("BatchedDeleteUnavailable", () => Effect.succeed("purge unavailable")),
-					Effect.catchTag("SchemaError", () => Effect.succeed("a schema error")),
-					Effect.catchTag("SqlError", (error) => Effect.succeed(failureOf(error))),
+					Effect.catchTag(["SchemaError", "SqlError"], (error) => Effect.succeed(failureOf(error))),
 				);
 			}),
 		purgeOtherTable: (options: BatchedDeleteOptions<typeof RetainedRow>) =>
