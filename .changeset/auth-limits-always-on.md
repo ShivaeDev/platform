@@ -8,4 +8,4 @@
 
 ### Changed
 
-- `@shivaedev/identity`: The server checks the auth tables at every start without being asked. Delete `advanced: { database: { validateSchema: true } }` from your auth options.
+- `@shivaedev/identity`: `advanced: { database: { validateSchema: true } }` in your auth options does nothing that a start does not do already. Delete it.
