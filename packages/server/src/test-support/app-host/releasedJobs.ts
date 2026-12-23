@@ -1,5 +1,7 @@
 import { Deferred, Effect, Exit, Fiber, Option, Redacted, Scope } from "effect";
+import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -36,6 +38,15 @@ function hostOf(state: State, release: string) {
 
 function untilLine(host: RunningHost, start: string, name: string) {
 	return host.logs.untilLogged((log) => lineOf(log).startsWith(start), { name, timeout: "10 seconds" }).pipe(Effect.orDie);
+}
+
+// A host registers its workers in the background, and a story that lets a release check pass right after the start needs its row.
+function untilRegistered(release: string) {
+	return Effect.gen(function* () {
+		const sql = yield* SqlClient.SqlClient;
+		const rows = sql`select process_id from effect_sql_migrations_workers where release = ${release}`;
+		yield* observeUntil(rows, ({ length }) => length > 0, `the ${release} host to register its worker`);
+	}).pipe(Effect.orDie);
 }
 
 const enqueue = Effect.fnUntraced(function* (state: State, release: string, id: string, held: boolean) {
@@ -91,6 +102,10 @@ export const releasedJobs = storyKit({
 				const disposal = hostOf(state, release).disposal;
 				return disposal === undefined ? Effect.succeed("not disposing") : Effect.as(Fiber.join(disposal), "disposed");
 			}),
+		hostFails: (release: string) => {
+			story.tell(`the ${release} host fails and closes`);
+			return Effect.suspend(() => Scope.close(hostOf(state, release).scope, Exit.die(new Error("The host failed"))));
+		},
 		hostIsDisposed: (release: string) => {
 			story.tell(`the ${release} host is disposed and starts draining its worker`);
 			return Effect.gen(function* () {
@@ -110,7 +125,7 @@ export const releasedJobs = storyKit({
 			story.tell(
 				`a host of release ${release} starts in ${options.mode ?? "migrate"} mode${options.runsJobs === false ? " with only the queue definition" : " with a queue worker"}`,
 			);
-			return startHost(state, release, options);
+			return startHost(state, release, options).pipe(Effect.andThen(options.runsJobs === false ? Effect.void : untilRegistered(release)));
 		},
 		httpAnswer: (release: string) =>
 			Effect.tryPromise(() => fetch(`${hostOf(state, release).url}/health`)).pipe(
@@ -169,14 +184,6 @@ export const releasedJobs = storyKit({
 			});
 		},
 		releaseLines: (release: string) => Effect.sync(() => linesOf(hostOf(state, release), "Workers")),
-		releaseLinesOnceHeld: (release: string) =>
-			Effect.suspend(() => {
-				const host = hostOf(state, release);
-				return Effect.andThen(
-					untilLine(host, "Workers wait for database release", `the ${release} host says its workers wait`),
-					Effect.sync(() => linesOf(host, "Workers")),
-				);
-			}),
 		workingQueues: (release: string) =>
 			Effect.sync(() => [...new Set((hostOf(state, release).client()?.getWipData?.() ?? []).map((worker) => worker.name))]),
 	}),

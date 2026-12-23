@@ -27,6 +27,5 @@ export const migrations = {
 			yield* sql`alter table contacts drop column email`;
 		}),
 	}),
-	release: "contacts-current",
 	table: "BackfillMigrations",
 };
