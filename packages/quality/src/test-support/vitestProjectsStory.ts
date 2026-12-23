@@ -5,9 +5,8 @@ import { Config, Effect } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type TestProjectsOptions, testProjects } from "#adapters/testProjects.ts";
 import { services } from "#services.ts";
-import { answers, coveredFiles, projectFiles } from "#test/vitestReports.ts";
+import { answers, projectFiles } from "#test/vitestReports.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 interface TestRun {
@@ -20,13 +19,13 @@ interface TestProjectsEngine {
 	ci: string;
 	readonly files: SeedFile[];
 	readonly installed: string[];
-	options: string;
+	maxWorkers: number | undefined;
 	run: TestRun | undefined;
 }
 
-function configFile(options: string): SeedFile {
+function configFile(maxWorkers: number | undefined): SeedFile {
 	return {
-		content: `import { testProjects } from ${JSON.stringify(join(packageRoot, "src/adapters/testProjects.ts"))};\nexport default { test: testProjects(${options}) };\n`,
+		content: `import { testProjects } from ${JSON.stringify(join(packageRoot, "src/adapters/testProjects.ts"))};\nexport default { test: { ...testProjects()${maxWorkers === undefined ? "" : `, maxWorkers: ${maxWorkers}`} } };\n`,
 		path: "vitest.config.ts",
 	};
 }
@@ -53,7 +52,7 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 	story.tell(line);
 	const home = yield* Config.String("HOME");
 	const path = yield* Config.String("PATH");
-	const root = realpathSync(seedTree([configFile(engine.options), ...engine.files]));
+	const root = realpathSync(seedTree([configFile(engine.maxWorkers), ...engine.files]));
 	for (const name of engine.installed) {
 		mkdirSync(dirname(join(root, "node_modules", name)), { recursive: true });
 		symlinkSync(realpathSync(join(packageRoot, "node_modules", name)), join(root, "node_modules", name), "dir");
@@ -73,22 +72,12 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 });
 
 export const vitestProjectsStory = storyKit({
-	create: (): TestProjectsEngine => ({ ci: "", files: [PASSING_TEST], installed: ["vitest"], options: "", run: undefined }),
+	create: (): TestProjectsEngine => ({ ci: "", files: [PASSING_TEST], installed: ["vitest"], maxWorkers: undefined, run: undefined }),
 	layer: services,
 	name: "Test projects",
 	stages: ["files", "environment"],
 	verbs: (engine, story) => ({
 		answers: () => Effect.sync(() => answers(ran(engine).root)),
-		configuredWorkers: (options: TestProjectsOptions) =>
-			Effect.sync(() => {
-				story.tell(`the author configures test projects with ${JSON.stringify(options)}`);
-				try {
-					return testProjects(options).maxWorkers;
-				} catch (error) {
-					return `rejected: ${error instanceof Error ? error.message : String(error)}`;
-				}
-			}),
-		coveredFiles: () => Effect.sync(() => coveredFiles(ran(engine).root)),
 		listsTests: (...args: readonly string[]) =>
 			vitestRun(
 				engine,
@@ -114,11 +103,10 @@ export function ciEnvironment(value: string) {
 	});
 }
 
-export function configuredWith(options: string) {
-	return vitestProjectsStory.trait("environment", `vitest.config.ts calls testProjects(${options})`, (engine) => {
-		engine.options = options;
-	});
-}
+// Files share a worker's modules only when they run in the same one.
+export const oneWorker = vitestProjectsStory.trait("environment", "vitest.config.ts allows one worker", (engine) => {
+	engine.maxWorkers = 1;
+});
 
 export function installed(...names: readonly string[]) {
 	return vitestProjectsStory.trait("environment", `the repository installs ${names.join(" and ")} beside Vitest`, (engine) => {

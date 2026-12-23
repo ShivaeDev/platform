@@ -3,11 +3,11 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions } from "vite";
 import type { ViteUserConfig } from "vitest/config";
-import { type TestProjectsOptions, testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
+import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
 
 const ENVIRONMENT_FILE = ".env.local";
 
-export function appTestConfig(conditions: string[] = [], options: TestProjectsOptions = {}): ViteUserConfig {
+export function appTestConfig(conditions: string[] = []): ViteUserConfig {
 	if (existsSync(ENVIRONMENT_FILE)) {
 		process.loadEnvFile(ENVIRONMENT_FILE);
 	}
@@ -19,7 +19,7 @@ export function appTestConfig(conditions: string[] = [], options: TestProjectsOp
 		resolve: { conditions: [...conditions, ...defaultClientConditions] },
 		ssr: server,
 		test: {
-			...testProjects(options),
+			...testProjects(),
 			globalSetup: [fileURLToPath(import.meta.resolve("#adapters/vitest/setup.ts"))],
 			server: { deps: { inline: [/^@shivaedev\//u] } },
 		},

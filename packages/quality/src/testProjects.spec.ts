@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ciEnvironment, configuredWith, installed, unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
+import { ciEnvironment, installed, oneWorker, unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const PASSES = 'import { it } from "vitest";\nit("passes", () => {});\n';
@@ -51,43 +51,27 @@ const SHARED = [
 	})),
 ];
 
-const COVERED = [
-	{ content: "export const double = (value: number) => value * 2;\n", path: "src/double.ts" },
-	{ content: 'export const label = (value: number) => "Double: " + value;\n', path: "src/label.ts" },
-	{ content: "export const forgotten = () => 42;\n", path: "src/forgotten.ts" },
-	{ content: "export const three = () => 3;\n", path: "src/test-support/three.ts" },
-	{ content: "export const outside = () => 1;\n", path: "tools/outside.ts" },
-	{
-		content:
-			'import { expect, it } from "vitest";\nimport { double } from "./double.ts";\nimport { three } from "./test-support/three.ts";\nit("doubles", () => { expect(double(three())).toBe(6); });\n',
-		path: "src/double.test.ts",
-	},
-	{
-		content:
-			'import { expect, it } from "vitest";\nimport { label } from "./label.ts";\nit("labels", () => {\n\tdocument.body.textContent = label(8);\n\texpect(document.body.textContent).toBe("Double: 8");\n\texpect(globalThis.Request).not.toBe(window.Request);\n});\n',
-		path: "src/label.dom.test.ts",
-	},
-];
+const DOM_TEST = {
+	content:
+		'import { expect, it } from "vitest";\nit("shows a label", () => {\n\tdocument.body.textContent = "Total";\n\texpect(document.body.textContent).toBe("Total");\n\texpect(globalThis.Request).not.toBe(window.Request);\n});\n',
+	path: "src/label.dom.test.ts",
+};
 
 vitestProjectsStory.it(
-	"a CI run with coverage shows what passing tests print, and reports which sources the Node and DOM tests execute",
+	"a CI run shows what passing tests print, and gives a DOM test a page beside Node's own Request",
 	[
-		configuredWith('{ coverage: { include: ["src/**/*.ts", "tools/**/*.ts"], reporter: ["lcovonly"] }, maxWorkers: 1 }'),
+		oneWorker,
 		ciEnvironment("true"),
-		installed("@shivaedev/test-story", "@vitest/coverage-v8"),
-		unitFiles([...SHARED, ...COVERED], "tests that share a module, and a Node test and a DOM test that execute two of four sources"),
+		installed("@shivaedev/test-story"),
+		unitFiles([...SHARED, DOM_TEST], "two tests that share a module, and a DOM test"),
 	],
-	function* ({ coveredFiles, output, runsTests }) {
+	function* ({ answers, output, runsTests }) {
 		yield* runsTests();
 
 		yield* withMatchers((expect) =>
 			outcomes([
 				["output of a passing test, on modules that test files share", () => output(), expect.stringContaining("files seen: 2")],
-				[
-					"coverage",
-					() => coveredFiles(),
-					["src/double.ts executed", "src/forgotten.ts never executed", "src/label.ts executed", "tools/outside.ts never executed"],
-				],
+				["DOM test", () => answers(), expect.objectContaining({ "shows a label": "passed" })],
 			]),
 		);
 	},
@@ -105,21 +89,5 @@ vitestProjectsStory.it(
 				["count", () => output(), expect.stringContaining("1 passed")],
 			]),
 		);
-	},
-);
-
-const WORKERS = [
-	[{}, 5],
-	[{ connectionBudget: 261, connectionsPerWorker: 2 }, 130],
-	[{ connectionBudget: 10, connectionsPerWorker: 14 }, 1],
-	[{ connectionBudget: 84, maxWorkers: 4 }, 4],
-	[{ connectionBudget: 0 }, "rejected: connectionBudget must be a positive safe integer"],
-] as const;
-
-vitestProjectsStory.it(
-	"tests start as many workers as the database connections allow, at least one, or the number the author asks for",
-	[],
-	function* ({ configuredWorkers }) {
-		yield* outcomes(WORKERS.map(([options, workers]) => [JSON.stringify(options), () => configuredWorkers(options), workers] as const));
 	},
 );

@@ -6,7 +6,6 @@ export interface ForbiddenCharacter {
 	readonly codePoint?: number | undefined;
 	readonly message?: string | undefined;
 	readonly range?: readonly [number, number] | undefined;
-	readonly replacement?: string | undefined;
 }
 
 export interface AsciiOptions {
@@ -17,11 +16,9 @@ export interface AsciiOptions {
 function forbiddenLines(text: string, forbidden: readonly ForbiddenCharacter[], file: string) {
 	const findings: Finding[] = [];
 	let line = 1;
-	let offset = 0;
 	for (const character of text) {
 		const codePoint = character.codePointAt(0);
 		if (codePoint === undefined) {
-			offset += character.length;
 			continue;
 		}
 		const entry = forbidden.find(
@@ -29,17 +26,11 @@ function forbiddenLines(text: string, forbidden: readonly ForbiddenCharacter[], 
 		);
 		if (entry !== undefined) {
 			const label = `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
-			findings.push({
-				file,
-				fix: entry.replacement === undefined ? undefined : { end: offset + character.length, replacement: entry.replacement, start: offset },
-				line,
-				message: entry.message ?? `${label} is forbidden.`,
-			});
+			findings.push({ file, line, message: entry.message ?? `${label} is forbidden.` });
 		}
 		if (character === "\n") {
 			line += 1;
 		}
-		offset += character.length;
 	}
 	return findings;
 }
