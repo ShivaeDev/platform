@@ -12,7 +12,7 @@ const row = { title: "Loaded note" };
 const atom = Atom.make(Effect.succeed(row));
 const shared = Atom.make(Effect.fail(new Conflict({ message: "Changed elsewhere" })).pipe(Effect.as(row)));
 const declared = Atom.make(Effect.fail(new SubtitleRejected({ message: "Too long" })).pipe(Effect.as(row)));
-const save = { run: (values: { readonly title: string }) => Effect.succeed(values), runtime: Atom.runtime(Layer.empty) };
+const save = { name: "save", run: (values: { readonly title: string }) => Effect.succeed(values), runtime: Atom.runtime(Layer.empty) };
 const Fields = Schema.Struct({ title: Schema.String });
 
 function subtitleNotice(error: SubtitleRejected) {
