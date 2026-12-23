@@ -26,25 +26,21 @@ notesApp.it(
 );
 
 notesApp.it(
-	"while the app still asks whether her session is over, sign-in shows without her menu, and Back opens her page again if it is not",
-	[hasMilk, opens("alice", "/")],
+	"a page the server refuses twice although her session goes on shows sign-in without her menu, and Back opens her page again",
+	[hasMilk, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
-		yield* theServer.holdsNext("session");
+		const checks = yield* theServer.timesAsked("session");
 		yield* theServer.doubtsTheSessionsOf("alice");
-		yield* alice.follows("Buy milk");
+		yield* alice.follows("All notes");
+		yield* alice.reconnects();
 		yield* outcomes([
+			["checks", () => theServer.timesAsked("session"), checks + 1],
 			["menu", () => alice.links(), []],
 			["page", () => alice.page(), "Sign in"],
 		]);
 
-		yield* theServer.trustsTheSessionsAgain();
-		yield* theServer.letsGo("session");
 		yield* alice.goesBack();
-
-		yield* outcomes([
-			["list", () => alice.list(), ["Buy milk in Home"]],
-			["page", () => alice.page(), "Your notes"],
-		]);
+		expect(yield* alice.page()).toBe("Your account");
 	},
 );
 
