@@ -121,4 +121,4 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    The menu has the order of the features.
 
-6. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) as in `server/admin/create.ts`.
+6. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles) as in `server/admin/create.ts`.
