@@ -3,7 +3,7 @@ import { expectTypeOf } from "vitest";
 import { decodeJob } from "#server/decodeJobs.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
-import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
+import type { PgBossError, PgBossQueueOptionsError } from "#server/error.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
 import { makePgBoss, pgBossLayer } from "#server/service.ts";
@@ -26,7 +26,7 @@ const layer = Jobs.layer({ jobs: [Queue.handle((payload) => Effect.map(HandlerDe
 	Layer.provide(pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })),
 );
 
-expectTypeOf<Layer.Error<typeof layer>>().toEqualTypeOf<Config.ConfigError | PgBossError | PgBossQueueNamesError | PgBossQueueOptionsError>();
+expectTypeOf<Layer.Error<typeof layer>>().toEqualTypeOf<Config.ConfigError | PgBossError | PgBossQueueOptionsError>();
 
 const boot = Effect.asVoid(Jobs).pipe(Effect.provide(layer));
 // @ts-expect-error The handler's service requirement remains visible on the Layer.

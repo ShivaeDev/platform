@@ -36,6 +36,9 @@ export class PgBossError extends Data.TaggedError("PgBossError")<{
 	override get message(): string {
 		const target = this.queue === undefined ? "" : ` for queue ${this.queue}`;
 		const original = Redacted.value(this.original);
+		if (this.operation === "enqueue" && codeOf(original) === "PGBOSS_QUEUE_NOT_FOUND") {
+			return `Queue ${this.queue} does not exist, so the job was not stored. Add ${this.queue} to the list of jobs in jobModule, or in the layer of its service.`;
+		}
 		const detail = this.operation === "settle" ? failureOutput(Cause.fail(original)) : undefined;
 		return `pg-boss ${this.operation}${target} failed: ${detail === undefined ? originalKind(original) : `${detail._tag}: ${detail.message}`}`;
 	}
@@ -45,11 +48,15 @@ export class PgBossError extends Data.TaggedError("PgBossError")<{
 	}
 }
 
+function codeOf(original: unknown): unknown {
+	return original instanceof Error ? Reflect.get(original, "code") : undefined;
+}
+
 function originalKind(original: unknown): string {
 	if (!(original instanceof Error)) {
 		return typeof original;
 	}
-	const code: unknown = Reflect.get(original, "code");
+	const code = codeOf(original);
 	return typeof code === "string" ? `${original.constructor.name} ${code}` : original.constructor.name;
 }
 
@@ -59,21 +66,6 @@ export class PgBossQueueOptionsError extends Data.TaggedError("PgBossQueueOption
 }> {
 	override get message(): string {
 		return `Queue ${this.queue} cannot change options after creation: ${this.options.join(", ")}`;
-	}
-}
-
-export class PgBossQueueNamesError extends Data.TaggedError("PgBossQueueNamesError")<{
-	readonly missing: readonly string[];
-	readonly service: string;
-	readonly unexpected: readonly string[];
-}> {
-	override get message(): string {
-		const list = `the queue names in makePgBoss("${this.service}", […])`;
-		return [
-			`${this.service} cannot start, because its jobs and its queue names differ.`,
-			...this.unexpected.map((name) => `Add "${name}" to ${list}: a job with this name is in the jobs of its layer.`),
-			...this.missing.map((name) => `Add the job "${name}" to the jobs of its layer, or take the name out of ${list}.`),
-		].join(" ");
 	}
 }
 

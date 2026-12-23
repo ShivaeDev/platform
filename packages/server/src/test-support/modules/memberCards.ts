@@ -70,7 +70,7 @@ function enqueue(queue: typeof PrintCard | typeof AuditMember | typeof ChargeMem
 
 const mailerStarted = Layer.effectDiscard(Effect.logInfo("member mailer connected", { host: "smtp.example.test", password: "mail-secret" }));
 
-const memberJobs = jobModule(MemberJobs.layer, {
+const memberJobs = jobModule(MemberJobs, {
 	jobs: [PrintCard.handle(printCard), AuditMember.handle(audit), ChargeMember.handle(charge)],
 });
 
@@ -102,6 +102,6 @@ export const memberCardsModule = {
 	},
 	name: "member cards",
 	queues: memberJobs.queues,
-	services: MemberCardsRepository.layer.pipe(Layer.merge(MemberJobs.layer({ jobs: [PrintCard, AuditMember, ChargeMember] }))),
+	services: MemberCardsRepository.layer.pipe(Layer.merge(memberJobs.producer)),
 	workers: Layer.merge(memberJobs.workers, mailerStarted),
 } satisfies AppModule;

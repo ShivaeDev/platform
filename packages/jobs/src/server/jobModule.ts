@@ -3,12 +3,13 @@ import { queueOf } from "#server/queueOf.ts";
 import type { PgBossDefinition, PgBossLayerOptions } from "#server/service.ts";
 
 export function jobModule<TIdentifier extends string, const TJobs extends readonly JobRegistration[]>(
-	layer: PgBossDefinition<TIdentifier>["layer"],
+	service: PgBossDefinition<TIdentifier>,
 	options: PgBossLayerOptions<TJobs>,
 ) {
 	return {
+		producer: service.layer({ jobs: options.jobs.map(queueOf).filter((queue) => queue._tag === "QueueDefinition") }),
 		queues: moduleQueues(options.jobs),
-		workers: layer(options),
+		workers: service.layer(options),
 	};
 }
 

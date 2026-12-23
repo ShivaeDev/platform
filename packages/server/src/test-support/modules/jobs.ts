@@ -31,9 +31,9 @@ const store = Effect.fnUntraced(function* (title: string) {
 	yield* sql`insert into published_titles (title) values (${result})`;
 });
 
+const noteJobs = jobModule(NoteJobs, { jobs: [Published.handle(({ title }) => store(title))] });
+
 export const publishingModule = {
-	name: "publishing",
-	...jobModule(NoteJobs.layer, { jobs: [Published.handle(({ title }) => store(title))] }),
 	group: PublishingApi,
 	handlers: rpcHandlers(PublishingApi, {
 		index: ({ title }) => TaskJobs.use((jobs) => jobs.enqueue(Indexed, { title })).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
@@ -49,15 +49,21 @@ export const publishingModule = {
 		components: [pgBossSchema()],
 		loader: Migrator.fromRecord({ "001_titles": SqlClient.SqlClient.use((sql) => sql`create table published_titles (title text not null)`) }),
 	},
+	name: "publishing",
 	ports: Layer.succeed(Publisher, (title) => Effect.succeed(`Published: ${title}`)),
+	queues: noteJobs.queues,
 	services: Layer.effect(
 		Titles,
 		Effect.map(Publisher, (publish) => ({ publish })),
-	).pipe(Layer.merge(NoteJobs.layer({ jobs: [Published] }))),
+	).pipe(Layer.merge(noteJobs.producer)),
+	workers: noteJobs.workers,
 } satisfies AppModule;
+
+const taskJobs = jobModule(TaskJobs, { jobs: [Indexed.handle(({ title }) => store(title))] });
 
 export const indexingModule = {
 	name: "indexing",
-	...jobModule(TaskJobs.layer, { jobs: [Indexed.handle(({ title }) => store(title))] }),
-	services: TaskJobs.layer({ jobs: [Indexed] }),
+	queues: taskJobs.queues,
+	services: taskJobs.producer,
+	workers: taskJobs.workers,
 } satisfies AppModule;

@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
@@ -10,6 +10,7 @@ import { scheduled, worker } from "#test/workers.ts";
 
 const Legacy = defineQueue({ name: "legacy", queue: { retryLimit: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
 const Current = defineQueue({ name: "current", schema: Legacy.schema });
+const Unlisted = defineQueue({ name: "unlisted", schema: Legacy.schema });
 const OldNightly = defineSchedule({ cron: "17 3 * * *", name: "old-nightly", schedule: { key: "nightly" } });
 const retired = { retired: ["legacy", "old-nightly"] };
 
@@ -88,11 +89,15 @@ database.it(
 );
 
 database.it(
-	"a job sent to a queue that no longer exists is refused",
+	"a job is refused with the name of its queue and the list to add it to when that list misses it or an operator deleted the queue",
 	[running("app", [Legacy]), deletedOutside("legacy")],
 	function* ({ answered, ask }) {
-		yield* ask("app", "enqueue into the deleted queue", (jobs) => jobs.enqueue(Legacy, { id: 1 }));
+		for (const queue of [Legacy, Unlisted]) {
+			yield* ask("app", `enqueue into ${queue.name}`, (jobs) => jobs.enqueue(queue, { id: 1 }).pipe(Effect.mapError(({ message }) => message)));
 
-		expect(yield* answered()).toBe("enqueue legacy failed with Queue legacy does not exist");
+			expect(yield* answered()).toBe(
+				`Queue ${queue.name} does not exist, so the job was not stored. Add ${queue.name} to the list of jobs in jobModule, or in the layer of its service.`,
+			);
+		}
 	},
 );

@@ -39,7 +39,7 @@ To start later, pass `startAfter` as seconds or a date:
 yield* jobs.enqueue(SendWelcome, { userId }, { startAfter: 3600 });
 ```
 
-A handler can enqueue too: yield `Jobs` in it, and list the queue it fills in the same `jobs` list as the handler.
+A handler can enqueue too: yield `Jobs` in it.
 
 ## Run something at fixed times
 
@@ -57,23 +57,23 @@ A schedule runs wherever a worker lists it, so the worker you start on your own 
 
 ## Connect the jobs to the app
 
-A module lists its handlers and schedules with `jobModule`, and passes the result to its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+A module lists each of its handlers and schedules once, with `jobModule`, and passes the result to its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
 
 ```ts
 import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-const mailJobs = jobModule(Jobs.layer, { jobs: [sendWelcome, removeDrafts] });
+const mailJobs = jobModule(Jobs, { jobs: [sendWelcome, removeDrafts] });
 
 export const mailRegistration = {
-	ports: Jobs.layer({ jobs: [SendWelcome] }),
+	ports: mailJobs.producer,
 	queues: mailJobs.queues,
 	services: Mail.layer,
 	workers: mailJobs.workers,
 } satisfies AppModule;
 ```
 
-`workers` run in the worker process. `ports` gives the rest of the app `Jobs` to enqueue with: a queue listed without its handler can be filled there, and nothing in that process works it.
+`workers` run in the worker process. `producer` gives the rest of the app `Jobs` to enqueue with, for every queue in the list, and runs none of its handlers. To fill a queue that another worker handles, put the queue itself in the list, `SendWelcome` instead of `sendWelcome`.
 
 Each process needs one connection for all its modules, and the migrations need pg-boss's tables:
 
@@ -180,7 +180,7 @@ const ImportBook = defineQueue({
 Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:
 
 ```ts
-const mailJobs = jobModule(Jobs.layer, {
+const mailJobs = jobModule(Jobs, {
 	jobs: [sendWelcome],
 	retired: ["remove-drafts", "remove-drafts-dlq"],
 });
