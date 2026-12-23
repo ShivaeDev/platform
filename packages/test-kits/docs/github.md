@@ -33,4 +33,4 @@ When several fixtures share one App key, make it once with `githubAppCredentials
 
 ## GitHub sends a webhook
 
-Send it with [`deliverWebhook`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#send-deliveries-in-stories). Pass `github.webhookSource` as its `source` and the headers `x-github-delivery` and `x-github-event`, and give the application's receiver `credentials.webhookSecret`.
+Send it with [`deliverWebhook`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#test-it). Pass `github.webhookSource` as its `source` and the headers `x-github-delivery` and `x-github-event`, and give the application's receiver `credentials.webhookSecret`.

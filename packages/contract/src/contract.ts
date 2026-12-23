@@ -16,10 +16,8 @@ export interface Declared<
 	TQueries extends readonly QueryShape[],
 	TCommands extends readonly CommandShape[],
 	TStreams extends readonly StreamShape[] = readonly [],
-	TScope extends "session" | undefined = undefined,
 > {
 	readonly commands: TCommands;
-	readonly keyScope: TScope;
 	readonly name: TName;
 	readonly queries: TQueries;
 	readonly streams: TStreams;
@@ -34,20 +32,17 @@ export interface Contract<
 		| OperationRpc<TName, TQueries[number] | TCommands[number]>
 		| Rpc.AddMiddleware<ReturnType<typeof changesRpc<TName, TQueries>>, typeof ReadPolicyGuard>,
 	TStreams extends readonly StreamShape[] = readonly [],
-	TScope extends "session" | undefined = undefined,
 > extends RpcGroup.RpcGroup<TRpcs> {
 	readonly application: RpcGroup.RpcGroup<Exclude<TRpcs, { readonly _tag: `${TName}.$changes` }>>;
-	readonly declaration: Declared<TName, TQueries, TCommands, TStreams, TScope>;
-	middleware: <TM extends RpcMiddleware.AnyService>(
-		middleware: TM,
-	) => Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TM>, TStreams, TScope>;
+	readonly declaration: Declared<TName, TQueries, TCommands, TStreams>;
+	middleware: <TM extends RpcMiddleware.AnyService>(middleware: TM) => Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TM>, TStreams>;
 }
 
 function assertValid(name: string, operations: readonly (QueryShape | CommandShape | StreamShape)[]) {
 	return declarationError(name, operations);
 }
 
-type AnyDeclared = Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>;
+type AnyDeclared = Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[]>;
 
 interface Group {
 	middleware: (middleware: RpcMiddleware.AnyService) => Group;
@@ -76,12 +71,10 @@ export function contract<
 	const TQueries extends readonly PolicedQuery[] = readonly [],
 	const TCommands extends readonly CommandShape[] = readonly [],
 	const TStreams extends readonly StreamShape[] = readonly [],
-	const TScope extends "session" | undefined = undefined,
 	const TSubject extends SubjectDeclaration | undefined = undefined,
 >(
 	name: TName,
 	operations: {
-		readonly keyScope?: TScope;
 		readonly subject?: TSubject;
 		readonly queries?: TQueries & Unique<TQueries>;
 		readonly commands?: TCommands & Unique<[...TQueries, ...TCommands]>;
@@ -96,8 +89,7 @@ export function contract<
 		| Rpc.AddMiddleware<ReturnType<typeof changesRpc<TName, TQueries>>, typeof ReadPolicyGuard>,
 		TSubject
 	>,
-	TStreams,
-	TScope
+	TStreams
 >;
 export function contract(name: string, operations: Operations): DeclaredGroup {
 	return declaredGroup(name, operations);
@@ -106,14 +98,13 @@ export function contract(name: string, operations: Operations): DeclaredGroup {
 interface Operations {
 	readonly annotations?: Context.Context<never>;
 	readonly commands?: readonly CommandShape[];
-	readonly keyScope?: "session";
 	readonly queries?: readonly QueryShape[];
 	readonly streams?: readonly StreamShape[];
 	readonly subject?: SubjectDeclaration;
 }
 
 export function declaredGroup(name: string, operations: Operations): DeclaredGroup {
-	const { queries = [], commands = [], streams = [], keyScope, annotations = Context.empty() } = operations;
+	const { queries = [], commands = [], streams = [], annotations = Context.empty() } = operations;
 	const error = assertValid(name, [...queries, ...commands, ...streams]);
 	const rpcs = [...queries, ...commands, ...streams].map((operation) => {
 		const rpc = Rpc.make(`${name}.${operation.name}`, {
@@ -132,7 +123,6 @@ export function declaredGroup(name: string, operations: Operations): DeclaredGro
 	const group = error === undefined ? built : built.annotate(DeclarationError, error);
 	return withDeclaration(group, application, {
 		commands,
-		keyScope,
 		name,
 		queries,
 		streams,

@@ -1,15 +1,14 @@
 import { DateTime, Effect } from "effect";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
 import { startWorker } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const notesScreen = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const laptop = yield* appScreen({ account: { name: "alice" }, route: "/" });
@@ -20,9 +19,7 @@ export const notesScreen = storyKit({
 		};
 	},
 	inspect: ({ laptop: { history, view } }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	layer: postgres,
 	name: "notes screen",
-	runIf: testDatabase,
 	stages: [],
 	verbs: ({ bob, laptop, phone }, story) => {
 		const screen = uiScreenVerbs(laptop, story.tell);

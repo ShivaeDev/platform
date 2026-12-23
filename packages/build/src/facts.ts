@@ -58,7 +58,6 @@ export interface OperationFacts {
 export interface ModuleFacts {
 	readonly exportName: string;
 	readonly file: string;
-	readonly keyScope: readonly CodePart[] | undefined;
 	readonly middleware: readonly CodePart[] | undefined;
 	readonly name: string;
 	readonly operations: readonly OperationFacts[];
