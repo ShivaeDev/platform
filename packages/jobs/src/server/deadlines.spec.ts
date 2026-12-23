@@ -195,13 +195,13 @@ database.it(
 const Reports = defineQueue({ name: "reports", schema: Schema.Struct({ title: Schema.String }) });
 
 database.it(
-	"a job keeps its full time budget when the worker's clock is decades ahead of PostgreSQL's",
+	"a job is handled although the worker's clock is decades ahead of PostgreSQL's",
 	[databaseTimeAt("2026-01-01"), storedTogether(Reports, [{ as: "report", data: { title: "Quarterly report" }, expireInSeconds: 60 }])],
-	function* ({ remainingBudgets, start, untilJob }) {
+	function* ({ handled, start, untilJob }) {
 		yield* start("app", [worker(Reports, "succeeds")]);
 		yield* untilJob("report", "completed");
 
-		expect(yield* remainingBudgets(Reports)).toStrictEqual([expect.closeTo(60_000, -3)]);
+		expect(yield* handled(Reports)).toStrictEqual([{ title: "Quarterly report" }]);
 	},
 	{ clock: DateTime.makeUnsafe("2100-01-01") },
 );

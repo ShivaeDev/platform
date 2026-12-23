@@ -77,6 +77,13 @@ export const jobsEngine = Effect.gen(function* () {
 		yield* browser.seedCookies(host.team[person].cookies);
 		return browser;
 	});
+	const onClient = Effect.fnUntraced(function* (request: (client: ReturnType<typeof testing.clientFactory>) => Promise<unknown>) {
+		const { client } = boss;
+		if (client === undefined) {
+			return yield* Effect.die(new Error("The jobs client has not started"));
+		}
+		yield* Effect.promise(() => request(client));
+	});
 	function olderAppSends(queue: string, data: object) {
 		return Effect.promise(async () => {
 			const id = await boss.client?.send(queue, data, { retryLimit: 0 });
@@ -110,6 +117,7 @@ export const jobsEngine = Effect.gen(function* () {
 			restore: Effect.sync(proxy.online),
 		},
 		olderAppSends,
+		onClient,
 		open,
 		scheduledRuns,
 		stopJobs: Scope.close(workers, Exit.void),
