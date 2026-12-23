@@ -82,7 +82,7 @@ export const notesApp = storyKit({
 			env: {},
 			first: { ...(yield* emptyHost), database, env: settingsFor(database) },
 			ledger: [],
-			members: { devices: new Map(), lookups: [], roles: new Map(), store: "up" },
+			members: { devices: new Map(), lookups: [], roles: new Map() },
 			modules: { coaching: coachingModule, published: publishedModule, statistics: statisticsModule },
 			onSecondHost: new Set(),
 			pages: new Map(),
@@ -227,18 +227,6 @@ export const notesApp = storyKit({
 				return Effect.sync(() => app.members.devices.delete(device));
 			},
 			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
-			storeGoesDown: () => {
-				story.tell("the session store goes down");
-				return Effect.sync(() => {
-					app.members.store = "down";
-				});
-			},
-			storeGoesSilent: () => {
-				story.tell("the session store no longer answers");
-				return Effect.sync(() => {
-					app.members.store = "silent";
-				});
-			},
 			themeSaves: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("saved a theme"))),
 			unassigned: (coach: string, client: string) => {
 				story.tell(`${coach} stops being ${client}'s coach`);
