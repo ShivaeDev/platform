@@ -6,8 +6,8 @@ import {
 	type Node,
 	SyntaxKind,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
-import type { Signature, Type } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Signature, Type } from "typescript/sync";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSignatures, askTypes, signatureAt, typeAt } from "#compiler/symbols.ts";
 import { adapterPromise } from "#rules/effect/adapterPromise.ts";

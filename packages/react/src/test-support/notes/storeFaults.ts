@@ -1,5 +1,5 @@
 import { Deferred, Effect, Stream, SubscriptionRef } from "effect";
-import { AuthUnavailable, Conflict, Forbidden, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { AuthUnavailable, Conflict, Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { NoteLocked, NoteStore, NoteSyncing, type Refusal, type StoreCall, StoreDown } from "#test/notes/Store.ts";
 
 export type HoldPoint = "before it runs" | "after it is stored";
@@ -15,7 +15,6 @@ const REFUSALS = {
 	Forbidden: new Forbidden({ message: "This note is not yours to see." }),
 	NoteLocked: new NoteLocked({ message: "This note is locked." }),
 	NoteSyncing: new NoteSyncing({ message: "This note is still on its way from your phone." }),
-	TooManyRequests: new TooManyRequests({ message: "That was a lot at once. Wait a moment." }),
 };
 
 const CRASH = Effect.die(new Error("The notes table has no such column"));

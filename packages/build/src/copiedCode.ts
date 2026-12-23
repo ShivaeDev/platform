@@ -15,8 +15,8 @@ import {
 	type NamespaceImport,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker, Program } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Program } from "typescript/sync";
 import type { CodePart, ImportFact } from "#facts.ts";
 import { declarationsOf } from "#typeReading.ts";
 

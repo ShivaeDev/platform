@@ -5,7 +5,7 @@ import {
 	isQualifiedName,
 	isSatisfiesExpression,
 	isTypeReferenceNode,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type ImportBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 
 const APP_MODULE = "@shivaedev/server/AppModule.ts";

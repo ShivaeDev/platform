@@ -2,11 +2,11 @@ import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
+import { tableExists } from "@shivaedev/sql/tableExists.ts";
 import { installSchema } from "#server/adapters/installSchema.ts";
 import { toPgBossError } from "#server/error.ts";
 import { pgBossSchemaStatus } from "#server/pgBossSchemaStatus.ts";
 
-const InstalledSchema = Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String) }));
 const InstalledVersion = Schema.Array(Schema.Struct({ version: Schema.Number }));
 const MissingArtifacts = Schema.Array(Schema.Struct({ name: Schema.String }));
 
@@ -25,13 +25,9 @@ export function pgBossSchema(options: PgBossSchemaOptions = {}): SchemaComponent
 		pending: Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			const table = sql`${sql(schema)}.${sql("version")}`;
-			const [installed] = yield* sql`select to_regclass(${table.compile()[0]})::text as name`.withoutTransform.pipe(
-				Effect.flatMap(Schema.decodeUnknownEffect(InstalledSchema)),
-			);
-			const [row] =
-				installed === undefined || installed.name === null
-					? []
-					: yield* sql`select version from ${table}`.withoutTransform.pipe(Effect.flatMap(Schema.decodeUnknownEffect(InstalledVersion)));
+			const [row] = (yield* tableExists(table))
+				? yield* sql`select version from ${table}`.withoutTransform.pipe(Effect.flatMap(Schema.decodeUnknownEffect(InstalledVersion)))
+				: [];
 			const status = pgBossSchemaStatus(schema, row?.version);
 			if (status !== undefined) {
 				return status;

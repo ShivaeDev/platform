@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	isCallExpression,
 	isStringLiteralLikeNode,
@@ -5,8 +6,7 @@ import {
 	isTemplateExpression,
 	type Node,
 	type SourceFile,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";

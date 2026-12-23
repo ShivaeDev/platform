@@ -1,6 +1,6 @@
-import type { Program, RetainedSourceFile } from "@typescript/native/sync";
-import { API } from "@typescript/native/sync";
 import { Effect } from "effect";
+import type { Program, RetainedSourceFile } from "typescript/sync";
+import { API } from "typescript/sync";
 
 interface SharedTree {
 	readonly lease: RetainedSourceFile;

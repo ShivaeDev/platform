@@ -41,7 +41,7 @@ batchReadings.it(
 			[
 				"an upsert of a note the reading does not bring",
 				() => upsertNote({ amount: 60, label: "again", source: "meter-0" }),
-				"failed with a schema error",
+				"failed with a schema error at note",
 			],
 			[
 				"readings",
