@@ -3,13 +3,13 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { developmentApp } from "#test/developmentApp.ts";
 import { LIST, LISTED } from "#test/developmentFiles.ts";
 
-const HOST = { client: "without archived", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
+const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
 const MIGRATIONS = "src/modules/notes/server/migrations";
 
 developmentApp.it(
-	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, and Ctrl-C ends them",
+	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, and Ctrl-C ends them and Vite",
 	[],
-	function* ({ compiledCodeFolders, developerStops, hostStarts, runningHosts, start }) {
+	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, runningHosts, start }) {
 		yield* start({ worker: true });
 
 		yield* outcomes([
@@ -17,10 +17,14 @@ developmentApp.it(
 			["the other host", () => hostStarts(), HOST],
 			["running", () => runningHosts(), ["server", "worker"]],
 			["compiled code", () => compiledCodeFolders(), ["server: node-compile-cache", "worker: node-compile-cache"]],
+			["Vite answers", () => devServerAnswers(), true],
 		]);
 
 		yield* developerStops();
-		expect(yield* runningHosts()).toStrictEqual([]);
+		yield* outcomes([
+			["running", () => runningHosts(), []],
+			["Vite answers", () => devServerAnswers(), false],
+		]);
 	},
 );
 
@@ -32,10 +36,10 @@ developmentApp.it(
 		yield* hostStarts();
 
 		yield* saves({
-			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly archived?: boolean;"),
-			[`${MIGRATIONS}/0002_archived.ts`]: "export default undefined;\n",
+			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly starred?: boolean;"),
+			[`${MIGRATIONS}/0002_starred.ts`]: "export default undefined;\n",
 		});
-		const migrated = { ...HOST, client: "with archived", database: "prepared: 0001_notes.ts,0002_archived.ts" };
+		const migrated = { ...HOST, client: "with starred", database: "prepared: 0001_notes.ts,0002_starred.ts" };
 		expect(yield* hostStarts()).toStrictEqual(migrated);
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "broken\n" });
@@ -48,7 +52,7 @@ developmentApp.it(
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "export default undefined;\n" });
 		yield* outcomes([
-			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_archived.ts,0003_colour.ts" }],
+			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
 			["starts", () => serverStarts(), 3],
 		]);
 	},

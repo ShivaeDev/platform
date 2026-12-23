@@ -5,9 +5,9 @@ import { Config, Effect, Exit, Option, Queue, Scope, Stream } from "effect";
 import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { viteDevelopment } from "#adapters/viteDevelopment.ts";
 import { BuildFailure } from "#BuildFailure.ts";
+import { SOURCE_CONDITIONS } from "#sourceConditions.ts";
 
 export interface DevelopmentOptions {
-	readonly conditions?: readonly string[];
 	readonly migrate?: string | undefined;
 	readonly server: string;
 	readonly setup?: string | undefined;
@@ -17,11 +17,11 @@ export interface DevelopmentOptions {
 const MIGRATION = /[\\/]migrations[\\/][^\\/]+$/u;
 const REPORTER = import.meta.resolve("#adapters/reportResolved.ts");
 
-export const development = Effect.fn("Build.development")(function* ({ conditions = [], migrate, server, setup, worker }: DevelopmentOptions) {
+export const development = Effect.fn("Build.development")(function* ({ migrate, server, setup, worker }: DevelopmentOptions) {
 	// A restart reads the code it compiled before. The default is the folder that Node itself uses for a compile cache without a name.
 	const compileCache = yield* Config.String("NODE_COMPILE_CACHE").pipe(Config.withDefault(join(tmpdir(), "node-compile-cache")), Effect.orDie);
 	const options = { env: { "NODE_COMPILE_CACHE": compileCache, "NODE_ENV": "development" }, extendEnv: true, inherit: true } as const;
-	const flags = conditions.map((condition) => `--conditions=${condition}`);
+	const flags = SOURCE_CONDITIONS.map((condition) => `--conditions=${condition}`);
 	const succeeds = Effect.fnUntraced(function* (entry: string | undefined) {
 		return entry === undefined || (yield* runCommand(process.execPath, [...flags, entry], options)).exitCode === 0;
 	});

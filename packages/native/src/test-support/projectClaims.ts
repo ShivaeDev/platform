@@ -91,6 +91,29 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 	};
 });
 
+const iosExtensions = Effect.fn("NativeStory.iosExtensions")(function* (root: string, project: string) {
+	const path = yield* Path.Path;
+	const names = attributes(project, /path = (?<value>\w+)\.appex;/gu);
+	const codes = attributes(project, /isa = PBXFileSystemSynchronizedRootGroup;\s*path = "(?<value>[^"]+)";/gu);
+	const ids = [...new Set(attributes(project, /PRODUCT_BUNDLE_IDENTIFIER = (?<value>[^;]+);/gu))].slice(1);
+	const entries = yield* Effect.forEach(names, (name, index) =>
+		Effect.gen(function* () {
+			const info = (yield* textOf(root, `ios/App/${name}/Info.plist`)) ?? "";
+			const entitlements = plistEntries((yield* textOf(root, `ios/App/${name}/${name}.entitlements`)) ?? "");
+			return [
+				name,
+				{
+					code: path.join("ios/App", codes[index] ?? ""),
+					id: ids[index],
+					keychain: entitlements["keychain-access-groups"],
+					runs: attributes(info, /<key>NSExtensionPointIdentifier<\/key>\s*<string>(?<value>[^<]+)</gu).join(""),
+				},
+			] as const;
+		}),
+	);
+	return Object.fromEntries(entries);
+});
+
 export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: string) {
 	const entitlements = yield* textOf(root, "ios/App/App/App.entitlements");
 	const info = (yield* textOf(root, "ios/App/App/Info.plist")) ?? "";
@@ -108,6 +131,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		domains: attributes(entitlements ?? "", /<string>(?<value>[^<]+)<\/string>/gu),
 		entitled: entitlements !== undefined && project.includes("CODE_SIGN_ENTITLEMENTS"),
 		entitlements: Object.entries(plistEntries(entitlements ?? "")),
+		extensions: yield* iosExtensions(root, project),
 		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu).filter((name) => name !== "capacitor-ios"),

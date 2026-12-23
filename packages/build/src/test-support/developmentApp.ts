@@ -94,6 +94,19 @@ export const developmentApp = storyKit({
 				story.tell("the developer presses Ctrl-C");
 				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;
 			}),
+			// Vite prints its address once it listens, so a story asks for it only after that.
+			devServerAnswers: Effect.fn("DevelopmentStory.devServerAnswers")(function* () {
+				const address = state.lines.join("\n").match(/http:\/\/127\.0\.0\.1:\d+\//u)?.[0];
+				if (address === undefined) {
+					return "Vite printed no address";
+				}
+				return yield* Effect.promise(() =>
+					fetch(address).then(
+						() => true,
+						() => false,
+					),
+				);
+			}),
 			hostStarts: Effect.fn("DevelopmentStory.hostStarts")(function* () {
 				const { client, database, greeting, label } = yield* Queue.take(state.ready);
 				return { client, database, greeting, label };

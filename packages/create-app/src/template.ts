@@ -113,7 +113,7 @@ export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
 	if (path === "pnpm-workspace.copy.yaml") {
 		return bytesOf(frameworkCatalog(textOf(content), versions));
 	}
-	if (["tsconfig.json", "vite.config.ts", "vitest.config.ts", "src/server/dev.ts"].includes(path)) {
+	if (path === "tsconfig.json") {
 		return bytesOf(textOf(content).replaceAll('["@shivaedev/source"]', "[]"));
 	}
 	if (path === ".github/workflows/ci.yml") {

@@ -14,4 +14,5 @@
 
 ### Breaking
 
-- `@shivaedev/server`: `runDevelopment` moved to `@shivaedev/build/adapters/development.ts`, and it prepares and migrates the databases itself. In `src/server/dev.ts`, change the import and add `setup: "src/server/setup-database.ts"` and `migrate: "src/server/migrate.ts"`. In `package.json`, let `dev` be only `node --env-file-if-exists=.env.local src/server/dev.ts`.
+- `@shivaedev/build`: `appViteConfig` and `appTestConfig` no longer take a list of export conditions. Delete the `[]`: `appViteConfig([tailwindcss(), react()], ["/health"])` and `appTestConfig({ maxWorkers: 4 })`.
+- `@shivaedev/server`: `runDevelopment` moved to `@shivaedev/build/adapters/development.ts`, and it prepares and migrates the databases itself. In `src/server/dev.ts`, change the import, delete `conditions` if you pass it, and add `setup: "src/server/setup-database.ts"` and `migrate: "src/server/migrate.ts"`. In `package.json`, let `dev` be only `node --env-file-if-exists=.env.local src/server/dev.ts`.

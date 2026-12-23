@@ -135,7 +135,7 @@ Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options 
 
 ## Deployment
 
-Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy peer trust, client IP headers and worker draining. The app keeps its service names, commands, health check, tracing, database connections and limits. `TRUSTED_PROXY` controls which peers may supply forwarded client IPs and the public HTTPS authority for RPC origin checks; `PUBLIC_URL` selects secure auth cookies. A session host listening on a non-loopback address refuses to boot without `TRUSTED_PROXY`, with a typed `TrustedProxyRequired` error explaining how to set it. Local development on loopback keeps working without it.
+Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy peer trust, client IP headers, the health check, tracing, draining and disk alerts. The app keeps its service names, commands, database connections and limits. `TRUSTED_PROXY` controls which peers may supply forwarded client IPs and the public HTTPS authority for RPC origin checks; `PUBLIC_URL` selects secure auth cookies. A session host listening on a non-loopback address refuses to boot without `TRUSTED_PROXY`, with a typed `TrustedProxyRequired` error explaining how to set it. Local development on loopback keeps working without it.
 
 The [framework quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy) describes the Railway rollout, the worker drain and the timeouts this app configures.
 
@@ -155,7 +155,7 @@ A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)
 
 ## Errors and traces
 
-On Railway, errors and traces of production go to Railway tracing. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
+On Railway, errors and traces of production go to Railway tracing. `@shivaedev/deploy` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
 
 `App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 
