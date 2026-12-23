@@ -5,7 +5,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
 import type { automaticLive } from "#automaticLive.ts";
-import type { QueryOptions, RunOptions } from "#Bound.ts";
+import type { RunOptions } from "#Bound.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
 import { commandPayload } from "#commandPayload.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
@@ -17,7 +17,7 @@ import { rememberRequest } from "#queryRequest.ts";
 import { type CommandObserver, reflectCommand } from "#reflectCommand.ts";
 import { retainQuery } from "#retainQuery.ts";
 import { storedForm } from "#storedQueries.ts";
-import { inputSubject, subjectSerializationKey, withSubject } from "#subjectHeader.ts";
+import { withSubject } from "#subjectHeader.ts";
 
 // `runtime.fn(api.save.run)` passes its function context as the second argument, so only an options object selects a subject.
 export function runSubject(options: unknown): string | undefined {
@@ -51,13 +51,9 @@ export function clientOperations(
 		const cached = new WeakMap<ReturnType<typeof ordinaryClient.query>, ReturnType<typeof ordinaryClient.query>>();
 		const stored = storedForm(tag, query);
 		return {
-			query: (payload: unknown, { headers: given, serializationKey, subject }: QueryOptions = {}) => {
-				const headers = withSubject(given, subject);
-				const atom = ordinaryClient.query(tag, payload, {
-					headers,
-					serializationKey: subjectSerializationKey(serializationKey, headers),
-					timeToLive: 0,
-				});
+			query: (payload: unknown, { subject }: RunOptions = {}) => {
+				const headers = withSubject(undefined, subject);
+				const atom = ordinaryClient.query(tag, payload, { headers, timeToLive: 0 });
 				const existing = cached.get(atom);
 				if (existing !== undefined) {
 					return existing;
@@ -71,9 +67,8 @@ export function clientOperations(
 					headers,
 				);
 				const watched = activity.watch(result);
-				const asked = inputSubject(headers);
-				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, asked));
-				rememberRequest(tracked, { name: tag, payload, subject: asked });
+				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, subject));
+				rememberRequest(tracked, { name: tag, payload, subject });
 				cached.set(atom, tracked);
 				return tracked;
 			},

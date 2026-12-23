@@ -71,7 +71,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 				),
 			),
 		});
-		const gated = automaticQuery({
+		const result = automaticQuery({
 			anchor,
 			clientStatuses: activity.statuses,
 			equivalent,
@@ -82,12 +82,6 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 			subscription,
 			subscriptionVersion: delivery.updates,
 		});
-		const result = Object.assign(
-			Object.create(Object.getPrototypeOf(gated)),
-			gated,
-			{ initialValueTarget: atom },
-			Atom.isSerializable(atom) ? { [Atom.SerializableTypeId]: atom[Atom.SerializableTypeId] } : {},
-		);
 		shareQuerySignals(result, atom, subscription.status);
 		return result;
 	}

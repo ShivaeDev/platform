@@ -2,9 +2,9 @@ import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { queryPersistence } from "#adapters/queryPersistence.ts";
-import { retainedQueries } from "#adapters/retainedQueries.ts";
 import { readHeld } from "#heldAtoms.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
+import { retainedQueries } from "#retainedQueries.ts";
 import type { StoredForm } from "#storedQueries.ts";
 import { wrapAtom } from "#wrapAtom.ts";
 

@@ -105,7 +105,6 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 				() => request,
 				(end) => Effect.sync(end),
 			),
-		hint: () => change("liveHints", 1),
 		hold: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 			track(
 				Effect.acquireUseRelease(

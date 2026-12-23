@@ -81,7 +81,7 @@ export const poolLifetime = storyKit({
 			subscribe: () =>
 				Effect.gen(function* () {
 					const hints = Context.get(services(state), LiveServer);
-					state.feed = yield* followHints(Stream.unwrap(hints.stream([notes.item(1), notes.item(2)])));
+					state.feed = yield* followHints(Stream.unwrap(hints.register([notes.item(1), notes.item(2)])).pipe(Stream.flatMap(({ stream }) => stream)));
 				}),
 		};
 	},

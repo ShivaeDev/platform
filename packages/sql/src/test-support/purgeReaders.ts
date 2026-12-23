@@ -1,6 +1,7 @@
-import { Effect, Fiber, Option, Queue, Schema, Stream } from "effect";
+import { Effect, Fiber, Layer, Option, Queue, Schema, Stream } from "effect";
 import { TestClock } from "effect/testing";
-import { makeLiveServer } from "@shivaedev/contract/makeLiveServer.ts";
+import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { subscribe as subscribeQueries } from "@shivaedev/contract/live-server/subscribe.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { changesRpc } from "@shivaedev/contract/serverMetadata.ts";
@@ -24,7 +25,7 @@ const readerEngine = Effect.fnUntraced(function* () {
 		query("all", { readPolicy: () => Effect.succeed(false), reads: () => [keys.list], success: Schema.Array(Schema.Number) }),
 	];
 	const rpc = changesRpc("retention", queries);
-	const live = yield* makeLiveServer;
+	const live = yield* Layer.build(liveServerLayer);
 	const subscribe = Effect.fnUntraced(function* (name: "item" | "bucket") {
 		const subscription = yield* querySubscription(rpc, [{ payload: undefined, query: name }], viewer);
 		const delivered = yield* Queue.unbounded<readonly number[]>();
@@ -32,14 +33,13 @@ const readerEngine = Effect.fnUntraced(function* () {
 			Effect.map((current) => current.map(({ id }) => id)),
 			Effect.orDie,
 		);
-		yield* live
-			.subscribe(subscription, () => read)
-			.pipe(
-				Stream.filter((update) => update._tag === "Result"),
-				Stream.mapEffect((update) => Schema.decodeUnknownEffect(Schema.Array(Schema.Number))(update.value).pipe(Effect.orDie)),
-				Stream.runForEach((result) => Queue.offer(delivered, result)),
-				Effect.forkScoped,
-			);
+		yield* Stream.unwrap(subscribeQueries(subscription, () => read)).pipe(
+			Stream.provideContext(live),
+			Stream.filter((update) => update._tag === "Result"),
+			Stream.mapEffect((update) => Schema.decodeUnknownEffect(Schema.Array(Schema.Number))(update.value).pipe(Effect.orDie)),
+			Stream.runForEach((result) => Queue.offer(delivered, result)),
+			Effect.forkScoped,
+		);
 		return delivered;
 	});
 	const item = yield* subscribe("item");
