@@ -1,4 +1,5 @@
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { RpcGroup } from "effect/rpc";
 import { Jobs } from "@shivaedev/admin/Jobs.ts";
 import { AppQueues } from "@shivaedev/admin/server/AppQueues.ts";
 import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
@@ -29,5 +30,13 @@ function withoutUsers(modules: DescribedModules | undefined) {
 }
 
 export function readyPages(auth: DescribedAuth, modules: DescribedModules | undefined) {
-	return auth.roles === undefined ? withoutUsers(modules) : withUsers({ ...auth, roles: auth.roles }, modules);
+	const pages = auth.roles === undefined ? withoutUsers(modules) : withUsers({ ...auth, roles: auth.roles }, modules);
+	const own = RpcGroup.make().merge(...(modules === undefined ? [] : [modules.group])).requests;
+	const repeated = [...pages.group.requests.keys()].find((tag) => own.has(tag));
+	// Merging would let one page replace the other without a word.
+	return repeated === undefined
+		? Effect.succeed(pages)
+		: Effect.die(
+				new Error(`Duplicate admin RPC tag: ${repeated}. The host serves this page itself, so take its module out of the app's registrations`),
+			);
 }

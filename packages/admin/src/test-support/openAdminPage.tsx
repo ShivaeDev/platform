@@ -9,10 +9,7 @@ import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type AdminShellProps, adminApp } from "#client/adminApp.ts";
-import { jobsScreen } from "#client/jobsScreen.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
-import { sessionsScreen } from "#client/sessionsScreen.ts";
-import { usersScreen } from "#client/usersScreen.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { homeModule } from "#test/homeModule.tsx";
@@ -25,8 +22,6 @@ export interface Browser {
 	readonly signOut: Effect.Effect<void>;
 	readonly tell: (line: string) => void;
 }
-
-const screens = [jobsScreen, sessionsScreen, usersScreen];
 
 function shellNaming(roleNames: Browser["roleNames"]) {
 	return (props: AdminShellProps) => (
@@ -49,7 +44,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const tracked = yield* connectionActivity(
-		clientApp([homeModule, adminApp({ screens, shell: shellNaming(browser.roleNames) })], {
+		clientApp([homeModule, adminApp({ screens: [], shell: shellNaming(browser.roleNames) })], {
 			protocol: browser.protocol,
 			runtime,
 			url: "http://localhost/rpc",

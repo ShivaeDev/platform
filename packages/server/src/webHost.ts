@@ -1,6 +1,7 @@
 import { Effect, Layer, Predicate, type Scope } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import type { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
@@ -55,8 +56,14 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 	| RunningServices<RunsJobs<TApp>>
 >;
 
-type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
+type DeletesAccounts<TApp> = [Part<Part<TApp, "auth">, "roles">] extends [never]
 	? unknown
+	: AccountDeletion extends Layer.Success<LayerPart<ModulesOf<TApp>, "services">>
+		? unknown
+		: { readonly "Auth with roles serves the Users page, so a registration needs services: accountDeletion(auth)": never };
+
+type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
+	? DeletesAccounts<TApp>
 	: [Rpcs<TApp>] extends [never]
 		? unknown
 		: TWeb extends { readonly policy: "loopback" }
@@ -103,7 +110,9 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 
 const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
 	// Better Auth and pg-boss are optional, so only a server with a described sign-in loads them.
-	return auth === undefined || sessions === undefined ? undefined : (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(auth, modules);
+	return auth === undefined || sessions === undefined
+		? undefined
+		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(auth, modules);
 });
 
 function webOptions(

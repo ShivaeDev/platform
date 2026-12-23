@@ -2,24 +2,23 @@ import type { BetterAuthOptions } from "better-auth";
 import { ConfigProvider, Context, Effect, Layer, Logger, Redacted, Ref } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { Migrator, type SqlClient } from "effect/sql";
-import { Sessions } from "@shivaedev/identity/Sessions.ts";
+import { Migrator } from "effect/sql";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AuthDeclaration, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { Jobs } from "#Jobs.ts";
 import type { JobsEntry } from "#jobs/entry.ts";
-import type { AppQueues } from "#server/AppQueues.ts";
-import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
@@ -27,7 +26,6 @@ import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
 import { type Member, TEAM } from "#test/team.ts";
-import { Users } from "#Users.ts";
 
 type Role = typeof Access.Role.Type;
 export type AppAuth<TOptions extends BetterAuthOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
@@ -37,36 +35,39 @@ const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
-interface JobsPageParts {
-	readonly layer: Layer.Layer<RegisteredQueues, Layer.Error<typeof RegisteredQueues.layer>, AppQueues | SqlClient.SqlClient>;
+interface OfficeJobs {
+	readonly client: Layer.Layer<PgBoss, Layer.Error<ReturnType<typeof pgBossLayer>>>;
 	readonly queues: readonly JobsEntry[];
 }
 
-function officeApp<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>, { layer, queues }: JobsPageParts) {
+function officeApp<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>, { client, queues }: OfficeJobs) {
 	return {
+		auth,
 		database: {},
+		jobs: { client, runIn: "worker" },
 		modules: appModules([
 			{
-				admin: [Tasks, Handover, Users, Sessions, Jobs],
-				migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
+				admin: [Tasks, Handover],
+				migrations: {
+					components: [pgBossSchema()],
+					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }),
+				},
 				name: "office",
 				queues,
-				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, layer),
+				services: Layer.mergeAll(accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer),
 			},
 		]),
-	};
+	} satisfies AppDescription;
 }
-
-const jobsPageUnused: JobsPageParts = { layer: Layer.mock(RegisteredQueues, {}), queues: [] };
 
 export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
 	auth: AppAuth<TOptions>,
-	jobsPage: JobsPageParts = jobsPageUnused,
+	jobs: OfficeJobs = { client: pgBossLayer(), queues: [] },
 ) {
 	const database = yield* PostgresTestDatabase;
 	const tasks = yield* Ref.make<readonly string[]>([]);
 	const recorder = yield* logRecorder;
-	const app = officeApp(auth, tasks, jobsPage);
+	const app = officeApp(auth, tasks, jobs);
 	const environment = Layer.merge(
 		Logger.layer([recorder.logger]),
 		ConfigProvider.layer(

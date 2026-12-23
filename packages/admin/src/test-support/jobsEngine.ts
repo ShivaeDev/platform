@@ -8,7 +8,6 @@ import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
-import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 import { startHost } from "#test/AdminHost.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
@@ -69,10 +68,7 @@ export const jobsEngine = Effect.gen(function* () {
 	// Finalizers run in reverse, so this releases a held delivery before the jobs Layer drains its workers.
 	yield* Effect.addFinalizer(() => Deferred.succeed(heldMail.released, undefined));
 	const jobs = Context.get(context, Jobs);
-	const host = yield* startHost(appAuth, {
-		layer: RegisteredQueues.layer.pipe(Layer.provide(Layer.succeed(PgBoss, Context.get(context, PgBoss)))),
-		queues,
-	});
+	const host = yield* startHost(appAuth, { client: Layer.succeed(PgBoss, Context.get(context, PgBoss)), queues });
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
 	const freshBrowser = httpVisitor(proxy.url, { baseUrl: host.url });
