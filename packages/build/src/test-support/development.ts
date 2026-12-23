@@ -40,7 +40,7 @@ const listens = Effect.fn("DevelopmentStory.listens")(function* (engine: Develop
 	vi.stubEnv("PUBLIC_URL", engine.publicUrl);
 	const config = (() => {
 		try {
-			return appViteConfig([engine.modulePlugin], ["/health"], { webPort: 0 });
+			return appViteConfig([engine.modulePlugin], { webPort: 0 });
 		} finally {
 			vi.unstubAllEnvs();
 		}

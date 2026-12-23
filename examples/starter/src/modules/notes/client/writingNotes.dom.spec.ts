@@ -41,6 +41,7 @@ notesScreen.it("alice deletes a note and is back at her list without it", [], fu
 	yield* opensNote("Buy milk");
 
 	yield* click({ name: "Delete note", role: "button" });
+	yield* click({ name: "Delete", role: "button" });
 	yield* settle();
 
 	yield* outcomes([

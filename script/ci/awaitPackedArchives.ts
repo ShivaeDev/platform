@@ -1,10 +1,9 @@
 import { dirname, join } from "node:path";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Effect, FileSystem, Layer, Schedule, Schema } from "effect";
+import { Config, Effect, FileSystem, Schedule, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { CiFailure } from "#ci/Failure.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 
@@ -71,11 +70,10 @@ export const awaitPackedArchives = Effect.fn("Ci.awaitPackedArchives")(function*
 	return files.length;
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
+defineScript(import.meta, {
+	run: () =>
 		Effect.gen(function* () {
 			const count = yield* awaitPackedArchives(yield* Config.String("GITHUB_REPOSITORY"), yield* Config.String("GITHUB_RUN_ID"), ".ci/packages");
 			yield* Effect.logInfo(`Downloaded ${count} files with the package archives.`);
-		}).pipe(Effect.provide(Layer.merge(githubLayer, NodeServices.layer))),
-	);
-}
+		}).pipe(Effect.provide(githubLayer)),
+});

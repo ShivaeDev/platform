@@ -21,15 +21,15 @@ export const noteStatistics = storyKit({
 	stages: ["notes"],
 	verbs: ({ host }, story) => ({
 		opensAs: Effect.fn("NoteStatistics.opensAs")(function* (role: typeof AppAccess.Role.Type, route: string) {
-			story.tell(`carol, who has the ${role} role, opens ${route}`);
-			const carol = yield* host.signedIn("carol", { role });
-			const page = yield* openApp({ host, route, visitor: carol });
+			story.tell(`somebody with the ${role} role opens ${route}`);
+			const visitor = yield* host.signedIn(role, { role });
+			const page = yield* openApp({ host, route, visitor });
 			const screen = uiScreenVerbs(page, story.tell);
 			yield* screen.settle();
 			return {
 				...screen,
 				asksServerForStatistics: Effect.fn("NoteStatistics.asksServerForStatistics")(function* () {
-					const client = yield* makeClient({ statistics: Statistics }, { protocol: carol.protocol }).client;
+					const client = yield* makeClient({ statistics: Statistics }, { protocol: visitor.protocol }).client;
 					return yield* answered(client["admin.notes.statistics"]());
 				}),
 				statistics: () =>

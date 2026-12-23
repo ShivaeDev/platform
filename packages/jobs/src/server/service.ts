@@ -4,7 +4,7 @@ import { pgBossDefinitionLayer } from "#server/adapters/pgBossDefinitionLayer.ts
 import type { ClientOptions } from "#server/clientOptions.ts";
 import type { JobPayloadSchema, JobRegistration, QueueDefinition, RegistrationRequirements, ScheduleDefinition } from "#server/definition.ts";
 import type { QueueEnqueueOptions } from "#server/enqueueOptions.ts";
-import type { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
+import type { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueOptionsError } from "#server/error.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 
 export interface PgBossService {
@@ -32,21 +32,17 @@ export interface PgBossLayerOptions<TRegistrations extends readonly JobRegistrat
 export interface PgBossDefinition<TIdentifier extends string = string> extends Context.Service<TIdentifier, PgBossService> {
 	readonly layer: <const TRegistrations extends readonly JobRegistration[]>(
 		options: PgBossLayerOptions<TRegistrations>,
-	) => Layer.Layer<
-		TIdentifier,
-		PgBossError | PgBossQueueNamesError | PgBossQueueOptionsError,
-		PgBoss | Exclude<RegistrationRequirements<TRegistrations>, TIdentifier>
-	>;
+	) => Layer.Layer<TIdentifier, PgBossError | PgBossQueueOptionsError, PgBoss | Exclude<RegistrationRequirements<TRegistrations>, TIdentifier>>;
 }
 
 export function pgBossLayer(options: PgBossOptions = {}): Layer.Layer<PgBoss, PgBossError | Config.ConfigError> {
 	return Layer.effect(PgBoss, acquireClient(options));
 }
 
-export function makePgBoss<const TIdentifier extends string>(identifier: TIdentifier, queueNames?: readonly string[]): PgBossDefinition<TIdentifier> {
+export function makePgBoss<const TIdentifier extends string>(identifier: TIdentifier): PgBossDefinition<TIdentifier> {
 	const Service = Context.Service<TIdentifier, PgBossService>(identifier);
 	function layer<const TRegistrations extends readonly JobRegistration[]>(options: PgBossLayerOptions<TRegistrations>) {
-		return pgBossDefinitionLayer(Service, options, queueNames);
+		return pgBossDefinitionLayer(Service, options);
 	}
 	return Object.assign(Service, { layer });
 }

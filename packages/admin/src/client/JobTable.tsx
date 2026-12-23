@@ -1,7 +1,7 @@
 import { Option, Predicate } from "effect";
 import type { ReactNode } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
-import { JobButton } from "#client/JobButton.tsx";
+import { AdminButton } from "#client/AdminButton.tsx";
 import type { AdminJob } from "#client/jobsTypes.ts";
 
 export type JobListKind = "failed" | "deadLettered";
@@ -58,7 +58,7 @@ function JobRow({
 	return (
 		<tr className="block min-w-0 rounded-md border sm:table-row">
 			<JobCell label="Job">
-				<JobButton onClick={() => select(job)}>{job.id}</JobButton>
+				<AdminButton onClick={() => select(job)}>{job.id}</AdminButton>
 			</JobCell>
 			<JobCell label="State">{job.state}</JobCell>
 			<JobCell label="Attempt">{job.attempt}</JobCell>
