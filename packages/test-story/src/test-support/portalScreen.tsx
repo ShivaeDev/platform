@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
+import { pageState } from "#server/pageState.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 
@@ -94,6 +95,7 @@ export const portalScreen = storyKit({
 					yield* Deferred.await(sampled);
 					return Fiber.join(settling);
 				}),
+			stateInFailures: () => pageState(view.container),
 		};
 	},
 });
