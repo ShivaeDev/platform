@@ -4,7 +4,7 @@ import { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 
 export interface JobsQueue {
 	readonly name: string;
-	readonly schema: Schema.Top & { readonly Type: object; readonly Encoded: object };
+	readonly schema: Schema.Top & { readonly DecodingServices: never; readonly Encoded: object; readonly Type: object };
 }
 
 export class JobsUnavailable extends Schema.TaggedError<JobsUnavailable>()("JobsUnavailable", {

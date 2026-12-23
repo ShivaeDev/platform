@@ -87,13 +87,15 @@ Keep a file with git add -- <path>, or accept its deletion with git rm -- <path>
 );
 
 updates.it(
-	"a clean update of a minimal app passes install and typecheck, brings the new release without the notes example, stays uncommitted for review and keeps the app minimal",
+	"a clean update of a minimal app passes install and typecheck, brings the new release without the notes example, keeps the Quality debt my-app recorded, stays uncommitted for review and keeps the app minimal",
 	[
-		starterAt010("ships rewritten.txt", { "rewritten.txt": "original\n" }),
+		starterAt010("ships rewritten.txt and an empty Quality baseline", { "quality-baseline.jsonl": "", "rewritten.txt": "original\n" }),
 		createdWith010("--minimal"),
 		published010,
-		starterAt020("rewrites one file and adds one to the foundation and one to the notes example", {
+		appCommits("records Quality debt", { "quality-baseline.jsonl": '{"path":"src/old.ts","rule":"structure/max-lines","count":1}\n' }),
+		starterAt020("rewrites one file, no longer ships a baseline and adds one file to the foundation and one to the notes example", {
 			"foundation.txt": "starter file\n",
+			"quality-baseline.jsonl": null,
 			"rewritten.txt": "starter text\n",
 			"src/modules/notes/new-example.ts": "export const example = true;\n",
 		}),
@@ -109,7 +111,7 @@ updates.it(
 			],
 			["changed files", () => changedFiles(), { "foundation.txt": "added: starter file\n", "rewritten.txt": "changed: starter text\n" }],
 			["notes example", () => exists("src/modules/notes"), false],
-			["commits", () => commits(), ["Create App <create-app@localhost>: Initialize a generated app"]],
+			["commits", () => commits(), ["App <app@example.com>: records Quality debt", "Create App <create-app@localhost>: Initialize a generated app"]],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app", version: "0.2.0" }],
 		]);
 	},

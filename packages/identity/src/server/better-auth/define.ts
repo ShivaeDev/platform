@@ -49,7 +49,7 @@ export function storedRole(auth: AuthSchemaDeclaration) {
 
 export interface RoleTables<TRole extends string> {
 	readonly options?: BetterAuthOptions | undefined;
-	readonly roles: Pick<AccessPolicy<TRole>, "grants" | "Role">;
+	readonly roles: Pick<AccessPolicy<TRole>, "holders" | "Role">;
 }
 
 export function defineAuth<const TOptions extends BetterAuthOptions, TRole extends string>(declaration: {

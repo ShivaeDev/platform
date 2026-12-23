@@ -21,7 +21,7 @@ function dependsOn(name: string) {
 
 const PUBLISHED = [
 	manifest("changed", { peerDependencies: { effect: "4.1.0" } }),
-	manifest("listed"),
+	manifest("just-released"),
 	manifest("older"),
 	manifest("outside"),
 	manifest("released", { peerDependencies: { effect: "4.1.0" } }),
@@ -33,7 +33,7 @@ const PUBLISHED = [
 
 const BUILT = [
 	manifest("changed", { ...dependsOn("unchanged"), peerDependencies: { effect: "4.1.1" } }),
-	manifest("listed"),
+	manifest("just-released"),
 	manifest("new"),
 	manifest("older", { version: "1.1.0" }),
 	manifest("released", { peerDependencies: { effect: "4.1.1" } }),
@@ -48,16 +48,8 @@ export const starterPins = storyKit({
 		const root = yield* fs.makeTempDirectoryScoped({ prefix: "starter-pins-" });
 		const registry = yield* fixtureRegistry(
 			root,
-			PUBLISHED.map((published) => ({ manifest: published })),
+			PUBLISHED.map((published) => ({ justReleased: published.name === "@fixture/just-released", manifest: published })),
 		);
-		// For minutes after a publish npm lists a version whose archive it does not serve yet.
-		for (const route of ["archive", "archiveLookup"]) {
-			yield* registry.scriptFault(
-				route,
-				{ kind: "status", reply: { status: HttpStatus.fromLiteral("NotFound") } },
-				{ params: { name: "@fixture/listed" }, repeat: true },
-			);
-		}
 		const packages: Package[] = [];
 		for (const built of BUILT) {
 			const folder = built.name.replace("@fixture/", "");

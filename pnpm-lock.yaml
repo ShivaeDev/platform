@@ -1308,9 +1308,6 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/http':
         specifier: workspace:*
         version: link:../http
