@@ -200,10 +200,23 @@ mcpStory.it(
 mcpStory.it(
 	"Alice disconnects Claude: it can neither ask nor renew, her tablet and Bob go on, and connecting again does not revive the old token",
 	[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
-	function* ({ calls, connectsAgain, disconnects, renews }) {
+	function* ({ calls, connectsAgain, disconnects, listsClients, renews }) {
+		const client = { name: "Story client", scopes: ["mcp"] };
+		const tablet = { ...client, device: "Alice's tablet" } as const;
+		yield* disconnects("Bob", "Alice");
+		yield* outcomes([
+			[
+				"Alice's list, after Bob tried to disconnect her Claude",
+				() => listsClients("Alice"),
+				[{ device: "Alice", name: "Story client", scopes: ["mcp", "offline_access"] }, tablet],
+			],
+			["Bob's list", () => listsClients("Bob"), [{ ...client, device: "Bob" }]],
+		]);
+
 		yield* disconnects("Alice");
 
 		yield* outcomes([
+			["Alice's list", () => listsClients("Alice"), [tablet]],
 			["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
 			["Claude renews", () => renews("Alice"), "400 invalid_grant"],
 			["her tablet", () => calls("Alice's tablet", "whoami"), "Alice"],

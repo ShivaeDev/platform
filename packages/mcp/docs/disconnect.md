@@ -1,31 +1,30 @@
 # Let people see and disconnect their clients
 
-Add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host. A query can then list the clients of a person, and a command can end a connection:
+Identity has a ready module for this. Make a registration for it and put it in the list of your app's modules:
 
 ```ts
-import { Schema } from "effect";
-import { command, query } from "@shivaedev/contract/operation.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
+import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
+import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 
-export const Connected = query("connected", {
-	*run() {
-		const { id } = yield* SessionUser;
-		return yield* (yield* OauthGrants).list(id);
-	},
-});
-
-export const Disconnect = command("disconnect", {
-	payload: { clientId: Schema.String },
-	*run({ clientId }) {
-		const { id } = yield* SessionUser;
-		yield* (yield* OauthGrants).revokeClient(id, clientId);
-	},
-});
+export const connectedClientsRegistration = {
+	applicationServices: applicationServices<OauthGrants>(),
+	module: ConnectedClients,
+} satisfies AppModule;
 ```
 
-`list` gives the newest connection first, each with its `clientId`, `name`, `connectedAt` and `scopes`. The client chose its name itself, and it is `null` when the client gave none. A client whose `scopes` include `offline_access` stays connected until the person disconnects it.
+Then add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host.
 
-After `revokeClient` the client's next call is refused, and it cannot renew its token. `revokeAllClients` ends all clients of a person. Setting a new password through the reset link, banning a person or deleting them ends theirs without any code of yours.
+The page is yours. The browser takes the contract from `@shivaedev/identity/generated/ConnectedClients.ts`:
 
-An open page does not notice by itself that a client is gone. Name the same [key](https://github.com/ShivaeDev/platform/tree/main/packages/contract#what-makes-a-list-update) in the query's `reads` and the command's `invalidates`, and the list is current as soon as the command is done.
+| What the person does | The call                                |
+| -------------------- | --------------------------------------- |
+| sees their clients   | `useQuery(client.list.query())`         |
+| disconnects one      | `client.disconnect` with its `clientId` |
+
+`list` gives the newest connection first, each with its `clientId`, `name`, `connectedAt` and `scopes`. The client chose its name itself, and it is `null` when the client gave none. A client whose `scopes` include `offline_access` stays connected until the person disconnects it. Nobody sees or ends the clients of somebody else.
+
+After `disconnect` the client's next call is refused, and it cannot renew its token. The list is current as soon as the command is done.
+
+Setting a new password through the reset link, banning a person or deleting them ends all their clients without any code of yours. To do the same from your own server code, call `revokeAllClients(userId)` of `OauthGrants`.

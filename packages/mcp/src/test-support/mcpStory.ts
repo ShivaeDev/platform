@@ -3,7 +3,6 @@ import type { McpClient } from "effect/ai";
 import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts";
-import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -11,7 +10,7 @@ import { withControlledDate } from "@shivaedev/test-story/server/adapters/withCo
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AccountChange, changeAccount } from "#test/accountChanges.ts";
 import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#test/badToken.ts";
-import { browserIdentity } from "#test/browserRpc.ts";
+import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import { type Address, type Outage, startHost } from "#test/McpHost.ts";
 import { callTool, connect, listTools, whoami } from "#test/mcpClient.ts";
 import { refreshClient } from "#test/refreshClient.ts";
@@ -121,7 +120,7 @@ function appStory(address: Address) {
 			}) =>
 				whoami(`${engine.baseUrl}/mcp`, {
 					...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
-					...(page === undefined ? {} : { origin: page === "of the app" ? engine.baseUrl : "https://elsewhere.test" }),
+					...(page === undefined ? {} : { origin: page === "of the app" ? engine.pageOrigin : "https://elsewhere.test" }),
 					...(token === undefined ? {} : bearer(held(engine.signedIn, token).token, scheme)),
 				}),
 			asksWithBadToken: (kind: BadToken) =>
@@ -164,15 +163,23 @@ function appStory(address: Address) {
 				engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
 				yield* connects(engine, "Alice");
 			}),
-			disconnects: (person: Member) => {
-				story.tell(`${person} disconnects Claude`);
-				return Effect.flatMap(OauthGrants, (grants) => grants.revokeClient(engine.team[person].id, held(engine.signedIn, person).clientId)).pipe(
-					Effect.provide(engine.grants),
-				);
-			},
+			disconnects: Effect.fnUntraced(function* (person: Member, device: Device = person) {
+				story.tell(`${person} disconnects ${device === person ? "Claude" : `the client of ${device}`}`);
+				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
+				yield* rpc("identity.connectedClients.disconnect", { clientId: held(engine.signedIn, device).clientId });
+			}),
 			documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
 			errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
 			file: () => Effect.sync(() => engine.desk.file.state),
+			listsClients: Effect.fnUntraced(function* (person: Member) {
+				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
+				const devices = new Map([...engine.signedIn].map(([device, { clientId }]) => [clientId, device]));
+				return (yield* rpc("identity.connectedClients.list", undefined)).map(({ clientId, name, scopes }) => ({
+					device: devices.get(clientId),
+					name,
+					scopes: scopes.toSorted(),
+				}));
+			}),
 			narrows: (person: Member, scopes: string[]) => {
 				story.tell(`${person} leaves Claude only ${scopes.join(" ")}`);
 				return Effect.promise(async () => {

@@ -128,7 +128,7 @@ People now add `https://app.example.com/mcp` to their client, or `http://127.0.0
 
 **Clients that do not speak MCP `2026-07-28` cannot connect.** They get a `400`. Try the clients that your people use before you announce it.
 
-A person can also [see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md), with a page that you make.
+A person can also [see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md), with a module that is ready and a page that you make.
 
 ## Write a tool
 
