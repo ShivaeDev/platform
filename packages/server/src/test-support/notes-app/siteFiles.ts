@@ -3,12 +3,15 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
 
+// The page as Vite writes it, with a script of its own before the one that starts the app.
+export const APP_PAGE = `the app<script>theme()</script><script type="module" crossorigin src="/assets/app-a1b2c3d4.js"></script>`;
+
 const ALWAYS = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
 	"assets/app-DiwrgTda.css": "main { color: red }",
 	"assets/theme-switcher.js": "console.log('theme')",
-	"index.html": "the app",
+	"index.html": APP_PAGE,
 	"release-a1b2c3d4.html": "the release notes",
 	"service-worker.js": "self.addEventListener('fetch', () => {})",
 	"shell.page": "the app in its own shell",

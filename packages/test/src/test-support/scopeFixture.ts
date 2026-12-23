@@ -7,7 +7,6 @@ class BodyFailure extends Data.TaggedError("BodyFailure")<{ readonly message: st
 const { effectApp } = makeEffectIt({
 	around: (effect) => Effect.andThen(releasedOnClose("the wrapper's resource"), effect),
 	layer: Layer.empty,
-	makeHarness: () => releasedOnClose("the harness's resource"),
 });
 
 effectApp("a body that succeeds", function* () {

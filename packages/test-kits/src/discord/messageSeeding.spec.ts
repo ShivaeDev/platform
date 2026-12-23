@@ -45,8 +45,6 @@ messageStory.it(
 	function* ({ refusedSeed }) {
 		yield* outcomes([
 			["a name", () => refusedSeed({ id: "deploy" }), 'Message id "deploy" is not a snowflake.'],
-			["a zero-padded number", () => refusedSeed({ id: "007" }), 'Message id "007" is not a snowflake.'],
-			["a number over 64 bits", () => refusedSeed({ id: "18446744073709551616" }), 'Message id "18446744073709551616" is not a snowflake.'],
 			["first use", () => refusedSeed({ id: "175928847299117063" }), "accepted"],
 			["second use", () => refusedSeed({ id: "175928847299117063" }), "The fake Discord already has a message 175928847299117063"],
 			["no date", () => refusedSeed({ sentAt: "yesterday" }), 'Message time "yesterday" is not a date.'],

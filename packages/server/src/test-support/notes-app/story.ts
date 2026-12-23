@@ -170,11 +170,11 @@ export const notesApp = storyKit({
 				story.tell(`${device} asks for ${named(question, of)}${door === undefined ? "" : ` by ${door}`}`);
 				return asking(device, question, of, door);
 			},
-			readsVersion: (door: Door) => {
-				story.tell(`a visitor asks for the host's version by ${door}`);
+			readsServedPage: (door: Door) => {
+				story.tell(`a visitor asks which page the host serves by ${door}`);
 				return answered(
 					Effect.flatMap(page("a visitor", door), ({ call }) =>
-						call((client) => Stream.runHead(client("platform.hostVersion.watch", undefined))).pipe(Effect.map(Option.getOrElse(() => "no version"))),
+						call((client) => Stream.runHead(client("platform.hostVersion.watch", undefined))).pipe(Effect.map(Option.getOrElse(() => "no page"))),
 					),
 				);
 			},

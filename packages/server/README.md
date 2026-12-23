@@ -145,7 +145,7 @@ With `spa`, an address that is no file opens the app, so a link to `/notes/42` w
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
-To tell people with an open tab that there is a new release, use `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts`. It works when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
+People with an open tab [learn of a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) by themselves.
 
 If people also type `example.com` for `www.example.com`, list it, and they are led to the same page at `PUBLIC_URL`:
 

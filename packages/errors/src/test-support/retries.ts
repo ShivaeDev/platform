@@ -34,12 +34,6 @@ export const retries = storyKit({
 	}),
 });
 
-export const lowestDraw = retries.trait("randomness", "Effect's random source draws its lowest value", (state) =>
-	Effect.sync(() => {
-		state.draw = 0;
-	}),
-);
-
 export const highestDraw = retries.trait("randomness", "Effect's random source draws its highest value", (state) =>
 	Effect.sync(() => {
 		state.draw = 1;

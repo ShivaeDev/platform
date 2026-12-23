@@ -2,10 +2,10 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { vitestRun } from "#test/vitestRun.ts";
 
-const RELEASES = ["released the body's resource", "released the harness's resource", "released the wrapper's resource"];
+const RELEASES = ["released the body's resource", "released the wrapper's resource"];
 
 vitestRun.it(
-	"a test releases the body's resource, then the harness's, then the wrapper's, whether the body succeeds, fails or times out",
+	"a test releases the body's resource, then the wrapper's, whether the body succeeds, fails or times out",
 	[],
 	function* ({ lifecycle, outcomesOf, runs }) {
 		yield* runs("scopeFixture");
@@ -69,14 +69,9 @@ vitestRun.it(
 			[
 				"outcomes",
 				() => outcomesOf("a"),
-				[
-					"a test of the worker: failed: database connection refused during worker startup",
-					"a table test of the worker: failed: database connection refused during worker startup",
-					"a test without the worker: passed",
-				],
+				["a test of the worker: failed: database connection refused during worker startup", "a test without the worker: passed"],
 			],
-			["ordinary test's error name", () => errorNames("a test of the worker"), ["StartupFailure"]],
-			["table test's error name", () => errorNames("a table test of the worker"), ["StartupFailure"]],
+			["error name", () => errorNames("a test of the worker"), ["StartupFailure"]],
 			["lifecycle", () => lifecycle(), ["released the worker's connection", "the test without the worker ran"]],
 		]);
 	},
@@ -92,26 +87,6 @@ vitestRun.it(
 			["outcome", () => outcomesOf("a test"), ["a test waiting for its file Layer: failed: Test timed out in 25ms."]],
 			["lifecycle", () => lifecycle(), ["the Layer is waiting for startup", "the pending Layer released its connection"]],
 			["unhandled errors", () => unhandledErrors(), []],
-		]);
-	},
-);
-
-vitestRun.it(
-	"ordinary and table bodies share their harness's context and file Layer, and report a typed failure from a generator or an Effect",
-	[],
-	function* ({ errorNames, lifecycle, outcomesOf, runs }) {
-		const refusals = ["ordinary generator refusal", "ordinary Effect refusal", "table generator refusal", "table Effect refusal"];
-
-		yield* runs("registrationFixture");
-
-		expect(yield* outcomesOf("")).toStrictEqual(refusals.map((name) => `${name}: failed: the shared worker refused the body`));
-		for (const name of refusals) {
-			expect(yield* errorNames(name), `the error name of ${name}`).toStrictEqual(["BodyFailure"]);
-		}
-		expect(yield* lifecycle()).toStrictEqual([
-			"the shared worker starts",
-			...refusals.flatMap((name) => [`${name}: one context`, `${name}: one worker`]),
-			"released the shared worker",
 		]);
 	},
 );
