@@ -6,11 +6,11 @@ inbox.it(
 	"a host that only checks its migrations does not start until the receipts of its own schema are migrated, and says what is missing",
 	[hostInCheckMode("webhooks")],
 	function* ({ anOlderReleaseCreatesReceipts, appliesReceipts, hostStarts }) {
-		expect(yield* hostStarts()).toContain("component webhook-receipts: webhooks.webhook_receipts is missing. Run the deployment migration command.");
+		expect(yield* hostStarts()).toContain("component webhook-receipts: webhooks.webhook_receipts is missing. Run pnpm migrate.");
 
 		yield* anOlderReleaseCreatesReceipts();
 		expect(yield* hostStarts()).toContain(
-			"component webhook-receipts: pending receipt migrations: create_receipts, receipt_job_ids, receipt_received_at_index. Run the deployment migration command.",
+			"component webhook-receipts: pending receipt migrations: create_receipts, receipt_job_ids, receipt_received_at_index. Run pnpm migrate.",
 		);
 
 		yield* appliesReceipts();

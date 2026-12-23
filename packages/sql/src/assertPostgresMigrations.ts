@@ -19,6 +19,6 @@ export function postgresMigrationError(pending: PendingPostgresMigrations) {
 	];
 	return new Migrator.MigrationError({
 		kind: "BadState",
-		message: `Database migrations are not current: ${details.join("; ")}. Run the deployment migration command.`,
+		message: `Database migrations are not current: ${details.join("; ")}. Run pnpm migrate.`,
 	});
 }
