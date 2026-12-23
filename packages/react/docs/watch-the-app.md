@@ -8,6 +8,8 @@ Call `useBrowserErrors()` from `@shivaedev/react/client/adapters/useBrowserError
 
 The server removes secrets, limits how many reports it takes, and writes them beside its own errors.
 
+The server also hides every text between quotes. It keeps the other text of your own error messages, so what an error message says about a person outside quotes reaches the log.
+
 ## Traces
 
 A trace shows what a click caused: the command, the queries and the SQL behind them. Add the layer once, before the first render:
