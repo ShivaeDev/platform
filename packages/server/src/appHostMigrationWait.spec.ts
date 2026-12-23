@@ -7,6 +7,7 @@ import {
 	migrated,
 	migrationHost,
 	ranCopiedRateLimits,
+	workersOfAnOlderPlatform,
 } from "#test/app-host/migrationStory.ts";
 
 migrationHost.it(
@@ -68,8 +69,8 @@ migrationHost.it(
 );
 
 migrationHost.it(
-	"a host that waits for a release nobody records gives up after five minutes and logs that release",
-	[migrated],
+	"a worker host on a database that nobody migrated after an update of Platform gives up after five minutes and names the column that it needs",
+	[migrated, workersOfAnOlderPlatform],
 	function* ({ applicationLifecycle, hostEnding, hostStarts, lastMigrationLog, pollingEnds, timePasses }) {
 		yield* hostStarts({ release: "next" });
 
@@ -83,7 +84,10 @@ migrationHost.it(
 				"last migration log",
 				() => lastMigrationLog(),
 				{
-					annotations: { pendingComponents: [{ detail: "Expected release next; recorded none", name: "database release" }], pendingMigrations: [] },
+					annotations: {
+						pendingComponents: [{ detail: "the column began_at of waiting_migrations_workers is missing", name: "worker releases" }],
+						pendingMigrations: [],
+					},
 					message: "Timed out waiting for database migrations",
 				},
 			],

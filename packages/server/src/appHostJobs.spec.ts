@@ -119,17 +119,119 @@ releasedJobs.it(
 );
 
 releasedJobs.it(
-	"a checking host given a release that the migration step never recorded holds its worker back and warns once that it waits for that release",
+	"a new release that migrates the database but never starts a worker leaves the jobs to the version that runs",
 	[],
-	function* ({ hostStarts, releaseCheckPasses, releaseLinesOnceHeld, workingQueues }) {
-		yield* hostStarts("v1", { runsJobs: false });
-		yield* hostStarts("v2", { mode: "check" });
+	function* ({ hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses, releaseLines }) {
+		yield* hostStarts("v1");
+		yield* readinessOnceTakingJobs("v1");
 
-		yield* releaseCheckPasses("v2");
+		yield* hostStarts("v2", { runsJobs: false });
+		yield* releaseCheckPasses("v1");
+		yield* jobIsEnqueued("v2", "job 1");
 
 		yield* outcomes([
-			["v2 working queues", () => workingQueues("v2"), []],
-			["v2 release lines", () => releaseLinesOnceHeld("v2"), ["Workers wait for database release v2 to be recorded"]],
+			["job 1", () => jobRanOn("job 1"), "the v1 host"],
+			["v1 release lines", () => releaseLines("v1"), []],
+		]);
+	},
+);
+
+releasedJobs.it(
+	"while a new release starts and fails again and again, the version that runs works the jobs one release check after each failure",
+	[],
+	function* ({ hostFails, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses, workingQueues }) {
+		yield* hostStarts("v1");
+		yield* readinessOnceTakingJobs("v1");
+
+		for (const job of ["job 1", "job 2", "job 3"]) {
+			yield* hostStarts("v2");
+			yield* releaseCheckPasses("v1");
+			expect(yield* workingQueues("v1")).toStrictEqual([]);
+
+			yield* hostFails("v2");
+			yield* releaseCheckPasses("v1");
+			yield* jobIsEnqueued("v1", job);
+			expect(yield* jobRanOn(job)).toBe("the v1 host");
+		}
+	},
+);
+
+releasedJobs.it(
+	"a new release that has worked the queues and fails gives them back to the version that still runs",
+	[],
+	function* ({ hostFails, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses }) {
+		yield* hostStarts("v1");
+		yield* readinessOnceTakingJobs("v1");
+		yield* hostStarts("v2");
+		yield* releaseCheckPasses("v1");
+		yield* releaseCheckPasses("v2");
+		expect(yield* readinessOnceTakingJobs("v2")).toStrictEqual(["Worker ready to take jobs"]);
+
+		yield* hostFails("v2");
+		yield* releaseCheckPasses("v1");
+		yield* jobIsEnqueued("v1", "job 1");
+
+		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
+	},
+);
+
+releasedJobs.it(
+	"going back to the older release hands it the queues without another migration",
+	[],
+	function* ({ hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses }) {
+		yield* hostStarts("v1", { runsJobs: false });
+		yield* hostStarts("v2");
+		yield* readinessOnceTakingJobs("v2");
+
+		yield* hostStarts("v1", { mode: "check" });
+		yield* releaseCheckPasses("v2");
+		yield* releaseCheckPasses("v1");
+		yield* jobIsEnqueued("v2", "job 1");
+
+		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
+	},
+);
+
+releasedJobs.it(
+	"after a short outage of the database the newer release works the queues again, and the older one that still runs does not take them",
+	[],
+	function* ({ databaseGoesAway, databaseIsBack, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, workingQueues }) {
+		yield* hostStarts("v1", { checksEvery: "50 millis" });
+		yield* readinessOnceTakingJobs("v1");
+		yield* hostStarts("v2", { checksEvery: "50 millis" });
+		yield* readinessOnceTakingJobs("v2");
+
+		yield* databaseGoesAway("v2");
+		yield* databaseIsBack("v2");
+		yield* jobIsEnqueued("v1", "job 1");
+
+		yield* outcomes([
+			["job 1", () => jobRanOn("job 1"), "the v2 host"],
+			["v1 working queues", () => workingQueues("v1"), []],
+		]);
+	},
+);
+
+releasedJobs.it(
+	"a newer release that was silent until the older one worked again gets the queues back",
+	[],
+	function* ({ hostStarts, readinessOnceTakingJobs, releaseCheckPasses, workingQueues }) {
+		yield* hostStarts("v1");
+		yield* readinessOnceTakingJobs("v1");
+		yield* hostStarts("v2");
+		yield* releaseCheckPasses("v1");
+		yield* releaseCheckPasses("v2");
+		for (const _ of Array.from({ length: 5 })) {
+			yield* releaseCheckPasses("v1");
+		}
+		expect(yield* workingQueues("v1")).toStrictEqual(["host.work"]);
+
+		yield* releaseCheckPasses("v2");
+		yield* releaseCheckPasses("v1");
+
+		yield* outcomes([
+			["v1 working queues", () => workingQueues("v1"), []],
+			["v2 working queues", () => workingQueues("v2"), ["host.work"]],
 		]);
 	},
 );
