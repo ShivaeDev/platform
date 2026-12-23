@@ -89,6 +89,7 @@ A model does not create or change its table. Prices, numbers beyond 2⁵³, days
 const books = yield* makeBooks;
 
 const momo = yield* books.findById(1); // fails with NoSuchElementError when there is none
+const lent = yield* books.findById(2).pipe(Effect.catchNoSuchElement); // an Option; a failed read still fails
 const byIsbn = yield* books.findOne({ where: { isbn: "978-3" } }); // an Option
 const torn = yield* books.count({ where: { note: "torn" } });
 const longest = yield* books.findMany({
