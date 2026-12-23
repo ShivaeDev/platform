@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-23
+
+### Breaking
+
+- `collectionInvalidationKeys` is gone, because a list key now refreshes every query on its table, also those on one row or one bucket. Write `notes.list` in place of `...collectionInvalidationKeys("notes")`.
+
 ## 0.17.0 - 2026-12-23
 
 ### Breaking
