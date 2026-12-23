@@ -215,12 +215,11 @@ Logs and the Jobs page then mask the link. **PostgreSQL stores it readable**, so
 
 ## See what the jobs do
 
-The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. `label` and `subject` say what it shows for a queue and for each of its jobs:
+The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. It writes the name of a queue in words, `send-welcome` as "Send welcome", and `subject` says what it shows for each job:
 
 ```ts
 export const SendWelcome = defineQueue({
 	name: "send-welcome",
-	label: "Welcome emails",
 	schema: Schema.Struct({ userId: Schema.Number }),
 	subject: [{ field: "userId", label: "User" }],
 });

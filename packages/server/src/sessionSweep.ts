@@ -5,7 +5,7 @@ import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
 import { HostSchedules } from "@shivaedev/jobs/server/HostSchedules.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 
-const SweepExpiredSessions = defineSchedule({ cron: "0 0 * * *", label: "Expired sessions", name: "sweep-expired-auth-sessions" });
+const SweepExpiredSessions = defineSchedule({ cron: "0 0 * * *", name: "sweep-expired-auth-sessions" });
 const SessionJobs = makePgBoss("@shivaedev/server/SessionJobs", [SweepExpiredSessions.name]);
 
 export function sessionSweep(auth: AuthSchemaDeclaration) {

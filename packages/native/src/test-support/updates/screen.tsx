@@ -13,7 +13,7 @@ import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
-import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import { NoteScreen } from "#test/updates/NoteScreen.tsx";
 import type { NotesClient, Removals } from "#test/updates/removals.ts";
 import type { reportReceiver } from "#test/updates/reportReceiver.ts";
 
@@ -72,7 +72,7 @@ const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running 
 				? undefined
 				: root.render(
 						<RegistryProvider>
-							<DraftScreen client={client} />
+							<NoteScreen client={client} />
 						</RegistryProvider>,
 					),
 		{ updates },

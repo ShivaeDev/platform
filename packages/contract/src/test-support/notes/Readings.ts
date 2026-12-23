@@ -11,7 +11,8 @@ const make = Effect.gen(function* () {
 	const waiting = yield* Queue.unbounded<string>();
 	const read: string[] = [];
 	const lists: { fault: ListsFault | undefined } = { fault: undefined };
-	return { answers, catchUps, lists, read, replies, saves, waiting };
+	const nextCatchUp = { breaks: false };
+	return { answers, catchUps, lists, nextCatchUp, read, replies, saves, waiting };
 });
 
 // Whose notes a handler has read, in order. A refused person must leave no line here.
@@ -41,6 +42,11 @@ function held(gate: "catchUps" | "replies" | "saves", what: string) {
 export const saving = held("saves", "a change to save");
 export const replying = held("replies", "the answer to a saved change");
 export const catchingUp = held("catchUps", "the end of a catch-up");
+export const startingCatchUp = Readings.use(({ nextCatchUp }) => {
+	const { breaks } = nextCatchUp;
+	nextCatchUp.breaks = false;
+	return breaks ? Effect.die(new Error("the server broke on a catch-up")) : Effect.void;
+});
 
 function listsFail(fault: ListsFault) {
 	switch (fault) {

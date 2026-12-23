@@ -104,7 +104,7 @@ export const app = {
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Expired sessions**. Leave it out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. Leave it out if your app has no Better Auth.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 
@@ -242,6 +242,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
 | a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
+| a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.         |
 | a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
 | an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
@@ -297,6 +298,14 @@ runDevelopment({ server: "src/server/server.ts", worker: "src/server/worker.ts" 
 ```
 
 They come from `@shivaedev/server/setupDatabases.ts` and `@shivaedev/server/adapters/development.ts`. Run the migration between the two.
+
+To open the app on your phone, start it at your computer's address in your home network:
+
+```sh
+PUBLIC_URL=http://192.168.1.20:5173 pnpm dev
+```
+
+Everybody in that network can then open the app and Vite's copy of its source, so do this only at home. Your own browser uses that address too.
 
 A tool that runs only beside its user, with no database or no sign-in, is described in [Apps for your own machine](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/on-your-own-machine.md).
 

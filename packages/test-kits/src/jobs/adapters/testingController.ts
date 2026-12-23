@@ -9,7 +9,7 @@ import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { decodeStoredData } from "@shivaedev/jobs/server/storedRows.ts";
 import { testingClient } from "#jobs/adapters/testingClient.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
-import { runUntilIdle, untilIdle, type WorkerSignals } from "#jobs/testingIdle.ts";
+import { runUntilIdle, type WorkerSignals } from "#jobs/testingIdle.ts";
 
 interface RunningClient extends WorkerSignals {
 	readonly boss: Context.Service.Shape<typeof PgBoss>;
@@ -20,6 +20,7 @@ interface RunningClient extends WorkerSignals {
 export function testingController({ clock, retryPolicy }: PgBossTestingOptions) {
 	const failures = new Set<string>();
 	const queues = new Set<string>();
+	const reported = new Set<string>();
 	const scope = Effect.runSync(Scope.make());
 	let built = false;
 	let started: RunningClient | undefined;
@@ -75,7 +76,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			}),
 		runUntilIdle: (named?: readonly Pick<QueueDefinition, "name">[]) =>
 			Effect.flatMap(running, (runtime) =>
-				Effect.provideService(runUntilIdle(runtime, named?.map(({ name }) => name) ?? [...queues]), PgBossInspection, runtime.inspection),
+				Effect.provideService(runUntilIdle(runtime, named?.map(({ name }) => name) ?? [...queues], reported), PgBossInspection, runtime.inspection),
 			),
 		schedules: () =>
 			Effect.flatMap(running, ({ inspection }) => inspection.schedules()).pipe(
@@ -87,7 +88,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			if (clock === undefined || time === undefined) {
 				return yield* Effect.die(new Error("Provide the story's TestClock to makePgBossTesting before passing time"));
 			}
-			const idle = Effect.provideService(untilIdle(runtime, [...queues]), PgBossInspection, runtime.inspection);
+			const idle = Effect.provideService(runUntilIdle(runtime, [...queues], reported), PgBossInspection, runtime.inspection);
 			yield* idle;
 			const next = clock.currentTimeMillisUnsafe() + Duration.toMillis(Duration.fromInputUnsafe(duration));
 			yield* Effect.promise(() => time.setTime(next));

@@ -7,7 +7,7 @@ import { OUTCOME_STORIES } from "#test/failureReport.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-const MISMATCH = /^died: expected .+ to match object /u;
+const MISMATCH = /^died: (?:tags|readings|loop|list|order): expected .+, but got /u;
 
 outcomeTable.it(
 	"reads each row once in the order written, against a value, a partial object, a matcher or a bound",
@@ -71,12 +71,27 @@ outcomeTable.it(
 storyRunner.it(
 	"shows only the wrong rows, with their labels, at the line of the outcomes call, and stops at a readout that fails",
 	[],
-	function* ({ changedRows, diff, failedAt, outcome, run }) {
+	function* ({ changedRows, diff, failedAt, message, outcome, run }) {
 		yield* run("outcomeStories");
 
 		yield* outcomes([
 			["one wrong row", () => changedRows("Outcome Table Story: one wrong row"), ['-     "first reading": 10,', '+     "first reading": 1,']],
-			["its line", () => failedAt("Outcome Table Story: one wrong row"), `at ${OUTCOME_STORIES}:7:9`],
+			[
+				"the headline of two long texts",
+				() => message("Outcome Table Story: two long texts"),
+				'the letter: expected …ote and writes: buy oat milk", but got …ote and writes: buy rye bread"',
+			],
+			["its headline", () => message("Outcome Table Story: one wrong row"), "first reading: expected 10, but got 1"],
+			[
+				"the headline of a refusal that did not come",
+				() => message("Outcome Table Story: a refusal that did not come"),
+				[
+					'bob renames the note: expected "failed with not found", but it was allowed and answered "Bob was here"',
+					'bob deletes the note: expected StringContaining "failed", but got undefined',
+					'bob archives the note: expected "failed with not found", but it was allowed',
+				].join("\n"),
+			],
+			["its line", () => failedAt("Outcome Table Story: one wrong row"), `at ${OUTCOME_STORIES}:8:9`],
 			[
 				"two rows with one label",
 				() => changedRows("Outcome Table Story: rows tell their lines in stated order"),
