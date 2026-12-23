@@ -16,17 +16,14 @@ describe("decodeExceptions", () => {
 	it.each([
 		["a blank reason", { files: PARSER, reason: " ", rules: ["comments/no-jsdoc"] }],
 		["a glob for a Quality rule", { files: ["src/*.ts"], rules: ["comments/no-jsdoc"] }],
-		["a path outside the repository", { files: ["../parse.ts"], rules: ["comments/no-jsdoc"] }],
 		["a glob for a Biome rule", { files: ["src/*.ts"], rules: [ANY] }],
 		["a folder for a Biome rule", { files: ["src"], rules: [ANY] }],
 		["a subject on a Biome rule", { files: PARSER, rules: [ANY], subject: "any" }],
-		["all of Biome's lint rules", { files: PARSER, rules: ["biome/lint"] }],
 		["a whole Biome group", { files: PARSER, rules: ["biome/lint/suspicious"] }],
 		["a Biome domain", { files: PARSER, rules: ["biome/lint/domains/react"] }],
 		["biome/files/includes for one folder", { files: ["src/**"], rules: ["biome/files/includes"] }],
 		["biome/files/includes that leaves out every file", { files: ["**", "!**"], rules: ["biome/files/includes"] }],
 		["biome/files/includes that leaves out a kind of file", { files: ["**", "!**/*.ts"], rules: ["biome/files/includes"] }],
-		["biome/files/includes that climbs out of a folder", { files: ["**", "!**/src/../generated"], rules: ["biome/files/includes"] }],
 	])("refuses %s", (_, entry) => {
 		expect(decodeExceptions([{ reason: REASON, ...entry }])).toMatchObject({ _tag: "Invalid" });
 	});

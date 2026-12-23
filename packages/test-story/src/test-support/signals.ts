@@ -1,6 +1,6 @@
 import { Effect, Queue, Scope, Stream } from "effect";
 import { storyKit } from "#server/storyKit.ts";
-import { collectUntil, type SignalNotReceived, until } from "#server/until.ts";
+import { until } from "#server/until.ts";
 import { attempt } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 
@@ -12,7 +12,7 @@ interface SignalEngine {
 	ending: string;
 	lifetime: string[];
 	mode: "burst" | "clock" | "empty" | "failed";
-	result: SignalValue | readonly SignalValue[] | undefined;
+	result: SignalValue | undefined;
 	seen: string[];
 }
 
@@ -55,7 +55,7 @@ export const signals = storyKit({
 			engine.seen.push(`${engine.lifetime.at(0) ?? "not subscribed"}: ${value.status}`);
 			return value.status === "ready";
 		}
-		function remember(value: SignalValue | readonly SignalValue[]) {
+		function remember(value: SignalValue) {
 			return Effect.sync(() => {
 				engine.result = value;
 			});
@@ -71,12 +71,9 @@ export const signals = storyKit({
 			result: () => engine.result,
 			seen: () => engine.seen,
 			time: () => engine.clock.time,
-			wait: (collect = false) => {
-				story.tell(`wait for ${collect ? "collected signals" : "the ready signal"}`);
-				const options = { name: "ready", timeout: "30 millis" } as const;
-				const wait: Effect.Effect<SignalValue | readonly SignalValue[], string | SignalNotReceived> = collect
-					? collectUntil(stream, (values) => values.some(matches), options)
-					: until(stream, matches, options);
+			wait: () => {
+				story.tell("wait for the ready signal");
+				const wait = until(stream, matches, { name: "ready", timeout: "30 millis" });
 				return engine.clock.drive(attempt(wait.pipe(Effect.tap(remember)))).pipe(Effect.tap(recordEnding));
 			},
 		};

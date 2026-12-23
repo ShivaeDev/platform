@@ -1,4 +1,4 @@
-import type { Type } from "@typescript/native/sync";
+import type { Type } from "typescript/sync";
 import { declaredAt } from "#compiler/nodes.ts";
 import { propertyOf } from "#compiler/symbols.ts";
 

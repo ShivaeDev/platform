@@ -10,7 +10,7 @@ import {
 	type ObjectLiteralExpression,
 	type SourceFile,
 	type TypeNode,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type ExportedVariable, exportedVariables, exportsAnything } from "#exportedVariables.ts";
 import { type ImportedNames, importedNames } from "#importedNames.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";

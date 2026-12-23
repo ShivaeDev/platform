@@ -294,7 +294,7 @@ export default Effect.gen(function* () {
 
 The registration says `migrations: migrationsIn(import.meta.dirname)`, from `@shivaedev/server/migrationsIn.ts`, and finds the files itself.
 
-**Run `pnpm migrate` after you write one.** It runs the new ones, each once, and if one fails, all the new ones are undone. `pnpm dev` does it before it starts the app, and a deployment before the new version starts. No app migrates by itself: if you forget it, the web server refuses to start and names what is missing, such as `migration 4 (add_shelf)`, and the worker waits for it for up to five minutes.
+**`pnpm migrate` applies them.** It runs the new ones, each once, and if one fails, all the new ones are undone. `pnpm dev` does it when it starts and when you save a new one, and a deployment before the new version starts. A server does not migrate by itself: if a migration is missing, the web server refuses to start and names what is missing, such as `migration 4 (add_shelf)`, and the worker waits for it for up to five minutes.
 
 **Never edit a migration that has run.** The databases that have it do not run it again, and nothing tells you that yours now looks different. Add another one.
 

@@ -1,5 +1,5 @@
 import { type AnyRoute, type AnyRouter, createRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
-import { Option } from "effect";
+import { Array as Arr, Option, Order } from "effect";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
@@ -46,14 +46,8 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-declare module "@shivaedev/react/client/module.ts" {
-	interface ModuleExtensions {
-		readonly admin?: readonly AdminScreen[];
-	}
-}
-
 export interface AdminAppOptions {
-	readonly modules: readonly ClientModule[];
+	readonly screens: readonly AdminScreen[];
 	readonly shell: ComponentType<AdminShellProps>;
 }
 
@@ -112,19 +106,17 @@ type ScreenPath<TScreen> =
 		? TPage["path"] | (TPage extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
 		: never;
 
-type ModuleScreen<TModules extends readonly ClientModule[]> = Extract<TModules[number], { readonly admin: readonly AdminScreen[] }>["admin"][number];
-
 type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeof screenRoute<TPath>> : never;
 
 // The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
-export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
-	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
+export type AdminAreaRoute<TScreens extends readonly AdminScreen[]> =
+	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<TScreens[number]>>;
 
-export function adminApp<const TModules extends readonly ClientModule[]>(
-	options: AdminAppOptions & { readonly modules: TModules },
-): ClientModule<AdminAreaRoute<TModules>, never>;
-export function adminApp({ modules, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
-	const screens = modules.flatMap((module) => module.admin ?? []);
+export function adminApp<const TScreens extends readonly AdminScreen[]>(
+	options: AdminAppOptions & { readonly screens: TScreens },
+): ClientModule<AdminAreaRoute<TScreens>, never>;
+export function adminApp({ screens: found, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
+	const screens = Arr.sortWith(found, ({ page }) => page.path, Order.String);
 	const routes = screens.map((screen) => screen.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {

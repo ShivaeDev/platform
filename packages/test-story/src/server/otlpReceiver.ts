@@ -27,13 +27,12 @@ export const otlpReceiver = Effect.fnUntraced(function* (options: OtlpReceiverOp
 	const server = yield* otlpServer(requests, signals.push, options);
 	const url = yield* loopbackServer(server);
 	const { otlpTracing } = yield* Effect.promise(() => import("#server/otlpTracing.ts"));
-	const { errors, exportsSecret, queries } = yield* Effect.promise(() => import("#server/otlpReadouts.ts"));
+	const { errors, exportsSecret } = yield* Effect.promise(() => import("#server/otlpReadouts.ts"));
 	yield* Effect.addFinalizer(() => Effect.sync(() => signals.end()));
 	return {
 		...otlpTracing(`${url}${options.path ?? "/v1/traces"}`, signals.stream),
 		errors: () => errors(signals.values),
 		exportsSecret: (secret: string) => exportsSecret(requests, secret),
-		queries: () => queries(signals.values),
 		get requests(): readonly OtlpExport[] {
 			return requests;
 		},

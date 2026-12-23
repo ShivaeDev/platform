@@ -11,8 +11,8 @@ import {
 	type Node,
 	type ObjectLiteralElementLike,
 	type ObjectLiteralExpression,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { signatureAt, typeAt } from "#compiler/symbols.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";

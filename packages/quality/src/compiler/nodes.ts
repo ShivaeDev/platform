@@ -8,8 +8,8 @@ import {
 	type Node,
 	type SignatureDeclaration,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { IntersectionType, Signature, Type, Symbol as TypeScriptSymbol, UnionType } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { IntersectionType, Signature, Type, Symbol as TypeScriptSymbol, UnionType } from "typescript/sync";
 
 export function isClassLike(node: Node): node is ClassLikeDeclaration {
 	return isClassDeclaration(node) || isClassExpression(node);

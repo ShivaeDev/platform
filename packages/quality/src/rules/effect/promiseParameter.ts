@@ -1,5 +1,5 @@
-import { isParameterDeclaration, type Node } from "@typescript/native/ast";
-import type { Checker, IntersectionType, Type, Symbol as TypeScriptSymbol, UnionType } from "@typescript/native/sync";
+import { isParameterDeclaration, type Node } from "typescript/ast";
+import type { Checker, IntersectionType, Type, Symbol as TypeScriptSymbol, UnionType } from "typescript/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
 import { constraintOf, typeAt } from "#compiler/symbols.ts";
 

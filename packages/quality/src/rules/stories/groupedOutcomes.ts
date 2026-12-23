@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isBlock,
@@ -8,8 +9,7 @@ import {
 	type Node,
 	type SourceFile,
 	type Statement,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { defineRule } from "#rule.ts";
 import { crossedLoops } from "#rules/stories/crossedLoops.ts";
 import { storySources } from "#rules/stories/sources.ts";

@@ -1,5 +1,5 @@
-import { isCallExpression, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isCallExpression, type Node } from "typescript/ast";
 import { outgoing } from "#imports/fences/reach.ts";
 import { importGraph } from "#imports/graph.ts";
 import { packageOf } from "#imports/workspace.ts";

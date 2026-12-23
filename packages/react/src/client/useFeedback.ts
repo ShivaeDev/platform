@@ -1,7 +1,8 @@
-import { Cause, Option } from "effect";
+import { Cause, Option, Result } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
+import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
 import { type Decision, decide } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
@@ -27,6 +28,16 @@ export function useFeedback<R, E>(runtime: Atom.AtomRuntime<R, E> | undefined) {
 				published.push(dismiss);
 			}
 		}
+		function crashed(cause: Cause.Cause<unknown>, { silent }: FailureChoices) {
+			const defect = Cause.findDefect(cause);
+			if (Result.isFailure(defect)) {
+				return;
+			}
+			reportBrowserError("error", defect.success);
+			if (!silent) {
+				track(host?.report(unexpectedFailure(cause)));
+			}
+		}
 		return {
 			failed: (
 				cause: Cause.Cause<unknown>,
@@ -36,9 +47,7 @@ export function useFeedback<R, E>(runtime: Atom.AtomRuntime<R, E> | undefined) {
 			): Decision<R> => {
 				const error = Cause.findErrorOption(cause);
 				if (Option.isNone(error)) {
-					if (Cause.hasDies(cause) && !choices.silent) {
-						track(host?.report(unexpectedFailure(cause)));
-					}
+					crashed(cause, choices);
 					return nothing;
 				}
 				const decision = decide<R>(error.value, input, choices, field);

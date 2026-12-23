@@ -130,7 +130,8 @@ export const settle = Effect.fn("Cli.settle")(function* <TFailure, TRequirements
 });
 
 export const fix = Effect.fn("Cli.fix")(function* (cwd: string, config: string | undefined): Effect.fn.Return<void, SetupFailure, RuleServices> {
-	const { root, exceptions, nonEffectFolders } = yield* loadConfig(cwd, config);
+	const loaded = yield* loadConfig(cwd, config);
+	const { root, exceptions, nonEffectFolders } = loaded;
 	const sorted = yield* Effect.mapError(sortManifests(root), (failure) => new SetupFailure({ cause: failure, message: failure.message }));
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
 	yield* settle({ passes: biomePasses(root, exceptions, nonEffectFolders), snapshot: snapshotOf(root) });

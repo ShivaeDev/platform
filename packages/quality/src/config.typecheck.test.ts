@@ -91,11 +91,6 @@ export const declaredTypeTests = defineConfig({
 	},
 });
 
-export const offRemoved = defineConfig({
-	// @ts-expect-error Rules cannot be disabled with an object setting either.
-	rules: { "structure/max-lines": { level: "off" } },
-});
-
 export const sharedException = defineConfig({
 	exceptions: [
 		{

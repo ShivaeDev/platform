@@ -1,4 +1,4 @@
-import { type Type, TypeFlags } from "@typescript/native/sync";
+import { type Type, TypeFlags } from "typescript/sync";
 import { declaredIn, literalOf } from "#typeReading.ts";
 
 const JSON_MEMBERS = ["JsonArray", "JsonObject", "Number", "String", "false", "null", "true"];

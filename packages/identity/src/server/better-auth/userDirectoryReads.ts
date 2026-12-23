@@ -4,7 +4,7 @@ import type { AccessPolicy } from "@shivaedev/access/roleSet.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { type AuthTableOptions, tables } from "#server/better-auth/tables.ts";
-import { AccountName, DirectoryUser, UserListInput } from "#users.ts";
+import { DirectoryUser, UserListInput } from "#users.ts";
 
 function unavailable() {
 	return new AuthUnavailable({ message: "Could not access app users" });
@@ -30,9 +30,9 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 		Result: Schema.Struct({ role: access.Role }),
 	});
 	const readNames = SqlSchema.findAll({
-		execute: (ids) => sql`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)} order by id`,
+		execute: (ids) => sql`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)}`,
 		Request: Schema.Array(Schema.String),
-		Result: AccountName,
+		Result: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	});
 	return {
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
@@ -54,7 +54,11 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
-		names: (ids: readonly string[]) => readNames(ids).pipe(Effect.mapError(unavailable)),
+		names: (ids: Iterable<string>) =>
+			readNames([...ids]).pipe(
+				Effect.map((rows) => new Map(rows.map(({ id, name }) => [id, name]))),
+				Effect.mapError(unavailable),
+			),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
 			const found = yield* readRole(id).pipe(Effect.mapError(unavailable));
 			return Option.isSome(found) ? found.value.role : yield* new NotFound({ message: "This user no longer exists." });

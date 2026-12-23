@@ -8,7 +8,7 @@ import {
 	isVariableStatement,
 	type ObjectLiteralExpression,
 	type SourceFile,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 

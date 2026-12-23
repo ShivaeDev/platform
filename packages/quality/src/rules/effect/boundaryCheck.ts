@@ -1,5 +1,5 @@
-import { isParameterDeclaration, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isParameterDeclaration, type Node } from "typescript/ast";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { askTypes } from "#compiler/symbols.ts";

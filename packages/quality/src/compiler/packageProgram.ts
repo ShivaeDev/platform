@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { type API, type Checker, JsxEmit, type Program, ScriptTarget } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { type API, type Checker, JsxEmit, type Program, ScriptTarget } from "typescript/sync";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 import { nearestHolding } from "#compiler/nearestHolding.ts";
 import { resolutionOptions } from "#compiler/resolutionOptions.ts";
