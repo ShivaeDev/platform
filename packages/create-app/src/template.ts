@@ -25,7 +25,7 @@ export const appTemplate = Effect.fn("CreateApp.appTemplate")(function* (templat
 	]);
 	return (
 		template
-			// Templates up to create-app 0.57 also list a second manifest for minimal apps.
+			// Templates up to create-app 0.58 also list a second manifest for minimal apps.
 			.filter(({ path }) => path !== "package.minimal.json" && !(minimal && path.startsWith("src/modules/notes/")))
 			.map((entry) => {
 				const content = contents.get(entry.path);
