@@ -107,6 +107,14 @@ export function runQuality(root: string, ...args: readonly string[]): Effect.Eff
 	return runQualityWith(root, {}, ...args);
 }
 
-export const quality = Effect.fn("QualityTesting.quality")(function* (root: string, ...args: readonly string[]) {
-	return yield* runCommand("node", qualityArgs(args), { cwd: root, env: isolatedEnvironment(root) });
+export const qualityWith = Effect.fn("QualityTesting.qualityWith")(function* (
+	root: string,
+	environment: Readonly<Record<string, string>>,
+	...args: readonly string[]
+) {
+	return yield* runCommand("node", qualityArgs(args), { cwd: root, env: { ...isolatedEnvironment(root), ...environment } });
 });
+
+export function quality(root: string, ...args: readonly string[]) {
+	return qualityWith(root, {}, ...args);
+}

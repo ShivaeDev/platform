@@ -19,13 +19,11 @@ export function expectPublished<A>(keys: readonly unknown[] | ((result: A) => re
 		const observer = yield* ChangeObserver;
 		const actual = new Set<unknown>();
 		const result = yield* body.pipe(
-			Effect.provideService(ChangeObserver, (event) => {
-				if (event._tag === "Published") {
-					for (const key of event.changes) {
-						actual.add(key);
-					}
+			Effect.provideService(ChangeObserver, (published) => {
+				for (const key of published) {
+					actual.add(key);
 				}
-				return observer(event);
+				return observer(published);
 			}),
 		);
 		const expected = new Set(typeof keys === "function" ? keys(result) : keys);

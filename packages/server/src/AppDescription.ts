@@ -30,8 +30,9 @@ export interface DescribedDatabase {
 }
 
 export interface DescribedJobs {
-	readonly client: ModuleLayer;
+	readonly maxConnections?: number;
 	readonly runIn: "web" | "worker";
+	readonly schema?: string;
 	readonly services?: ModuleLayer;
 }
 

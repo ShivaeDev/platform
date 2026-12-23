@@ -6,7 +6,8 @@ import type { Violation } from "#engine/violation.ts";
 import type { SetupFailure } from "#failure.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import type { RuleInputs, RuleServices } from "#rule.ts";
-import { PACKAGE_CHECKS, withPackageWalk } from "#rules/packageFindings.ts";
+import { withPackageWalk } from "#rules/packageFindings.ts";
+import { PACKAGE_CHECKS } from "#rules/packageWalk.ts";
 
 type RuleRun = Effect.Effect<readonly Violation[], SetupFailure, RuleServices>;
 
@@ -20,7 +21,7 @@ const launched = Effect.fn("Engine.launched")(function* (child: RuleRun) {
 	return { fiber, started: Effect.raceFirst(Deferred.await(running), Fiber.await(fiber)) };
 });
 
-// A full run checks a rule's deep half as a run of its own in the deep tier; only that half reads the package walk, from the type-checked tier, which starts after the walk, so it may also build programs of its own.
+// A full run checks a rule's deep half as a run of its own in the deep tier.
 function runsOf(rule: ActiveRule, skippedHalves: ReadonlySet<string>): readonly ActiveRule[] {
 	const { deepHalf, ...whole } = rule;
 	return deepHalf === undefined || skippedHalves.has(rule.id) ? [rule] : [rule, { ...whole, check: deepHalf.check, depth: "deep", half: "deep" }];
@@ -30,15 +31,11 @@ function readsWalk(rule: ActiveRule): boolean {
 	return PACKAGE_CHECKS.has(rule.id) && rule.deepHalf === undefined;
 }
 
-function waitsForWalk(rule: ActiveRule): boolean {
-	return readsWalk(rule) && rule.half !== "deep";
-}
-
 function checksTypes(rule: ActiveRule): boolean {
 	return rule.needs === "type-checker" || rule.half === "deep";
 }
 
-// Rules share one Node thread, so only the Biome and Knip child processes run beside the other rules, started first because synchronous rules would starve their preparation; a check that never reports its child as started finishes first. Each type-checker program, the package walk's included, is built alone.
+// Rules share one Node thread, so only the Biome and Knip child processes and the threads of the package walk run beside them. The child processes start first because synchronous rules would starve their preparation; a check that never reports its child as started finishes first. Each type-checker program of this thread is built alone.
 function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 	function run(rule: ActiveRule): RuleRun {
 		return runRule(rule, inputs, inputs.configFile ?? "quality.config.ts");
@@ -47,7 +44,7 @@ function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 		return Effect.map(Effect.all(runs), (found) => found.flat());
 	}
 	const walked = rules.filter(readsWalk);
-	const inThread = rules.filter((rule) => !(waitsForWalk(rule) || spawnsChild(rule)));
+	const inThread = rules.filter((rule) => !(readsWalk(rule) || spawnsChild(rule)));
 	function tiered(typed: boolean): readonly RuleRun[] {
 		const ordered = [...inThread.filter((rule) => rule.depth === "fast"), ...inThread.filter((rule) => rule.depth === "deep")];
 		return ordered.filter((rule) => checksTypes(rule) === typed).map(run);
@@ -64,12 +61,12 @@ function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 	if (walked.length === 0) {
 		return lanes(thread);
 	}
-	return withPackageWalk(inputs, new Set(walked.map((rule) => rule.id)), (walk) =>
+	return withPackageWalk(
+		inputs,
+		new Set(walked.map((rule) => rule.id)),
 		Effect.map(
-			Effect.all([lanes([Effect.as(walk, []), ...thread]), Effect.all(walked.filter(waitsForWalk).map(run), { concurrency: "unbounded" })], {
-				concurrency: "unbounded",
-			}),
-			([laned, waited]) => [...laned, ...waited.flat()],
+			Effect.all([Effect.all(walked.map(run), { concurrency: "unbounded" }), lanes(thread)], { concurrency: "unbounded" }),
+			([waited, laned]) => [...waited.flat(), ...laned],
 		),
 	);
 }

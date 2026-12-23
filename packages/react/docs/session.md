@@ -8,28 +8,20 @@ Who is signed in decides what the app shows and which connection it uses. An app
 
 ```ts
 import { createAuthClient } from "better-auth/react";
-import { Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { browserQueryStorage } from "@shivaedev/contract/adapters/browserQueryStorage.ts";
 import { accountClient } from "@shivaedev/identity/client/account.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
-import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
 
 const client = createAuthClient({ baseURL: window.location.origin });
 
-export const deviceStorage = Layer.merge(browserSessionMemory, browserQueryStorage);
-
-export const session = authSession(
-	readSession((signal) => client.getSession({ fetchOptions: { signal } })),
-	{ remember: deviceStorage },
-);
+export const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 
 export const account = accountClient(client);
-export const signOut = Atom.fn<void>()(() => session.signOut(account.signOut.run({})));
+export const signOut = Atom.fn<void>()(() => account.signOut.run({}));
 ```
 
-With `remember`, the next start shows her app at once and checks the session meanwhile. Pass the same `deviceStorage` to `SessionApp` as `persist`, so that a sign-out removes the session and the stored answers together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-session) says what stays on her device.
+The next start shows her app at once and checks the session meanwhile. A sign-out removes the session and the stored answers from her browser together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-session) says what stays on her device.
 
 A command that changes her account, such as a new name, ends with `Effect.andThen(session.refresh)`, so the app shows the change.
 
@@ -107,6 +99,6 @@ import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
 </SessionBoundary>;
 ```
 
-It takes `persist`, `signOut` and `warm` as well. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself.
+It takes `signOut` and `warm` as well. Pass `signOut`, so that a sign-out clears her browser even if the app then loses its connection. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself.
 
 A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`.

@@ -18,13 +18,11 @@ export function publishCommand<A, E, R>(effect: Effect.Effect<A, E, R>, declared
 			const published = new Set<unknown>();
 			const observer = yield* ChangeObserver;
 			const result = yield* restore(effect).pipe(
-				Effect.provideService(ChangeObserver, (event) => {
-					if (event._tag === "Published") {
-						for (const key of event.changes) {
-							published.add(key);
-						}
+				Effect.provideService(ChangeObserver, (announced) => {
+					for (const key of announced) {
+						published.add(key);
 					}
-					return observer(event);
+					return observer(announced);
 				}),
 			);
 			const keys = declaredKeys(result).filter((key) => !published.has(key));

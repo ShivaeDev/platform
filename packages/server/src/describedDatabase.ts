@@ -5,22 +5,25 @@ import { appDatabase } from "#appDatabase.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
 const MODES = { migrate: "migrate", web: "check", worker: "wait" } as const satisfies Record<string, MigrationOptions["mode"]>;
-const NO_MIGRATIONS = { loader: Effect.succeed([]) };
+const NO_MIGRATIONS: DescribedModules["migrations"] = { loader: Effect.succeed([]) };
 
-export function describedDatabase(
-	{ database: { migrationsTable, settings, ...pool } }: AppDescription,
+export const describedDatabase = Effect.fnUntraced(function* (
+	{ database: { migrationsTable, settings, ...pool }, jobs }: AppDescription,
 	modules: DescribedModules | undefined,
 	process: keyof typeof MODES,
 	release: string | undefined,
 ) {
+	const { components = [], loader } = modules?.migrations ?? NO_MIGRATIONS;
+	const tables = jobs === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/jobs/server/schema.ts"))).pgBossSchema(jobs)];
 	return appDatabase({
 		config: clientOptions({ ...pool, applicationName: process }),
 		migrations: {
-			...(modules?.migrations ?? NO_MIGRATIONS),
+			components: [...tables, ...components],
+			loader,
 			mode: MODES[process],
 			...(migrationsTable === undefined ? {} : { table: migrationsTable }),
 			...(release === undefined ? {} : { release }),
 		},
 		postgresSettings: settings ?? {},
 	});
-}
+});

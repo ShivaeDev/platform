@@ -1,4 +1,5 @@
 import { Context, type Effect } from "effect";
+import { browserQueryStorage } from "#adapters/browserQueryStorage.ts";
 
 export type QueryStorageOperation<A> = A | Effect.Effect<A, unknown>;
 
@@ -15,4 +16,8 @@ export interface QueryStorage {
 	readonly setItems: (user: string, entries: readonly StoredQuery[]) => QueryStorageOperation<void>;
 }
 
-export class QueryStorageProvider extends Context.Service<QueryStorageProvider, () => QueryStorage>()("@shivaedev/contract/QueryStorageProvider") {}
+export type QueryStorageProvider = () => QueryStorage;
+
+export const QueryStorageProvider = Context.Reference<QueryStorageProvider>("@shivaedev/contract/QueryStorageProvider", {
+	defaultValue: () => () => browserQueryStorage,
+});

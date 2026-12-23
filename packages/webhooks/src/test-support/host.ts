@@ -4,8 +4,6 @@ import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { CLOCK_OVERRIDE_SETTING } from "pg-boss";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
@@ -113,10 +111,10 @@ function hostLayer(state: InboxState) {
 			] as const;
 			const app = {
 				database: {},
-				jobs: { client: pgBossLayer(), runIn: "web" as const },
+				jobs: { runIn: "web" as const },
 				modules: appModules([
 					{
-						migrations: { components: [pgBossSchema(), webhookReceipts({ schema: state.receiptsSchema })], loader: Migrator.fromRecord({}) },
+						migrations: { components: [webhookReceipts({ schema: state.receiptsSchema })], loader: Migrator.fromRecord({}) },
 						name: "webhooks",
 						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)).pipe(
 							Layer.provideMerge(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),

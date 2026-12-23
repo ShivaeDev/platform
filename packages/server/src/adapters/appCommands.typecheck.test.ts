@@ -9,7 +9,7 @@ class Outside extends Context.Service<Outside, string>()("@shivaedev/server/comm
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
 const modules = appModules([{ group, handlers: rpcHandlers(group, { read: () => Effect.succeed("ready") }), name: "read" }]);
 const working = appModules([{ name: "working", workers: Layer.effectDiscard(Outside) }]);
-const jobs = { client: Layer.empty, runIn: "worker" as const };
+const jobs = { runIn: "worker" as const };
 
 // Each of these is what one import() of a main.ts gives.
 function file<T>(exported: T) {

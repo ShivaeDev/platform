@@ -47,7 +47,7 @@ notesApp.it(
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "All changes saved", text: "1 litre", title: "Buy milk" }],
 			["notices", () => alice.notices(), []],
-			["stored", () => alice.storedInTheBrowser(), []],
+			["stored", () => alice.draftsOnTheDevice(), []],
 		]);
 
 		yield* alice.types("Text", "2 litres");
@@ -116,11 +116,11 @@ notesApp.it(
 		yield* alice.types("New note", "Call the doctor");
 		yield* outcomes([
 			["notices", () => alice.notices(), ["Deleted Buy milk"]],
-			["stored", () => alice.storedInTheBrowser(), expect.arrayContaining([expect.anything()])],
+			["stored", () => alice.draftsOnTheDevice(), expect.arrayContaining([expect.anything()])],
 		]);
 
 		yield* alice.presses("Sign out");
-		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+		expect(yield* alice.draftsOnTheDevice()).toStrictEqual([]);
 
 		yield* bob.signsInOn("alice");
 		yield* outcomes([
@@ -138,28 +138,28 @@ notesApp.it(
 		yield* alice.types("New note", "Call the doctor");
 		yield* alice.closesTheTab();
 		yield* alice.opensTab("/notes/1");
-		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+		expect(yield* alice.draftsOnTheDevice()).not.toStrictEqual([]);
 
 		yield* theServer.holdsNext("session");
 		yield* alice.presses("Sign out");
-		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+		expect(yield* alice.draftsOnTheDevice()).toStrictEqual([]);
 
 		yield* theServer.letsGo("session");
-		expect(yield* alice.storedInTheBrowser()).toStrictEqual([]);
+		expect(yield* alice.draftsOnTheDevice()).toStrictEqual([]);
 	},
 );
 
 notesApp.it("a page that finds her session over removes what she typed before", [hasMilk, opens("alice", "/")], function* ({ alice, theServer }) {
 	yield* alice.types("New note", "Call the doctor");
 	yield* alice.closesTheTab();
-	expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+	expect(yield* alice.draftsOnTheDevice()).not.toStrictEqual([]);
 	yield* theServer.endsTheSessionsOf("alice");
 
 	yield* alice.opensTab("/");
 
 	yield* outcomes([
 		["page", () => alice.page(), "Sign in"],
-		["stored", () => alice.storedInTheBrowser(), []],
+		["stored", () => alice.draftsOnTheDevice(), []],
 	]);
 });
 
@@ -169,13 +169,13 @@ notesApp.it(
 	function* ({ alice, bob }) {
 		yield* alice.types("New note", "Call the doctor");
 		yield* alice.closesTheTab();
-		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
+		expect(yield* alice.draftsOnTheDevice()).not.toStrictEqual([]);
 
 		yield* bob.opensSignedInOn("alice", "/");
 
 		yield* outcomes([
 			["new note", () => bob.newNote(), { items: [], status: "", title: "" }],
-			["stored", () => bob.storedInTheBrowser(), []],
+			["stored", () => bob.draftsOnTheDevice(), []],
 		]);
 	},
 );

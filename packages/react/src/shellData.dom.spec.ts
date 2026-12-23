@@ -11,6 +11,7 @@ notesApp.it(
 	[menuCounts, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("list");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 		expect(yield* alice.text()).toBe("All notesNotebooksYour accountSign outOpening…");
 
@@ -27,6 +28,7 @@ notesApp.it(
 	[menuCounts, pagesFailWith(OUTAGE), opens("alice", "/account")],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("list");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 		yield* outcomes([
 			["menu", () => alice.links(), []],

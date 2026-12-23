@@ -1,7 +1,6 @@
 import { Effect, Option, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { AssignRoles } from "#roles.ts";
@@ -42,7 +41,7 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 			yield* guardLastAssigner(auth.options, assigners, userId, target.value.role);
 		}
 		yield* sql`update ${sql(user.table)} set ${sql(user.role)} = ${role}, ${sql(user.updatedAt)} = now() where id = ${userId}`;
-		yield* invalidateOnCommit(invalidationKeys([userKeys.item(userId), roleKeys.item(userId)]));
+		yield* invalidateOnCommit([userKeys.item(userId), roleKeys.item(userId)]);
 		return true;
 	}).pipe(transact({ onSqlError: unavailable }), Effect.provideServiceEffect(Reactivity.Reactivity, heldReactivity));
 });

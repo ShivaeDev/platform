@@ -5,9 +5,6 @@ import { Migrator } from "effect/sql";
 import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
@@ -38,24 +35,23 @@ interface Office {
 }
 
 interface OfficeJobs {
-	readonly client: Layer.Layer<PgBoss, Layer.Error<ReturnType<typeof pgBossLayer>>>;
 	readonly queues: readonly JobsEntry[];
+	readonly replacements: Layer.Layer<never>;
 }
 
 function mountedAuth<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) {
 	return { ...auth, options: { ...auth.options, plugins: [...(auth.options.plugins ?? []), twoFactor()] } };
 }
 
-function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, office: Office, { client, queues }: OfficeJobs) {
+function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, office: Office, { queues, replacements }: OfficeJobs) {
 	return {
 		auth,
 		database: {},
-		jobs: { client, runIn: "worker" },
+		jobs: { runIn: "worker" },
 		modules: appModules([
 			{
 				admin: [Tasks, Handover],
 				migrations: {
-					components: [pgBossSchema()],
 					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(mountedAuth(auth))) }),
 				},
 				name: "office",
@@ -66,12 +62,13 @@ function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, of
 			notesDeparture,
 			deskDeparture,
 		]),
+		replacements,
 	} satisfies AppDescription;
 }
 
 export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
 	auth: AppAuth<TOptions>,
-	jobs: OfficeJobs = { client: pgBossLayer(), queues: [] },
+	jobs: OfficeJobs = { queues: [], replacements: Layer.empty },
 ) {
 	const tasks = yield* Ref.make<readonly string[]>([]);
 	const departures: Departures["Service"] = { clearedDesks: [], deskLocked: false, notesGoTo: undefined };
@@ -81,7 +78,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		routes: Layer.merge(routes, documents),
 		sessions,
 	}));
-	const { baseUrl: url, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));
+	const { baseUrl: url, context, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));
 	const signedIn = yield* storyAuth(mounted, { origin: url });
 	const { adapter, internalAdapter: accounts } = yield* Effect.promise(() => signedIn.$context);
 	// The user list is ordered by id, so each person's id is their name. A story's clock starts at 1970 while Better Auth reads the wall clock, so no session may end by time.
@@ -97,7 +94,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		Bob: join("Bob", TEAM.Bob),
 		Otto: join("Otto", TEAM.Otto),
 	});
-	return { accounts, adapter, departures, join, logs, tasks, team, url };
+	return { accounts, adapter, context, departures, join, logs, tasks, team, url };
 });
 
 export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;

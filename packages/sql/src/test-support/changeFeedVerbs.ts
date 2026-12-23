@@ -3,7 +3,6 @@ import { Migrator, SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
-import { changes } from "#changes.ts";
 import { migratePostgres } from "#migrations.ts";
 import type { Body, Step } from "#test/body.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
@@ -53,9 +52,6 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 	});
 	function insertRaw(id: number) {
 		return client`insert into ${client(tableName)} (id, list) values (${id}, ${id * 10})`;
-	}
-	function declared(id: number) {
-		return changes({ [tableName]: [keys.item(id)], lists: [keys.bucket.list(id * 10)] });
 	}
 	return {
 		announce: (announced: readonly unknown[]) =>
@@ -126,7 +122,9 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 				tell(`a raw writer saves row ${id} in list ${id * 10} and records it as ${recorded.join(" and ")}`);
 				return Effect.andThen(
 					insertRaw(id),
-					Effect.forEach(recorded, (publication) => inFeed(declared(id).record({ publication })), { discard: true }),
+					Effect.forEach(recorded, (publication) => inFeed(invalidateOnCommit([keys.item(id), keys.bucket.list(id * 10)], { publication })), {
+						discard: true,
+					}),
 				);
 			}),
 	};
