@@ -2,28 +2,22 @@ import { Effect, FileSystem, Path } from "effect";
 import { command, requireThat } from "#package-check/io.ts";
 import { packedInstaller } from "#starter-published/packedInstaller.ts";
 import { phase } from "#starter-published/phase.ts";
-import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
-import { restoreStarter } from "#starter-published/restore.ts";
+import { customized, HOME, restoreStarter } from "#starter-published/restore.ts";
 
-const checkUpgraded = Effect.fn("Published.checkUpgraded")(function* (app: string, directory: string, database: string) {
+// The app that create-app just made is built and tested before the upgrade, so an upgraded app with the same files needs neither again.
+const checkUpgraded = Effect.fn("Published.checkUpgraded")(function* (app: string) {
+	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	yield* Effect.log(yield* phase("upgraded build", command(app, "pnpm", ["run", "build"])));
-	yield* Effect.log(
-		yield* command(app, "env", [
-			`TEST_DATABASE_URL=${database}`,
-			"pnpm",
-			"run",
-			"test",
-			"src/server/accountData.spec.ts",
-			"src/server/admin/foundation.spec.ts",
-			"--output-dir",
-			path.join(directory, "upgrade-stories"),
-		]),
+	const generated = yield* command(app, "git", ["show", `HEAD~1:${HOME}`]);
+	yield* requireThat(
+		(yield* fs.readFileString(path.join(app, HOME))) === customized(generated),
+		`The upgraded ${HOME} must be the current one with the app's own heading.`,
 	);
-	yield* requireStoriesRan(
-		path.join(directory, "upgrade-stories/tests.junit.xml"),
-		"The upgraded app's PostgreSQL and HTTP stories must run without skips.",
-	);
+	yield* command(app, "git", ["add", "--all"]);
+	// Both installs resolve on their own, and a dependency published between them changes only the lockfile.
+	const others = [".", `:!${HOME}`, ":!pnpm-lock.yaml"];
+	const different = yield* command(app, "git", ["diff", "--cached", "--name-status", "HEAD~1", "--", ...others]);
+	yield* requireThat(different === "", `The upgraded app must have the files of a new one, but these differ:\n${different}`);
 });
 
 export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
@@ -32,21 +26,12 @@ export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
 	app: string,
 	current: string,
 	tarballs: Readonly<Record<string, string>>,
-	database: string,
 ) {
-	const fs = yield* FileSystem.FileSystem;
 	const paths = yield* Path.Path;
 	const directory = paths.join(temporary, "upgrade");
-	const generation = yield* fs.readFileString(paths.join(app, ".create-app.json"));
 	yield* phase("upgrade prepare", restoreStarter(root, app, directory));
-	const home = paths.join(app, "src/client/Home.tsx");
 	const path = yield* packedInstaller(root, directory, tarballs);
 	yield* Effect.log("Upgrading the app with a committed customization.");
 	yield* Effect.log(yield* phase("upgrade install and typecheck", command(app, "env", [`PATH=${path}`, current, "update"])));
-	yield* requireThat(
-		(yield* fs.readFileString(paths.join(app, ".create-app.json"))) === generation,
-		"The upgrade did not restore the current generation record.",
-	);
-	yield* requireThat((yield* fs.readFileString(home)).includes("Our customized app"), "The upgrade lost the committed home-page customization.");
-	yield* checkUpgraded(app, directory, database);
+	yield* checkUpgraded(app);
 });
