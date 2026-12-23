@@ -46,6 +46,8 @@ Run `migrateApp(app)` as a step of the deployment, before the new release starts
 
 During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. Elsewhere set it yourself, to one id for each release. Then the old release takes no new job once the new worker has started, and the new one begins when the old one's jobs are done. If the new worker fails, the old one takes jobs again.
 
+Until the new worker has started, the old one also gets the jobs that the new web server enqueues. One whose payload it cannot read fails, is tried again and normally reaches the new worker. With the default retries that works for about 13 minutes; after that the job stays failed until somebody presses Retry on the Jobs page.
+
 Without it nobody waits, and both releases take jobs while both run.
 
 The hosting must give a worker time to finish. How much is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md).
