@@ -1,4 +1,11 @@
-import { type CallExpression, isObjectLiteralExpression, isSpreadAssignment, type Node } from "typescript/ast";
+import {
+	type CallExpression,
+	isCallExpression,
+	isObjectLiteralExpression,
+	isPropertyAccessExpression,
+	isSpreadAssignment,
+	type Node,
+} from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { effectName, type FailureOperation, failureOperations, fileSystemCall } from "#rules/effect/failureOperations.ts";
 import { successRecovery, translatesFailure } from "#rules/effect/successRecovery.ts";
@@ -19,9 +26,16 @@ function unboundedRetry(node: CallExpression): boolean {
 	return names.has("while") && !names.has("times") && !names.has("schedule") && !options.properties.some(isSpreadAssignment);
 }
 
+function readsRow({ node }: FailureOperation): boolean {
+	return isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.name.text === "findById";
+}
+
 function operationFailure(checker: Checker, operation: FailureOperation, before: readonly FailureOperation[]): string | undefined {
 	if (["option", "orElseSucceed"].includes(operation.name) && before.some((part) => fileSystemCall(checker, part.node))) {
 		return "FileSystem failure becomes absence or success. Catch a named reason such as NotFound, re-fail other errors, or return an explicit unavailable state.";
+	}
+	if (operation.name === "option" && before.length === 1 && before.every(readsRow)) {
+		return "A failed or unreadable read counts as a missing row. Use Effect.catchNoSuchElement: it gives an Option too and keeps the other failures.";
 	}
 	if (/^fork(?:Scoped|In|Detach|Child)?$/u.test(operation.name)) {
 		const names = before.map((part) => part.name);
