@@ -208,3 +208,26 @@ orders.it("changing one number of a group leaves the other", [], function* ({ fi
 
 	expect(yield* storedOrders()).toMatchObject([{ boxes: { least: 12, most: 20 } }]);
 });
+
+orders.it(
+	"an edit that she discards or saves has no origin any more, and what she types while the save runs grew from what was saved",
+	[],
+	function* ({ discards, origins, saves, savesAndWaits, serverAnswers, serverSends, types }) {
+		yield* types("Name", "Grace");
+		expect(yield* origins()).toStrictEqual({ name: "Ada" });
+
+		yield* discards();
+		expect(yield* origins()).toStrictEqual({});
+
+		yield* types("Name", "Grace");
+		yield* savesAndWaits();
+		yield* serverSends({ name: "Mary" });
+		yield* types("Name", "Grace Hopper");
+		yield* serverAnswers();
+		expect(yield* origins()).toStrictEqual({ name: "Grace" });
+
+		yield* saves();
+
+		expect(yield* origins()).toStrictEqual({});
+	},
+);
