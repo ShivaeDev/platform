@@ -14,6 +14,8 @@ pnpm dev
 
 The first command writes the app, installs it and makes the first commit. The last one prepares the databases, applies the migrations, and starts the server, the worker and the browser build. It keeps running and picks up every file you save, a new migration too.
 
+pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm --config.minimum-release-age=0 create @shivaedev/app my-app` takes the newest.
+
 ## Use it
 
 Open `http://127.0.0.1:5173`. Create an account with any name, email address and password. No mail leaves your machine: the worker writes it to the terminal.
