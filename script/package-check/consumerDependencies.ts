@@ -7,7 +7,6 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 	packages: readonly Package[],
 	imports: ReadonlySet<string>,
 	omitOptionalPeers = false,
-	shell = false,
 ) {
 	const closure = workspaceClosure(pkg, packages, imports, omitOptionalPeers);
 	const dependencies: Record<string, string> = {
@@ -23,16 +22,13 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 	for (const [name, tarball] of Object.entries(tarballs)) {
 		dependencies[name] = `file:${tarball}`;
 	}
-	const declared = shell
-		? Object.fromEntries(Object.entries(dependencies).filter(([name]) => !(name in tarballs) || name === pkg.manifest.name))
-		: dependencies;
 	for (const name of imports) {
 		yield* requireThat(
-			name in declared || name in (pkg.manifest.dependencies ?? {}) || name.startsWith("node:"),
+			name in dependencies || name in (pkg.manifest.dependencies ?? {}) || name.startsWith("node:"),
 			`${pkg.manifest.name}: fixture import ${name} is not declared`,
 		);
 	}
-	return { dependencies: declared, tarballs };
+	return { dependencies, tarballs };
 });
 
 function workspaceClosure(pkg: Package, packages: readonly Package[], imports: ReadonlySet<string>, omitOptionalPeers: boolean) {

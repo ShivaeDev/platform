@@ -42,7 +42,7 @@ export const consumers = storyKit({
 			"packed-probe": { args: [], expectedFiles: {}, files: {}, output: "bin passed" },
 		});
 		yield* writeJson(join(root, "script/package-check/consumer-cases.json"), {
-			probe: [{ entries: [], fixtures: ["scenario.ts.txt"], omitOptionalPeers: false, run: ["scenario.ts"] }],
+			probe: [{ entries: [], fixtures: ["scenario.ts.txt"], run: ["scenario.ts"] }],
 		});
 		yield* writeJson(join(root, "observations.json"), []);
 		const writesAtCleanup: string[] = [];

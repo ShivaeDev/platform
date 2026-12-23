@@ -1,0 +1,7 @@
+import { execFileSync } from "node:child_process";
+import process from "node:process";
+
+for (const preset of ["base", "package"]) {
+  execFileSync("node_modules/.bin/tsc", ["--project", `tsconfig/tsconfig.${preset}.json`], { stdio: "inherit" });
+}
+execFileSync(process.execPath, ["tsconfig/dist/emit-main.js"], { stdio: "inherit" });
