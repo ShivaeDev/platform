@@ -2,7 +2,7 @@ import { DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
+import { accountScreen, accountVerbs } from "#test-support/account.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 export const deletedAccountNotes = storyKit({

@@ -45,6 +45,7 @@ export const accountModule = clientModule({ account: Account }, ({ account }) =>
 				// The server ends the session during the deletion, so a session check can find it gone before the request answers; marking first lands either way on the marketing home, as a sign-out does.
 				return (
 					<AccountScreen
+						auth={root.useRouteContext().auth}
 						client={{ ...account, delete: { ...account.delete, run: (input) => leaving(account.delete.run(input)) } }}
 						onDeleted={handleDeleted}
 					/>
