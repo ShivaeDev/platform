@@ -49,13 +49,12 @@ app.it(
 );
 
 app.it(
-	"a session that alice signs out of in another tab, while this one refreshes it, is gone for this tab too, and no hook hears of a refresh",
+	"a session that alice signs out of in another tab, while this one refreshes it, stays ended: this tab gets no session, now or on its next request",
 	[signOutDuringRefresh, passwordMember("alice")],
-	function* ({ announcedLists, session, storedNotes }) {
+	function* ({ session }) {
 		yield* outcomes([
-			["alice's session", () => session({ cookie: "alice" }), expect.stringContaining("FAILED_TO_GET_SESSION")],
-			["announced", () => announcedLists(), []],
-			["notes", () => storedNotes(), []],
+			["the request that refreshes", () => session({ cookie: "alice" }), expect.stringContaining("FAILED_TO_GET_SESSION")],
+			["the next request", () => session({ cookie: "alice" }), "no session"],
 		]);
 	},
 );

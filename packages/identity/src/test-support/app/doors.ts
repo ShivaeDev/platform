@@ -46,7 +46,7 @@ const subjectId = Effect.map(Subject, ({ id }) => String(id));
 
 export const doorHandlers = {
 	books: rpcHandlers(Books.application, { "books.read": () => opened("the books") }),
-	desk: rpcHandlers(Desk.application, { "desk.read": () => subjectId }),
+	desk: rpcHandlers(Desk.application, { "desk.read": () => Effect.andThen(Effect.logInfo("handled"), subjectId) }),
 	notes: rpcHandlers(Notes.application, {
 		"notes.read": () => opened("the notes"),
 		"notes.shred": () => Effect.andThen(requirePermission(KeepBooks), opened("the shredder")),

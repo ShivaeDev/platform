@@ -42,7 +42,7 @@ Tools for one person's own computer need no app and no sign-in: [serve them from
 
 ## Add it to the app
 
-Your app is also the place where people sign their client in. This needs [Better Auth on your app](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) and one more library:
+Your app is also the place where people sign their client in. This needs [Better Auth on your app](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app) and one more library:
 
 ```sh
 pnpm add @better-auth/oauth-provider
@@ -70,7 +70,7 @@ pnpm add @better-auth/oauth-provider
 
    The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list.
 
-2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
+2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
 
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 

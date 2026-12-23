@@ -57,7 +57,7 @@ Your stylesheet imports Tailwind and gives the colors their values:
 }
 ```
 
-The build adds the rest behind that import: the names that make `bg-card` and `text-muted-foreground` classes, the variants of stock shadcn components such as `data-open:`, `dark:` for the page's `dark` class, which `<html data-theme>` keeps current, and the classes of the ready admin pages. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) has the whole list. A color that is used but has no value stops `vite build`, with its name.
+The build adds the rest behind that import: the names that make `bg-card` and `text-muted-foreground` classes, the variants of stock shadcn components such as `data-horizontal:`, `dark:` for the page's `dark` class, which `<html data-theme>` keeps current, and the classes of the ready admin pages. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) has the whole list. A color that is used but has no value stops `vite build`, with its name.
 
 Then add the scripts and the import path to `package.json`:
 

@@ -158,7 +158,7 @@ github.it(
 github.it("a list never leaves GitHub's own origin, by a link or by a redirect", [listLeadsElsewhere], function* ({ call, callsSent }) {
 	yield* outcomes([
 		["linked elsewhere", () => call("list"), `cross-origin next link on ${PULLS_PATH}`],
-		["redirected elsewhere", () => call("list"), `transport failure at ${PULLS_PATH}`],
+		["redirected elsewhere", () => call("list"), `transport failure at ${PULLS_PATH}: fetch failed, unexpected redirect`],
 		["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`, `${PULLS} 302 ${WITH_TOKEN}`]],
 	]);
 });

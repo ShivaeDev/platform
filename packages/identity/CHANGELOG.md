@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.62.0 - 2026-12-23
+
+### Changed
+
+- A failed role seed and a failed sign-in check are logged with their cause as it is, and the host masks it where it writes the line, as it does for every line. A server that mounts auth without the platform host masks its own log.
+- A call to `/rpc` that is refused for where it comes from gets the same problem document as every other refusal, instead of plain text.
+- An app that starts with a wrong entry in `nativeOrigins` is told which entry it is and how to write it.
+
+### Fixed
+
+- A person whose auth email could not be sent can ask for it again at once. Until now the failed try counted as sent, so the next request within the window was accepted and sent nothing.
+- The sweep of expired sessions uses the session table and column names of your auth declaration.
+- A person who sets a new password through the reset link also disconnects every AI client they had connected, just as it ends their sessions. Until now a client that somebody else had connected with the old password stayed in.
+- An operator who looks for a person finds all their calls: an operation with a `subject` now carries `user.id` in the trace and `userId` in its logs, as the other guarded operations do. When somebody works on another person's data, both name the one who acts. A refused attempt has the `user.id` too.
+
+### Breaking
+
+- `permissionRoute` is gone. Give the data a contract whose operations carry `permissionMiddleware`.
+- `sweepExpiredSessions` takes the auth declaration. Write `sweepExpiredSessions(AppAuth)`.
+- `accountSubject` is gone. Use `delegatedSubject` and answer in its service who may act for whom.
+- `betterAuthMount` has no `onPasswordReset` and `server/better-auth/PasswordReset.ts` is gone. If your app used it to call `revokeAllClients`, delete that code: the mount does it. For anything else, use Better Auth's own `emailAndPassword.onPasswordReset` in the options of `defineAuth`.
+- `requireAccess` and `@shivaedev/identity/server/requireAccess.ts` are gone. Call `requirePermission(record.ownerId === user.id ? UseTools : UseTools.any)` with the user of `SessionUser`.
+- `permissionMiddleware(UseTools)` takes the permission and makes the check; there is no class and no name to write. Replace `class ToolsPermission extends permissionMiddleware<ToolsPermission>()("app/ToolsPermission", UseTools) {}` with `permissionMiddleware(UseTools)` where the class was used, and `permissionLayer(ToolsPermission)` with `permissionLayer(UseTools)`. A check of `UseTools` and one of `UseTools.any` are different checks. `SessionsPermission` and the file `sessionPermissions.ts` are gone; import `ManageSessions` from `@shivaedev/identity/roles.ts`.
+
 ## 0.61.0 - 2026-12-22
 
 ### Added

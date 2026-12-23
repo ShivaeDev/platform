@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
 import { withoutKeys } from "#test/traits.ts";
@@ -13,7 +14,7 @@ push.it(
 		yield* register("alice", "alice's tablet", { platform: "android" });
 		yield* send("alice", FERN);
 
-		yield* deliver();
+		yield* answered(deliver());
 
 		yield* outcomes([
 			["iPhone", () => deliveryTo("alice's iPhone"), "failed: APNs is not configured: set APNS_KEY"],

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 - 2026-12-23
+
+### Changed
+
+- The guide tests a tool through `aiClient`, and `audienceTools.ts` registers a list of audiences on any MCP server.
+
 ## 0.18.0 - 2026-12-22
 
 ### Breaking

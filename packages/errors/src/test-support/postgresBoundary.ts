@@ -9,7 +9,7 @@ import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logR
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
-import { InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
+import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
 
 // Each statement makes PostgreSQL quote the value it was given in its error message.
@@ -37,7 +37,7 @@ const database = makePostgresTestLayer({
 });
 
 const rename = {
-	error: Schema.Union([ServiceUnavailable, InternalServerError]),
+	error: Schema.Union([Conflict, ServiceUnavailable, InternalServerError]),
 	payload: { title: Schema.String },
 	success: Schema.Void,
 };
@@ -48,9 +48,8 @@ const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: s
 	yield* sql.withTransaction(sql`set local lock_timeout = '50ms'`.pipe(Effect.andThen(sql`update notes set title = ${title} where id = 1`)));
 });
 
-const bounded = rpcBoundary(rename.error);
 const handlers = Notes.toLayer({
-	RenameShopping: ({ title }) => bounded(renameShopping(title)),
+	RenameShopping: ({ title }) => rpcBoundary(rename.error)(renameShopping(title)),
 });
 
 function warningsOf(logs: readonly RecordedLog[]) {

@@ -7,7 +7,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { definePush } from "#server/definePush.ts";
 import { pushMigration } from "#server/pushMigration.ts";
 
-export const PLACEHOLDER = { body: "Es gibt eine neue Erinnerung für dich.", title: "My Notes" };
+export const PLACEHOLDER = { body: "Neue Erinnerung für später", title: "Notizen" };
 
 // A send enqueues inside its SQL transaction at PostgreSQL's own time, so the story starts far later for its worker to find those jobs due.
 export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");

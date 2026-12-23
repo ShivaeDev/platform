@@ -7,17 +7,16 @@ import { filterStatus } from "@shivaedev/http/filterStatus.ts";
 import type { ArtifactArchiveOptions } from "#ArtifactArchiveOptions.ts";
 import { extractArtifactArchive } from "#artifactExtraction.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
-import { GitHubArtifactError, GitHubArtifactTooLarge, GitHubTransportError } from "#errors.ts";
+import { GitHubArtifactError, GitHubArtifactTooLarge } from "#errors.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { manualRedirects } from "#manualRedirects.ts";
 import { repository } from "#repositoryPaths.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
+import { transportFailure } from "#transportFailure.ts";
 
 function downloadFailure(path: string, cause: HttpClientError.HttpClientError | RemoteStatusError) {
-	return cause._tag === "HttpClientError"
-		? new GitHubTransportError({ path }, { cause })
-		: new GitHubArtifactError({ stage: "download", status: cause.status });
+	return cause._tag === "HttpClientError" ? transportFailure(path, cause) : new GitHubArtifactError({ stage: "download", status: cause.status });
 }
 
 export function downloadArtifactArchive({ rates }: GitHubState) {
@@ -38,7 +37,7 @@ export function downloadArtifactArchive({ rates }: GitHubState) {
 		}
 		const response = yield* manualRedirects(download.get(location)).pipe(Effect.mapError((cause) => downloadFailure(path, cause)));
 		return yield* readBoundedBody(response, options.byteLimit).pipe(
-			Effect.catchTag("HttpClientError", (cause) => Effect.fail(new GitHubTransportError({ path }, { cause }))),
+			Effect.catchTag("HttpClientError", (error) => Effect.fail(transportFailure(path, error))),
 			Effect.catchTag("ResponseBodyTooLarge", (cause) => Effect.fail(new GitHubArtifactTooLarge({ limit: cause.limit }, { cause }))),
 			Effect.flatMap((bytes) => extractArtifactArchive(bytes, options)),
 		);
