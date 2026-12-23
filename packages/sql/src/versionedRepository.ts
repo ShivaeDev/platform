@@ -5,7 +5,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import type { PrimaryKey, Repository } from "#compositeRepository.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
-import type { Column, Columns, Selected, UpdateInput } from "#repositoryUpdate.ts";
+import type { Column, Columns, Selected, WholeRow } from "#repositoryUpdate.ts";
 import { type VersionedOptions, versionedStatements } from "#versionedStatements.ts";
 
 export type IdColumn<TModel extends Model.Any> = keyof TModel["Type"] & keyof TModel["update"]["Type"] & keyof TModel["fields"];
@@ -42,7 +42,7 @@ interface VersionedUpdate<
 		input: Selected<TModel, RequiredColumn<TModel, TId, TVersion>, TColumn>,
 		options: Columns<TColumn>,
 	): Effect.Effect<A, WriteError, R>;
-	(input: UpdateInput<TModel>): Effect.Effect<A, WriteError, R>;
+	(input: WholeRow<TModel>): Effect.Effect<A, WriteError, R>;
 }
 
 export interface VersionedWrites<
