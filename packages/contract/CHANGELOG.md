@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.18.0 to 0.18.1.
+
 ## 0.75.1 - 2026-12-23
 
 ### Changed

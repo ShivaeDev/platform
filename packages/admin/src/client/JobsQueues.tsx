@@ -1,14 +1,23 @@
+import { Option } from "effect";
 import { useState } from "react";
+import type { QueryState } from "@shivaedev/react/client/resultState.ts";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
 import type { RegisteredQueue } from "#jobs/entry.ts";
+import type { JobsHealth } from "#jobs/schemas.ts";
 
 interface JobsQueuesProps {
+	readonly health: QueryState<typeof JobsHealth.Type, unknown>;
 	readonly queues: readonly RegisteredQueue[];
 }
 
-export function JobsQueues({ queues }: JobsQueuesProps) {
+function failures(health: JobsQueuesProps["health"], queue: string): string {
+	const failed = Option.getOrUndefined(health.data)?.jobs.find(({ name }) => name === queue)?.failedCount ?? 0;
+	return failed === 0 ? "" : ` (${failed} failed)`;
+}
+
+export function JobsQueues({ health, queues }: JobsQueuesProps) {
 	const [selected, select] = useState<string>();
 	const queue = queues.find((candidate) => candidate.name === selected) ?? queues[0];
 	if (queue === undefined) {
@@ -26,7 +35,7 @@ export function JobsQueues({ queues }: JobsQueuesProps) {
 				>
 					{queues.map((choice) => (
 						<option key={choice.name} value={choice.name}>
-							{queueTitle(choice.name)}
+							{`${queueTitle(choice.name)}${failures(health, choice.name)}`}
 						</option>
 					))}
 				</select>
