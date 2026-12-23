@@ -69,10 +69,6 @@ function screenAbove(router: AnyRouter, routeId: string | undefined): boolean {
 	return route !== undefined;
 }
 
-function noField(): undefined {
-	return undefined;
-}
-
 // A loader that failed and a page that threw while rendering show the application's one failure screen. A rejection the app declared reads as the
 // route's handler words its refresh notice; anything else is worded as a notice would be. An error thrown
 // while rendering goes to the nearest route above that has an error screen of its own.
@@ -94,7 +90,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	if (isNotFound(error) || (!loadFailed && screenAbove(router, routeId))) {
 		throw error;
 	}
-	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }, noField) : undefined;
+	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }) : undefined;
 	function readAgain() {
 		setRereading(!loadFailed);
 		void retry();

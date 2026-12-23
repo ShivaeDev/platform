@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 const packageDirectory = fileURLToPath(new URL("../..", import.meta.url));
 const FIXTURES = "src/test-support/compiler-fixtures";
 
-// One tsc run checks the valid fixture and every invalid one; each story reads the diagnostics of its own file.
+// One tsc run checks every fixture.
 let output: string | undefined;
 
 const diagnosticsOf = Effect.fnUntraced(function* (file: string) {
@@ -24,15 +24,9 @@ export const compilerStory = storyKit({
 	name: "react compiler",
 	stages: [],
 	verbs: (engine, story) => ({
-		*compileInvalid(fixture: string) {
-			story.tell(`tsc checks the invalid ${fixture} fixture`);
-			const diagnostics = yield* engine.diagnosticsOf(`invalid/${fixture}`);
-			return diagnostics === "" ? "no diagnostics" : diagnostics;
-		},
-		*compileValid() {
-			story.tell("tsc checks hooks that take bound commands, a custom operation, fixed payload fields, an undoable change and failure handlers");
-			const diagnostics = yield* engine.diagnosticsOf("useBoundOperations");
-			return diagnostics === "" ? "compiled cleanly" : diagnostics;
+		tscSaysAbout: (fixture: string) => {
+			story.tell(`tsc checks the ${fixture} fixture`);
+			return engine.diagnosticsOf(fixture);
 		},
 	}),
 });

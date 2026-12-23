@@ -1,7 +1,7 @@
 import { Context, type Effect, type Option, Schema } from "effect";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { fieldRejection } from "@shivaedev/contract/rejection.ts";
-import type { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import type { AuthUnavailable, Conflict, Forbidden, NotFound } from "@shivaedev/errors/taxonomy.ts";
 
 export const Item = Schema.Struct({
 	id: Schema.String,
@@ -43,7 +43,7 @@ export class StoreDown extends Schema.TaggedError<StoreDown>()("StoreDown", {}) 
 	}
 }
 
-export type Refusal = AuthUnavailable | Conflict | Forbidden | NoteLocked | NoteSyncing | TooManyRequests;
+export type Refusal = AuthUnavailable | Conflict | Forbidden | NoteLocked | NoteSyncing;
 
 export type Owned<A> = A & { readonly owner: string };
 

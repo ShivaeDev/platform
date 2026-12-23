@@ -1,25 +1,27 @@
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
 import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
+import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
-import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
-import { mcpRoutes } from "#routes.ts";
 import { BrowserApi, browserHandlers } from "#test/browserRpc.ts";
 import { openDesk } from "#test/Desk.ts";
 import { type Member, TEAM } from "#test/team.ts";
-import { archiveTools, audiences, Roles } from "#test/tools.ts";
+import { audiences, Roles } from "#test/tools.ts";
 
 const UNSERVED_PUBLIC_URL = "https://mcp.story.test";
 const DEV_SERVER_URL = "http://127.0.0.1:5173";
@@ -76,7 +78,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	});
 	const mounted = yield* betterAuthMount(
 		{ defaultRole: "user", nativeOrigins: ["https://app.phone.test"], options, roles: Roles },
-		{ origin: { allow: [publicUrl], missing: "allow" }, signIn: { accounts } },
+		{ origin: { allow: [], missing: "allow", sameOrigin: true }, signIn: { accounts } },
 	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
@@ -85,37 +87,27 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			),
 		),
 	);
-	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
-	const oauth = yield* betterAuthMcp({
-		mounted,
-		resource,
-	}).pipe(Effect.provide(grants));
 	const desk = yield* openDesk;
+	const mcp = yield* betterAuthMcp({ audiences: audiences(desk), mounted, name: "Story app", resource, version: "1" });
 	const recorder = yield* logRecorder;
-	const modules = yield* appModules([], { wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." } });
-	const endpoint = { name: "Story app", resourceMetadataUrl: oauth.resourceMetadataUrl, version: "1" };
+	const modules = yield* appModules([{ applicationServices: applicationServices<OauthGrants>(), module: ConnectedClients }], {
+		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },
+	});
 	const context = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
-			group: BrowserApi,
-			handlers: browserHandlers,
-			routes: Layer.mergeAll(
-				mounted.routes,
-				oauth.routes,
-				Layer.mergeAll(
-					mcpRoutes({ ...endpoint, audiences: audiences(desk), path: "/mcp" }),
-					mcpRoutes({ ...endpoint, audiences: [{ tools: archiveTools }], path: "/archive/mcp" }),
-				).pipe(HttpRouter.provideRequest(oauth.sessions)),
-			),
-			services: modules.services,
+			group: BrowserApi.merge(modules.group),
+			handlers: Layer.mergeAll(browserHandlers, modules.handlers, authenticatedUserLayer()),
+			routes: Layer.mergeAll(mounted.routes, mcp.routes),
+			services: Layer.merge(modules.services, mcp.grants),
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All"))),
 	);
-	const listening = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
-	if (!NetAddress.isInetAddress(listening.address)) {
-		return yield* Effect.die("The app host listens on a TCP port");
+	const { address: listening } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
+	if (!NetAddress.isInetAddress(listening)) {
+		return yield* Effect.die("The app listens on a TCP port");
 	}
-	const hostUrl = `http://127.0.0.1:${listening.address.port}`;
+	const hostUrl = `http://127.0.0.1:${listening.port}`;
 	const baseUrl = address === "public" ? hostUrl : (yield* forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } })).url;
 	const { adapter, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	// The team signed up long ago, so its members are stored without going through the sign-up that the list of accounts guards.
@@ -140,8 +132,8 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		baseUrl,
 		breaks,
 		desk,
-		grants,
 		logs: recorder.logs,
+		pageOrigin: address === "public" ? baseUrl : DEV_SERVER_URL,
 		publicUrl,
 		resetTokens,
 		resource,

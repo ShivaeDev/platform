@@ -8,7 +8,6 @@ import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
-import { useWarmQueries } from "#client/useWarmQueries.ts";
 import { registerSessionRecheck } from "#sessionRecheck.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
@@ -49,7 +48,6 @@ interface SessionGenerationProps<TSession, TClient> {
 	readonly session: TSession;
 	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
 }
-const NOTHING_WARM: readonly Atom.Atom<unknown>[] = [];
 export function SessionGeneration<TSession, TClient>({
 	session,
 	connect,
@@ -82,7 +80,14 @@ export function SessionGeneration<TSession, TClient>({
 		};
 	}, [identity, owned, connection]);
 	const ready = useStoredQueries(owned.registry, persist, identity);
-	useWarmQueries(owned.registry, (ready ? warm?.(owned.client) : undefined) ?? NOTHING_WARM);
+	useEffect(() => {
+		const releases = ready ? warm?.(owned.client).map((query) => owned.registry.mount(query)) : undefined;
+		return () => {
+			for (const release of releases ?? []) {
+				release();
+			}
+		};
+	}, [owned, ready, warm]);
 	return createElement(
 		RecheckContext.Provider,
 		{ value: recheckLatest },
