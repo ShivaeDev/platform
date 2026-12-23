@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 - 2026-12-23
+
+### Fixed
+
+- a Discord bot whose handler works longer than a heartbeat, about 40 seconds, keeps its connection and finishes the work. It used to be cut off, and the event was lost.
+
+### Breaking
+
+- `rest/layer.ts` is gone. Provide `DiscordRest.layer` from `@shivaedev/discord/rest/service.ts`, which needs the same services as `layer` did.
+- `DiscordRestLimits` and the modules under `rest-limits/` are gone; the limits are part of `DiscordRest`. In traces, the spans `DiscordRestLimits.wait`, `.observe` and `.refuse` are now `DiscordRest.wait`, `DiscordRest.observe` and `DiscordRest.refuse`.
+
 ## 0.10.1 - 2026-12-23
 
 ### Changed

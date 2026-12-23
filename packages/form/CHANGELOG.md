@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0 - 2026-12-23
+
+### Fixed
+
+- after a new entry is saved, its values no longer come back in the empty form when the person writes in another field while the save runs. A second save could then store the same entry again.
+
+### Breaking
+
+- `Invalid` has no `formMessage`. Read the message about the form as a whole from `form.errorAt([])`.
+
 ## 0.25.0 - 2026-12-23
 
 ### Added

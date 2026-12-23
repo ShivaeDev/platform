@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.63.0 - 2026-12-23
+
+### Added
+
+- `accountClient(client)` from `@shivaedev/identity/client/account.ts` turns an application's Better Auth client into the commands of its account pages: sign up, sign in and sign out, send the confirmation again and confirm with a token, change the name, the password and the email address, and ask for and use a reset link. A form hook such as React's `useCreate` takes each one directly. A refusal shows its own sentence at the field that it is about, and carries its `code` for an application with words of its own. Passwords are `Redacted`.
+- The answer to a sign-up says whether the person is signed in. In a browser, the body of an auth answer keeps `token: null` where there is no session; a token itself is still removed.
+- each call of `accountClient` and every other `authCall`, such as a sign-in or a password change, counts in contract's `runningCommands` until the host answers or the person gives up, so Reload for a new version and the restart of an installed app wait for it. Delete a wrapper of your own that calls `commandRuns()` around it.
+- People see the AI clients they connected and disconnect one with the ready module `ConnectedClients`, from `@shivaedev/identity/ConnectedClients.ts`. Your app keeps only the page.
+
+### Changed
+
+- `advanced: { database: { validateSchema: true } }` in your auth options does nothing that a start does not do already. Delete it.
+- A changed password signs out the person's other devices, also when an application calls Better Auth's `changePassword` itself and leaves out `revokeOtherSessions`. The device that made the change stays signed in with the new session of the answer. Update `@shivaedev/react` and `@shivaedev/contract` with it, so that an open page connects again with that session.
+- A changed password disconnects the person's AI clients, as a reset already did.
+- In an app where no role grants `AssignRoles`, `UserDirectory.deleteUser` refuses to delete the last person who holds `DeleteUsers`, with `LastRoleAssigner`. Delete your own check for this.
+
+### Fixed
+
+- Somebody who uses the app in a browser every day stays signed in. Before, they were signed out seven days after they signed in: when a query or command was the first request after a day, it renewed the session, and the browser never got the new cookie.
+- `defineSeed` runs in a new app without `PUBLIC_URL`. It writes only to a local database, so it is always a development process.
+- a deleted account leaves no count of its own deletion attempts behind.
+- In an app without roles whose Better Auth user has a field called `permissions`, the values of that field no longer count as permissions. Before, a person who could write the field could open every door that asks for a permission. An app with roles was not affected.
+- The Sessions page of the admin area works in an application that gives Better Auth's tables or columns names of its own. Before, it always said that authentication is unavailable.
+- When the stored sessions cannot be read or ended, the server's log shows why.
+
+### Breaking
+
+- `changeEmail` from `@shivaedev/identity/client/changeEmail.ts` is gone. Call `accountClient(client).changeEmail`, with the password in `Redacted.make`. Its failure is a refusal with a `code`, not an `AuthFailure`.
+- The limits on sign-in attempts are always on, and `AUTH_RATE_LIMIT_ENABLED` is gone. Delete the line from `.env.example` and from each deployment. A test kit that signs in more often than the limits allow sets `rateLimit: { customRules: { "/**": false } }` in the Better Auth options that it mounts.
+- `OauthGrants.list(userId)` gives each client's `name` and `connectedAt` with its `clientId` and `scopes`, newest connection first, so a page can show them. It takes no `limit` and `offset` any more.
+- `userProfiles`, its `UserProfile` types and `profiles` of `betterAuthMount` are gone; `UserDirectory` is the one place that answers names. Replace `userProfiles(mounted.profiles, ids)` with `(yield* UserDirectory).names(ids)`, with `UserDirectory` from `@shivaedev/identity/server/UserDirectory.ts`. A web server with `sessions`, in an app whose description names `auth: AppAuth` with roles, has it already. Only an app with its own host provides `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts`. It needs roles and does not know the picture.
+- `UserDirectory.names` answers a `ReadonlyMap` from id to name instead of a list of `{ id, name }`, and takes any `Iterable` of ids, doubled ones too. Read one with `names.get(id)`, and delete the `Map` and the `Set` that you built around it. `AccountName` is gone.
+- `authCall` takes only the call. An app's own refusal code from a hook now arrives as `UNKNOWN`, and the error in the failure's `cause` carries the `code` and the `message`. Remove the second argument; `AuthFailureWithCodes` and `AuthFailure.withCodes` go with it.
+- `defineAuth` and `betterAuthMount` refuse a `database` in the Better Auth options, because auth always lives in the PostgreSQL that `SqlClient` is connected to. Remove the option.
+- A new password from a reset link always ends every session and disconnects every AI client, since a thief may hold one. Remove `emailAndPassword.revokeSessionsOnPasswordReset`.
+- Import `SignInPolicy` from `@shivaedev/identity/server/better-auth/signInGate.ts` instead of `server/better-auth/adapters/signInGate.ts`.
+- `betterAuthMount` and `accountDeletion` take `SqlClient` and no longer a rate limit `Store`, also when the Better Auth options bring their own database.
+- The `roles` that `betterAuthUserDirectory`, `accountDeletion` and `accountRoleSeed` take need `holders`, so an object `{ grants, Role }` that you made by hand no longer compiles. Pass the role set from `roleSet` itself. The last person who may delete users is protected without a change to your roles.
+
 ## 0.62.0 - 2026-12-23
 
 ### Changed

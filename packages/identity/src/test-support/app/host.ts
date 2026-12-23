@@ -5,6 +5,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
@@ -33,6 +34,8 @@ import { Roles } from "#test/app/roles.ts";
 import type { AppSettings } from "#test/app/settings.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { recordPublished } from "#test/recordPublished.ts";
+
+export const OUTAGE_WORDS = "The members' desk is closed for a moment. Try again soon.";
 
 class HostModels extends Context.Service<HostModels, typeof RepositoryModels.Service>()("@shivaedev/identity/test/HostModels") {}
 
@@ -153,6 +156,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 				Layer.effect(HostModels)(RepositoryModels),
 				Layer.succeed(ChangeObserver, recordPublished(announced)),
 				Layer.succeed(LiveServer, live),
+				Layer.succeed(BoundaryWording, { unavailable: OUTAGE_WORDS }),
 			),
 			sessions: Layer.succeed(SessionPolicy, sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(environment)),

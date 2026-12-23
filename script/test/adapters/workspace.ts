@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
 import type { TestProjectConfiguration } from "vitest/config";
 import { TestSequencer } from "#ci/adapters/TestSequencer.ts";
 import { testPackages } from "#ci/testPackages.ts";
-import { changedFiles } from "#test/adapters/changedFiles.ts";
 import { namedProjects, sharedProjects, usesCommonConfig } from "#test/adapters/sharedProjects.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -30,14 +29,6 @@ export async function workspace() {
 				reportOnFailure: true,
 				reportsDirectory: `${root}.ci/coverage`,
 			},
-			experimental: { vcsProvider: changedFiles(root) },
-			// `--changed` follows imports, so a file that tests reach in another way runs every test: any file that is not a module or prose, a config, and what tests read by path or run under.
-			forceRerunTriggers: [
-				"!**/*.{md,ts,tsx}",
-				"**/*.config.*",
-				`${root}{examples/starter,packages/{create-app,skills,vitest-rerun},script}/**/!(*.spec|*.test).{md,ts,tsx}`,
-				`${root}packages/quality/src/{TestOutput,adapters/testProjects,equalityTesters}.ts`,
-			],
 			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
 			projects,
 			sequence: { sequencer: TestSequencer },

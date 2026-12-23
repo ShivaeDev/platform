@@ -80,6 +80,11 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 		// Why something failed, each reason once, as the operator reads it from the causes in the log.
 		loggedReasons: () =>
 			Effect.sync(() => [...new Set(host.logs.filter(({ cause }) => cause.reasons.length > 0).map(({ cause }) => reasonOf(Cause.squash(cause))))]),
+		messageShown: (caller: Caller) =>
+			Effect.gen(function* () {
+				tell(`${words(caller)} reads what the app says when the call fails`);
+				return yield* Effect.flip((yield* client(host, headersOf(caller)))("ids.whoami", undefined)).pipe(Effect.map(({ message }) => message));
+			}),
 		providerFailures: () =>
 			Effect.sync(() =>
 				host.logs
