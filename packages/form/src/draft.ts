@@ -2,11 +2,14 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRef from "effect/reactivity/AtomRef";
 import { accepted, changed, changedFields, type Draft, type Entries, merged, mergeObserved, untouched } from "#draftValues.ts";
 import type { Persistence, StoredValues } from "#persistence.ts";
+import { fromRef } from "#refs.ts";
 
 export function draft<TValues extends Entries>(initial: TValues, persistence?: Persistence<TValues>) {
 	const none: Entries = {};
 	const state = AtomRef.make<Draft<TValues>>({ baseline: initial, current: initial, settled: none });
 	const local = new Set<string>();
+	const fromBefore = AtomRef.make(false);
+	let opened = false;
 	let previous = initial;
 	let receiving = false;
 	let refreshing = false;
@@ -35,6 +38,10 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 			}
 			store(state.value);
 		}
+		if (!opened) {
+			opened = true;
+			fromBefore.set(restored !== undefined && changed(state.value));
+		}
 		return local.size === 0;
 	}
 	const mounted = Atom.readable((get) => {
@@ -53,6 +60,11 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 		const edited = Object.keys({ ...value.baseline, ...value.current }).filter((name) => !untouched(value, name));
 		persistence?.write(value.baseline, value.current, edited, sameInput);
 	}
+	state.subscribe((value) => {
+		if (!changed(value)) {
+			fromBefore.set(false);
+		}
+	});
 	if (persistence) {
 		state.subscribe((value) => {
 			const before = previous;
@@ -73,6 +85,7 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 			}
 		});
 	}
+	const opensWithText = fromRef(fromBefore);
 	const dirty = Atom.readable((get) => {
 		get(mounted);
 		get.addFinalizer(state.subscribe((value) => get.setSelf(changed(value))));
@@ -80,6 +93,10 @@ export function draft<TValues extends Entries>(initial: TValues, persistence?: P
 	});
 	return {
 		dirty,
+		fromBefore: Atom.readable((get) => {
+			get(mounted);
+			return get(opensWithText);
+		}),
 		mounted,
 		receive: (incoming: TValues): void => {
 			refreshing = true;
