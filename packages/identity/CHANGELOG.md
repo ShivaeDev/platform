@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.64.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.18.0 to 0.18.1.
+- Update `@shivaedev/contract` from 0.75.1 to 0.75.2.
+- Update `@shivaedev/sql` from 0.68.1 to 0.68.2.
+
 ## 0.64.1 - 2026-12-23
 
 ### Changed

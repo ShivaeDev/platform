@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.2 - 2026-12-23
+
+### Fixed
+
+- `pnpm dev > dev.log` in the app's folder no longer starts a server that ended, for example on a missing setting, again and again. A change to a `.log` file is not a save.
+
 ## 0.28.1 - 2026-12-23
 
 ### Changed
