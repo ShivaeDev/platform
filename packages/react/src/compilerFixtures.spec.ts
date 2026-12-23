@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { compilerStory } from "#test/compilerStory.ts";
 
 const COMPILER_TIMEOUT = 120_000;
@@ -7,11 +8,23 @@ compilerStory.it(
 	"a developer who hands a hook the wrong thing reads in tsc's error what to pass",
 	[],
 	function* ({ tscSaysAbout }) {
-		expect(yield* tscSaysAbout("useQueryAction")).toContain(
-			`is not assignable to type '"a bound query only reads: read it with useQuery, and pass a command here"'`,
-		);
-		expect(yield* tscSaysAbout("useExtraFixed")).toContain(`Type '"ada"' is not assignable to type '"is not a field of the command's payload"'`);
-		expect(yield* tscSaysAbout("useActionUnhandled")).toContain(`Property '"failures.SubtitleRejected"' is missing`);
+		yield* outcomes([
+			[
+				"a query as a command",
+				() => tscSaysAbout("useQueryAction"),
+				expect.stringContaining(`is not assignable to type '"a bound query only reads: read it with useQuery, and pass a command here"'`),
+			],
+			[
+				"a fixed value of no field",
+				() => tscSaysAbout("useExtraFixed"),
+				expect.stringContaining(`Type '"ada"' is not assignable to type '"is not a field of the command's payload"'`),
+			],
+			[
+				"a rejection without an answer",
+				() => tscSaysAbout("useActionUnhandled"),
+				expect.stringContaining(`Property '"failures.SubtitleRejected"' is missing`),
+			],
+		]);
 	},
 	COMPILER_TIMEOUT,
 );

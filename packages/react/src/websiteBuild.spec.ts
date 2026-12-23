@@ -20,13 +20,20 @@ websiteBuild.it(
 );
 
 websiteBuild.it("a picture on another host stays as written, and an address that leads nowhere stops the build", [], function* ({ theBuild }) {
-	expect(yield* theBuild.rendersThePages("https://images.example.com/social.png")).toMatchObject({
-		"/": { head: '<meta content="https://images.example.com/social.png" property="og:image"/>' },
-	});
-
-	expect(yield* theBuild.stopsAtTheImage("social.png")).toBe(
-		"the preview image social.png is neither a path from the site's root, such as /social.png, nor an http or https address",
-	);
+	yield* outcomes([
+		[
+			"another host",
+			() => theBuild.rendersThePages("https://images.example.com/social.png"),
+			expect.objectContaining({
+				"/": expect.objectContaining({ head: '<meta content="https://images.example.com/social.png" property="og:image"/>' }),
+			}),
+		],
+		[
+			"nowhere",
+			() => theBuild.stopsAtTheImage("social.png"),
+			"the preview image social.png is neither a path from the site's root, such as /social.png, nor an http or https address",
+		],
+	]);
 });
 
 websiteBuild.it("a page that needs a server, a person or an address of its own stops the build and is named", [], function* ({ theBuild }) {
