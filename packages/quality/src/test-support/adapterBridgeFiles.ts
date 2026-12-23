@@ -64,8 +64,7 @@ const PACKAGE = [
 	...REMOTE,
 ];
 
-export const plainAdapters: readonly SeedFile[] = [
-	...PACKAGE,
+const PLAIN: readonly SeedFile[] = [
 	{ content: MATCH_ADMIN_ROUTE, path: "src/adapters/matchAdminRoute.ts" },
 	{ content: BROWSER_TARGETS, path: "src/adapters/browserTargets.ts" },
 	{
@@ -97,15 +96,19 @@ export const BRIDGES: Readonly<Record<string, string>> = {
 	"src/adapters/wait.ts": "export async function wait(work: () => Promise<void>): Promise<void> {\n\tawait work();\n}\n",
 };
 
-export const bridgingAdapters: readonly SeedFile[] = [...PACKAGE, ...Object.entries(BRIDGES).map(([path, content]) => ({ content, path }))];
-
-export const serviceFolders: readonly SeedFile[] = [
-	...PACKAGE,
+const SERVICE_FOLDERS: readonly SeedFile[] = [
 	{ content: 'export const Mailer = { id: "Mailer" };\n', path: "src/adapters/mailer/service.ts" },
 	{ content: 'export function subject(title: string): string {\n\treturn "[mail] " + title;\n}\n', path: "src/adapters/mailer/subject.ts" },
 	{ content: "export function send(run: () => void): void {\n\tsetTimeout(run, 0);\n}\n", path: "src/adapters/mailer/send.ts" },
 	{ content: 'export const Labels = { id: "Labels" };\n', path: "src/adapters/labels/service.ts" },
 	{ content: "export function label(name: string): string {\n\treturn name.trim();\n}\n", path: "src/adapters/labels/label.ts" },
+];
+
+export const adapterModules: readonly SeedFile[] = [
+	...PACKAGE,
+	...PLAIN,
+	...Object.entries(BRIDGES).map(([path, content]) => ({ content, path })),
+	...SERVICE_FOLDERS,
 ];
 
 export function reportedFiles(report: string): readonly string[] {
