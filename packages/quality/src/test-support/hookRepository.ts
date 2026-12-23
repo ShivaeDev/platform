@@ -97,8 +97,8 @@ export const hookRepository = Effect.fn("QualityTesting.hookRepository")(functio
 	return { folder, hook: join(root, ".git", "hooks", "pre-commit"), root } satisfies HookRepository;
 });
 
-export function withScripts(root: string, scripts: Readonly<Record<string, string>>, packageManager?: string): string {
-	writes(root, "package.json", manifest({ packageManager, scripts }));
+export function withScripts(root: string, scripts: Readonly<Record<string, string>>): string {
+	writes(root, "package.json", manifest({ scripts }));
 	return root;
 }
 

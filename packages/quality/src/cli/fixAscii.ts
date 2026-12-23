@@ -25,5 +25,7 @@ export const fixAscii = Effect.fn("Cli.fixAscii")(function* (config: ResolvedCon
 		yield* fs.writeFileString(join(config.root, file), text).pipe(Effect.mapError((cause) => new SetupFailure({ cause, message: cause.message })));
 		changed += 1;
 	}
-	yield* Console.log(`quality: files/ascii rewrote ${plural(changed, "file")}.`);
+	if (changed > 0) {
+		yield* Console.log(`quality: files/ascii rewrote ${plural(changed, "file")}.`);
+	}
 });
