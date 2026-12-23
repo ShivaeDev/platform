@@ -41,21 +41,15 @@ const rename = {
 	payload: { title: Schema.String },
 	success: Schema.Void,
 };
-const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename), Rpc.make("RenameShoppingOrConflict", rename));
+const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename));
 
 const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: string) {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql.withTransaction(sql`set local lock_timeout = '50ms'`.pipe(Effect.andThen(sql`update notes set title = ${title} where id = 1`)));
 });
 
-const bounded = rpcBoundary(rename.error);
 const handlers = Notes.toLayer({
-	RenameShopping: ({ title }) => bounded(renameShopping(title)),
-	RenameShoppingOrConflict: ({ title }) =>
-		renameShopping(title).pipe(
-			Effect.catchReason("SqlError", "UniqueViolation", () => Effect.fail(new Conflict({ field: "title", message: "Title is taken" }))),
-			bounded,
-		),
+	RenameShopping: ({ title }) => rpcBoundary(rename.error)(renameShopping(title)),
 });
 
 function warningsOf(logs: readonly RecordedLog[]) {
@@ -109,10 +103,6 @@ export const postgresBoundary = storyKit({
 			renameShopping: (title: string) => {
 				story.tell(`the client renames Shopping to ${title}`);
 				return call(client.RenameShopping({ title }));
-			},
-			renameShoppingOrConflict: (title: string) => {
-				story.tell(`the client renames Shopping to ${title} through the RPC that declares a taken title as Conflict`);
-				return call(client.RenameShoppingOrConflict({ title }));
 			},
 		};
 	},
