@@ -119,6 +119,8 @@ const remove = useAction(client.delete, {
 });
 ```
 
+Once she has pressed it, the action runs to its answer, also when she dismisses the notice. Until then a notice with `expiresIn` stays, and its time starts again with the answer.
+
 ### A switch in a row
 
 A switch has to move when she clicks it and not when the server has answered. `usePendingCommand` shows the wanted value until the list has the new one, and goes back when the command fails:

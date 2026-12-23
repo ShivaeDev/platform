@@ -10,9 +10,7 @@ notesApp.it(
 
 		expect(yield* stagedStarts("home")).toBe("started");
 
-		const steps = ["settings read", "migrations of home checked", "services opened", "web options made for home", "routes built"].map(
-			(step) => `${step}, calls are refused`,
-		);
+		const steps = ["settings read", "migrations of home checked", "services opened", "web options made for home", "routes built", "port opened"];
 		yield* outcomes([
 			["steps", () => noticed(), steps],
 			["services opened", () => openings(), 1],
@@ -33,7 +31,7 @@ notesApp.it(
 
 		expect(yield* stagedStarts("")).toBe("No workspace at postgres://notes:hidden-password@localhost/notes");
 		yield* outcomes([
-			["steps", () => noticed(), ["settings read, calls are refused"]],
+			["steps", () => noticed(), ["settings read"]],
 			[
 				"log",
 				() => stagedLog("postgres://<redacted>@localhost/notes"),
@@ -47,7 +45,7 @@ notesApp.it(
 			"Database migrations are not current: migration 3 (staged). Run the deployment migration command.",
 		);
 		yield* outcomes([
-			["steps", () => noticed(), ["settings read, calls are refused", "migrations of home checked, calls are refused", "settings closed"]],
+			["steps", () => noticed(), ["settings read", "migrations of home checked", "settings closed"]],
 			["services opened", () => openings(), 0],
 		]);
 	},

@@ -115,6 +115,32 @@ database.it(
 );
 
 database.it(
+	"another deployment that asks for the release after a runtime was told to stop waits for the job that is still running there",
+	[
+		thisDeployment,
+		running("app", [worker(First, { waitsFor: "first" })]),
+		enqueued(First, {}, { as: "job 1" }),
+		waiting("first", "job 1 is running"),
+	],
+	function* ({ handOver, handOverRelease, job, open, stopInBackground, untilHandedOver, untilPgBossStopsWorking, untilStopped }) {
+		yield* stopInBackground("app");
+		yield* untilPgBossStopsWorking();
+		yield* handOverRelease();
+
+		yield* outcomes([
+			["job 1", () => job("job 1"), expect.objectContaining({ state: "active" })],
+			["hand-over", handOver, "waiting"],
+		]);
+
+		yield* open("first");
+		yield* untilHandedOver();
+		yield* untilStopped("app");
+
+		expect(yield* job("job 1")).toMatchObject({ retryCount: 0, state: "completed" });
+	},
+);
+
+database.it(
 	"a runtime started while another deployment holds the release accepts jobs, and is ready and runs them once the release returns",
 	[releaseHeld("another deployment"), running("app", [worker(First, "succeeds")]), enqueued(First, {}, { as: "job 42" })],
 	function* ({ takeBackRelease, timeline, untilJob, workingQueues }) {

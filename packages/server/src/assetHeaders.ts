@@ -8,7 +8,9 @@ export const assetHeaders = Effect.fnUntraced(function* (options: AssetOptions, 
 	const extension = path.extname(file).slice(1).toLowerCase();
 	const contentType = options.mimeTypes?.[extension] ?? (extension === "html" || extension === "htm" ? "text/html" : "");
 	const document = contentType.split(";")[0]?.trim().toLowerCase() === "text/html";
-	const fingerprinted = /[.-](?:[a-f0-9]{8,}|(?=[A-Za-z0-9_-]*[A-Z0-9])[A-Za-z0-9_-]{8,})\.[^.]+$/u.test(path.basename(file));
+	// A public file may be called icon-maskable-192.png, so only what the bundler wrote counts.
+	const bundled = path.basename(path.dirname(file)) === "assets";
+	const fingerprinted = bundled && /[.-](?:[a-f0-9]{8,}|(?=[A-Za-z0-9_-]*[A-Z0-9])[A-Za-z0-9_-]{8,})\.[^.]+$/u.test(path.basename(file));
 	const assetCache = fingerprinted ? "public, max-age=31536000, immutable" : "no-cache";
 	return document ? { ...documentHeaders, "cache-control": "no-store" } : { "cache-control": assetCache };
 });

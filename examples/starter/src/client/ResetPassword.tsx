@@ -1,8 +1,9 @@
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useId, useState } from "react";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
-import { ActionFailure } from "#client/ActionFailure.tsx";
+import { Option, Redacted } from "effect";
+import { useId } from "react";
+import { useField } from "@shivaedev/form/react.ts";
+import { useCreate } from "@shivaedev/react/client/create.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
+import { FieldError } from "#client/FieldError.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
 
@@ -22,9 +23,10 @@ export function ResetPassword({ auth, token }: ResetPasswordProps) {
 
 function NewPassword({ auth, token }: ResetPasswordProps) {
 	const id = useId();
-	const [newPassword, setNewPassword] = useState("");
-	const action = useAction(auth.resetPassword);
-	if (AsyncResult.isSuccess(action.result) && !action.pending) {
+	const errorId = useId();
+	const reset = useCreate(auth.resetPassword, { fixed: { token }, initialValues: { newPassword: Redacted.make("") } });
+	const newPassword = useField(reset.form, "newPassword");
+	if (Option.isSome(reset.created)) {
 		return (
 			<p role="status">
 				Password changed. <a href="/sign-in">Sign in</a>
@@ -36,22 +38,24 @@ function NewPassword({ auth, token }: ResetPasswordProps) {
 			className="space-y-4"
 			onSubmit={(event) => {
 				event.preventDefault();
-				action.dispatch({ newPassword, token });
+				reset.save();
 			}}
 		>
 			<label htmlFor={id}>New password</label>
 			<Input
+				aria-describedby={newPassword.error ? errorId : undefined}
+				aria-invalid={Boolean(newPassword.error)}
 				autoComplete="new-password"
 				id={id}
-				minLength={8}
-				onChange={(event) => setNewPassword(event.target.value)}
+				onBlur={newPassword.onBlur}
+				onChange={(event) => newPassword.onChange(event.target.value)}
 				required
 				type="password"
-				value={newPassword}
+				value={newPassword.value}
 			/>
-			<ActionFailure action={action} message="Could not reset password. Request a new link and try again." />
-			<Button disabled={action.pending} type="submit">
-				{action.pending ? "Please wait…" : "Change password"}
+			<FieldError error={newPassword.error} id={errorId} />
+			<Button disabled={reset.saving} type="submit">
+				{reset.saving ? "Please wait…" : "Change password"}
 			</Button>
 		</form>
 	);

@@ -20,6 +20,7 @@ notesApp.it(
 			["a script", () => asksFor("/assets/app-a1b2c3d4.js"), FOREVER],
 			["a style", () => asksFor("/assets/app-DiwrgTda.css?version=2"), FOREVER],
 			["the service worker", () => asksFor("/service-worker.js"), { cached: "no-cache", frames: [], status: 200 }],
+			["an icon with its size in its name", () => asksFor("/icon-maskable-192.png"), { cached: "no-cache", status: 200 }],
 			["a script with only words in its name", () => asksFor("/assets/theme-switcher.js"), { cached: "no-cache", status: 200 }],
 			[
 				"a prerendered page",
