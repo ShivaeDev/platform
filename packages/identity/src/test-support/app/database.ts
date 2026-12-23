@@ -55,11 +55,11 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
 				migratePostgres({
-					components: [rateLimitWindows],
 					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }),
 					lockTimeout: "5 seconds",
 				}),
 			),
+			Effect.andThen(rateLimitWindows.apply),
 		),
 		maxConnections,
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },

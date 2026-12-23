@@ -1,6 +1,7 @@
 import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
@@ -30,7 +31,9 @@ export const nativeShell = storyKit({
 	create: (): Shell => ({ app: nativeApp() }),
 	inspect: ({ phone }) => ({ bars: phone?.bars(), html: document.body.innerHTML, path: window.location.href }),
 	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
-		Layer.provideMerge(makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url })),
+		Layer.provideMerge(
+			makePostgresTestLayer({ migrations: { ...migrations, components: [rateLimitWindows], lockTimeout: "5 seconds" }, url: testDatabase.url }),
+		),
 	),
 	name: "installed notes app",
 	runIf: testDatabase,

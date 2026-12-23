@@ -84,6 +84,7 @@
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
