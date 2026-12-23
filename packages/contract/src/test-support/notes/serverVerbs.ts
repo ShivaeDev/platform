@@ -13,6 +13,12 @@ import type { TroubleState } from "#test/trips/Trouble.ts";
 
 export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		breaksOnNextCatchUp: () => {
+			tell("the server breaks on the next catch-up that a page asks for");
+			return Effect.sync(() => {
+				app.readings.nextCatchUp.breaks = true;
+			});
+		},
 		// Somebody with a database console tells the app nothing.
 		catchUpsAsked: () => Effect.map(app.spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
 		changesByHand: (id: number, text: string) => {
