@@ -54,7 +54,7 @@ export const moveAll = Effect.fn("Notes.moveAll")(function* (from: number, to: n
 }, transact());
 ```
 
-Name both sides of a move: the list that lost the note has to refresh too. An item key refreshes the queries on that row and on the whole table, but **not those on its bucket**, so name the bucket as well.
+Name both sides of a move: the list that lost the note has to refresh too. An item key refreshes the queries on that row and on the whole table, and a bucket key those on that bucket and on the whole table. Neither refreshes the other, so **name the bucket beside the row**.
 
 After a bulk change that touches rows you cannot name, `invalidateOnCommit([notes.list])` refreshes every query on the table, those on one note or one list included. When you can name the note and its bucket, name them instead: they also refresh the queries on the whole table, and leave every other list alone.
 

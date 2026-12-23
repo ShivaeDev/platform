@@ -150,9 +150,8 @@ import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import { Input } from "#client/ui/input.tsx";
 import type { Books } from "#generated/modules/books/Books.ts";
 
 export function BookCreate({ client }: { readonly client: ContractClient<typeof Books> }): ReactElement {
@@ -165,9 +164,7 @@ export function BookCreate({ client }: { readonly client: ContractClient<typeof 
 				create.save();
 			}}
 		>
-			<label htmlFor="book-title">New book</label>
-			<Input id="book-title" onBlur={title.onBlur} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
-			<FieldError error={title.error} id="book-title-error" />
+			<TextField field={title} label="New book" />
 			<Button disabled={create.saving} type="submit">
 				Add book
 			</Button>
