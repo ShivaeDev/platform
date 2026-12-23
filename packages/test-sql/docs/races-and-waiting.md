@@ -26,15 +26,22 @@ expect(results.filter(Result.isFailure).map((result) => result.failure)).toStric
 
 `FinishedBeforeBlocking` means that a call never waited for the lock: it does not take it, or `lock` is the wrong one. `NeverSettled` means that a call neither finished nor blocked within five seconds, or within the `timeout` you gave.
 
-## Wait for a blocked session
+## Hold a lock while the story goes on
 
-`waitForBlockedSessions` waits until somebody is blocked behind a session. That session reads its number with `select pg_backend_pid()`:
+`heldLock` runs your statement in a transaction of its own and leaves it open, so that a save stays on its way while the story looks at the screen:
 
 ```ts
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 
-yield* waitForBlockedSessions(holderPid);
+const lock = yield* heldLock(sql`lock table items in exclusive mode`);
+yield* alice.saves("Milk");
+yield* waitForBlockedSessions(lock.pid);
+expect(yield* alice.page()).toBe("Saving");
+yield* lock.release;
 ```
+
+`waitForBlockedSessions` waits until somebody is blocked behind the session with that number. `release` commits, and the end of the story lets go of a lock that nobody released.
 
 ## Wait for PostgreSQL state that sends no notification
 

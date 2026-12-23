@@ -1,8 +1,9 @@
-import { Cause, Deferred, Effect, ErrorReporter, Layer, Predicate, Schema } from "effect";
+import { Cause, Effect, ErrorReporter, Layer, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -110,14 +111,6 @@ export const postgresBoundary = storyKit({
 
 export function shoppingLockedElsewhere() {
 	return postgresBoundary.trait("rows", "another connection holds the row lock on Shopping in an open transaction", ({ sql }) =>
-		Effect.gen(function* () {
-			const held = yield* Deferred.make<void>();
-			yield* Effect.forkScoped(
-				sql.withTransaction(
-					sql`select id from notes where id = 1 for update`.pipe(Effect.andThen(Deferred.succeed(held, undefined)), Effect.andThen(Effect.never)),
-				),
-			);
-			yield* Deferred.await(held);
-		}),
+		heldLock(sql`select id from notes where id = 1 for update`),
 	);
 }

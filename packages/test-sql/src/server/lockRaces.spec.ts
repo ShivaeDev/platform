@@ -47,3 +47,16 @@ races.it("with release commit, a contender reads what the holder wrote", [], fun
 races.it("a race whose holder gets no connection ends at its deadline", [poolOccupied], function* ({ raceOnBusyPool }) {
 	expect(yield* raceOnBusyPool()).toMatch(/^failed with Operation timed out after/u);
 });
+
+races.it("a save waits while the story holds its row, and ends once the story lets go", [], function* ({ itemValue, savesBehindLock }) {
+	const save = yield* savesBehindLock("milk");
+	expect(yield* itemValue()).toBe("seed");
+
+	yield* save.release;
+
+	expect(yield* itemValue()).toBe("milk");
+});
+
+races.it("a lock that PostgreSQL refuses fails the story at once", [], function* ({ holdsMissingTable }) {
+	expect(yield* holdsMissingTable()).toBe('failed with SQLSTATE 42P01: relation "nothing" does not exist');
+});

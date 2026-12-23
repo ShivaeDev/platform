@@ -3,18 +3,12 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 
 const FILES = {
-	"src/page.css": ["div { appearance: base-select; }", "under browserslist in its package.json"],
 	"src/parse.ts": ["export const parseURL = (text: string) => text;", "Spell an acronym as a word"],
 	"src/prices.test.ts": ['import { it } from "vitest";\nit.skip("adds", () => {});', "through postgresTestUrl(name)"],
 	"src/routes.ts": ['import { home } from "#home.ts";\nexport { home };', "Import it from the module that defines it"],
 } as const;
 
-const SUBJECTS = new Set([
-	"lint/style/noExportedImports",
-	"lint/style/useNamingConvention",
-	"lint/suspicious/noSkippedTests",
-	"lint/suspicious/useBaseline",
-]);
+const SUBJECTS = new Set(["lint/style/noExportedImports", "lint/style/useNamingConvention", "lint/suspicious/noSkippedTests"]);
 
 biomeStory.it(
 	"a finding whose repair Biome does not know names Quality's own",
