@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.73.0 - 2026-12-23
+
+### Added
+
+- A bound command has the `name` of its operation.
+
+### Fixed
+
+- a client whose connection is lost tries again after half a second every time. Before, each loss in the life of a page made the next wait longer, up to five seconds, even after hours of a healthy connection.
+- live queries reopen as soon as the socket is connected again. Before, each waited on a schedule of its own that grew with every loss, up to 30 seconds, so a page could show old values while it was connected.
+- A command is no longer `reflected` too early when the connection is lost while the page catches up. It stays `accepted` until the reopened live queries show its change.
+- A catch-up that the host fails is asked again, at first after a second, also while the live queries stay open, so the commands that wait for it end. A host that cannot take it at all is logged as an error in the browser.
+- A command no longer stays pending while another live query on the page shows that its service is unavailable. It is `reflected` once every query that can be read shows it.
+
+### Breaking
+
+- A client waits for the confirmation of its commands from every host. It no longer treats a host that sends no `Syncing` frame as one that confirms nothing. Hosts of `@shivaedev/server`, with or without a database, and `layerLiveMemoryProtocol` confirm already. A `$changes` handler that you write yourself, such as a mocked socket in a test, sends `{ "_tag": "Syncing" }` before its first result and `{ "_tag": "Synced", "ids": [n] }` once the results of command `n` are sent, and it answers `platform.liveSync.request` the same way.
+
 ## 0.72.0 - 2026-12-22
 
 ### Added

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.66.1 - 2026-12-23
+
+### Changed
+
+- `migratePostgres` waits five seconds for a lock when you give no `lockTimeout`, as `migrateApp` always did.
+
+### Fixed
+
+- A worker's heartbeat never goes back to an earlier time. In a story that moves the clock it could, and a new release then took over the jobs while the old worker was still busy.
+- Changing only some columns with `update(…, { columns: […] })` or `updateVoid` now also writes what the model generates for every update, such as the `updatedAt` of `Model.DateTimeUpdateFromDate`. Lines that passed the current time by hand can go; a value named in `columns` is still kept.
+- `readSql` binds a bucket or row key in the form its column stores. A key whose schema stores something else, such as a room kept as a letter, found no rows before, without an error.
+- the spans of a query name the database of `DATABASE_URL`. They said `postgres` for every database.
+
 ## 0.66.0 - 2026-12-22
 
 ### Changed
