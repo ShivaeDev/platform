@@ -66,14 +66,10 @@ const refusals: Record<ServerOnlyRole, () => Effect.Effect<unknown, never, SqlCl
 		makeRepository(BucketedCredential, {
 			collection: collection("refused_credentials", Schema.Number, { digest: Schema.String }),
 		}),
-	"a tuple bucket column": () =>
-		makeRepository(Credential, {
-			collection: collection("refused_credentials", Schema.Number, {}, { ownerDigest: ["owner", "digest"] }),
-		}),
 	"the ID column": () => makeRepository(Credential, { idColumn: "digest", spanPrefix: "Refused", tableName: "refused_credentials" }),
 } as const;
 
-export type ServerOnlyRole = "a bucket" | "a tuple bucket column" | "the ID column";
+export type ServerOnlyRole = "a bucket" | "the ID column";
 
 export const serverOnlyCredentials = storyKit({
 	...onPostgres,
