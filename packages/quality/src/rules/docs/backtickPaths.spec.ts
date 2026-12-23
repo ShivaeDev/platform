@@ -3,6 +3,7 @@ import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const PATHS = {
+	"@types/shop.d.ts": "export {};",
 	"CHANGELOG.md": "Moved `src/missing.ts`.",
 	"docs/guide.md": `# Guide
 
@@ -19,6 +20,7 @@ Read \`src/main.ts\`, \`src/main.ts:12\`, \`src/\`, \`../src/main.ts\` and \`../
 \`src/missing.ts\`
 \`\`\``,
 	"docs/local/notes.txt": "Notes",
+	"README.md": "Clone it into `../`. The types come from `@types/node/index.d.ts`.",
 	"src/main.ts": "export {};",
 };
 
