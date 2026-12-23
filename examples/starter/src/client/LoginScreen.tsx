@@ -51,7 +51,7 @@ function SignIn({ auth, onAuthenticated, onSwitch, typedEmail }: LoginFormProps)
 		>
 			<TextField autoComplete="email" field={email} label="Email" required type="email" />
 			<TextField autoComplete="current-password" field={password} label="Password" required type="password" />
-			<Link className="inline-block text-sm underline" to="/forgot-password">
+			<Link className="block w-fit text-sm underline" to="/forgot-password">
 				Forgot your password?
 			</Link>
 		</LoginLayout>
