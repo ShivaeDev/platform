@@ -257,6 +257,16 @@ Stories run your real app on `installedPhone` from [`@shivaedev/test-kits`](http
 
 An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: run `pnpm shivaedev-native sync`, and it prints the `pnpm add` command for everything that is missing.
 
+The storage plugin still asks for Capacitor 8 and works with 9. These lines in `pnpm-workspace.yaml` keep one copy of Capacitor in the app, and without them `pnpm peers check` fails:
+
+```yaml
+overrides:
+  "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/core": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/ios": "catalog:"
+```
+
 A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
 
 Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac. The app runs on Android 8 and iOS 16.4 or later.

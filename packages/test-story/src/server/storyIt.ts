@@ -44,7 +44,7 @@ export interface LooseIt extends LooseTest {
 }
 
 function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body: LooseBody | undefined) {
-	return function* story(_harness: unknown, context: TestContext) {
+	return function* story(context: TestContext) {
 		return yield* start(definition, given, context, (told) =>
 			hooked(() => {
 				const running = body?.(told, context);
@@ -54,7 +54,7 @@ function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body
 	};
 }
 
-function declaring(definition: LooseDefinition, genre: string, declare: EffectTest<unknown, unknown>): LooseTest {
+function declaring(definition: LooseDefinition, genre: string, declare: EffectTest<unknown>): LooseTest {
 	return (name, given, body, options) => declare(`${genre}: ${name}`, storyOf(definition, given, body), options);
 }
 
@@ -73,12 +73,11 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 			}).pipe(Effect.provide(storyCrypto(0)), withWatchedClock),
 		clock: definition.clock,
 		layer: definition.layer ?? Layer.empty,
-		makeHarness: () => Effect.void,
 	});
 	const runs = kitRuns(definition.runIf);
 	const notice = skipNotice(definition.name, definition.runIf);
 	const announced = { done: false };
-	function register(declare: EffectTest<unknown, unknown>): LooseTest {
+	function register(declare: EffectTest<unknown>): LooseTest {
 		const test = declaring(definition, genre, runs ? declare : effectApp.skip);
 		if (notice === undefined) {
 			return test;

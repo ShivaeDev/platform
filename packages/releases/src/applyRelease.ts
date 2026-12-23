@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { DateTime, Effect, FileSystem } from "effect";
 import { collectChangelog } from "#collectChangelog.ts";
 import type { ChangesetConfig } from "#config.ts";
-import { ReleaseError } from "#error.ts";
 import type { ReleasePlan, WorkspacePackage } from "#model.ts";
 import { computePlan, publishedDependencies } from "#planner.ts";
 import { readHistory } from "#readHistory.ts";
@@ -30,11 +29,11 @@ export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: 
 	}
 	const released = date ?? DateTime.formatIsoDateUtc(yield* DateTime.now);
 	const writes = (yield* Effect.forEach(
-		plan.releases,
-		Effect.fn("Releases.releaseWrites")(function* (release) {
-			const pkg = workspace.packages.find((candidate) => candidate.manifest.name === release.name);
-			if (pkg === undefined) {
-				return yield* new ReleaseError({ message: `Package ${release.name} disappeared while applying.` });
+		workspace.packages,
+		Effect.fn("Releases.releaseWrites")(function* (pkg) {
+			const release = plan.releases.find((candidate) => candidate.name === pkg.manifest.name);
+			if (release === undefined) {
+				return [];
 			}
 			return [
 				{ path: join(root, release.directory, "package.json"), text: yield* updatedPackage(pkg, plan, release.to) },

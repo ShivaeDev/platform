@@ -1,17 +1,9 @@
-import { Effect, Option, Schedule } from "effect";
+import { Effect, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { CommandPublication, type CommandPublicationError } from "@shivaedev/changes/commandPublication.ts";
+import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import { SyncDelivery, type SyncToken } from "@shivaedev/changes/syncToken.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
-
-const recoverPublication = Effect.fnUntraced(function* (cause: CommandPublicationError) {
-	yield* Effect.logError("Committed command invalidation failed; resynchronizing live streams", cause);
-	const publication = yield* CommandPublication;
-	yield* publication.recover.pipe(
-		Effect.catch((error) => Effect.logError("Committed command Resync broadcast failed; other hosts may remain stale", error)),
-	);
-});
 
 export function publishCommand<A, E, R>(effect: Effect.Effect<A, E, R>, declaredKeys: (result: A) => readonly unknown[], sync?: SyncToken) {
 	return Effect.uninterruptibleMask((restore) =>
@@ -44,8 +36,7 @@ export function publishCommand<A, E, R>(effect: Effect.Effect<A, E, R>, declared
 					.pipe(
 						Effect.provideService(Reactivity.Reactivity, host.value.reactivity),
 						Effect.provideService(SyncDelivery, host.value.live.synced),
-						Effect.retry({ schedule: Schedule.exponential("50 millis"), times: 2 }),
-						Effect.catch(recoverPublication),
+						Effect.ignore({ log: "Error", message: "A command is saved, but open pages were not told" }),
 					);
 			}
 			return result;

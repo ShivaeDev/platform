@@ -1,14 +1,11 @@
-import { Context, type Duration, Effect, Layer, Option, type Queue, type Scope } from "effect";
+import { Context, Effect, Layer, Option, type Queue, type Scope } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { CommandPublication, CommandPublicationError, type CommandPublisher } from "@shivaedev/changes/commandPublication.ts";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
 import { listenForChanges } from "#listenForChanges.ts";
-import { encodeKeys, encodeSync, resyncPayload } from "#notifyPayload.ts";
-import { PostgresChangeListener } from "#PostgresChangeListener.ts";
-import { PostgresChangeResync } from "#PostgresChangeResync.ts";
-import { PostgresChangeSync } from "#PostgresChangeSync.ts";
+import { encodeKeys, encodeSync } from "#notifyPayload.ts";
 import { BeforeCommit, CommittedSink, invalidateOnCommit, transact } from "#transact.ts";
 
 export interface PostgresNotification {
@@ -22,10 +19,7 @@ export interface PostgresChangeClient extends SqlClient.SqlClient {
 export interface PostgresChangesOptions {
 	readonly channel: string;
 	readonly client: PostgresChangeClient;
-	readonly connectionSetting?: string;
-	readonly heartbeatInterval?: Duration.Input;
-	readonly heartbeatTimeout?: Duration.Input;
-	readonly resync: Effect.Effect<number>;
+	readonly resync: Effect.Effect<void>;
 	readonly synced: (token: SyncToken) => Effect.Effect<void>;
 }
 
@@ -35,12 +29,7 @@ const TrailingNotification = Context.Reference<string | undefined>("@shivaedev/s
 export function postgresChanges(options: PostgresChangesOptions) {
 	return Layer.effectContext(
 		Effect.gen(function* () {
-			yield* listenForChanges(options).pipe(
-				Effect.provideService(SqlClient.SqlClient, options.client),
-				Effect.provideService(PostgresChangeListener, options.client),
-				Effect.provideService(PostgresChangeResync, { resync: options.resync }),
-				Effect.provideService(PostgresChangeSync, { synced: options.synced }),
-			);
+			yield* listenForChanges(options);
 			const notify = Effect.fn("Sql.notify")(function* (keys: readonly unknown[]) {
 				const sql = yield* SqlClient.SqlClient;
 				if (sql.transactionService !== options.client.transactionService) {
@@ -56,11 +45,6 @@ export function postgresChanges(options: PostgresChangesOptions) {
 					sql.transactionService === options.client.transactionService ? Effect.void : Reactivity.invalidate(keys),
 				);
 			}
-			const recover = options.resync.pipe(
-				Effect.andThen(options.client`select pg_notify(${options.channel}, ${resyncPayload})`),
-				Effect.catchCause((cause) => Effect.fail(new CommandPublicationError({ cause }))),
-				Effect.asVoid,
-			);
 			// An enclosing transaction sends the keys at its own commit, so the token waits for that commit.
 			function sendToken(token: string, enclosed: boolean) {
 				const send = Effect.asVoid(options.client`select pg_notify(${options.channel}, ${token})`);
@@ -85,7 +69,6 @@ export function postgresChanges(options: PostgresChangesOptions) {
 						Effect.provideService(SqlClient.SqlClient, options.client),
 						Effect.catchCause((cause) => Effect.fail(new CommandPublicationError({ cause }))),
 					),
-				recover,
 			};
 			return Context.make(BeforeCommit, notify).pipe(Context.add(CommittedSink, committed), Context.add(CommandPublication, publication));
 		}),

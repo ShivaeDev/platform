@@ -127,10 +127,10 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"updates that the host signed for another app, host or channel, or with a date two days ahead, are refused and reported",
+	"updates that the host signed for another app, host or channel are refused and reported",
 	[installed()],
 	function* ({ holds, offer, publishes, received, resumes }) {
-		for (const forged of ["for another app", "for another host", "for another channel", "dated two days ahead"] as const) {
+		for (const forged of ["for another app", "for another host", "for another channel"] as const) {
 			yield* publishes(`a page ${forged}`, { forged });
 			yield* resumes();
 		}
@@ -139,7 +139,6 @@ pageUpdates.it(
 			expect.stringContaining("The aud claim failed"),
 			expect.stringContaining("The iss claim failed"),
 			expect.stringContaining('["channel"]'),
-			expect.stringContaining("dated more than a day ahead"),
 		]);
 		yield* outcomes([
 			["offer", () => offer(), undefined],

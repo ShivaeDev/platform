@@ -47,7 +47,7 @@ app.it(
 			["an opaque phone app", () => startsWith({ nativeOrigins: ["null"] }), expect.stringContaining('nativeOrigins names "null"')],
 		]);
 		yield* imageColumnIsMissing();
-		expect(yield* startsWith({ options: { advanced: { database: { validateSchema: true } } } })).toMatch(/^auth unavailable/u);
+		expect(yield* startsWith({})).toMatch(/^auth unavailable/u);
 	},
 );
 

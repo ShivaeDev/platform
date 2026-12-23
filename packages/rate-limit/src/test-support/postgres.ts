@@ -59,7 +59,6 @@ export const postgres = storyKit({
 					})
 					.sort();
 			}),
-		spanNamesOfAttempt: limiter.spanNamesOfAttempt,
 		storageUnavailable: () => sql`drop table rate_limit_windows`,
 	}),
 });

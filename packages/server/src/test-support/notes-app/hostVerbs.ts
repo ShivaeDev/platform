@@ -28,7 +28,7 @@ export function hostVerbs(app: NotesApp, tell: (line: string) => void) {
 				app.first.logs.logs
 					.filter(({ level }) => level === "Error")
 					.map(({ message }) => String(Array.isArray(message) ? message[0] : message))
-					.filter((message) => message.startsWith("Committed command")),
+					.filter((message) => message.startsWith("A command is saved")),
 			),
 		releases: (release: keyof typeof releases) => {
 			tell(`the ${release} release migrates the database, writing a note into alice's list as it does, and then starts a second host`);

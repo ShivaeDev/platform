@@ -8,7 +8,6 @@ function operation(kind: PlannedOperation["kind"], name: string): PlannedOperati
 
 const planned: PlannedModule = {
 	exportName: "Notes",
-	keyScope: ['"session"'],
 	middleware: undefined,
 	module: importOf("#modules/notes/notes.ts", "Notes", { typeOnly: true }),
 	name: "notes",
@@ -17,13 +16,12 @@ const planned: PlannedModule = {
 	subject: [importOf("@shivaedev/identity/subject.ts", "selfSubject")],
 };
 
-it("writes a module's subject and key scope into the browser's contract as written, and lists its queries and commands by name", () => {
+it("writes a module's subject into the browser's contract as written, and lists its queries and commands by name", () => {
 	const text = emit(planned);
 
-	expect(text.split("\n").filter((line) => /keyScope|subject|queries|commands|selfSubject"/u.test(line))).toStrictEqual([
+	expect(text.split("\n").filter((line) => /subject|queries|commands|selfSubject"/u.test(line))).toStrictEqual([
 		'import { selfSubject } from "@shivaedev/identity/subject.ts";',
 		'\tcommands: ["create"],',
-		'\tkeyScope: "session",',
 		'\tqueries: ["list", "get"],',
 		"\tsubject: selfSubject,",
 	]);
