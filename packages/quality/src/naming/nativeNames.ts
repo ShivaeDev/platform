@@ -1,27 +1,12 @@
 import { posix } from "node:path";
 import { androidResources } from "#naming/androidResources.ts";
 
-const BUNDLE = /\.(?:xcodeproj|xcworkspace|xcassets)$/u;
+const BUNDLE = /\.(?:lproj|xcodeproj|xcworkspace)$/u;
 
 const CATALOG = /(?:^|\/)[^/]+\.xcassets\//u;
 
-const CODE = /\.[cm]?[jt]sx?$/u;
-
-function localisationFolders(files: readonly string[], projects: ReadonlySet<string>): readonly string[] {
-	const folders = new Set<string>();
-	for (const file of files) {
-		for (let folder = posix.dirname(file); folder !== "."; folder = posix.dirname(folder)) {
-			if (folder.endsWith(".lproj") && [...projects].some((project) => folder.startsWith(`${project}/`))) {
-				folders.add(folder);
-			}
-		}
-	}
-	return [...folders];
-}
-
 function xcodeFolders(files: readonly string[]): ReadonlySet<string> {
 	const folders = new Set<string>();
-	const projects = new Set<string>();
 	for (const file of files) {
 		for (let folder = posix.dirname(file); folder !== "."; folder = posix.dirname(folder)) {
 			if (BUNDLE.test(folder) || CATALOG.test(`${folder}/`)) {
@@ -32,31 +17,21 @@ function xcodeFolders(files: readonly string[]): ReadonlySet<string> {
 			}
 			const parent = posix.dirname(folder);
 			folders.add(parent);
-			const source = posix.join(parent, posix.basename(folder, ".xcodeproj"));
-			folders.add(source);
-			projects.add(source);
-		}
-	}
-	return new Set([...folders, ...localisationFolders(files, projects)]);
-}
-
-function swiftFolders(files: readonly string[]): ReadonlySet<string> {
-	const packages = new Set(files.filter((file) => posix.basename(file) === "Package.swift").map((file) => posix.dirname(file)));
-	const folders = new Set<string>(packages);
-	for (const file of files) {
-		for (const root of packages) {
-			const sources = posix.join(root, "Sources");
-			if (!file.startsWith(`${sources}/`)) {
-				continue;
-			}
-			folders.add(sources);
-			const target = file.slice(sources.length + 1).split("/")[0];
-			if (target !== undefined && file.slice(sources.length + 1).includes("/")) {
-				folders.add(`${sources}/${target}`);
-			}
+			folders.add(posix.join(parent, posix.basename(folder, ".xcodeproj")));
 		}
 	}
 	return folders;
+}
+
+function swiftFolders(files: readonly string[]): readonly string[] {
+	const packages = files.filter((file) => posix.basename(file) === "Package.swift").map((file) => posix.dirname(file));
+	return packages.flatMap((root) => {
+		const sources = posix.join(root, "Sources");
+		const targets = files
+			.filter((file) => file.startsWith(`${sources}/`))
+			.map((file) => `${sources}/${file.slice(sources.length + 1).split("/")[0]}`);
+		return [root, sources, ...targets];
+	});
 }
 
 export function nativeNames(files: readonly string[]) {
@@ -64,10 +39,6 @@ export function nativeNames(files: readonly string[]) {
 	return {
 		folders: new Set([...xcodeFolders(files), ...swiftFolders(files), ...android.folders]),
 		messageFor: android.messageFor,
-		owns: (path: string): boolean =>
-			!CODE.test(path)
-			&& (android.owns(path)
-				|| CATALOG.test(path)
-				|| (posix.basename(path) === "Contents.json" && /(?:^|\/)[^/]+\.(?:xcodeproj|xcworkspace)\//u.test(path))),
+		owns: (path: string): boolean => android.owns(path) || CATALOG.test(path),
 	};
 }

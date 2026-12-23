@@ -94,7 +94,7 @@ export const ambientCode: ReadonlyArray<readonly [file: SeedFile, refused: reado
 	[ending("src/start.ts", "program.pipe(NodeRuntime.runMain);"), []],
 	[ending("src/attempt.ts", "if (fileURLToPath(import.meta.url) === process.argv[1]) start();"), []],
 	[ending("src/guarded.ts", "if (import.meta.main) start();"), []],
-	...["src/clock.ts", "src/clock-cli.ts"].map(
+	...["src/adapters/clock.ts", "src/clock.ts", "src/clock-cli.ts"].map(
 		(path) => [{ content: `${ALWAYS_REFUSED.join("\n")}\n`, path }, ALWAYS_REFUSED.map((_, index) => index + 1)] as const,
 	),
 	[
