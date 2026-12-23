@@ -25,7 +25,7 @@ export const echoRpc = host.trait("configured", "RPC records accepted NDJSON bod
 				echo: ({ text }) =>
 					Effect.sync(() => {
 						state.calls.push(text);
-						return "accepted";
+						return `accepted ${text}`;
 					}),
 			}),
 			policy: "loopback",

@@ -21,7 +21,11 @@ export function nodeHttpServer(
 			const socketPath = config?.socketPath;
 			const options = {
 				gracefulShutdownTimeout: config?.gracefulShutdownTimeout,
-				websocket: { perMessageDeflate: true, ...(config?.maxBodySize === undefined ? {} : { maxPayload: config.maxBodySize }) },
+				websocket: {
+					// Without a shared context ws sends messages below 1 KB as they are, which compressing would only delay.
+					perMessageDeflate: { clientNoContextTakeover: true, serverNoContextTakeover: true },
+					...(config?.maxBodySize === undefined ? {} : { maxPayload: config.maxBodySize }),
+				},
 				...(config?.disablePreemptiveShutdown === undefined ? {} : { disablePreemptiveShutdown: config.disablePreemptiveShutdown }),
 			};
 			if (socketPath === undefined) {
