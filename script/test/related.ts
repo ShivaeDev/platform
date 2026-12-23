@@ -19,8 +19,7 @@ const READERS: readonly (readonly [files: RegExp, tests: readonly string[] | typ
 	[/\.config\.[^./]+$|(?<!\.(?:md|tsx?))$/u, EVERY_TEST],
 ];
 
-export interface RelatedTests {
-	// Why every test runs, when the change cannot be narrowed.
+interface RelatedTests {
 	readonly all?: string;
 	readonly tests: readonly string[];
 	readonly untested: readonly string[];
@@ -36,7 +35,7 @@ function dependents(importing: ReadonlyMap<string, readonly string[]>, file: str
 	return [...reached];
 }
 
-// Which tests a change can break. It runs every test rather than leave one out when it cannot follow an import.
+// Names the tests that a change can break, or in `all` why every test has to run: a change to the runner, or an import it cannot follow.
 export const relatedTests = Effect.fn("RelatedTests.relatedTests")(function* (root: string, changed: readonly string[]) {
 	const readers = new Map(changed.map((file) => [file, READERS.find(([files]) => files.test(file))?.[1]]));
 	const everywhere = changed.find((file) => readers.get(file) === EVERY_TEST);
@@ -51,7 +50,6 @@ export const relatedTests = Effect.fn("RelatedTests.relatedTests")(function* (ro
 		return { all: `${lost.from} imports ${lost.specifier}, which leads nowhere`, tests: [], untested: [] } satisfies RelatedTests;
 	}
 	const tests = modules.filter((path) => TEST.test(path));
-	// A test also runs under its package's config or the shared one, and under this runner's, with the setup files and environments that they name.
 	for (const test of tests) {
 		for (const config of ["script/test/vitest.config.ts", "vitest.config.ts", `${test.split("/").slice(0, 2).join("/")}/vitest.config.ts`]) {
 			found.set(config, [...(found.get(config) ?? []), test]);
@@ -70,7 +68,7 @@ export const relatedTests = Effect.fn("RelatedTests.relatedTests")(function* (ro
 		}),
 	);
 	return {
-		tests: [...new Set([...selected.values()].flat())].sort(),
+		tests: tests.filter((test) => [...selected.values()].some((related) => related.includes(test))),
 		untested: changed.filter((file) => selected.get(file)?.length === 0),
 	} satisfies RelatedTests;
 });

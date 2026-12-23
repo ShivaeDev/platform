@@ -3,7 +3,7 @@ import { Effect, FileSystem, Layer, Path, Record } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { initRepository } from "#release/test-support/git.ts";
-import { relatedTests } from "#test/relatedTests.ts";
+import { relatedTests } from "#test/related.ts";
 
 const write = Effect.fnUntraced(function* (root: string, sources: Readonly<Record<string, string>>) {
 	const files = yield* FileSystem.FileSystem;

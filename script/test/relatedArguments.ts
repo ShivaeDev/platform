@@ -1,7 +1,7 @@
 import { Console, Effect } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { changedFiles } from "#test/adapters/changedFiles.ts";
-import { relatedTests } from "#test/relatedTests.ts";
+import { relatedTests } from "#test/related.ts";
 
 const CHANGED = /^--changed(?:=(?<since>.+))?$/u;
 

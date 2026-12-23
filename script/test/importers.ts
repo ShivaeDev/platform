@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { Effect, FileSystem, Option } from "effect";
+import { Effect, FileSystem } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import type { Endpoint } from "@shivaedev/quality/imports/Endpoint.ts";
 import { importSites } from "@shivaedev/quality/imports/sites.ts";
@@ -19,11 +19,16 @@ interface Reference {
 const references = Effect.fn("RelatedTests.references")(function* (root: string, paths: readonly string[]) {
 	const compiler = yield* Compiler;
 	const files = yield* FileSystem.FileSystem;
-	// Git also lists a file that was deleted without a commit.
-	const texts = yield* Effect.forEach(paths, (path) => Effect.option(files.readFileString(`${root}${path}`)), { concurrency: 32 });
-	const trees = yield* compiler.sourceTrees(
-		texts.flatMap((text, index) => (Option.isSome(text) ? [{ path: paths[index] ?? "", text: text.value }] : [])),
+	const sources = yield* Effect.forEach(
+		paths,
+		(path) =>
+			files.readFileString(`${root}${path}`).pipe(
+				Effect.map((text) => [{ path, text }]),
+				Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed([])),
+			),
+		{ concurrency: 32 },
 	);
+	const trees = yield* compiler.sourceTrees(sources.flat());
 	const imports = [...trees].flatMap(([{ path }, tree]) =>
 		importSites(tree)
 			.filter(({ type }) => !type)
