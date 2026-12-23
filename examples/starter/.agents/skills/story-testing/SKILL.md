@@ -14,13 +14,11 @@ A story is a promise to someone outside the code: when it fails, it tells the ne
 
 Before you add a story, name the person and the ordinary action that brings them there. Ask the same before you add the guard, limit, retry or option that the story would prove. Alice saving in two tabs counts. A stranger who posts a huge body to a public page counts. A developer who passes `NaN` does not, nor does our own log collector sending a hostile answer.
 
-If nobody realistic does it, leave out both the code and the story, and do not list the case in the pull request, because a list of skipped cases makes the reader settle them again. Do the same when a reload, a second try by hand or a redeploy puts it right. A name works better than a score for likelihood and severity: a score bends towards the work you already want to do.
+If nobody realistic does it, leave out both the code and the story, and do not list the case in the pull request, because a list of skipped cases makes the reader settle them again. Do the same when a reload, a second try by hand or a redeploy puts it right.
 
 Four kinds of harm survive a reload and deserve a story: a person sees or does what they may not, an outsider gains something by hostile input, data is lost, or an error stays hidden. The person is the one who is hurt, not the one who made the mistake. A setting that a developer mistypes needs no story when the mistake refuses everybody, because it shows itself.
 
-An outsider controls less than it seems, so ask two things. Who wrote the input? GitHub's record of a pull request, a PostgreSQL answer and a Railway variable come from services we chose to trust. A file that somebody committed to a fork is a stranger's, even though GitHub delivers it. And what do they gain that ordinary input would not give them? A malformed host name that ends in the same refusal as a well-formed one gains nothing. Whoever already runs scripts in our page, holds the signing key or sits at the developer's own laptop has what the story would protect.
-
-A reviewer owes the same answer. Ask for a test or a guard only when you can write the person and the day into the comment. When a comment asks for one without them and you cannot name them either, decline it in one sentence.
+How to weigh a rare failure, a stranger's input and a request in a review is in the [worth-it skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md), which holds for code as much as for stories.
 
 Then name the plausible mistake in this code that the story would catch. Without one, the story cannot fail, or it tests somebody else's promise: Effect, React, PostgreSQL and every package test their own behaviour, and a test helper is proven by the stories that use it.
 
@@ -30,31 +28,13 @@ Most wasted stories are true. They repeat a claim that another story already mak
 
 - **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once, if possible inside a story you already have.
 - **Limits.** Set a limit far above what any person needs, or leave it out. Tell one story well past it, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
-- **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run.
+- **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run, as in [`namingPreset.spec.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/src/biome/namingPreset.spec.ts).
 - **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller that the place could treat differently; when it refuses before it looks at the caller, one is enough.
 - **Encodings and transports.** Tell the stories on the one production uses. If people rely on a second one, a single story shows that it works too.
 - **One act, many observers.** Act once and check everyone who sees the result.
 - **Pure functions.** A calculation with no engine behind it, such as matching an address to a range, gets a plain unit test in the package that owns it, instead of a story in each package that calls it.
 
-These loops register ten stories for one claim. Each kind of crash runs five times, once per observer and once to look for leaked secrets (two of the five are shown):
-
-```ts
-for (const kind of ["an error defect", "an object defect"] as const) {
-	redaction.it(`when a handler dies with ${kind}, the client sees it with its secrets redacted`, [], function* ({ crash, defectSeenByClient }) {
-		yield* crash(kind);
-
-		expect(yield* defectSeenByClient()).toStrictEqual([redacted[kind]]);
-	});
-
-	redaction.it(`when a handler dies with ${kind}, the error reporter gets it with its secrets redacted`, [], function* ({ crash, defectReported }) {
-		yield* crash(kind);
-
-		expect(yield* defectReported()).toStrictEqual([redacted[kind]]);
-	});
-}
-```
-
-One story makes the whole claim. The second kind of crash goes, because the package that owns redaction already tests the shapes it handles:
+A crash is one claim, not a story per kind of crash and per observer. One story tells it, because the package that owns redaction already tests the shapes it handles:
 
 ```ts
 redaction.it(
@@ -74,7 +54,19 @@ redaction.it(
 );
 ```
 
-When you touch a spec that repeats itself like this, fold it in the same change. Read its `git log` first: a story that came from a real bug keeps its claim.
+When you touch a spec that repeats one claim, fold it in the same change. Read its `git log` first: a story that came from a real bug keeps its claim.
+
+## In an app, leave Platform's promises to Platform
+
+Platform's own stories prove these already, so an app does not tell them again:
+
+- the limits on sign-in attempts, the removal of expired sessions, and that the last person who can assign roles keeps that role
+- the cache headers of pages, files and calls, and that no other site can frame a page
+- the general message that replaces an unexpected error of a call before the browser gets it
+- the start that is refused for a wrong setting of the host or of sign-in
+- jobs that finish before a stop, and the answer of `/health`
+
+An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule. A route that the app writes itself, outside its calls, is the app's own promise.
 
 ## Stories to copy
 
@@ -115,8 +107,6 @@ versions.it(
 	},
 );
 ```
-
-A lint rule is tested on a realistic file whose lines carry the finding they should get, all checked in one run, as in [`namingPreset.spec.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/src/biome/namingPreset.spec.ts).
 
 ## Make the evidence convince
 

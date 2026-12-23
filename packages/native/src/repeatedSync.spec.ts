@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
-import { holds, ownPlugin, partWithPlugin, phoneProjects, SCANNER, scannerClass, synced } from "#test/phoneProjects.ts";
+import { holds, linkedToPnpmStore, ownPlugin, partWithPlugin, phoneProjects, SCANNER, scannerClass, synced } from "#test/phoneProjects.ts";
 
 const JOURNAL = "org.example.journal";
 const HOST = "http://localhost:3000";
@@ -36,6 +36,24 @@ phoneProjects.it(
 		yield* edits(SCANNER, scannerClass("CodeScannerPlugin"));
 		yield* syncs();
 		expect((yield* android()).pluginClasses).toContain("com.example.scanner.CodeScannerPlugin");
+	},
+);
+
+phoneProjects.it(
+	"a sync points a plugin at the Capacitor of the app and leaves the file in pnpm's store as it was",
+	[linkedToPnpmStore("@capacitor/app")],
+	function* ({ reads, stored, syncs }) {
+		const before = yield* stored();
+		yield* syncs("ios");
+		yield* outcomes([
+			["the store", () => stored(), before],
+			[
+				"the app's plugin",
+				() => reads("node_modules/@capacitor/app/Package.swift"),
+				expect.stringContaining("/ios/App/CapApp-SPM/symlinks/capacitor-ios"),
+			],
+		]);
+		expect(before).not.toContain("CapApp-SPM");
 	},
 );
 

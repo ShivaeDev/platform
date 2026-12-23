@@ -53,7 +53,7 @@ Use the words that a person or a screen reader has for it:
 
 Strings must match exactly; a regular expression can match a part. Each target must match exactly one visible element. When none or several match, the story fails and lists what is on the page.
 
-`within(target)` gives the same driver for one part of the page, such as one of two regions that both have a Save button. `dialog({ name: "Preferences", role: "dialog" })` does so for an open dialog, wherever the page has put it.
+`within(target)` gives the same driver for one part of the page, such as one of two regions that both have a Save button. `dialog({ name: "Preferences", role: "dialog" })` does so for an open dialog, wherever the page has put it. The driver also finds open dialogs and notices that the page shows outside your `root`; notices are in a live region at the end of `body`, where `NoticeHost` puts them.
 
 ## Act
 
@@ -130,7 +130,7 @@ Call `domFetch` first, so that both use the same address, and use `http://localh
 
 A story about signing in goes the real way. For a provider such as GitHub, the page only sets its location; `yield* domNavigate()` from `@shivaedev/test-story/server/adapters/domNavigate.ts` then loads that address, follows the redirects and keeps the cookies. The [social sign-in kit](https://github.com/ShivaeDev/platform/blob/main/packages/identity/src/test-support/better-auth/socialApp.ts) of `identity` shows it with a fake GitHub.
 
-Two people on one page story each need their own page: one `httpVisitor`, one render and one `screenDriver` per person. A driver finds every dialog that is open in the document, so open one person's dialog at a time.
+Two people on one page story each need their own page: one `httpVisitor`, one render and one `screenDriver` per person. A driver finds every open dialog and every notice in the document, so show one person's at a time.
 
 ## Errors in the console
 

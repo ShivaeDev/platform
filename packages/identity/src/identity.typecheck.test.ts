@@ -66,11 +66,9 @@ declare const mounted: Effect.Success<ReturnType<typeof betterAuthMount>>;
 authenticatedUserWithProviderAccountsLayer();
 Effect.gen(function* () {
 	const accountSession = yield* mounted.sessions.provider.get(Headers.empty);
-	if (Option.isSome(accountSession)) {
-		expectTypeOf(accountSession.value.user.providerAccounts).toEqualTypeOf<
-			Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>
-		>();
-	}
+	expectTypeOf<Option.Option.Value<typeof accountSession>["user"]["providerAccounts"]>().toEqualTypeOf<
+		Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>
+	>();
 	const user = yield* SessionUser;
 	// @ts-expect-error The base session profile has no provider accounts.
 	void user.providerAccounts;

@@ -43,7 +43,7 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringContaining("Set the variable ANDROID_SIGNING_KEY_ALIAS to the alias"),
 			expect.stringContaining("Set the variable PLAY_SERVICE_ACCOUNT_FILE to the path of the JSON key"),
 			expect.stringContaining("set the variable GOOGLE_SERVICES_FILE"),
-			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; no Java runs here"),
+			expect.stringContaining("Install a JDK from 21 to 27 and set JAVA_HOME to it; no Java runs here"),
 			expect.stringMatching(/Install the Android SDK.*set ANDROID_HOME/u),
 			expect.stringContaining("Deploy the site with nativeUpdates among its routes; https://notes.acme.app answered 404"),
 		],
@@ -67,7 +67,7 @@ const REFUSALS: readonly Refusal[] = [
 				/Unlock this Mac's login Keychain and allow the access.*could not be found in the keychain\. If it is not, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
 			),
 			expect.stringContaining("Move the service account key out of the repository"),
-			expect.stringContaining('Run sdkmanager "platforms;android-36"; the Android SDK at /elsewhere/sdk does not have it'),
+			expect.stringContaining('Run sdkmanager "platforms;android-37.0"; the Android SDK at /elsewhere/sdk does not have it'),
 			expect.stringMatching(
 				/Set NATIVE_UPDATE_KEY for the build for production, run shivaedev-native updates build after the web build there, and deploy the site/u,
 			),
@@ -86,7 +86,7 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringMatching(
 				/Check this computer's date and time, and in the Google Cloud console that the JSON key still exists.*releases@notes\.iam/u,
 			),
-			expect.stringContaining("Install a JDK from 21 to 24 and set JAVA_HOME to it; this one is 17"),
+			expect.stringContaining("Install a JDK from 21 to 27 and set JAVA_HOME to it; this one is 17"),
 			expect.stringContaining("Deploy the site from this declaration, signed with the key that belongs to its publicKey"),
 		],
 	],

@@ -4,6 +4,8 @@ Native code of your own, such as reading health data or scanning a barcode, goes
 
 **The Swift package is called after the npm name**, without the `@` and with each part capitalized: `@notes/health` and `notes-health` both become `NotesHealth`. Give the package and its library product that name in `Package.swift`.
 
+`sync` points the Capacitor dependency in the plugin's `Package.swift` at the Capacitor of your app and raises its iOS version to 16. Commit that change; later syncs leave the file as it is.
+
 On Android everything stands in the plugin's own manifest: permissions, activities, services, receivers and providers. The declaration has nothing to add.
 
 ## What iOS asks the person
@@ -43,7 +45,7 @@ targets: [
     .target(name: "NotesHealthLaunch", path: "ios/Sources/NotesHealthLaunch"),
     .target(
         name: "NotesHealthPlugin",
-        dependencies: [.product(name: "Capacitor", package: "capacitor-swift-pm")],
+        dependencies: [.product(name: "Capacitor", package: "capacitor-ios")],
         path: "ios/Sources/NotesHealthPlugin")
 ]
 ```

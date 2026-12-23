@@ -45,5 +45,5 @@ switch (failure._tag) {
 	case "WebSocketRequired":
 		break;
 	default:
-		expectTypeOf(failure).toBeNever();
+		failure satisfies never;
 }
