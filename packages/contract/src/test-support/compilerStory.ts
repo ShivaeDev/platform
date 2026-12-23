@@ -32,22 +32,17 @@ export const compilerStory = storyKit({
 	name: "contract compiler",
 	stages: [],
 	verbs: (engine, story) => ({
-		*compileInvalid(fixture: string) {
+		compileInvalid: (fixture: string) => {
 			story.tell(`tsc checks the invalid ${fixture} fixture`);
-			const diagnostics = yield* diagnosticsOf(engine, fixture);
-			return diagnostics === "" ? "no diagnostics" : diagnostics;
+			return Effect.map(diagnosticsOf(engine, fixture), (diagnostics) => (diagnostics === "" ? "no diagnostics" : diagnostics));
 		},
-		compileValid: () => {
-			story.tell("tsc compiles the valid contract, binding and handlers to declarations");
-			return declares(engine, 'Rpc<"notes.rename"');
+		compileInvalidOpening: (fixture: string) => {
+			story.tell(`tsc checks the invalid ${fixture} fixture, and the developer reads its first line`);
+			return Effect.map(diagnosticsOf(engine, fixture), (diagnostics) => (diagnostics === "" ? "no diagnostics" : diagnostics.split("\n")[0]));
 		},
-		compileValidModule: () => {
-			story.tell("tsc compiles a module defined from operations written as payload and run, and the requirements of its handlers");
-			return declares(engine, 'Module<"sessionNotes"');
-		},
-		compileValidRuns: () => {
-			story.tell("tsc compiles the operations written as payload and run, their run types and their contract to declarations");
-			return declares(engine, 'Contract<"runNotes"');
+		compileValid: (marker: string) => {
+			story.tell(`tsc compiles the valid fixtures to declarations that hold ${marker}`);
+			return declares(engine, marker);
 		},
 	}),
 });
