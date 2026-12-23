@@ -50,13 +50,7 @@ function ChangePassword({ auth }: { readonly auth: AuthActions }) {
 	const currentPassword = useField(change.form, "currentPassword");
 	const newPassword = useField(change.form, "newPassword");
 	return (
-		<form
-			className="space-y-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				change.save();
-			}}
-		>
+		<form className="space-y-4" onSubmit={change.save}>
 			<TextField autoComplete="current-password" field={currentPassword} label="Current password" required type="password" />
 			<TextField autoComplete="new-password" field={newPassword} label="New password" required type="password" />
 			<Button disabled={change.saving} type="submit">
@@ -79,13 +73,7 @@ function DeleteAccount() {
 		<Dialog onOpenChange={deletion.revert}>
 			<DialogTrigger render={<Button variant="destructive" />}>Delete account</DialogTrigger>
 			<DialogContent>
-				<form
-					className="space-y-4"
-					onSubmit={(event) => {
-						event.preventDefault();
-						deletion.save();
-					}}
-				>
+				<form className="space-y-4" onSubmit={deletion.save}>
 					<DialogHeader>
 						<DialogTitle>Delete your account?</DialogTitle>
 						<DialogDescription>Enter your password to confirm. This cannot be undone.</DialogDescription>

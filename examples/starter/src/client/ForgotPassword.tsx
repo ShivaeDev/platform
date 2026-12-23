@@ -25,13 +25,7 @@ function ResetLinkRequest({ auth }: { readonly auth: AuthActions }) {
 		return <p role="status">If an account uses that email, a link to choose a new password is on its way. It works for one hour.</p>;
 	}
 	return (
-		<form
-			className="space-y-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				request.save();
-			}}
-		>
+		<form className="space-y-4" onSubmit={request.save}>
 			<TextField autoComplete="email" field={email} label="Email" required type="email" />
 			<Button disabled={request.saving} type="submit">
 				{request.saving ? "Please wait…" : "Send reset link"}
