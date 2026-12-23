@@ -51,7 +51,7 @@ function writtenBefore(file: ModuleFile, { digests, last }: Before): Option.Opti
 	).pipe(Option.map(({ content, inputs }) => ({ ...file, awaitsFile: false, content: Option.some(content), inputs, refusals: [], unchanged: true })));
 }
 
-const LISTS = ["generated/client/modules.ts", "generated/server/modules.ts"];
+const LISTS = ["generated/client/adminScreens.ts", "generated/client/modules.ts", "generated/server/modules.ts"];
 
 function ignoringGeneratedFiles(files: ModuleProgram["files"], own: readonly string[]): ModuleProgram["files"] {
 	return new Map(

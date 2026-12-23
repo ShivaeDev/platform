@@ -1,4 +1,4 @@
-import { type Expression, isBlock, isReturnStatement, type Node, type SignatureDeclaration } from "@typescript/native/ast";
+import { type Expression, isBlock, isReturnStatement, type Node, type SignatureDeclaration } from "typescript/ast";
 import { isFunctionLike } from "#compiler/nodes.ts";
 
 export function returnValues(declaration: SignatureDeclaration | undefined): readonly (Expression | undefined)[] {

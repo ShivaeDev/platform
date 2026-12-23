@@ -1,5 +1,5 @@
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { labelOf, outgoing, type Reached, type Trail, walkFrom } from "#imports/fences/reach.ts";
 import type { ImportEdge, ImportGraph } from "#imports/graph.ts";

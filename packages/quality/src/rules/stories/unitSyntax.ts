@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { isIdentifier, isPropertyAccessExpression, type SourceFile as Tree } from "@typescript/native/ast";
+import { isIdentifier, isPropertyAccessExpression, type SourceFile as Tree } from "typescript/ast";
 import { lineOf } from "#imports/sites.ts";
 import { importBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";

@@ -5,7 +5,7 @@ import {
 	isVariableStatement,
 	type Node,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 
 const EFFECT_FUNCTION = /^Effect\.fn(?:Untraced)?\(/u;
 

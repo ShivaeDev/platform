@@ -17,4 +17,3 @@ export const UserListInput = Schema.Struct({
 	limit: Schema.Number.check(Schema.isInt(), Schema.isBetween({ maximum: 100, minimum: 1 })),
 });
 export const UserList = Schema.Struct({ next: Schema.OptionFromNullOr(Schema.String), users: Schema.Array(DirectoryUser) });
-export const AccountName = Schema.Struct({ id: Schema.String, name: Schema.String });

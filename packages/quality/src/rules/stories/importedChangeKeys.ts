@@ -11,7 +11,7 @@ import {
 	type Node,
 	type ObjectLiteralExpression,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { defineRule } from "#rule.ts";
 import { nodesWhere, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 

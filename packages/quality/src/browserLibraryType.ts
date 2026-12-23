@@ -1,4 +1,4 @@
-import type { Type } from "@typescript/native/sync";
+import type { Type } from "typescript/sync";
 import { declaredAt } from "#compiler/nodes.ts";
 
 const BROWSER = /(?:^|\/)lib\.(?:dom|webworker)(?:\.[\w-]+)?\.d\.ts$|\/node_modules\/(?:@types\/)?react(?:-dom)?\//iu;

@@ -1,4 +1,4 @@
-import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile, SyntaxKind } from "@typescript/native/ast";
+import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile, SyntaxKind } from "typescript/ast";
 import { lineOf } from "#imports/sites.ts";
 
 export interface NamedImport {

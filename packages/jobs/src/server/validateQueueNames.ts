@@ -3,7 +3,11 @@ import { registrationName } from "#server/adapters/register.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { PgBossQueueNamesError } from "#server/error.ts";
 
-export const validateQueueNames = Effect.fnUntraced(function* (jobs: readonly JobRegistration[], declared: readonly string[] | undefined) {
+export const validateQueueNames = Effect.fnUntraced(function* (
+	service: string,
+	jobs: readonly JobRegistration[],
+	declared: readonly string[] | undefined,
+) {
 	if (declared === undefined) {
 		return;
 	}
@@ -12,6 +16,6 @@ export const validateQueueNames = Effect.fnUntraced(function* (jobs: readonly Jo
 	const missing = [...expected.difference(registered)];
 	const unexpected = [...registered.difference(expected)];
 	if (missing.length > 0 || unexpected.length > 0) {
-		return yield* Effect.fail(new PgBossQueueNamesError({ missing, unexpected }));
+		return yield* Effect.fail(new PgBossQueueNamesError({ missing, service, unexpected }));
 	}
 });

@@ -26,7 +26,7 @@ export function withHardening<TOptions extends BetterAuthOptions>(options: TOpti
 		...options,
 		emailAndPassword: options.emailAndPassword && {
 			...options.emailAndPassword,
-			revokeSessionsOnPasswordReset: options.emailAndPassword.revokeSessionsOnPasswordReset ?? true,
+			revokeSessionsOnPasswordReset: true,
 		},
 		plugins: [servedAddresses, ...(options.plugins ?? []), emailChangePassword],
 	};

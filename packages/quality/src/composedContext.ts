@@ -1,12 +1,5 @@
-import {
-	type CallExpression,
-	type Expression,
-	isCallExpression,
-	isPropertyAccessExpression,
-	isYieldExpression,
-	type Node,
-} from "@typescript/native/ast";
-import { type Checker, TypeFlags } from "@typescript/native/sync";
+import { type CallExpression, type Expression, isCallExpression, isPropertyAccessExpression, isYieldExpression, type Node } from "typescript/ast";
+import { type Checker, TypeFlags } from "typescript/sync";
 import { typeAt, typeOf } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";

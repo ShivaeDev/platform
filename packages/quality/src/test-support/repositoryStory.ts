@@ -105,7 +105,7 @@ export function effectInstalled() {
 }
 
 export function compilerInstalled() {
-	return repositoryStory.trait("repository", "the repository declares TypeScript 7 as @typescript/native, as Quality does", (engine) => {
+	return repositoryStory.trait("repository", "the repository declares TypeScript 7, as Quality does", (engine) => {
 		linkCompiler(engine.root);
 	});
 }
