@@ -9,6 +9,7 @@ import { networkVerbs } from "#test/notes/networkVerbs.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
+import { timePasses } from "#test/notes/timePasses.ts";
 import { updateWords } from "#test/notes/updateWords.ts";
 import { tripVerbs } from "#test/trips/verbs.ts";
 
@@ -64,6 +65,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			return Effect.flatMap(subscription, ({ hints }) =>
 				until(SubscriptionRef.changes(hints), (updates) => updates.some(confirms), { name: `the confirmation of command ${id}` }),
 			).pipe(Effect.map((updates) => updates.slice(0, updates.findIndex(confirms)).map(updateWords)));
+		},
+		keepsTrying: () => {
+			tell(`${person}'s app tries again until it has nothing left to do`);
+			return Effect.flatMap(page(), ({ settles }) => timePasses(app.pages, settles));
 		},
 		listeningEnds: () =>
 			answered(
