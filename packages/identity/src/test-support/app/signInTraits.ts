@@ -34,7 +34,7 @@ export function onlyMembersSignIn(members: readonly string[], behaviour: HookBeh
 	return app.trait("configured", `the app's own Effect lets ${members.join(" and ")} sign in ${JSON.stringify(behaviour)}`, (state) => {
 		const { settings } = state;
 		settings.members = members;
-		settings.mount = { ...settings.mount, databaseHooks: membersOnly(nameIn(state), state.holds, behaviour).signIn };
+		settings.mount = { ...settings.mount, databaseHooks: membersOnly(nameIn(state), state.holds, behaviour) };
 	});
 }
 
@@ -91,36 +91,18 @@ export const signUpsStayOut = configured("a sign-up by email signs nobody in", (
 	settings.options = { ...settings.options, emailAndPassword: { autoSignIn: false, enabled: true } };
 });
 
-export const passwordResets = app.trait(
-	"configured",
-	"the app keeps a native reset callback, and its own Effect lets only members finish",
-	(state) => {
-		const { holds, resets, settings } = state;
-		const { admits } = membersOnly(nameIn(state), holds, {});
-		settings.options = {
-			...settings.options,
-			emailAndPassword: {
-				enabled: true,
-				onPasswordReset: ({ user }) => {
-					resets.steps.push(`native ${user.name}`);
-					return Promise.resolve();
-				},
-				sendResetPassword: ({ token, user }) => {
-					resets.tokens.set(user.name, token);
-					return Promise.resolve();
-				},
+export const passwordResets = app.trait("configured", "the app sends a link to set a new password", ({ resetTokens, settings }) => {
+	settings.options = {
+		...settings.options,
+		emailAndPassword: {
+			enabled: true,
+			sendResetPassword: ({ token, user }) => {
+				resetTokens.set(user.name, token);
+				return Promise.resolve();
 			},
-		};
-		settings.mount = {
-			...settings.mount,
-			onPasswordReset: ({ user }) =>
-				Effect.sync(() => resets.steps.push(`effect ${user.name}`)).pipe(
-					Effect.andThen(holds.passes("the app's reset hook")),
-					Effect.andThen(admits(user.id)),
-				),
-		};
-	},
-);
+		},
+	};
+});
 
 export const twoSignInsPerMinute = configured(
 	"a visitor may try to sign in twice a minute, although the app's own options switch limits off",

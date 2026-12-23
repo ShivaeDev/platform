@@ -131,23 +131,37 @@ A path names a row by its index in the submitted values. The rejection then foll
 
 ### Persist input across reloads
 
+```tsx
+import { form } from "@shivaedev/form/form.ts";
+import { usePersistedDraft } from "@shivaedev/form/react.ts";
+
+const persistedDraft = usePersistedDraft({ key: "order:123" });
+const [order] = useState(() => form(Order, { initialValues, onSubmit, persistedDraft }));
+```
+
+Under react's `SessionBoundary` a form keeps its draft in the browser, for the signed-in person. `useEditor` and `useCreate` take `persistedDraft: { key }` as they are. While nobody is signed in, a form stores nothing.
+
+Choose a key per record that stays the same when the record changes on the server, and a new key when the form's fields change. After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft; what she types while a save runs stays in it. Every other open form with the same key, in this window or another, shows the draft too, except in a field that is edited there.
+
+Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days, larger than 256 KiB or damaged. A browser that refuses storage leaves the form working without drafts.
+
+A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`.
+
+Without React, make the session yourself:
+
 ```ts
 import { Effect } from "effect";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { draftPersistence } from "@shivaedev/form/adapters/draftPersistence.ts";
+import { draftSession } from "@shivaedev/form/adapters/draftSession.ts";
 
 const persistence = yield* draftPersistence.pipe(Effect.provide(browserDraftStorage));
+const session = draftSession(user.id, persistence);
 ```
 
-Acquire `persistence` once in the application's setup and declare `persistedDraft: { key: "order:123", ...persistence }` on each form that keeps a draft. `useEditor` and `useCreate` take the same option; a component that calls `form` itself passes it through `usePersistedDraft` from `@shivaedev/form/react.ts` first, so that the draft belongs to the signed-in session. Only a `Schema.Redacted` field is kept out of a draft: every other field is stored as she typed it.
+Pass it as `persistedDraft: { key, session }`. Call `session.sweep()` when the session starts and `session.drop()` at sign-out, and `clearDrafts(persistence)` from the same module when the application starts with nobody signed in.
 
-Choose a key per record that stays the same when the record changes on the server, and a new key when the form's fields change. After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft; what she types while a save runs stays in it. Every other open form with the same key, in this window or another, shows the draft too, except in a field that is edited there.
-
-A draft is dropped when it is older than seven days, larger than 256 KiB, damaged, or of another session; `maxAgeMs` and `maxBytes` set other limits. A browser that refuses storage leaves the form working without drafts.
-
-Signing out removes the drafts of the forms opened since the page loaded and stops their writing. A draft from an earlier page load stays in the browser's storage until a form with its key reads or replaces it; the next person never sees it. Without React, pass `session: draftSession(id)` from `@shivaedev/form/draftSession.ts` and call its `drop()` at sign-out.
-
-To keep drafts elsewhere, provide `DraftStorageProvider` from `@shivaedev/form/persistence.ts` with a `DraftStorage`. `removeItem` and `setItem` receive the `expected` stored text and must compare and write in one step, changing nothing when the stored text is another; `setItem` without it always writes. In Electron, do this in the process that owns the store. `storage` is called once per form. `subscribe` tells it each change by another form, in this window or elsewhere, in the order it was stored, and leaves out the form's own changes.
+To keep drafts elsewhere, provide `DraftStorageProvider` from `@shivaedev/form/persistence.ts` with a `DraftStorage`. `keys` lists the stored keys that begin with a text. `removeItem` and `setItem` may receive the `expected` stored text; they must then compare and write in one step, changing nothing when the stored text is another. In Electron, do this in the process that owns the store. `storage` is called once per form. `subscribe` tells it each change by another form, in this window or elsewhere, in the order it was stored, and leaves out the form's own changes.
 
 ### Secret inputs
 

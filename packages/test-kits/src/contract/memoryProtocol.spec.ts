@@ -30,18 +30,6 @@ memoryGroups.it(
 );
 
 memoryGroups.it(
-	"a group whose failure mask its own schema rejects is refused in memory with the host's startup message",
-	[],
-	function* ({ readSets }) {
-		const answer = yield* readSets("a group whose failure hides a positive count behind a mask of zero");
-
-		expect(answer).toBe(
-			'refused: Sensitive field "Sets.read.error[0].attempts" needs a schema-compatible mask; supply a redactionMask annotation on its wire schema.',
-		);
-	},
-);
-
-memoryGroups.it(
 	"a module whose rejection hides reps while its generated success names reps is served in memory and answers its handler's sets",
 	[],
 	function* ({ readModuleSets }) {

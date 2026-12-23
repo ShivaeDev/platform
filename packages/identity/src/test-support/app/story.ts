@@ -2,8 +2,10 @@ import { Effect } from "effect";
 import { vi } from "vitest";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { accountDataVerbs } from "#test/app/accountDataVerbs.ts";
 import { authClientVerbs } from "#test/app/authClientVerbs.ts";
 import { callers } from "#test/app/callers.ts";
+import { clockVerbs } from "#test/app/clockVerbs.ts";
 import {
 	type AppOptions,
 	appOptions,
@@ -14,11 +16,13 @@ import {
 	singleConnection,
 	testDatabase,
 } from "#test/app/database.ts";
+import { deletionVerbs } from "#test/app/deletionVerbs.ts";
 import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
 import { emailVerbs } from "#test/app/emailVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
+import { preferenceVerbs } from "#test/app/preferenceVerbs.ts";
 import { provisioningVerbs } from "#test/app/provisioningVerbs.ts";
 import { recordVerbs } from "#test/app/recordVerbs.ts";
 import { roleVerbs } from "#test/app/roleVerbs.ts";
@@ -29,6 +33,7 @@ import { shellVerbs } from "#test/app/shellVerbs.ts";
 import { signInVerbs } from "#test/app/signInVerbs.ts";
 import { newState, started } from "#test/app/state.ts";
 import { streamVerbs } from "#test/app/streamVerbs.ts";
+import { transactionVerbs } from "#test/app/transactionVerbs.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 
 function appKit(options: AppOptions, database: typeof migratedApp) {
@@ -51,10 +56,14 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 			const known = callers(() => host.baseUrl, state.accounts);
 			const shell = nativeShell(host);
 			return {
+				...accountDataVerbs(host, known, story.tell),
 				...authClientVerbs(host, story.tell),
+				...clockVerbs(host, known, story.tell),
+				...deletionVerbs(host, known, story.tell),
 				...directoryVerbs(host, known, story.tell),
 				...doorVerbs(host, known, story.tell),
 				...emailVerbs(state, known, story.tell),
+				...preferenceVerbs(host, known, story.tell),
 				...recordVerbs(host, known, story.tell),
 				...roleVerbs(host, known, story.tell),
 				...sessionVerbs(state, known, story.tell),
@@ -62,6 +71,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...provisioningVerbs(state, known, story.tell),
 				...signInVerbs(state, known, story.tell),
 				...streamVerbs(host, known, story.tell),
+				...transactionVerbs(state, story.tell),
 			};
 		},
 	});
@@ -137,6 +147,15 @@ export function signedIn(...names: string[]) {
 	return app.trait("accounts", `${names.join(" and ")} hold a session and a linked GitHub account`, function* (state) {
 		for (const name of names) {
 			state.accounts.set(name, yield* mintGitHubMember(started(state), name));
+		}
+	});
+}
+
+export function passwordMemberAs(people: Readonly<Record<string, string>>) {
+	const line = Object.entries(people).map(([name, role]) => `${name}, ${role},`);
+	return app.trait("accounts", `${line.join(" and ")} hold a password, a linked GitHub account and a session`, function* (state) {
+		for (const [name, role] of Object.entries(people)) {
+			state.accounts.set(name, yield* mintPasswordMember(started(state), name, { role }));
 		}
 	});
 }

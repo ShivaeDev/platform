@@ -25,20 +25,6 @@ postgres.it("unavailable PostgreSQL storage fails with StoreError preserving the
 	expect(refused).toStrictEqual({ refusal: "RateLimitStoreError", sqlFailure: true });
 });
 
-postgres.it("the JSON RPC client decodes a rate-limit refusal as the shared TooManyRequests with its retry details", [], function* ({ request }) {
-	yield* request();
-	yield* request();
-
-	const refused = yield* request();
-
-	expect(refused).toStrictEqual({
-		key: "notes:alice",
-		message: "Too many attempts. Wait a moment and try again.",
-		refusal: "shared TooManyRequests",
-		retryAt: expect.any(Number),
-	});
-});
-
 postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* ({ attempt, burst, expireWindows }) {
 	yield* burst(limit.per, limit);
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
@@ -52,4 +38,14 @@ postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* 
 
 postgres.it("a PostgreSQL attempt is traced as RateLimit.consume", [], function* ({ spanNamesOfAttempt }) {
 	expect(yield* spanNamesOfAttempt()).toStrictEqual(expect.arrayContaining(["RateLimit.consume"]));
+});
+
+postgres.it("forgetting alice's attempts opens her window again, and forgetting bob's does not", [], function* ({ attempt, burst, forget }) {
+	yield* burst(limit.per, limit);
+	yield* forget("notes:bob");
+	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
+
+	yield* forget();
+
+	expect(yield* attempt()).toBe("admitted");
 });

@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.39.0 - 2026-12-22
+
+### Added
+
+- the Jobs page's `admin.jobs.queues` query returns each queue that `pgBossQueues` was given, with its name, label, subject columns and whether it is a schedule. `admin.users.list` also returns the app's `roles`.
+
+### Changed
+
+- the jobs page reads again by itself while pg-boss is away, because `JobsUnavailable` is a transient failure.
+- The retry command no longer decodes the job's payload, so an operator can retry a failed job whose payload does not match the queue's Schema.
+
+### Fixed
+
+- A failed job whose payload no longer fits its queue no longer hides the queue's other jobs. The jobs page lists it with its failure and says that the payload no longer fits.
+
+### Breaking
+
+- `JobsView` and `UsersView` take only `api`, the page's client. The server says which queues, schedules and roles there are.
+  - Write `<JobsView api={jobs} />`, and delete `queues`, `schedules` and the lists in the browser that fed them. The view now shows the `label` and `subject` columns of the definitions you pass to `pgBossQueues`, so put yours there. **Run now** appears for every schedule among them, for people whose role grants `RetryJobs`.
+  - Write `<UsersView api={users} />`, and delete `roles`, `list`, `deleteUser` and `changeRole` with the action you made for it. `RoleNamesContext` still gives the roles their names.
+- `data` of `JobsRow` and `JobsDeadLetter`, and of the jobs that `RegisteredQueues` returns, is an `Option`. Read the payload with `Option.match(row.data, …)`; `None` means that the stored payload no longer fits the queue's Schema.
+- `JobsPage` and its module `Jobs` retry a failed job and run a schedule now, and `JobsPageWithRetry` and `JobsWithRetry` are gone.
+  - If your app uses `JobsPageWithRetry`, import `JobsPage` from `@shivaedev/admin/jobs/Page.ts` and `Jobs` from `@shivaedev/admin/Jobs.ts`.
+  - Remove `retry` and `runScheduleNow` from `JobsView`. The view takes both from `api`.
+  - If your app used `JobsPage`, nobody loses a button and nobody gets one until a role grants `RetryJobs`. To show **Retry job** and **Run now** to a role's people, add it to the role: `role("admin", [ReadJobs, RetryJobs])`, with `RetryJobs` from `@shivaedev/admin/permissions.ts`.
+  - Render `JobsView` inside `SessionApp` or a `PermissionBoundary`, from which it reads what the viewer may do.
+- `pgBossQueues` also requires the `PgBoss` client. Where a Layer provides `pgBossLayer(...)` to the jobs service with `Layer.provide`, write `Layer.provideMerge`.
+
 ## 0.38.0 - 2026-12-22
 
 ### Fixed

@@ -7,7 +7,6 @@ import type { GitHubAppAccess, GitHubTokenRequest, GitHubTokenScope } from "#git
 export interface AppProviderOptions {
 	readonly installations?: readonly number[] | undefined;
 	readonly prefix: string;
-	readonly suspended?: readonly number[] | undefined;
 	readonly tokenLifetime?: Duration.Input | undefined;
 }
 
@@ -16,8 +15,7 @@ const TokenScope = Schema.fromJsonString(
 	Schema.Struct({
 		permissions: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 		repositories: Schema.optionalKey(Schema.Array(Schema.String)),
-		repositoryIds: Schema.optionalKey(Schema.Array(Schema.Number)),
-	}).pipe(Schema.encodeKeys({ repositoryIds: "repository_ids" })),
+	}),
 );
 
 function refusal(status: number, message: string) {
@@ -27,8 +25,8 @@ function refusal(status: number, message: string) {
 export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, options: AppProviderOptions) {
 	const clock = yield* Clock.Clock;
 	let lifetime = Duration.toMillis(options.tokenLifetime ?? "1 hour");
-	const installed = options.installations === undefined ? undefined : new Set([...options.installations, ...(options.suspended ?? [])]);
-	const suspended = new Set(options.suspended);
+	const installed = options.installations === undefined ? undefined : new Set(options.installations);
+	const suspended = new Set<number>();
 	const state: { exchanges: number; jwts: (AppJwt | undefined)[]; tokenRequests: GitHubTokenRequest[] } = {
 		exchanges: 0,
 		jwts: [],

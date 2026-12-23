@@ -1,149 +1,132 @@
 # @shivaedev/test-sql
 
-PostgreSQL tests should start from known data and leave it there. This package prepares migrations and fixtures once, wraps ordinary Effect tests in transactions that roll back, and clones the prepared database when a test needs real commits.
-
-## Why you want this
-
-Table cleanup couples tests to the order they run. A rollback test keeps its writes private and restores the prepared data when it ends:
-
-```ts
-effectApp("renames an item", function* () {
-	const sql = yield* SqlClient.SqlClient;
-	yield* sql`update items set name = 'Renamed' where id = 1`;
-	expect(yield* sql`select name from items where id = 1`).toStrictEqual([{ name: "Renamed" }]);
-});
-```
-
-The next test still sees the original name. Tests that must observe a committed write use a disposable database copied from the same starting data.
-
-## Choose how a test keeps its writes apart
-
-`makePostgresTestLayer` prepares the database once per test file worker: it runs the application's migrations and the fixtures in a template and copies that. From then on a test has two ways:
-
-| The test                                                                                                      | Use                                                          | What happens to its writes                           |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| Works on one connection, such as a repository's                                                               | [`withTestTransaction`](#ordinary-tests-rollback)            | They roll back                                       |
-| Runs a whole app, listens to `NOTIFY`, acts after a commit, migrates, or lets connections wait for each other | [`withIsolatedDatabase`](#real-commits-an-isolated-database) | They commit in a copy of its own, dropped afterwards |
-
-A story kit that runs the app uses the second. Its [own section](#story-kits) shows where the database goes.
-
-## Prepare one fixture
-
-Define the tester in `test-support/`:
-
-```ts
-import { expect } from "vitest";
-import { Effect } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
-import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
-import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
-import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { withTestTransaction } from "@shivaedev/test-sql/server/withTestTransaction.ts";
-
-export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
-
-const layer = makePostgresTestLayer({
-	url: testDatabase.url,
-	migrations: {
-		lockTimeout: "5 seconds",
-		loader: Migrator.fromRecord({
-			"1_create_items": Effect.gen(function* () {
-				const sql = yield* SqlClient.SqlClient;
-				yield* sql`create table items (id integer primary key, name text not null)`;
-			}),
-		}),
-	},
-	fixtures: Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`insert into items values (1, 'Original')`;
-	}),
-});
-
-export const { effectApp } = makeEffectIt({
-	layer,
-	clock: "live",
-	around: withTestTransaction,
-	makeHarness: () => Effect.void,
-});
-```
-
-Use the application's own migrations in place of the example. Declare each test with `effectApp.runIf(testDatabase)`. A story kit takes the same value as `runIf: testDatabase`. Without `TEST_DATABASE_URL` the test is then skipped and says so in one line. In CI it fails instead, because a skipped test proves nothing.
-
-The URL names a database that exists. Everything is prepared in databases beside it, and that one stays as it is. An application that brings its own setup, name mapping or pool sizes finds them on the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
-
-## Ordinary tests: rollback
-
-`around: withTestTransaction` wraps the test and rolls back however it ends. A `transact` inside becomes a savepoint, so a refused write can roll back alone.
-
-- Nothing commits, so nothing that waits for a commit happens: no `NOTIFY` and no published change.
-- Tests may run beside each other, but PostgreSQL still locks. Two tests that write the same row or the same unique key wait for each other, so give them different keys.
-- Sequences do not roll back. Do not assert a generated number.
-
-## Real commits: an isolated database
-
-`withIsolatedDatabase` gives its Effect a fresh copy of the prepared database, whose writes commit:
-
-```ts
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-
-effectApp("commits in its own database", function* () {
-	yield* withIsolatedDatabase(
-		Effect.gen(function* () {
-			const sql = yield* SqlClient.SqlClient;
-			yield* sql`update items set name = 'Committed' where id = 1`;
-		}),
-	);
-});
-```
-
-It works inside a rollback test, as here, or around a whole tester with `around: withIsolatedDatabase`. `{ template: "empty" }` as a second argument gives a database without schema, as before the first deployment.
-
-- Build the application's services inside it. A service that was built outside keeps its earlier database. When the same Layer is also provided around the block, wrap it in `Layer.fresh` inside, or Effect hands you the one from outside.
-- Keep servers and background work in its scope, so that they stop before the database is dropped.
-- `PostgresTestDatabase` inside it has the `url` of the copy, for a connection of your own.
+Stories that run on real PostgreSQL. Your migrations run once for a spec file, every story starts from the same data, and nothing that one story writes reaches the next.
 
 ## Story kits
 
-A kit takes the database in a stage of its own, so that the app starts on it:
+Let `makePostgresTestLayer` migrate your app as a deployment does, once, in `test-support/postgres.ts`:
+
+```ts
+import { ConfigProvider, Effect, Redacted } from "effect";
+import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { app } from "#server/app.ts";
+
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
+
+export const postgres = makePostgresTestLayer({
+	...clientOptions({ url: testDatabase.url }),
+	initialize: (templateUrl) =>
+		migrateApp(app).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(templateUrl) } })))),
+});
+```
+
+A kit takes it as its `layer`, and `around: withIsolatedDatabase` gives each story a copy of its own:
+
+```ts
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
+
+export const shop = storyKit({
+	name: "shop",
+	around: withIsolatedDatabase,
+	layer: postgres,
+	runIf: testDatabase,
+	stages: ["items"],
+	create: () => SqlClient.SqlClient,
+	verbs: (sql, story) => ({
+		items: () => sql`select name from items order by name`,
+		renames: Effect.fn("Shop.renames")(function* (from: string, to: string) {
+			story.tell(`${from} is renamed to ${to}`);
+			yield* sql`update items set name = ${to} where name = ${from}`;
+		}),
+	}),
+});
+
+export const sells = (name: string) => shop.trait("items", `the shop sells ${name}`, (sql) => sql`insert into items ${sql.insert({ name })}`);
+```
+
+```ts
+shop.it("a renamed item has its new name", [sells("Bread")], function* ({ items, renames }) {
+	yield* renames("Bread", "Rye bread");
+
+	expect(yield* items()).toStrictEqual([{ name: "Rye bread" }]);
+});
+```
+
+Rows that every story needs and a higher limit of connections are on the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
+
+`TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. Without the variable, `runIf` skips the stories and says so; in CI they fail instead.
+
+### Some stories start on an empty database
+
+A story about the first deployment needs a database without your schema. Let a trait choose, in a stage before the one that starts the app:
 
 ```ts
 import { Layer } from "effect";
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { storyDatabase } from "@shivaedev/test-sql/server/storyDatabase.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const app = storyKit({
 	name: "application",
-	layer: databaseLayer,
+	layer: postgres,
 	create: () => storyDatabase(),
 	stages: ["database", "app", "data"],
 	after: {
-		database: (database) => database.acquire,
+		database: (chosen) => chosen.acquire,
 		app: () => Layer.build(appLayer),
 	},
 	verbs: appVerbs,
 });
 
-const firstDeployment = app.trait("database", "the app starts before its first deployment", (database) => {
-	database.select("empty");
+const firstDeployment = app.trait("database", "the app starts before its first deployment", (chosen) => {
+	chosen.select("empty");
 });
 ```
 
-`databaseLayer` comes from `makePostgresTestLayer`. A story with the trait starts empty, and every other one with the migrated schema and the fixtures. Do not set `around: withIsolatedDatabase` as well: it copies a database before the traits can choose. A kit whose stories all start alike needs no `storyDatabase` and takes `around: withIsolatedDatabase`.
+Leave out `around: withIsolatedDatabase` here: it would copy a database before the trait can choose.
+
+## Real commits: an isolated database
+
+`withIsolatedDatabase` commits for real, in a copy that is dropped afterwards. An app with its server and its worker needs that, and so does everything that waits for a commit, such as `NOTIFY` or a published change.
+
+It also wraps a single Effect inside a test, and `{ template: "empty" }` as a second argument gives a database without your schema:
+
+```ts
+yield* withIsolatedDatabase(firstMigration, { template: "empty" });
+```
+
+- Build the app's services inside it. A service that was built outside still writes to the other database. When the same Layer is provided outside as well, wrap it in `Layer.fresh`, or Effect hands you the one from outside.
+- `PostgresTestDatabase` inside it has the `url` of the copy, for a connection of your own.
+
+## Ordinary tests: rollback
+
+A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint.
+
+- Nothing commits, so no `NOTIFY` and no published change ever comes.
+- Stories that run at the same time wait for each other when they write the same row or unique key. Give them different keys.
+- Sequences do not roll back, so do not expect a certain generated number.
 
 ## When a story needs more
 
-| Your story                                                                           | Read                                                                                                             |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Has an app with its own initializer, snake case names or many connections            | [Setup](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md)                         |
-| Lets several calls compete for one row, or waits for something PostgreSQL only shows | [Races and waiting](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md) |
-| Moves existing rows to a new schema                                                  | [Backfills](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/backfills.md)                 |
+| Your story                                                             | Read                                                                                                             |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Lets several calls compete for one row, or waits for a PostgreSQL lock | [Races and waiting](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md) |
+| Moves existing rows to a new schema                                    | [Backfills](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/backfills.md)                 |
 
-To compare a table with what the code expects, `tableColumns("items")` from `@shivaedev/test-sql/server/tableColumns.ts` reads its columns and their types from the live database.
+`tableColumns("items")` from `@shivaedev/test-sql/server/tableColumns.ts` reads a table's columns and their types, to compare them with what the code expects.
 
-## Install and limits
+## Install
+
+An application gets this package with `@shivaedev/test-story`. A library adds it itself:
 
 ```sh
-pnpm add --save-dev @shivaedev/test-sql @shivaedev/test @effect/sql-pg @effect/vitest effect vitest
+pnpm add --save-dev @shivaedev/test-sql @shivaedev/test-story @effect/sql-pg @effect/vitest effect vitest
 ```
 
-Every module is imported by its own `.ts` path. PostgreSQL must be version 13 or later, and the role must be able to create and drop databases, so use a server for tests alone.
+PostgreSQL must be version 13 or later, and its role must be able to create and drop databases.
