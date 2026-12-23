@@ -1,5 +1,5 @@
 import { Redacted } from "effect";
-import { PgBossError, PgBossNotFoundError, PgBossPayloadError, PgBossQueueNamesError } from "@shivaedev/jobs/server/error.ts";
+import { PgBossError, PgBossNotFoundError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 
 function originalOf(original: Redacted.Redacted<unknown>): string {
 	const value = Redacted.value(original);
@@ -9,9 +9,6 @@ function originalOf(original: Redacted.Redacted<unknown>): string {
 export function failureOf(error: unknown): string {
 	if (error instanceof PgBossNotFoundError) {
 		return `${error.operation} refused: ${error.message}`;
-	}
-	if (error instanceof PgBossQueueNamesError) {
-		return `queue declaration mismatch: missing [${error.missing.join(", ")}], unexpected [${error.unexpected.join(", ")}]`;
 	}
 	if (error instanceof PgBossError) {
 		return `${error.operation}${error.queue === undefined ? "" : ` ${error.queue}`} failed with ${originalOf(error.original)}`;
