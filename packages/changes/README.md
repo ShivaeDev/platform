@@ -120,3 +120,5 @@ For data that does not live in PostgreSQL, such as files on disk, `makeChannel` 
 ```sh
 pnpm add @shivaedev/changes effect
 ```
+
+Measured.
