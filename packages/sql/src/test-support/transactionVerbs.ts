@@ -44,14 +44,6 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 				tell(`${printed(keys)} is announced`);
 				return invalidateOnCommit(keys);
 			}),
-		announceAfterCommit: (keys: InvalidationKeys) =>
-			Effect.gen(function* () {
-				tell(`a fiber forked inside a transaction announces ${printed(keys)} once the transaction has committed`);
-				const committed = yield* Deferred.make<void>();
-				const late = yield* transactOn(main, Effect.forkChild(Effect.andThen(Deferred.await(committed), invalidateOnCommit(keys))));
-				yield* Deferred.succeed(committed, undefined);
-				return outcomeOf(yield* Fiber.await(late));
-			}),
 		announced: () => Effect.sync(() => announced.splice(0)),
 		announceForOther: (keys: InvalidationKeys) =>
 			Effect.suspend(() => {
@@ -62,6 +54,14 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 			Effect.suspend(() => {
 				tell("the main client begins sql.withTransaction, which transact does not own");
 				return attempt(main.withTransaction(Effect.gen(body)));
+			}),
+		inLeftoverFiber: <TStep extends Step, A>(body: Body<TStep, A>) =>
+			Effect.gen(function* () {
+				tell("a fiber forked inside a transaction goes on once the transaction has committed");
+				const committed = yield* Deferred.make<void>();
+				const late = yield* transactOn(main, Effect.forkChild(Effect.andThen(Deferred.await(committed), Effect.gen(body))));
+				yield* Deferred.succeed(committed, undefined);
+				return yield* attempt(Fiber.join(late));
 			}),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
