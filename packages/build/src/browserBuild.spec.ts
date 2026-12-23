@@ -21,6 +21,24 @@ project.it(
 );
 
 project.it(
+	"after a deployment that changes only the app, a browser fetches the app's script again but no library, and a lazy page's library waits for its page",
+	[notesApplication(), browserPage()],
+	function* ({ builds, builtScriptWith, edits }) {
+		yield* builds();
+		const library = yield* builtScriptWith("the browser entry");
+		const app = yield* builtScriptWith("total([1, 2])");
+		yield* edits("src/client.ts", "total([1, 2])", "total([1, 2, 3])");
+
+		yield* outcomes([
+			["vite build", () => builds(), "built"],
+			["the library's script", () => builtScriptWith("the browser entry"), library],
+			["the app's script", () => builtScriptWith("total([1, 2, 3])"), expect.not.stringMatching(`^(${app}|${library})$`)],
+			["the lazy page's library", () => builtScriptWith("the lazy entry"), expect.not.stringMatching(`^${library}$`)],
+		]);
+	},
+);
+
+project.it(
 	"vite build fails when the browser reaches server code, and names each piece of it with the import chain that leads there",
 	[notesApplication(), serverCodePage()],
 	function* ({ builds }) {
