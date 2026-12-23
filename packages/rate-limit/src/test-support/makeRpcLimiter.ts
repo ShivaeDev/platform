@@ -1,7 +1,7 @@
 import { Clock, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
-import { isTooManyRequests, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { type RateLimitOptions, rateLimit } from "#rateLimit.ts";
 import { Store } from "#Store.ts";
 
@@ -34,7 +34,7 @@ export const makeRpcLimiter = Effect.fnUntraced(function* (limit: RateLimitOptio
 				Effect.succeed({
 					key: error.key,
 					message: error.message,
-					refusal: isTooManyRequests(error) ? "shared TooManyRequests" : "unexpected refusal",
+					refusal: error instanceof TooManyRequests ? "shared TooManyRequests" : "unexpected refusal",
 					retryAt: error.retryAt,
 				}),
 			),

@@ -10,7 +10,6 @@ import { repositoryRecords } from "#test/repositoryRecords.ts";
 import { zipArchive } from "#test/zipArchive.ts";
 
 export const REPOSITORY = "/repos/acme/widgets";
-export const DIFF = "diff --git a/README.md b/README.md\n+Widgets\n";
 export const PERSONAL_TOKENS = { "GH_TOKEN": "gh-token-secret", "GITHUB_TOKEN": "github-token-secret", "gh login": "gh-login-secret" } as const;
 const generated = githubAppCredentials();
 // GitHub hands out App keys as PKCS#1.
@@ -82,9 +81,6 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 		return link === undefined ? {} : { Link: link };
 	}
 	function pull(request: FakeHttpRequest): FakeHttpReply {
-		if (request.headers.accept === "application/vnd.github.diff") {
-			return { chunks: [DIFF], headers: { "content-type": "text/x-diff" } };
-		}
 		const number = Number(request.params.number);
 		const etag = `"pull-${number}"`;
 		return request.headers["if-none-match"] === etag

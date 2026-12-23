@@ -1,5 +1,6 @@
-import { Console, Effect, type Ref, Result } from "effect";
+import { Console, Effect, type Ref } from "effect";
 import type { Arrival } from "#server/release/Arrival.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { apiKey } from "#server/release/ios/apiKey.ts";
 import { buildArchive, signArchive } from "#server/release/ios/buildArchive.ts";
 import { checkApp } from "#server/release/ios/checkApp.ts";
@@ -9,7 +10,6 @@ import { signingTeam } from "#server/release/ios/signingTeam.ts";
 import { uploadToTestFlight } from "#server/release/ios/uploadToTestFlight.ts";
 import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { usedBuild } from "#server/release/usedBuild.ts";
 
 const checkAppStoreConnect = Effect.fn("Native.checkAppStoreConnect")(function* ({ app, build, root }: ReleaseRequest) {
@@ -20,9 +20,9 @@ const checkAppStoreConnect = Effect.fn("Native.checkAppStoreConnect")(function* 
 
 export const prepareIos = Effect.fn("Native.prepareIos")(function* (request: ReleaseRequest) {
 	const { app, root } = request;
-	const checks = yield* Effect.all({ key: checkAppStoreConnect(request), team: signingTeam(app), xcode: checkXcode(app) }, { mode: "result" });
-	yield* refuseProblems(checks);
-	const { key, team } = yield* Effect.fromResult(Result.all(checks));
+	const { key, team } = yield* Effect.fromResult(
+		allPassed(yield* Effect.all({ key: checkAppStoreConnect(request), team: signingTeam(app), xcode: checkXcode(app) }, { mode: "result" })),
+	);
 	return {
 		destination: "TestFlight",
 		extension: "ipa",

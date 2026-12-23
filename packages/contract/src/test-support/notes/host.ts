@@ -42,9 +42,8 @@ function heldCatchUps(readings: Readings["Service"]) {
 	const ends = Effect.provideService(catchingUp, Readings, readings);
 	return Layer.effect(
 		CommandPublication,
-		Effect.map(CommandPublication, ({ publish, recover }) => ({
+		Effect.map(CommandPublication, ({ publish }) => ({
 			publish: (keys, sync) => (keys.length === 0 ? starts.pipe(Effect.andThen(publish(keys, sync)), Effect.andThen(ends)) : publish(keys, sync)),
-			recover,
 		})),
 	);
 }
