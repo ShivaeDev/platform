@@ -86,8 +86,8 @@ export function SessionApp({
 }: SessionAppProps): ReactNode {
 	useBrowserErrors();
 	const routing = { auth, home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
-	const { answered, waiting } = useSessionCheck(check, checking, loadFailure);
 	const redirectTo = returnTarget(history);
+	const { answered, waiting } = useSessionCheck(check, checking, loadFailure, redirectTo !== undefined);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
 	const signedOutPending = pending || kept;
