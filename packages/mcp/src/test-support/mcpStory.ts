@@ -93,7 +93,7 @@ const changesPassword = Effect.fnUntraced(function* (engine: Engine, person: Mem
 		engine.auth.api.changePassword({ body: { currentPassword: typed, newPassword: "a-new-password" }, headers: new Headers({ cookie }) }),
 	).pipe(
 		Effect.as("changed"),
-		Effect.catch(({ cause }) => Effect.succeed(String(cause))),
+		Effect.catchTag("UnknownError", ({ cause }) => Effect.succeed(String(cause))),
 	);
 });
 
