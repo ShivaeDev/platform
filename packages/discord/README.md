@@ -26,26 +26,26 @@ REST and gateway share a redacted `DiscordToken`. A REST-only application provid
 
 ### Bot REST
 
-Provide `layer` from `rest/layer.ts`, a native `HttpClient` and `DiscordToken.layer()`, which reads the bot token from `DISCORD_TOKEN` through Effect Config as a redacted value:
+Provide `DiscordRest.layer` from `rest/service.ts`, a native `HttpClient` and `DiscordToken.layer()`, which reads the bot token from `DISCORD_TOKEN` through Effect Config as a redacted value:
 
 ```ts
 import { Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { layer } from "@shivaedev/discord/rest/layer.ts";
 import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
+import { DiscordRest } from "@shivaedev/discord/rest/service.ts";
 
-const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.layer()));
+const restLayer = DiscordRest.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.layer()));
 ```
 
 `DiscordToken.layer` is the one way to provide the token. An application whose variable has another name passes that `Config`, such as `DiscordToken.layer(Config.Redacted("BOT_TOKEN"))`, and a story passes `Config.succeed(Redacted.make("story-token"))`. When the configured variable is missing or empty, building the Layer fails with `Config.ConfigError` naming it, before the bot sends any request.
 
-The composed REST Layer provides `DiscordRest` from `rest/service.ts` and its `DiscordRestLimits` dependency. Its registration chooses their lifetime: share one build for a bot, or build a fresh Layer for independent pacing state. Operations yield the HTTP client, token, config and limits from the environment; REST initializer state owns one queue per route and major identifier, and the limits service owns the bucket maps and reset times.
+One build of `DiscordRest.layer` holds the queues, buckets and reset times of its calls: share one build for a bot, or build a fresh Layer for independent pacing.
 
 `DiscordRest.request(method, path, body?)` is the one way to call Discord's REST API. It returns the parsed JSON as `unknown`, and a 204 response returns `undefined`; decode it with your schema through `Schema.decodeUnknownEffect`, whose failure stays in the error channel. Paths start with `/` and are relative to Discord's API v10 base. Request bodies use native HTTP JSON encoding, and response reads use `@shivaedev/http` with a 1 MiB limit; a larger answer fails with `ResponseBodyTooLarge`.
 
 One service instance runs one call at a time for each route and major identifier, so a call Discord holds on one channel leaves another channel free. It tracks Discord's bucket ids, major channel/guild identifiers, remaining count and relative reset time. An exhausted bucket delays the next matching call. A 429 reads Discord's `retry_after` seconds and `global` flag, releases the response, waits on Effect's clock and retries up to three times. Exhaustion fails with `RemoteRateLimited` from `@shivaedev/http/errors.ts`, carrying the method, the request URL, status 429 and, as `retryAfter`, the instant on Effect's clock that Discord's final `retry_after` names. A `global` limit also delays the next call to every other route except an interaction callback, which Discord exempts from the global limit; each interaction's callback also has its own queue and bucket, so one held answer leaves another interaction's answer free. Each exchange, from sending the request to reading its body, has ten seconds; one that takes longer fails with `DiscordTransportError` and releases the service for the next call, while the rate-limit wait before it does not count. A `DELETE`, `GET`, `HEAD`, `PATCH` or `PUT` that fails with a 5xx status or a transport failure is retried up to three times on [`backoff` from `@shivaedev/errors/backoff.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/errors/README.md#retrying-a-transient-failure) from half a second; a `POST` is not retried, because repeating it could create a second message. Transport failures, including a body cut off mid-read, also become `DiscordTransportError`. It carries the `method` and the API `url` with any webhook or interaction token replaced by `:token`, and its `cause` is Effect's serializable `HttpClientErrorSchema` with the failure's kind and underlying cause but without the request, so neither its message, its JSON nor its cause chain holds the token. Other HTTP statuses retain `@shivaedev/http`'s typed failures; when Discord's answer decodes as `DiscordErrorBody` from `DiscordErrorBody.ts` (`code`, `message` and the nested `errors` tree), the failure carries it as `errorBody`, read from a 16 KiB excerpt so the tree fits. Rate-limit buckets are keyed by route with ids replaced and webhook and interaction tokens dropped, so no token is kept in the limits state. A status failure and `RemoteRateLimited` record the API URL with a webhook or interaction token replaced by `:token`, and a call whose path holds such a token sends no HTTP client span, because Effect's client span records the full URL. An interrupted call gives up its turn, whether it is waiting for the call ahead of it or for a rate-limit reset, and the next call proceeds.
 
-Each call is traced as `DiscordRest.request`, which holds `DiscordRestLimits.wait`, the HTTP client's span and `DiscordRestLimits.observe`.
+Each call is traced as `DiscordRest.request`, which holds `DiscordRest.wait`, the HTTP client's span and `DiscordRest.observe`.
 
 ### Gateway sessions
 
