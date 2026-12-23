@@ -34,6 +34,7 @@ notesApp.it(
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy oat milk" }],
 			["notices", () => alice.notices(), []],
+			["saves", () => alice.region("Saved since you came"), "buy oat milk as Buy oat milk, 1 litre; Buy oat milk as Buy oat milk, 2 litres"],
 		]);
 	},
 );
