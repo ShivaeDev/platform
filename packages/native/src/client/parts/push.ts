@@ -1,23 +1,21 @@
-import { Clock, Deferred, Effect, Equal, Queue } from "effect";
+import { Deferred, Effect, Equal, Queue } from "effect";
 import type { PushRegistration } from "@shivaedev/push/wire.ts";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart, PhoneShell } from "#client/PhonePart.ts";
-import { PushFailed } from "#client/PushFailed.ts";
 import { phonePush, type TokenNews } from "#client/parts/adapters/phonePush.ts";
 import type { KeptPush } from "#client/parts/PushPlugins.ts";
-import { signal } from "#client/parts/signal.ts";
+import { resumes } from "#client/parts/resumes.ts";
 import { offerPush, type PushPermission } from "#client/pushPermission.ts";
 
 const TOKEN_LIMIT = "20 seconds";
 
-const watchPush = Effect.fn("Native.watchPush")(function* ({ onResume }: PhoneShell) {
-	const clock = yield* Clock.Clock;
+const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 	const phone = yield* phonePush;
 	const news = yield* phone.news;
-	const resumed = yield* signal;
 	// The key stands here only while the person allows notifications, so a token that comes without it changes nothing.
 	let kept: KeptPush | undefined;
 	let shown: PushPermission = { status: "unavailable" };
-	let waiting: Deferred.Deferred<PushRegistration, PushFailed> | undefined;
+	let waiting: Deferred.Deferred<PushRegistration, NativeFailed> | undefined;
 
 	const ask = Effect.gen(function* () {
 		if (!(yield* phone.ask)) {
@@ -26,16 +24,16 @@ const watchPush = Effect.fn("Native.watchPush")(function* ({ onResume }: PhoneSh
 			return "denied" as const;
 		}
 		kept = yield* phone.makeKey;
-		const told = yield* Deferred.make<PushRegistration, PushFailed>();
+		const told = yield* Deferred.make<PushRegistration, NativeFailed>();
 		waiting = told;
 		yield* phone.register;
 		return yield* Deferred.await(told).pipe(
 			Effect.timeoutOrElse({
 				duration: TOKEN_LIMIT,
-				orElse: () => Effect.fail(new PushFailed({ message: "The phone got no address for notifications, which needs a connection" })),
+				orElse: () => Effect.fail(new NativeFailed({ message: "The phone got no address for notifications, which needs a connection" })),
 			}),
 		);
-	}).pipe(Effect.provideService(Clock.Clock, clock));
+	});
 	const show = yield* offerPush(ask);
 
 	function change(next: PushPermission) {
@@ -57,7 +55,7 @@ const watchPush = Effect.fn("Native.watchPush")(function* ({ onResume }: PhoneSh
 				}
 			}
 		},
-		Effect.catchTag("PushFailed", (failed) =>
+		Effect.catchTag("NativeFailed", (failed) =>
 			Effect.andThen(Effect.logWarning(failed.message, failed.cause), waiting === undefined ? Effect.void : Deferred.fail(waiting, failed)),
 		),
 	);
@@ -78,13 +76,10 @@ const watchPush = Effect.fn("Native.watchPush")(function* ({ onResume }: PhoneSh
 		}
 		kept = found;
 		return yield* phone.register;
-	}).pipe(Effect.catchTag("PushFailed", ({ cause, message }) => Effect.logWarning(message, cause)));
+	}).pipe(Effect.catchTag("NativeFailed", ({ cause, message }) => Effect.logWarning(message, cause)));
 
-	yield* Effect.acquireRelease(
-		Effect.sync(() => onResume(resumed.give)),
-		(stop) => Effect.sync(stop),
-	);
-	yield* Effect.all([Effect.forever(Effect.flatMap(Queue.take(news), hear)), Effect.forever(Effect.andThen(check, Queue.take(resumed.given)))], {
+	const resumed = yield* resumes(shell);
+	yield* Effect.all([Effect.forever(Effect.flatMap(Queue.take(news), hear)), Effect.forever(Effect.andThen(check, Queue.take(resumed)))], {
 		concurrency: "unbounded",
 	});
 });
