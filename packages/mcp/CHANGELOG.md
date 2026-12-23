@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1 - 2026-12-23
+
+### Fixed
+
+- Quality's `code/unused` accepts `@better-auth/oauth-provider` in an app that imports `@shivaedev/mcp/server/adapters/betterAuth.ts`. The app has to list that package, but with `consentPage` no file of the app imports it any more, so the rule asked to remove it, and removing it stopped the server.
+
 ## 0.20.0 - 2026-12-23
 
 ### Added
