@@ -15,12 +15,6 @@ class Flagged extends Model.Class<Flagged>("BucketRegistrationFlagged")({
 	value: Schema.Boolean.annotate({ "@shivaedev/changes/bucket": true }),
 }) {}
 
-class Diary extends Model.Class<Diary>("BucketRegistrationDiary")({
-	flag: Schema.Boolean,
-	id: Schema.Number,
-	owner: Schema.String,
-}) {}
-
 class Owned extends Model.Class<Owned>("BucketRegistrationOwned")({
 	id: Schema.Number,
 	ownerId: bucket(Schema.String),
@@ -29,8 +23,6 @@ class Owned extends Model.Class<Owned>("BucketRegistrationOwned")({
 const registrations = {
 	"a boolean list": makeRepository(Flagged, { collection: collection(TABLE, Schema.Number, { value: Schema.String }) }),
 	"a collection with another list": makeRepository(Owned, { collection: collection(TABLE, Schema.Number, { title: Schema.String }) }),
-	"a pair with a boolean": makeRepository(Diary, { collection: collection(TABLE, Schema.Number, {}, { pair: ["owner", "flag"] }) }),
-	"a pair with a missing field": makeRepository(Diary, { collection: collection(TABLE, Schema.Number, {}, { pair: ["owner", "missing"] }) }),
 	"no collection": makeRepository(Owned, { tableName: TABLE }),
 };
 

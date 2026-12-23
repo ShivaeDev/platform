@@ -1,6 +1,6 @@
 import { Config, Effect, FileSystem, Option, Path, Schema } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
-import { repositoryOf } from "#repositoryOf.ts";
+import { isInRepository } from "#repositoryOf.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
 const VARIABLE = "GOOGLE_SERVICES_FILE";
@@ -35,8 +35,7 @@ const serviceFile = Effect.fn("Native.serviceFile")(function* (root: string) {
 	const found = yield* fs
 		.realPath(place)
 		.pipe(Effect.mapError(() => new SyncFailed({ message: `There is no file at ${place}, which the variable ${VARIABLE} names. ${REMEDY}` })));
-	const repository = yield* fs.realPath((yield* repositoryOf(root)) ?? root);
-	if (`${found}${path.sep}`.startsWith(`${repository}${path.sep}`)) {
+	if (yield* isInRepository(root, found)) {
 		return yield* new SyncFailed({
 			message: `Move google-services.json out of the repository, where one careless commit would publish it: ${found}`,
 		});

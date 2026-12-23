@@ -38,13 +38,8 @@ export type RepositoryBuild<TModel extends Model.Any, TShape> = Effect.Effect<
 	SqlClient.SqlClient | (HasSealed<TModel> extends true ? ColumnKey : never)
 >;
 
-const refuseEncryptedKeys = Effect.fnUntraced(function* (
-	table: string,
-	columns: readonly string[],
-	fields: Schema.Struct.Fields,
-	tuples: Readonly<Record<string, readonly string[]>>,
-) {
-	const announced = [...new Set([...columns, ...declaredBuckets(fields).map(({ field }) => field), ...Object.values(tuples).flat()])];
+const refuseEncryptedKeys = Effect.fnUntraced(function* (table: string, columns: readonly string[], fields: Schema.Struct.Fields) {
+	const announced = [...new Set([...columns, ...declaredBuckets(fields).map(({ field }) => field)])];
 	const refused = announced.filter((column) => {
 		const schema = fields[column];
 		return schema !== undefined && isEncrypted(schema);
@@ -60,11 +55,10 @@ export const refuseKeyFields = Effect.fnUntraced(function* (
 	keys: {
 		readonly conflictColumns: readonly string[] | undefined;
 		readonly idColumns: readonly string[];
-		readonly tuples: Readonly<Record<string, readonly string[]>> | undefined;
 	},
 ) {
-	yield* refuseServerOnlyKeys(table, keys.idColumns, fields, keys.tuples);
-	yield* refuseEncryptedKeys(table, [...keys.idColumns, ...(keys.conflictColumns ?? [])], fields, keys.tuples ?? {});
+	yield* refuseServerOnlyKeys(table, keys.idColumns, fields);
+	yield* refuseEncryptedKeys(table, [...keys.idColumns, ...(keys.conflictColumns ?? [])], fields);
 });
 
 export const loadColumnKeyFor = Effect.fnUntraced(function* (fields: Schema.Struct.Fields) {

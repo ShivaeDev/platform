@@ -8,6 +8,10 @@ notesApp.it(
 	function* ({ alice, bob }) {
 		yield* alice.presses("Delete Pay rent");
 		yield* alice.types("New note", "A present for bob");
+		yield* outcomes([
+			["notices for alice", () => alice.notices(), ["Deleted Pay rent"]],
+			["title that alice typed", () => alice.field("New note"), "A present for bob"],
+		]);
 		yield* bob.takesOverTheBrowserOf("alice");
 
 		yield* bob.comesBack();

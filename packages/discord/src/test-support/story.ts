@@ -10,7 +10,6 @@ import { DiscordToken } from "#DiscordToken.ts";
 import { GatewayTransport } from "#GatewayTransport.ts";
 import { DiscordGateway } from "#gateway/service.ts";
 import type { GatewayDispatch } from "#gatewayProtocol.ts";
-import { layer as restLayer } from "#rest/layer.ts";
 import { DiscordRest } from "#rest/service.ts";
 import { gatewayVerbs } from "#test/gatewayVerbs.ts";
 import { restVerbs } from "#test/restVerbs.ts";
@@ -28,14 +27,14 @@ export const discord = storyKit({
 		const dependencies = Layer.merge(tokenless, DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))));
 		const recording = yield* spanRecorder;
 		const context = yield* Layer.build(
-			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(restLayer)), recording.layer).pipe(Layer.provide(dependencies)),
+			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(DiscordRest.layer)), recording.layer).pipe(Layer.provide(dependencies)),
 		);
 		const silence: { hold?: FakeHttpHold } = {};
 		const logs = yield* logRecorder;
 		function restFromEnvironment(variables: Record<string, string>, token?: Config.Config<Redacted.Redacted<string>>) {
 			return Layer.build(
 				Layer.fresh(
-					restLayer.pipe(
+					DiscordRest.layer.pipe(
 						Layer.provide(Layer.merge(tokenless, DiscordToken.layer(token))),
 						Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
 					),
