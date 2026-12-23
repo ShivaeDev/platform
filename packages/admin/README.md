@@ -78,19 +78,26 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    } satisfies AppModule;
    ```
 
-3. Show it in `client/admin/statisticsScreen.tsx`. The generated `Statistics` is the one that the browser can load, and the screen gets a client for it:
+3. Show it in `client/admin/StatisticsView.tsx`. The generated `Statistics` is the one that the browser can load:
 
    ```tsx
-   import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
    import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
    import { QueryView } from "@shivaedev/react/client/QueryView.ts";
    import { useQuery } from "@shivaedev/react/client/resultState.ts";
-   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
+   import type { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 
-   function StatisticsView({ client }: { readonly client: ContractClient<typeof Statistics> }) {
+   export function StatisticsView({ client }: { readonly client: ContractClient<typeof Statistics> }) {
    	const count = useQuery(client.count.query());
    	return <QueryView content={({ notes }) => <p>{notes} notes</p>} query={count} />;
    }
+   ```
+
+   Give it an address in `client/admin/statisticsScreen.tsx`, which hands it the client:
+
+   ```tsx
+   import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
+   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
+   import { StatisticsView } from "#modules/notes/client/admin/StatisticsView.tsx";
 
    export const statisticsScreen = adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, (client) => ({
    	component: () => <StatisticsView client={client} />,

@@ -22,7 +22,7 @@ const context = yield* Layer.build(
 const jobs = Context.get(context, Jobs);
 ```
 
-`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Leave `clock` out when another runtime enqueues too, as the starter's host does for its separate worker: those jobs are dated in real time, which a worker on the story's clock has not reached.
+`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Leave `clock` out when another runtime enqueues too, as the starter's host does for its separate worker: those jobs are dated in real time, which a worker on the story's clock has not reached. For a job that starts later, such as an email after a minute, give that worker the `clock` after all: [`timePasses`](#time-passed) moves it past the job's time.
 
 ## The work ran
 
