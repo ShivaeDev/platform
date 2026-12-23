@@ -4,7 +4,7 @@ What goes wrong in a page is not in the server's log unless the page sends it th
 
 ## Errors
 
-Call `useBrowserErrors()` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once, in the component above `SessionApp`. It sends every error that nothing caught to the server. A page that crashes and a query that crashes are reported without it.
+Call `useBrowserErrors()` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once, in the component above `SessionApp`. It sends every error that nothing caught to the server. A page, a query and a command that crash are reported without it.
 
 The server removes secrets, limits how many reports it takes, and writes them beside its own errors.
 
