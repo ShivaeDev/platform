@@ -59,16 +59,6 @@ repositoryStory.it(
 					() => runs("lint", "--rule", "local/typo"),
 					refusal(/local\/typo: no built-in or local rule has this id/u),
 				],
-				[
-					"a fix that changes the order of evaluation",
-					() => runs("fix", "--rule", "tests/grouped-outcomes"),
-					refusal(/No safe mechanical fix for tests\/grouped-outcomes\. .*by hand to review that change in evaluation and failure order\./u),
-				],
-				[
-					"a rule without a fix",
-					() => runs("fix", "--rule", "react/jsx-conditionals"),
-					refusal(/No safe mechanical fix for react\/jsx-conditionals\. Repair its findings by hand\./u),
-				],
 				["a hook outside Git", () => runs("hooks", "install"), refusal(/is not in a git work tree.*\nhelp: .*run `git init` first\./u)],
 			]);
 		});

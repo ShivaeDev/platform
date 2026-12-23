@@ -50,7 +50,7 @@ export default Effect.gen(function* () {
 });
 ```
 
-Run `pnpm migrate`. In production it runs before the new version starts, while the old one still serves. The default is what keeps the old version working: it adds books without knowing the column.
+`pnpm dev` applies it when you save. If it fails, the terminal says why and the app keeps running. In production, migrations run before the new version starts, while the old one still serves. The default is what keeps the old version working: it adds books without knowing the column.
 
 ## 2. Say what a book is
 

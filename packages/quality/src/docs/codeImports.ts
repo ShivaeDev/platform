@@ -1,5 +1,5 @@
-import { type ImportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { type ImportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import type { MarkdownLine } from "#docs/markdownLines.ts";
 import type { DocumentedImport } from "#docs/proseImports.ts";

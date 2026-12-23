@@ -29,6 +29,10 @@ const program = Effect.gen(function* () {
 	const row = yield* rows.findById(1);
 	rows.update(row);
 	rows.updateVoid(row);
+	const { updatedAt, ...rest } = row;
+	rows.update(rest);
+	// @ts-expect-error A full update sets the time itself; another time is named in columns.
+	rows.update({ ...rest, updatedAt: DateTime.makeUnsafe(0) });
 	const partial = rows.update({ id: 1, name: "Published" }, { columns: ["name"] });
 	expectTypeOf<Effect.Success<typeof partial>>().toEqualTypeOf<Row>();
 	expectTypeOf<Effect.Services<typeof partial>>().toEqualTypeOf<Prefix>();
@@ -66,6 +70,8 @@ const program = Effect.gen(function* () {
 	const versioned = yield* makeRepository(Row, { ...options, versionColumn: "version" });
 	versioned.update(row);
 	versioned.updateVoid(row);
+	// @ts-expect-error A full update sets the time itself; another time is named in columns.
+	versioned.update({ ...rest, updatedAt });
 	versioned.update({ id: 1, name: "Published", version: 0 }, { columns: ["name"] });
 	versioned.updateVoid({ id: 1, name: "Published", version: 0 }, { columns: ["name"] });
 	// @ts-expect-error Chosen-column versioned writes require an expected version.

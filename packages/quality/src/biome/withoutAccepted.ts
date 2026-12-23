@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile } from "@typescript/native/ast";
 import { Effect, FileSystem } from "effect";
+import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile } from "typescript/ast";
 import type { Diagnostic } from "#biome/report.ts";
 import { toolContractDefaults } from "#biome/toolContractDefaults.ts";
 import { Compiler } from "#compiler/service.ts";

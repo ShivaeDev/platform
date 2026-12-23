@@ -20,8 +20,8 @@ import {
 	type Node,
 	SyntaxKind,
 	type TypeNode,
-} from "@typescript/native/ast";
-import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf, declaredAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";

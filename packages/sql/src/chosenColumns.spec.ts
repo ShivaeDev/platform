@@ -9,8 +9,6 @@ const stored = {
 	note: null,
 	owner: "alice",
 };
-const REFUSED = "failed with a schema error";
-
 partialWrites.it(
 	"an update of chosen columns leaves the others as they are",
 	[profileStored()],
@@ -18,7 +16,7 @@ partialWrites.it(
 		yield* outcomes([
 			["name only", () => updateName(1), { ...stored, name: "Published" }],
 			["owner only", () => updateOwnerVoid("bob"), "succeeded"],
-			["a chosen note without a value", () => updateMissingNote(), REFUSED],
+			["a chosen note without a value", () => updateMissingNote(), "failed with a schema error at note"],
 			["stored profile", () => profile(), { ...stored, name: "Published", owner: "bob" }],
 		]);
 	},
@@ -42,7 +40,7 @@ partialWrites.it(
 		const details = { amount: 52, routes: [{ routeKey: "settings" }] };
 
 		yield* outcomes([
-			["a price that is no number", () => insertProfile({ amount: Number.NaN, routes: [] }), REFUSED],
+			["a price that is no number", () => insertProfile({ amount: Number.NaN, routes: [] }), "failed with a schema error at details.amount"],
 			["profile after the refusal", () => profile(), "failed with no such row"],
 			["valid details", () => insertProfile(details), { ...stored, details }],
 			["stored JSON", () => storedDetails(), '{"amount": "52", "routes": [{"routeKey": "settings"}]}'],

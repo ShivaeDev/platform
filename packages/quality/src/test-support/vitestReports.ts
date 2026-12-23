@@ -39,10 +39,3 @@ export function answers(root: string): Readonly<Record<string, string>> {
 		),
 	);
 }
-
-export function coveredFiles(root: string): readonly string[] {
-	const records = readFileSync(join(root, "coverage/lcov.info"), "utf8").matchAll(/^SF:(?<path>.+)$[\s\S]*?^FNH:(?<executed>\d+)$/gmu);
-	return [...records]
-		.map(({ groups }) => `${groups?.path ?? ""} ${groups?.executed === "0" ? "never executed" : "executed"}`)
-		.sort((left, right) => left.localeCompare(right));
-}

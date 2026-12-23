@@ -12,7 +12,7 @@ cd my-app
 pnpm dev
 ```
 
-The first command writes the app, installs it and makes the first commit. The last one prepares the databases, runs the migrations, and starts the server, the worker and the browser build. It keeps running and picks up every file you save.
+The first command writes the app, installs it and makes the first commit. The last one prepares the databases, applies the migrations, and starts the server, the worker and the browser build. It keeps running and picks up every file you save, a new migration too.
 
 ## Use it
 

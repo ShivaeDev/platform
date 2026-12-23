@@ -8,8 +8,8 @@ import {
 	type Node,
 	type ParameterDeclaration,
 	type SourceFile,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSignatures, signatureAt, symbolAt } from "#compiler/symbols.ts";

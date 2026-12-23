@@ -1,4 +1,4 @@
-import { isImportDeclaration, isNamedImports, type SourceFile as Tree } from "@typescript/native/ast";
+import { isImportDeclaration, isNamedImports, type SourceFile as Tree } from "typescript/ast";
 import type { ImportEdge } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import { HTTP_ENGINES } from "#rules/stories/engineOf.ts";

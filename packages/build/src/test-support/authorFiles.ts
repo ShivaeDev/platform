@@ -99,10 +99,10 @@ test("a test reads what .env.local sets", () => {
 `,
 	"vitest.client.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 
-export default { ...appTestConfig(["@shivaedev/source"]), root: "src/client" };
+export default { ...appTestConfig(), root: "src/client" };
 `,
 	"vitest.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 
-export default appTestConfig(["@shivaedev/source"]);
+export default appTestConfig();
 `,
 };

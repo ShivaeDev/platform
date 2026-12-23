@@ -79,7 +79,7 @@ export function generateVerbs(engine: ProjectEngine, tell: (line: string) => voi
 				: yield* Effect.die(new Error(`${file} exports no ${name}`));
 			return instance;
 		}),
-		listed: (side: "client" | "server") => Effect.map(fileText(engine, `src/generated/${side}/modules.ts`), listedIn),
+		listed: (list: "client/adminScreens" | "client/modules" | "server/modules") => Effect.map(fileText(engine, `src/generated/${list}.ts`), listedIn),
 		marksOf: (module: string, operation: string) => marksOf(engine.root, module, operation),
 		receives: Effect.fn("BuildStory.receives")(function* (module: string, operation: string, sent: unknown) {
 			tell(`${module}.${operation} returns a value, the server encodes it with the generated wire and the browser decodes it`);
