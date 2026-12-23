@@ -7,7 +7,6 @@ const idle: ClientActivityState = {
 	commands: 0,
 	connectionStatus: "live",
 	initialQueries: 0,
-	liveHints: 0,
 	refreshingAtoms: 0,
 	resumingQueries: 0,
 	rpcCalls: 0,

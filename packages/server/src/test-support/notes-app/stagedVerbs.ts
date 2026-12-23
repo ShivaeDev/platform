@@ -1,13 +1,25 @@
-import { createServer } from "node:http";
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { inspect } from "node:util";
 import { Effect } from "effect";
-import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { databaseOf } from "#test/app-host/state.ts";
 import { settingsFor } from "#test/notes-app/settingsFor.ts";
 import { stagedHost } from "#test/notes-app/stagedHost.ts";
 import { startupOf } from "#test/notes-app/startupOf.ts";
 import type { NotesApp } from "#test/notes-app/story.ts";
+
+// Node announces every server that starts to listen, so the ledger learns when the host opens a port that nobody knows beforehand.
+const LISTENS = "tracing:net.server.listen:asyncEnd";
+
+function notesWhenItListens(ledger: string[]) {
+	function note() {
+		ledger.push("port opened");
+	}
+	return Effect.acquireRelease(
+		Effect.sync(() => subscribe(LISTENS, note)),
+		() => Effect.sync(() => unsubscribe(LISTENS, note)),
+	);
+}
 
 export function stagedVerbs(app: NotesApp, tell: (line: string) => void) {
 	const host = app.second;
@@ -25,14 +37,14 @@ export function stagedVerbs(app: NotesApp, tell: (line: string) => void) {
 		stagedStarts: (workspace: string, migration: "applied" | "missing" = "applied") => {
 			tell(`a second host starts with the workspace "${workspace}" and a migration that is ${migration}`);
 			return Effect.gen(function* () {
-				const { port } = new URL(yield* Effect.orDie(Effect.scoped(loopbackServer(createServer()))));
-				host.env = { ...settingsFor(databaseOf(host)), "PORT": port, "WORKSPACE": workspace };
+				yield* notesWhenItListens(app.ledger);
+				host.env = { ...settingsFor(databaseOf(host)), "WORKSPACE": workspace };
 				host.expectBootFailure = workspace === "" || migration === "missing";
 				host.bootFailure = undefined;
 				host.build = stagedHost(app, migration);
 				yield* start(host);
 				return startupOf(host);
-			});
+			}).pipe(Effect.scoped);
 		},
 	};
 }

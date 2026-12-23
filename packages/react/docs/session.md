@@ -11,10 +11,9 @@ import { createAuthClient } from "better-auth/react";
 import { Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { browserQueryStorage } from "@shivaedev/contract/adapters/browserQueryStorage.ts";
-import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+import { accountClient } from "@shivaedev/identity/client/account.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
-import { authAction } from "@shivaedev/react/client/authAction.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
 
 const client = createAuthClient({ baseURL: window.location.origin });
@@ -26,10 +25,8 @@ export const session = authSession(
 	{ remember: deviceStorage },
 );
 
-export const actions = {
-	signIn: authAction(authCall((credentials: { email: string; password: string }, signal) => client.signIn.email(credentials, { signal }))),
-	signOut: Atom.fn<void>()(() => session.signOut(authCall((_: undefined, signal) => client.signOut({ fetchOptions: { signal } }))(undefined))),
-};
+export const account = accountClient(client);
+export const signOut = Atom.fn<void>()(() => session.signOut(account.signOut.run({})));
 ```
 
 With `remember`, the next start shows her app at once and checks the session meanwhile. Pass the same `deviceStorage` to `SessionApp` as `persist`, so that a sign-out removes the session and the stored answers together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-session) says what stays on her device.
@@ -41,26 +38,35 @@ A command that changes her account, such as a new name, ends with `Effect.andThe
 The page is at `/sign-in`, in one of your modules. When the sign-in has worked, call `useSessionRecheck()`. The app finds the session and takes her to the page that she wanted:
 
 ```tsx
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useEffect } from "react";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { Redacted } from "effect";
+import { useField } from "@shivaedev/form/react.ts";
+import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
 
-function SignIn({ email, password }: { readonly email: string; readonly password: string }) {
+function SignIn() {
 	const recheck = useSessionRecheck();
-	const signIn = useAction(actions.signIn);
-	useEffect(() => {
-		if (AsyncResult.isSuccess(signIn.result) && !signIn.pending) recheck();
-	}, [signIn.result, signIn.pending, recheck]);
+	const signIn = useCreate(account.signIn, { initialValues: { email: "", password: Redacted.make("") }, onSuccess: recheck });
+	const email = useField(signIn.form, "email");
+	const password = useField(signIn.form, "password");
 	return (
-		<button disabled={signIn.pending} onClick={() => signIn.dispatch({ email, password })} type="button">
-			Sign in
-		</button>
+		<form
+			onSubmit={(event) => {
+				event.preventDefault();
+				signIn.save();
+			}}
+		>
+			<input aria-label="Email" onChange={(event) => email.onChange(event.target.value)} type="email" value={email.value} />
+			<input aria-label="Password" onChange={(event) => password.onChange(event.target.value)} type="password" value={password.value} />
+			<p role="alert">{email.error}</p>
+			<button disabled={signIn.saving} type="submit">
+				Sign in
+			</button>
+		</form>
 	);
 }
 ```
 
-An auth action shows no notice when it fails. Its failure is in `cause`, and its `code` says which words fit.
+A wrong password shows as a notice. The identity guide lists [the other account pages and the codes of the refusals](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
 
 ## Sign out
 

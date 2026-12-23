@@ -1,5 +1,4 @@
 import type { Effect, Stream } from "effect";
-import type { Headers } from "effect/http";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as Reactivity from "effect/reactivity/Reactivity";
@@ -28,11 +27,6 @@ export interface RunOptions {
 	readonly subject?: string;
 }
 
-export interface QueryOptions extends RunOptions {
-	readonly headers?: Headers.Input;
-	readonly serializationKey?: string;
-}
-
 // `runtime.fn(api.save.run)` and the React action hooks call `run` with the atom's function context second, which selects no subject.
 type Run<TPayload, TResult> = (payload: TPayload, options?: RunOptions | Atom.FnContext) => TResult;
 
@@ -41,7 +35,7 @@ type DeclaredPayload<R> = R extends { readonly payloadSchema: infer TPayload } ?
 export interface BoundQuery<R, TSelf, TSubscription = never> {
 	readonly query: (
 		payload: Rpc.Payload<R>,
-		options?: QueryOptions,
+		options?: RunOptions,
 	) => Atom.Atom<AsyncResult.AsyncResult<Rpc.Success<R>, Failure<R> | SubscriptionFailure<TSubscription>>>;
 	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, RunFailure<R>, TSelf>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;

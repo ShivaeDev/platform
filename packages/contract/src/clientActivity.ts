@@ -8,7 +8,6 @@ export interface ClientActivityState {
 	readonly commands: number;
 	readonly connectionStatus: ConnectionStatus;
 	readonly initialQueries: number;
-	readonly liveHints: number;
 	readonly refreshingAtoms: number;
 	readonly resumingQueries: number;
 	readonly rpcCalls: number;
