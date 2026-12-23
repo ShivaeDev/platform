@@ -90,6 +90,8 @@ A page that calls a plugin the installed app does not have breaks on every phone
 
 Phones with an older build keep their page and show `tooOld`.
 
+You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and shows `tooOld`. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
+
 ## When a new page does not start
 
 A page that throws while it renders, or draws nothing, is taken back by the phone, which returns to the page before it and never takes the broken one again. Your host's error log says so.

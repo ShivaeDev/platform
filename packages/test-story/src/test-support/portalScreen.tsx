@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Deferred, Effect, Fiber } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
@@ -32,6 +33,18 @@ export const portalScreen = storyKit({
 				document.body,
 			);
 		}
+		function Notices() {
+			const [notice, setNotice] = useState("Deleted the news");
+			return createPortal(
+				<div aria-live="polite">
+					<p>{notice}</p>
+					<button onClick={() => setNotice("The news is back")} type="button">
+						Undo
+					</button>
+				</div>,
+				document.body,
+			);
+		}
 		yield* view.render(
 			<main>
 				<button
@@ -44,6 +57,7 @@ export const portalScreen = storyKit({
 					Load news
 				</button>
 				<Sheet />
+				<Notices />
 			</main>,
 		);
 		return { pending, response, sampled, view };

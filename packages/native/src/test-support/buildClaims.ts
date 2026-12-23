@@ -4,7 +4,7 @@ import { attributes, textOf } from "#test/projectText.ts";
 // What the projects tell someone who builds a release of them, or nothing when they let him.
 export const releaseRefusals = Effect.fn("NativeStory.releaseRefusals")(function* (root: string) {
 	const gradle = (yield* textOf(root, "android/app/build.gradle")) ?? "";
-	const swift = (yield* textOf(root, "ios/App/App/SceneDelegate.swift")) ?? "";
+	const swift = (yield* textOf(root, "ios/App/App/CapacitorView.swift")) ?? "";
 	return [
 		...attributes(gradle, /if \(releaseRequested\) \{\s*throw new GradleException\('(?<value>[^']+)'\)/gu),
 		...attributes(swift, /#if !DEBUG\s*#error\("(?<value>[^"]+)"\)/gu),

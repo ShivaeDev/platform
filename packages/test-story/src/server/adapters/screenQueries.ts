@@ -2,6 +2,7 @@ import { isInaccessible } from "dom-accessibility-api";
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
 import { screenDialogs } from "#server/screenDialogs.ts";
 import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
+import { screenPortals } from "#server/screenPortals.ts";
 import { screenText } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
 
@@ -18,12 +19,12 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 	function query(selector: string) {
 		const current = root();
 		const found = new Set(current.querySelectorAll<HTMLElement>(selector));
-		const portals = dialogs ? screenDialogs(current).filter((dialog) => !current.contains(dialog)) : [];
-		for (const dialog of portals) {
-			if (dialog.matches(selector)) {
-				found.add(dialog);
+		const portals = dialogs ? screenPortals(current) : [];
+		for (const portal of portals) {
+			if (portal.matches(selector)) {
+				found.add(portal);
 			}
-			for (const child of dialog.querySelectorAll<HTMLElement>(selector)) {
+			for (const child of portal.querySelectorAll<HTMLElement>(selector)) {
 				found.add(child);
 			}
 		}

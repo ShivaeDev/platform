@@ -196,35 +196,35 @@ catalogs:
       specifier: 2.6.11
       version: 2.6.11
     '@capacitor/android':
-      specifier: 8.7.1
-      version: 8.7.1
+      specifier: 9.2.0
+      version: 9.2.0
     '@capacitor/app':
-      specifier: 8.1.2
-      version: 8.1.2
+      specifier: 9.0.2
+      version: 9.0.2
     '@capacitor/cli':
-      specifier: 8.7.1
-      version: 8.7.1
+      specifier: 9.2.0
+      version: 9.2.0
     '@capacitor/core':
-      specifier: 8.7.1
-      version: 8.7.1
+      specifier: 9.2.0
+      version: 9.2.0
     '@capacitor/haptics':
-      specifier: 8.0.1
-      version: 8.0.1
+      specifier: 9.0.0
+      version: 9.0.0
     '@capacitor/ios':
-      specifier: 8.7.1
-      version: 8.7.1
+      specifier: 9.2.0
+      version: 9.2.0
     '@capacitor/push-notifications':
-      specifier: 8.1.3
-      version: 8.1.3
+      specifier: 9.0.2
+      version: 9.0.2
     '@capawesome/capacitor-app-update':
-      specifier: 8.1.1
-      version: 8.1.1
+      specifier: 9.0.0
+      version: 9.0.0
     '@capgo/capacitor-native-navigation':
-      specifier: 8.16.7
-      version: 8.16.7
+      specifier: 9.2.2
+      version: 9.2.2
     '@capgo/capacitor-updater':
-      specifier: 8.54.4
-      version: 8.54.4
+      specifier: 9.1.3
+      version: 9.1.3
     '@effect/atom-react':
       specifier: 4.2.1
       version: 4.2.1
@@ -339,6 +339,8 @@ catalogs:
 
 overrides:
   '@effect/platform-node-shared': 4.2.1
+  '@aparajita/capacitor-secure-storage>@capacitor/app': 9.0.2
+  '@aparajita/capacitor-secure-storage>@capacitor/core': 9.2.0
 
 patchedDependencies:
   happy-dom@21.0.4: dc0b222e3d5e9b87e514afd158e172ebaae0b5577abd0b518518940b0801cad7
@@ -1506,34 +1508,34 @@ importers:
         version: 8.0.1
       '@capacitor/android':
         specifier: 'catalog:'
-        version: 8.7.1(@capacitor/core@8.7.1)
+        version: 9.2.0(@capacitor/core@9.2.0)
       '@capacitor/app':
         specifier: 'catalog:'
-        version: 8.1.2(@capacitor/core@8.7.1)
+        version: 9.0.2(@capacitor/core@9.2.0)
       '@capacitor/cli':
         specifier: 'catalog:'
-        version: 8.7.1
+        version: 9.2.0
       '@capacitor/core':
         specifier: 'catalog:'
-        version: 8.7.1
+        version: 9.2.0
       '@capacitor/haptics':
         specifier: 'catalog:'
-        version: 8.0.1(@capacitor/core@8.7.1)
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capacitor/ios':
         specifier: 'catalog:'
-        version: 8.7.1(@capacitor/core@8.7.1)
+        version: 9.2.0(@capacitor/core@9.2.0)
       '@capacitor/push-notifications':
         specifier: 'catalog:'
-        version: 8.1.3(@capacitor/core@8.7.1)
+        version: 9.0.2(@capacitor/core@9.2.0)
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
-        version: 8.1.1(@capacitor/core@8.7.1)
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 8.16.7(@capacitor/core@8.7.1)
+        version: 9.2.2(@capacitor/core@9.2.0)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
-        version: 8.54.4(@capacitor/core@8.7.1)
+        version: 9.1.3(@capacitor/core@9.2.0)
       '@effect/atom-react':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(react@19.3.1)(scheduler@0.28.0)
@@ -2320,25 +2322,25 @@ importers:
         version: 8.0.1
       '@capacitor/app':
         specifier: 'catalog:'
-        version: 8.1.2(@capacitor/core@8.7.1)
+        version: 9.0.2(@capacitor/core@9.2.0)
       '@capacitor/core':
         specifier: 'catalog:'
-        version: 8.7.1
+        version: 9.2.0
       '@capacitor/haptics':
         specifier: 'catalog:'
-        version: 8.0.1(@capacitor/core@8.7.1)
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capacitor/push-notifications':
         specifier: 'catalog:'
-        version: 8.1.3(@capacitor/core@8.7.1)
+        version: 9.0.2(@capacitor/core@9.2.0)
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
-        version: 8.1.1(@capacitor/core@8.7.1)
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 8.16.7(@capacitor/core@8.7.1)
+        version: 9.2.2(@capacitor/core@9.2.0)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
-        version: 8.54.4(@capacitor/core@8.7.1)
+        version: 9.1.3(@capacitor/core@9.2.0)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.9.1))
@@ -2803,54 +2805,64 @@ packages:
     peerDependencies:
       '@capacitor/core': ^8.7.0
 
-  '@capacitor/app@8.1.2':
-    resolution: {integrity: sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==}
+  '@capacitor/android@9.2.0':
+    resolution: {integrity: sha512-vhBUIK8FPp2fMJdCUMoaEKw6Rc775360Jvyn8rUaY8HlB+sEdToPu1WHThWjivF4Xne7MkQigsMoQU+cZD+53w==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': ^9.2.0
 
-  '@capacitor/cli@8.7.1':
-    resolution: {integrity: sha512-IhwtNxlLSV4b0fvIxjyslDzTBVuhJ6ocZ65x1ROURNW7l7emQeZlEkcrr/6d+xG4iwej4ddget7m9PJOdFIISA==}
-    engines: {node: '>=22.0.0'}
+  '@capacitor/app@9.0.2':
+    resolution: {integrity: sha512-uTlqFQC+bEBcTyH04CuxlObCEpM4vckKTsydJmt7jZViKv/+j1unhqIRI85EPB7DBnEDq+mfJBKksvdEEfJMqA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/cli@9.2.0':
+    resolution: {integrity: sha512-/TOfn66hinspi23kd/7+aVCDsW2R/SJ/J4Dm+sdhLPHx7GFEYePxwf3/BWsDHmIYlKNPbbke7AaZiQDaV5uzag==}
+    engines: {node: '>=24.0.0'}
     hasBin: true
 
-  '@capacitor/core@8.7.1':
-    resolution: {integrity: sha512-ysrJo4CG4ympkKotvSWLR1y/mDdJArUcIApVQcULGHWAc06fWwXK66kSFght9q/6Nmcdfr8yTzVn/tu2U9iMZQ==}
+  '@capacitor/core@9.2.0':
+    resolution: {integrity: sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA==}
 
-  '@capacitor/haptics@8.0.1':
-    resolution: {integrity: sha512-8v8rowLBMeb3CryqoQvXndwyUsoi4pPXf0qFw7IGA4D32Uk7+K6juN2SjRowqunoovkvvbFmU9TD7JIAz2zmFw==}
+  '@capacitor/haptics@9.0.0':
+    resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/ios@8.7.1':
     resolution: {integrity: sha512-FQD0pshjQnU9KsysiGEdn9hkllna41SPTMCiX3Dj/9fN7mqOzPz+eJiQuukej/7mfJQAGVgMa9QDTfWlnhZ85w==}
     peerDependencies:
       '@capacitor/core': ^8.7.0
 
+  '@capacitor/ios@9.2.0':
+    resolution: {integrity: sha512-sX3RhBCYgggdPcHUkj/hmR23u47spBHZBOCUWDVKtJiFtLMvFye4aOBqx9rraeRcobfzn35Sr98QobsHA1aHqw==}
+    peerDependencies:
+      '@capacitor/core': ^9.2.0
+
   '@capacitor/keyboard@8.0.6':
     resolution: {integrity: sha512-Bbe+9V0qaT6dzEFJEK7BUWR01l2+vZE8FM5ITF/WgKtx+G6eGZ6d5+YiSMRJBAK0VGjdO59v8yiQ10Doa5KyvQ==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/push-notifications@8.1.3':
-    resolution: {integrity: sha512-UlOCTS3uiw8ZUJ1rkFKJgoqPADipHDNn0lq5mNRwtXALVxQXIeIoRd3iqpzC+962R2LpCRJRkCTjPX2OHK3tBA==}
+  '@capacitor/push-notifications@9.0.2':
+    resolution: {integrity: sha512-OIQ84EOjeUSX8ioPu9cZ8X6sh2+phWrQ6oFt6U4/+VbhZwfvz5F+eZBol5hd6++P2P3/2N4iqwPNpGrA73X7XA==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': '>=9.0.0'
 
-  '@capawesome/capacitor-app-update@8.1.1':
-    resolution: {integrity: sha512-1TzM4hMN4wgCDu3O0UhaIIoVspUFNfNJ+q+K/EKSQRKkfCbG79S1Fn/sXwMdtMO1Me55LQxdjw1I9rctFtKBOQ==}
+  '@capawesome/capacitor-app-update@9.0.0':
+    resolution: {integrity: sha512-D61FKITNCFWMQwzL5iF+AsCtik2H3h62v++E4eAdhBrZNKJn8fqaEIwYixh+JQCQRqRdcGuOk0xxVIrem1c5Gw==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': '>=9.0.0'
 
-  '@capgo/capacitor-native-navigation@8.16.7':
-    resolution: {integrity: sha512-S571FvJYPllQyt7uKWa+SXm1aY8lETd4f5IkAk7W78T8xY7u9RzUMXUWza6+eLVxHoVLtJJORY/CAgIcVtI9zA==}
+  '@capgo/capacitor-native-navigation@9.2.2':
+    resolution: {integrity: sha512-B0lwU0PfbsVBdb5G6J221zeFtlx4QIlT7RvTPG3sZ3zFbBsGnHZD26mxHqSwhhb/uYxJYOlA+jXMBfR0v/+PPQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': ^9.0.0
 
-  '@capgo/capacitor-updater@8.54.4':
-    resolution: {integrity: sha512-NWxneM5jeHhjABBPlNJ4VshEvsuLWRo43ls/9QVlmM6KI7tVt2j9BfteXMavDtYFtuztZmZrcbwwQfY5nCVw3w==}
+  '@capgo/capacitor-updater@9.1.3':
+    resolution: {integrity: sha512-tiiuNrgXk8sUxyGEcbvRLmT6dMSwgeusSMr/1mrRTACNEYEQJIpZgc1mAn5dY44RpYOnf2MjM/9rNUXMR2x6tw==}
     peerDependencies:
-      '@capacitor/core': ^8.0.0
+      '@capacitor/core': ^9.0.0
 
   '@effect/atom-react@4.2.1':
     resolution: {integrity: sha512-xM80ymZEG6ZfH3xyGnYZS+haJ2gL6ywkcF7o2bUhXb8/Buh5mGthNM8UDsH07R7L2RFixJu+rWDQtCt1QKGZjQ==}
@@ -3857,6 +3869,11 @@ packages:
   '@zip.js/zip.js@2.27.0':
     resolution: {integrity: sha512-l+MBRJNN6a4wt2sVc/8Hl9kh/RqI2N9XZ1YxjB9o9OoJR8dTQpLITZrxYWfBe3cTYAIPhhe7rGLtcv/0A02LPg==}
     engines: {bun: '>=0.7.0', deno: '>=1.0.0', node: '>=18.0.0'}
+
+  agent-cli-detector@0.1.8:
+    resolution: {integrity: sha512-o9iM2eTePg7zrZQNoC80Dgljvz53u6MT0EPeBshRKipEl2K3825mthxQCGsYkHob7pFZ/VCwKXMJJ5qa8Z44EA==}
+    engines: {node: '>=18.18'}
+    hasBin: true
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -4899,11 +4916,11 @@ snapshots:
 
   '@aparajita/capacitor-secure-storage@8.0.1':
     dependencies:
-      '@capacitor/android': 8.7.1(@capacitor/core@8.7.1)
-      '@capacitor/app': 8.1.2(@capacitor/core@8.7.1)
-      '@capacitor/core': 8.7.1
-      '@capacitor/ios': 8.7.1(@capacitor/core@8.7.1)
-      '@capacitor/keyboard': 8.0.6(@capacitor/core@8.7.1)
+      '@capacitor/android': 8.7.1(@capacitor/core@9.2.0)
+      '@capacitor/app': 9.0.2(@capacitor/core@9.2.0)
+      '@capacitor/core': 9.2.0
+      '@capacitor/ios': 8.7.1(@capacitor/core@9.2.0)
+      '@capacitor/keyboard': 8.0.6(@capacitor/core@9.2.0)
 
   '@babel/helper-string-parser@7.29.7': {}
 
@@ -5050,19 +5067,24 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
 
-  '@capacitor/android@8.7.1(@capacitor/core@8.7.1)':
+  '@capacitor/android@8.7.1(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capacitor/app@8.1.2(@capacitor/core@8.7.1)':
+  '@capacitor/android@9.2.0(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capacitor/cli@8.7.1':
+  '@capacitor/app@9.0.2(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+
+  '@capacitor/cli@9.2.0':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
       '@ionic/utils-subprocess': 3.0.1
       '@ionic/utils-terminal': 2.3.5
+      agent-cli-detector: 0.1.8
       commander: 12.1.0
       debug: 4.4.3
       env-paths: 2.2.1
@@ -5081,37 +5103,41 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@capacitor/core@8.7.1':
+  '@capacitor/core@9.2.0':
     dependencies:
       tslib: 2.8.1
 
-  '@capacitor/haptics@8.0.1(@capacitor/core@8.7.1)':
+  '@capacitor/haptics@9.0.0(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capacitor/ios@8.7.1(@capacitor/core@8.7.1)':
+  '@capacitor/ios@8.7.1(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capacitor/keyboard@8.0.6(@capacitor/core@8.7.1)':
+  '@capacitor/ios@9.2.0(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capacitor/push-notifications@8.1.3(@capacitor/core@8.7.1)':
+  '@capacitor/keyboard@8.0.6(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capawesome/capacitor-app-update@8.1.1(@capacitor/core@8.7.1)':
+  '@capacitor/push-notifications@9.0.2(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capgo/capacitor-native-navigation@8.16.7(@capacitor/core@8.7.1)':
+  '@capawesome/capacitor-app-update@9.0.0(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
 
-  '@capgo/capacitor-updater@8.54.4(@capacitor/core@8.7.1)':
+  '@capgo/capacitor-native-navigation@9.2.2(@capacitor/core@9.2.0)':
     dependencies:
-      '@capacitor/core': 8.7.1
+      '@capacitor/core': 9.2.0
+
+  '@capgo/capacitor-updater@9.1.3(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
 
   '@effect/atom-react@4.2.1(effect@4.2.1)(react@19.3.1)(scheduler@0.28.0)':
     dependencies:
@@ -5817,6 +5843,8 @@ snapshots:
   '@xmldom/xmldom@0.9.12': {}
 
   '@zip.js/zip.js@2.27.0': {}
+
+  agent-cli-detector@0.1.8: {}
 
   ansi-regex@5.0.1: {}
 
