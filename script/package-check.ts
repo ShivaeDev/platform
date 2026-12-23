@@ -5,7 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Layer } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { parsedArguments } from "#adapters/parsedArguments.ts";
-import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
+import { checkArchives, prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
 
 const program = Effect.gen(function* () {
@@ -21,6 +21,7 @@ const program = Effect.gen(function* () {
 		yield* verifyArchives(packages, archives);
 	}
 	if (values.prepare === undefined) {
+		yield* checkArchives(packages);
 		yield* checkConsumers(root, packages, temporary);
 	}
 });

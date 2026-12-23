@@ -5,7 +5,6 @@ export type PgBossOperation =
 	| "activeJobs"
 	| "counts"
 	| "deadLetteredJobs"
-	| "deleteQueue"
 	| "enqueue"
 	| "failedJobs"
 	| "getJob"
@@ -13,23 +12,18 @@ export type PgBossOperation =
 	| "install"
 	| "inspect"
 	| "register"
-	| "refreshQueueStats"
 	| "retry"
 	| "runScheduleNow"
 	| "settle"
 	| "start"
-	| "stop"
-	| "unschedule";
+	| "stop";
 
 export class PgBossNotFoundError extends Data.TaggedError("PgBossNotFoundError")<{
-	readonly operation: "deleteQueue" | "runScheduleNow" | "unschedule";
 	readonly queue: string;
-	readonly key?: string;
+	readonly key: string;
 }> {
 	override get message(): string {
-		return this.operation === "deleteQueue"
-			? `Queue ${this.queue} does not exist`
-			: `Schedule ${this.queue} with key ${JSON.stringify(this.key ?? "")} does not exist`;
+		return `Schedule ${this.queue} with key ${JSON.stringify(this.key)} does not exist`;
 	}
 }
 

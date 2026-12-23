@@ -18,12 +18,22 @@ export type AuthEmailLayout = (parts: AuthEmailLayoutParts) => string;
 export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" | "windows"> {
 	readonly copy?: Partial<AuthEmailCopies>;
 	readonly layout?: AuthEmailLayout;
-	readonly paths: Readonly<Record<AuthEmailKind, string>>;
+	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
+
+// Better Auth confirms at its own route and goes on to the page that the person came from, or home.
+const CONFIRMS = "/api/auth/verify-email?callbackURL=/";
+const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
+	AccountAlreadyExists: "/sign-in",
+	ApproveEmailChange: CONFIRMS,
+	ConfirmAccount: CONFIRMS,
+	ConfirmNewAddress: CONFIRMS,
+	ResetPassword: "/reset-password",
+};
 
 const sender = Config.String("EMAIL_FROM").pipe(Config.withDefault("Accounts <onboarding@resend.dev>"));
 
-export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows }: AuthEmailQueueOptions) {
+export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
 	const queue = defineEmailQueue(
 		authEmailJobs.schema,
@@ -40,7 +50,7 @@ export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows
 					Effect.asVoid,
 					Effect.mapError(() => ({ code: "EMAIL_UNAVAILABLE", message: "Could not queue the authentication email" })),
 				),
-			routes: Record.map(paths, (path) => new URL(path, origin).href),
+			routes: Record.map({ ...defaultPaths, ...paths }, (path) => new URL(path, origin).href),
 		} satisfies BetterAuthEmails;
 	});
 	const registration = {

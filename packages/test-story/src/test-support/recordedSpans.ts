@@ -15,7 +15,6 @@ export const recordedSpans = storyKit({
 	verbs: ({ gate, lifetime, recorder, waiting }, story) => ({
 		attributeValues: recorder.attributeValues,
 		names: recorder.names,
-		paths: recorder.paths,
 		recorderScopeCloses: () => {
 			story.tell("the scope that acquired the recorder closes");
 			return Scope.close(lifetime, Exit.void);
@@ -28,12 +27,9 @@ export const recordedSpans = storyKit({
 			story.tell(`the code starts ${name} and keeps its span open`);
 			return Deferred.await(gate).pipe(Effect.withSpan(name), Effect.provide(recorder.layer), Effect.forkScoped, Effect.andThen(Effect.yieldNow));
 		},
-		traces: (name: string, child?: string) => {
-			story.tell(child === undefined ? `the code traces ${name}` : `the code traces ${child} inside ${name}`);
-			return (child === undefined ? Effect.void : Effect.void.pipe(Effect.withSpan(child))).pipe(
-				Effect.withSpan(name),
-				Effect.provide(recorder.layer),
-			);
+		traces: (name: string) => {
+			story.tell(`the code traces ${name}`);
+			return Effect.void.pipe(Effect.withSpan(name), Effect.provide(recorder.layer));
 		},
 		tracesWithAttribute: (name: string, key: string, value: string) => {
 			story.tell(`the code traces ${name} with ${key} set to ${value}`);

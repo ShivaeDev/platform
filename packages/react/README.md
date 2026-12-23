@@ -201,6 +201,30 @@ const create = useCreate(client.addLine, { fields: LineFields, initialValues: { 
 
 `Quantity` is the schema from [form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form). It refuses an empty input instead of saving a 0.
 
+**The record may not exist yet**, such as settings that she has never saved. Let the query answer with the defaults, and let the command save with [`upsert`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-the-same-thing-twice-without-harm). Then the screen has one editor and no case for "nothing there":
+
+```ts
+export const Get = query("get", {
+	*run() {
+		const { id: userId } = yield* SessionUser;
+		const stored = yield* (yield* SettingsRepository).findOne({ select: ["pageSize", "title"], where: { userId } });
+		const { pageSize, title } = Option.getOrElse(stored, () => ({ pageSize: 25, title: "My notes" }));
+		return { pageSize, title };
+	},
+});
+
+export const Save = command("save", {
+	payload: Settings,
+	*run(input) {
+		const { id: userId } = yield* SessionUser;
+		const { row } = yield* (yield* SettingsRepository).upsert({ ...input, userId }, { updateColumns: ["pageSize", "title"] });
+		return { pageSize: row.pageSize, title: row.title };
+	},
+});
+```
+
+The command returns what it saved, because the form reads it back. To read the defaults saves nothing. After the first save, every open screen of hers shows the new values.
+
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
 **The command needs something that is made at the moment of saving**, such as a new id or the version that the record has by then. `fixed` says what the form is for, `input` adds what is made at the moment of saving. It gets `fixed` and the values, runs once for each press and returns the whole payload, or an Effect of it:
@@ -462,3 +486,4 @@ It needs Node 24 or later. Import each name from its own file; there is no root 
 
 - [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out, delete an account, and a screen without `SessionApp`.
 - [Errors and traces from the browser](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md): see on the server what goes wrong in a page.
+- [How a session lives and ends](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/how-a-session-lives.md): for whoever changes this package.

@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { DESK_ORIGIN, PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { servesPagesUnderApp, servesSite, signedIn } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 const NO_CORS = { allowedHeaders: undefined, allowedMethods: undefined, allowedOrigin: undefined, credentials: undefined, exposed: undefined };
 const REFUSED = {
@@ -25,18 +25,6 @@ notesApp.it(
 			["the old API, which would let anybody in", () => asksFor("/old-api", stranger), REFUSED],
 			["the health", () => asksFor("/health", stranger), REFUSED],
 			["a page", () => asksFor("/about", stranger), REFUSED],
-			["what ran", () => noticed(), []],
-		]);
-	},
-);
-
-notesApp.it(
-	"another site is told no at the calls' own path and at an old API that keeps /rpc",
-	[servesPagesUnderApp],
-	function* ({ asksFor, noticed }) {
-		yield* outcomes([
-			["the calls", () => asksFor("/calls", stranger), REFUSED],
-			["the old API", () => asksFor("/rpc", stranger), REFUSED],
 			["what ran", () => noticed(), []],
 		]);
 	},

@@ -117,9 +117,5 @@ export function servedHost<
 }
 
 function assetRoutes(options: AssetOptions) {
-	return HttpRouter.use((router) =>
-		Effect.flatMap(assetHandler(options), (handler) =>
-			(options.prefix === undefined ? router : router.prefixed(options.prefix)).add("GET", "/*", handler),
-		),
-	);
+	return HttpRouter.use((router) => Effect.flatMap(assetHandler(options), (handler) => router.add("GET", "/*", handler)));
 }

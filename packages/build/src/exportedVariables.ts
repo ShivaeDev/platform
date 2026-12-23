@@ -16,7 +16,7 @@ export interface ExportedVariable {
 	readonly variable: VariableDeclaration;
 }
 
-function isExported(statement: Statement): boolean {
+export function isExported(statement: Statement): boolean {
 	return canHaveModifiers(statement) && statement.getModifiers()?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword) === true;
 }
 

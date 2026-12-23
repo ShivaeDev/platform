@@ -1,5 +1,5 @@
 import { Effect, Layer, Option, Schema } from "effect";
-import type { Headers, HttpRouter } from "effect/http";
+import type { Headers } from "effect/http";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { OriginRequest } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -80,7 +80,6 @@ export interface Site {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly routes?: ReturnType<typeof siteRoutes>;
-	readonly rpcPath?: HttpRouter.PathInput;
 }
 
 type Queues = Pick<AppModule, "queues">;
