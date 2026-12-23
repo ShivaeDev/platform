@@ -5,6 +5,8 @@ import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { packTemplate } from "#packTemplate.ts";
 
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
 export function templateSource(root: string, { realStarter = false } = {}) {
 	const starter = realStarter ? fileURLToPath(new URL("../../../../examples/starter", import.meta.url)) : join(root, "starter");
 	const output = join(root, "template.json");
@@ -20,7 +22,7 @@ export function templateSource(root: string, { realStarter = false } = {}) {
 			}
 		},
 		output,
-		pack: () => packTemplate(starter, output).pipe(Effect.provide(NodeServices.layer)),
+		pack: () => packTemplate(starter, output, COMMIT).pipe(Effect.provide(NodeServices.layer)),
 		starter,
 	};
 }

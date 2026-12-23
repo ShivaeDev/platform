@@ -11,6 +11,7 @@ import { Access, owner } from "#test/local-owner/api.ts";
 import { httpClient, socketClient } from "#test/local-owner/clients.ts";
 import { type OwnerHost, ownerHost } from "#test/local-owner/host.ts";
 import { testDatabase } from "#test/postgres.ts";
+import { refusalWords } from "#test/refusalWords.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
 
 const postgres = makePostgresTestLayer({
@@ -28,7 +29,7 @@ interface State {
 
 function profileWords(status: number, body: string) {
 	if (status === HttpStatus.fromLiteral("Forbidden")) {
-		return `forbidden: ${body}`;
+		return `forbidden: ${refusalWords(body)}`;
 	}
 	return body.includes(`"actor":"${owner.id}"`) ? "the owner's profile" : `unexpected answer ${status} ${body}`;
 }

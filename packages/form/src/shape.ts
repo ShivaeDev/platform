@@ -66,6 +66,8 @@ export interface Form<TFields extends Fields, A, E, TRuntimeError> {
 	readonly fieldAt: <const TPath extends Path<Name<TFields>> & FieldPath<Encoded<TFields>>>(
 		path: TPath,
 	) => AtomRef.AtomRef<ValueAt<Encoded<TFields>, TPath>>;
+	// Whether the form opened with text that an earlier visit left, until that text is saved or thrown away.
+	readonly fromBefore: Atom.Atom<boolean>;
 	readonly receive: (values: Encoded<TFields>) => void;
 	readonly revert: () => void;
 	readonly schema: Schema.Struct<TFields>;

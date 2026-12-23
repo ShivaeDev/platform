@@ -64,7 +64,7 @@ export const pinnedApp = storyKit({
 		*starter({ archives, root }) {
 			const createApp = join(root, "packed/create-app");
 			yield* (yield* FileSystem.FileSystem).makeDirectory(join(createApp, "package"), { recursive: true });
-			yield* packTemplate(join(root, "examples/starter"), join(createApp, "package/template.json"));
+			yield* packTemplate(join(root, "examples/starter"), join(createApp, "package/template.json"), "main");
 			yield* packFixture(
 				createApp,
 				{ bin: { "create-app": "cli.js" }, dependencies: { [CHANGED]: "1.0.0" }, name: CREATE_APP, type: "module", version: "1.0.0" },
