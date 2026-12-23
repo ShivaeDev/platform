@@ -13,8 +13,10 @@ outcomeTable.it("one wrong row", [], function* ({ next }) {
 
 outcomeTable.it("unavailable readout", [], function* ({ next, unavailable }) {
 	yield* outcomes([
-		["counter reading", () => unavailable(), 0],
+		["counter reading", () => unavailable(), expect.anything()],
 		["later reading", () => next(), 1],
+		["wrong reading", () => next(), 3],
+		["broken reading", () => "a".repeat(-1), "a"],
 	]);
 });
 

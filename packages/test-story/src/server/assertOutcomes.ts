@@ -1,7 +1,8 @@
 import * as Effect from "effect/Effect";
 import { type DeeplyAllowMatchers, expect } from "vitest";
-import { differingRows } from "#server/differingRows.ts";
-import { exactly, isMatcher, matches } from "#server/matches.ts";
+import { differingRows, written } from "#server/differingRows.ts";
+import { FailedReadout } from "#server/FailedReadout.ts";
+import { exactly, isMatcher, matches, never } from "#server/matches.ts";
 import type { NumericBound } from "#server/outcomeMatchers.ts";
 
 type NativeMatcher = Exclude<DeeplyAllowMatchers<number>, number>;
@@ -30,6 +31,9 @@ function isEmptyObject(value: object): boolean {
 // Vitest's diff recurses without end when a matching containing matcher reaches it on both sides, which toMatchObject's
 // failure puts there, so each matching matcher gives way to the value it matched before the comparison.
 function settled(actual: unknown, expected: unknown, ancestors: ReadonlySet<object>): unknown {
+	if (actual instanceof FailedReadout) {
+		return never(written(expected));
+	}
 	if (isMatcher(expected)) {
 		return matches(actual, expected) ? actual : expected;
 	}
@@ -56,13 +60,17 @@ export const assertOutcomes = Effect.fnUntraced(function* (actual: readonly Reco
 	const rows = expected.map((row, index) =>
 		Object.fromEntries(Object.entries(row).map(([label, value]) => [label, settled(actual[index]?.[label], value, new Set())])),
 	);
+	const shown = actual.map((row) =>
+		Object.fromEntries(Object.entries(row).map(([label, seen]) => [label, seen instanceof FailedReadout ? seen.text : seen])),
+	);
 	yield* Effect.try({
 		catch: (error) => {
 			if (error instanceof Error) {
 				error.message = differingRows(actual, rows) || error.message;
+				error.cause ??= actual.flatMap(Object.values).find((seen) => seen instanceof FailedReadout)?.error;
 			}
 			return error;
 		},
-		try: () => expect(actual).toMatchObject(rows),
+		try: () => expect(shown).toMatchObject(rows),
 	}).pipe(Effect.orDie);
 });
