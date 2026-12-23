@@ -1,18 +1,13 @@
-import { Effect } from "effect";
-import type { DockerEnvironment } from "#server/dockerEnvironment.ts";
+import { Config, Effect } from "effect";
 import { LocalPostgresError } from "#server/LocalPostgresError.ts";
 import { type CommandOptions, runCommand } from "#server/runCommand.ts";
 
-export const docker = Effect.fn("LocalPostgres.docker")(function* (
-	environment: DockerEnvironment,
-	args: readonly string[],
-	options: CommandOptions = {},
-) {
-	const context = environment.DOCKER_CONTEXT;
-	const host = environment.DOCKER_HOST;
+export const docker = Effect.fn("LocalPostgres.docker")(function* (args: readonly string[], options: CommandOptions = {}) {
+	const context = yield* Config.String("DOCKER_CONTEXT").pipe(Config.withDefault(""));
+	const host = yield* Config.String("DOCKER_HOST").pipe(Config.withDefault(""));
 	const settings = {
 		...options,
-		env: { ...environment, ...options.env, "DOCKER_CONTEXT": context ?? "", "DOCKER_HOST": host ?? "" },
+		env: { ...options.env, "DOCKER_CONTEXT": context, "DOCKER_HOST": host },
 		extendEnv: true,
 	};
 	const endpoint =

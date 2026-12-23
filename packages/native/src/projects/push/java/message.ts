@@ -11,7 +11,6 @@ final class PushMessage {
     final String json;
     final String route;
     final String set;
-    final String tag;
     final String title;
 
     PushMessage(String json) throws JSONException {
@@ -22,7 +21,6 @@ final class PushMessage {
         id = message.getString("i");
         route = message.optString("r", null);
         set = message.optString("c", null);
-        tag = id;
         title = message.getString("t");
     }
 }

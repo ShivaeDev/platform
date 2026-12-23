@@ -101,7 +101,7 @@ everyPart.it(
 						buttons: ['"log", "Log it", false', '"other", "Something else", true'],
 						channel: ['"Reminders"'],
 						// Under its own id, so a second delivery replaces the first.
-						replaces: ["id"],
+						replaces: ["message.id"],
 						settings: googleServicesFor(notes.app.id),
 					},
 					ios: {

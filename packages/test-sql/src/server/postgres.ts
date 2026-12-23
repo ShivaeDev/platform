@@ -19,7 +19,7 @@ export type PostgresTestOptions<E = never, R = never, TFixtures = never> = Postg
 	(
 		| { readonly migrations: PostgresMigrationOptions<R, E>; readonly initialize?: never }
 		| {
-				readonly initialize: Effect.Effect<unknown, E, R | PostgresTestServices | Scope.Scope> | PostgresTestLoader<E, R>;
+				readonly initialize: PostgresTestLoader<E, R>;
 				readonly migrations?: never;
 		  }
 	);

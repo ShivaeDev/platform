@@ -72,7 +72,6 @@ export function nativeShell(host: Host) {
 			{ members: Members },
 			{
 				bearerToken: Effect.provide(storedCredential, credential.layer),
-				registry,
 				runtime,
 				url: `${host.baseUrl}/rpc`,
 				webSocketConstructor: webView,

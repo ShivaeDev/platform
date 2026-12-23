@@ -61,7 +61,7 @@ export class InviteUsed extends Schema.TaggedError<InviteUsed>()("InviteUsed", {
 
 ## Read a failure in the browser
 
-Each class has a guard, such as `isConflict`, that works in `Effect.catchIf` and in plain code. `rejectedField` tells which input a failure is about, also for a class of your own that has a `field`:
+`isNotFound`, `isUnauthorized`, `isForbidden`, `isBadRequest`, `isAuthUnavailable`, `isInternalServerError` and `isServiceUnavailable` recognize one class in plain code. In an Effect, `Effect.catchTag("Conflict", …)` handles any of them. `rejectedField` tells which input a failure is about, also for a class of your own that has a `field`:
 
 ```ts
 import { rejectedField } from "@shivaedev/errors/rejectedField.ts";

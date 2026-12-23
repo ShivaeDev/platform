@@ -83,7 +83,7 @@ export function purgeVerbs(engine: PurgeEngine, tell: (line: string) => void) {
 		releaseRowLock: () =>
 			Effect.suspend(() => {
 				tell("the other transaction releases its row lock");
-				return engine.locker === undefined ? Effect.die(new Error("Lock a row first")) : Fiber.interrupt(engine.locker);
+				return engine.lock?.release ?? Effect.die(new Error("Lock a row first"));
 			}),
 		remaining: () => rows.count(),
 		retainedIds: () => rows.findMany({ orderBy: { direction: "asc", field: "id" } }).pipe(Effect.map((records) => records.map(({ id }) => id))),

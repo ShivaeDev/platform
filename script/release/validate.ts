@@ -29,8 +29,7 @@ export const validateRelease = Effect.fn("Release.validateRelease")(function* (
 	const plan = yield* planDiff(before, after);
 	const input = starterPinsInput(plan, pins);
 	const releaseBase = input === undefined ? before : { ...before, changesets: [...before.changesets, input] };
-	yield* validateDiff(releaseBase, after);
-	const collected = input === undefined ? plan : yield* planDiff(releaseBase, after);
+	const collected = yield* validateDiff(releaseBase, after);
 	yield* checkReleaseCoverage(root, collected, after.changesets, reference);
 	return collected;
 });

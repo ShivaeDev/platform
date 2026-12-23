@@ -15,7 +15,7 @@ const ENTRY_POINTS = [
 ] as const;
 
 export interface EntryPoint {
-	readonly declared: "development" | "shipped" | undefined;
+	readonly declared: boolean;
 	readonly name: string;
 	readonly provides: ReadonlySet<string>;
 	readonly testOnly: boolean;
@@ -46,13 +46,6 @@ export const installedManifest = Effect.fn("Manifests.installedManifest")(functi
 	return undefined;
 });
 
-function declaration(manifest: unknown, name: string): EntryPoint["declared"] {
-	if (SHIPPED_FIELDS.some((field) => dependencyNames(manifest, field).includes(name))) {
-		return "shipped";
-	}
-	return dependencyNames(manifest, "devDependencies").includes(name) ? "development" : undefined;
-}
-
 export const entryPointsOf = Effect.fn("Manifests.entryPointsOf")(function* (
 	inputs: Pick<RuleInputs, "readText">,
 	directory: string,
@@ -65,7 +58,7 @@ export const entryPointsOf = Effect.fn("Manifests.entryPointsOf")(function* (
 			Effect.map(
 				installedManifest(inputs, directory, name, workspace),
 				(installed): EntryPoint => ({
-					declared: declaration(manifest, name),
+					declared: DEPENDENCY_FIELDS.some((field) => dependencyNames(manifest, field).includes(name)),
 					name,
 					provides: new Set(dependencyNames(installed, "dependencies")),
 					testOnly,
@@ -79,11 +72,6 @@ export function isApplication(manifest: unknown): boolean {
 	return DEPENDENCY_FIELDS.some((field) => dependencyNames(manifest, field).includes(PLATFORM));
 }
 
-export function provider(entryPoints: readonly EntryPoint[], target: string, development: boolean, declaredOnly: boolean) {
-	return entryPoints.find(
-		(entry) =>
-			entry.provides.has(target)
-			&& (development || !entry.testOnly)
-			&& (declaredOnly ? entry.declared === "shipped" || (entry.declared === "development" && development) : entry.declared === undefined),
-	);
+export function provider(entryPoints: readonly EntryPoint[], target: string, development: boolean, declared: boolean) {
+	return entryPoints.find((entry) => entry.provides.has(target) && (development || !entry.testOnly) && entry.declared === declared);
 }

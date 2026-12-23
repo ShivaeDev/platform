@@ -1,7 +1,9 @@
 import { type Context, Effect, Layer, Option, type Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
+import type { ScheduleDefinition } from "@shivaedev/jobs/server/definition.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
+import { HostSchedules } from "@shivaedev/jobs/server/HostSchedules.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
 import { type JobsEntry, type JobsPayload, jobsQueue, registeredQueue } from "#jobs/entry.ts";
@@ -48,14 +50,16 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 			const runtime = yield* service;
 			const inspection = yield* PgBossInspection;
 			const decoding = yield* Effect.context<JobsPayload<TQueues[number]>["DecodingServices"]>();
-			const entries: readonly TQueues[number][] = queues;
+			const entries: readonly (TQueues[number] | ScheduleDefinition)[] = [...queues, ...(yield* HostSchedules)];
 			function registered(name: string) {
 				const entry = entries.find((candidate) => candidate.name === name);
 				return entry === undefined ? Effect.fail(new JobsQueueUnregistered({ queue: name })) : Effect.succeed(jobsQueue(entry));
 			}
 			function read<A, E extends PgBossError | PgBossPayloadError | Schema.SchemaError>(
 				queue: string,
-				run: (definition: ReturnType<typeof jobsQueue<TQueues[number]>>) => Effect.Effect<A, E, JobsPayload<TQueues[number]>["DecodingServices"]>,
+				run: (
+					definition: ReturnType<typeof jobsQueue<TQueues[number] | ScheduleDefinition>>,
+				) => Effect.Effect<A, E, JobsPayload<TQueues[number]>["DecodingServices"]>,
 			) {
 				return Effect.flatMap(registered(queue), (definition) => Effect.provideContext(jobsFailures(run(definition)), decoding));
 			}
@@ -67,8 +71,8 @@ export function pgBossQueues<const TQueues extends readonly JobsEntry[], TServic
 				failedJobs: (queue, options) =>
 					read(queue, (definition) => Effect.flatMap(inspection.failedJobs(definition, options), decodeJobs(definition))),
 				getJob: (queue, id) => read(queue, (definition) => Effect.flatMap(inspection.getJob(definition, id), decodeJob(definition))),
-				health: () => jobsFailures(inspection.health(queues)),
-				queues: () => Effect.succeed(queues.map(registeredQueue)),
+				health: () => jobsFailures(inspection.health(entries)),
+				queues: () => Effect.succeed(entries.map(registeredQueue)),
 				retry: (queue, id) =>
 					Effect.gen(function* () {
 						const definition = yield* registered(queue);
