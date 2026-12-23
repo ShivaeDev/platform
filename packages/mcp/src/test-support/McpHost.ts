@@ -2,10 +2,8 @@ import { createServer } from "node:http";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
 import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
-import { HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
-import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -16,11 +14,10 @@ import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.t
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
-import { mcpRoutes } from "#routes.ts";
 import { BrowserApi, browserHandlers } from "#test/browserRpc.ts";
 import { openDesk } from "#test/Desk.ts";
 import { type Member, TEAM } from "#test/team.ts";
-import { archiveTools, audiences, Roles } from "#test/tools.ts";
+import { audiences, Roles } from "#test/tools.ts";
 
 const UNSERVED_PUBLIC_URL = "https://mcp.story.test";
 const DEV_SERVER_URL = "http://127.0.0.1:5173";
@@ -88,28 +85,16 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			),
 		),
 	);
-	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
-	const oauth = yield* betterAuthMcp({
-		mounted,
-		resource,
-	}).pipe(Effect.provide(grants));
 	const desk = yield* openDesk;
+	const mcp = yield* betterAuthMcp({ audiences: audiences(desk), mounted, name: "Story app", resource, version: "1" });
 	const recorder = yield* logRecorder;
 	const modules = yield* appModules([], { wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." } });
-	const endpoint = { name: "Story app", resourceMetadataUrl: oauth.resourceMetadataUrl, version: "1" };
 	yield* Layer.build(
 		appHost({
 			config: { port },
 			group: BrowserApi,
 			handlers: browserHandlers,
-			routes: Layer.mergeAll(
-				mounted.routes,
-				oauth.routes,
-				Layer.mergeAll(
-					mcpRoutes({ ...endpoint, audiences: audiences(desk), path: "/mcp" }),
-					mcpRoutes({ ...endpoint, audiences: [{ tools: archiveTools }], path: "/archive/mcp" }),
-				).pipe(HttpRouter.provideRequest(oauth.sessions)),
-			),
+			routes: Layer.mergeAll(mounted.routes, mcp.routes),
 			services: modules.services,
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All"))),
@@ -137,7 +122,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		baseUrl,
 		breaks,
 		desk,
-		grants,
+		grants: mcp.grants,
 		logs: recorder.logs,
 		publicUrl,
 		resetTokens,

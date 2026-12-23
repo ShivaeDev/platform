@@ -171,15 +171,6 @@ mcpStory.it(
 	},
 );
 
-mcpStory.it("two endpoints of one app keep their tools apart", [connected("Alice")], function* ({ archive, calls, tools }) {
-	yield* outcomes([
-		["the app's tools", () => tools("Alice"), MEMBER_TOOLS],
-		["the archive's tools", () => archive.tools("Alice"), ["searchArchive"]],
-		["the archive's tool, asked at the app", () => calls("Alice", "searchArchive"), "no such tool"],
-		["the app's tool, asked at the archive", () => archive.calls("Alice", "whoami"), "no such tool"],
-	]);
-});
-
 mcpStory.it(
 	"Alice's Claude is shut out while she is banned or not admitted and comes back with the same token; once her account is removed it stays out, and Bob's goes on",
 	[connected("Alice"), connected("Bob")],
