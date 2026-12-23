@@ -6,10 +6,10 @@ import { refuse } from "#server/release/Refused.ts";
 import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { setting } from "#server/release/setting.ts";
 
-// Capacitor's Android project compiles for Java 21, and the Gradle it comes with, 8.14.3, runs on none above 24.
+// Capacitor's Android project compiles for Java 21, and the Gradle it comes with, 9.8.2, runs on none above 27.
 const OLDEST_JAVA = 21;
-const NEWEST_JAVA = 24;
-const PLATFORM = "android-36";
+const NEWEST_JAVA = 27;
+const PLATFORM = "android-37.0";
 
 const checkJava = Effect.fn("Native.checkJava")(function* () {
 	const wanted = `Install a JDK from ${OLDEST_JAVA} to ${NEWEST_JAVA} and set JAVA_HOME to it`;

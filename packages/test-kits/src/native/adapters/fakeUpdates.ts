@@ -1,6 +1,7 @@
 import { Clock, Effect, Layer } from "effect";
 import { UpdatePlugins } from "@shivaedev/native/client/parts/UpdatePlugins.ts";
 import type { DeclaredApp } from "@shivaedev/native/DeclaredApp.ts";
+import { CAPACITOR, NO_BUILD } from "@shivaedev/native/feed/capacitorShell.ts";
 import { archivePath, FEED_PATH } from "@shivaedev/native/feed/PageRelease.ts";
 import { versionText } from "@shivaedev/native/feed/PageVersion.ts";
 import type { NativeApp, PartName } from "@shivaedev/native/NativeApp.ts";
@@ -23,6 +24,7 @@ export interface FakeUpdatesOptions<TPart extends PartName> {
 }
 
 interface Publication {
+	readonly capacitor?: number;
 	readonly forged?: Forgery;
 	readonly minimumBuild?: { readonly android: number; readonly ios: number };
 }
@@ -116,7 +118,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				}),
 			),
 		pending: phone.pending,
-		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {
+		publishes: Effect.fnUntraced(function* (name: string, { capacitor = CAPACITOR, forged, minimumBuild = declared }: Publication = {}) {
 			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);
 			const signer = forged === "signed with another key" ? strangersKey : key;
 			const before = feed;
@@ -127,9 +129,10 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				checksum,
 				iat: forged === "dated two days ahead" ? builtAt + TWO_DAYS : builtAt,
 				iss: forged === "for another host" ? "https://other.example" : app.origin,
-				minimumBuild,
+				minimumBuild: capacitor === 8 ? minimumBuild : NO_BUILD,
 				page,
 				sessionKey,
+				...(capacitor === 8 ? {} : { shell: { capacitor, minimumBuild } }),
 			});
 			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey });
 			return {

@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import { Effect, Layer } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -8,8 +8,9 @@ import { refuseNestedNoticeHost } from "#client/adapters/refuseNestedNoticeHost.
 import { type FailureHost, FailureHostContext } from "#client/FailureHostContext.ts";
 import { landingNotice } from "#client/landingNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
+import { NoticeCorner } from "#client/NoticeCorner.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
-import type { NoticeClock, NoticeEntry, NoticeKind } from "#noticeEntry.ts";
+import type { NoticeClock, NoticeKind } from "#noticeEntry.ts";
 import { noticeStore, publishNotice } from "#noticeStore.ts";
 import type { NoticeDescriptor as SharedNoticeDescriptor, NoticeFeedback as SharedNoticeFeedback } from "#noticeTypes.ts";
 
@@ -30,20 +31,6 @@ export interface Notice {
 }
 export interface NoticeFeedback<TInput, A, R = never> extends SharedNoticeFeedback<TInput, A, R, ReactNode> {}
 export type FailureNotice = Omit<NoticeDescriptor, "action">;
-function Entry({ entry, render }: { readonly entry: NoticeEntry<ReactNode>; readonly render: (notice: Notice) => ReactNode }) {
-	const result = useAtomValue(entry.status);
-	return render({
-		action: entry.action === undefined ? undefined : { ...entry.action, pending: result.waiting, result },
-		dismiss: entry.dismiss,
-		id: entry.id,
-		kind: entry.kind,
-		message: entry.message,
-	});
-}
-function Entries({ store, render }: { readonly store: ReturnType<typeof noticeStore<ReactNode>>; readonly render: (notice: Notice) => ReactNode }) {
-	const entries = useAtomValue(store.entries);
-	return entries.map((entry) => createElement(Entry, { entry, key: entry.id, render }));
-}
 const defaultClock = Atom.runtime(Layer.empty);
 const retryRuntime = Atom.runtime(Layer.empty);
 export function renderNotice(notice: Notice): ReactNode {
@@ -72,11 +59,13 @@ export const defaultFailureHost: FailureHost = {
 };
 export function NoticeHost({
 	children,
+	className,
 	failure = failureNotice,
 	render = renderNotice,
 	runtime = defaultClock,
 }: {
 	readonly children: ReactNode;
+	readonly className?: string | undefined;
 	// The one place an application words the failures no screen handles: transport, server outages and defects.
 	readonly failure?: ((failure: UnexpectedFailure) => FailureNotice | "silent") | undefined;
 	readonly render?: ((notice: Notice) => ReactNode) | undefined;
@@ -115,6 +104,10 @@ export function NoticeHost({
 	return createElement(
 		NoticeContext.Provider,
 		{ value: store },
-		createElement(FailureHostContext.Provider, { value: host }, createElement(Fragment, null, children, createElement(Entries, { render, store }))),
+		createElement(
+			FailureHostContext.Provider,
+			{ value: host },
+			createElement(Fragment, null, children, createElement(NoticeCorner, { className, render, store })),
+		),
 	);
 }

@@ -4,9 +4,9 @@ const PLUGIN_PROJECT = ":capacitor-push-notifications";
 // The plugin keeps Google's library to itself, so the app asks for the same version of it. Android draws only the shape of the icon, and the
 // mark fills the middle 60% of its picture, where an icon has only a narrow margin.
 export const PUSH_GRADLE = `
-evaluationDependsOn('${PLUGIN_PROJECT}')
+def pushPlugin = evaluationDependsOn('${PLUGIN_PROJECT}')
 dependencies {
-    implementation "com.google.firebase:firebase-messaging:\${project('${PLUGIN_PROJECT}').ext.firebaseMessagingVersion}"
+    implementation "com.google.firebase:firebase-messaging:\${pushPlugin.ext.firebaseMessagingVersion}"
 }
 apply plugin: 'com.google.gms.google-services'
 `;
