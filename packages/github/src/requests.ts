@@ -9,6 +9,7 @@ import { GitHubTransportError } from "#errors.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { mergeResponseHeaders } from "#mergeResponseHeaders.ts";
 import { isUnchanged } from "#status.ts";
+import { transportFailure, unanswered } from "#transportFailure.ts";
 
 export function requests({ cache, rates }: GitHubState) {
 	return Effect.fn("GitHub.request")(function* (input: HttpClientRequest.HttpClientRequest, limit: number) {
@@ -29,8 +30,11 @@ export function requests({ cache, rates }: GitHubState) {
 		}
 		const path = new URL(input.url).pathname;
 		const bytes = yield* readBoundedBody(response, limit).pipe(
-			Effect.catchTag("HttpClientError", (cause) => Effect.fail(new GitHubTransportError({ path }, { cause }))),
-			Effect.timeoutOrElse({ duration: DEFAULT_EXCHANGE_BUDGET, orElse: () => Effect.fail(new GitHubTransportError({ path })) }),
+			Effect.catchTag("HttpClientError", (error) => Effect.fail(transportFailure(path, error))),
+			Effect.timeoutOrElse({
+				duration: DEFAULT_EXCHANGE_BUDGET,
+				orElse: () => Effect.fail(new GitHubTransportError({ path }, { cause: unanswered() })),
+			}),
 		);
 		const entry: CachedResponse = {
 			bytes: new Uint8Array(bytes).buffer,

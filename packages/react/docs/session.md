@@ -32,7 +32,7 @@ export const actions = {
 };
 ```
 
-With `remember`, the next start shows her app at once and checks the session meanwhile. Pass the same `deviceStorage` to `SessionApp` as `persist`, so that a sign-out removes the session and the stored answers together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-verified-session) says what stays on her device.
+With `remember`, the next start shows her app at once and checks the session meanwhile. Pass the same `deviceStorage` to `SessionApp` as `persist`, so that a sign-out removes the session and the stored answers together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-session) says what stays on her device.
 
 A command that changes her account, such as a new name, ends with `Effect.andThen(session.refresh)`, so the app shows the change.
 

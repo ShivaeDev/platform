@@ -118,7 +118,7 @@ The `sessions` that `web` returns are the app's sign-in, and the server asks the
 | any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie. |
 | somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.           |
 
-You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth), and the calls, the sign-in and your own routes all follow that list:
+You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md), and the calls, the sign-in and your own routes all follow that list:
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, {
