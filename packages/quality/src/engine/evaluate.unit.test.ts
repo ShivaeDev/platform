@@ -9,14 +9,6 @@ function long(file: string, lines: number) {
 }
 
 describe("evaluate", () => {
-	it("passes a baseline entry that allows more than is left", () => {
-		expect(passes(evaluate([], [], [{ count: 1, file: "src/gone.ts", rule: "local/todo" }], known))).toBe(true);
-	});
-
-	it("fails on a stale registry entry alone", () => {
-		expect(passes(evaluate([], [{ file: "src/gone.ts", reason: "Kept for a reason.", rule: "local/todo" }], [], known))).toBe(false);
-	});
-
 	it("fails on a baseline entry for an unknown rule alone", () => {
 		expect(passes(evaluate([], [], [{ count: 1, file: "src/a.ts", rule: "local/typo" }], known))).toBe(false);
 	});

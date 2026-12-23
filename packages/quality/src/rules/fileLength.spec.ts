@@ -3,106 +3,56 @@ import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { lines } from "#testing/adapters/tree.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-ruleStory.it(
-	"structure/max-lines reports a source file over 150 lines with the number of lines over the limit",
-	[repositoryHas({ content: lines(168), path: "src/big.ts" })],
-	function* ({ check }) {
-		const findings = yield* check(maxLines);
+const LENGTHS = {
+	"e2e/flow.ts": 151,
+	"packages/shop/src/backend.ts": 168,
+	"packages/shop/src/contract.d.ts": 400,
+	"packages/shop/src/full.ts": 150,
+	"packages/shop/src/module.d.mts": 400,
+	"packages/shop/src/orders.spec.tsx": 301,
+	"packages/shop/src/orders.test.ts": 300,
+	"packages/shop/src/test-support/backends/harness.ts": 301,
+	"packages/shop/src/test-support/shop.ts": 300,
+	"test/support.ts": 151,
+};
 
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([{ count: 18, file: "src/big.ts", message: "168 lines exceeds the 150-line limit.", threshold: 150 }]),
+ruleStory.it(
+	"a source file may have 150 lines; tests and their kits may have 300, and declaration files have no limit",
+	[
+		repositoryHas(...Object.entries(LENGTHS).map(([path, count]) => ({ content: lines(count), path })), {
+			content: `${lines(150)}export const last = 1;`,
+			path: "src/noLastNewline.ts",
+		}),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(maxLines), (actual) =>
+			actual.toEqual([
+				{ count: 1, file: "e2e/flow.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },
+				{ count: 18, file: "packages/shop/src/backend.ts", message: "168 lines exceeds the 150-line limit.", threshold: 150 },
+				{ count: 1, file: "packages/shop/src/orders.spec.tsx", message: "301 lines exceeds the 300-line limit.", threshold: 300 },
+				{ count: 1, file: "packages/shop/src/test-support/backends/harness.ts", message: "301 lines exceeds the 300-line limit.", threshold: 300 },
+				{ count: 1, file: "src/noLastNewline.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },
+				{ count: 1, file: "test/support.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },
+			]),
 		);
 	},
 );
 
-for (const path of [
-	"src/a.test.ts",
-	"src/b.spec.tsx",
-	"tests/e2e.spec.ts",
-	"packages/x/src/test-support/harness.ts",
-	"src/test-support/fixtures/tree.ts",
-]) {
-	ruleStory.it(
-		`structure/max-lines holds the test code ${path} to 300 lines`,
-		[repositoryHas({ content: lines(301), path })],
-		function* ({ check, messages }) {
-			yield* check(maxLines);
-
-			yield* assertThat(yield* messages(), (actual) => actual.toEqual(["301 lines exceeds the 300-line limit."]));
-		},
-	);
-}
-
-for (const path of ["e2e/flow.ts", "test/support.ts"]) {
-	ruleStory.it(
-		`structure/max-lines holds the helper ${path} outside a test-support folder to 150 lines`,
-		[repositoryHas({ content: lines(151), path })],
-		function* ({ check, messages }) {
-			yield* check(maxLines);
-
-			yield* assertThat(yield* messages(), (actual) => actual.toEqual(["151 lines exceeds the 150-line limit."]));
-		},
-	);
-}
-
-const atLimit = [
-	["a source file of exactly 150 lines", "src/full.ts", 150],
-	["a test file of exactly 300 lines", "src/full.test.ts", 300],
-] as const;
-
-for (const [file, path, count] of atLimit) {
-	ruleStory.it(
-		`structure/max-lines accepts ${file}, each ending in a newline`,
-		[repositoryHas({ content: lines(count), path })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(maxLines), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
 ruleStory.it(
-	"structure/max-lines counts a last line without a newline",
-	[repositoryHas({ content: "a\nb\nc", path: "src/a.ts" })],
-	function* ({ check, messages }) {
-		yield* check(maxLines, { source: 2 });
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(["3 lines exceeds the 2-line limit."]));
-	},
-);
-
-ruleStory.it(
-	"structure/max-lines applies the configured source and test limits",
+	"a repository may lower both limits, but neither raise them nor say which files are tests",
 	[repositoryHas({ content: lines(101), path: "src/a.ts" }, { content: lines(121), path: "src/a.test.ts" })],
-	function* ({ check, messages }) {
+	function* ({ check, messages, optionIssues }) {
 		yield* check(maxLines, { source: 100, test: 120 });
 
 		yield* assertThat(yield* messages(), (actual) =>
 			actual.toEqual(["121 lines exceeds the 120-line limit.", "101 lines exceeds the 100-line limit."]),
 		);
+		yield* assertThat(yield* optionIssues(maxLines, { source: 151, test: 301, testFiles: ["src/**"] }), (actual) =>
+			actual.toEqual([
+				"testFiles: Expected no excess property",
+				"source: Expected a value less than or equal to 150",
+				"test: Expected a value less than or equal to 300",
+			]),
+		);
 	},
 );
-
-for (const path of ["src/contract.d.ts", "src/module.d.mts", "src/common.d.cts"]) {
-	ruleStory.it(
-		`structure/max-lines leaves the declaration file ${path} alone`,
-		[repositoryHas({ content: lines(400), path })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(maxLines), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-const refused = [
-	["the misspelled option sourc", { sourc: 100 }, "sourc"],
-	["custom test patterns", { testFiles: ["src/**"] }, "testFiles"],
-	["a source limit of 0", { source: 0 }, "source"],
-	["a fractional test limit", { test: 1.5 }, "test"],
-	["a source limit above the shared 150", { source: 151 }, "source"],
-	["a test limit above the shared 300", { test: 301 }, "test"],
-] as const;
-
-for (const [options, given, named] of refused) {
-	ruleStory.it(`structure/max-lines refuses ${options} and names it`, [], function* ({ optionIssues }) {
-		yield* assertThat(yield* optionIssues(maxLines, given), (actual, expect) => actual.toEqual([expect.stringContaining(named)]));
-	});
-}

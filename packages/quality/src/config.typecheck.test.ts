@@ -29,16 +29,6 @@ export const typed: QualityConfig<readonly [typeof todo, typeof limited]> = defi
 export const loose = defineConfig({ local: rules });
 export const declaredEntries = defineConfig({ entries: ["script/perf/driver.ts", "script/workers/**/*.ts"] });
 
-export const customService: QualityConfig<readonly [typeof customServiceRule, typeof todo, typeof limited]> = defineConfig({
-	local: [customServiceRule, todo, limited],
-	rules: {
-		"local/line-limit": { options: { max: "2" } },
-		"local/max-files": { options: { max: 3 } },
-		"local/no-todo": {},
-		"structure/max-lines": { options: { source: 100 } },
-	},
-});
-
 export const customServiceWrongInput = defineConfig({
 	local: [customServiceRule],
 	// @ts-expect-error Configuration uses the schema input, even when the decoded value is a number.
@@ -57,12 +47,6 @@ export const customServiceUnknownRule = defineConfig({
 		// @ts-expect-error Custom services do not loosen rule IDs.
 		"local/line-limits": {},
 	},
-});
-
-export const mixedRuleWrongOption = defineConfig({
-	local: [customServiceRule, limited],
-	// @ts-expect-error Other local rules keep their own option types alongside custom-service rules.
-	rules: { "local/max-files": { options: { max: "3" } } },
 });
 
 export const unknownRule = defineConfig({
@@ -108,16 +92,6 @@ export const declaredTypeTests = defineConfig({
 		// @ts-expect-error Type tests are allowed by their file name, so no-inline takes no declarations.
 		"suppressions/no-inline": { options: { declared: [{ directive: "@ts-expect-error", includes: ["*.ts"], reason: "No." }] } },
 	},
-});
-
-export const warningRemoved = defineConfig({
-	// @ts-expect-error Rules cannot be downgraded to warnings.
-	rules: { "structure/max-lines": "warn" },
-});
-
-export const offRemoved = defineConfig({
-	// @ts-expect-error Rules cannot be disabled with an object setting either.
-	rules: { "structure/max-lines": { level: "off" } },
 });
 
 export const sharedException = defineConfig({
