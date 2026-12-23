@@ -62,7 +62,7 @@ A wrong password shows as a notice. The identity guide lists [the other account 
 
 ## Sign out
 
-Use `useSignOut(useAuth().signOut)` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
+Use `useSignOut()` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
 
 A request that ends the session in another way, such as deleting the account, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
 
@@ -105,6 +105,6 @@ import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.
 </SessionBoundary>;
 ```
 
-It takes `signOut` and `warm` as well. Pass `signOut`, so that a sign-out clears her browser even if the app then loses its connection. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself.
+It takes `warm` as well. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself. `useSignOut()` needs `SessionApp`, so here an action of your own signs her out and calls `useSessionRecheck()` when it has worked.
 
 A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`. A screen that calls `useAuth()` needs `SessionApp` around it.

@@ -9,7 +9,7 @@
 
 ### Changed
 
-- `@shivaedev/admin`: the sessions page signs out through `useAuth()`.
+- `@shivaedev/admin`: the sessions page signs out with the `auth` that your app gives to `SessionApp`, no longer with the one in the route context.
 
 ### Breaking
 
@@ -24,3 +24,11 @@
   const request = useCreate(useAuth().requestPasswordReset, { initialValues: { email: "" } });
   ```
 - `@shivaedev/react`: `sessionRouter` takes no `auth` any more. A screen that calls `useAuth()` needs `SessionApp` around it.
+- `@shivaedev/react`: `useSignOut()` takes nothing. It signs out with the `auth` that your app gives to `SessionApp`:
+
+  ```tsx
+  // before
+  const signOut = useSignOut(auth.signOut);
+  // after
+  const signOut = useSignOut();
+  ```

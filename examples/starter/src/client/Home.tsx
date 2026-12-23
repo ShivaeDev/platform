@@ -1,13 +1,12 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
-import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { signInSearch } from "@shivaedev/react/signInSearch.ts";
 import { ActionFailure } from "#client/ActionFailure.tsx";
 import { Button } from "#client/ui/button.tsx";
 
 export function Home(): ReactElement {
-	const signOut = useSignOut(useAuth().signOut);
+	const signOut = useSignOut();
 	const location = useLocation();
 	return (
 		<main className="mx-auto max-w-2xl space-y-4 px-4 py-12">

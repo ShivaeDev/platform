@@ -1,6 +1,5 @@
 import { Option } from "effect";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
-import { useAuth } from "#client/useAuth.ts";
 
 function outcome({ cause, pending }: ReturnType<typeof useSignOut>) {
 	if (pending) {
@@ -10,7 +9,7 @@ function outcome({ cause, pending }: ReturnType<typeof useSignOut>) {
 }
 
 export function SignOut() {
-	const signOut = useSignOut(useAuth().signOut);
+	const signOut = useSignOut();
 	return (
 		<>
 			<button aria-disabled={signOut.pending} onClick={() => signOut.dispatch()} type="button">

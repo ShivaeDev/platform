@@ -5,9 +5,11 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useCallback, useContext, useEffect, useMemo } from "react";
 import { landingNotice } from "#client/landingNotice.ts";
+import type { RegisteredAuth } from "#client/module.ts";
 import type { FailureNotice } from "#client/notices.ts";
-import { useAction } from "#client/resultState.ts";
+import { type ActionState, useAction } from "#client/resultState.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
+import { useAuth } from "#client/useAuth.ts";
 
 declare module "@tanstack/react-router" {
 	interface HistoryState {
@@ -42,8 +44,12 @@ export function useLeaveSession(): Leaving {
 	);
 }
 
-export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>) {
-	const router = useRouter({ warn: false });
+// Written out, so that an app reads the failures of its own sign-out and not those this package was compiled with.
+type SignOutState = RegisteredAuth["signOut"] extends Atom.AtomResultFn<void, infer A, infer E> ? ActionState<void, A, E> : never;
+
+export function useSignOut(): SignOutState {
+	const action = useAuth().signOut;
+	const router = useRouter();
 	const leaving = useLeaveSession();
 	const local = useContext(RegistryContext);
 	const registry = useContext(SignOutRegistryContext) ?? local;
@@ -78,7 +84,7 @@ export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>) {
 					Effect.match({
 						onFailure: () => undefined,
 						onSuccess: () => {
-							void router?.navigate({ replace: true, state: { __platformSignOut: true }, to: "/" });
+							void router.navigate({ replace: true, state: { __platformSignOut: true }, to: "/" });
 						},
 					}),
 				),

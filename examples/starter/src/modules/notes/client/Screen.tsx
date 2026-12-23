@@ -1,6 +1,5 @@
 import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
-import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import type { LoadedQueryState } from "@shivaedev/react/client/useLoaderQuery.ts";
 import { ActionFailure } from "#client/ActionFailure.tsx";
 import { Button } from "#client/ui/button.tsx";
@@ -63,7 +62,7 @@ function SavedNotes({ notes }: { readonly notes: readonly (typeof Note.Type)[] }
 }
 
 function SignOut() {
-	const state = useSignOut(useAuth().signOut);
+	const state = useSignOut();
 	return (
 		<>
 			<Button disabled={state.pending} onClick={() => state.dispatch()} variant="outline">
