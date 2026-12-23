@@ -51,5 +51,5 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 
 // A form shows the sentence by itself; an application with words of its own chooses them by the code.
 export function accountRefusal(fields: RefusedFields) {
-	return (failure: AuthFailure) => Object.assign(sentence(failure, fields), { code: failure.code });
+	return (failure: AuthFailure) => Object.assign(sentence(failure, fields), { cause: failure.cause, code: failure.code });
 }

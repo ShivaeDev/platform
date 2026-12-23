@@ -29,11 +29,13 @@ const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
 const runtime = Atom.runtime(Layer.empty);
 
 function accountCommand<TFields extends Schema.Struct.Fields, A>(
+	name: string,
 	fields: TFields,
 	call: (input: Schema.Struct<TFields>["Type"]) => Effect.Effect<A, AuthFailure>,
 	refused: RefusedFields = {},
 ) {
 	return {
+		name: `Account.${name}`,
 		payload: Schema.Struct(fields),
 		run: (input: Schema.Struct<TFields>["Type"]) => Effect.mapError(call(input), accountRefusal(refused)),
 		runtime,
@@ -42,21 +44,25 @@ function accountCommand<TFields extends Schema.Struct.Fields, A>(
 
 export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
+		"signUp",
 		{ ...nextPage, email: Schema.String, name: Schema.String, password: Password },
 		authCall(({ password, ...input }, signal) => client.signUp.email({ ...input, password: Redacted.value(password) }, { signal })),
 		{ email: "email", newPassword: "password" },
 	);
 	return {
 		changeEmail: accountCommand(
+			"changeEmail",
 			{ ...nextPage, newEmail: Schema.String, password: Password },
 			authCall(({ password, ...input }, signal) => client.changeEmail({ ...input, password: Redacted.value(password) }, { signal })),
 			{ email: "newEmail", password: "password" },
 		),
 		changeName: accountCommand(
+			"changeName",
 			{ name: Schema.String },
 			authCall((input, signal) => client.updateUser(input, { signal })),
 		),
 		changePassword: accountCommand(
+			"changePassword",
 			{ currentPassword: Password, newPassword: Password },
 			authCall(({ currentPassword, newPassword }, signal) =>
 				client.changePassword(
@@ -67,10 +73,12 @@ export function accountClient(client: AccountRoutes) {
 			{ newPassword: "newPassword", password: "currentPassword" },
 		),
 		confirmEmail: accountCommand(
+			"confirmEmail",
 			{ token: Schema.String },
 			authCall((query, signal) => client.verifyEmail({ query }, { signal })),
 		),
 		requestPasswordReset: accountCommand(
+			"requestPasswordReset",
 			{ email: Schema.String },
 			authCall((input, signal) => client.requestPasswordReset(input, { signal })),
 			{
@@ -78,11 +86,13 @@ export function accountClient(client: AccountRoutes) {
 			},
 		),
 		resetPassword: accountCommand(
+			"resetPassword",
 			{ newPassword: Password, token: Schema.String },
 			authCall(({ newPassword, token }, signal) => client.resetPassword({ newPassword: Redacted.value(newPassword), token }, { signal })),
 			{ newPassword: "newPassword" },
 		),
 		sendConfirmation: accountCommand(
+			"sendConfirmation",
 			{ ...nextPage, email: Schema.String },
 			authCall((input, signal) => client.sendVerificationEmail(input, { signal })),
 			{
@@ -90,11 +100,13 @@ export function accountClient(client: AccountRoutes) {
 			},
 		),
 		signIn: accountCommand(
+			"signIn",
 			{ ...nextPage, email: Schema.String, password: Password },
 			authCall(({ password, ...input }, signal) => client.signIn.email({ ...input, password: Redacted.value(password) }, { signal })),
 			{ email: "email" },
 		),
 		signOut: accountCommand(
+			"signOut",
 			{},
 			authCall((_, signal) => client.signOut({}, { signal })),
 		),

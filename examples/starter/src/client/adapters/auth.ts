@@ -1,5 +1,5 @@
 import { createAuthClient } from "better-auth/react";
-import { Layer } from "effect";
+import { type Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { browserQueryStorage } from "@shivaedev/contract/adapters/browserQueryStorage.ts";
 import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
@@ -17,7 +17,7 @@ export type AppSession = PermissionSession & { readonly user: { readonly id: str
 
 export interface AuthActions {
 	readonly resetPassword: AccountClient["resetPassword"];
-	readonly signOut: Atom.AtomResultFn<void, unknown, AuthFailure>;
+	readonly signOut: Atom.AtomResultFn<void, unknown, Effect.Error<ReturnType<AccountClient["signOut"]["run"]>>>;
 	readonly submit: Atom.AtomResultFn<{ readonly mode: "sign-in" | "sign-up"; readonly credentials: Credentials }, unknown, AuthFailure>;
 }
 
@@ -35,9 +35,10 @@ export function makeAuth(
 		readSession((signal) => client.getSession({ fetchOptions: { signal } })),
 		{ remember: deviceStorage, runtime: options.runtime },
 	);
+	const account = accountClient(client);
 	const actions: AuthActions = {
-		resetPassword: accountClient(client).resetPassword,
-		signOut: Atom.fn<void>()(() => session.signOut(authCall((_: undefined, signal) => client.signOut({ fetchOptions: { signal } }))(undefined))),
+		resetPassword: account.resetPassword,
+		signOut: Atom.fn<void>()(() => session.signOut(account.signOut.run({}))),
 		submit: authAction(
 			authCall(({ mode, credentials }, signal) =>
 				mode === "sign-up" ? client.signUp.email(credentials, { signal }) : client.signIn.email(credentials, { signal }),
