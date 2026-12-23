@@ -42,7 +42,6 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const options = {
 		advanced: { disableOriginCheck: false },
 		...settings,
-		database: yield* betterAuthDatabase(),
 		emailAndPassword: {
 			enabled: true,
 			sendResetPassword: ({ token, user }: { readonly token: string; readonly user: { readonly id: string } }) => {
@@ -64,7 +63,8 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			}),
 		],
 	};
-	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
+	const database = yield* betterAuthDatabase();
+	yield* Effect.promise(async () => (await getMigrations({ ...options, database })).runMigrations());
 	yield* rateLimitWindows.apply;
 	const accounts = Config.flatMap(Config.succeed(undefined), () =>
 		state.outage === "the list of admitted accounts cannot be read"

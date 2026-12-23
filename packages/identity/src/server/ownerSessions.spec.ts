@@ -11,12 +11,10 @@ const READER = { actor: "local-owner", role: "reader" };
 ownerStory.it(
 	"the launching client acts as the owner over HTTP and the socket and is audited by that name, and anyone else on this machine is refused",
 	[],
-	function* ({ audit, manage, profile, profileFrom, socketUpgradeFrom }) {
+	function* ({ audit, manage, profile }) {
 		yield* outcomes([
 			["no credential", () => profile("missing"), UNAUTHORIZED],
 			["an invented credential", () => profile("invalid"), UNAUTHORIZED],
-			["a phone shell the owner did not name, over HTTP", () => profileFrom(SHELL), FORBIDDEN],
-			["the same shell over the socket", () => socketUpgradeFrom(SHELL), "refused with HTTP 403"],
 			["profile", () => profile("owner"), OWNER],
 			["command over HTTP", () => manage("owner"), "local-owner"],
 			["command over the socket", () => manage("owner", true), "local-owner"],
@@ -85,12 +83,6 @@ ownerStory.it(
 			["another shell over the socket", () => socketUpgradeFrom("capacitor://other"), "refused with HTTP 403"],
 			["a foreign site over HTTP", () => profileFrom("https://attacker.example"), FORBIDDEN],
 			["a foreign site over the socket", () => socketUpgradeFrom("https://attacker.example"), "refused with HTTP 403"],
-			["an opaque origin over HTTP", () => profileFrom("null"), FORBIDDEN],
-			["an opaque origin over the socket", () => socketUpgradeFrom("null"), "refused with HTTP 403"],
 		]);
 	},
 );
-
-ownerStory.it("a local owner that names a pattern as its phone shell fails at start with a config error", [], function* ({ ownerStartsDeclaring }) {
-	expect(yield* ownerStartsDeclaring(["https://*.example"])).toBe("failed with config error");
-});

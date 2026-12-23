@@ -1,7 +1,7 @@
-import type { BetterAuthOptions } from "better-auth";
 import type { Effect, Layer } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
+import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
@@ -25,7 +25,7 @@ export interface AppSettings {
 	mount: BetterAuthMountOptions<string | SeedFailure, Membership | SqlClient.SqlClient>;
 	nativeOrigins: readonly string[] | undefined;
 	options: Pick<
-		BetterAuthOptions,
+		DeclaredOptions,
 		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
 	> & { readonly session?: { readonly updateAge: number } };
 	roles: typeof Roles | undefined;

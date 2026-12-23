@@ -1,7 +1,6 @@
 import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { appOptions, DEFAULT_ROLE } from "#test/app/database.ts";
 import { Roles } from "#test/app/roles.ts";
@@ -16,7 +15,7 @@ const CALLER = "x-story-caller";
 
 export const sqlInterruptHost = Effect.gen(function* () {
 	// These stories read what Better Auth writes to the console, which the app itself keeps quiet.
-	const options = { ...appOptions, "baseURL": ORIGIN, database: yield* betterAuthDatabase(), logger: {} };
+	const options = { ...appOptions, "baseURL": ORIGIN, logger: {} };
 	const env = { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET };
 	const mounted = yield* betterAuthMount({ defaultRole: DEFAULT_ROLE, options, roles: Roles }).pipe(
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),

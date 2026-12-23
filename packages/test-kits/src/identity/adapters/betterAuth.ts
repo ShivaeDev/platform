@@ -1,7 +1,7 @@
-import type { AuthContext, BetterAuthOptions } from "better-auth";
+import type { AuthContext } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import { Clock, ConfigProvider, Effect } from "effect";
-import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
+import type { AuthDeclaration, DeclaredOptions } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { type LinkContext, linkAccount, type ProviderAccount } from "#identity/adapters/providerAccounts.ts";
 import { cookieSameSite, signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
@@ -92,7 +92,7 @@ export interface StoryAuthHost {
 
 type DeclaredRole<TAuth> = TAuth extends { readonly defaultRole: infer TRole extends string } ? TRole : never;
 
-export const storyAuth = Effect.fnUntraced(function* <const TOptions extends BetterAuthOptions>(
+export const storyAuth = Effect.fnUntraced(function* <const TOptions extends DeclaredOptions>(
 	declaration: AuthDeclaration<TOptions>,
 	host: StoryAuthHost,
 ) {

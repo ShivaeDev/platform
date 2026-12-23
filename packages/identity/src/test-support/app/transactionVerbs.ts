@@ -3,7 +3,6 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
-import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
@@ -27,7 +26,7 @@ export function transactionVerbs(state: State, tell: (line: string) => void) {
 	const host = started(state);
 	// An adapter that is built inside a transaction works on the transaction's own connection.
 	const ownAuth = Effect.gen(function* () {
-		const { mounted } = yield* mountAuth(state.settings, yield* betterAuthDatabase());
+		const { mounted } = yield* mountAuth(state.settings);
 		return mounted.auth;
 	});
 	return {

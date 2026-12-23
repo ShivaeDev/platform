@@ -77,10 +77,10 @@ export const usersAreRenamed = configured(
 	},
 );
 
-export function roleSeedFailsFor(name: string) {
-	return app.trait("configured", `the app cannot store the starting role of ${name}`, (state) => {
+export function roleSeedFailsFor(...names: readonly string[]) {
+	return app.trait("configured", `the app cannot store the starting role of ${names.join(" and ")}`, (state) => {
 		function onSignIn(userId: string) {
-			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
+			return names.includes(nameIn(state)(userId) ?? "") ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
 		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
 	});

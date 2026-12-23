@@ -1,7 +1,7 @@
 import { type Config, Effect } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { ProviderAccountValue } from "#identity.ts";
-import { providerFailure } from "#server/providerFailure.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 
 export interface SignInPolicy {
 	readonly accounts: Config.Config<readonly ProviderAccountValue[]>;
@@ -25,10 +25,6 @@ export interface PolicyStorage {
 export interface SignInGate {
 	readonly admits: (candidates: readonly ProviderAccountValue[]) => Effect.Effect<boolean, Config.ConfigError>;
 	readonly admitsUser: (storage: PolicyStorage, userId: string) => Effect.Effect<boolean, Config.ConfigError | AuthUnavailable>;
-}
-
-export function fromStorage<A>(read: () => Promise<A>) {
-	return Effect.tryPromise(read).pipe(Effect.catch((error) => providerFailure(error.cause)));
 }
 
 export function signInGate({ accounts }: SignInPolicy): SignInGate {

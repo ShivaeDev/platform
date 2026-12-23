@@ -1,10 +1,10 @@
 import type { BetterAuthOptions } from "better-auth";
-import { getAuthTables } from "better-auth/db";
 import { Effect, Option, Redacted, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BadRequest, PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "#identity.ts";
 import { passwordMatches } from "#server/better-auth/adapters/passwordMatches.ts";
+import { authTable } from "#server/better-auth/tables.ts";
 
 // Better Auth's own limit when the options set none; a longer input is refused before it reaches the hash.
 const MAX_PASSWORD_LENGTH = 128;
@@ -13,14 +13,12 @@ const Credential = Schema.Struct({ password: Schema.String });
 
 export const confirmPassword = Effect.fn("Identity.confirmPassword")(function* (options: BetterAuthOptions, password: Redacted.Redacted<string>) {
 	const { id: userId } = yield* SessionUser;
-	const { account } = getAuthTables(options);
+	const account = authTable(options, "account");
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	function column(field: "password" | "providerId" | "userId") {
-		return sql(account?.fields[field]?.fieldName ?? field);
-	}
+	const [stored, providerId, owner] = [sql(account.column("password")), sql(account.column("providerId")), sql(account.column("userId"))];
 	const credential = yield* SqlSchema.findOneOption({
-		execute: (id) => sql`select ${column("password")} as password from ${sql(account?.modelName ?? "account")}
-			where ${column("userId")} = ${id} and ${column("providerId")} = 'credential' and ${column("password")} is not null`,
+		execute: (id) => sql`select ${stored} as password from ${sql(account.table)}
+			where ${owner} = ${id} and ${providerId} = 'credential' and ${stored} is not null`,
 		Request: Schema.String,
 		Result: Credential,
 	})(userId);
