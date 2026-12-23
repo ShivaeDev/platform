@@ -2,9 +2,7 @@ import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
-import { updateHeld } from "#heldAtoms.ts";
 import type { LiveStatus } from "#live.ts";
-import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
 import { statusResult } from "#statusResult.ts";
 
@@ -13,7 +11,6 @@ export function automaticQuery<A, E>({
 	clientStatuses,
 	equivalent,
 	ready,
-	signals,
 	source,
 	statuses,
 	subscription,
@@ -21,7 +18,6 @@ export function automaticQuery<A, E>({
 }: AutomaticQueryOptions<A, E>) {
 	return Atom.readable(
 		(get) => {
-			get.mount(signals);
 			const mounted = anchor(get.registry);
 			mounted.mounted = true;
 			get.addFinalizer(() => {
@@ -36,15 +32,12 @@ export function automaticQuery<A, E>({
 			let stopSource: (() => void) | undefined;
 			get.addFinalizer(() => stopSource?.());
 			get.set(ready, false);
-			get.set(signals, { ...get.once(signals), pending: true, subscription: "opening" });
 			const token = {};
 			let active = true;
 			function show(result: AsyncResult.AsyncResult<A, unknown>) {
 				get.setSelf(result);
-				updateHeld(get, signals, (current) => recordCompletion(current, result));
 			}
 			function observe(value: LiveStatus<unknown>) {
-				updateHeld(get, signals, (current) => recordSubscription(current, value));
 				dispatcher.scheduleTask(() => {
 					if (active) {
 						for (const state of [statuses, clientStatuses]) {

@@ -1,11 +1,10 @@
 import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type * as Atom from "effect/reactivity/Atom";
+import * as Atom from "effect/reactivity/Atom";
 import { activityState } from "#adapters/activityState.ts";
 import { clientConnection } from "#adapters/clientConnection.ts";
-import { querySubscription, shareQuerySignals } from "#querySignals.ts";
+import type { LiveStatus } from "#live.ts";
 import { commandRuns } from "#runningCommands.ts";
-import { wrapAtom } from "#wrapAtom.ts";
 
 export type ActivityTracker = ReturnType<typeof makeActivity>;
 
@@ -40,8 +39,8 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 		}
 		return { release: () => set(false), set };
 	}
-	function watch<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>) {
-		const watched = wrapAtom(atom, (get) => {
+	function watch<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, subscription: Atom.Atom<LiveStatus<unknown>>) {
+		return Atom.transform(atom, (get) => {
 			get.mount(connection.status);
 			const refreshing = counter((delta) => change("refreshingAtoms", delta));
 			const resuming = counter((delta) => change("resumingQueries", delta));
@@ -50,9 +49,8 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			let active = true;
 			let published = false;
 			let shown: AsyncResult.AsyncResult<A, E> | undefined;
-			const subscription = querySubscription(atom);
 			function busy(result: AsyncResult.AsyncResult<A, E>) {
-				const rereading = subscription !== undefined && get.once(subscription).rereading;
+				const rereading = get.once(subscription).rereading;
 				return result.waiting || AsyncResult.isInitial(result) || (AsyncResult.isFailure(result) && rereading);
 			}
 			function observe(result: AsyncResult.AsyncResult<A, E>) {
@@ -78,24 +76,20 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			// An extra query listener would make abandoned screen work look observed.
 			const context = new Proxy(get, { get: (target, key, receiver) => (key === "setSelf" ? publish : Reflect.get(target, key, receiver)) });
 			const value = atom.read(context);
-			if (subscription !== undefined) {
-				get.subscribe(subscription, (status) => {
-					if (!active) {
-						return;
-					}
-					resuming.set(status.resuming);
-					if (shown !== undefined) {
-						refreshing.set(busy(shown));
-					}
-				});
-			}
+			get.subscribe(subscription, (status) => {
+				if (!active) {
+					return;
+				}
+				resuming.set(status.resuming);
+				if (shown !== undefined) {
+					refreshing.set(busy(shown));
+				}
+			});
 			if (!published) {
 				observe(value);
 			}
 			return value;
-		});
-		shareQuerySignals(watched, atom);
-		return watched;
+		}).pipe(Atom.setIdleTTL(0));
 	}
 	return {
 		activity: Object.assign(activity, { connectionStatus: connection.status }),

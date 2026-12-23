@@ -11,7 +11,6 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
 import { clientActivity, isClientIdle, isClientSettled } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
-import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
@@ -110,10 +109,8 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 			yield* until(AtomRegistry.toStream(registry, viewOf(view)), answered, { name: `${view} answered` });
 		}),
 		refreshes: (view: View) => {
-			const signals = querySignals(viewOf(view));
-			const before = registry.get(signals).completed;
 			registry.refresh(viewOf(view));
-			return until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: `${view} refreshed` });
+			return until(AtomRegistry.toStream(registry, viewOf(view)), ({ waiting }) => !waiting, { name: `${view} refreshed` });
 		},
 		run,
 		seen: (view: View) => Effect.sync(() => [...(shown.get(view) ?? [])]),

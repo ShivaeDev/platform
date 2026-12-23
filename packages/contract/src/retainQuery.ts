@@ -3,10 +3,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { queryPersistence } from "#adapters/queryPersistence.ts";
 import { readHeld } from "#heldAtoms.ts";
-import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import { retainedQueries } from "#retainedQueries.ts";
 import type { StoredForm } from "#storedQueries.ts";
-import { wrapAtom } from "#wrapAtom.ts";
 
 const runtimes = new WeakMap<Atom.Atom<unknown>, Atom.AtomRuntime<unknown, unknown>>();
 
@@ -22,10 +20,8 @@ export function retainQuery<A, E>(
 	stored?: StoredForm<A>,
 ) {
 	const snapshot = Atom.make<Option.Option<AsyncResult.Success<A, E>>>(Option.none()).pipe(Atom.setIdleTTL(0));
-	const signals = querySignals(atom);
-	const retained = wrapAtom(atom, (get) => {
+	const retained = Atom.transform(atom, (get): AsyncResult.AsyncResult<A, E> => {
 		get.mount(snapshot);
-		get.mount(signals);
 		const owner = get.once(retainedQueries);
 		const persistence = stored === undefined ? undefined : get.once(queryPersistence);
 		owner.take(retained);
@@ -61,7 +57,6 @@ export function retainQuery<A, E>(
 		});
 		return display(atom.read(context));
 	}).pipe(Atom.setIdleTTL(0));
-	shareQuerySignals(retained, atom);
 	runtimes.set(retained, runtime);
 	return retained;
 }

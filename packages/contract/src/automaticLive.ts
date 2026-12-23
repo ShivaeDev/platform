@@ -11,7 +11,6 @@ import type { ActivityTracker } from "#clientActivities.ts";
 import { connectionReopened } from "#connectionReadiness.ts";
 import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
-import { makeQuerySignals, recordQuerySignals } from "#querySignals.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
 import { resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
@@ -42,8 +41,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		headers: Headers.Input | undefined,
 	) {
 		const ready = Atom.make(false);
-		const signals = makeQuerySignals();
-		const delivery = queryDelivery(decode, signals);
+		const delivery = queryDelivery(decode);
 		const source = delivery.atom;
 		const anchors = new WeakMap<object, StreamAnchor>();
 		function anchor(registry: object) {
@@ -74,14 +72,12 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 			clientStatuses: activity.statuses,
 			equivalent,
 			ready,
-			signals,
 			source,
 			statuses,
 			subscription,
 			subscriptionVersion: delivery.updates,
 		});
-		recordQuerySignals(result, signals, subscription.status);
-		return result;
+		return { result, status: subscription.status };
 	}
 	return { query, subscription: { connection, identity: socketIdentity, status } };
 }
