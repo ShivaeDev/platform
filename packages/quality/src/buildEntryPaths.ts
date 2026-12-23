@@ -12,7 +12,7 @@ import {
 	isSpreadElement,
 	isStringLiteralLikeNode,
 	type Node,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type BuildBindings, buildEntryValue, buildOption } from "#buildEntryValue.ts";
 import { importedName } from "#importedName.ts";
 

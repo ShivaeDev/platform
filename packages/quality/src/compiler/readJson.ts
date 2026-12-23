@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isArrayLiteralExpression,
@@ -7,8 +8,7 @@ import {
 	isStringLiteral,
 	SyntaxKind,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 
 export type Json =

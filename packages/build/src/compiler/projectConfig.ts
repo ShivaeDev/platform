@@ -1,6 +1,6 @@
-import { createFileSystemLayer } from "@typescript/native/fs";
-import { type API, formatDiagnostics, type RawCompilerOptions } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { createFileSystemLayer } from "typescript/fs";
+import { type API, formatDiagnostics, type RawCompilerOptions } from "typescript/sync";
 import { BuildFailure } from "#BuildFailure.ts";
 import type { CompilerState } from "#compiler/initialize.ts";
 

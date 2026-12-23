@@ -1,4 +1,4 @@
-import { type CallExpression, isIdentifier, isPropertyAccessExpression, type NewExpression } from "@typescript/native/ast";
+import { type CallExpression, isIdentifier, isPropertyAccessExpression, type NewExpression } from "typescript/ast";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
 // What a call names in the file, such as "Effect.sleep" or "setTimeout".

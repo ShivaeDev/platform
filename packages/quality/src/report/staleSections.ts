@@ -1,13 +1,9 @@
 import type { StaleBaselineEntry } from "#baseline/compare.ts";
+import { SHARD_NAME } from "#baseline/shards.ts";
 import type { Outcome } from "#engine/evaluate.ts";
 import { groupBy } from "#engine/violation.ts";
 import type { StaleRegistryEntry } from "#exceptions/registry.ts";
 import { plural } from "#report/plural.ts";
-
-interface StaleFiles {
-	readonly baseline: string;
-	readonly exceptions: string;
-}
 
 function section(label: string, file: string, guidance: string, lines: readonly string[]): readonly string[] {
 	return lines.length === 0
@@ -35,24 +31,24 @@ function registryLine({ entry, problem }: StaleRegistryEntry): string {
 	return `  ${entry.rule} ${entry.file}${entry.subject === undefined ? "" : ` (${entry.subject})`} ${problem}.`;
 }
 
-export function staleSections(outcome: Outcome, files: StaleFiles): readonly string[] {
+export function staleSections(outcome: Outcome, exceptions: string): readonly string[] {
 	return [
 		...section(
 			"error",
-			files.baseline,
+			SHARD_NAME,
 			"Drop unknown rules with `quality baseline prune`. Lower staged counts with `quality baseline tighten --staged`, then stage the baseline.",
 			outcome.staleBaseline.map(baselineLine),
 		),
 		...section(
 			"note",
-			files.baseline,
+			SHARD_NAME,
 			"These pass, and `quality baseline tighten` lowers them when their files change. `quality baseline prune` lowers them all.",
 			outcome.looseBaseline.map(baselineLine),
 		),
-		...unsplitSection(files.baseline, outcome.unsplitBaseline),
+		...unsplitSection(SHARD_NAME, outcome.unsplitBaseline),
 		...section(
 			"error",
-			files.exceptions,
+			exceptions,
 			"Every registered exception must still apply. Remove the entries whose exception is gone.",
 			outcome.staleRegistry.map(registryLine),
 		),

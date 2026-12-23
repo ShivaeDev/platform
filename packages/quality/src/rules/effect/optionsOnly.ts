@@ -1,4 +1,4 @@
-import { type Checker, SymbolFlags, type Type } from "@typescript/native/sync";
+import { type Checker, SymbolFlags, type Type } from "typescript/sync";
 import { typeOf } from "#compiler/symbols.ts";
 
 export function optionsOnly(checker: Checker, type: Type): boolean {

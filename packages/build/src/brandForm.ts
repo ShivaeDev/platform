@@ -1,4 +1,4 @@
-import { type Type, TypeFlags } from "@typescript/native/sync";
+import { type Type, TypeFlags } from "typescript/sync";
 import { byText } from "#byText.ts";
 import type { WireForm } from "#facts.ts";
 import { declaredIn, type TypeReading, typeArguments } from "#typeReading.ts";

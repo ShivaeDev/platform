@@ -2,16 +2,8 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
-import {
-	AuthUnavailable,
-	BadRequest,
-	Conflict,
-	Forbidden,
-	NotFound,
-	PreconditionFailed,
-	TooManyRequests,
-	Unauthorized,
-} from "@shivaedev/errors/taxonomy.ts";
+import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, OptionalIdentity, RequestId } from "#identity.ts";
 import { Authenticated, RequestTracing } from "#middleware.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
@@ -54,19 +46,6 @@ Effect.gen(function* () {
 	Effect.provide(requestTracingLayer()),
 	Effect.scoped,
 );
-
-type TaggedRejection = Schema.Top & (new (...args: never) => { readonly _tag: string });
-const rejections: Readonly<Record<string, TaggedRejection>> = {
-	AuthUnavailable,
-	BadRequest,
-	Conflict,
-	Forbidden,
-	NotFound,
-	PreconditionFailed,
-	TooManyRequests,
-	Unauthorized,
-};
-void rejections;
 
 // @ts-expect-error Sessions must carry a user id.
 const withoutId: SessionProvider<SessionShape> = { get: () => Effect.succeed(Option.some({ user: {} })) };

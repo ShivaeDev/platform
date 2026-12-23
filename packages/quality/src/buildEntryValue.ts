@@ -16,7 +16,7 @@ import {
 	type ObjectLiteralExpression,
 	type ParameterDeclaration,
 	type Statement,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { isFunctionLike } from "#compiler/nodes.ts";
 
 export type BuildBindings = ReadonlyMap<ParameterDeclaration, Expression>;

@@ -22,6 +22,12 @@ export const movedPath = defineAuth({ options: { basePath: "/auth" } });
 // @ts-expect-error Sessions live in the application's PostgreSQL alone.
 export const secondStore = defineAuth({ options: { secondaryStorage: { delete: () => undefined, get: () => null, set: () => undefined } } });
 
+// @ts-expect-error Auth lives in the database that SqlClient is connected to.
+export const ownDatabase = defineAuth({ options: { database: undefined } });
+
+// @ts-expect-error A new password ends every session, since a thief may hold one.
+export const keptSessions = defineAuth({ options: { emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false } } });
+
 // @ts-expect-error A cached session would outlive its revocation.
 export const cachedSessions = defineAuth({ options: { session: { cookieCache: { enabled: false } } } });
 

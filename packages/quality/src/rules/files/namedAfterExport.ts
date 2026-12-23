@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect, PathFilter } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { gitignoreGlobs } from "#config/globs.ts";
 import { programmaticBuilds } from "#inventory/programmaticBuilds.ts";

@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { Effect } from "effect";
 import {
 	type CallExpression,
 	isExportAssignment,
@@ -11,8 +12,7 @@ import {
 	NodeFlags,
 	type Statement,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { isExported } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { Finding, RuleInputs } from "#rule.ts";

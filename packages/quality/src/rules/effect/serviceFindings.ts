@@ -1,11 +1,5 @@
-import {
-	isObjectLiteralExpression,
-	isParameterDeclaration,
-	isPropertyAssignment,
-	type Node,
-	type ParameterDeclaration,
-} from "@typescript/native/ast";
-import type { Checker, Type } from "@typescript/native/sync";
+import { isObjectLiteralExpression, isParameterDeclaration, isPropertyAssignment, type Node, type ParameterDeclaration } from "typescript/ast";
+import type { Checker, Type } from "typescript/sync";
 import { clientHandle } from "#clientHandle.ts";
 import { declarationsOf } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
