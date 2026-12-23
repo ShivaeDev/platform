@@ -1,7 +1,7 @@
 import { constants } from "node:os";
 import { Effect } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
-import { quality, runQualityWith } from "#testing/adapters/cli.ts";
+import { qualityWith, runQualityWith } from "#testing/adapters/cli.ts";
 
 export type CliOutcome = "passed" | "rejected" | "invalid" | `exited ${string}`;
 
@@ -55,7 +55,7 @@ export function cliVerbs(engine: CliEngine, tell: (line: string) => void) {
 		spawns: (...args: readonly string[]) =>
 			Effect.gen(function* () {
 				tell(`the author starts the quality executable with ${args.length === 0 ? "no arguments" : args.join(" ")}`);
-				return recorded(engine, yield* quality(engine.root, engine.environment ?? {}, ...args));
+				return recorded(engine, yield* qualityWith(engine.root, engine.environment ?? {}, ...args));
 			}),
 		stderr: () => Effect.sync(() => answered(engine).stderr),
 		stdout: () => Effect.sync(() => answered(engine).stdout),

@@ -11,7 +11,7 @@ export function withPackageWalk<TValue, TError, TServices>(
 	inputs: RuleInputs,
 	ids: ReadonlySet<string>,
 	run: Effect.Effect<TValue, TError, TServices>,
-): Effect.Effect<TValue, TError, TServices> {
+): Effect.Effect<TValue, TError, Effect.Services<Walk> | TServices> {
 	return Effect.acquireUseRelease(
 		Effect.sync(() => {
 			const walked = Deferred.makeUnsafe<Checked, Effect.Error<Walk>>();

@@ -16,7 +16,6 @@ const THREADS = 2;
 // Below this many files a thread and its compiler take longer to start than the walk takes.
 const SMALL = 100;
 
-// The largest packages are dealt out first, each to the thread with the fewest files so far.
 function shared(groups: PackageGroups): readonly PackageGroups[] {
 	const shares = Array.from({ length: Math.min(THREADS, groups.size) }, () => ({ files: 0, groups: new Map<string, readonly SourceFile[]>() }));
 	for (const [directory, files] of [...groups].toSorted(([, left], [, right]) => right.length - left.length)) {
