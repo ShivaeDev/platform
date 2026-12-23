@@ -1,7 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Layer, type Scope } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { Store } from "@shivaedev/rate-limit/Store.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
@@ -103,7 +102,7 @@ type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mount
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount?: BetterAuthMountOptions<E, R> & { readonly emails?: undefined },
-): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | Store | SqlClient.SqlClient>;
+): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | SqlClient.SqlClient>;
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R>,

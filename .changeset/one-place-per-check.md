@@ -3,12 +3,7 @@
 "@shivaedev/github": minor
 "@shivaedev/http": minor
 "@shivaedev/discord": minor
-"@shivaedev/rate-limit": patch
 ---
-
-### Changed
-
-- `@shivaedev/rate-limit`: `postgresStore` counts an attempt with one statement instead of a transaction with a lock and up to three more queries. A refused attempt now raises the stored count, and it still does not move the end of its window. The store no longer needs `Reactivity`, and `@shivaedev/sql` is no longer a peer of the package.
 
 ### Breaking
 

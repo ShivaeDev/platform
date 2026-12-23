@@ -1,7 +1,6 @@
 import { Context, Effect, type Scope } from "effect";
 import type { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import type { Store } from "@shivaedev/rate-limit/Store.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 
@@ -23,7 +22,7 @@ const mounted = betterAuthMount(
 	},
 );
 
-expectTypeOf<Effect.Services<typeof mounted>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
+expectTypeOf<Effect.Services<typeof mounted>>().toEqualTypeOf<Application | Scope.Scope | SqlClient.SqlClient>();
 
 const emailMount = betterAuthMount(
 	{ options: {} },
@@ -41,7 +40,7 @@ const emailMount = betterAuthMount(
 	},
 );
 
-expectTypeOf<Effect.Services<typeof emailMount>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
+expectTypeOf<Effect.Services<typeof emailMount>>().toEqualTypeOf<Application | Scope.Scope | SqlClient.SqlClient>();
 
 const invalidFailure: BetterAuthDatabaseHooks = {
 	user: {

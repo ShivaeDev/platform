@@ -2,6 +2,7 @@ import { DateTime, Deferred, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import createReceipts from "#server/migrations/0001_create_receipts.ts";
@@ -153,12 +154,13 @@ export const signingKeyMissing = inbox.trait("host", "no webhook signing key is 
 export function hostInCheckMode(schema: string) {
 	return inbox.trait(
 		"host",
-		`the host only checks its migrations at startup, its receipts belong to schema ${schema}, and the database has the jobs schema and another application's receipts`,
+		`the host only checks its migrations at startup, its receipts belong to schema ${schema}, and the database has the jobs schema, the rate limits and another application's receipts`,
 		function* (state) {
 			state.migrated = true;
 			state.receiptsSchema = schema;
 			state.startsAtOnce = false;
 			yield* pgBossSchema().apply;
+			yield* rateLimitWindows.apply;
 			yield* webhookReceipts().apply;
 		},
 	);

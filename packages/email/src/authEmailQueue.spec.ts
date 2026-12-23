@@ -67,11 +67,12 @@ authEmails.it(
 authEmails.it(
 	"the app's layout, copy and page replace the defaults, with everything in the HTML escaped, and its own window decides when alice gets a second email",
 	[branded, aliceAccount],
-	function* ({ emailsSent, nextEmail, request }) {
+	function* ({ emailsSent, nextEmail, request, timePasses }) {
 		yield* request("ConfirmAccount");
 		const confirmation = yield* nextEmail();
 		yield* request("ResetPassword");
 		const reset = yield* nextEmail();
+		yield* timePasses("1 second");
 		const confirmedAgain = yield* request("ConfirmAccount");
 		const confirmationsLater = yield* emailsSent();
 		yield* request("ResetPassword");
