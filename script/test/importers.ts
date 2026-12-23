@@ -67,4 +67,4 @@ export const importers = Effect.fn("RelatedTests.importers")(function* (root: st
 		next = [...new Set(reached.flatMap(({ to }) => (to?.kind === "file" && MODULE.test(to.path) && !read.has(to.path) ? [to.path] : [])))];
 	}
 	return { found, unresolved };
-});
+}, Effect.provide(Compiler.layer));

@@ -17,14 +17,6 @@ const program = Effect.gen(function* () {
 		command = ["node", "--conditions=@shivaedev/source", "packages/vitest-rerun/src/cli.ts", "--output-dir", ".ci", "--reruns", "1", "--", ...vitest];
 	}
 	if (workspace) {
-		const { exitCode: prepared } = yield* runCommand("pnpm", ["--recursive", "--workspace-concurrency=1", "--if-present", "test:prepare"], {
-			inherit: true,
-		});
-		if (prepared !== 0) {
-			process.exitCode = prepared;
-			return;
-		}
-		// It reads the generated modules too, so it comes after they are written.
 		const related = yield* relatedArguments(`${process.cwd()}/`, args);
 		if (related === undefined) {
 			return;

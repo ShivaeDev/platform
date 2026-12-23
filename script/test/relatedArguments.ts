@@ -1,5 +1,4 @@
 import { Console, Effect } from "effect";
-import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { changedFiles } from "#test/adapters/changedFiles.ts";
 import { relatedTests } from "#test/related.ts";
 
@@ -25,4 +24,4 @@ export const relatedArguments = Effect.fn("RelatedTests.relatedArguments")(funct
 		yield* Console.log(`No test imports or reads:\n${untested.map((file) => `  ${file}`).join("\n")}`);
 	}
 	return tests.length === 0 ? undefined : [...rest, "--passWithNoTests", ...tests];
-}, Effect.provide(Compiler.layer));
+});

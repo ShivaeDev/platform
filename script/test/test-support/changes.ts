@@ -1,6 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Path, Record } from "effect";
-import { Compiler } from "@shivaedev/quality/compiler/service.ts";
+import { Effect, FileSystem, Path, Record } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { initRepository } from "#release/test-support/git.ts";
 import { relatedTests } from "#test/related.ts";
@@ -22,7 +21,7 @@ const repository = Effect.fnUntraced(function* () {
 
 export const changes = storyKit({
 	create: repository,
-	layer: Compiler.layer.pipe(Layer.provideMerge(NodeServices.layer)),
+	layer: NodeServices.layer,
 	name: "Changes To A Repository",
 	stages: ["repository"],
 	verbs: ({ root }) => ({
