@@ -35,7 +35,7 @@ export async function workspace() {
 			forceRerunTriggers: [
 				"!**/*.{md,ts,tsx}",
 				"**/*.config.*",
-				`${root}{examples/starter,packages/{create-app,skills,vitest-rerun},script}/**/!(*.spec|*.test).{ts,tsx}`,
+				`${root}{examples/starter,packages/{create-app,skills,vitest-rerun},script}/**/!(*.spec|*.test).{md,ts,tsx}`,
 				`${root}packages/quality/src/{TestOutput,adapters/testProjects,equalityTesters}.ts`,
 			],
 			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
