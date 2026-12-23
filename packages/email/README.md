@@ -59,19 +59,13 @@ The email worker sends its job id as Resend's idempotency key on every attempt. 
 
 ### Send Better Auth's emails
 
-An application with email and password sign-in declares its auth emails once with `authEmailQueue` from `@shivaedev/email/server/authEmailQueue.ts`, instead of writing the queue, the worker, the copy and the `emails` bridge for identity's mount by hand. `paths` names the application path each `AuthEmail` kind links to; each path resolves against `PUBLIC_URL`. `window` and `windows` pass through to identity's per-account delivery windows.
+An application with email and password sign-in declares its auth emails once with `authEmailQueue` from `@shivaedev/email/server/authEmailQueue.ts`, instead of writing the queue, the worker, the copy and the `emails` bridge for identity's mount by hand. The application needs no route of its own for a confirmation: the three confirmation emails link to Better Auth's `/api/auth/verify-email`, which confirms and leads to the page the person came from, or home. A password reset leads to `/reset-password`, and the email about an existing account to `/sign-in`. `paths` names another path for one kind; each path resolves against `PUBLIC_URL`. `window` and `windows` pass through to identity's per-account delivery windows.
 
 ```ts
 import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
 
 export const AuthEmails = authEmailQueue({
-	paths: {
-		AccountAlreadyExists: "/sign-in",
-		ApproveEmailChange: "/auth/confirm",
-		ConfirmAccount: "/auth/confirm",
-		ConfirmNewAddress: "/auth/confirm",
-		ResetPassword: "/reset-password",
-	},
+	paths: { ResetPassword: "/new-password" },
 	windows: { AccountAlreadyExists: "1 hour" },
 	copy: {
 		ResetPassword: () => ({
