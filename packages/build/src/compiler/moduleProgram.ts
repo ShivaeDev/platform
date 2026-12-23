@@ -1,6 +1,6 @@
-import { isStringLiteral, type SourceFile } from "@typescript/native/ast";
-import type { API, Checker, Program } from "@typescript/native/sync";
 import { Effect, Ref } from "effect";
+import { isStringLiteral, type SourceFile } from "typescript/ast";
+import type { API, Checker, Program } from "typescript/sync";
 import type { CompilerState } from "#compiler/initialize.ts";
 import type { ProjectConfig } from "#compiler/projectConfig.ts";
 

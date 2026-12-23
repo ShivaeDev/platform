@@ -77,7 +77,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 | Package                                                   | Its job                                                                          |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [create-app](../../packages/create-app/README.md)         | Makes a new app from the starter, and brings later changes of the starter to it. |
-| [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite and Vitest.             |
+| [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite, Vitest and `pnpm dev`. |
 | [test-story](../../packages/test-story/README.md)         | Tests that read like a short story and run the real thing.                       |
 | [test-kits](../../packages/test-kits/README.md)           | A signed-in person, an inbox, a phone or a Discord server for those stories.     |
 | [test](../../packages/test/README.md)                     | The runner below the stories, for a plain Effect test.                           |

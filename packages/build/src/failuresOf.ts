@@ -1,4 +1,4 @@
-import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
+import { SymbolFlags, type Type, TypeFlags } from "typescript/sync";
 import type { Failure } from "#facts.ts";
 import { declaredClass, isSchemaClass, type TypeReading } from "#typeReading.ts";
 

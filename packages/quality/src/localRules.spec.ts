@@ -4,7 +4,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const CONFIG = `import { join } from "node:path";
-import { TypeFlags } from "@typescript/native/sync";
+import { TypeFlags } from "typescript/sync";
 import { Effect, Schema } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { defineConfig } from "@shivaedev/quality/config.ts";

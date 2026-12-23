@@ -1,10 +1,11 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 
 export default (schema?: string) =>
 	Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
-		const table = sql(schema === undefined ? "webhook_receipts" : `${schema}.webhook_receipts`);
+		const table = sql(inReceiptsSchema(schema, "webhook_receipts"));
 		yield* sql`create table if not exists ${table} (
 		source text not null,
 		delivery_id text not null,

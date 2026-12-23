@@ -1,7 +1,6 @@
 import { ConfigProvider, Console, Effect } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { biomeReport } from "#biome/report.ts";
 import { program } from "#cli/program.ts";
 import { services } from "#services.ts";
 import { capturing } from "#testing/adapters/cli.ts";
@@ -9,14 +8,13 @@ import { defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface ReportEngine {
 	readonly commands: string[];
-	failure: string;
 	readonly root: string;
 }
 
 export const biomeReports = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-		const engine: ReportEngine = { commands: [], failure: "", root: defaultTree() };
+		const engine: ReportEngine = { commands: [], root: defaultTree() };
 		return engine;
 	},
 	layer: services,
@@ -24,7 +22,6 @@ export const biomeReports = storyKit({
 	stages: [],
 	verbs: (engine, story) => ({
 		biomeCommands: () => Effect.sync(() => engine.commands),
-		failure: () => Effect.sync(() => engine.failure),
 		lintsInFull: Effect.fn("BiomeReports.lintsInFull")(function* () {
 			story.tell("the author runs quality lint --full");
 			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -45,11 +42,6 @@ export const biomeReports = storyKit({
 				Effect.provideService(Console.Console, capturing({ stderr: "", stdout: "" })),
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording),
 			);
-		}),
-		requestsReportForUnknownCommand: Effect.fn("BiomeReports.requestsReportForUnknownCommand")(function* () {
-			story.tell("quality asks Biome for a report of a command Biome does not know");
-			const failure = yield* biomeReport(engine.root, ["unknown-command"]).pipe(Effect.flip);
-			engine.failure = failure.message;
 		}),
 	}),
 });

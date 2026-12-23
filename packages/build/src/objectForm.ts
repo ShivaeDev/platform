@@ -1,4 +1,4 @@
-import { SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import { droppedKeysFix, exportedForm, isBranded, isStringBrand } from "#brandForm.ts";
 import type { Field, WireForm } from "#facts.ts";
 import { redactedPath } from "#serverOnlyPath.ts";

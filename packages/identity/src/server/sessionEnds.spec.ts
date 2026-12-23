@@ -1,11 +1,17 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { app, signedIn } from "#test/app/story.ts";
+import { app, signedIn, usualSessionTimes } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
 
 const UNAUTHORIZED = "failed with unauthorized";
 const alice = signedIn("alice");
 const page = { cookie: "alice", from: "the app" };
+
+for (const device of ["a browser", "the installed app"] as const) {
+	app.it(`whoever uses the app in ${device} every day is never asked to sign in again`, [usualSessionTimes], function* ({ comesEveryDay }) {
+		expect(yield* comesEveryDay("dana", 10, device)).toStrictEqual(Array.from({ length: 10 }, () => "signed in"));
+	});
+}
 
 app.it(
 	"once alice signs out, her next request is unauthorized and everything she left open ends at the next change",

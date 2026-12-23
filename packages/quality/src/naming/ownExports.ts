@@ -23,7 +23,7 @@ import {
 	type SourceFile,
 	type Statement,
 	type VariableStatement,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { isExported } from "#compiler/nodes.ts";
 import { constantType, plainData } from "#naming/plainData.ts";
 

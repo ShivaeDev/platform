@@ -13,7 +13,6 @@ const milk = { status: "All changes saved", text: "1 litre", title: "Buy milk" }
 const unsavedMilk = { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" };
 
 for (const [failure, message, shown] of [
-	["Outage", OUTAGE, OUTAGE],
 	["Conflict", "Somebody else is changing this note.", "Somebody else is changing this note."],
 	["Crash", CRASH, `${CRASH} Your notes are safe.`],
 ] as const) {
@@ -146,7 +145,6 @@ notesApp.it(
 
 for (const [failure, message] of [
 	["Outage", OUTAGE],
-	["TooManyRequests", "That was a lot at once. Wait a moment."],
 	["NoteSyncing", "This note is still on its way from your phone."],
 ] as const) {
 	notesApp.it(

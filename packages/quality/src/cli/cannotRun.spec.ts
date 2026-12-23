@@ -14,7 +14,7 @@ repositoryStory.it(
 		qualityInstalled(),
 		repositoryHas(
 			{ content: "export default {", path: "syntax/quality.config.ts" },
-			{ content: 'export default { rules: { "structure/max-line": "error" } };\n', path: "unknown-rule/quality.config.ts" },
+			{ content: 'export default { rules: { "structure/max-line": {} } };\n', path: "unknown-rule/quality.config.ts" },
 			{ content: 'export default { sources: ["srcc"] };\n', path: "unknown-source/quality.config.ts" },
 			{ content: THROWING_RULE, path: "throwing-rule/quality.config.ts" },
 			{ content: "export default {};\n", path: "baseline/quality.config.ts" },

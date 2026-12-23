@@ -52,31 +52,31 @@ ruleStory.it(
 	},
 );
 
-for (const { entry, field, piece } of REPEATED_PIECES) {
-	ruleStory.it(
-		`manifests/application reports ${piece} that an application lists in ${field} beside ${entry}, which brings it`,
-		[
-			repositoryHas(
-				...entryPointWorkspace,
-				HOIST_WORKSPACE,
-				application("modules/app/package.json", { ...platformApp, [field]: { ...platformApp[field], [piece]: "workspace:*" } }),
+ruleStory.it(
+	"manifests/application reports a piece that an application lists beside platform or test-story, which brings it",
+	[
+		repositoryHas(
+			...entryPointWorkspace,
+			HOIST_WORKSPACE,
+			application("modules/app/package.json", {
+				...platformApp,
+				dependencies: { ...platformApp.dependencies, "@shivaedev/sql": "workspace:*" },
+				devDependencies: { ...platformApp.devDependencies, "@shivaedev/test": "workspace:*" },
+			}),
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(manifestsApplication), (actual) =>
+			actual.toEqual(
+				REPEATED_PIECES.map(({ entry, field, piece }) => ({
+					file: "modules/app/package.json",
+					message: `Lists "${piece}" in ${field} beside "${entry}", which already brings it. Remove "${piece}" from ${field} and keep importing it by its own name.`,
+					subject: piece,
+				})),
 			),
-		],
-		function* ({ check }) {
-			const findings = yield* check(manifestsApplication);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([
-					{
-						file: "modules/app/package.json",
-						message: `Lists "${piece}" in ${field} beside "${entry}", which already brings it. Remove "${piece}" from ${field} and keep importing it by its own name.`,
-						subject: piece,
-					},
-				]),
-			);
-		},
-	);
-}
+		);
+	},
+);
 
 ruleStory.it(
 	"manifests/application lets a library declare its pieces directly without hoisting them",

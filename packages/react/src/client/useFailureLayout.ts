@@ -1,9 +1,10 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { Cause, Option, Predicate } from "effect";
+import { Cause, Option } from "effect";
 import { useContext } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
+import { messageOf } from "#client/failureDecision.ts";
 import { newerPageWords } from "#client/newerPageWords.ts";
 import { defaultFailureHost } from "#client/notices.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -16,11 +17,6 @@ interface Failed {
 	readonly retrying: boolean;
 }
 
-function ownMessage(error: unknown): string {
-	const worded = failureKind(error) !== "framework" && Predicate.hasProperty(error, "message") && Predicate.isString(error.message);
-	return worded ? String(error.message) : "";
-}
-
 // A failure shown in place uses the words a notice would: the error's own message for a shared rejection or one the app declared, the
 // host's wording otherwise.
 export function useFailureLayout(): (failed: Failed) => FailureLayout {
@@ -28,7 +24,8 @@ export function useFailureLayout(): (failed: Failed) => FailureLayout {
 	const page = useAtomValue(newerPage);
 	const [taken, take] = useAtom(takeNewerPage);
 	return ({ cause, retry, ...failed }) => {
-		const own = ownMessage(Option.getOrUndefined(Cause.findErrorOption(cause)));
+		const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+		const own = failureKind(error) === "framework" ? "" : messageOf(error);
 		const failure = unexpectedFailure(cause);
 		const layout = { ...failed, action: "Retry", error: Cause.squash(cause), message: own === "" ? host.word(failure) : own };
 		if (own === "" && failure.kind === "outdated" && page !== undefined) {

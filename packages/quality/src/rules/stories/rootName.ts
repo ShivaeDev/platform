@@ -1,4 +1,4 @@
-import { type Expression, type Identifier, isAccessExpression, isCallExpression, isIdentifier } from "@typescript/native/ast";
+import { type Expression, type Identifier, isAccessExpression, isCallExpression, isIdentifier } from "typescript/ast";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
 // The name a chain of calls and members starts from: `orders` in `orders.it.only("ships")`.

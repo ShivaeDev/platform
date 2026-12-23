@@ -1,4 +1,4 @@
-import { isArrayLiteralExpression, isIdentifier, isObjectLiteralExpression, isStringLiteral } from "@typescript/native/ast";
+import { isArrayLiteralExpression, isIdentifier, isObjectLiteralExpression, isStringLiteral } from "typescript/ast";
 import type { ModuleProgram } from "#compiler/moduleProgram.ts";
 import { copiedCode } from "#copiedCode.ts";
 import { exportedSchemas } from "#exportedSchemas.ts";

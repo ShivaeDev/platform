@@ -3,18 +3,14 @@ import * as Atom from "effect/reactivity/Atom";
 import type { ContextType } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import type { FailureHost } from "#client/FailureHostContext.ts";
-import { decide, defaultRetry } from "#client/failureDecision.ts";
+import { decide, defaultRetry, messageOf } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { NoticeContext } from "#client/NoticeContext.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
 import { type UnexpectedFailure, unexpectedFailure } from "#client/unexpectedFailure.ts";
 import { publishNotice } from "#noticeStore.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 const runtime = Atom.runtime(Layer.empty);
-
-function noField(): undefined {
-	return undefined;
-}
 
 // A lost connection keeps the screen loading until the socket returns, and a refused read is the query's `denied` state.
 function shownByScreen(error: unknown): boolean {
@@ -24,20 +20,15 @@ function shownByScreen(error: unknown): boolean {
 type Words = { readonly descriptor: NoticeDescriptor } | { readonly unexpected: UnexpectedFailure };
 export type RefreshNotice = Words & { readonly key: string; readonly retries: boolean };
 
-function ownMessage(error: unknown): string {
-	const own = failureKind(error) === "app" && Predicate.hasProperty(error, "message") ? error.message : "";
-	return Predicate.isString(own) ? own : "";
-}
-
 function wordsFor(error: unknown, cause: Cause.Cause<unknown>, choices: FailureChoices): Words | undefined {
-	const decision = decide<never>(error, undefined, choices, noField);
+	const decision = decide<never>(error, undefined, choices);
 	if (decision._tag === "notice") {
 		return { descriptor: decision.descriptor };
 	}
 	if (decision._tag !== "unexpected") {
 		return undefined;
 	}
-	const message = ownMessage(error);
+	const message = failureKind(error) === "app" ? messageOf(error) : "";
 	return message === "" ? { unexpected: unexpectedFailure(cause) } : { descriptor: { message } };
 }
 

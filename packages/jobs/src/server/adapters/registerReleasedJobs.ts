@@ -58,7 +58,7 @@ export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 				});
 				working = false;
 				paused = true;
-				yield* Effect.logInfo("Workers paused for another database release");
+				yield* Effect.logInfo("Workers paused: another release owns the database, or the database is away");
 			}
 		}).pipe(Effect.provide(context)),
 	);
