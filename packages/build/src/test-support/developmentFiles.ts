@@ -37,12 +37,7 @@ ${kind === "server" ? LISTENS_LATE : ""}`;
 // An application whose database is a file: its migration appends the name of each file in the migrations folder, unless one is broken.
 export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
 	...NOTES_PROJECT,
-	"package.json": JSON.stringify({
-		imports: { "#*": "./src/*", "#runtime": { "@shivaedev/source": "./src/selected.ts", default: "./src/unselected.ts" } },
-		name: "fixture-app",
-		type: "module",
-	}),
-	"runner.ts": `import fs, { existsSync, renameSync } from "node:fs";
+	"holdRound.ts": `import fs, { existsSync, renameSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 const { rename } = fs;
 fs.rename = (from, to, done) => {
@@ -54,13 +49,26 @@ fs.rename = (from, to, done) => {
 	}
 };
 syncBuiltinESMExports();
-const { runDevelopment } = await import("@shivaedev/build/adapters/runDevelopment.ts");
-const [worker] = process.argv.slice(2);
-runDevelopment({ migrate: "src/server/migrate.ts", server: "src/server/server.ts", setup: "src/server/setup.ts", worker });
 `,
+	"package.json": JSON.stringify({
+		imports: { "#*": "./src/*", "#runtime": { "@shivaedev/source": "./src/selected.ts", default: "./src/unselected.ts" } },
+		name: "fixture-app",
+		type: "module",
+	}),
 	"src/modules/notes/server/migrations/0001_notes.ts": "export default undefined;\n",
 	"src/selected.ts": 'export const label = "application";\n',
+	"src/server/app.ts": "export const hasWorker = false;\n",
 	"src/server/greeting.ts": 'export const greeting = "hello";\n',
+	"src/server/main.ts": `import { channel } from "node:diagnostics_channel";
+const command = process.argv[2];
+if (command === "start") {
+	const { hasWorker } = await import("#server/app.ts");
+	if (hasWorker) {
+		channel("@shivaedev/environment/foundWorker").publish(undefined);
+	}
+}
+await import("#server/" + command + ".ts");
+`,
 	"src/server/migrate.ts": `import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const files = readdirSync("src/modules/notes/server/migrations").sort();
 const broken = files.find((file) => readFileSync("src/modules/notes/server/migrations/" + file, "utf8").includes("broken"));
@@ -70,8 +78,8 @@ if (broken !== undefined) {
 }
 writeFileSync("database.txt", readFileSync("prepared.txt", "utf8") + files.join());
 `,
-	"src/server/server.ts": hostFile("server"),
 	"src/server/setup.ts": 'import { writeFileSync } from "node:fs";\nwriteFileSync("prepared.txt", "prepared: ");\n',
+	"src/server/start.ts": hostFile("server"),
 	"src/server/worker.ts": hostFile("worker"),
 	"src/unselected.ts": 'throw new Error("Development did not start the hosts from source");\n',
 	"vite.config.ts": `import { buildPlugin } from "@shivaedev/build/adapters/buildPlugin.ts";

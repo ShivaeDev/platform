@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgClient } from "@effect/sql-pg";
-import { ConfigProvider, Context, Effect, Layer, Redacted, Stdio } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Redacted } from "effect";
 import { TestConsole } from "effect/testing";
 import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -30,10 +30,7 @@ export const databaseSetup = storyKit({
 			}
 		});
 		function run(args: readonly string[], env = state.env) {
-			return setupDatabases().pipe(
-				Effect.provide(Stdio.layerTest({ args: Effect.succeed(args) })),
-				Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ...env } }))),
-			);
+			return setupDatabases(args).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ...env } }))));
 		}
 		function refusal(env: Readonly<Record<string, string>>) {
 			return Effect.map(Effect.flip(run(["--fresh"], env)), ({ message }) => message.replaceAll(state.unique, "<unique>"));

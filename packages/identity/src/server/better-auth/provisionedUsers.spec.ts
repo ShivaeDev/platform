@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app } from "#test/app/story.ts";
 
@@ -5,14 +6,19 @@ const LIMITS = "failed with ADMIN_PASSWORD must be 8 to 128 characters long";
 const NOT_LOCAL = "failed with Demo seeding requires a local PostgreSQL database URL";
 
 app.it(
-	"the admin step makes alice an owner who signs in with the configured password, and running it again changes nothing",
+	"the admin step makes alice an owner who signs in with the configured password, running it again changes nothing, and only a deployment has to name PUBLIC_URL",
 	[],
 	function* ({ passwordSignIn, people, provisionsAdmin }) {
 		yield* outcomes([
 			["an empty password", () => provisionsAdmin("alice", ""), LIMITS],
 			["seven characters", () => provisionsAdmin("alice", "seven77"), LIMITS],
 			["129 characters", () => provisionsAdmin("alice", "p".repeat(129)), LIMITS],
-			["the people after three refusals", () => people(), []],
+			[
+				"a deployment without PUBLIC_URL",
+				() => provisionsAdmin("alice", undefined, { "NODE_ENV": "production" }),
+				expect.stringContaining("PUBLIC_URL"),
+			],
+			["the people after four refusals", () => people(), []],
 			["a good password", () => provisionsAdmin("alice"), "provisioned"],
 			["another password", () => provisionsAdmin("alice", "another-admin-password"), "provisioned"],
 			["the people", () => people(), ["Administrator is owner"]],

@@ -5,12 +5,13 @@ const DATABASE_URL = "postgres://notes:hidden-password@127.0.0.1:1/notes";
 const COLLECTOR = "http://127.0.0.1:1";
 
 deployedApp.it(
-	"a deployed app, or its migration, with a wrong setting stops, and its log is one line that names the setting and never shows its value",
+	"a deployed app, its migration or the setup of its databases with a wrong setting stops, and its log is one line that names the setting and never shows its value",
 	[],
-	function* ({ migratesWith, startsWith }) {
+	function* ({ migratesWith, runs, startsWith }) {
 		yield* outcomes([
 			["nothing set", () => startsWith({}), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
 			["a migration with nothing set", () => migratesWith({}), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
+			["the setup with nothing set", () => runs("setup"), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
 			[
 				"a rule of the app that quotes the value",
 				() => startsWith({ "SEASON": "hidden" }),

@@ -114,9 +114,11 @@ function hostLayer(state: InboxState) {
 				jobs: { runIn: "web" as const },
 				modules: appModules([
 					{
-						migrations: { components: [webhookReceipts()], loader: Migrator.fromRecord({}) },
+						migrations: { components: [webhookReceipts({ schema: state.receiptsSchema })], loader: Migrator.fromRecord({}) },
 						name: "webhooks",
-						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)),
+						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)).pipe(
+							Layer.provideMerge(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
+						),
 					},
 				]),
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
@@ -128,7 +130,6 @@ function hostLayer(state: InboxState) {
 			return Layer.unwrap(Effect.as(state.migrated ? Effect.void : migrateApp(app), webHost(app, web))).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),
 				Layer.provide(state.logs.layer),
-				Layer.provide(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
 			);
 		}),
 	);

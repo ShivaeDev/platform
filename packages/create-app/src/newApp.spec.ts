@@ -174,7 +174,7 @@ application.it(
 			],
 			["Quality calls in order", () => qualityCalls(), ["pnpm run format", "quality hooks pre-commit"]],
 			["commits", () => commits(), []],
-			["the hook saw staged", () => qualityGateSaw(), expect.arrayContaining(["package.json", "pnpm-lock.yaml", "src/server/server.ts"])],
+			["the hook saw staged", () => qualityGateSaw(), expect.arrayContaining(["package.json", "pnpm-lock.yaml", "src/server/main.ts"])],
 		]);
 	},
 	SETUP_TIMEOUT,

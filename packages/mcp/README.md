@@ -74,7 +74,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list. `DeclaredAuth` is for step 2, where only the tables matter and any address will do.
 
-2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `DeclaredAuth`. An app from create-app checks these tables in a story: write `personalData(DeclaredAuth)` in `src/test-support/accountData.ts` too.
+2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later). For that, write `auth: DeclaredAuth` in your app's description. An app from create-app checks these tables in a story: write `personalData(DeclaredAuth)` in `src/test-support/accountData.ts` too.
 
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 

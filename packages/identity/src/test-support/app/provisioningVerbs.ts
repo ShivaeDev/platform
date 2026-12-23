@@ -35,9 +35,10 @@ export function provisioningVerbs({ accounts, settings }: State, { named }: Call
 		return yield* answered(run.pipe(Effect.provide(ConfigProvider.layer(environment))), explained);
 	});
 	return {
-		provisionsAdmin: (name: string, password: string = CURRENT_PASSWORD) => {
-			tell(`the operator runs the admin step for ${name} with ${JSON.stringify(password)}`);
-			return command(Effect.as(provisionAdmin(auth, "owner"), "provisioned"), { "ADMIN_EMAIL": emailOf(name), "ADMIN_PASSWORD": password });
+		provisionsAdmin: (name: string, password: string = CURRENT_PASSWORD, process: Readonly<Record<string, string>> = {}) => {
+			tell(`the operator runs the admin step for ${name} with ${JSON.stringify({ password, ...process })}`);
+			const step = Effect.provideService(provisionAdmin(auth, "owner"), ProcessConfigProvider, ConfigProvider.fromEnvRecord(process));
+			return command(Effect.as(step, "provisioned"), { "ADMIN_EMAIL": emailOf(name), "ADMIN_PASSWORD": password, "PUBLIC_URL": "" });
 		},
 		// Each persona's own part of the seed, told as what it sees of its caller and of a row in the database.
 		runsSeed: Effect.fnUntraced(function* (personas: readonly Persona[], env: Readonly<Record<string, string>> = {}) {
