@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Fiber, FileSystem, Option, Queue, Schema, Stream } from "effect";
@@ -12,6 +13,7 @@ import { DEVELOPMENT_FILES } from "#test/developmentFiles.ts";
 import { emptyProject, writeFiles } from "#test/fixtureProject.ts";
 
 type Runner = Effect.Success<ReturnType<typeof startCommand>>;
+const BUILD = fileURLToPath(import.meta.resolve("#cli.ts"));
 const READY = "APP_READY=";
 const Started = Schema.fromJsonString(
 	Schema.Struct({
@@ -56,13 +58,19 @@ export const developmentApp = storyKit({
 	stages: [],
 	verbs: (state, story) => {
 		const run = Effect.fnUntraced(function* (worker: boolean, env: Readonly<Record<string, string>>) {
-			const args = ["--conditions=@shivaedev/source", "runner.ts", ...(worker ? ["src/server/worker.ts"] : [])];
-			const child = yield* startCommand(process.execPath, args, {
-				cwd: state.root,
-				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
-				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root, ...env },
-				extendEnv: true,
-			});
+			if (worker) {
+				yield* writeFiles(state.root, { "src/server/app.ts": "export const hasWorker = true;\n" });
+			}
+			const child = yield* startCommand(
+				process.execPath,
+				["--conditions=@shivaedev/source", `--import=${pathToFileURL(join(state.root, "holdRound.ts"))}`, BUILD, "dev"],
+				{
+					cwd: state.root,
+					// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
+					env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root, ...env },
+					extendEnv: true,
+				},
+			);
 			state.runner.child = child;
 			state.runner.output = yield* Stream.merge(child.stdout, child.stderr).pipe(
 				Stream.map(stripVTControlCharacters),
@@ -151,9 +159,12 @@ export const developmentApp = storyKit({
 			},
 			serverStarts: () => Effect.sync(() => state.started.filter(({ kind }) => kind === "server").length),
 			start: Effect.fn("DevelopmentStory.start")(function* ({ publicUrl, worker }: { readonly publicUrl?: string; readonly worker: boolean }) {
-				const at = publicUrl === undefined ? "" : ` with the PUBLIC_URL ${publicUrl}`;
+				const at = publicUrl === undefined ? "" : ` with PUBLIC_URL=${publicUrl} in .env.local`;
 				story.tell(`the developer starts an app ${worker ? "with" : "without"} a worker${at}`);
-				yield* run(worker, publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl });
+				if (publicUrl !== undefined) {
+					yield* writeFiles(state.root, { ".env.local": `PUBLIC_URL=${publicUrl}\n` });
+				}
+				yield* run(worker, {});
 			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
 			untilHostStarts: (wanted: { readonly client: string; readonly database: string }) =>

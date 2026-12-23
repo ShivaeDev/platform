@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.62.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.68.0 to 0.68.1.
+
+## 0.62.0 - 2026-12-23
+
+### Added
+
+- `jobModule` returns a `producer`, which gives the rest of the app the service to enqueue with, for every queue in its list and without their handlers. Write `ports: mailJobs.producer` in the registration instead of `ports: Jobs.layer({ jobs: [SendWelcome] })`.
+
+### Changed
+
+- the steps of `pgBossSchema()` name their errors, `PgBossError`, `SqlError` and `SchemaError`, in place of `unknown`.
+- a job whose queue does not exist is refused with the name of the queue and where to list it, instead of `Error PGBOSS_QUEUE_NOT_FOUND`.
+
+### Breaking
+
+- `makePgBoss` takes no list of queue names. Replace `makePgBoss("app/MailJobs", [SendWelcome.name])` with `makePgBoss("app/MailJobs")`. `PgBossQueueNamesError` is gone.
+
 ## 0.61.0 - 2026-12-23
 
 ### Changed

@@ -6,7 +6,7 @@ import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import createReceipts from "#server/migrations/0001_create_receipts.ts";
-import { inReceiptsSchema, WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
+import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { type Delivery, deliver } from "#test/deliver.ts";
 import { auditQueue, issueQueue } from "#test/fixture.ts";
@@ -73,7 +73,7 @@ export const inbox = storyKit({
 		answers: () => Effect.sync(() => state.answers.toSorted()),
 		appliesReceipts: () => {
 			story.tell("the deployment applies the webhook receipts component");
-			return webhookReceipts().apply.pipe(Effect.provideService(WebhookReceiptsSchema, state.receiptsSchema));
+			return webhookReceipts({ schema: state.receiptsSchema }).apply;
 		},
 		deliver: (delivery: Delivery) => {
 			story.tell(`github sends ${delivery}`);

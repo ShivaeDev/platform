@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0 - 2026-12-23
+
+### Fixed
+
+- The package brings its `docs` folder, which its README links to.
+
+### Breaking
+
+- `webService` and `workerService` build with Railpack and `pnpm build`, and start with `pnpm start` and `pnpm worker`. If yours are the same, delete `build` and `start` of both services in `.railway/project.ts`. A service that starts with the command of its Dockerfile now has to name it in `start`.
+
 ## 0.17.0 - 2026-12-23
 
 ### Breaking

@@ -19,7 +19,7 @@ export const orders = collection("orders", Schema.String, { owner: Schema.String
 `,
 	"src/server/connected.ts": `export const connected = (reactivity: Reactivity.Service) => reactivity.invalidateUnsafe(["orders"]); // reported
 `,
-	"src/server/orders.ts": `import { collectionInvalidationKeys, invalidationKeys, recordKey } from "@shivaedev/changes/keys.ts";
+	"src/server/orders.ts": `import { invalidationKeys, recordKey } from "@shivaedev/changes/keys.ts";
 import { invalidateOnCommit } from "@shivaedev/sql/transact.ts";
 import { Effect } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -36,7 +36,6 @@ export const place = Effect.fn("Orders.place")(function* (order: Order, several:
 	yield* invalidateOnCommit(several ? ["orders"] : [orders.item(order.id)]); // reported
 	yield* Reactivity.invalidate(["orders"]); // reported
 	yield* reactivity.invalidate(["orders"]); // reported
-	yield* reactivity.invalidate(collectionInvalidationKeys("orders")); // reported
 	yield* reactivity.invalidate([recordKey("orders", order.id)]); // reported
 
 	yield* invalidateOnCommit([orders.list, orders.item("alice"), orders.bucket.owner("alice")]);

@@ -11,7 +11,7 @@ import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { redactedHost } from "#redactedHost.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
-type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
+export type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
 
 // A worker serves no RPC group, so its policy holds the built-in rules, sensitiveKeys and the models its repositories declare as they are built.
 export function workerHost<const TApp extends WorkerDescription>(

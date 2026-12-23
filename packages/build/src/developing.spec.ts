@@ -51,7 +51,7 @@ developmentApp.it(
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "broken\n" });
 		yield* untilPrinted("The migration 0003_colour.ts is broken");
-		yield* untilPrinted("src/server/migrate.ts failed, so the app was not restarted");
+		yield* untilPrinted("src/server/main.ts migrate failed, so the app was not restarted");
 		yield* outcomes([
 			["running", () => runningHosts(), ["server"]],
 			["starts", () => serverStarts(), starts],
@@ -76,7 +76,7 @@ developmentApp.it(
 );
 
 developmentApp.it(
-	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
+	"with a PUBLIC_URL in .env.local that names an address in the network, the app trusts Vite as its proxy, so that a phone can call it",
 	[],
 	function* ({ hostStarts, start, trustedProxies }) {
 		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: false });
@@ -94,7 +94,7 @@ developmentApp.it(
 		yield* hostStarts();
 
 		yield* saves({ "src/server/greeting.ts": "export const greeting = ;\n" });
-		yield* untilPrinted("src/server/server.ts ended with exit code 1");
+		yield* untilPrinted("src/server/main.ts start ended with exit code 1");
 		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
 
 		expect(yield* hostStarts()).toStrictEqual({ ...HOST, greeting: "good morning" });

@@ -4,7 +4,7 @@ The admin [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/a
 
 ## Read and retry
 
-`PgBossInspection` reads the queues; provide its Layer with your `pgBossLayer`. The service from `makePgBoss` changes them.
+`PgBossInspection` reads the queues; provide its `layer` to the service that uses it. In an app whose [description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host brings the connection. A script of its own provides `pgBossLayer` from `@shivaedev/jobs/server/service.ts` too. The service from `makePgBoss` changes the queues.
 
 ```ts
 import { Effect } from "effect";

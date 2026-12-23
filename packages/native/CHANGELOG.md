@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.15.4 - 2026-12-23
+
+### Fixed
+
+- A release for Android opens again when a plugin brings WorkManager, as the one behind the `updates` part does. Since Capacitor 9 such an app closed as it opened, and only the release build did.
+
+## 0.15.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.75.0 to 0.75.1.
+- Update `@shivaedev/identity` from 0.64.0 to 0.64.1.
+- Update `@shivaedev/push` from 0.2.3 to 0.2.4.
+
+## 0.15.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.74.0 to 0.75.0.
+- Update `@shivaedev/identity` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/push` from 0.2.2 to 0.2.3.
+
 ## 0.15.1 - 2026-12-23
 
 ### Changed

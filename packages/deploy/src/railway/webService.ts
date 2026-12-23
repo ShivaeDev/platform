@@ -2,6 +2,7 @@ import { type ServiceConfigInput, service } from "railway/iac";
 
 export function webService(name: string, config: Omit<ServiceConfigInput, "variables">) {
 	return service(name, {
+		build: { buildCommand: "pnpm build", builder: "RAILPACK" },
 		tracing: { autoInstrumentation: false, enabled: true },
 		...config,
 		deploy: {
@@ -10,6 +11,7 @@ export function webService(name: string, config: Omit<ServiceConfigInput, "varia
 			healthcheckPath: "/health",
 			healthcheckTimeout: 120,
 			preDeployCommand: ["pnpm migrate"],
+			startCommand: "pnpm start",
 			...config.deploy,
 		},
 		env: {

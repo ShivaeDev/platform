@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/build",
-	"version": "0.27.1",
+	"version": "0.28.1",
 	"description": "An application's build setup and development runner: its Vite and Vitest configuration, and the generated wire and browser contract of each defined module",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/build#readme",
 	"bugs": {

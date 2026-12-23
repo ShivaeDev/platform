@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.28.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.110.0 to 0.110.1.
+
+## 0.28.0 - 2026-12-23
+
+### Changed
+
+- The first visit after you deploy a change to your app is faster. The build now keeps the libraries in a file of their own, so a returning browser fetches only your code again: about 0.5 seconds less on good 4G and 1.5 seconds less on a weak connection, measured with a new app. You change nothing. A deployment that also updates a library sends the libraries once more.
+
+### Fixed
+
+- `pnpm dev` keeps running when `vite.config.ts` and a server file are saved at the same moment, and the server starts on the new generated client.
+- `pnpm dev` restarts the server on the new generated client also when the machine is so busy that the generator starts late. Before, the server kept the old client until the next save.
+- When a page imports server code, the dev server shows the whole import chain over it, also when the machine is busy while the page loads for the first time.
+
+### Breaking
+
+- `appViteConfig` takes no list of addresses. `pnpm dev` sends `/rpc`, `/mcp` and everything under `/api/`, `/_platform` and `/.well-known` to your server. Delete the list: `appViteConfig([tailwindcss(), react()])`. Options such as `{ webPort: 5273 }` are now the second argument. Give a route of your own that Vite has to forward an address under `/api/`. `/health` answers on your server's own port.
+- `shivaedev-build dev` replaces `runDevelopment` and starts `src/server/main.ts`.
+
 ## 0.27.1 - 2026-12-23
 
 ### Changed

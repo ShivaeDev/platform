@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.59.4 - 2026-12-23
+
+### Changed
+
+- Generated apps use the latest released starter dependencies.
+
+## 0.59.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.68.0 to 0.68.1.
+
+## 0.59.2 - 2026-12-23
+
+### Changed
+
+- a new app has one entry file in place of eight.
+- the notes example of a new app lists its job once, and `producer.ts` is gone.
+
 ## 0.59.1 - 2026-12-23
 
 ### Fixed

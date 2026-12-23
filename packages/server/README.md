@@ -37,27 +37,33 @@ export const web = Effect.gen(function* () {
 });
 ```
 
-Each process is then a file with one call:
+One more file starts all of it. It is the only one that runs, so this is also where TypeScript says which service, session or job your app lacks:
 
 ```ts
-// server.ts
-import { start } from "@shivaedev/server/adapters/start.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
-import { app } from "./app.ts";
-import { web } from "./web.ts";
+// src/server/main.ts
+import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
 
-start(webHost(app, web));
+appCommands({
+	app: () => import("./app.ts"),
+	web: () => import("./web.ts"),
+});
 ```
 
-| Process   | Its file runs                          | When migrations are missing           |
-| --------- | -------------------------------------- | ------------------------------------- |
-| Migration | `NodeRuntime.runMain(migrateApp(app))` | It applies them and ends.             |
-| Web       | `start(webHost(app, web))`             | It does not start, and names them.    |
-| Worker    | `start(workerHost(app))`               | It waits for them up to five minutes. |
+| `node src/server/main.ts …` | What it does                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate`                   | Applies the migrations and ends.                                                                                                                  |
+| `start`                     | Runs the web server. It does not start while migrations are missing, and names them.                                                              |
+| `worker`                    | Runs the [jobs](#run-your-jobs), and waits up to five minutes for missing migrations.                                                             |
+| `setup`                     | Creates the local databases that `DATABASE_URL` and `TEST_DATABASE_URL` name.                                                                     |
+| `seed`                      | Runs your [seed](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme). Name its file: `seed: () => import("./seed.ts")`.     |
+| `admin`                     | Makes the [first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles). Name the role: `admin: Owner.name`. |
+| `auth-migration`            | Prints a [migration for the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app).                  |
+
+Without a command it lists those your app has. Each reads `.env.local` first, if there is one; a variable that is set already keeps its value.
 
 Run the migration first, with `DATABASE_URL` set to a database that exists. In an app from the starter, that is `pnpm build && pnpm migrate && pnpm start`. The web server then answers on `http://127.0.0.1:3000`, or where `HOST` and `PORT` say. A setting that is missing or wrong stops the start with one line that names it.
 
-If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched.
+If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched. The migration does not read it, so it runs with `DATABASE_URL` alone. For a default of your own, such as the port, add `ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ PORT: "4000" }))` to it.
 
 ## Put your modules in
 
@@ -300,14 +306,7 @@ An operation in which the same name is secret in one place and public in another
 
 ## Develop on your machine
 
-`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, [`runDevelopment`](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop) does that with the files above and one more, which creates the databases that `DATABASE_URL` and `TEST_DATABASE_URL` name:
-
-```ts
-// setup-database.ts
-import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
-
-NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
-```
+`shivaedev-build dev`, which is `pnpm dev` in an app from the starter, [prepares PostgreSQL, migrates and starts everything](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop).
 
 To start with an empty database, stop `pnpm dev` and run `pnpm db:setup --fresh`. **It deletes the data in your local database without asking.** The test database stays, and a database on another machine is refused.
 
