@@ -27,7 +27,7 @@ function references(tree: Tree): readonly Node[] {
 	return names;
 }
 
-// Nearly every check asks what a name refers to, so those answers come in one request.
+// A check that asks what nearly every name refers to gets those answers in one request.
 export function askNames(compiled: PackageProgram, files: readonly ProgramFile[]): void {
 	askSymbols(
 		compiled,
@@ -37,12 +37,10 @@ export function askNames(compiled: PackageProgram, files: readonly ProgramFile[]
 
 export function programFiles(compiled: PackageProgram, root: string, files: readonly SourceFile[]): readonly ProgramFile[] {
 	const trees = compiled.api.batch(...files.map((file) => compiled.program.getSourceFile.gen(join(root, file.path))));
-	const read = files.flatMap(({ path }, index) => {
+	return files.flatMap(({ path }, index) => {
 		const tree = trees[index];
 		return tree === undefined ? [] : [{ path, tree }];
 	});
-	askNames(compiled, read);
-	return read;
 }
 
 export function findingAt({ path, tree }: ProgramFile, node: Node, message: string): Finding {
