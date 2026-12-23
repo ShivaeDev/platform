@@ -10,10 +10,11 @@ const KEEPS_FIRST_VERSION =
 const MIGRATIONS = "src/modules/notes/server/migrations";
 
 developmentApp.it(
-	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, and Ctrl-C ends them and Vite",
+	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, a page opened before the server listens waits for it, and Ctrl-C ends them and Vite",
 	[],
-	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, runningHosts, start }) {
+	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, opensPage, runningHosts, start }) {
 		yield* start({ worker: true });
+		expect(yield* opensPage()).toStrictEqual({ serverListens: true });
 
 		yield* outcomes([
 			["one host", () => hostStarts(), HOST],
@@ -32,9 +33,9 @@ developmentApp.it(
 );
 
 developmentApp.it(
-	"an operation and a migration saved together restart the server once, on the migrated database and the new client, and a migration that fails keeps it running",
+	"an operation and a migration saved together restart the server once, on the migrated database and the new client, a migration that fails keeps it running until its repair, and only one saved again after it was applied says that the database keeps its first version",
 	[],
-	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilPrinted }) {
+	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilPrinted, warnings }) {
 		yield* start({ worker: false });
 		yield* hostStarts();
 
@@ -58,39 +59,19 @@ developmentApp.it(
 		yield* outcomes([
 			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
 			["starts", () => serverStarts(), 3],
+			["warnings", () => warnings(), []],
 		]);
-	},
-);
 
-developmentApp.it(
-	"a migration saved again after it was applied says that the database keeps its first version, and one that is not applied yet says nothing",
-	[],
-	function* ({ hostStarts, saves, start, untilPrinted, warnings }) {
-		yield* start({ worker: false });
-		yield* hostStarts();
-
-		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "broken\n" });
-		yield* untilPrinted("src/server/migrate.ts failed");
-		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "export default undefined;\n" });
-		yield* hostStarts();
-		expect(yield* warnings()).toStrictEqual([]);
-
-		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "export default null;\n" });
+		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "export default null;\n" });
 		yield* hostStarts();
 		yield* saves({ [`${MIGRATIONS}/0001_notes.ts`]: "export default null;\n" });
 		yield* hostStarts();
 		expect(yield* warnings()).toStrictEqual([
-			`${MIGRATIONS}/0002_colour.ts ${KEEPS_FIRST_VERSION}`,
+			`${MIGRATIONS}/0003_colour.ts ${KEEPS_FIRST_VERSION}`,
 			`${MIGRATIONS}/0001_notes.ts ${KEEPS_FIRST_VERSION}`,
 		]);
 	},
 );
-
-developmentApp.it("a page opened before the server listens waits for it", [], function* ({ opensPage, start }) {
-	yield* start({ worker: false });
-
-	expect(yield* opensPage()).toStrictEqual({ serverListens: true });
-});
 
 developmentApp.it(
 	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
