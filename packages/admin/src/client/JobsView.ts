@@ -18,7 +18,7 @@ export function JobsView({ api }: JobsViewProps) {
 		{ className: "min-w-0 space-y-8" },
 		createElement(JobsHealthMetrics, { state: health }),
 		createElement(QueryView<readonly RegisteredQueue[], unknown>, {
-			content: (registered) => createElement(JobsQueues, { api, queues: registered }),
+			content: (registered) => createElement(JobsQueues, { api, health, queues: registered }),
 			query: queues,
 		}),
 	);
