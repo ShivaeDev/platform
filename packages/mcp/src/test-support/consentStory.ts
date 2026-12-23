@@ -35,47 +35,40 @@ export const consentStory = storyKit({
 	name: "an app's consent page",
 	runIf: testDatabase,
 	stages: [],
-	verbs: ({ host, state }, story) => {
-		function page() {
-			if (state.page === undefined) {
-				throw new Error("Nobody has opened the page yet");
+	verbs: ({ host, state }, story) => ({
+		asks: Effect.fnUntraced(function* (kind: ClientKind = {}) {
+			story.tell(`a program asks to use the app as Ada: ${JSON.stringify(kind)}`);
+			const { authorization, finish } = yield* startSignIn(host, kind);
+			state.address = yield* consentAddress(host, "Ada", authorization);
+			state.finish = finish;
+		}),
+		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
+			story.tell(`Ada opens the page with ${change ?? "the request as the program made it"}`);
+			const address = new URL(state.address);
+			if (change !== undefined) {
+				CHANGES[change](address);
 			}
-			return state.page;
-		}
-		return {
-			asks: Effect.fnUntraced(function* (kind: ClientKind = {}) {
-				story.tell(`a program asks to use the app as Ada: ${JSON.stringify(kind)}`);
-				const { authorization, finish } = yield* startSignIn(host, kind);
-				state.address = yield* consentAddress(host, "Ada", authorization);
-				state.finish = finish;
-			}),
-			opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
-				story.tell(`Ada opens the page with ${change ?? "the request as the program made it"}`);
-				const address = new URL(state.address);
-				if (change !== undefined) {
-					CHANGES[change](address);
-				}
-				state.page = yield* openConsentPage(host, "Ada", `${address.pathname}${address.search}`, story.tell);
-				yield* state.page.settle();
-				return state.page.text();
-			}),
-			passes: (time: Duration.Input) => TestClock.adjust(time),
-			presses: Effect.fnUntraced(function* (name: string) {
-				yield* page().click({ name, role: "button" });
-				yield* page().settle();
-				return page().text();
-			}),
-			// The program runs outside the browser, so it does not send its calls through the page.
-			toolsOfProgram: Effect.fnUntraced(function* () {
-				const answeredAt = window.location.href;
-				vi.unstubAllGlobals();
-				const refusal = new URL(answeredAt).searchParams.get("error");
-				if (state.finish === undefined || refusal !== null) {
-					return refusal;
-				}
-				const { token } = yield* state.finish(answeredAt);
-				return yield* listTools(yield* connect(`${host.baseUrl}/mcp`, { authorization: `Bearer ${token}` }));
-			}),
-		};
-	},
+			state.page = yield* openConsentPage(host, "Ada", `${address.pathname}${address.search}`, story.tell);
+			yield* state.page.settle();
+			return state.page.text();
+		}),
+		passes: (time: Duration.Input) => TestClock.adjust(time),
+		presses: Effect.fnUntraced(function* (name: string) {
+			const page = yield* Effect.fromNullishOr(state.page);
+			yield* page.click({ name, role: "button" });
+			yield* page.settle();
+			return page.text();
+		}),
+		// The program runs outside the browser, so it does not send its calls through the page.
+		toolsOfProgram: Effect.fnUntraced(function* () {
+			const answeredAt = window.location.href;
+			vi.unstubAllGlobals();
+			const refusal = new URL(answeredAt).searchParams.get("error");
+			if (state.finish === undefined || refusal !== null) {
+				return refusal;
+			}
+			const { token } = yield* state.finish(answeredAt);
+			return yield* listTools(yield* connect(`${host.baseUrl}/mcp`, { authorization: `Bearer ${token}` }));
+		}),
+	}),
 });

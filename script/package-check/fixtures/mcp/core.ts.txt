@@ -9,7 +9,7 @@ import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
 
 const require = createRequire(import.meta.url);
 for (const context of [require, createRequire(require.resolve("@shivaedev/mcp/routes.ts")), createRequire(require.resolve("@shivaedev/identity/server/SessionPolicy.ts"))]) {
-  for (const peer of ["better-auth", "@better-auth/oauth-provider"]) {
+  for (const peer of ["better-auth", "@better-auth/oauth-provider", "react", "@tanstack/react-router", "@effect/atom-react", "@shivaedev/react"]) {
     assert.throws(() => context.resolve(peer), { code: "MODULE_NOT_FOUND" });
   }
 }
