@@ -11,7 +11,6 @@ const PULL = `${REPOSITORY}/pulls/1`;
 // Every kind of request the client sends. A claim about all of them is one story that makes each call.
 export const calls = {
 	artifact: (client: Client, byteLimit = 1024 * 1024) => client.downloadArtifactArchive({ artifactId: 7, byteLimit, owner: "acme", repo: "widgets" }),
-	diff: (client: Client, byteLimit = 1024) => client.text(PULL, "application/vnd.github.diff", byteLimit),
 	graphql: (client: Client, responseByteLimit?: number) =>
 		client
 			.graphql(

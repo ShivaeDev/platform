@@ -1,14 +1,14 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeSocket";
 import { Clock, Effect, Layer } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { until } from "@shivaedev/test-story/server/until.ts";
 import { makeClient } from "#makeClient.ts";
 import { nameHost } from "#namedHost.ts";
 import { SocketClock } from "#SocketClock.ts";
-import { shown } from "#test/answers.ts";
 import { Journal } from "#test/journal/Journal.ts";
 import type { NotesApp } from "#test/notes/story.ts";
-import { settled } from "#test/settled.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 export interface BundledPage {
@@ -44,7 +44,11 @@ function told(error: unknown) {
 type Opened = Effect.Success<ReturnType<typeof openBundled>>;
 
 function read({ client, registry }: Opened) {
-	return Effect.map(settled(registry, client.api.journal.entries.query()), (result) => shown(result, String));
+	const entries = client.api.journal.entries.query();
+	const answer = until(AtomRegistry.toStream(registry, entries), (result) => !(AsyncResult.isInitial(result) || result.waiting), {
+		name: "the journal",
+	});
+	return Effect.flatMap(answer, () => answered(AtomRegistry.getResult(registry, entries)));
 }
 
 // A page in an app bundle, such as a phone's, has no cookie: it reaches the host with what makeClient and nameHost give it.

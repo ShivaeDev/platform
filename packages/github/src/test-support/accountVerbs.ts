@@ -11,7 +11,6 @@ import { verifyWebhook } from "#verifyWebhook.ts";
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ name: Schema.String })) });
 const Installations = Schema.Array(Schema.Struct({ account: Schema.Struct({ login: Schema.String }) }));
 const AppRecord = Schema.Struct({ slug: Schema.String });
-const Delivery = Schema.Struct({ action: Schema.String });
 const INSTALLATIONS = { alice: 7, bob: 8 };
 
 export type Person = keyof typeof INSTALLATIONS;
@@ -62,10 +61,8 @@ export function accountVerbs({ installations, jwts, revoke, url }: Engine, { att
 				),
 			),
 		receive: ({ body, secret = credentials.webhookSecret, signature }: SignedDelivery) =>
-			attempt("the application checks and decodes a delivery", verifyWebhook(Buffer.from(body), signature, Redacted.make(secret), Delivery)),
-		receiveUnread: ({ body, secret = credentials.webhookSecret, signature }: SignedDelivery) =>
 			attempt(
-				"the application checks a delivery without decoding it",
+				"the application checks a delivery",
 				verifyWebhook(Buffer.from(body), signature, Redacted.make(secret)).pipe(Effect.as("signed by GitHub")),
 			),
 		revoke: (person: Person) =>

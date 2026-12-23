@@ -1,4 +1,4 @@
-import { Cache, Clock, DateTime, Duration, Effect, Exit, Option, Redacted, Schema } from "effect";
+import { Cache, Clock, DateTime, Duration, Effect, Exit, Redacted, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { Jwk, Jwt } from "effect/jose";
 import { makeApiClient } from "@shivaedev/http/apiClient.ts";
@@ -88,13 +88,7 @@ export const fcmTransport = Effect.fnUntraced(function* (serviceAccount: Redacte
 	);
 	const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}/messages:send`;
 	function expire(refused: Redacted.Redacted<string>) {
-		return Cache.getOption(accessTokens, undefined).pipe(
-			Effect.flatMap((cached) =>
-				Option.isSome(cached) && Redacted.value(cached.value.accessToken) === Redacted.value(refused)
-					? Cache.invalidate(accessTokens, undefined)
-					: Effect.void,
-			),
-		);
+		return Effect.asVoid(Cache.invalidateWhen(accessTokens, undefined, (access) => access.accessToken === refused));
 	}
 	return Effect.fn("PushTransport.fcm")(function* ({ device, expiresAt, placeholder, sealed }: PushDelivery) {
 		const { accessToken } = yield* Cache.get(accessTokens, undefined);

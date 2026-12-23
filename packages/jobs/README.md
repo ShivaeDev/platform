@@ -225,7 +225,7 @@ export const SendWelcome = defineQueue({
 });
 ```
 
-The page shows only the queues and schedules you give it, so add each new one there:
+The page shows the queues and schedules you give it, so add each new one there:
 
 ```ts
 import { Layer } from "effect";

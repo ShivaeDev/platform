@@ -7,7 +7,7 @@ export function bucket<TSchema extends Schema.Top & Schema.ConstraintCodec<Bucke
 	return schema.annotate({ "@shivaedev/changes/bucket": true });
 }
 
-export function decodeBucketValue(schema: Schema.Constraint) {
+function decodeBucketValue(schema: Schema.Constraint) {
 	return Schema.decodeUnknownEffect(Schema.make<Schema.Codec<BucketValue, unknown>>(schema.ast));
 }
 

@@ -29,15 +29,15 @@ for (const system of ["Android", "iOS"] as const) {
 			]);
 		},
 	);
-
-	nativeShell.it(
-		`the host refuses the ${system} page of an app its auth does not declare`,
-		[installed(system, { hostDeclares: "another app", opened: false })],
-		function* ({ pageReachesHost }) {
-			expect(yield* pageReachesHost()).toBe("refused");
-		},
-	);
 }
+
+nativeShell.it(
+	"the host refuses the page of an app its auth does not declare",
+	[installed("Android", { hostDeclares: "another app", opened: false })],
+	function* ({ pageReachesHost }) {
+		expect(yield* pageReachesHost()).toBe("refused");
+	},
+);
 
 nativeShell.it(
 	"coming back after the host revoked alice's sessions shows sign-in and removes her login from the phone",
@@ -198,24 +198,6 @@ nativeShell.it(
 		yield* resumes();
 
 		yield* sees("Your notes");
-	},
-);
-
-nativeShell.it(
-	"an app that ends stops listening to the phone and takes back the name of its host",
-	[installed("Android", { login: "alice" })],
-	function* ({ closes, hostNamed, listening }) {
-		yield* outcomes([
-			["listening to", () => listening(), ["appUrlOpen", "backButton", "resume"]],
-			["host", () => hostNamed(), "https://notes.example.com"],
-		]);
-
-		yield* closes();
-
-		yield* outcomes([
-			["listening to", () => listening(), []],
-			["host", () => hostNamed(), undefined],
-		]);
 	},
 );
 

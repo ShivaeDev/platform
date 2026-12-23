@@ -2,7 +2,6 @@ import { Deferred, Effect, Queue, Stream, SubscriptionRef } from "effect";
 import { changes } from "@shivaedev/sql/changes.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { each } from "#each.ts";
 import { database, testDatabase } from "#test/database.ts";
@@ -16,7 +15,6 @@ export const keyed = storyKit({
 		const stopped = yield* Queue.unbounded<string>();
 		const settled = yield* Queue.unbounded<void>();
 		const gates = new Map<number, Deferred.Deferred<void>>();
-		const { names, tracer } = yield* spanRecorder;
 		const handle = yield* each({
 			act: (row: Task) =>
 				Effect.gen(function* () {
@@ -32,18 +30,18 @@ export const keyed = storyKit({
 			key: (row) => row.id,
 			keys: [tasks.list],
 			read: sql<Task>`select id, title, due from tasks order by id`,
-		}).pipe(Effect.withTracer(tracer));
+		});
 		yield* SubscriptionRef.changes(handle.state).pipe(
 			Stream.runForEach((state) => (state.status === "waiting" ? Queue.offer(settled, undefined).pipe(Effect.asVoid) : Effect.void)),
 			Effect.forkScoped({ startImmediately: true }),
 		);
-		return { gates, handle, names, settled, sql, started, stopped };
+		return { gates, handle, settled, sql, started, stopped };
 	},
 	layer: database,
 	name: "keyed PostgreSQL reconciliation",
 	runIf: testDatabase,
 	stages: [],
-	verbs: ({ gates, handle, names, settled, sql, started, stopped }) => ({
+	verbs: ({ gates, handle, settled, sql, started, stopped }) => ({
 		add: (id: number, title: string) =>
 			Effect.gen(function* () {
 				yield* sql`insert into tasks (id, title) values (${id}, ${title})`;
@@ -64,7 +62,6 @@ export const keyed = storyKit({
 				Stream.runDrain,
 			),
 		failure: () => SubscriptionRef.get(handle.state),
-		reconcilerSpans: () => Effect.map(names(), (spans) => spans.filter((span) => span.startsWith("Reconciler."))),
 		refresh: () => handle.refresh,
 		remove: (id: number) =>
 			Effect.gen(function* () {

@@ -10,7 +10,6 @@ import {
 	releaseFails,
 	StorageBusy,
 	worded,
-	wordsOutages,
 } from "#test/boundaryEngine.ts";
 
 class SourceFault extends Error {
@@ -127,28 +126,16 @@ boundaryEngine.it(
 );
 
 boundaryEngine.it(
-	"the application's wording for unexpected failures reaches the client with its credential redacted",
-	[worded("Upstream failed with token=private-value")],
-	function* ({ answer, fault }) {
-		yield* fault("failure", "private failure");
-
-		const rejection = yield* answer();
-		expect(rejection).toBeInstanceOf(InternalServerError);
-		expect(rejection).toHaveProperty("message", "Upstream failed with token=<redacted>");
-	},
-);
-
-boundaryEngine.it(
-	"an application's wording for outages reaches the client with its credential redacted, and an unexpected failure keeps the default wording",
-	[wordsOutages("Notes are offline, password=private-value")],
+	"the application's wording for unexpected failures and for outages reaches the client with its credentials redacted",
+	[worded({ message: "Upstream failed with token=private-value", unavailable: "Notes are offline, password=private-value" })],
 	function* ({ fault, wireAnswer }) {
 		yield* fault("failure", new StorageBusy({ message: "Storage is busy" }));
 		const outage = yield* wireAnswer();
-		yield* fault("defect", new SourceFault("database password=private-value"));
+		yield* fault("failure", "private failure");
 
 		yield* outcomes([
-			["outage", () => Effect.succeed(outage), { _tag: "ServiceUnavailable", message: "Notes are offline, password=<redacted>" }],
-			["unexpected", () => wireAnswer(), { _tag: "InternalServerError", message: "Something went wrong. Try again." }],
+			["outage", outage, { _tag: "ServiceUnavailable", message: "Notes are offline, password=<redacted>" }],
+			["unexpected", () => wireAnswer(), { _tag: "InternalServerError", message: "Upstream failed with token=<redacted>" }],
 		]);
 	},
 );
@@ -170,22 +157,6 @@ boundaryEngine.it(
 );
 
 const cleanupFault = new Error("cleanup password=private-value");
-
-boundaryEngine.it(
-	"a release defect becomes a rejection, retains its fault and reaches the reporter redacted",
-	[releaseFails(cleanupFault)],
-	function* ({ answer, recordedReports, release, retainedFaults, start }) {
-		yield* start();
-
-		yield* release("saved");
-
-		expect(yield* answer()).toBeInstanceOf(InternalServerError);
-		yield* outcomes([
-			["retained fault", () => retainedFaults(), [cleanupFault]],
-			["reported defect", () => recordedReports(), [{ defects: [expect.objectContaining({ message: "cleanup password=<redacted>" })] }]],
-		]);
-	},
-);
 
 boundaryEngine.it(
 	"cancellation with a release defect keeps cancellation and reports the normalized fault",

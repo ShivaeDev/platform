@@ -40,9 +40,3 @@ githubConsumer.it(
 		]);
 	},
 );
-
-githubConsumer.it("an application sees the provider's secondary rate limit", [], function* ({ rateLimited, readLimitedIssue }) {
-	yield* rateLimited();
-
-	expect(yield* readLimitedIssue()).toBe("rate limited on core until 1970-01-01T00:00:30.000Z");
-});

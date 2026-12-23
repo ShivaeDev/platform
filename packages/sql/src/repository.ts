@@ -101,11 +101,11 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 		const resolved = resolveRepositoryOptions(options);
 		const { idColumn, tableName } = resolved;
 		const idColumns = (typeof idColumn === "object" ? idColumn : [idColumn]).map(String);
-		yield* refuseKeyFields(tableName, model.fields, { conflictColumns: options.conflictColumns, idColumns, tuples: options.collection?.tuples });
+		yield* refuseKeyFields(tableName, model.fields, { conflictColumns: options.conflictColumns, idColumns });
 		yield* validateRepositoryCollection(model.fields, resolved);
-		const changes = yield* repositoryChanges(model, tableName, idColumns, options.collection?.tuples);
+		const changes = yield* repositoryChanges(model, tableName, idColumns);
 		yield* loadColumnKeyFor(model.fields);
-		const recordRead = makeRecordRead(model, { idColumns, tableName, tuples: options.collection?.tuples });
+		const recordRead = makeRecordRead(model, { idColumns, tableName });
 		const crud = {
 			...(yield* makeCompositeCrud(model, { ...resolved, columns: idColumns, recordRead }, changes)),
 			deleteBatched: yield* makeBatchedDelete(model, resolved, changes),

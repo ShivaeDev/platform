@@ -15,7 +15,8 @@ export interface PackageProgram {
 const CHECKED = { allowJs: true, jsx: JsxEmit.Preserve, skipLibCheck: true, strict: true, target: ScriptTarget.ESNext };
 
 // A program has one set of options, so a package resolves its imports and loads its ambient types the way its own tsconfig does.
-export function packageProgram({ api }: Effect.Success<typeof initializeCompiler>) {
+export function packageProgram(state: Effect.Success<typeof initializeCompiler>) {
+	const { api } = state;
 	return Effect.fn("Compiler.packageProgram")(function* (root: string, directory: string, files: readonly SourceFile[]) {
 		const configured = yield* nearestHolding(root, "tsconfig.json", [directory]);
 		const paths = files.map((file) => join(root, file.path));
@@ -24,7 +25,11 @@ export function packageProgram({ api }: Effect.Success<typeof initializeCompiler
 				const program = api.createProgram(paths, { ...resolutionOptions(api, root, configured(directory)), ...CHECKED });
 				return { api, checker: program.getProject().checker, program };
 			}),
-			({ program }) => Effect.sync(() => program.dispose()),
+			({ program }) =>
+				Effect.sync(() => {
+					state.previous?.dispose();
+					state.previous = program;
+				}),
 		);
 	});
 }
