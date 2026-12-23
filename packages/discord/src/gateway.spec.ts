@@ -176,4 +176,3 @@ discord.it(
 		expect(yield* loggedText()).toMatch(/session start limit could not be read; identifying anyway.*RemoteHttpError/u);
 	},
 );
-// Measured: the files of #3351.

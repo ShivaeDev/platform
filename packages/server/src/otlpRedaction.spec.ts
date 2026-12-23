@@ -45,5 +45,3 @@ host.it(
 		]);
 	},
 );
-// Measured: the files of #3295.
-// Measured: the files of #3295.

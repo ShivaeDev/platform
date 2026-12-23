@@ -155,4 +155,3 @@ database.it(
 		expect(yield* timeline("app")).toStrictEqual(["app: Worker ready to take jobs", "job 42 finished"]);
 	},
 );
-// Measured: the files of #3352.

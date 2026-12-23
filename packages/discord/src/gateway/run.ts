@@ -70,4 +70,3 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 	);
 	return yield* Effect.raceFirst(connecting, handling);
 });
-// Measured: the files of #3351.
