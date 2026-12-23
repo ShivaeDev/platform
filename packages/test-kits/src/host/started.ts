@@ -1,12 +1,13 @@
 import { ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { AUTH_TEST_SECRET } from "#identity/adapters/betterAuth.ts";
+import { AUTH_TEST_SECRET, type MintOptions, mintUser } from "#identity/adapters/betterAuth.ts";
 import { makePgBossTesting, testRetryPolicy } from "#jobs/testing.ts";
 
 const PUBLIC_URL = "https://app.example";
@@ -14,7 +15,9 @@ const PROXIED = { "HOST": "0.0.0.0", "PUBLIC_URL": PUBLIC_URL, "TRUSTED_PROXY": 
 // A deployment's proxy keeps the public address in these headers and calls the app by an internal name.
 const FORWARDED = { "host": "internal.test", "x-forwarded-host": new URL(PUBLIC_URL).host, "x-forwarded-proto": "https" };
 
-export interface StartedHostOptions {
+export interface StartedHostOptions<TAuth extends AuthDeclaration = AuthDeclaration> {
+	// The app's declaration of its sign-in, which signedIn needs.
+	readonly auth?: TAuth;
 	readonly behindProxy?: boolean;
 	// A setting that is undefined is missing, also when the kit would have set it.
 	readonly env?: Readonly<Record<string, string | undefined>>;
@@ -25,9 +28,9 @@ function settings(env: Readonly<Record<string, string | undefined>>) {
 	return ConfigProvider.layer(ConfigProvider.fromEnv({ env: Object.fromEntries(set) }));
 }
 
-export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R>(
+export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R, TAuth extends AuthDeclaration>(
 	host: Layer.Layer<A | HttpServer.HttpServer, E, R>,
-	{ behindProxy = false, env = {} }: StartedHostOptions = {},
+	{ auth, behindProxy = false, env = {} }: StartedHostOptions<TAuth> = {},
 ) {
 	const database = yield* PostgresTestDatabase;
 	const jobs = makePgBossTesting({ retryPolicy: testRetryPolicy });
@@ -47,5 +50,17 @@ export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R>
 	const listening = `http://127.0.0.1:${address.port}`;
 	const baseUrl = behindProxy ? (yield* forwardingProxy(listening, { headers: FORWARDED })).url : listening;
 	const origin = behindProxy ? PUBLIC_URL : baseUrl;
-	return { baseUrl, context, jobs, logs, origin, visitor: () => httpVisitor(baseUrl, { baseUrl: origin }) };
+	function visitor() {
+		return httpVisitor(baseUrl, { baseUrl: origin });
+	}
+	const signedIn = Effect.fnUntraced(function* (name: string, options?: MintOptions<TAuth>) {
+		if (auth === undefined) {
+			return yield* Effect.die("Nobody can sign in to a host without `auth`: give startedHost the app's declaration");
+		}
+		const { cookies, user } = yield* mintUser(auth, { origin }, name, options);
+		const person = yield* visitor();
+		yield* person.seedCookies(cookies);
+		return { ...person, user };
+	});
+	return { baseUrl, context, jobs, logs, origin, signedIn, visitor };
 });

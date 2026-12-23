@@ -8,7 +8,6 @@ import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const noteStatistics = storyKit({
@@ -23,7 +22,7 @@ export const noteStatistics = storyKit({
 	verbs: ({ host }, story) => ({
 		opensAs: Effect.fn("NoteStatistics.opensAs")(function* (role: typeof AppAccess.Role.Type, route: string) {
 			story.tell(`carol, who has the ${role} role, opens ${route}`);
-			const carol = yield* signedInVisitor(host, "carol", role);
+			const carol = yield* host.signedIn("carol", { role });
 			const page = yield* openApp({ host, route, visitor: carol });
 			const screen = uiScreenVerbs(page, story.tell);
 			yield* screen.settle();
@@ -44,7 +43,7 @@ export const noteStatistics = storyKit({
 
 export function noteOf(name: string, title: string) {
 	return noteStatistics.trait("notes", `${name} has the note ${JSON.stringify(title)}`, function* ({ host }) {
-		const notes = yield* notesRequests(yield* signedInVisitor(host, name));
+		const notes = yield* notesRequests(yield* host.signedIn(name));
 		yield* notes(name, () => undefined).create(title);
 	});
 }

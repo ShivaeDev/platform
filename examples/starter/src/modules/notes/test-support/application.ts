@@ -7,7 +7,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const app = storyKit({
 	...postgres,
@@ -49,7 +48,7 @@ export const app = storyKit({
 
 export function signedIn(name: string) {
 	return app.trait("accounts", `${name} is signed in`, function* ({ host, people }) {
-		people.set(name, yield* notesRequests(yield* signedInVisitor(host, name)));
+		people.set(name, yield* notesRequests(yield* host.signedIn(name)));
 	});
 }
 

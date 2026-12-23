@@ -7,8 +7,8 @@ Stories need an inbox, a signed-in person, a phone or a Discord server before th
 A story about notes should not begin with a sign-in form. One call in the kit gives it a person whose session the real host accepts:
 
 ```ts
-const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", { role: "owner" });
-const response = yield* client.get("/notes", { headers: alice.headers });
+const alice = yield* host.signedIn("alice", { role: "owner" });
+const response = yield* alice.request("/notes");
 ```
 
 Only what stands outside the application is fake. Its auth, its SQL, its RPC and its HTTP run for real.
@@ -43,11 +43,12 @@ A package that is no app takes its database from [`@shivaedev/test-sql`](https:/
 ```ts
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-const host = yield* startedHost(webHost(app, web));
-const alice = yield* host.visitor();
+const host = yield* startedHost(webHost(app, web), { auth: AppAuth });
+const stranger = yield* host.visitor();
+const alice = yield* host.signedIn("alice", { role: "owner" });
 ```
 
-`visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
+`visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `signedIn` is somebody with an account who has signed in already, with the account in `user`. She is `alice@app.test`, and gives a `password` when the story asks for it later. It takes the [same options as `mintUser`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md#start-signed-in) and needs `auth`, your declaration of the sign-in. `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
 
 The database, the port and the secret of the sign-in are set. Add the settings of your app in `env`, and give `undefined` to take one away. This app runs behind a proxy at `https://app.example`, and does not start, because it does not know whom to trust:
 

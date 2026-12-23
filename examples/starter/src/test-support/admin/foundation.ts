@@ -7,7 +7,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 
@@ -61,6 +60,6 @@ export const foundationAdmin = storyKit({
 
 export function signedInAs(name: string, role: typeof AppAccess.Role.Type) {
 	return foundationAdmin.trait("accounts", `${name} is signed in with the ${role} role`, function* ({ host, people }) {
-		people.set(name, yield* signedInVisitor(host, name, role));
+		people.set(name, yield* host.signedIn(name, { role }));
 	});
 }

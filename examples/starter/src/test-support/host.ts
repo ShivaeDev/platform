@@ -6,11 +6,12 @@ import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { AppAuth } from "#server/AppAuth.ts";
 import { web } from "#server/web.ts";
 import { environment, testApp } from "#test-support/app.ts";
 
 export function startHost(replacements: Layer.Layer<never> = Layer.empty) {
-	return startedHost(webHost({ ...testApp, replacements }, web));
+	return startedHost(webHost({ ...testApp, replacements }, web), { auth: AppAuth });
 }
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;

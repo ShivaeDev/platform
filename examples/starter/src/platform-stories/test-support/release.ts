@@ -12,7 +12,6 @@ import { app } from "#server/app.ts";
 import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
 	const { url } = yield* PostgresTestDatabase;
@@ -35,7 +34,7 @@ export const release = storyKit({
 	clock,
 	*create() {
 		const host = yield* startHost();
-		const alice = yield* signedInVisitor(host, "alice");
+		const alice = yield* host.signedIn("alice");
 		const engine: {
 			readonly live: Effect.Success<ReturnType<typeof liveNotes>>;
 			lock: Effect.Success<ReturnType<typeof lockNote>> | undefined;
