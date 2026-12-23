@@ -18,7 +18,7 @@ export const notesScreen = storyKit({
 			phone: yield* notesRequests(laptop.visitor),
 		};
 	},
-	inspect: ({ laptop: { history, view } }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ laptop }) => laptop.shows(),
 	name: "notes screen",
 	stages: [],
 	verbs: ({ bob, laptop, phone }, story) => {

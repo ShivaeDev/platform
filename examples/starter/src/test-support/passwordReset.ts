@@ -22,7 +22,7 @@ export const passwordReset = storyKit({
 		const visitor = yield* httpVisitor(host.baseUrl);
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ shows }) => shows(),
 	name: "password reset",
 	stages: [],
 	verbs: (engine, story) => {

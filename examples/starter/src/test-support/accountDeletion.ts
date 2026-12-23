@@ -43,7 +43,7 @@ export const accountDeletion = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: accountScreen,
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ shows }) => shows(),
 	name: "account deletion",
 	stages: [],
 	verbs: (engine, story) => accountVerbs(engine, story.tell),

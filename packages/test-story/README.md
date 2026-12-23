@@ -52,16 +52,15 @@ This story expects the words to be counted before a worker has run:
 AssertionError: expected [ 'Buy oat milk: Counting words…' ] to strictly equal [ 'Buy oat milk: 3 words' ]
 
          wait for the screen's pending work
-         the screen has no pending work
          enter a value in field labelled "New note"
          click button named "Add note"
          wait for the screen's pending work
-         the screen has no pending work
 ✗        the test failed after the line above
          at src/modules/notes/client/writingNotes.dom.spec.ts:9:30
 
 The notes screen when the test failed:
-{"route":"/","text":"…Saved notesRefreshTitleWordsBuy oat milkCounting words…"}
+{"route":"/","fields":["Theme: system","New note: (empty)"],
+"text":"…Add note\nAdded Buy oat milk\nSaved notes\nRefresh\nTitleWords\nBuy oat milkCounting words…"}
 ```
 
 Read it from the top: what was expected, what happened until then with a `✗` where it stopped, and what was on the page. A trait has a line of its own that starts with `given`.
@@ -132,7 +131,7 @@ export const booksScreen = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/books" }),
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ shows }) => shows(),
 	layer: postgres,
 	name: "books screen",
 	runIf: testDatabase,

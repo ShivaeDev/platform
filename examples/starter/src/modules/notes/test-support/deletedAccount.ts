@@ -17,7 +17,7 @@ export const deletedAccountNotes = storyKit({
 			bob: yield* notesRequests(yield* signedInVisitor(screen.host, "bob")),
 		};
 	},
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ shows }) => shows(),
 	name: "notes of a deleted account",
 	stages: [],
 	verbs: (engine, story) => ({

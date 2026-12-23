@@ -66,7 +66,7 @@ export const screen = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/${name}" }),
-	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
+	inspect: ({ shows }) => shows(),
 	name: "${name} screen",
 	stages: [],
 	verbs: (engine, story) => uiScreenVerbs(engine, story.tell),

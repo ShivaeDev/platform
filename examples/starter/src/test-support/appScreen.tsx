@@ -5,6 +5,7 @@ import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/conne
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
 import { makeAuth } from "#client/adapters/auth.ts";
@@ -40,7 +41,15 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 			|| view.registry.get(auth.actions.resetPassword).waiting
 		);
 	}
-	return { activity, history, pending, sync, transport: fetch.pending, view };
+	return {
+		activity,
+		history,
+		pending,
+		shows: () => ({ route: history.location.pathname, ...pageState(view.container) }),
+		sync,
+		transport: fetch.pending,
+		view,
+	};
 });
 
 export type AppScreen = Effect.Success<ReturnType<typeof openApp>>;
