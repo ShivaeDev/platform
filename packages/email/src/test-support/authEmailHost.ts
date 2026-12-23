@@ -31,7 +31,6 @@ export const appPaths = {
 } as const;
 
 const settings = {
-	"AUTH_RATE_LIMIT_ENABLED": "false",
 	"BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters",
 	"PUBLIC_URL": APP_ORIGIN,
 };
