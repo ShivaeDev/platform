@@ -7,7 +7,7 @@ import { Coaching } from "#test/notes/Diary.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { AccountCall, StoreFaults } from "#test/notes/storeFaults.ts";
 
-export type Person = "alice" | "bob" | "carol";
+export type Person = "alice" | "bob" | "dora";
 
 export const INSTALLED_APP = "https://localhost";
 const SESSION = "session";
@@ -20,7 +20,7 @@ interface Session {
 }
 
 function isPerson(name: string): name is Person {
-	return name === "alice" || name === "bob" || name === "carol";
+	return name === "alice" || name === "bob" || name === "dora";
 }
 
 function keeps(session: string) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import { JobsMetrics } from "#client/JobsMetrics.tsx";
@@ -7,18 +8,19 @@ import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { JobListKind } from "#client/JobTable.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunningList } from "#client/RunningList.tsx";
+import { JobsPage } from "#jobs/Page.ts";
 
 function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind | "running" }) {
 	if (kind === "running") {
-		return <RunningList api={jobs.api} queue={jobs.queue} />;
+		return <RunningList queue={jobs.queue} />;
 	}
 	return <JobList {...jobs} key={kind} kind={kind} />;
 }
 
 export function JobsQueueView(jobs: QueueJobs) {
-	const { api, queue } = jobs;
+	const { queue } = jobs;
 	const [kind, setKind] = useState<JobListKind | "running">("failed");
-	const counts = useQuery(api.counts.query({ queue }));
+	const counts = useQuery(useClient(JobsPage.contract).counts.query({ queue }));
 	return (
 		<>
 			<section aria-label="Queue counts" className="space-y-4">

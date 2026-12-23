@@ -18,15 +18,15 @@ import { ReadEverything } from "#test/notes/ReadEverything.ts";
 export function notesModule(parts: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }) => ({
 		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
-		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
+		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" />] : [],
 		routes: (root) => {
 			const listQuery = queryRoute(() => notes.list.query());
 			const list = createRoute({
 				component: (): ReactElement => {
 					const { data } = listQuery.useQuery();
 					return (
-						<NoteList api={notes} notes={data}>
-							<NewNote notes={notes} />
+						<NoteList notes={data}>
+							<NewNote />
 						</NoteList>
 					);
 				},
@@ -49,7 +49,7 @@ export function notesModule(parts: AppParts) {
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
 					const { data } = noteQuery.useQuery();
-					return <NotePage note={loaded} notes={notes} title={data.title} />;
+					return <NotePage note={loaded} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,
@@ -57,25 +57,25 @@ export function notesModule(parts: AppParts) {
 				staticData: { signedIn: true, title: "Note" },
 			});
 			const notebooks = createRoute({
-				component: (): ReactElement => <Notebooks notes={notes} />,
+				component: Notebooks,
 				getParentRoute: () => root,
 				path: "/notebooks",
 				staticData: { signedIn: true },
 			});
 			const help = createRoute({
-				component: (): ReactElement => <Help notes={notes} />,
+				component: Help,
 				getParentRoute: () => root,
 				path: "/help",
 			});
 			const focus = createRoute({
-				component: (): ReactElement => <Focus notes={notes} />,
+				component: Focus,
 				getParentRoute: () => root,
 				path: "/focus",
 				staticData: { signedIn: true },
 			});
 			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
-				component: (): ReactElement => <Everything notes={notes} query={everythingQuery.useQuery()} />,
+				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
 				getParentRoute: () => root,
 				...everythingQuery,
 				path: "/everything",
@@ -83,7 +83,7 @@ export function notesModule(parts: AppParts) {
 			});
 			const findQuery = queryRoute(({ search }: { search: { text: string } }) => notes.find.query(search));
 			const find = createRoute({
-				component: (): ReactElement => <Find asked={find.useSearch().text} notes={notes} />,
+				component: (): ReactElement => <Find asked={find.useSearch().text} />,
 				getParentRoute: () => root,
 				...findQuery,
 				path: "/find",

@@ -1,20 +1,16 @@
 import { Cause, Option, Predicate } from "effect";
 import { createElement, useState } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
 import { Confirmation } from "#client/Confirmation.tsx";
 import { Pager } from "#client/Pager.tsx";
 import { UsersTable } from "#client/UsersTable.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
-import type { UsersPage } from "#users/Page.ts";
-
-export interface UsersViewProps {
-	readonly api: ContractClient<typeof UsersPage.contract>;
-}
+import { UsersPage } from "#users/Page.ts";
 
 function roleFailure(cause: Cause.Cause<unknown>): string {
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
@@ -45,7 +41,8 @@ function failure(message: Option.Option<string>) {
 	return Option.match(message, { onNone: () => null, onSome: (text) => createElement("p", { role: "alert" }, text) });
 }
 
-export function UsersView({ api }: UsersViewProps) {
+export function UsersView() {
+	const api = useClient(UsersPage.contract);
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selected, select] = useState<typeof DirectoryUser.Type>();
 	const [latest, setLatest] = useState<"deletion" | "role">("role");

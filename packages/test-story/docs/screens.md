@@ -164,11 +164,16 @@ A page kit starts the host in `create`, renders the page and gives the driver to
 ```tsx
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
+import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 
-const view = yield* render(<NotesPage client={client} />);
+const view = yield* render(
+	<ConnectionProvider client={client}>
+		<NotesPage />
+	</ConnectionProvider>,
+);
 
 const screen = screenDriver({
 	act: reactAct,

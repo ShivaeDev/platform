@@ -81,26 +81,26 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
 3. Show it in `client/admin/StatisticsView.tsx`. The generated `Statistics` is the one that the browser can load:
 
    ```tsx
-   import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
    import { QueryView } from "@shivaedev/react/client/QueryView.ts";
    import { useQuery } from "@shivaedev/react/client/resultState.ts";
-   import type { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
+   import { useClient } from "@shivaedev/react/client/useClient.ts";
+   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 
-   export function StatisticsView({ client }: { readonly client: ContractClient<typeof Statistics> }) {
-   	const count = useQuery(client.count.query());
+   export function StatisticsView() {
+   	const count = useQuery(useClient(Statistics).count.query());
    	return <QueryView content={({ notes }) => <p>{notes} notes</p>} query={count} />;
    }
    ```
 
-   Give it an address in `client/admin/statisticsScreen.tsx`, which hands it the client:
+   Give it an address in `client/admin/statisticsScreen.tsx`:
 
    ```tsx
    import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
    import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
    import { StatisticsView } from "#modules/notes/client/admin/StatisticsView.tsx";
 
-   export const statisticsScreen = adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, (client) => ({
-   	component: () => <StatisticsView client={client} />,
+   export const statisticsScreen = adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, () => ({
+   	component: StatisticsView,
    }));
    ```
 
@@ -164,13 +164,13 @@ A queue or schedule is on the page when its feature lists it under `queues` in t
 
 ## Show a ready page your way
 
-Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is:
+Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is, and `OurUsers` gets its client with `useClient(UsersPage.contract)`:
 
 ```tsx
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 
-export const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <OurUsers client={client} /> }));
+export const usersScreen = adminScreen(UsersPage, () => ({ component: OurUsers }));
 ```
 
 Any other two pages with the same address are refused when the app starts.

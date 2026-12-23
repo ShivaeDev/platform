@@ -92,12 +92,12 @@ notesApp.it("a save that failed is still there to try again after a reload", [ha
 });
 
 notesApp.it(
-	"what alice began to write for bob is not in the same form for carol or for herself, and is there again for bob",
-	[coaches("alice", "bob", "carol"), opens("alice", "/clients/bob")],
+	"what alice began to write for bob is not in the same form for dora or for herself, and is there again for bob",
+	[coaches("alice", "bob", "dora"), opens("alice", "/clients/bob")],
 	function* ({ alice }) {
 		yield* alice.types("New entry", "Run 5 km");
 
-		yield* alice.presses("Look at carol");
+		yield* alice.presses("Look at dora");
 		expect(yield* alice.field("New entry")).toBe("");
 
 		yield* alice.opensTab("/diary");

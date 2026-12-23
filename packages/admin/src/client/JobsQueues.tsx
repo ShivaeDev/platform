@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
-import type { JobsViewClient } from "#client/jobsTypes.ts";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 
 interface JobsQueuesProps {
-	readonly api: JobsViewClient;
 	readonly queues: readonly RegisteredQueue[];
 }
 
-export function JobsQueues({ api, queues }: JobsQueuesProps) {
+export function JobsQueues({ queues }: JobsQueuesProps) {
 	const [selected, select] = useState<string>();
 	const queue = queues.find((candidate) => candidate.name === selected) ?? queues[0];
 	if (queue === undefined) {
@@ -33,8 +31,8 @@ export function JobsQueues({ api, queues }: JobsQueuesProps) {
 					))}
 				</select>
 			</label>
-			<RunScheduleControl api={api} key={`run-${name}`} queue={queue} />
-			<JobsQueueView api={api} key={name} queue={name} subject={subject} />
+			<RunScheduleControl key={`run-${name}`} queue={queue} />
+			<JobsQueueView key={name} queue={name} subject={subject} />
 		</div>
 	);
 }

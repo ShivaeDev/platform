@@ -59,8 +59,8 @@ function Partner({ of }: { readonly of: string }) {
 		return null;
 	}
 	return (
-		<ActingFor subject="carol">
-			<Entries label="Carol's diary" />
+		<ActingFor subject="dora">
+			<Entries label="Dora's diary" />
 		</ActingFor>
 	);
 }
@@ -70,14 +70,14 @@ interface ClientPageProps {
 	readonly shown: AppParts["shown"];
 }
 
-// A coach has a client's diary open beside their own, and in bob's also that of carol, who trains with him. Picking another client keeps the page.
+// A coach has a client's diary open beside their own, and in bob's also that of dora, who trains with him. Picking another client keeps the page.
 export function ClientPage({ opened, shown }: ClientPageProps) {
 	const [name, pick] = useState(opened);
 	const diaryRef = useRef<HTMLDivElement>(null);
 	function handleRender() {
 		shown.set(name, [...(shown.get(name) ?? []), diaryRef.current?.textContent ?? ""]);
 	}
-	const other = name === "bob" ? "carol" : "bob";
+	const other = name === "bob" ? "dora" : "bob";
 	return (
 		<main>
 			<h1>{name}</h1>
