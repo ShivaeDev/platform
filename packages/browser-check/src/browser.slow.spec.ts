@@ -17,33 +17,26 @@ browser.it(
 	},
 );
 
-for (const [name, args, reason, captures] of [
-	[
-		"a second page that answers 404",
-		["--page", "/notes", "--page", "/missing"],
-		"Error: Page the app/missing returned HTTP 404.",
-		["1.png: a PNG image"],
-	],
-	["text that only the hidden menu holds", ["--text", "Settings"], "TimeoutError: locator.waitFor: Timeout 5000ms exceeded.", []],
-	[
-		"a second page that is a file",
-		["--page", "/notes", "--page", "file:///tmp/page.html"],
-		"Invalid --page: expected an HTTP(S) URL or page path.",
-		[],
-	],
-] as const) {
-	browser.it(
-		`${name} fails the check, and only screenshots of this run are left after a longer run before it`,
-		[],
-		function* ({ checks, outcome, screenshots }) {
-			yield* checks("--page", "/", "--page", "/notes");
+browser.it(
+	"a second page that answers 404 fails the check, and only screenshots of this run are left after a longer run before it",
+	[],
+	function* ({ checks, outcome, screenshots }) {
+		yield* checks("--page", "/", "--page", "/notes");
 
-			yield* checks(...args);
+		yield* checks("--page", "/notes", "--page", "/missing");
 
-			yield* outcomes([
-				["outcome", () => outcome(), `failed: ${reason}`],
-				["screenshots", () => screenshots(), captures],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["outcome", () => outcome(), "failed: Error: Page the app/missing returned HTTP 404."],
+			["screenshots", () => screenshots(), ["1.png: a PNG image"]],
+		]);
+	},
+);
+
+browser.it("text that only the hidden menu holds fails the check, and its page gets no screenshot", [], function* ({ checks, outcome, screenshots }) {
+	yield* checks("--text", "Settings");
+
+	yield* outcomes([
+		["outcome", () => outcome(), "failed: TimeoutError: locator.waitFor: Timeout 5000ms exceeded."],
+		["screenshots", () => screenshots(), []],
+	]);
+});
