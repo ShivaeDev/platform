@@ -51,3 +51,16 @@ app.it(
 		]);
 	},
 );
+
+app.it(
+	"an update of the app waits until alice's sign-in is answered, refused or given up",
+	[onlyMembersSignIn(members), passwordMember("alice", "bob")],
+	function* ({ appUpdateDuring, callerLeaves, clientSignIn }) {
+		const waited = ["may go on", "waits", "may go on"];
+		yield* outcomes([
+			["alice signs in", () => appUpdateDuring(clientSignIn("alice")), waited],
+			["bob, no member", () => appUpdateDuring(clientSignIn("bob")), waited],
+			["alice, who gives up", () => appUpdateDuring(callerLeaves("the app's sign-in hook", clientSignIn("alice"))), waited],
+		]);
+	},
+);

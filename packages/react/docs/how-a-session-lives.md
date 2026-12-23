@@ -22,6 +22,8 @@ The key is what `identify` returns, by default the person's id. A new password g
 
 `Unauthorized` from a query or an action ends nothing by itself. The boundary asks `recheck`, and only the owner of the session decides that it is over. Ten queries that are refused at once make one check. Until then the last value stays, since the cause may be a server that was away for a moment.
 
+If the check still finds the same person, such as after a new password, the server only knew the old connection by a session that has ended. So the client opens a new connection for the new session, and a page that was refused loads once more. The client, its queries and the drafts stay.
+
 ## How long a value stays
 
 A query's value stays for five minutes after the last screen has left it, and a session keeps at most 100 such values; the one left longest ago goes first. The client has one atom per operation, payload and subject, which is the person she acts for. So make the client once per session, never in a render. With `persist`, the same values are kept on the device.
