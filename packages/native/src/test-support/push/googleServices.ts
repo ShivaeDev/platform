@@ -4,7 +4,7 @@ import { notes } from "#test/notes.ts";
 import { writeFiles } from "#test/notesApp.ts";
 import type { PhoneProjects } from "#test/projectApp.ts";
 
-// Where Firebase's settings lie and what they hold. A place inside is one in the application's own folder.
+// Where Firebase's settings lie and what they hold. A place inside starts at the application's own folder.
 export interface GoogleServices {
 	readonly inside?: string;
 	readonly text?: string;

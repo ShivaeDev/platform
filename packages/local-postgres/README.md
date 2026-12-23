@@ -6,13 +6,9 @@ One PostgreSQL on your machine for the development and tests of all your apps, w
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import { dockerEnvironment } from "@shivaedev/local-postgres/server/dockerEnvironment.ts";
-import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
+import { LOCAL_SERVER, prepareDatabases } from "@shivaedev/local-postgres/server/localPostgres.ts";
 
-const setup = Effect.gen(function* () {
-	const postgres = localPostgres(yield* dockerEnvironment);
-	yield* postgres.prepareDatabases([`${LOCAL_SERVER}/notes_dev`, `${LOCAL_SERVER}/notes_test`]);
-});
+const setup = prepareDatabases([`${LOCAL_SERVER}/notes_dev`, `${LOCAL_SERVER}/notes_test`]);
 
 NodeRuntime.runMain(setup.pipe(Effect.provide(NodeServices.layer)));
 ```
@@ -44,7 +40,9 @@ It fails unless the URL is on this machine, has one of these names and uses one 
 ## Ask the database something
 
 ```ts
-const version = yield* postgres.sql(`${LOCAL_SERVER}/notes_dev`, "SHOW server_version");
+import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
+
+const version = yield* sql(`${LOCAL_SERVER}/notes_dev`, "SHOW server_version");
 ```
 
 This is for setup scripts and answers with text. The app itself uses its SQL client.

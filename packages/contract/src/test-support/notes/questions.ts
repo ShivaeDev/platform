@@ -25,7 +25,6 @@ interface Clients {
 
 export function pageViews({ journal, notes, trips }: Clients) {
 	return {
-		"alice's day 2": notes.ofDay.query({ day: 2, owner: "alice" }),
 		"alice's journal": journal.entries.query(undefined, { subject: "alice" }),
 		"alice's journal, through her binding": forSubject(journal, "alice").entries.query(),
 		"alice's notes": notes.of.query({ owner: "alice" }),

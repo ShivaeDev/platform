@@ -22,13 +22,8 @@ export function serverOnlyStored(field: Schema.Constraint): Schema.Constraint | 
 	return Schema.isSchema(stored) ? stored : undefined;
 }
 
-export const refuseServerOnlyKeys = Effect.fnUntraced(function* (
-	table: string,
-	columns: readonly string[],
-	fields: Schema.Struct.Fields,
-	tuples: Readonly<Record<string, readonly string[]>> = {},
-) {
-	const announced = [...new Set([...columns, ...declaredBuckets(fields).map(({ field }) => field), ...Object.values(tuples).flat()])];
+export const refuseServerOnlyKeys = Effect.fnUntraced(function* (table: string, columns: readonly string[], fields: Schema.Struct.Fields) {
+	const announced = [...new Set([...columns, ...declaredBuckets(fields).map(({ field }) => field)])];
 	const refused = announced.filter((column) => {
 		const schema = fields[column];
 		return schema !== undefined && serverOnlyStored(schema) !== undefined;

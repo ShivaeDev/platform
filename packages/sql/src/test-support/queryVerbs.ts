@@ -52,7 +52,7 @@ function described(value: unknown): string {
 }
 
 export function queryVerbs(engine: Engine, tell: (line: string) => void) {
-	const { sql, tables } = engine;
+	const { tables } = engine;
 	function recorded<A, E, R>(effect: Effect.Effect<A, E, R>) {
 		return Effect.suspend(() => {
 			engine.statements.length = 0;
@@ -185,13 +185,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 		savePartialRows: (saved: Query<Engine["partialRows"]["insertMany"]>) =>
 			write(`partial rows ${described(saved)} are saved in id order`, engine.partialRows.insertMany(saved)),
 		saveSamples: (saved: Query<Engine["samples"]["insertMany"]>) => write(`samples ${described(saved)} are saved`, engine.samples.insertMany(saved)),
-		selectResultIds: (where: FindManyFilter<typeof TestResult>) =>
-			read(
-				`the results ${described(where)} are read through a select inside native SQL`,
-				Effect.flatMap(engine.results.select({ orderBy: byId, select: ["id"], where }).statement, (statement) =>
-					Effect.map(sql<{ readonly id: number }>`${statement}`, ids),
-				),
-			),
 		watch: (...keys: readonly string[]) =>
 			Effect.gen(function* () {
 				tell(`a subscriber starts watching ${keys.join(", ")}`);

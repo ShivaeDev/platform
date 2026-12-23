@@ -20,8 +20,6 @@ const rules: readonly RegisteredRule[] = [todo, limited];
 export const typed: QualityConfig<readonly [typeof todo, typeof limited]> = defineConfig({
 	local: [todo, limited],
 	rules: {
-		"comments/max-per-file": { options: { allow: ["@license"], max: 2 } },
-		"comments/no-jsdoc": { options: { allow: ["@license"] } },
 		"comments/no-todo": "error",
 		"local/max-files": { options: { max: 3 } },
 		"local/no-todo": "error",
@@ -85,11 +83,6 @@ export const wrongOption = defineConfig({
 export const misspelledOption = defineConfig({
 	// @ts-expect-error Option names are checked too.
 	rules: { "structure/max-lines": { options: { sourc: 150 } } },
-});
-
-export const commentLimit = defineConfig({
-	// @ts-expect-error The comment limit is a number.
-	rules: { "comments/max-per-file": { options: { max: "2" } } },
 });
 
 export const patternOptions = defineConfig({

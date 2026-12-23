@@ -55,7 +55,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
-	const { authOptions, origin, rateLimitEnabled } = yield* mountSettings(options, mount.origin, nativeOrigins);
+	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	if (mount.signIn !== undefined) {
 		yield* mount.signIn.accounts;
 	}
@@ -79,7 +79,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		rateLimit: {
 			...rateLimit,
 			customStorage,
-			enabled: rateLimitEnabled,
+			enabled: true,
 		},
 		user: gated.user,
 	});

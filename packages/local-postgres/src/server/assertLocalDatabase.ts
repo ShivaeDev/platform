@@ -19,3 +19,10 @@ export function assertLocalDatabase(value: string, names: readonly string[], por
 		return url;
 	});
 }
+
+export function localDatabase(value: string | URL) {
+	return Result.gen(function* () {
+		const url = yield* Result.try({ catch: () => new LocalPostgresError({ message: "Invalid local database URL." }), try: () => new URL(value) });
+		return yield* assertLocalDatabase(url.toString(), [url.pathname.slice(1)]);
+	});
+}

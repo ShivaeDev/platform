@@ -1,13 +1,11 @@
 import { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expectTypeOf } from "vitest";
 import { type ContractClient, makeClient } from "#makeClient.ts";
 import type { MissingReadPolicy } from "#readPolicyErrors.ts";
 import { type Note, type NoteMissing, Notes } from "#test/notes.ts";
 import { Records } from "#test/queryFailureContract.ts";
-import { Preferences } from "#test/sessionContract.ts";
 import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 declare function notesScreen(client: ContractClient<typeof Notes>): void;
@@ -40,9 +38,3 @@ expectTypeOf(merged.api.notes).not.toHaveProperty("missing");
 // @ts-expect-error The direct RPC client calls only the record's RPCs.
 Effect.map(merged.client, (client) => client["other.get"]);
 expectTypeOf(makeClient({ notes: Notes }, { url: "/rpc" }).api).toEqualTypeOf(browser.api);
-
-makeClient({ notes: Notes, preferences: Preferences }, { registry: AtomRegistry.make() });
-// @ts-expect-error A record with a session-scoped contract needs the session's registry.
-makeClient({ notes: Notes, preferences: Preferences });
-// @ts-expect-error Other options do not replace a session-scoped client's registry.
-makeClient({ preferences: Preferences }, { url: "/rpc" });

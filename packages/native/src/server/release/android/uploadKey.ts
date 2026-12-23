@@ -1,11 +1,11 @@
-import { Effect, Redacted, Result } from "effect";
+import { Effect, Redacted } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
 import { certificateIn } from "#server/release/adapters/certificateIn.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { javaTool } from "#server/release/android/javaTool.ts";
 import { buildTool } from "#server/release/buildTool.ts";
 import { keyFile } from "#server/release/keyFile.ts";
 import { refuse } from "#server/release/Refused.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { requiredSetting } from "#server/release/setting.ts";
 
 export interface UploadKey {
@@ -49,9 +49,9 @@ const keystoreFile = Effect.fn("Native.keystoreFile")(function* (root: string) {
 });
 
 export const uploadKey = Effect.fn("Native.uploadKey")(function* (root: string, app: NativeApp) {
-	const checks = yield* Effect.all({ file: keystoreFile(root), key: keychainEntry(app) }, { mode: "result" });
-	yield* refuseProblems(checks);
-	const { file: store, key } = yield* Effect.fromResult(Result.all(checks));
+	const { file: store, key } = yield* Effect.fromResult(
+		allPassed(yield* Effect.all({ file: keystoreFile(root), key: keychainEntry(app) }, { mode: "result" })),
+	);
 	const { alias, password } = key;
 	return { alias, fingerprint: yield* openKeystore(store, alias, password), password, store } satisfies UploadKey;
 });

@@ -18,8 +18,7 @@ export function responseCache() {
 		get: (key: string) => entries.get(key),
 		set(key: string, entry: CachedResponse) {
 			entries.delete(key);
-			const { bytes, decoded, etag, headers, status } = entry;
-			entries.set(key, { bytes, decoded, etag, headers, status });
+			entries.set(key, entry);
 			if (entries.size > 1000) {
 				const first = entries.keys().next();
 				if (!first.done) {

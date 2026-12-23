@@ -9,7 +9,7 @@ const SHOP = {
 	"src/bare.ts": `import { DateTime, Duration, Effect, Option, Queue } from "effect";
 import * as Durations from "effect/Duration";
 import { makeUnsafe } from "effect/Latch";
-import { Reactivity } from "effect/unstable/reactivity";
+import { Reactivity } from "effect/reactivity";
 
 export const reset = (header: string) => DateTime.makeUnsafe(Number(header) * 1000); // reported: DateTime.makeUnsafe runs outside an Effect, so it throws on bad input or acts at once. Use DateTime.make, which returns an Option, and give the invalid input a typed outcome.
 export const millis = (input: Duration.Input) => Durations.fromInputUnsafe(input); // reported: Durations.fromInputUnsafe runs outside an Effect, so it throws on bad input or acts at once. Use Duration.fromInput, which returns an Option, and give the invalid input a typed outcome, a Duration constructor such as Duration.seconds for a fixed value, or pass the Duration.Input on to the API that accepts it, such as Duration.toMillis.
@@ -32,7 +32,7 @@ export const parsed = parseUnsafe("2026-11-20");
 	"src/clock.spec.ts": BARE,
 	"src/clock.test.ts": BARE,
 	"src/owned.ts": `import { Context, Effect } from "effect";
-import type { RpcSerialization } from "effect/unstable/rpc";
+import type { RpcSerialization } from "effect/rpc";
 import * as Parse from "#parse.ts";
 import { readUnsafe } from "some-library";
 
