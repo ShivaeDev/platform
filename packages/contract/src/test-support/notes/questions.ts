@@ -30,6 +30,7 @@ export function pageViews({ journal, notes, trips }: Clients) {
 		"alice's journal, through her binding": forSubject(journal, "alice").entries.query(),
 		"alice's notes": notes.of.query({ owner: "alice" }),
 		"bob's notes": notes.of.query({ owner: "bob" }),
+		"erin's journal, through alice's binding": forSubject(journal, "alice").entries.query(undefined, { subject: "erin" }),
 		"every note": notes.all.query(),
 		"my journal": journal.entries.query(),
 		"my lists": notes.lists.query(),
