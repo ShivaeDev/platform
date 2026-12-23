@@ -8,14 +8,13 @@ A list that continues after the last row it showed stays right when rows are add
 
 ```ts
 import { Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 
 export const Cursor = Schema.Struct({ at: Schema.String, id: Schema.Int });
 const Row = Schema.Struct({ id: Schema.Int, title: Schema.String, exactAt: Schema.String });
 
 export const newestBooks = Effect.fn("Books.newest")(function* (after?: typeof Cursor.Type) {
-	const sql = yield* SqlClient.SqlClient;
 	return yield* keysetPage({
 		limit: 20,
 		after,
@@ -23,8 +22,8 @@ export const newestBooks = Effect.fn("Books.newest")(function* (after?: typeof C
 		tieBreaker: { column: "id", direction: "desc", value: (cursor) => cursor.id },
 		cursorFor: (row: typeof Row.Type) => ({ at: row.exactAt, id: row.id }),
 		read: ({ seek, orderBy, limit }) =>
-			sql`select id, title, to_json(added_at) #>> '{}' as exact_at from books
-				where pages > 0 and ${seek} order by ${orderBy} limit ${limit}`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Row)))),
+			readSql(Row)`select id, title, to_json(added_at) #>> '{}' as exact_at from books
+				where pages > 0 and ${seek} order by ${orderBy} limit ${limit}`,
 	});
 });
 ```

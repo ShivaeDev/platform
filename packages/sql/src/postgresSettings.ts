@@ -1,7 +1,8 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Effect, Option, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { databaseAddress } from "#databaseAddress.ts";
+import { readSql } from "#readSql.ts";
 
 export type PostgresSettings = Readonly<Record<string, string>>;
 
@@ -11,7 +12,7 @@ const Setting = Schema.Struct({
 	setting: Schema.String,
 	unit: Schema.NullOr(Schema.String),
 	vartype: Schema.String,
-}).pipe(Schema.encodeKeys({ pendingRestart: "pending_restart" }));
+});
 
 export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(function* (settings: PostgresSettings) {
 	const replica = yield* Config.String("RAILWAY_REPLICA_ID").pipe(Config.withDefault(""));
@@ -25,12 +26,10 @@ export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(func
 	if (address.port === 55_432) {
 		return;
 	}
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const read = SqlSchema.findAll({
-		execute: (name) => sql`select setting, unit, vartype, context, pending_restart from pg_settings where name = ${name}`,
-		Request: Schema.String,
-		Result: Setting,
-	});
+	const sql = yield* SqlClient.SqlClient;
+	function read(name: string) {
+		return readSql(Setting)`select setting, unit, vartype, context, pending_restart as "pendingRestart" from pg_settings where name = ${name}`;
+	}
 	const changed: Array<{ name: string; live: string; wanted: string; restart: boolean }> = [];
 	for (const [name, wanted] of Object.entries(settings)) {
 		let live = "unavailable";
@@ -88,10 +87,6 @@ const settingMatches = Effect.fnUntraced(function* (current: typeof Setting.Type
 			comparison = sql`${current.setting}::numeric * extract(epoch from ${`1 ${current.unit}`}::interval) = extract(epoch from ${wanted}::interval)`;
 		}
 	}
-	const [row] = yield* SqlSchema.findAll({
-		execute: () => sql`select ${comparison} as matches`,
-		Request: Schema.Void,
-		Result: Schema.Struct({ matches: Schema.Boolean }),
-	})();
+	const [row] = yield* readSql(Schema.Struct({ matches: Schema.Boolean }))`select ${comparison} as matches`;
 	return row?.matches === true;
 });

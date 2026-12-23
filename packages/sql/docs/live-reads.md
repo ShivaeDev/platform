@@ -10,7 +10,7 @@ Which write makes which query run again. In a [live query](https://github.com/Sh
 | `where: { userId: "alice", done: false }`    | the same. `done` does not narrow it                                                                                             |
 | `where: { title: "Milk" }`, or no `where`    | any note of anybody is written                                                                                                  |
 | `where: { userId: null }` or `{ not: null }` | any note of anybody is written                                                                                                  |
-| `` sql`select …` ``                          | never, unless you [say what it reads](https://github.com/ShivaeDev/platform/tree/main/packages/changes#name-what-a-query-reads) |
+| ``readSql(Row)`select …` `` without a key    | never, unless you [say what it reads](https://github.com/ShivaeDev/platform/tree/main/packages/changes#name-what-a-query-reads) |
 
 So give a table a bucket for each column by which people look at it. A query for all of a busy table runs again on every write to it, for everybody who has it open.
 

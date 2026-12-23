@@ -2,7 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { getSchema } from "better-auth/db";
 import { matchType } from "better-auth/db/migration";
 import { Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { StoredRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { tables } from "#server/better-auth/tables.ts";
 
@@ -40,12 +40,9 @@ function columnProblems(
 }
 
 export const authColumnDrift = Effect.fnUntraced(function* (options: BetterAuthOptions, role?: StoredRoleOptions) {
-	const sql = yield* SqlClient.SqlClient;
-	const columns = yield* sql`
+	const columns = yield* readSql(Column)`
 		select table_name as "table", column_name as "column", udt_name as type, is_nullable as nullable, column_default as "default"
-		from information_schema.columns where table_schema = current_schema()`.withoutTransform.pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Column))),
-	);
+		from information_schema.columns where table_schema = current_schema()`;
 	const missing: string[] = [];
 	for (const [table, schema] of Object.entries(getSchema(options))) {
 		if (schema.disableMigrations) {

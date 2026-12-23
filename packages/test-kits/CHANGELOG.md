@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.51.0 - 2026-12-23
+
+### Added
+
+- `appTestDatabase(app)` also sets the story clock to the present, which Better Auth's sessions need. Remove `clock: Effect.runSync(DateTime.now)` from the kits that spread it. A `clock` that a kit writes after the spread, or that a story passes, still wins.
+
 ## 0.50.5 - 2026-12-23
 
 ### Changed

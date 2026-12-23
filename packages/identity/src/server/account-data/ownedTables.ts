@@ -1,6 +1,7 @@
 import { Context, Effect, Option, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { OwnedModelsUncollected } from "#server/account-data/OwnedModelsUncollected.ts";
 
 const ResolvedTable = Schema.Struct({ name: Schema.String, schema: Schema.String, table: Schema.String });
@@ -24,16 +25,12 @@ export const ownedTables = Effect.fn("Identity.ownedTables")(function* () {
 	if (names.length === 0) {
 		return [];
 	}
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const resolved = yield* SqlSchema.findAll({
-		execute: () => sql`
+	const sql = yield* SqlClient.SqlClient;
+	const resolved = yield* readSql(ResolvedTable)`
 		select owned.name, namespace.nspname as schema, relation.relname as table
 		from (values ${sql.csv(names.map((name) => sql`(${name}, ${quotedName(name)})`))}) as owned(name, quoted)
 		join pg_catalog.pg_class relation on relation.oid = to_regclass(owned.quoted)
-		join pg_catalog.pg_namespace namespace on namespace.oid = relation.relnamespace`,
-		Request: Schema.Void,
-		Result: ResolvedTable,
-	})(undefined);
+		join pg_catalog.pg_namespace namespace on namespace.oid = relation.relnamespace`;
 	return owned.flatMap((model) => {
 		const table = resolved.find(({ name }) => name === model.table);
 		return table === undefined

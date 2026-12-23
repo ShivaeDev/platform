@@ -40,10 +40,10 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
 
    ```ts
    import { Effect, Schema } from "effect";
-   import { SqlClient, SqlSchema } from "effect/sql";
    import { defineModule } from "@shivaedev/contract/defineModule.ts";
    import { query } from "@shivaedev/contract/operation.ts";
    import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+   import { readSql } from "@shivaedev/sql/readSql.ts";
    import { adminNotesWire } from "#generated/modules/notes/admin/Statistics.ts";
    import { notes } from "#modules/notes/model.ts";
    import { ReadStatistics } from "#roles/Admin.ts";
@@ -51,13 +51,8 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    const Count = query("count", {
    	reads: () => [notes.list],
    	*run() {
-   		const sql = yield* SqlClient.SqlClient;
-   		const read = SqlSchema.findOne({
-   			execute: () => sql`select count(*)::int as notes from notes`,
-   			Request: Schema.Void,
-   			Result: Schema.Struct({ notes: Schema.Number }),
-   		});
-   		return yield* read(undefined).pipe(Effect.catchTag("NoSuchElementError", Effect.die));
+   		const [count] = yield* readSql(Schema.Struct({ notes: Schema.Number }))`select count(*)::int as notes from notes`;
+   		return yield* Effect.orDie(Effect.fromNullishOr(count));
    	},
    });
 

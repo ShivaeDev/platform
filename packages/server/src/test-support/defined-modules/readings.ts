@@ -9,11 +9,10 @@ import type { AppModule } from "#AppModule.ts";
 import { Reading } from "#test/defined-modules/src/Reading.ts";
 
 const readings = collection("readings", Schema.String);
-const decodeReadings = Schema.decodeUnknownEffect(Schema.Array(Reading));
 
 // A raw read has no repository model, so only the class it decodes into can mark pulse sensitive.
 const readAll = Effect.fnUntraced(function* () {
-	return yield* Effect.orDie(Effect.flatMap(readSql`select day, pulse from readings order by day`, decodeReadings));
+	return yield* Effect.orDie(readSql(Reading)`select day, pulse from readings order by day`);
 });
 
 const Latest = query("latest", {

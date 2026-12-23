@@ -21,8 +21,9 @@ export function sessionVerbs(state: State, { account, headersOf, named, words }:
 		return yield* (yield* client(host, headersOf(caller)))("identity.sessions.list", input);
 	});
 	return {
-		comesEveryDay: Effect.fnUntraced(function* (name: string, days: number, through: "a browser" | "the installed app") {
-			tell(`${name} comes back every day for ${days} days in ${through}, where open data is read before the session is checked`);
+		comesEveryDay: Effect.fnUntraced(function* (name: string, days: number, through: "a browser" | "the installed app" | "the phone's widgets") {
+			const checks = through === "the phone's widgets" ? "and the session is never checked" : "before the session is checked";
+			tell(`${name} comes back every day for ${days} days in ${through}, where open data is read ${checks}`);
 			const minted = yield* mintUser(host.declaration, { origin: host.baseUrl }, name);
 			const phone = { authorization: `Bearer ${accountOf(minted).credential}`, origin: NATIVE_ORIGIN };
 			const visitor = yield* httpVisitor(host.baseUrl, through === "a browser" ? {} : { headers: phone });
@@ -33,8 +34,8 @@ export function sessionVerbs(state: State, { account, headersOf, named, words }:
 			});
 			const day = Effect.gen(function* () {
 				yield* TestClock.adjust("1 day");
-				yield* answered(Effect.scoped(Effect.flatMap(visitor.rpc(Api), (rpc) => rpc["linked.accounts"]())));
-				return yield* checked;
+				const read = yield* answered(Effect.scoped(Effect.flatMap(visitor.rpc(Api), (rpc) => Effect.as(rpc["linked.accounts"](), "signed in"))));
+				return through === "the phone's widgets" ? read : yield* checked;
 			});
 			return yield* Effect.replicateEffect(day, days);
 		}),
