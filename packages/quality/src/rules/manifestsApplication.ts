@@ -17,7 +17,7 @@ const HOIST_LINE = `${HOIST_KEY}: ["${HOISTED}"]`;
 const PROBE = "@shivaedev/probe";
 
 function hoists(pattern: string): boolean {
-	const source = pattern.replaceAll(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*");
+	const source = pattern.split("*").map(RegExp.escape).join(".*");
 	return new RegExp(`^${source}$`, "u").test(PROBE);
 }
 
