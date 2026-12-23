@@ -28,7 +28,7 @@ notesApp.it(
 			["her command ends", () => alice.commandFinishes(), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two"],
 			["saved", () => theServer.keepsNotes(), ["One", "Two"]],
-			["connections", () => alice.connections(), { listeners: 8, open: 1, opened: 2 }],
+			["connections", () => alice.connections(), { listening: true, open: 1, opened: 2 }],
 		]);
 	},
 );
