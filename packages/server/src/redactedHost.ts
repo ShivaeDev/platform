@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import { OtlpExporter } from "effect/observability";
 import type { Rpc, RpcGroup } from "effect/rpc";
+import { unfitAnswerLog } from "#adapters/unfitAnswerLog.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { otlpTracing } from "#otlpTracing.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
@@ -21,7 +22,7 @@ export function redactedHost<TRpcs extends Rpc.Any, A, E, R>(
 		Effect.map(hostSensitiveKeys(options), (sensitive) =>
 			host(sensitive).pipe(
 				Layer.merge(exportFlusher),
-				Layer.provide(redactingDiagnostics(sensitive)),
+				Layer.provide(Layer.provideMerge(unfitAnswerLog, redactingDiagnostics(sensitive))),
 				Layer.provide(otlpTracing),
 				Layer.provide(Layer.succeed(RedactionPolicy, sensitive)),
 				readableSettings,
