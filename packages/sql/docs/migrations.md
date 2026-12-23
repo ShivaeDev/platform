@@ -60,17 +60,16 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 
 export const migrate = migratePostgres({
 	loader: loadMigrationsIn(import.meta.dirname).pipe(Effect.provide(NodeServices.layer)),
-	lockTimeout: "30 seconds",
 });
 ```
 
 `loadMigrationsIn` takes the folder that contains `migrations`. The result lists what ran, such as `[[1, "create_books"]]`, and is empty when there was nothing to do.
 
-| What happens                    | Result                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Two processes start at once     | One runs them, the other waits and finds them done                                               |
-| The other takes too long        | It fails after `lockTimeout` with a `SqlError`. The time a migration itself takes is not limited |
-| One of the new migrations fails | None of the new ones stays, and those from before are untouched                                  |
+| What happens                    | Result                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| Two processes start at once     | One runs them, the other waits and finds them done                              |
+| The other takes too long        | It fails after five seconds with a `SqlError`. `lockTimeout` sets another limit |
+| One of the new migrations fails | None of the new ones stays, and those from before are untouched                 |
 
 What has run is remembered in the table `effect_sql_migrations`. Another name goes in `table`, and must be the same in every process.
 
