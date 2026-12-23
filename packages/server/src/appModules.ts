@@ -3,7 +3,6 @@ import { RpcGroup } from "effect/rpc";
 import type { Migrator } from "effect/sql";
 import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
 import type { ChecksPermission } from "@shivaedev/admin/page.ts";
-import { AppQueues } from "@shivaedev/admin/server/AppQueues.ts";
 import { type AdminHandlers, type AdminModule, adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
@@ -80,7 +79,7 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
-			Exclude<Layer.Services<Services<TModules>>, AppQueues | Layer.Success<Ports<TModules>>> | Layer.Services<Ports<TModules>>
+			Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>> | Layer.Services<Ports<TModules>>
 		>;
 		readonly migrations: {
 			readonly loader: Migrator.Loader<MigrationRequirements<TModules>>;
@@ -124,10 +123,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 		},
 		queues,
 		requestServices: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.requestServices ?? Layer.empty)),
-		services: Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(
-			Layer.provide(Layer.succeed(AppQueues, queues)),
-			Layer.provideMerge(ports),
-		),
+		services: Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports)),
 		workers: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.workers ?? Layer.empty)),
 	};
 });

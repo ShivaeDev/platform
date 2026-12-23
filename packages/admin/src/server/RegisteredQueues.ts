@@ -2,7 +2,6 @@ import { Context, Effect, Layer, Option, type Schema } from "effect";
 import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
-import { HostSchedules } from "@shivaedev/jobs/server/HostSchedules.ts";
 import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob, QueueCounts } from "@shivaedev/jobs/server/health.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { Job } from "@shivaedev/jobs/server/job.ts";
@@ -36,7 +35,7 @@ export class RegisteredQueues extends Context.Service<
 	static readonly layer = Layer.effect(
 		RegisteredQueues,
 		Effect.gen(function* () {
-			const queues = [...(yield* AppQueues), ...(yield* HostSchedules)];
+			const queues = yield* AppQueues;
 			const runtime = yield* AdminJobs;
 			const inspection = yield* PgBossInspection;
 			function registered(name: string) {
