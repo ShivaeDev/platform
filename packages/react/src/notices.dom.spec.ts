@@ -62,6 +62,7 @@ notesApp.it(
 
 notesApp.it("the next person on the same browser sees none of alice's notices", [listIsOpen], function* ({ alice, bob }) {
 	yield* alice.presses("Delete Buy milk");
+	expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk"]);
 	yield* alice.presses("Sign out");
 
 	yield* bob.signsInOn("alice");

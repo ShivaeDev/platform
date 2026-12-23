@@ -1,6 +1,6 @@
 import { dirname, posix, relative, resolve, sep } from "node:path";
 import { Effect, Result } from "effect";
-import { pnpmWorkspaceList } from "#imports/pnpmWorkspacePatterns.ts";
+import { pnpmWorkspaceList } from "#imports/pnpmWorkspaceList.ts";
 import { workspacePackages } from "#imports/workspace.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
@@ -71,7 +71,7 @@ const duplicateFindings = Effect.fn("Manifests.duplicateFindings")(function* (
 	manifest: unknown,
 	workspace: ReadonlyMap<string, string>,
 ): Effect.fn.Return<readonly Finding[], ManifestReadFailure> {
-	const entryPoints = (yield* entryPointsOf(inputs, directory, manifest, workspace)).filter((entry) => entry.declared !== undefined);
+	const entryPoints = (yield* entryPointsOf(inputs, directory, manifest, workspace)).filter(({ declared }) => declared);
 	return DEPENDENCY_FIELDS.flatMap((field) =>
 		dependencyNames(manifest, field).flatMap((name) => {
 			const entry = entryPoints.find((candidate) => candidate.provides.has(name));

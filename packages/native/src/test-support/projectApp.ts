@@ -65,14 +65,15 @@ export const firstSync = Effect.fn("NativeStory.firstSync")(function* (engine: P
 	engine.remembered = contentsOf(yield* filesOf(engine.root));
 });
 
-// An application that has not run sync yet, in a folder of its own and with Firebase's settings outside it.
+// An application that has not run sync yet, in a folder of a repository and with Firebase's settings outside it.
 export const newApp = Effect.fn("NativeStory.newApp")(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-" }));
+	const repository = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-" }));
+	const root = path.join(repository, "notes");
 	yield* putStandInVite(root);
 	yield* writeNotesApp(root, notes.app);
-	yield* runCommand("git", ["init", "--quiet"], { cwd: root, extendEnv: true });
+	yield* runCommand("git", ["init", "--quiet"], { cwd: repository, extendEnv: true });
 	const keys = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-keys-" }));
 	const services = path.join(keys, "google-services.json");
 	yield* fs.writeFileString(services, googleServicesFor(notes.app.id));

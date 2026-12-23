@@ -2,6 +2,7 @@ import { Effect, type Fiber, Queue, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import type { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { makeRepository } from "#repository.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
@@ -30,9 +31,9 @@ export const purgeEngine = Effect.fnUntraced(function* () {
 	yield* Effect.addFinalizer(() => Effect.sync(stop));
 	const running: {
 		fiber: Fiber.Fiber<number, unknown> | undefined;
-		locker: Fiber.Fiber<never, unknown> | undefined;
 		hints: unknown[][];
-	} = { fiber: undefined, hints: [], locker: undefined };
+		lock: Effect.Success<ReturnType<typeof heldLock>> | undefined;
+	} = { fiber: undefined, hints: [], lock: undefined };
 	return {
 		...running,
 		audit,

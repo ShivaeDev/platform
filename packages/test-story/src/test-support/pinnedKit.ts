@@ -1,8 +1,8 @@
-import { Clock, DateTime, Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { storyKit } from "#server/storyKit.ts";
 
 function readsClock(hook: string) {
-	return Clock.currentTimeMillis.pipe(Effect.map((millis) => `${hook} on ${millis === 0 ? "the test clock at zero" : "the pinned clock"}`));
+	return Effect.map(DateTime.now, (instant) => `${hook} at ${DateTime.formatIso(instant)}`);
 }
 
 export const pinnedKit = storyKit({

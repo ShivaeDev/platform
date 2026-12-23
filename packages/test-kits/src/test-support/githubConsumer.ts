@@ -1,4 +1,4 @@
-import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
@@ -12,7 +12,7 @@ import { deliverWebhook } from "#webhooks/deliver.ts";
 const Title = Schema.Struct({ title: Schema.String });
 const Comment = Schema.Struct({ body: Schema.String, id: Schema.Number });
 const Repository = Schema.Struct({ repository: Schema.Struct({ name: Schema.String }) });
-const Delivery = Schema.Struct({ action: Schema.String, issue: Schema.Struct({ number: Schema.Number }) });
+const Delivery = Schema.fromJsonString(Schema.Struct({ action: Schema.String, issue: Schema.Struct({ number: Schema.Number }) }));
 const ReceiverSecret = Schema.Redacted(Schema.String.check(Schema.isMinLength(20)));
 export const QUERY = 'query Repository($owner: String!) { repository(owner: $owner, name: "widgets") { name } }';
 
@@ -79,22 +79,10 @@ export const githubConsumer = storyKit({
 					.pipe(Effect.flatMap((response) => response.decode(Comment)))
 					.pipe(Effect.provide(context));
 			},
-			rateLimited: () =>
-				provider.server.scriptFault("issue", {
-					kind: "status",
-					reply: { body: { message: "You have exceeded a secondary rate limit" }, headers: { "retry-after": "30" }, status: 429 },
-				}),
 			readIssue: () => {
 				story.tell("the application reads issue 3 using its installation");
 				return issue().pipe(Effect.provide(context));
 			},
-			readLimitedIssue: () =>
-				issue().pipe(
-					Effect.provide(context),
-					Effect.catchTag("GitHubRateLimited", (failure) =>
-						Effect.succeed(`rate limited on ${failure.resource} until ${DateTime.formatIso(failure.retryAt)}`),
-					),
-				),
 			readRepository: () => {
 				story.tell("the application queries the installed repository");
 				return Effect.flatMap(GitHub, (github) => github.graphql(QUERY, { owner: "acme" }))
@@ -117,7 +105,8 @@ export const githubConsumer = storyKit({
 						return yield* Effect.die("No webhook delivery arrived");
 					}
 					const secret = yield* Schema.decodeUnknownEffect(ReceiverSecret)(yield* provider.webhookSource.key);
-					const payload = yield* verifyWebhook(request.body, request.headers["x-hub-signature-256"]?.toString(), secret, Delivery);
+					yield* verifyWebhook(request.body, request.headers["x-hub-signature-256"]?.toString(), secret);
+					const payload = yield* Schema.decodeUnknownEffect(Delivery)(request.body.toString());
 					return {
 						contentType: request.headers["content-type"],
 						deliveryId: request.headers["x-github-delivery"],
