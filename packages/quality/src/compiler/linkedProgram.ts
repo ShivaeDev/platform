@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { ModuleDetectionKind, ScriptTarget } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { ModuleDetectionKind, ScriptTarget } from "typescript/sync";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { sourceTrees, virtualPath } from "#compiler/sourceTrees.ts";

@@ -1,6 +1,6 @@
-import { isTaggedTemplateExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { isTaggedTemplateExpression, type Node, type SourceFile as Tree } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declaredAt } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";

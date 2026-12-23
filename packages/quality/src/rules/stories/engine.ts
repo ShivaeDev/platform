@@ -1,5 +1,5 @@
-import { type CallExpression, isArrayLiteralExpression, isCallExpression, isFunctionLike } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { type CallExpression, isArrayLiteralExpression, isCallExpression, isFunctionLike } from "typescript/ast";
 import { askSymbols } from "#compiler/symbols.ts";
 import { importGraph } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";

@@ -1,6 +1,6 @@
-import { isIdentifier, isImportDeclaration, isPropertyAccessExpression, isStringLiteral, type Node } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { isIdentifier, isImportDeclaration, isPropertyAccessExpression, isStringLiteral, type Node } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { readModules } from "#compiler/readModules.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import type { SourceFile } from "#rule.ts";

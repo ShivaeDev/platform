@@ -1,4 +1,4 @@
-import { isImportDeclaration, isNamedImports, isNamespaceImport, isStringLiteral, type SourceFile } from "@typescript/native/ast";
+import { isImportDeclaration, isNamedImports, isNamespaceImport, isStringLiteral, type SourceFile } from "typescript/ast";
 
 export interface ImportedNames {
 	readonly named: ReadonlySet<string>;

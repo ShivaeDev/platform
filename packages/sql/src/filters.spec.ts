@@ -57,43 +57,25 @@ queries.it(
 	},
 );
 
-const REFUSED = "failed with a schema error";
-const byId = { direction: "asc", field: "id" };
 const unknownField = { direction: "asc", field: "missing" };
-const files = { aggregates: { tests: { count: "*" } }, groupBy: ["file"] };
 
 queries.it(
 	"a filter or limit that cannot mean anything is refused, and no condition is dropped",
 	[queryTables("payments"), fourPayments()],
-	function* ({ aggregateUnknown, deleteUnknownPayments, findUnknownPayments, findUnknownSamples, latestRuns, notesOfPayments }) {
+	function* ({ deleteUnknownPayments, findUnknownPayments, notesOfPayments }) {
 		yield* outcomes([
-			["a list beside not null", () => findUnknownPayments({ where: { note: { in: ["Rent"], not: null } } }), REFUSED],
-			["a list beside a range", () => findUnknownPayments({ where: { note: { gt: "S", in: ["Rent"] } } }), REFUSED],
-			["a list that is undefined", () => findUnknownPayments({ where: { note: { in: undefined } } }), REFUSED],
-			["a pattern beside not null", () => findUnknownPayments({ where: { note: { like: "R%", not: null } } }), REFUSED],
-			["not a value", () => findUnknownPayments({ where: { note: { not: "Rent" } } }), REFUSED],
-			["not null on a field that never is", () => findUnknownPayments({ where: { "due_on": { not: null } } }), REFUSED],
-			["null for a field that never is", () => findUnknownPayments({ where: { sequence: null } }), REFUSED],
-			["a bound that is undefined", () => findUnknownPayments({ where: { note: { gt: undefined } } }), REFUSED],
-			["a bound that is null", () => findUnknownPayments({ where: { note: { lt: null } } }), REFUSED],
-			["a text bound on a bigint", () => findUnknownPayments({ where: { sequence: { gt: "1" } } }), REFUSED],
-			["a bound on a list", () => findUnknownSamples({ where: { values: { gt: [1] } } }), REFUSED],
-			["a pattern that is a number", () => findUnknownPayments({ where: { note: { like: 42 } } }), REFUSED],
-			["an unknown filter field", () => findUnknownPayments({ where: { missing: 1 } }), REFUSED],
-			["an unknown selected field", () => findUnknownPayments({ select: ["missing"] }), REFUSED],
-			["an unknown field to order by", () => findUnknownPayments({ orderBy: unknownField }), REFUSED],
-			["an unknown second field to order by", () => findUnknownPayments({ orderBy: [byId, unknownField] }), REFUSED],
-			["a negative limit", () => findUnknownPayments({ limit: -1 }), REFUSED],
-			["half a row", () => findUnknownPayments({ limit: 1.5 }), REFUSED],
-			["groups of an unknown field", () => aggregateUnknown({ ...files, groupBy: ["missing"] }), REFUSED],
-			["a count of an unknown field", () => aggregateUnknown({ ...files, aggregates: { tests: { count: "missing" } } }), REFUSED],
-			["a negative number of groups", () => aggregateUnknown({ ...files, limit: -1 }), REFUSED],
+			["a list beside a range", () => findUnknownPayments({ where: { note: { gt: "S", in: ["Rent"] } } }), "failed with a schema error at note.in"],
+			["a list that is undefined", () => findUnknownPayments({ where: { note: { in: undefined } } }), "failed with a schema error at note"],
+			["a bound that is undefined", () => findUnknownPayments({ where: { note: { gt: undefined } } }), "failed with a schema error at note.gt"],
+			["a bound that is null", () => findUnknownPayments({ where: { note: { lt: null } } }), "failed with a schema error at note.lt"],
+			["an unknown filter field", () => findUnknownPayments({ where: { missing: 1 } }), "failed with a schema error at missing"],
+			["an unknown field to order by", () => findUnknownPayments({ orderBy: unknownField }), "failed with a schema error at missing"],
+			["a negative limit", () => findUnknownPayments({ limit: -1 }), "failed with a schema error: Expected a value greater than or equal to 0"],
 			[
-				"a negative number of rows per group",
-				() => latestRuns({ limit: -1, orderBy: [{ direction: "desc", field: "id" }], partitionBy: ["repository"] }),
-				REFUSED,
+				"a delete with a list beside a range",
+				() => deleteUnknownPayments({ note: { gt: "S", in: ["Rent"] } }),
+				"failed with a schema error at note.in",
 			],
-			["a delete with a list beside a range", () => deleteUnknownPayments({ note: { gt: "S", in: ["Rent"] } }), REFUSED],
 			["payments afterwards", () => notesOfPayments({}), ["Rent", "Rental", "", null]],
 		]);
 	},

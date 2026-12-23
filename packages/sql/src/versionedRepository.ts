@@ -68,20 +68,17 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 	const { spanPrefix, changes } = options;
 	const statements = yield* versionedStatements(model, options);
 	const decodeRow = Schema.decodeUnknownEffect(model);
+	const inserted = Effect.fnUntraced(function* (input: unknown) {
+		const statement = yield* statements.insert(input);
+		const rows = yield* sql`${statement} returning ${changes.returning()}`;
+		yield* changes.record(rows);
+		return rows[0];
+	});
 	function insert(input: unknown) {
-		return Effect.gen(function* () {
-			const statement = yield* statements.insert(input);
-			const rows = yield* sql`${statement} returning ${changes.returning()}`;
-			yield* changes.record(rows);
-			return yield* decodeRow(rows[0]);
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.insert`));
+		return inserted(input).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${spanPrefix}.insert`));
 	}
 	function insertVoid(input: unknown) {
-		return Effect.gen(function* () {
-			const statement = yield* statements.insert(input);
-			const rows = yield* sql`${statement} returning ${changes.returning()}`;
-			yield* changes.record(rows);
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.insertVoid`));
+		return inserted(input).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${spanPrefix}.insertVoid`));
 	}
 	function insertOrIgnore(input: unknown) {
 		return Effect.gen(function* () {
@@ -91,26 +88,20 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 			return rows.length === 0 ? Option.none() : Option.some(yield* decodeRow(rows[0]));
 		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.insertOrIgnore`));
 	}
-	function update(input: Readonly<Record<string, unknown>>, settings?: { readonly columns: readonly string[] }) {
-		return Effect.gen(function* () {
-			const { statement, classify } = yield* statements.update(input, settings?.columns);
-			const rows = yield* sql`${statement} returning ${changes.returning()}`;
-			if (rows.length === 0) {
-				return yield* classify();
-			}
-			yield* changes.record(rows);
-			return yield* decodeRow(rows[0]);
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.update`));
+	const updated = Effect.fnUntraced(function* (input: Readonly<Record<string, unknown>>, settings?: { readonly columns: readonly string[] }) {
+		const { statement, classify } = yield* statements.update(input, settings?.columns);
+		const rows = yield* sql`${statement} returning ${changes.returning()}`;
+		if (rows.length === 0) {
+			return yield* classify();
+		}
+		yield* changes.record(rows);
+		return rows[0];
+	});
+	function update(...args: Parameters<typeof updated>) {
+		return updated(...args).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${spanPrefix}.update`));
 	}
-	function updateVoid(input: Readonly<Record<string, unknown>>, settings?: { readonly columns: readonly string[] }) {
-		return Effect.gen(function* () {
-			const { statement, classify } = yield* statements.update(input, settings?.columns);
-			const rows = yield* sql`${statement} returning ${changes.returning()}`;
-			if (rows.length === 0) {
-				return yield* classify();
-			}
-			yield* changes.record(rows);
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.updateVoid`));
+	function updateVoid(...args: Parameters<typeof updated>) {
+		return updated(...args).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${spanPrefix}.updateVoid`));
 	}
 	function deleteRow(id: unknown, expected: number) {
 		return Effect.gen(function* () {

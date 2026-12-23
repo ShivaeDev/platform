@@ -1,11 +1,4 @@
-import {
-	isIdentifier,
-	isImportDeclaration,
-	isPropertyAccessExpression,
-	isStringLiteral,
-	type Node,
-	type SourceFile as Tree,
-} from "@typescript/native/ast";
+import { isIdentifier, isImportDeclaration, isPropertyAccessExpression, isStringLiteral, type Node, type SourceFile as Tree } from "typescript/ast";
 import type { ImportGraph } from "#imports/graph.ts";
 
 const BUNDLERS = /\b(?:esbuild|rolldown|Bun)\b/u;

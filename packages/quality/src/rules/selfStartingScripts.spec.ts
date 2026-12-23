@@ -1,48 +1,49 @@
-import { expect } from "vitest";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { unusedCode } from "#rules/unusedCode.ts";
-import { ruleStory } from "#test/ruleStory.ts";
-import { scriptBesideGreeting } from "#test/scriptBesideGreeting.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { assertThat } from "#testing/assertThat.ts";
 
 const DEFINE_SCRIPT = 'import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";';
-const RUN_MAIN = 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";';
 
-const USES_GREETING = 'import { greeting } from "./greeting.ts";';
-
-for (const [start, script] of [
-	["a top-level defineScript", `${DEFINE_SCRIPT}\n${USES_GREETING}\ndefineScript(import.meta, { run: () => greeting });`],
-	["an exported defineScript", `${DEFINE_SCRIPT}\n${USES_GREETING}\nexport const greet = defineScript(import.meta, { run: () => greeting });`],
-	["a top-level runMain", `${RUN_MAIN}\n${USES_GREETING}\nNodeRuntime.runMain(greeting);`],
-	["an import.meta.main guard", `${USES_GREETING}\nif (import.meta.main) {\n\tconsole.log(greeting);\n}`],
-] as const) {
-	ruleStory.it(`code/unused counts a script with ${start}, and what it imports, as used`, [scriptBesideGreeting(script)], function* ({ check }) {
-		const findings = yield* check(unusedCode);
-
-		expect(findings.filter(({ subject }) => subject?.startsWith("files:"))).toStrictEqual([]);
-	});
-}
-
-for (const [helper, script] of [
-	["calls defineScript inside a function", `${DEFINE_SCRIPT}\nexport function start() {\n\treturn defineScript(import.meta, {});\n}`],
-	["defines its own defineScript", "function defineScript() {\n\treturn 1;\n}\ndefineScript();"],
-] as const) {
-	ruleStory.it(`code/unused still reports a file that ${helper}`, [scriptBesideGreeting(script)], function* ({ check }) {
-		const findings = yield* check(unusedCode);
-
-		expect(findings.map(({ subject }) => subject)).toContain("files:script/greet.ts");
-	});
-}
+const SCRIPTS = {
+	"package.json": '{ "name": "app", "type": "module", "dependencies": { "@effect/platform-node": "*", "@shivaedev/script": "*", "effect": "*" } }',
+	"script/exported.ts": `${DEFINE_SCRIPT}
+import { greeting } from "./exportedGreeting.ts";
+export const greet = defineScript(import.meta, { run: () => greeting });`,
+	"script/exportedGreeting.ts": "export const greeting = 1;",
+	"script/guarded.ts": `import { greeting } from "./guardedGreeting.ts";
+if (import.meta.main) { console.log(greeting); }`,
+	"script/guardedGreeting.ts": "export const greeting = 1;",
+	"script/homemade.ts": `// reported
+function defineScript() { return 1; }
+defineScript();`,
+	"script/plain.ts": `${DEFINE_SCRIPT}
+import { Effect } from "effect";
+import { greeting } from "./plainGreeting.ts";
+defineScript(import.meta, { run: () => greeting });
+Effect.runSync(Effect.void);`,
+	"script/plainGreeting.ts": "export const greeting = 1;",
+	"script/running.ts": `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { greeting } from "./runningGreeting.ts";
+NodeRuntime.runMain(greeting);`,
+	"script/runningGreeting.ts": "export const greeting = 1;",
+	"script/waiting.ts": `// reported
+${DEFINE_SCRIPT}
+export function start() { return defineScript(import.meta, {}); }`,
+};
 
 ruleStory.it(
-	"effect/boundary accepts a runner in a script that starts through defineScript",
-	[
-		scriptBesideGreeting(
-			`import { Effect } from "effect";\n${DEFINE_SCRIPT}\nexport const greet = defineScript(import.meta, {});\nEffect.runSync(Effect.void);`,
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
+	"a script that starts itself counts as used with everything it imports, and one that only could start is reported",
+	[repositoryShows(SCRIPTS)],
+	function* ({ check, marked }) {
+		yield* check(unusedCode);
 
-		expect(findings).toStrictEqual([]);
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SCRIPTS));
 	},
 );
+
+ruleStory.it("effect/boundary accepts a runner in a script that starts itself", [repositoryShows(SCRIPTS)], function* ({ check, findings }) {
+	yield* check(effectBoundary);
+
+	yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
+});

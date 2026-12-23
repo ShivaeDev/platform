@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { type CallExpression, isCallExpression, isObjectLiteralExpression, type SourceFile as Tree } from "@typescript/native/ast";
+import { type CallExpression, isCallExpression, isObjectLiteralExpression, type SourceFile as Tree } from "typescript/ast";
 import { buildEntryPaths } from "#buildEntryPaths.ts";
 import { buildEntryValue, buildOption } from "#buildEntryValue.ts";
 import { importedName } from "#importedName.ts";

@@ -1,4 +1,4 @@
-import { type ConciseBody, type Expression, isBlock, isReturnStatement } from "@typescript/native/ast";
+import { type ConciseBody, type Expression, isBlock, isReturnStatement } from "typescript/ast";
 
 // The value a function gives back when it does nothing else.
 export function singleReturn(body: ConciseBody): Expression | undefined {

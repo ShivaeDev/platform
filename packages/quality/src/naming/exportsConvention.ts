@@ -1,4 +1,4 @@
-import { isCallExpression, isIdentifier, isVariableStatement, type SourceFile } from "@typescript/native/ast";
+import { isCallExpression, isIdentifier, isVariableStatement, type SourceFile } from "typescript/ast";
 import { ownExports } from "#naming/ownExports.ts";
 import { importBindings, importedValue } from "#rules/stories/importBindings.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";

@@ -1,4 +1,4 @@
-import { type Type, TypeFlags } from "@typescript/native/sync";
+import { type Type, TypeFlags } from "typescript/sync";
 import { browserLibraryType } from "#browserLibraryType.ts";
 
 export function valueType(type: Type): boolean {

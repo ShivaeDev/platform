@@ -6,8 +6,8 @@ import {
 	type Node,
 	type SourceFile,
 	type TypeNode,
-} from "@typescript/native/ast";
-import type { Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf, declaredAt } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSymbols, targetAt } from "#compiler/symbols.ts";

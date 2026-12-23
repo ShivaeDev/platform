@@ -1,4 +1,4 @@
-import { isBinaryExpression, isCallExpression, isNewExpression, isPropertyAccessExpression, type Node, SyntaxKind } from "@typescript/native/ast";
+import { isBinaryExpression, isCallExpression, isNewExpression, isPropertyAccessExpression, type Node, SyntaxKind } from "typescript/ast";
 
 // The methods that only read the value they are called on, and the matchers of Vitest.
 const READS =

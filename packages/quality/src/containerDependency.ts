@@ -1,4 +1,4 @@
-import { type Checker, type Type, TypeFlags } from "@typescript/native/sync";
+import { type Checker, type Type, TypeFlags } from "typescript/sync";
 import { declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
 import { typeOf } from "#compiler/symbols.ts";
 import type { serviceTypes } from "#rules/effect/serviceTypes.ts";

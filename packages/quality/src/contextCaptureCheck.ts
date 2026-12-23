@@ -1,6 +1,6 @@
-import { type CallExpression, isCallExpression } from "@typescript/native/ast";
-import type { Checker, Type } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { type CallExpression, isCallExpression } from "typescript/ast";
+import type { Checker, Type } from "typescript/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";

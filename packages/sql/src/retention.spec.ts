@@ -102,9 +102,9 @@ purges.it(
 		yield* outcomes([
 			["inside a native transaction", () => purgeFailure(everything, "native"), "purge unavailable"],
 			["inside transact", () => purgeFailure(everything, "transact"), "purge unavailable"],
-			["a batch of no rows", () => purgeFailure({ ...everything, batchSize: 0 }), "a schema error"],
-			["half a row", () => purgeFailure({ ...everything, batchSize: 1.5 }), "a schema error"],
-			["a negative cap", () => purgeFailure({ ...everything, maxRows: -1 }), "a schema error"],
+			["a batch of no rows", () => purgeFailure({ ...everything, batchSize: 0 }), "a schema error at batchSize"],
+			["half a row", () => purgeFailure({ ...everything, batchSize: 1.5 }), "a schema error at batchSize"],
+			["a negative cap", () => purgeFailure({ ...everything, maxRows: -1 }), "a schema error at maxRows"],
 			["a cap of zero", () => purge({ ...everything, maxRows: 0 }), 0],
 			["a condition without a match", () => purge({ ...everything, where: { id: { lt: 0 } } }), 0],
 			["rows", () => retainedIds(), [1, 2, 3]],
