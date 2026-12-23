@@ -18,7 +18,9 @@ export interface AppParts {
 
 // Each command loads only what it runs, so a migration and a worker start without the web server.
 const setup = Effect.fnUntraced(function* (args: readonly string[]) {
-	return yield* (yield* loaded(() => import("#setupDatabases.ts"))).setupDatabases(args);
+	const { setupDatabases } = yield* loaded(() => import("#setupDatabases.ts"));
+	const { layer } = yield* loaded(() => import("@effect/platform-node/NodeServices"));
+	return yield* setupDatabases(args).pipe(Effect.provide(layer));
 });
 
 const start = Effect.fnUntraced(function* (app: AppDescription, web: AppParts["web"]) {

@@ -1,6 +1,5 @@
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, type Layer } from "effect";
 import type { AppDescription } from "#AppDescription.ts";
 import { loaded } from "#adapters/loaded.ts";
@@ -55,8 +54,5 @@ export function appCommands({ admin, app, seed, web }: FileParts): void {
 		web: loaded(web),
 	};
 	const [command, ...args] = process.argv.slice(2);
-	NodeRuntime.runMain(
-		appCommand(parts, command, args).pipe(Effect.provide(NodeServices.layer)),
-		command === "start" || command === "worker" ? { teardown: hostTeardown } : {},
-	);
+	NodeRuntime.runMain(appCommand(parts, command, args), command === "start" || command === "worker" ? { teardown: hostTeardown } : {});
 }
