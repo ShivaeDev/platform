@@ -11,7 +11,7 @@ import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
-export const passwordReset = storyKit({
+export const emailedLinks = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
@@ -23,29 +23,33 @@ export const passwordReset = storyKit({
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	name: "password reset",
+	name: "links in the emails",
 	stages: [],
 	verbs: (engine, story) => {
 		const screen = uiScreenVerbs(engine, story.tell);
-		const visits = Effect.fn("PasswordReset.visits")(function* (address: string) {
+		const visits = Effect.fn("EmailedLinks.visits")(function* (address: string) {
 			yield* act(Effect.sync(() => engine.history.push(address)));
 			yield* screen.settle();
 		});
 		return {
 			...screen,
-			asksForPasswordReset: Effect.fn("PasswordReset.asksForPasswordReset")(function* () {
+			asksForPasswordReset: Effect.fn("EmailedLinks.asksForPasswordReset")(function* () {
 				story.tell("alice asks for a password reset email");
 				yield* engine.visitor.request("/api/auth/request-password-reset", {
 					body: JSON.stringify({ email: "alice@app.test" }),
 					headers: { "content-type": "application/json" },
 					method: "POST",
 				});
-				yield* engine.worker.finishesJobs();
 			}),
-			opensEmailedLink: Effect.fn("PasswordReset.opensEmailedLink")(function* () {
-				story.tell("alice opens the link in the email");
+			opensEmailedLink: Effect.fn("EmailedLinks.opensEmailedLink")(function* () {
+				story.tell("the link in the email is opened");
+				yield* engine.worker.finishesJobs();
 				const { pathname, search } = new URL(yield* emailLink(yield* engine.mail.nextEmail));
-				yield* visits(`${pathname}${search}`);
+				const link = `${pathname}${search}`;
+				const answer = pathname.startsWith("/api/") ? yield* engine.visitor.request(link) : undefined;
+				const next = answer?.headers.get("location") ?? link;
+				yield* visits(next);
+				return next;
 			}),
 			visits,
 		};

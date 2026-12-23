@@ -41,7 +41,9 @@ export function makeAuth(
 		signOut: Atom.fn<void>()(() => session.signOut(account.signOut.run({}))),
 		submit: authAction(
 			authCall(({ mode, credentials }, signal) =>
-				mode === "sign-up" ? client.signUp.email(credentials, { signal }) : client.signIn.email(credentials, { signal }),
+				mode === "sign-up"
+					? client.signUp.email(credentials, { signal })
+					: client.signIn.email({ email: credentials.email, password: credentials.password }, { signal }),
 			),
 		),
 	};

@@ -6,6 +6,7 @@ import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from "
 import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
 import type { AuthFailureCode } from "@shivaedev/identity/client/AuthFailureCode.ts";
 import { type ResultState, useAction } from "@shivaedev/react/client/resultState.ts";
+import { returnPath } from "@shivaedev/react/returnPath.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
@@ -16,10 +17,12 @@ export function LoginScreen({
 	auth,
 	initialMode = "sign-in",
 	onAuthenticated,
+	returnTo = "/",
 }: {
 	readonly auth: AuthActions;
 	readonly initialMode?: LoginMode;
 	readonly onAuthenticated: () => void;
+	readonly returnTo?: string | undefined;
 }) {
 	const id = useId();
 	const registry = useContext(RegistryContext);
@@ -45,7 +48,7 @@ export function LoginScreen({
 				onSubmit={(event) => {
 					event.preventDefault();
 					submittedRef.current = true;
-					action.dispatch({ credentials, mode });
+					action.dispatch({ credentials: { ...credentials, "callbackURL": returnPath(returnTo, window.location.href) }, mode });
 				}}
 			>
 				<NameField mode={mode} name={credentials.name} onChange={(name) => setCredentials({ ...credentials, name })} />
