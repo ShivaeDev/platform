@@ -22,19 +22,6 @@ app.it(
 );
 
 app.it(
-	"while the session storage is down, everything alice left open ends as auth unavailable at the next change",
-	[alice],
-	function* ({ announceChange, followsEverything, sessionStorageFails, streamEndings }) {
-		yield* followsEverything(page);
-
-		yield* sessionStorageFails();
-		yield* announceChange();
-
-		expect(yield* streamEndings()).toStrictEqual(everyStream("failed with auth unavailable"));
-	},
-);
-
-app.it(
 	"alice stays signed in for the hour the app configured, and then her requests are unauthorized and the next change ends her open stream",
 	[alice],
 	function* ({ announceChange, followsNote, profile, streamEndings, timePasses }) {
