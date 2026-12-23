@@ -53,6 +53,7 @@ export default [
 					"packages/jobs/src/JobFailure.ts",
 					"packages/jobs/src/display.ts",
 					"packages/identity/src/client/SessionMemory.ts",
+					"packages/identity/src/client/adapters/browserSessionMemory.ts",
 				),
 				client,
 				browser,

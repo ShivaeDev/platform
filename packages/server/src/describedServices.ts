@@ -11,7 +11,11 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 	const sweep =
 		app.auth === undefined || app.jobs === undefined ? undefined : (yield* Effect.promise(() => import("#sessionSweep.ts"))).sessionSweep(app.auth);
 	const replacements = Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty);
-	const jobs = Layer.mergeAll(Layer.empty, app.jobs?.client ?? Layer.empty).pipe(Layer.provideMerge(replacements));
+	const client =
+		app.jobs === undefined
+			? Layer.empty
+			: (yield* Effect.promise(() => import("@shivaedev/jobs/server/service.ts"))).pgBossLayer({ ...app.jobs, max: app.jobs.maxConnections });
+	const jobs = Layer.mergeAll(Layer.empty, client).pipe(Layer.provideMerge(replacements));
 	const services = Layer.mergeAll(Layer.empty, modules?.services ?? Layer.empty).pipe(Layer.provideMerge(jobs), Layer.merge(replacements));
 	return app.jobs?.runIn === process
 		? Layer.mergeAll(sweep ?? Layer.empty, modules?.workers ?? Layer.empty).pipe(

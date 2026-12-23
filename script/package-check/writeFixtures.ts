@@ -1,9 +1,11 @@
-import { basename, join } from "node:path";
+import { dirname, join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { nameAt } from "@shivaedev/quality/imports/packageName.ts";
 import { importedModules } from "#package-check/imports.ts";
 import type { Package } from "#package-check/model.ts";
+
+const SUFFIX = ".txt";
 
 // Writes the package's fixtures into the consumer and answers which packages they import.
 export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
@@ -17,29 +19,20 @@ export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
 	if (!(yield* fs.exists(directory))) {
 		return new Set<string>();
 	}
-	const fixtures = yield* Effect.forEach(selected ?? (yield* topLevelFiles(directory)), (file) =>
-		Effect.map(fs.readFileString(join(directory, file)), (text) => ({ path: basename(file, ".txt"), text })),
+	const files = selected ?? (yield* fs.readDirectory(directory, { recursive: true })).filter((file) => file.endsWith(SUFFIX));
+	const fixtures = yield* Effect.forEach(files, (file) =>
+		Effect.map(fs.readFileString(join(directory, file)), (text) => ({ path: file.slice(0, -SUFFIX.length), text })),
 	);
 	for (const { path, text } of fixtures) {
+		yield* fs.makeDirectory(dirname(join(consumer, path)), { recursive: true });
 		yield* fs.writeFileString(join(consumer, path), text);
 	}
 	const compiler = yield* Compiler;
-	const trees = yield* compiler.sourceTrees(fixtures);
+	const trees = yield* compiler.sourceTrees(fixtures.filter(({ path }) => path.endsWith(".ts")));
 	return new Set(
 		[...trees.values()]
 			.flatMap(importedModules)
 			.filter((name) => !name.startsWith("."))
 			.map(nameAt),
 	);
-});
-
-const topLevelFiles = Effect.fn("Packed.topLevelFiles")(function* (directory: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const files: string[] = [];
-	for (const name of yield* fs.readDirectory(directory)) {
-		if ((yield* fs.stat(join(directory, name))).type === "File") {
-			files.push(name);
-		}
-	}
-	return files;
 });

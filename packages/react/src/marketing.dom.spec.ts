@@ -56,7 +56,7 @@ notesApp.it(
 
 notesApp.it(
 	"a returning person sees the sent page until her own is there, and the marketing home again if her session is over",
-	[appHas("remembered session"), app, opens("alice", "/")],
+	[app, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("session");
 		yield* alice.reloads();
@@ -70,7 +70,7 @@ notesApp.it(
 
 notesApp.it(
 	"a person who was signed out elsewhere and opens sign-in gets sign-in at once, and one who is still signed in goes on to her page",
-	[appHas("remembered session"), app, opens("alice", "/account")],
+	[app, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
 		yield* alice.opensTab("/sign-in?returnTo=/account");
 		expect(yield* alice.page()).toBe("Your account");
@@ -87,10 +87,11 @@ notesApp.it(
 
 notesApp.it(
 	"a returning person whose own page cannot load goes from the sent page to the failure screen, never to a blank one",
-	[appHas("remembered session"), appHas("note count in the menu"), pagesFailWith(OUTAGE), app, opens("alice", "/")],
+	[appHas("note count in the menu"), pagesFailWith(OUTAGE), app, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("list");
 
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 
 		expect(yield* alice.sentPage()).toMatchObject({

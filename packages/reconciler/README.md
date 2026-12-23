@@ -19,15 +19,14 @@ const worker = yield* run({
 
 ### Connect writes and reads
 
-Use the same `collection` keys for your writes and reconciler. Provide native Reactivity to both; Platform's PostgreSQL layer already supplies it. Writes recorded through `changes` and `transact` wake readers after commit. A rollback never wakes them.
+Use the same `collection` keys for your writes and reconciler. Provide native Reactivity to both; Platform's PostgreSQL layer already supplies it. A write announced with `invalidateOnCommit` inside `transact` wakes readers after commit. A rollback never wakes them.
 
 ```ts
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { run } from "@shivaedev/reconciler/run.ts";
-import { changes } from "@shivaedev/sql/changes.ts";
-import { transact } from "@shivaedev/sql/transact.ts";
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 
 const tasks = collection("tasks", Schema.Int);
 const application = Effect.gen(function* () {
@@ -40,7 +39,7 @@ const application = Effect.gen(function* () {
 	});
 	yield* Effect.gen(function* () {
 		yield* sql`update tasks set title = 'ready' where id = 1`;
-		yield* changes({ tasks: [tasks.item(1)] }).record();
+		yield* invalidateOnCommit([tasks.item(1)]);
 	}).pipe(transact());
 	return worker;
 });

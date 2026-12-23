@@ -1,7 +1,7 @@
 import { Context, Effect, Exit } from "effect";
 import { callerContext } from "#adapters/callerContext.ts";
 import { add, type Buffer, commitHook, keyed, makeBuffer, settled } from "#frame.ts";
-import { type Observation, type Observer, unobserved } from "#observe.ts";
+import { type Observer, unobserved } from "#observe.ts";
 import { type Publish, publisher } from "#publish.ts";
 
 export type BeforeCommit<A, E = never, R = never> = (changes: readonly A[]) => Effect.Effect<void, E, R>;
@@ -45,15 +45,15 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 	const publish = publisher<A, R>(name);
 	const guard = options.unowned ?? Effect.void;
 	const beforeCommit = options.beforeCommit ?? (() => Effect.void);
-	function observe(observation: Observation<A>) {
+	function observe(changes: readonly A[]) {
 		return Effect.catchDefect(
-			Effect.flatMap(Effect.service(CurrentObserver), (observer) => observer(observation)),
+			Effect.flatMap(Effect.service(CurrentObserver), (observer) => observer(changes)),
 			(defect) => Effect.logError("Changes observer failed; delivery continues", defect).pipe(Effect.annotateLogs({ channel: name })),
 		);
 	}
 	function deliver(changes: readonly A[], committed: boolean) {
 		return Effect.andThen(
-			observe({ _tag: "Published", changes }),
+			observe(changes),
 			Effect.gen(function* () {
 				const override = committed ? yield* CommittedSink : undefined;
 				yield* publish(override ?? options.publish, changes);
@@ -75,14 +75,8 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 		const entries = keyed(changes, keyOf);
 		if (frame !== undefined) {
 			yield* add(name, frame, entries);
-		}
-		if (entries.size === 0) {
-			return;
-		}
-		const distinct = [...entries.values()];
-		yield* observe({ _tag: "Recorded", changes: distinct });
-		if (frame === undefined) {
-			yield* deliver(distinct, false);
+		} else if (entries.size > 0) {
+			yield* deliver([...entries.values()], false);
 		}
 	});
 
@@ -106,10 +100,9 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 			return yield* add(name, buffer.parent, buffer.changes);
 		}
 		const changes = [...buffer.changes.values()];
-		if (changes.length === 0) {
-			return;
+		if (committed && changes.length > 0) {
+			yield* deliver(changes, true);
 		}
-		yield* committed ? deliver(changes, true) : observe({ _tag: "Discarded", changes });
 	}, Effect.uninterruptible);
 
 	type Caller = <TValue, E>(effect: Effect.Effect<TValue, E, R>) => Effect.Effect<TValue, E>;
