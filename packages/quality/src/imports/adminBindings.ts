@@ -12,7 +12,7 @@ export function adminBindings(tree: SourceFile): AdminBindings {
 	const permissions = new Set<string>();
 	const guards = new Set<string>(["middleware"]);
 	for (const { local, module, name } of namedImports(tree)) {
-		if (module.startsWith("@shivaedev/admin/") && ["adminApp", "adminPage", "adminScreen", "serveAdminPage"].includes(name)) {
+		if (module.startsWith("@shivaedev/admin/") && ["adminApp", "adminScreen"].includes(name)) {
 			factories.add(local);
 		}
 		if (/(?:^|[/#])admin\//u.test(module)) {

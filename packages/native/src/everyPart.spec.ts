@@ -41,6 +41,7 @@ everyPart.it(
 						["aps-environment", "$(APS_ENVIRONMENT)"],
 						["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
 					],
+					extensions: { Push: { code: "ios/App/Push/Code", id: "com.example.notes.push", runs: "com.apple.usernotifications.service" } },
 					plugins: [
 						"AparajitaCapacitorSecureStorage",
 						"CapacitorApp",

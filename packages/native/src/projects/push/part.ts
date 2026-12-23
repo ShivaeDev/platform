@@ -2,9 +2,8 @@ import { Effect } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
 import { NATIVE_PUSH } from "#nativePush.ts";
 import type { Push } from "#Push.ts";
+import { keychainGroup } from "#projects/keychainGroup.ts";
 import type { ProjectPart } from "#projects/Part.ts";
-import { plist } from "#projects/plist.ts";
-import { EXTENSION, extensionId } from "#projects/push/extensionId.ts";
 import { googleServices } from "#projects/push/googleServices.ts";
 import { javaAnswer } from "#projects/push/java/answer.ts";
 import { PLUGIN_SERVICE, PUSH_COMPONENTS, PUSH_GRADLE, PUSH_ICON } from "#projects/push/java/gradle.ts";
@@ -20,46 +19,17 @@ import { swiftKey } from "#projects/push/swift/key.ts";
 import { swiftPlugin } from "#projects/push/swift/plugin.ts";
 import { SWIFT_SEAL } from "#projects/push/swift/seal.ts";
 import { SWIFT_SERVICE } from "#projects/push/swift/service.ts";
-import { xcodeEdits } from "#projects/push/xcode/edits.ts";
-
-const SERVICE_POINT = "com.apple.usernotifications.service";
+import { xcodeEdits } from "#projects/push/xcodeEdits.ts";
 
 const LAUNCHED = "        return true\n";
 
-function extensionFiles(app: NativeApp): Readonly<Record<string, string>> {
-	return {
-		"Info.plist": plist({
-			"CFBundleDevelopmentRegion": "en",
-			"CFBundleDisplayName": app.name,
-			"CFBundleExecutable": "$(EXECUTABLE_NAME)",
-			"CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)",
-			"CFBundleInfoDictionaryVersion": "6.0",
-			"CFBundleName": "$(PRODUCT_NAME)",
-			"CFBundlePackageType": "$(PRODUCT_BUNDLE_PACKAGE_TYPE)",
-			"CFBundleShortVersionString": "$(MARKETING_VERSION)",
-			"CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
-			"NSExtension": {
-				"NSExtensionPointIdentifier": SERVICE_POINT,
-				"NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).NotificationService",
-			},
-		}),
-		"NotificationService.swift": SWIFT_SERVICE,
-		"Push.entitlements": plist(extensionEntitlements(app.id)),
-		"PushKey.swift": swiftKey(app.id),
-		"PushSeal.swift": SWIFT_SEAL,
-	};
-}
+const CODE = "Push/Code";
 
-function group(id: string): string {
-	return `$(AppIdentifierPrefix)${id}`;
-}
-
-function extensionEntitlements(id: string) {
-	return { "keychain-access-groups": [group(`${id}.push`)] };
-}
+const KEYCHAIN = "keychain-access-groups";
 
 // Everything the push key adds beside its plugin: the native code that opens a notification and answers from its buttons without a page.
 export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart {
+	const own = `${app.id}.push`;
 	return {
 		android: {
 			broughtPermissions: ["android.permission.ACCESS_NETWORK_STATE", "android.permission.WAKE_LOCK", "com.google.android.c2dm.permission.RECEIVE"],
@@ -87,22 +57,32 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 		capacitor: () => ({ PushNotifications: { presentationOptions: ["banner", "list", "sound"] } }),
 		ios: {
 			edits: {
-				"App/App.xcodeproj/project.pbxproj": xcodeEdits(app.id),
+				"App/App.xcodeproj/project.pbxproj": xcodeEdits,
 				"App/App/AppDelegate.swift": [{ anchor: LAUNCHED, count: 1, replacement: `        PushCenter.shared.start()\n${LAUNCHED}` }],
 			},
 			entitlements: {
 				"aps-environment": "$(APS_ENVIRONMENT)",
-				"keychain-access-groups": [group(app.id), group(`${app.id}.push`)],
+				[KEYCHAIN]: [keychainGroup(app.id), keychainGroup(own)],
 			},
-			extension: { entitlements: extensionEntitlements(app.id), id: extensionId(app.id), name: EXTENSION, point: SERVICE_POINT },
+			extension: {
+				code: CODE,
+				entitlements: { [KEYCHAIN]: [keychainGroup(own)] },
+				id: own,
+				name: "Push",
+				point: "com.apple.usernotifications.service",
+				principal: "NotificationService",
+			},
 			files: {
+				"App/App/PushKey.swift": swiftKey(app.id),
 				"App/App/PushNotifications.swift": [
 					"import Capacitor\nimport UIKit\nimport UserNotifications\n",
 					swiftCenter(app, push),
 					swiftAnswer(host),
 					swiftPlugin(),
 				].join("\n"),
-				...Object.fromEntries(Object.entries(extensionFiles(app)).map(([file, text]) => [`App/${EXTENSION}/${file}`, text])),
+				[`App/${CODE}/NotificationService.swift`]: SWIFT_SERVICE,
+				[`App/${CODE}/PushKey.swift`]: swiftKey(app.id),
+				[`App/${CODE}/PushSeal.swift`]: SWIFT_SEAL,
 			},
 			pagePlugins: [NATIVE_PUSH],
 		},

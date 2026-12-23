@@ -15,21 +15,15 @@ import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { Jobs } from "#Jobs.ts";
-import { JobsPage } from "#jobs/Page.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
-import { serveAdminPage } from "#server/serveAdminPage.ts";
-import { SessionsPage } from "#sessions/Page.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
-import { HandoverPage } from "#test/HandoverPage.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
-import { TasksPage } from "#test/TasksPage.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { Users } from "#Users.ts";
-import { UsersPage } from "#users/Page.ts";
 
 type Role = typeof Access.Role.Type;
 export type AppAuth<TOptions extends BetterAuthOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
@@ -48,13 +42,7 @@ function officeApp<TOptions extends BetterAuthOptions>(
 		database: {},
 		modules: appModules([
 			{
-				admin: [
-					serveAdminPage(TasksPage, Tasks),
-					serveAdminPage(HandoverPage, Handover),
-					serveAdminPage(UsersPage, Users),
-					serveAdminPage(SessionsPage, Sessions),
-					serveAdminPage(JobsPage, Jobs),
-				],
+				admin: [Tasks, Handover, Users, Sessions, Jobs],
 				migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 				name: "office",
 				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, queues),
