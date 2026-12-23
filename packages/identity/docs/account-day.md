@@ -61,11 +61,14 @@ const services = AccountClock.layer.pipe(Layer.provide(Layer.succeed(AccountDayS
 `days` gives a query one row for each day, also for days on which nothing happened:
 
 ```ts
-const sql = yield* SqlClient.SqlClient;
+import { readSql } from "@shivaedev/sql/readSql.ts";
+
+const PerDay = Schema.Struct({ day: Schema.String, notes: Schema.Number });
+
 const window = yield* clock.days(personId, { from: "2026-03-01", to: "2026-03-14" });
 const days = yield* window.table("days");
 
-const notesPerDay = yield* sql`
+const notesPerDay = yield* readSql(PerDay)`
 	select days.day::text as day, count(notes.id)::int as notes
 	from ${days}
 	left join notes on notes.user_id = ${personId} and notes.created_at >= days.starts_at and notes.created_at < days.ends_at

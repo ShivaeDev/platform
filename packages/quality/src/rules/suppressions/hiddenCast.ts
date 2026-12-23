@@ -85,4 +85,4 @@ export function hiddenCast(node: Node, bindings: ImportBindings): string | undef
 }
 
 export const SQL_ROW_CAST =
-	"Declares SQL rows with a generic instead of checking them. Use SqlSchema.findAll or SqlSchema.findOne with the declared row schema to decode the result.";
+	"Declares SQL rows with a generic instead of checking them. Read them with readSql(Row) from @shivaedev/sql/readSql.ts, which decodes every row with its schema.";
