@@ -81,7 +81,7 @@ The new release replaces one on internal testing that waits there, unless that o
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/). Apple charges a yearly fee.
 2. Install Xcode 27 or newer from the App Store and open it once. The `tabBar` part needs [27.1 or later](tab-bar.md).
-3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). With an `association`, tick **Associated Domains**. With the `push` part, do the [steps for the iPhone](notifications.md#set-push-up-once) too.
+3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). With an `association`, tick **Associated Domains**. With the `push` part, do the [steps for the iPhone](notifications.md#set-push-up-once) too, and with `ios.widgets` those for [widgets](widgets.md#on-the-iphone).
 4. In [App Store Connect](https://appstoreconnect.apple.com), choose **Apps > + > New App** and pick that bundle id.
 5. Make a key under **Users and Access > Integrations > App Store Connect API > Team Keys**, with **Admin** access, because developers report that Apple refuses to sign for a lower role. Download the `.p8` file into `~/.appstoreconnect/private_keys/` and note the key's ID and the Issuer ID.
 6. In **Xcode > Settings > Accounts**, sign in, select your team, choose **Manage Certificates** and add an **Apple Distribution** certificate. Export it with a password and back it up too.
