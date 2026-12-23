@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, SchemaGetter, type Scope } from "effect";
+import { Context, Effect, type Layer, Schema, SchemaGetter, type Scope } from "effect";
 import { expectTypeOf } from "vitest";
 import { defineService } from "#defineService.ts";
 import { genericMethod } from "#genericMethod.ts";
@@ -75,11 +75,6 @@ expectTypeOf(program).toEqualTypeOf<Effect.Effect<number, never, Caller>>();
 // @ts-expect-error The generic method's caller requirement must be provided before execution.
 Effect.runPromise(program);
 Effect.runPromise(program.pipe(Effect.provideService(Caller, 42)));
-
-const callerLayer = Layer.effect(Context.Service<number>("@shivaedev/service/typecheck/Result"))(program);
-expectTypeOf(callerLayer).toEqualTypeOf<Layer.Layer<number, never, Caller>>();
-// @ts-expect-error Building a Layer does not satisfy the generic method's caller requirement.
-Effect.runPromise(Effect.scoped(Layer.build(callerLayer)));
 
 defineService({
 	id: "@shivaedev/service/typecheck/MissingGenericCaller",

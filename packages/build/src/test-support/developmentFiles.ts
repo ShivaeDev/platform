@@ -3,8 +3,12 @@ import { NOTES_PROJECT } from "#test/notesProject.ts";
 export const LIST = "src/modules/notes/list.ts";
 export const LISTED = NOTES_PROJECT[LIST] ?? "";
 
+// The runner lets a waiting page through as soon as the server listens, so the file must be there before.
 const LISTENS_LATE = `import { createServer } from "node:http";
-setTimeout(() => createServer().listen(0, "127.0.0.1", () => writeFileSync("listening.txt", "yes")), 1000);
+setTimeout(() => {
+	writeFileSync("listening.txt", "yes");
+	createServer().listen(0, "127.0.0.1");
+}, 1000);
 `;
 
 function hostFile(kind: "server" | "worker") {

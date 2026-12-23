@@ -50,12 +50,13 @@ The phone gets an entry of its own beside the web's, in `src/client/startPhone.t
 
 ```tsx
 import { startNative } from "@shivaedev/native/client/startNative.ts";
+import { startClient } from "@shivaedev/react/client/start.ts";
+import { App } from "#client/App.tsx";
 import { makeAuth } from "#client/adapters/auth.ts";
-import { startApp } from "#client/startApp.tsx";
 import { nativeApp } from "#nativeApp.ts";
 
-export function startPhone(container: Element) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth(credential)));
+export function startPhone() {
+	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth(credential)} />));
 }
 ```
 
@@ -73,13 +74,13 @@ The page's entry, `src/client/main.tsx`, chooses between the two:
 const start = Effect.gen(function* () {
 	if (import.meta.env.MODE === "native") {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
-		return yield* startPhone(container).pipe(
-			Effect.catchTag("NativeFailed", () => Effect.sync(() => showStartFailed(container))),
+		return yield* startPhone().pipe(
+			Effect.catchTag("NativeFailed", () => Effect.sync(() => startClient(<StartFailed />))),
 			Effect.andThen(Effect.never),
 			Effect.scoped,
 		);
 	}
-	startApp(container, makeAuth());
+	startClient(<App auth={makeAuth()} />);
 });
 
 void Effect.runPromise(start);
@@ -87,8 +88,7 @@ void Effect.runPromise(start);
 
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
-- **`showStartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button.
-- **Add [browser traces](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) in `startApp`**, before the first render. At the top of a module the page may not know its host yet, and the traces do not reach it.
+- **`StartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button, and the app then takes the place of this screen.
 
 `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 

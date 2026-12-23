@@ -141,7 +141,7 @@ Name the folder that `vite build` writes in what `web` returns:
 assets: { root: "dist", spa: true },
 ```
 
-With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files that carry a hash in their name. Another site cannot show your pages in a frame.
+With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
@@ -260,7 +260,7 @@ modules: appModules([notes, tasks], {
 
 Wording belongs there and nowhere else. A `BoundaryWording` that you provide beside the handlers is not read.
 
-To hear of errors in people's browsers, mount [`useBrowserErrors`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#errors) in your client. The server logs each one, with the id of the person if they are signed in. [`browserTracing`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) adds what the browser did to the trace. Both also work on pages that need no sign-in.
+[A client started with `startClient`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md) sends the errors in people's browsers. The server logs each one, with the id of the person if they are signed in. It also adds what the browser did to the trace. Both work on pages that need no sign-in as well.
 
 ## Keep secrets out of the logs
 

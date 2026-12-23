@@ -11,6 +11,7 @@ const ALWAYS = {
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
 	"assets/app-DiwrgTda.css": "main { color: red }",
 	"assets/theme-switcher.js": "console.log('theme')",
+	"icon-maskable-192.png": "the icon on the home screen",
 	"index.html": APP_PAGE,
 	"release-a1b2c3d4.html": "the release notes",
 	"service-worker.js": "self.addEventListener('fetch', () => {})",

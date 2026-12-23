@@ -1,6 +1,5 @@
 import { Effect, Stream } from "effect";
 import type { Headers } from "effect/http";
-import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
@@ -12,7 +11,6 @@ import type { ActivityTracker } from "#clientActivities.ts";
 import { connectionReopened } from "#connectionReadiness.ts";
 import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
-import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
 import { resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
@@ -23,16 +21,12 @@ export interface LiveBound {
 	readonly [LiveConnection]: {
 		readonly connection: Atom.Atom<unknown>;
 		readonly identity?: Atom.Writable<string | undefined>;
-		readonly paused: Atom.Writable<boolean>;
 		readonly status: Atom.Atom<LiveStatus<unknown>>;
 	};
 }
 
-const pausedByRuntime = Atom.family((_runtime: object) => Atom.keepAlive(Atom.make(false)));
-
 export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>, activity: ActivityTracker, name: string) {
 	const service = changesClient(operations);
-	const paused = pausedByRuntime(service.runtime);
 	const statuses = Atom.make<ReadonlyMap<object, LiveStatus<unknown>>>(new Map());
 	const status = Atom.map(statuses, (current) => aggregateLiveStatus([...current.values()]));
 	const signal = resumeSignal(service.runtime);
@@ -40,16 +34,14 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		get.mount(service.runtime);
 		return get(status);
 	}).pipe(Atom.setIdleTTL(0));
-	function query<A, E>(
-		atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+	function query<A>(
 		reference: QueryReference,
 		equivalent: (left: A, right: A) => boolean,
 		decode: (value: unknown) => A,
 		headers: Headers.Input | undefined,
 	) {
 		const ready = Atom.make(false);
-		const signals = querySignals(atom);
-		const delivery = queryDelivery(decode, paused, signals);
+		const delivery = queryDelivery(decode);
 		const source = delivery.atom;
 		const anchors = new WeakMap<object, StreamAnchor>();
 		function anchor(registry: object) {
@@ -75,26 +67,17 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 				),
 			),
 		});
-		const gated = automaticQuery({
+		const result = automaticQuery<A, unknown>({
 			anchor,
 			clientStatuses: activity.statuses,
 			equivalent,
-			paused,
 			ready,
-			signals,
 			source,
 			statuses,
 			subscription,
 			subscriptionVersion: delivery.updates,
 		});
-		const result = Object.assign(
-			Object.create(Object.getPrototypeOf(gated)),
-			gated,
-			{ initialValueTarget: atom },
-			Atom.isSerializable(atom) ? { [Atom.SerializableTypeId]: atom[Atom.SerializableTypeId] } : {},
-		);
-		shareQuerySignals(result, atom, subscription.status);
-		return result;
+		return { result, status: subscription.status };
 	}
-	return { query, subscription: { connection, identity: socketIdentity, paused, status } };
+	return { query, subscription: { connection, identity: socketIdentity, status } };
 }

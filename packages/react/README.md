@@ -119,6 +119,8 @@ const remove = useAction(client.delete, {
 });
 ```
 
+Once she has pressed it, the action runs to its answer, also when she dismisses the notice. Until then a notice with `expiresIn` stays, and its time starts again with the answer.
+
 ### A switch in a row
 
 A switch has to move when she clicks it and not when the server has answered. `usePendingCommand` shows the wanted value until the list has the new one, and goes back when the command fails:
@@ -329,30 +331,32 @@ A route's own `notFoundComponent` or `errorComponent` wins. In an `errorComponen
 
 ## Start the app
 
-An app from create-app has this in `src/client`. `SessionApp` holds the session, the pages and the connection:
+An app from create-app has this in `src/client`. `startClient` puts the app into the element with the id `root`, and `SessionApp` holds the session, the pages and the connection:
 
 ```tsx
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
+import { startClient } from "@shivaedev/react/client/start.ts";
 
-<SessionApp
-	app={app}
-	auth={auth.actions}
-	checking={<p role="status">Checking your session…</p>}
-	home={Home}
-	notFound={NotFound}
-	notices={Notices}
-	persist={deviceStorage}
-	recheck={auth.session.refresh}
-	session={session}
-	shell={Shell}
-/>;
+startClient(
+	<SessionApp
+		app={app}
+		auth={auth.actions}
+		checking={<p role="status">Checking your session…</p>}
+		home={Home}
+		notFound={NotFound}
+		notices={Notices}
+		persist={deviceStorage}
+		session={auth.session}
+		shell={Shell}
+	/>,
+);
 ```
 
 - `app` is `clientApp(modules)` from `@shivaedev/react/client/app.ts`.
-- `session` is `undefined` until the first check has answered, and `null` when nobody is signed in. [The session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) shows where it and `auth` come from.
+- `auth` and `session` come from [the session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md). `checking` shows until the first session check has answered; when it fails, `loadFailure` shows until a later try succeeds.
 - `shell` is the frame around every page: menu, header, footer. A module can add to it with `menu`, `overlays` and `footer` beside its `routes`; the shell reads them from `useRouter().options.context.modules`.
 - `home` is the page at `/` for signed-in people, if no module has one.
-- `loadFailure` replaces the page that says a page could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
+- `loadFailure` replaces the page that says a page, or the session, could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 

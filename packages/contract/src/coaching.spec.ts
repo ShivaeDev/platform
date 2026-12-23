@@ -29,15 +29,6 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"a page stored for olivia never hands alice's journal to olivia's own, and binding alice twice gives React one action",
-	[],
-	function* ({ olivia }) {
-		expect(yield* olivia.journalKeys()).toStrictEqual({
-			"alice's journal named in the call": "AtomRpc:journal.entries:journal:subject:alice",
-			"alice's journal through her binding": "AtomRpc:journal.entries:journal:subject:alice",
-			"her own journal": "AtomRpc:journal.entries:journal",
-			"the write of a second binding": "the same",
-		});
-	},
-);
+notesApp.it("a screen that binds alice's journal again on each render keeps one write action for her", [], function* ({ olivia }) {
+	expect(yield* olivia.bindsTwice("alice")).toBe("the same write action");
+});

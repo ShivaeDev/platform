@@ -73,7 +73,7 @@ notesApp.it(
 		expect(yield* alice.remembered()).toBeNull();
 
 		yield* alice.reloads();
-		expect(yield* alice.page()).toBe("We cannot check who you are right now.");
+		expect(yield* alice.page()).toBe("Something went wrong. Try again. Retry");
 	},
 );
 
