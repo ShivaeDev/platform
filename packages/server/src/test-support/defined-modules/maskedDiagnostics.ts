@@ -3,7 +3,7 @@ import { Cause, Effect, Layer, Option, Predicate, Stream } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
-import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import type { SpanCollector } from "#test/collectsSpans.ts";
 import { loggedValue, messageParts } from "#test/defined-modules/constructionLogs.ts";
 import { Members } from "#test/defined-modules/members.ts";
 import { Readings } from "#test/defined-modules/readings.ts";
@@ -11,7 +11,7 @@ import { rpcClient } from "#test/defined-modules/rpcClient.ts";
 import { spanAttribute } from "#test/spanAttribute.ts";
 
 export interface DiagnosedHost {
-	readonly collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
+	readonly collector?: SpanCollector;
 	readonly logs: { readonly logs: readonly RecordedLog[] };
 	readonly url: string;
 }

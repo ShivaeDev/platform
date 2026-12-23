@@ -1,6 +1,6 @@
-import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
+import { namingRepairs } from "#test/namingRepairs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -117,11 +117,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(namedAfterExport);
 
-		yield* outcomes(
-			Object.entries(MISNAMED).map(
-				([path, [, reason]]) =>
-					[path, findings.filter(({ file }) => file === path).map(({ message }) => message), [expect.stringContaining(reason)]] as const,
-			),
-		);
+		yield* outcomes(namingRepairs(findings, MISNAMED));
 	},
 );

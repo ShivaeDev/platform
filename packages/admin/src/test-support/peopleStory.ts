@@ -16,6 +16,7 @@ import { browserZone } from "#test/browserZone.ts";
 import { type OpenPage, openAdminPage } from "#test/openAdminPage.tsx";
 import { alertOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
+import { posts } from "#test/posts.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
@@ -80,17 +81,6 @@ const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, p
 			`/admin/${page}`,
 		),
 	);
-});
-
-const posts = Effect.fnUntraced(function* (browser: Effect.Success<ReturnType<Engine["visit"]>>, path: string, body: object) {
-	const response = yield* browser.request(`/api/auth/${path}`, {
-		body: JSON.stringify(body),
-		headers: { "content-type": "application/json" },
-		method: "POST",
-	});
-	if (!response.ok) {
-		return yield* Effect.die(`${path} answered HTTP ${response.status}`);
-	}
 });
 
 function credentials(name: string) {

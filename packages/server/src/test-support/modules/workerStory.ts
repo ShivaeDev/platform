@@ -9,11 +9,11 @@ import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
+import { collectsSpans, type SpanCollector } from "#test/collectsSpans.ts";
 import { indexingModule, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
 import { MemberCardsApi, memberCardsModule } from "#test/modules/memberCards.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -22,7 +22,7 @@ import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 interface State {
-	collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
+	collector?: SpanCollector;
 	readonly env: Record<string, string>;
 	replaced: boolean;
 	readonly reported: Cause.Cause<unknown>[];
@@ -189,12 +189,4 @@ export function sensitiveKeys(...keys: readonly string[]) {
 	});
 }
 
-export const collector = moduleWorkers.trait("configured", "the worker exports each span to a loopback OTLP collector as it ends", (state) =>
-	Effect.gen(function* () {
-		const receiver = yield* otlpReceiver();
-		state.collector = {
-			untilSpan: (name) => receiver.untilSpan((span) => span.name === name, { name: `${name} span reaches the collector` }),
-		};
-		Object.assign(state.env, { "OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1", "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url });
-	}),
-);
+export const collector = moduleWorkers.trait("configured", "the worker exports each span to a loopback OTLP collector as it ends", collectsSpans);

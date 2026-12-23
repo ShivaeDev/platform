@@ -1,8 +1,9 @@
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { writeAll } from "#lib/test-support/writeAll.ts";
 import { writeJson } from "#package-check/io.ts";
 import { runStarter } from "#starter-published/run.ts";
 
@@ -40,14 +41,6 @@ export const app = storyKit({
 	}),
 });
 
-const writes = Effect.fn("StarterStory.writes")(function* (folder: string, files: Readonly<Record<string, string>>) {
-	const fs = yield* FileSystem.FileSystem;
-	for (const [path, source] of Object.entries(files)) {
-		yield* fs.makeDirectory(dirname(join(folder, path)), { recursive: true });
-		yield* fs.writeFileString(join(folder, path), source);
-	}
-});
-
 export function appHas(line: string, files: Readonly<Record<string, string>>) {
-	return app.trait("source", line, ({ directory }) => writes(directory, files));
+	return app.trait("source", line, ({ directory }) => writeAll(directory, files));
 }
