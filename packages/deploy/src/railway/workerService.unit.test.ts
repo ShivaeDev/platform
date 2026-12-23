@@ -13,6 +13,7 @@ it("workers retain application settings alongside the draining default", () => {
 		build: { buildCommand: "pnpm build:worker" },
 		deploy: { drainingSeconds: 75, limitOverride: { containers: { cpu: 1 } }, startCommand: "pnpm jobs" },
 		name: "jobs",
+		tracing: { autoInstrumentation: false, enabled: true },
 		variables: { "QUEUE": { type: "literal", value: "mail" } },
 	});
 	expect(worker.deploy?.preDeployCommand).toBeUndefined();
