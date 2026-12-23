@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { FilesystemFailure } from "@shivaedev/quality/inventory/filesystem.ts";
-import type { Finding, RuleInputs } from "@shivaedev/quality/rule.ts";
+import type { RuleInputs } from "@shivaedev/quality/rule.ts";
 
 const WORKSPACE = "pnpm-workspace.yaml";
-const HEADING = /^(?<quote>["']?)(?<key>catalog|catalogs|overrides)\k<quote>\s*:(?<rest>.*)$/u;
+const HEADING = /^(?<quote>["']?)(?<key>catalog|catalogs|overrides)\k<quote>\s*:/u;
 const SECTION_END = /^[^\s#]/u;
 const ENTRY = /^\s+(?=[^\s#])(?<quote>["']?)(?<name>[^"':]+)\k<quote>\s*:\s*(?<value>\S.*)$/u;
 const NAMED_CATALOG = /^\s+(?<quote>["']?)(?<name>[^"':\s#]+)\k<quote>\s*:\s*(?:#.*)?$/u;
@@ -14,19 +14,6 @@ interface Entry {
 	readonly name: string;
 	readonly section: "catalog" | "overrides";
 	readonly value: string;
-}
-
-function inlineHeading(line: number, key: string, rest: string): readonly Finding[] {
-	if (rest.replace(/#.*$/u, "").trim() === "") {
-		return [];
-	}
-	return [
-		{
-			file: "pnpm-workspace.yaml",
-			line,
-			message: `"${key}" holds an inline value. Write it as an indented block mapping so every entry is checked.`,
-		},
-	];
 }
 
 interface ScanState {
@@ -63,13 +50,11 @@ function entryAt(text: string, line: number, { catalogName, section }: ScanState
 
 export function scanCatalog(workspace: string) {
 	const entries: Entry[] = [];
-	const findings: Finding[] = [];
 	let state: ScanState = { catalogName: "default", named: false, section: undefined };
 	for (const [index, text] of workspace.split("\n").entries()) {
 		const heading = HEADING.exec(text)?.groups;
 		if (heading !== undefined) {
 			state = headingState(heading.key ?? "");
-			findings.push(...inlineHeading(index + 1, heading.key ?? "", heading.rest ?? ""));
 			continue;
 		}
 		state = lineState(state, text);
@@ -78,7 +63,7 @@ export function scanCatalog(workspace: string) {
 			entries.push(entry);
 		}
 	}
-	return { entries, findings };
+	return entries;
 }
 
 export const catalog = Effect.fn("Quality.catalog")(function* ({ readText }: Pick<RuleInputs, "readText">) {
