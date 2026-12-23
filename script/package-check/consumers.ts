@@ -8,7 +8,6 @@ import { command } from "#package-check/io.ts";
 import { decodeVersions, type Package } from "#package-check/model.ts";
 import { scenarios } from "#package-check/scenarios.ts";
 
-// Each check runs one process at a time beside this one, and a CI runner has four cores.
 const CONSUMERS_AT_ONCE = 3;
 
 export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (root: string, packages: readonly Package[], temporary: string) {
