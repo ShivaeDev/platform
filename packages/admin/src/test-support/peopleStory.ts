@@ -1,8 +1,8 @@
-import type { BetterAuthOptions } from "better-auth";
 import { Effect, Schema } from "effect";
 import { type RpcClient, RpcGroup } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { SqlClient, SqlSchema } from "effect/sql";
+import type { DeclaredOptions } from "@shivaedev/identity/server/better-auth/define.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -25,7 +25,7 @@ type Pages = RpcClient.FromGroup<typeof pages, RpcClientError>;
 const Account = Schema.Struct({ role: Access.Role });
 const NoteOwner = Schema.Struct({ userId: Schema.String });
 
-const peopleEngine = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+const peopleEngine = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
 	auth: AppAuth<TOptions>,
 	roleNames: Readonly<Partial<Record<Role, string>>>,
 ) {
@@ -106,7 +106,7 @@ function loggedAs({ logs }: Engine, message: string) {
 	return logs.filter((log) => log.message === message).map(({ annotations }) => annotations);
 }
 
-function peopleKit<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, roleNames: Readonly<Partial<Record<Role, string>>>) {
+function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, roleNames: Readonly<Partial<Record<Role, string>>>) {
 	return storyKit({
 		around: withIsolatedDatabase,
 		create: () => peopleEngine(auth, roleNames),

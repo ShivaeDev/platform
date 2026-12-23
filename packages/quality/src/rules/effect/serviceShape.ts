@@ -15,7 +15,7 @@ import {
 	type Node,
 	type SourceFile,
 	type TypeNode,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { inTestSupport } from "#naming/unsafeFolders.ts";
 
 const SHAPED = new Set(["Service", "ServiceClass"]);

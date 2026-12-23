@@ -1,11 +1,9 @@
 import { Duration, Effect, Option, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
-import { MigrationStartedAt } from "#MigrationStartedAt.ts";
 import { migrationLock } from "#migrationLock.ts";
-import { postgresRelease } from "#postgresRelease.ts";
+import { RELEASE_COMPONENT, recordPostgresRelease } from "#postgresRelease.ts";
 import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
 import { transact } from "#transact.ts";
 
@@ -27,11 +25,13 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	release,
 }: PostgresMigrationOptions<R, E>) {
 	const sql = yield* SqlClient.SqlClient;
-	const [invocation] =
+	// A migration that started later wins, however long each one takes.
+	const recordRelease =
 		release === undefined
-			? []
+			? undefined
 			: yield* sql`select clock_timestamp()::text as "startedAt"`.withoutTransform.pipe(
-					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ startedAt: Schema.String })))),
+					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Tuple([Schema.Struct({ startedAt: Schema.String })]))),
+					Effect.map(([{ startedAt }]) => recordPostgresRelease(release, table, startedAt)),
 				);
 	const current = [...(yield* loader)].sort(([left], [right]) => left - right);
 	const shared = current.flatMap(([id, name], index) => {
@@ -89,12 +89,11 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 		}
 		return yield* migrate({ loader: Effect.succeed(current), table });
 	}).pipe(transact(), Effect.provideService(Reactivity.Reactivity, reactivity));
-	const schemaComponents: readonly SchemaComponent<R, E | SqlError | Schema.SchemaError>[] = [
-		...components,
-		...(release === undefined ? [] : [postgresRelease(release, table)]),
-	];
-	for (const component of schemaComponents) {
-		yield* runSchemaComponent(component.name, component.apply).pipe(Effect.provideService(MigrationStartedAt, invocation?.startedAt));
+	for (const component of components) {
+		yield* runSchemaComponent(component.name, component.apply);
+	}
+	if (recordRelease !== undefined) {
+		yield* runSchemaComponent(RELEASE_COMPONENT, recordRelease);
 	}
 	return appliedMigrations;
 }, Effect.scoped);

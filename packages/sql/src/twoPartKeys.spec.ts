@@ -14,7 +14,7 @@ conflicts.it(
 	function* ({ deleteReading, findReadingWithoutSequence, insertReadingOrIgnore, reading, readings, updateReading, upsertReading }) {
 		yield* outcomes([
 			["read", () => reading("meter", 2), "meter/2: 53 original"],
-			["read by half a key", () => findReadingWithoutSequence(), "failed with a schema error"],
+			["read by half a key", () => findReadingWithoutSequence(), "failed with a schema error at sequence"],
 			["insertOrIgnore of a stored key", () => insertReadingOrIgnore("meter", 1, 99), "ignored"],
 			["upsert of the amount", () => upsertReading("meter", 2, 60, "new"), "updated meter/2: 60 original"],
 			["update", () => updateReading("meter", 1, 80), "succeeded"],

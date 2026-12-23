@@ -8,13 +8,12 @@ function installed(name: string, fields: object = {}): SeedFile[] {
 	];
 }
 
-function applicationFiles(unused: boolean): readonly SeedFile[] {
+function applicationFiles(): readonly SeedFile[] {
 	return [
 		{ content: "node_modules/\n.worktrees/\n", path: ".gitignore" },
 		{
 			content: JSON.stringify({
 				dependencies: {
-					...(unused ? { "unused-tool": "*" } : {}),
 					"@base-ui/react": "*",
 					"@fontsource-variable/geist": "*",
 					"class-variance-authority": "*",
@@ -23,6 +22,7 @@ function applicationFiles(unused: boolean): readonly SeedFile[] {
 					"shadcn": "*",
 					"tailwindcss": "*",
 					"tw-animate-css": "*",
+					"unused-tool": "*",
 				},
 				devDependencies: { vitest: "*" },
 				name: "plain-app",
@@ -43,7 +43,7 @@ function applicationFiles(unused: boolean): readonly SeedFile[] {
 		{ content: "export default 1;", path: "src/server/migrations/0001_accounts.ts" },
 		{ content: "export default 2;", path: "src/server/migrations/2_invoices.ts" },
 		{ content: 'import { helper } from "./test-support/helper.ts"; console.log(helper);', path: "src/app.test.ts" },
-		{ content: `export const helper = 1;${unused ? " export const unusedVerb = 2;" : ""}`, path: "src/test-support/helper.ts" },
+		{ content: "export const helper = 1; export const unusedVerb = 2;", path: "src/test-support/helper.ts" },
 		{ content: 'import { screen } from "../src/test-support/screen.ts"; console.log(screen);', path: "screens/capture.ts" },
 		{ content: "export const screen = 1;", path: "src/test-support/screen.ts" },
 		{ content: 'export default { root: process.cwd(), test: { include: ["screens/capture.ts"] } };', path: "vitest.screens.config.ts" },
@@ -56,16 +56,12 @@ function applicationFiles(unused: boolean): readonly SeedFile[] {
 		{ content: "", path: "node_modules/shadcn/tailwind.css" },
 		...installed("tailwindcss"),
 		...installed("tw-animate-css"),
-		...(unused
-			? [
-					{ content: "export const abandoned = 1;", path: "src/abandoned.ts" },
-					{ content: "export const abandonedKit = 1;", path: "src/test-support/abandonedKit.ts" },
-					...installed("unused-tool"),
-				]
-			: []),
+		{ content: "export const abandoned = 1;", path: "src/abandoned.ts" },
+		{ content: "export const abandonedKit = 1;", path: "src/test-support/abandonedKit.ts" },
+		...installed("unused-tool"),
 	];
 }
 
-export function unusedApplication(unused = false) {
-	return [repositoryHas(...applicationFiles(unused)), repositoryLinks("node_modules/vitest", `${packageRoot}/node_modules/vitest`)];
+export function unusedApplication() {
+	return [repositoryHas(...applicationFiles()), repositoryLinks("node_modules/vitest", `${packageRoot}/node_modules/vitest`)];
 }

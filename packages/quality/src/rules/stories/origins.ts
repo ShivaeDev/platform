@@ -14,8 +14,8 @@ import {
 	isSpreadAssignment,
 	isVariableDeclaration,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { isFunctionLike, signatureDeclaration } from "#compiler/nodes.ts";
 import { signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { type Trace, trace } from "#compiler/trace.ts";

@@ -20,8 +20,8 @@ import {
 	isTaggedTemplateExpression,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { packageNameOf } from "#imports/packageName.ts";

@@ -10,7 +10,7 @@ import {
 	isVariableDeclaration,
 	type Node,
 	type SourceFile,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 
 const SYSTEMS: ReadonlySet<string> = new Set(["Android", "iOS"]);

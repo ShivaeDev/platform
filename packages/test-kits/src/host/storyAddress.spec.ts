@@ -2,14 +2,14 @@ import { expect } from "vitest";
 import { behindProxy, letters, without } from "#test/letters.ts";
 
 letters.it(
-	"an app that a story starts answers its visitors, and its jobs run when the story waits for them",
+	"an app that a story starts answers its visitors, its jobs run when the story waits for them, and what the story runs in it is in its logs",
 	[],
-	function* ({ jobsFinish, sent, writesTo }) {
+	function* ({ jobsFinish, sentLogged, writesTo }) {
 		yield* writesTo("alice");
 
 		yield* jobsFinish();
 
-		expect(yield* sent()).toStrictEqual(["alice"]);
+		expect(yield* sentLogged()).toStrictEqual(["sent to alice"]);
 	},
 );
 

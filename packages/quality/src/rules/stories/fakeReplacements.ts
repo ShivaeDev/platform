@@ -1,11 +1,4 @@
-import {
-	type CallExpression,
-	type Expression,
-	isCallExpression,
-	isPropertyAccessExpression,
-	type Node,
-	type SourceFile,
-} from "@typescript/native/ast";
+import { type CallExpression, type Expression, isCallExpression, isPropertyAccessExpression, type Node, type SourceFile } from "typescript/ast";
 import type { fakeReferences } from "#imports/fakeReferences.ts";
 import { calledName } from "#rules/stories/calledName.ts";
 import { fakeImplementation } from "#rules/stories/fakeImplementation.ts";

@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { isStringLiteralLikeNode, type SourceFile } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isStringLiteralLikeNode, type SourceFile } from "typescript/ast";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { targets } from "#package-check/model.ts";
 

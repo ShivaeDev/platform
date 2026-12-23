@@ -1,4 +1,4 @@
-import { type Checker, type Type, TypeFlags } from "@typescript/native/sync";
+import { type Checker, type Type, TypeFlags } from "typescript/sync";
 import { propertyOf, typeOf } from "#compiler/symbols.ts";
 
 export function nonEmptyContext(checker: Checker, context: Type): boolean {
