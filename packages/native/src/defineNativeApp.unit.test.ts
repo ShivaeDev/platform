@@ -103,6 +103,7 @@ describe("defineNativeApp", () => {
 		["an id with a word of Java", { id: "com.example.new" }, /"new" is a word of the Java/u],
 		["a link with a star inside a name", { association: { ...notes.association, links: ["/join*"] } }, /Expected an exact path/u],
 		["a link with a star before its end", { association: { ...notes.association, links: ["/*/edit"] } }, /Expected an exact path/u],
+		["an origin with the port that a browser leaves out", { origin: "https://notes.example.com:443" }, /Expected an https origin/u],
 		["an origin with a password", { origin: "https://user:password@notes.example.com" }, /Expected an https origin/u],
 		[
 			"a certificate without colons",
