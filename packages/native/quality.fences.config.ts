@@ -16,6 +16,7 @@ const shellCode = folders("packages/native/src/client").except(
 const declaration = files(
 	"packages/native/src/CollectedData.ts",
 	"packages/native/src/DeclaredApp.ts",
+	"packages/native/src/IosSettings.ts",
 	"packages/native/src/isJavaWord.ts",
 	"packages/native/src/isPurposeName.ts",
 	"packages/native/src/keysOf.ts",
