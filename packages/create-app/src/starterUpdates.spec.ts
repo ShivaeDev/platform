@@ -118,6 +118,29 @@ updates.it(
 );
 
 updates.it(
+	"an update does not bring the notes example back once my-app has removed it",
+	[
+		starterAt010("ships the notes example", { "src/modules/notes/example.ts": "export const example = 1;\n" }),
+		createdWith010(),
+		published010,
+		appCommits("removes the notes example", { "src/modules/notes": null }),
+		starterAt020("changes one file of the notes example, adds one to it and adds one to the foundation", {
+			"foundation.txt": "starter file\n",
+			"src/modules/notes/example.ts": "export const example = 2;\n",
+			"src/modules/notes/new-example.ts": "export const example = true;\n",
+		}),
+	],
+	function* ({ exists, file, update }) {
+		yield* update();
+
+		yield* outcomes([
+			["foundation", () => file("foundation.txt"), "starter file\n"],
+			["notes example", () => exists("src/modules/notes"), false],
+		]);
+	},
+);
+
+updates.it(
 	"when a clean merge no longer compiles and pnpm refuses a package, the update reports both with the way to keep the trust policy, and records the release",
 	[
 		createdWith010(),

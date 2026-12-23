@@ -20,12 +20,14 @@ type FixedValues<TInput, TFixed, TRequired> = {
 	readonly [TKey in keyof TFixed]: TKey extends keyof TInput ? TInput[TKey] : "is not a field of the command's payload";
 } & { readonly [TKey in Extract<TRequired, keyof TInput>]: TInput[TKey] };
 
-// `fixed` and the form's fields together give the command its whole payload, so a key missing from both or foreign to the payload fails to compile.
+// `fixed` and the form's fields together give the command its whole payload, so a required key missing from both or a key foreign to the payload fails to compile.
 export type FixedOption<TInput, TFixed, TRequired> = [TRequired] extends [never]
 	? { readonly fixed?: TFixed & FixedValues<TInput, TFixed, never> }
 	: { readonly fixed: TFixed & FixedValues<TInput, TFixed, TRequired> };
 
-export type Unfixed<TInput, TFields extends Fields, TFixed> = Exclude<keyof TInput, keyof Decoded<TFields> | keyof TFixed>;
+type RequiredKey<TInput> = { [TKey in keyof TInput]-?: NoFixed extends Pick<TInput, TKey> ? never : TKey }[keyof TInput];
+
+export type Unfixed<TInput, TFields extends Fields, TFixed> = Exclude<RequiredKey<TInput>, keyof Decoded<TFields> | keyof TFixed>;
 
 export type DecodingServicesOption<TFields extends Fields, R> = [Exclude<Schema.Struct.DecodingServices<TFields>, R>] extends [never]
 	? unknown

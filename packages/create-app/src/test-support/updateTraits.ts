@@ -11,7 +11,7 @@ function applyTo(folder: string, change: Change) {
 	for (const [path, content] of Object.entries(change)) {
 		const file = join(folder, path);
 		if (content === null) {
-			rmSync(file);
+			rmSync(file, { recursive: true });
 		} else {
 			mkdirSync(dirname(file), { recursive: true });
 			writeFileSync(file, typeof content === "function" ? content(readFileSync(file, "utf8")) : content);
