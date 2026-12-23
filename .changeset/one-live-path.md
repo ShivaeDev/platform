@@ -1,6 +1,7 @@
 ---
 "@shivaedev/contract": minor
 "@shivaedev/test-kits": patch
+"@shivaedev/test-story": patch
 ---
 
 ### Breaking
@@ -14,3 +15,8 @@
 ### Changed
 
 - `@shivaedev/test-kits`: the in-memory protocol refuses a contract without its `$changes` stream only at compile time.
+
+### Fixed
+
+- `@shivaedev/contract`: a query that is open keeps its one subscription when the page renders again.
+- `@shivaedev/test-story`: a screen driver with a `clock` also moves the clock to a timer that starts after its wait has run out of timers.
