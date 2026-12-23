@@ -26,12 +26,13 @@ export const direct = createServer().listen(0); // reported
 
 const shop = createServer((_request, response) => response.end());
 export const origin = loopbackServer(shop);
+export const port = Effect.scoped(loopbackServer(createServer())); // reported: Closes a loopbackServer to learn a free port
 export const layer = NodeHttpServer.layer(createServer, { port: 0 });
 export const listens = (server: Server) => server.listen(0);
 `,
 	"src/test-support/ports.ts": `import { connect, createServer } from "node:net";
 
-const probe = createServer(); // reported: Starts a node:net server with listen in test-support. For a free port
+const probe = createServer(); // reported: Starts a node:net server with listen in test-support. For a listening endpoint
 probe.listen(0, "127.0.0.1");
 
 const relay = createServer((incoming) => incoming.pipe(connect(5432)).pipe(incoming));

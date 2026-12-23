@@ -1,11 +1,11 @@
 import { Effect, Schema, Stream } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
+import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
 import type { automaticLive } from "#automaticLive.ts";
-import type { QueryOptions, RunOptions } from "#Bound.ts";
+import type { RunOptions } from "#Bound.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
 import { commandPayload } from "#commandPayload.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
@@ -17,7 +17,7 @@ import { rememberRequest } from "#queryRequest.ts";
 import { type CommandObserver, reflectCommand } from "#reflectCommand.ts";
 import { retainQuery } from "#retainQuery.ts";
 import { storedForm } from "#storedQueries.ts";
-import { inputSubject, subjectSerializationKey, withSubject } from "#subjectHeader.ts";
+import { withSubject } from "#subjectHeader.ts";
 
 // `runtime.fn(api.save.run)` passes its function context as the second argument, so only an options object selects a subject.
 export function runSubject(options: unknown): string | undefined {
@@ -48,35 +48,20 @@ export function clientOperations(
 	});
 
 	function boundQuery(tag: string, query: QueryShape) {
-		const cached = new WeakMap<ReturnType<typeof ordinaryClient.query>, ReturnType<typeof ordinaryClient.query>>();
 		const stored = storedForm(tag, query);
+		const atoms = Atom.family(({ payload, subject }: { readonly payload: unknown; readonly subject: string | undefined }) => {
+			const { result, status } = automatic.query(
+				{ payload, query: query.name },
+				Schema.toEquivalence(query.success),
+				Schema.decodeUnknownSync(Schema.toType(query.success)),
+				withSubject(undefined, subject),
+			);
+			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), stored(payload, subject));
+			rememberRequest(tracked, { name: tag, payload, subject });
+			return tracked;
+		});
 		return {
-			query: (payload: unknown, { headers: given, serializationKey, subject }: QueryOptions = {}) => {
-				const headers = withSubject(given, subject);
-				const atom = ordinaryClient.query(tag, payload, {
-					headers,
-					serializationKey: subjectSerializationKey(serializationKey, headers),
-					timeToLive: 0,
-				});
-				const existing = cached.get(atom);
-				if (existing !== undefined) {
-					return existing;
-				}
-				const reference = { payload, query: query.name };
-				const result = automatic.query(
-					atom,
-					reference,
-					Schema.toEquivalence(query.success),
-					Schema.decodeUnknownSync(Schema.toType(query.success)),
-					headers,
-				);
-				const watched = activity.watch(result);
-				const asked = inputSubject(headers);
-				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, asked));
-				rememberRequest(tracked, { name: tag, payload, subject: asked });
-				cached.set(atom, tracked);
-				return tracked;
-			},
+			query: (payload: unknown, { subject }: RunOptions = {}) => atoms({ payload, subject }),
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
 				ordinaryClient.use((client) => client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })),
 			runtime: ordinaryClient.runtime,
