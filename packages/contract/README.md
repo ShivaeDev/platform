@@ -194,7 +194,7 @@ import { NotesStoreLive } from "./store.ts";
 export const NotesHandlers = moduleHandlers(Notes).pipe(Layer.provide(NotesStoreLive));
 ```
 
-An application registers the module with the server instead, and the [server's `appModules`](https://github.com/ShivaeDev/platform/tree/main/packages/server#register-modules) refuses a registration list that leaves a service unprovided, naming the module, the operation and the service.
+An application registers the module with the server instead, and the [server's `appModules`](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) refuses a registration list that leaves a service unprovided, naming the module, the operation and the service.
 
 Each operation runs in a span named after the module and the operation, such as `Notes.create`. A query's read policy is checked inside its handler before `run`, with the module's services, so a policy reads a repository directly, as `Get` does above; a live subscription to the query checks the same policy. The server's application host puts its one boundary around these handlers: a rejection the wire lists reaches the client as itself, an unlisted failure that states `isRetryable` answers `ServiceUnavailable`, and anything else answers `InternalServerError`, for the policy of a live subscription too. `moduleHandlers` applies no boundary of its own, so a module served without the host, as a story kit's native `RpcServer` serves it, passes an undeclared failure to the RPC server unchanged. The host's answers read `BoundaryWording` from `@shivaedev/errors/BoundaryWording.ts`, whose default words `unavailable` as `The service is unavailable. Try again later.` and `message` as `Something went wrong. Try again.`; the server's `appModules` provides the application's own from its `wording` option. The application words its outages there once: an undeclared retryable failure, such as a `SqlError` for a lost connection, answers `ServiceUnavailable` with the application's `unavailable`, so an operation needs no hand-written map from those failures to the rejection. `unavailable` words only retryable failures. A `SchemaError` is a broken contract, not an outage: retrying cannot make it succeed, so it answers `InternalServerError` with the application's `message`, never `ServiceUnavailable`. A command without `invalidates` publishes only the keys its writes announce.
 
@@ -371,7 +371,7 @@ const missing = Get.reject.NoteMissing({ id: 9 });
 
 ### 2. Once per host: native handlers and transport
 
-An application registers its defined modules with the [server's host](https://github.com/ShivaeDev/platform/tree/main/packages/server#register-modules), which builds their handlers with `moduleHandlers`, and writes no handlers. A boundary of operations declared without run that a native `RpcServer` serves without the host, as below, is implemented with native `of` and `toLayer`:
+An application registers its defined modules with the [server's host](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in), which builds their handlers with `moduleHandlers`, and writes no handlers. A boundary of operations declared without run that a native `RpcServer` serves without the host, as below, is implemented with native `of` and `toLayer`:
 
 ```ts
 import { Effect, Ref, Stream } from "effect";

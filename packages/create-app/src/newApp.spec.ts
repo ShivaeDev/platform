@@ -95,9 +95,9 @@ application.it(
 );
 
 application.it(
-	"a minimal app is the full app without the notes module, its dependency and that dependency's pin, records that it is minimal, has its own secret, and has no repository after --no-git",
+	"a minimal app is the full app without the notes module, its dependency and that dependency's pin, records that it is minimal, has its own secret and no unused code or pin, and has no repository after --no-git",
 	[fullAppToCompare],
-	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
+	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord, unusedCode }) {
 		yield* outcomes([["notes dependency", () => dependsOn("@tanstack/react-table"), true]]);
 
 		yield* createApp("my-app", "--minimal", "--no-git");
@@ -109,6 +109,7 @@ application.it(
 			["notes dependency", () => dependsOn("@tanstack/react-table"), false],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app" }],
 			[".git", () => exists(".git"), false],
+			["unused code", () => unusedCode(), []],
 		]);
 	},
 );
