@@ -1,4 +1,4 @@
-import type { Effect, Layer, Scope } from "effect";
+import type { Effect, Layer } from "effect";
 import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { HostModels } from "#HostModels.ts";
@@ -49,4 +49,3 @@ export type ProcessErrors<TApp> =
 			| LayerPart<Part<TApp, "jobs">, "client">
 			| LayerPart<TApp, "preflight" | "replacements">
 	  >;
-export type EffectServices<T> = Exclude<Effect.Services<Extract<T, AnyEffect>>, Scope.Scope>;
