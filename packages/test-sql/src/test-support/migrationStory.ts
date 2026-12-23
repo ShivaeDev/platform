@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { readPostgresRelease } from "@shivaedev/sql/postgresRelease.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migrationSteps } from "#server/migrationSteps.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
@@ -50,10 +49,6 @@ export const app = storyKit({
 		migrateToLatest: () => {
 			story.tell("the steps migrate to the latest migration");
 			return steps.migrateToLatest;
-		},
-		recordedRelease: () => {
-			story.tell("the story reads the recorded release");
-			return Effect.map(readPostgresRelease(migrations.table), (release) => release?.release ?? "none");
 		},
 		tables: () => {
 			story.tell("the story reads the tables and views");

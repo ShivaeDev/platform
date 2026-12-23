@@ -23,6 +23,7 @@ import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
+import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
@@ -90,6 +91,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
 	const sessions = {
 		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
+		accountDeletion: mountedAccountDeletion(declaration),
 		authTables: tables(declaration.options),
 		nativeOrigins,
 		origin,

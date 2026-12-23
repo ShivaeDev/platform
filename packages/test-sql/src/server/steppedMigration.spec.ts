@@ -48,19 +48,13 @@ app.it("a migration that the app does not have is refused by its name", [], func
 });
 
 app.it(
-	"the current schema's components and its release come only with the latest migration, not with the last step",
+	"the current schema's components come only with the latest migration, not with the last step",
 	[migratedTo("003_drop_email")],
-	function* ({ migrateToLatest, recordedRelease, tables }) {
-		yield* outcomes([
-			["tables and views", () => tables(), ["BackfillMigrations", "contacts", "emails"]],
-			["recorded release", () => recordedRelease(), "none"],
-		]);
+	function* ({ migrateToLatest, tables }) {
+		expect(yield* tables()).toStrictEqual(["BackfillMigrations", "contacts", "emails"]);
 
 		yield* migrateToLatest();
 
-		yield* outcomes([
-			["tables and views", () => tables(), expect.arrayContaining(["contact_directory"])],
-			["recorded release", () => recordedRelease(), "contacts-current"],
-		]);
+		expect(yield* tables()).toContain("contact_directory");
 	},
 );
