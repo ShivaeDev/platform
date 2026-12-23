@@ -1,6 +1,5 @@
 import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { appOptions, DEFAULT_ROLE } from "#test/app/database.ts";
@@ -19,7 +18,6 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	const options = { ...appOptions, "baseURL": ORIGIN, logger: {} };
 	const env = { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET };
 	const mounted = yield* betterAuthMount({ defaultRole: DEFAULT_ROLE, options, roles: Roles }).pipe(
-		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
 	);
 	const calls = new Map<string, Promise<unknown>[]>();

@@ -76,7 +76,8 @@ export function abortHandlers(state: ClientAbortState) {
 		reject: () => Effect.fail("rejected"),
 		rows: () => SqlClient.SqlClient.use((sql) => sql<{ value: string }>`select value from ${sql(state.table)}`).pipe(Effect.orDie),
 		watch: () =>
-			Stream.unwrap(Effect.flatMap(LiveServer, (changes) => changes.stream([{ _tag: "List", collection: CHANGED_KEY }]))).pipe(
+			Stream.unwrap(Effect.flatMap(LiveServer, (changes) => changes.register([{ _tag: "List", collection: CHANGED_KEY }]))).pipe(
+				Stream.flatMap(({ stream }) => stream),
 				Stream.onExit((exit) =>
 					Effect.sync(() => {
 						state.interrupted = Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause);

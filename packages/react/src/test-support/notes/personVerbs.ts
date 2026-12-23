@@ -38,6 +38,13 @@ export function personVerbs(world: World, person: Person) {
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
+		changesThePassword: () =>
+			Effect.flatMap(browser, (open) =>
+				Effect.andThen(
+					Effect.sync(() => world.host.people.endsSessions(person)),
+					Effect.suspend(() => open.signIn(person)),
+				),
+			),
 		closesTheTab: () => Effect.flatMap(browser, (open) => open.close),
 		comesBack: () =>
 			acts(() =>
@@ -123,6 +130,7 @@ export function personVerbs(world: World, person: Person) {
 				acts((driver) => driver.click({ name, role: "button" })),
 				Effect.flatMap(browser, (open) => open.reloadsIfAsked),
 			),
+		reconnects: () => Effect.flatMap(tab, ({ reconnects }) => reconnects),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.sync(remembered),
@@ -133,13 +141,13 @@ export function personVerbs(world: World, person: Person) {
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
 		storageAnswers: () =>
-			Effect.flatMap(browser, ({ storage }) =>
+			Effect.flatMap(browser, (open) =>
 				Effect.andThen(
-					storage.open,
+					open.storageAnswers,
 					acts(() => Effect.void),
 				),
 			),
-		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
+		storageStalls: () => Effect.flatMap(browser, (open) => open.storageStalls),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switches: (name: string) => acts((driver) => driver.click({ name, role: "switch" })),
 		switchesInFull: () =>

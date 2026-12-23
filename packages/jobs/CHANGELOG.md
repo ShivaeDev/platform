@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.61.0 - 2026-12-23
+
+### Changed
+
+- a worker asks the database one question less for every job.
+- when the jobs of a service and the queue names in its `makePgBoss` differ, the start error names the service and says which name to add, and where. `PgBossQueueNamesError` has a new field `service`.
+- Enqueueing, starting and finishing a job no longer runs a trigger that announces the change to nobody. The next migration turns the trigger off in your database and leaves it there, so that a host of the release before still starts.
+
+### Fixed
+
+- the line that workers log when they pause no longer blames another release when the database is away. It reads `Workers paused: another release owns the database, or the database is away`.
+
+### Breaking
+
+- `jobs.deleteQueue` and `jobs.unschedule` are gone. List the old queue or schedule name under `retired` in `jobModule`, and the next worker to start removes it.
+- `jobs.refreshQueueStats` is gone. pg-boss refreshes the numbers of `inspection.health` by itself; use `inspection.counts` for exact ones.
+- a handler's second argument no longer has `deferralCount` and `remainingBudget`. Set `expireInSeconds` on the queue, and the attempt is interrupted at its end.
+- `inspection.deferred` is gone. `inspection.storedJobs` returns the waiting jobs with their `startAfter`.
+- `PgBossNotFoundError` has no `operation`, because only `runScheduleNow` raises it, and its `key` is always there.
+- the internal modules `server/lifecycle.ts`, `server/clientErrors.ts`, `server/acquireClient.ts` and the adapters behind the operations above are no longer importable. Provide `pgBossLayer`.
+- `PgBossInspection` has no `changes` operation. Ask `busy` or one of the other reads again after a moment.
+- `queueSignal`, `inspectionPlan`, `inspectionChannel` and `localInspectionChanges` are gone with their files, and a job client's database needs no `listen`. Delete what you built on them, and ask `busy` instead.
+
 ## 0.60.0 - 2026-12-23
 
 ### Changed

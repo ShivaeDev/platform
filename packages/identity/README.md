@@ -23,7 +23,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
-	return { assets: { root: "dist", spa: true }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
+	return { assets: { root: "dist" }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
 });
 ```
 
@@ -81,22 +81,24 @@ An app from create-app has all of this already.
    pnpm migrate
    ```
 
-3. **Sign in from the browser.** `authCall` turns a call of Better Auth's client into an Effect, and `authSession` reads who is signed in:
+3. **Sign in from the browser.** `accountClient` makes commands of the calls of Better Auth's client, and `authSession` reads who is signed in:
 
    ```ts
    import { createAuthClient } from "better-auth/react";
-   import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+   import { accountClient } from "@shivaedev/identity/client/account.ts";
    import { authSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 
    const client = createAuthClient({ baseURL: window.location.origin });
 
-   export const signIn = authCall((input: { email: string; password: string }, signal) => client.signIn.email(input, { signal }));
+   export const account = accountClient(client);
    export const readSession = authSession((signal) => client.getSession({ fetchOptions: { signal } }));
    ```
 
-   A sign-in that fails has a `code`, such as `INVALID_EMAIL_OR_PASSWORD`, that says which words to show. React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
 
-For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social`. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
+   Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
+
+For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
 Sessions that have expired stay in the table until something removes them. Write `auth: AppAuth` in your app's description, and the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
 
@@ -215,28 +217,36 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-These calls work with the options from above. Wrap each in `authCall`, as you did for the sign-in:
+Each command of `accountClient` goes into a form as it is, for example `useCreate(account.changePassword, …)`. Passwords are `Redacted`:
 
-| What the person does                 | The call of Better Auth's client                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------ |
-| changes their name                   | `client.updateUser({ name })`, then `session.refresh`                                |
-| changes their password               | `client.changePassword({ currentPassword, newPassword, revokeOtherSessions: true })` |
-| forgot it, and asks for a link       | `client.requestPasswordReset({ email })`                                             |
-| chooses a new one after the link     | `client.resetPassword({ newPassword, token })`. It ends all their sessions           |
-| asks for the confirmation mail again | `client.sendVerificationEmail({ email })`                                            |
-| sees and ends their other sessions   | `client.listSessions()` and `client.revokeOtherSessions()`                           |
+| What the person does                 | The command                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| signs up                             | `signUp`. It answers `{ signedIn: false }` when they must confirm their address first |
+| signs in, signs out                  | `signIn`, `signOut`                                                                   |
+| asks for the confirmation mail again | `sendConfirmation`                                                                    |
+| confirms on a page of your own       | `confirmEmail` with the token of the link                                             |
+| changes their name                   | `changeName`, then `session.refresh`                                                  |
+| changes their password               | `changePassword`. It signs out their other devices                                    |
+| changes their email address          | `changeEmail`, with the current password                                              |
+| forgot it, and asks for a link       | `requestPasswordReset`                                                                |
+| chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions                            |
 
-**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. This count needs a table: run `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` as one of your migrations.
+`signUp`, `signIn`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. After `signIn` the browser itself also loads that page, so leave it out where your router moves on by itself.
 
-**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options and the current password:
+**A refusal** brings its own sentence, at the field that it is about. To say it in your words, choose them by its `code`:
 
-```ts
-import { changeEmail } from "@shivaedev/identity/client/changeEmail.ts";
-
-export const submitNewAddress = changeEmail(client);
+```tsx
+const signUp = useCreate(account.signUp, {
+	failures: { Conflict: ({ code }) => ({ field: "email", message: words[code] ?? "Choose another address." }) },
+	initialValues: { email: "", name: "", password: Redacted.make("") },
+});
 ```
 
-Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.
+The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` and `INVALID_TOKEN` for a link that is spent.
+
+**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
+
+**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.
 
 **Deleting the account** is a ready module. It asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person):
 
@@ -290,7 +300,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. Provide it with `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts` in the `services` of `web`; it needs an app with roles.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it. Say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
 
 ## Start from the last session
 

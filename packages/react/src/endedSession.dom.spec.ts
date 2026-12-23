@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
+import { appHas, has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const milkIsOpen = notesApp.traits(hasMilk, opens("alice", "/notes/1"));
@@ -26,25 +26,21 @@ notesApp.it(
 );
 
 notesApp.it(
-	"while the app still asks whether her session is over, sign-in shows without her menu, and Back opens her page again if it is not",
-	[hasMilk, opens("alice", "/")],
+	"a page the server refuses twice although her session goes on shows sign-in without her menu, and Back opens her page again",
+	[hasMilk, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
-		yield* theServer.holdsNext("session");
+		const checks = yield* theServer.timesAsked("session");
 		yield* theServer.doubtsTheSessionsOf("alice");
-		yield* alice.follows("Buy milk");
+		yield* alice.follows("All notes");
+		yield* alice.reconnects();
 		yield* outcomes([
+			["checks", () => theServer.timesAsked("session"), checks + 1],
 			["menu", () => alice.links(), []],
 			["page", () => alice.page(), "Sign in"],
 		]);
 
-		yield* theServer.trustsTheSessionsAgain();
-		yield* theServer.letsGo("session");
 		yield* alice.goesBack();
-
-		yield* outcomes([
-			["list", () => alice.list(), ["Buy milk in Home"]],
-			["page", () => alice.page(), "Your notes"],
-		]);
+		expect(yield* alice.page()).toBe("Your account");
 	},
 );
 
@@ -169,12 +165,23 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
-			["page", () => alice.page(), "We cannot check who you are right now."],
+			["page", () => alice.page(), "Something went wrong. Try again. Retry"],
 		]);
 
 		yield* theServer.answersAgain();
 		yield* alice.waits("2 seconds");
 
 		expect(yield* alice.list()).toStrictEqual(["Buy milk in Home"]);
+	},
+);
+
+notesApp.it(
+	"an app opened while the server is out of reach says so on its own failure screen",
+	[appHas("failure screen"), hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+		yield* alice.reloads();
+
+		expect(yield* alice.page()).toBe("The app is having a bad day");
 	},
 );

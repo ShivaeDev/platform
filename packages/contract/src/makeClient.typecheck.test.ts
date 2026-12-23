@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
+import type * as Reactivity from "effect/reactivity/Reactivity";
 import { expectTypeOf } from "vitest";
-import { type ContractClient, makeClient } from "#makeClient.ts";
+import { type ContractClient, type ContractsClient, makeClient } from "#makeClient.ts";
 import type { MissingReadPolicy } from "#readPolicyErrors.ts";
 import { type Note, type NoteMissing, Notes } from "#test/notes.ts";
 import { Records } from "#test/queryFailureContract.ts";
@@ -24,6 +25,8 @@ merged.runtime.fn(merged.api.notes.rename.run);
 
 expectTypeOf(merged.api.notes.get.run).parameter(0).toEqualTypeOf<{ readonly id: number }>();
 expectTypeOf<Effect.Success<ReturnType<typeof merged.api.notes.get.run>>>().toEqualTypeOf<Note>();
+expectTypeOf<Effect.Services<ReturnType<typeof merged.api.notes.get.run>>>().toEqualTypeOf<ContractsClient>();
+expectTypeOf<Effect.Services<ReturnType<typeof merged.api.notes.rename.run>>>().toEqualTypeOf<ContractsClient | Reactivity.Reactivity>();
 expectTypeOf<NoteMissing | MissingReadPolicy | WebSocketRequired>().toExtend<Atom.Failure<ReturnType<typeof merged.api.notes.get.query>>>();
 // A query's live subscription reruns only that query, so another query's rejection never reaches its atom.
 expectTypeOf<NoteMissing>().not.toExtend<Atom.Failure<ReturnType<typeof merged.api.notes.list.query>>>();

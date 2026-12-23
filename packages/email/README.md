@@ -18,7 +18,7 @@ const Confirmation = defineEmailQueue(
 			to,
 			subject: "Confirm your account",
 			text: `Confirm your account: ${Redacted.value(url)}`,
-			html: `<p>Confirm your account</p>`,
+			html: `<p><a href="${Redacted.value(url)}">Confirm your account</a></p>`,
 		}),
 	{ name: "confirmation-email" },
 );
@@ -59,19 +59,13 @@ The email worker sends its job id as Resend's idempotency key on every attempt. 
 
 ### Send Better Auth's emails
 
-An application with email and password sign-in declares its auth emails once with `authEmailQueue` from `@shivaedev/email/server/authEmailQueue.ts`, instead of writing the queue, the worker, the copy and the `emails` bridge for identity's mount by hand. `paths` names the application path each `AuthEmail` kind links to; each path resolves against `PUBLIC_URL`. `window` and `windows` pass through to identity's per-account delivery windows.
+An application with email and password sign-in declares its auth emails once with `authEmailQueue` from `@shivaedev/email/server/authEmailQueue.ts`, instead of writing the queue, the worker, the copy and the `emails` bridge for identity's mount by hand. The application needs no route of its own for a confirmation: the three confirmation emails link to Better Auth's `/api/auth/verify-email`, which confirms and leads to the page the person came from, or home. A password reset leads to `/reset-password`, and the email about an existing account to `/sign-in`. `paths` names another path for one kind; each path resolves against `PUBLIC_URL`. `window` and `windows` pass through to identity's per-account delivery windows.
 
 ```ts
 import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
 
 export const AuthEmails = authEmailQueue({
-	paths: {
-		AccountAlreadyExists: "/sign-in",
-		ApproveEmailChange: "/auth/confirm",
-		ConfirmAccount: "/auth/confirm",
-		ConfirmNewAddress: "/auth/confirm",
-		ResetPassword: "/reset-password",
-	},
+	paths: { ResetPassword: "/new-password" },
 	windows: { AccountAlreadyExists: "1 hour" },
 	copy: {
 		ResetPassword: () => ({
@@ -93,7 +87,7 @@ export const AuthEmails = authEmailQueue({
 });
 ```
 
-`AuthEmails.registration` is the queue's server module: export it from any application source file as `export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;`, with `AppModule` from `@shivaedev/server/AppModule.ts`, and the generated server module list composes its producer Layer into the web process, its worker Layer into the worker and its queue into the admin Jobs page. A host that builds its module list by hand lists `AuthEmails.registration` in `appModules([...])` from `@shivaedev/server/appModules.ts` like any other registration. The worker still needs a mailer Layer, such as `mailerLayer()` below. `AuthEmails.emails` is an Effect that reads `publicOrigin` from `@shivaedev/environment/publicOrigin.ts` and the queue's `Jobs` service and returns identity's `BetterAuthEmails`: yield it and pass the result as `emails`, as in `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })` from `@shivaedev/identity/server/better-auth/mount.ts`. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset and `staging` included, `PUBLIC_URL` is required and a host without it fails at startup with a configuration error naming it; under `development` or `test` it defaults to `http://127.0.0.1:5173` for Vite development. Client code lists the queue through `authEmailJobs` from `@shivaedev/email/authEmailJobs.ts`, which holds the queue name `email.auth-emails` and its payload Schema without server code.
+`AuthEmails.registration` is the queue's server module: export it from any application source file as `export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;`, with `AppModule` from `@shivaedev/server/AppModule.ts`, and the generated server module list composes its producer Layer into the web process, its worker Layer into the worker and its queue into the admin Jobs page. A host that builds its module list by hand lists `AuthEmails.registration` in `appModules([...])` from `@shivaedev/server/appModules.ts` like any other registration. The worker still needs a mailer Layer, such as `mailerLayer()` below. `AuthEmails.emails` is an Effect that reads `publicOrigin` from `@shivaedev/environment/publicOrigin.ts` and the queue's `Jobs` service and returns identity's `BetterAuthEmails`: yield it and pass the result as `emails`, as in `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })` from `@shivaedev/identity/server/better-auth/mount.ts`. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset and `staging` included, `PUBLIC_URL` is required and a host without it fails at startup with a configuration error naming it; under `development` or `test` it defaults to `http://127.0.0.1:5173` for Vite development. `authEmailJobs` from `@shivaedev/email/authEmailJobs.ts` holds the queue name `email.auth-emails` and its payload Schema without server code.
 
 Each auth message becomes one job, addressed to the new address for `ConfirmNewAddress` and to the account's address otherwise, with the link kept `Redacted` in the job payload. When the job cannot be queued, the auth request is refused with the code `EMAIL_UNAVAILABLE`. The worker renders a text body and an HTML body from the kind's copy, escapes the link in the HTML, reads the sender from `EMAIL_FROM` (default `Accounts <onboarding@resend.dev>`) and sends through the `Mailer`. Default English copy covers all five kinds; `copy` replaces a kind's copy with a function that receives the queued message (`to`, `url` and, for `ApproveEmailChange`, `newEmail`) and returns its `subject`, body `lines`, link `action` label and optional `footer`. Kinds without an entry keep the default.
 
@@ -101,13 +95,13 @@ Each auth message becomes one job, addressed to the new address for `ConfirmNewA
 
 ### Choose the mailer by environment
 
-`mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. Only under `NODE_ENV=development` or `test` is it the development `Mailer`, which prints each message to the terminal; `pnpm dev` from `@shivaedev/server` sets `development`. Every other process, including one with no `NODE_ENV` or with `staging`, is a deployment: it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`, and a missing variable fails the worker's startup with a configuration error naming it, so a forgotten setting never prints live links to the log.
+`mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. Only under `NODE_ENV=development` or `test` is it the development `Mailer`, which prints each message to the terminal; `pnpm dev` sets `development`. Every other process, including one with no `NODE_ENV` or with `staging`, is a deployment: it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`, and a missing variable fails the worker's startup with a configuration error naming it, so a forgotten setting never prints live links to the log.
 
 ### When Resend refuses an email
 
 A failed attempt's log line and the job's failure name Resend's HTTP status and error type, such as `Resend could not deliver the email: 422 validation_error`. Resend's own message can quote the recipient, so it stays redacted.
 
-When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out once the setting is fixed.
+When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out when the setting is fixed before the retries end. After that the job has failed, and you run it again on the Jobs page.
 
 ### Read email in stories
 

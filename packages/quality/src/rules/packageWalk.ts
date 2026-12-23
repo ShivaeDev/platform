@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { programFiles } from "#compiler/programFiles.ts";
+import { askNames, programFiles } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { contextCaptureCheck } from "#contextCaptureCheck.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
@@ -12,11 +12,11 @@ import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
 import { serviceModelCheck } from "#serviceModelCheck.ts";
 
 const CHECKS = [
-	{ id: "effect/boundary", prepare: boundaryCheck },
-	{ id: "effect/context-capture", prepare: contextCaptureCheck },
-	{ id: "effect/service-model", prepare: serviceModelCheck },
-	{ id: "effect/service-parameters", prepare: serviceParameterCheck },
-	{ id: "suppressions/no-double-cast", prepare: typedCastCheck },
+	{ id: "effect/boundary", prepare: boundaryCheck, readsFewNames: false },
+	{ id: "effect/context-capture", prepare: contextCaptureCheck, readsFewNames: true },
+	{ id: "effect/service-model", prepare: serviceModelCheck, readsFewNames: true },
+	{ id: "effect/service-parameters", prepare: serviceParameterCheck, readsFewNames: false },
+	{ id: "suppressions/no-double-cast", prepare: typedCastCheck, readsFewNames: false },
 ] as const;
 
 export type CheckId = (typeof CHECKS)[number]["id"];
@@ -28,6 +28,7 @@ interface Selected {
 	readonly check: PackageCheck;
 	readonly files: readonly SourceFile[];
 	readonly id: CheckId;
+	readonly readsFewNames: boolean;
 }
 
 // One program per package serves every check and is dropped before the next package, so memory stays bounded by the largest package.
@@ -36,6 +37,9 @@ const checkPackage = Effect.fn("PackageChecks.checkPackage")(function* (root: st
 	const wanted = [...new Set(selected.flatMap(({ files }) => files))];
 	const compiled = yield* compiler.packageProgram(root, directory, wanted);
 	const read = programFiles(compiled, root, wanted);
+	if (selected.some(({ readsFewNames }) => !readsFewNames)) {
+		askNames(compiled, read);
+	}
 	return yield* Effect.forEach(selected, ({ check, files, id }) => {
 		const paths = new Set(files.map((file) => file.path));
 		return Effect.sync(() => ({
@@ -63,8 +67,8 @@ export const packageGroups = Effect.fn("PackageChecks.packageGroups")(function* 
 
 export const walkGroups = Effect.fn("PackageChecks.walkGroups")(function* (inputs: RuleInputs, ids: ReadonlySet<string>, groups: PackageGroups) {
 	const checks: Omit<Selected, "files">[] = [];
-	for (const { id, prepare } of CHECKS.filter((check) => ids.has(check.id))) {
-		checks.push({ check: yield* prepare(inputs), id });
+	for (const { id, prepare, readsFewNames } of CHECKS.filter((check) => ids.has(check.id))) {
+		checks.push({ check: yield* prepare(inputs), id, readsFewNames });
 	}
 	const walked: Found[] = [];
 	for (const [directory, files] of groups) {

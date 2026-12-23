@@ -96,26 +96,14 @@ export const servesSite = notesApp.trait(
 		app.env.PUBLIC_URL = PUBLIC_URL;
 		app.site = {
 			aliasHosts: ["notes.example.", "www.notes.example"],
-			assets: { root: yield* siteFiles(true), spa: true },
-			routes: siteRoutes(app.ledger, app.upload, "/old-api"),
-		};
-	},
-);
-
-export const servesPagesUnderApp = notesApp.trait(
-	"configured",
-	"the app serves pages under /app, with a shell of its own and no prerendered pages, and its calls at /calls beside its old API at /rpc",
-	function* (app) {
-		app.site = {
-			assets: { index: "shell.page", mimeTypes: { page: "text/html" }, prefix: "/app", root: yield* siteFiles(false), spa: true },
-			routes: siteRoutes(app.ledger, app.upload, "/rpc"),
-			rpcPath: "/calls",
+			assets: { root: yield* siteFiles },
+			routes: siteRoutes(app.ledger, "/old-api"),
 		};
 	},
 );
 
 export const servesOldApiOnly = notesApp.trait("configured", "the app serves its old API at /rpc and no calls yet", (app) => {
-	app.site = { routes: siteRoutes(app.ledger, app.upload, "/rpc") };
+	app.site = { routes: siteRoutes(app.ledger, "/rpc") };
 	app.without = "calls";
 });
 

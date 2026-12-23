@@ -36,7 +36,7 @@ export const database = storyKit({
 		...connectionVerbs(engine, story.tell),
 		...deferralVerbs(engine),
 		...listingVerbs(engine, story.tell),
-		...inspectionVerbs(engine, story.tell),
+		...inspectionVerbs(engine),
 		...releaseVerbs(engine, story.tell),
 		...scheduleVerbs(engine, story.tell),
 		...teardownVerbs(engine, story.tell),

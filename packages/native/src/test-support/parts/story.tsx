@@ -1,7 +1,6 @@
-import { RegistryProvider } from "@effect/atom-react";
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";
-import { createRoot } from "react-dom/client";
+import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
@@ -29,16 +28,6 @@ function phoneOf({ phone }: PartsStory) {
 		throw new Error("No phone holds the app; give the story an installed trait");
 	}
 	return phone;
-}
-
-function showScreen(container: HTMLElement) {
-	const root = createRoot(container);
-	root.render(
-		<RegistryProvider>
-			<NoteScreen />
-		</RegistryProvider>,
-	);
-	return root;
 }
 
 function driver({ phone }: PartsStory, tell: (line: string) => void) {
@@ -105,7 +94,7 @@ export function installed(system: PhoneSystem, { broken, inApp, installedFrom = 
 				app: notes.app,
 				host: notes.app.origin,
 				parts: [engine.haptics, engine.store],
-				start: (container) => startNative(fullApp, () => showScreen(container), { haptics, storeUpdates }),
+				start: () => startNative(fullApp, () => startClient(<NoteScreen />), { haptics, storeUpdates }),
 				system,
 			});
 			yield* engine.phone.opens();

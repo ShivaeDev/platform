@@ -1,4 +1,4 @@
-import { Duration, Effect, Pull, Schedule, Schema } from "effect";
+import { Duration, Effect, Pull, Queue, Schedule, Schema } from "effect";
 import { Socket } from "effect/socket";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
@@ -33,12 +33,15 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 	const config = yield* DiscordConfig;
 	const transport = yield* GatewayTransport;
 	const session: GatewaySession = { established: false, resumeUrl: undefined, sequence: null, sessionId: undefined };
+	// Work that outlasts a heartbeat must not keep the connection from reading, and it goes on when the connection is replaced.
+	const events = yield* Queue.unbounded<GatewayDispatch>();
+	const handling = Queue.take(events).pipe(Effect.flatMap(dispatch), Effect.forever);
 	const connection = Effect.gen(function* () {
 		if (session.sessionId === undefined) {
 			yield* awaitSessionStart;
 		}
 		const socket = yield* transport.open(`${session.resumeUrl ?? config.gatewayUrl}/?v=10&encoding=json`);
-		return yield* gatewayConnection(session, dispatch).pipe(Effect.provideService(Socket.Socket, socket));
+		return yield* gatewayConnection(session, events).pipe(Effect.provideService(Socket.Socket, socket));
 	}).pipe(
 		Effect.catchTag("SocketError", (error) => {
 			const code = error.reason._tag === "SocketCloseError" ? error.reason.code : undefined;
@@ -54,7 +57,7 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 		}),
 	);
 	let reconnectWait = yield* Schedule.toStepWithSleep(BACKOFF);
-	return yield* Effect.forever(
+	const connecting = Effect.forever(
 		Effect.gen(function* () {
 			session.established = false;
 			const code = yield* connection;
@@ -65,4 +68,5 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 			yield* reconnectWait(code).pipe(Pull.catchDone(() => Effect.void));
 		}),
 	);
+	return yield* Effect.raceFirst(connecting, handling);
 });

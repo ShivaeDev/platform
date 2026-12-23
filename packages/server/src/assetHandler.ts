@@ -10,7 +10,7 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 	const staticFile = Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		let file: string | undefined;
-		const response = yield* HttpStaticServer.make(options).pipe(
+		const response = yield* HttpStaticServer.make({ root: options.root, spa: true }).pipe(
 			Effect.mapError((cause) => new HttpServerError.HttpServerError({ reason: new HttpServerError.InternalError({ cause, request }) })),
 			Effect.flatten,
 			Effect.provideService(HttpPlatform.HttpPlatform, {
@@ -25,7 +25,7 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 			return response;
 		}
 		// Observe the selected file so SPA fallbacks and conditional responses share its policy.
-		return HttpServerResponse.setHeaders(response, yield* assetHeaders(options, file));
+		return HttpServerResponse.setHeaders(response, yield* assetHeaders(file));
 	});
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;

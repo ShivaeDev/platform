@@ -9,9 +9,9 @@ type Render<TSchema extends JobPayloadSchema, E, R> = (message: Schema.Schema.Ty
 export function defineEmailQueue<const TSchema extends JobPayloadSchema, E, R, const TName extends string>(
 	schema: TSchema,
 	render: Render<TSchema, E, R>,
-	{ label, name }: { readonly label?: string; readonly name: TName },
+	{ name }: { readonly name: TName },
 ) {
-	const queue = defineQueue({ ...(label === undefined ? {} : { label }), name, schema });
+	const queue = defineQueue({ name, schema });
 	const Jobs = makePgBoss(`@shivaedev/email/${name}`);
 	const worker = queue.handle((message, job) =>
 		Effect.gen(function* () {

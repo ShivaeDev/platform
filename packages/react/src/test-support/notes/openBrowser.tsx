@@ -26,12 +26,14 @@ import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
 import { sentPage } from "#test/notes/sentPage.tsx";
 import { startsPage } from "#test/notes/startsPage.ts";
+import type { StorageWork } from "#test/notes/storageWork.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
 	readonly clock: ScreenClock;
 	readonly host: Host;
 	readonly parts: AppParts;
+	readonly stored: StorageWork;
 	readonly tell: (line: string) => void;
 }
 
@@ -43,7 +45,7 @@ interface BrowserState {
 
 const openTab = Effect.fnUntraced(function* (
 	{ fetch, socket, transport }: Device,
-	{ clock, host, parts, tell }: Setting,
+	{ clock, host, parts, stored, tell }: Setting,
 	{ connection, kept, storage }: BrowserState,
 	path: string,
 ) {
@@ -71,7 +73,7 @@ const openTab = Effect.fnUntraced(function* (
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ auth, noticeCorner, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
-	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage) : undefined;
+	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage, stored) : undefined;
 	const persist = parts.own.has("stored notes") ? kept.layer : bridged;
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
@@ -83,7 +85,7 @@ const openTab = Effect.fnUntraced(function* (
 	);
 	const driver = screenDriver({
 		act: reactAct,
-		activity: work.activity,
+		activity: stored.whileBusy(work.activity),
 		pending: () => {
 			const { registry } = view;
 			const { holds, isDown, isHolding } = host.faults;
@@ -114,6 +116,15 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
+	const reconnects = Effect.suspend(() => {
+		const wire = screenDriver({
+			act: reactAct,
+			pending: Stream.map(SubscriptionRef.changes(connected), (up) => !(up && connection.made > 1)),
+			root: view.container,
+			tell,
+		});
+		return Effect.andThen(wire.settle(), becomes("live"));
+	});
 	return {
 		becomes,
 		driver,
@@ -121,6 +132,7 @@ const openTab = Effect.fnUntraced(function* (
 		forgetsLeftPages: work.forgetsLeftPages,
 		history,
 		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		reconnects,
 		sent,
 		view,
 	};
@@ -181,7 +193,8 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		}),
 		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
 		signIn: (person: Person) => device.visitor.seedCookies([setting.host.people.signsIn(person)]),
-		storage,
+		storageAnswers: setting.stored.during(storage.open),
+		storageStalls: storage.close,
 		tab,
 		tabs,
 		timesConnected: () => connection.made,

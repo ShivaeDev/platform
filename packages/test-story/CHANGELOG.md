@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.74.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/test-sql` from 0.35.0 to 0.35.1.
+
+## 0.74.0 - 2026-12-23
+
+### Added
+
+- `pageState(root)` from `@shivaedev/test-story/server/pageState.ts` gives a kit's `inspect` the text of a page with its open dialogs and notices, and what stands in its fields. A password shows only as `(hidden)`.
+
+### Changed
+
+- a failed screen story tells each `settle()` with one line instead of two.
+- a readout that fails inside `outcomes` is one wrong row with its error, and the other wrong rows are still listed. Before, the story stopped at the first readout that failed. `outcomes` itself no longer fails with the error of a readout.
+
+### Fixed
+
+- a screen driver with a `clock` also moves the clock to a timer that starts after its wait has run out of timers.
+
+### Breaking
+
+- `spanRecorder` no longer has `whenSpanEnds`. Wait for the work that opens the span instead, and then read the span. Before: `yield* recorder.whenSpanEnds((span) => span.name === "slow work")`. After: `yield* Fiber.join(work)`, where `work` is the fiber that runs the slow work, and then `recorder.spans` or `recorder.spansNamed("slow work")`.
+- `storyKit({ extends: [...] })` is gone. Write one kit whose `create` opens what both need, and share the verbs as functions that take the engine.
+- `server/rpcSocketHost.ts` is gone. For a client that loses its connection, start the real server and drop its connection with `forwardingProxy` from `server/forwardingProxy.ts`.
+- `collectUntil` is gone from `server/until.ts`. Use `until` on a stream of the collected values, such as `Stream.scan(stream, (): readonly Value[] => [], (all, value) => [...all, value])`.
+- `resultOf` is gone from `server/answers.ts`. Use `answered` on `Effect.fromResult(result)`.
+- the `render` of a rendered screen takes only the node. Start a transition in the component that needs one.
+- `queries()` is gone from the OTLP receiver. Read `db.query.text` from its `spans`.
+
 ## 0.73.0 - 2026-12-23
 
 ### Added

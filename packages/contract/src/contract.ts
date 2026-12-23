@@ -38,10 +38,6 @@ export interface Contract<
 	middleware: <TM extends RpcMiddleware.AnyService>(middleware: TM) => Contract<TName, TQueries, TCommands, Rpc.AddMiddleware<TRpcs, TM>, TStreams>;
 }
 
-function assertValid(name: string, operations: readonly (QueryShape | CommandShape | StreamShape)[]) {
-	return declarationError(name, operations);
-}
-
 type AnyDeclared = Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[]>;
 
 interface Group {
@@ -105,7 +101,7 @@ interface Operations {
 
 export function declaredGroup(name: string, operations: Operations): DeclaredGroup {
 	const { queries = [], commands = [], streams = [], annotations = Context.empty() } = operations;
-	const error = assertValid(name, [...queries, ...commands, ...streams]);
+	const error = declarationError(name, [...queries, ...commands, ...streams]);
 	const rpcs = [...queries, ...commands, ...streams].map((operation) => {
 		const rpc = Rpc.make(`${name}.${operation.name}`, {
 			error: operation.kind === "query" ? Schema.Union([operation.error, QueryReadDenied]) : operation.error,

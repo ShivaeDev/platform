@@ -69,6 +69,23 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a person who was signed out elsewhere and opens sign-in gets sign-in at once, and one who is still signed in goes on to her page",
+	[appHas("remembered session"), app, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* alice.opensTab("/sign-in?returnTo=/account");
+		expect(yield* alice.page()).toBe("Your account");
+
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* alice.opensTab("/sign-in");
+
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/sign-in"],
+			["page", () => alice.page(), "Sign in"],
+		]);
+	},
+);
+
+notesApp.it(
 	"a returning person whose own page cannot load goes from the sent page to the failure screen, never to a blank one",
 	[appHas("remembered session"), appHas("note count in the menu"), pagesFailWith(OUTAGE), app, opens("alice", "/")],
 	function* ({ alice, theServer }) {
@@ -95,6 +112,20 @@ notesApp.it(
 		expect(yield* alice.addressInFull()).toBe("/sign-in");
 
 		yield* alice.opensTab("/about");
+		expect(yield* alice.page()).toBe("About us");
+	},
+);
+
+notesApp.it(
+	"a visitor reads the marketing pages while the server cannot say who anybody is",
+	[app, visits("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+		yield* alice.reloads();
+		expect(yield* alice.page()).toBe(WELCOME);
+
+		yield* alice.follows("About us");
+
 		expect(yield* alice.page()).toBe("About us");
 	},
 );

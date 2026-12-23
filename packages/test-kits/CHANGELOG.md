@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.50.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.0 to 0.41.1.
+- Update `@shivaedev/email` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/mcp` from 0.19.0 to 0.19.1.
+- Update `@shivaedev/native` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/server` from 0.66.0 to 0.66.1.
+- Update `@shivaedev/test-sql` from 0.35.0 to 0.35.1.
+- Update `@shivaedev/test-story` from 0.74.0 to 0.74.1.
+
+## 0.50.0 - 2026-12-23
+
+### Added
+
+- `startedHost(webHost(app, web))` from `host/started.ts` starts the app in a story on the story's database, a free port and a test secret for the sign-in. It returns `visitor()`, `baseUrl`, `origin`, `jobs`, `logs` and `context`; what a story runs with `context` is in `logs` too. With `auth: AppAuth`, `host.signedIn("alice", { role })` is a visitor who has an account and is signed in. `env` adds or removes settings, and `behindProxy: true` puts the app behind a proxy at `https://app.example`.
+- `mintUser` takes `password` and `emailVerified: false`.
+
+### Changed
+
+- The fake Discord counts the space around an embed's text in its limits. `denyGuild` for a guild that is already denied adds nothing, so one `lift` gives the bot access again.
+- `clientFactory` of `makePgBossTesting` returns pg-boss's client with `supervise` and `unschedule`, so a story can refresh the statistics or lose a schedule.
+- `opens()` of an installed phone fails with native's `NativeFailed`.
+- the in-memory protocol refuses a contract without its `$changes` stream only at compile time.
+- `runUntilIdle` and `timePasses` ask the database whether jobs are left, instead of listening for changes.
+
+### Breaking
+
+- `storedProviderAccounts` is gone. Ask your own Better Auth instance in the story kit instead: `const { internalAdapter } = yield* Effect.promise(() => auth.$context)`, then `yield* Effect.promise(() => internalAdapter.findAccounts(userId))`. Return from each account only what the story checks, such as `Boolean(account.accessToken)`, so that no token reaches the test output.
+- `liveChannel` is no longer exported, because `liveHost` makes a channel of its own for each host. To share one between hosts, pass each of them the same `channel`: `Layer.fresh(liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer)))`, with `liveServerLayer` from `@shivaedev/contract/live-server/layer.ts`.
+- `fakeUpdates` no longer forges an update that is `"dated two days ahead"`, because a phone takes it. Delete the story that used it.
+- `start` of `installedPhone` receives no container, because the page has a `#root` that `startClient` finds. Write `start: (client) => startPhone(client)` instead of `start: (container, client) => startPhone(container, client)`.
+
 ## 0.49.0 - 2026-12-23
 
 ### Added

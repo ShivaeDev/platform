@@ -1,13 +1,12 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Layer, type Scope } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { Store } from "@shivaedev/rate-limit/Store.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
-import { disconnectOnReset } from "#server/better-auth/adapters/disconnectOnReset.ts";
+import { disconnectOnNewPassword } from "#server/better-auth/adapters/disconnectOnNewPassword.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
@@ -29,6 +28,7 @@ import { mountSettings } from "#server/better-auth/mountSettings.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
+import { tables } from "#server/better-auth/tables.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
@@ -61,7 +61,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const runtime = yield* hookRuntime<R>();
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
-	const reset = disconnectOnReset(preferences, (): Promise<GrantStorage> => auth.$context);
+	const reset = disconnectOnNewPassword(preferences, (): Promise<GrantStorage> => auth.$context);
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
@@ -88,7 +88,12 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
-	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins, origin };
+	const sessions = {
+		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
+		authTables: tables(declaration.options),
+		nativeOrigins,
+		origin,
+	};
 	return { admitsUser, auth, revokeUnadmitted: revoke, routes: authRoutes, sessions };
 });
 
@@ -97,7 +102,7 @@ type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mount
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount?: BetterAuthMountOptions<E, R> & { readonly emails?: undefined },
-): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | Store | SqlClient.SqlClient>;
+): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | SqlClient.SqlClient>;
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R>,

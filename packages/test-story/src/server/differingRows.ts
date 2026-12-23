@@ -1,3 +1,4 @@
+import { FailedReadout } from "#server/FailedReadout.ts";
 import { isMatcher, matches } from "#server/matches.ts";
 import { describeValue } from "#server/render.ts";
 
@@ -14,7 +15,7 @@ export function quoted(value: unknown): string {
 	return value instanceof RegExp ? String(value) : describeValue(value);
 }
 
-function written(value: unknown): string {
+export function written(value: unknown): string {
 	if (!isMatcher(value)) {
 		return quoted(value);
 	}
@@ -39,6 +40,9 @@ function isRefusal(value: unknown): boolean {
 }
 
 function got(actual: unknown, expected: unknown): string {
+	if (actual instanceof FailedReadout) {
+		return actual.text;
+	}
 	if (!isRefusal(expected) || isRefusal(actual)) {
 		return `got ${brief(actual, expected)}`;
 	}

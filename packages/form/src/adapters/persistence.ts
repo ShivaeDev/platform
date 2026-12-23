@@ -43,12 +43,13 @@ export function persistence<TSchema extends Schema.Constraint>(
 				}
 			}
 			let unsubscribe: (() => void) | undefined;
-			const stop = Effect.runCallback(
+			// What this page still writes comes first. A form that opens right after a save would otherwise read the draft that was just sent.
+			const stop = session.run(
 				Effect.gen(function* () {
 					const storage = yield* open;
 					unsubscribe = yield* draftOperation(() => storage.subscribe?.(key, (incoming) => changed(incoming)));
 					changed(yield* draftOperation(() => storage.getItem(key)), true);
-				}).pipe(Effect.catchTag("DraftStorageUnavailable", () => Effect.void)),
+				}),
 			);
 			return () => {
 				stopped = true;

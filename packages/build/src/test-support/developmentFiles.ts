@@ -3,8 +3,12 @@ import { NOTES_PROJECT } from "#test/notesProject.ts";
 export const LIST = "src/modules/notes/list.ts";
 export const LISTED = NOTES_PROJECT[LIST] ?? "";
 
+// The runner lets a waiting page through as soon as the server listens, so the file must be there before.
 const LISTENS_LATE = `import { createServer } from "node:http";
-setTimeout(() => createServer().listen(0, "127.0.0.1", () => writeFileSync("listening.txt", "yes")), 1000);
+setTimeout(() => {
+	writeFileSync("listening.txt", "yes");
+	createServer().listen(0, "127.0.0.1");
+}, 1000);
 `;
 
 function hostFile(kind: "server" | "worker") {
@@ -37,7 +41,19 @@ export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
 		name: "fixture-app",
 		type: "module",
 	}),
-	"runner.ts": `import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
+	"runner.ts": `import fs, { existsSync, renameSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const { rename } = fs;
+fs.rename = (from, to, done) => {
+	if (existsSync("hold.txt")) {
+		renameSync("hold.txt", "held.txt");
+		console.log("The round waits until its generator closes");
+	} else {
+		rename(from, to, done);
+	}
+};
+syncBuiltinESMExports();
+const { runDevelopment } = await import("@shivaedev/build/adapters/runDevelopment.ts");
 const [worker] = process.argv.slice(2);
 runDevelopment({ migrate: "src/server/migrate.ts", server: "src/server/server.ts", setup: "src/server/setup.ts", worker });
 `,

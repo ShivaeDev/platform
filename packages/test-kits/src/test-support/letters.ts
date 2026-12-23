@@ -24,19 +24,20 @@ const reportsSent = SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`
 	Effect.flatMap((sent) => Effect.logInfo(`sent to ${sent.map(({ recipient }) => recipient).join()}`)),
 );
 
+const letterJobs = jobModule(Letters.layer, {
+	jobs: [Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid)))],
+});
+
 const app = {
 	database: {},
 	jobs: { client: pgBossLayer(), runIn: "web" },
 	modules: appModules([
 		{
-			...jobModule(Letters.layer, {
-				jobs: [
-					Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid))),
-				],
-			}),
 			migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters }) },
 			name: "letters",
-			services: Letters.layer({ jobs: [Letter] }),
+			queues: letterJobs.queues,
+			services: letterJobs.producer,
+			workers: letterJobs.workers,
 		},
 	]),
 } as const satisfies AppDescription;
