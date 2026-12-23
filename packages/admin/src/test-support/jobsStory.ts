@@ -15,7 +15,6 @@ import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPagi
 import { openAdminPage } from "#test/openAdminPage.tsx";
 import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
-import { Scheduled } from "#test/scheduled.ts";
 import { type Member, TEAM } from "#test/team.ts";
 
 const UNKNOWN_JOB = "00000000-0000-0000-0000-000000000001";
@@ -210,7 +209,7 @@ export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that
 export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
 	yield* engine.testing.timePasses("1 second");
-	const { jobs } = yield* engine.inspection.failedJobs(Scheduled, { limit: 10 });
+	const { jobs } = yield* engine.inspection.failedJobs(ScheduledWorker, { limit: 10 });
 	for (const { id } of jobs) {
 		named(engine, id, "last night's run");
 	}

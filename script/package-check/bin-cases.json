@@ -71,7 +71,7 @@
 		"checkVersion": true,
 		"env": {
 			"GOOGLE_SERVICES_FILE": "{consumer}/../google-services.json",
-			"NODE_OPTIONS": "--import ./artwork.mjs"
+			"NODE_OPTIONS": "--import {consumer}/artwork.mjs"
 		},
 		"expectedFiles": {
 			"android/app/capacitor.build.gradle": "project(':capacitor-app')\n    implementation project(':capacitor-haptics')\n    implementation project(':capacitor-push-notifications')\n    implementation project(':capawesome-capacitor-app-update')\n    implementation project(':capgo-capacitor-native-navigation')\n    implementation project(':capgo-capacitor-updater')",
@@ -81,7 +81,7 @@
 			"ios/App/CapApp-SPM/Package.swift": "package: \"CapacitorApp\"),\n                .product(name: \"CapacitorHaptics\", package: \"CapacitorHaptics\"),\n                .product(name: \"CapacitorPushNotifications\", package: \"CapacitorPushNotifications\"),\n                .product(name: \"CapawesomeCapacitorAppUpdate\", package: \"CapawesomeCapacitorAppUpdate\"),\n                .product(name: \"CapgoCapacitorNativeNavigation\", package: \"CapgoCapacitorNativeNavigation\"),\n                .product(name: \"CapgoCapacitorUpdater\", package: \"CapgoCapacitorUpdater\")"
 		},
 		"files": {
-			"artwork.mjs": "import { writeFileSync } from \"node:fs\";\nconst header = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 4, 0, 0, 0, 4, 0, 8];\nwriteFileSync(\"icon.png\", Buffer.from([...header, 2]));\nwriteFileSync(\"mark.png\", Buffer.from([...header, 6]));\nconst client = [\"com.example.notes\", \"com.example.notes.debug\"].map((name) => ({ client_info: { android_client_info: { package_name: name }, mobilesdk_app_id: \"1:000000000000:android:0000000000000000\" } }));\nwriteFileSync(\"../google-services.json\", JSON.stringify({ client }));\n",
+			"artwork.mjs": "import { writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst header = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 4, 0, 0, 0, 4, 0, 8];\nwriteFileSync(join(import.meta.dirname, \"icon.png\"), Buffer.from([...header, 2]));\nwriteFileSync(join(import.meta.dirname, \"mark.png\"), Buffer.from([...header, 6]));\nconst client = [\"com.example.notes\", \"com.example.notes.debug\"].map((name) => ({ client_info: { android_client_info: { package_name: name }, mobilesdk_app_id: \"1:000000000000:android:0000000000000000\" } }));\nwriteFileSync(join(import.meta.dirname, \"../google-services.json\"), JSON.stringify({ client }));\n",
 			"node_modules/vite/package.json": "{ \"bin\": { \"vite\": \"./vite.mjs\" }, \"name\": \"vite\", \"version\": \"0.0.0\" }\n",
 			"node_modules/vite/vite.mjs": "import { writeFileSync } from \"node:fs\";\nconst folder = process.argv[process.argv.indexOf(\"--outDir\") + 1];\nwriteFileSync(`${folder}/index.html`, '<meta name=\"viewport\" content=\"viewport-fit=cover\" />');\n",
 			"src/nativeApp.ts": "import { defineNativeApp } from \"@shivaedev/native/defineNativeApp.ts\";\n\nexport const nativeApp = defineNativeApp({ background: \"#0d1117\", collects: [], icon: \"icon.png\", id: \"com.example.notes\", mark: \"mark.png\", name: \"Notes\", origin: \"https://notes.example.com\", parts: { haptics: true, push: { channel: \"Reminders\" }, storeUpdates: true, tabBar: { dark: { background: \"#161b22\", inactive: \"#8b949e\", tint: \"#4ade80\" }, light: { background: \"#ffffff\", inactive: \"#57606a\", tint: \"#15803d\" } }, updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: \"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhMdxZRj53Z2PorumlGlTG/ZFFAxMGD9urJw0bdlys/XH61CxlsbWvqkaQTDOomYY7P5S77cfsCrvWgKEBrRO8hll9U0Mla7HrgoU+Q5t3rGbiphcdZbu2o4aNZWp2oAWczvmCnGPwNmbjac/5t0iDVPCc36/80rfwcrpiwLqr05XYVvR86vlCVFefBYWDuy6du6h5HG02CzEQJt3iOR2qhmQYhxrqnawbm/fXCFOoZq39xAZg/2kiwzLrXP/hRpb/DHu/GbRXjMlMDRkWAUe+DKvhUpeGcqcQtxzXmesdXEmf9fh+kr749kKIS6z7WPeMhU92y7eMV7P9KvvJj3V0QIDAQAB\" } } });\n"
@@ -102,7 +102,7 @@
 		"output": "Synced pr-description from @shivaedev/skills"
 	},
 	"vitest-rerun": {
-		"args": [],
+		"args": ["--reruns", "1"],
 		"expectedFiles": {
 			"attempts.txt": "attempt\nattempt\n",
 			"test-results/flaky-tests.json": "\"messages\":[\"First attempt fails\"]",

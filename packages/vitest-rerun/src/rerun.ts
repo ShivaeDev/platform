@@ -23,14 +23,22 @@ const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: R
 	}).pipe(Effect.map((result) => result.exitCode));
 });
 
+// An author waits for the first answer, and a second chance would only say the same thing twice.
+const rerunsByDefault = Config.String("CI").pipe(
+	Config.withDefault(""),
+	Effect.map((ci) => (ci === "" ? 0 : 1)),
+	Effect.orDie,
+);
+
 export const rerun = Effect.fn("VitestRerun.rerun")(function* (options: RerunOptions) {
 	const fs = yield* FileSystem.FileSystem;
+	const reruns = options.reruns ?? (yield* rerunsByDefault);
 	yield* fs.makeDirectory(options.outputDir, { recursive: true });
 	yield* Effect.forEach(Object.values(reportPaths(options.outputDir)), (path) => fs.remove(path, { force: true }));
 	const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "vitest-rerun-" });
 	let attempt = 1;
 	let code = yield* spawnAttempt(options, scratch, attempt);
-	while (attempt <= options.reruns && (yield* fs.exists(snapshotPath(scratch, attempt)))) {
+	while (attempt <= reruns && (yield* fs.exists(snapshotPath(scratch, attempt)))) {
 		attempt += 1;
 		code = yield* spawnAttempt(options, scratch, attempt);
 	}

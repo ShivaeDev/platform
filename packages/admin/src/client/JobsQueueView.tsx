@@ -4,6 +4,7 @@ import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import { JobsMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { JobListKind } from "#client/JobTable.tsx";
+import { queueTitle } from "#client/queueTitle.ts";
 import { RunningList } from "#client/RunningList.tsx";
 
 function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind | "running" }) {
@@ -13,14 +14,14 @@ function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind 
 	return <JobList {...jobs} key={kind} kind={kind} />;
 }
 
-export function JobsQueueView({ label, ...jobs }: QueueJobs & { readonly label?: string | undefined }) {
+export function JobsQueueView(jobs: QueueJobs) {
 	const { api, queue } = jobs;
 	const [kind, setKind] = useState<JobListKind | "running">("failed");
 	const counts = useQuery(api.counts.query({ queue }));
 	return (
 		<>
 			<section aria-label="Queue counts" className="space-y-4">
-				<h2 className="text-xl font-semibold">{label ?? queue}</h2>
+				<h2 className="text-xl font-semibold">{queueTitle(queue)}</h2>
 				<JobsQueryPanel state={counts}>
 					{(value) => (
 						<JobsMetrics values={{ Active: value.activeCount, Failed: value.failedCount, Queued: value.queuedCount, Total: value.totalCount }} />

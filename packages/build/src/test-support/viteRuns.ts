@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { Effect, type PlatformError, Queue } from "effect";
 import { build, createServer, defaultClientConditions, type InlineConfig, type Logger, type ViteDevServer } from "vite";
 import { vi } from "vitest";
@@ -32,7 +33,7 @@ function attempt<A>(start: () => Promise<A>) {
 export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string, mode: "native" | "production") {
 	return yield* attempt(() =>
 		build({
-			...appViteConfig([], ["@shivaedev/source"]),
+			...appViteConfig([tailwindcss()], ["@shivaedev/source"]),
 			build: { minify: false },
 			configFile: false,
 			logLevel: "silent",

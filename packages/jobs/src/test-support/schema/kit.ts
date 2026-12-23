@@ -73,6 +73,7 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 			Effect.suspend(() =>
 				state.installation === undefined ? Effect.die(new Error("No schema installation started")) : Fiber.join(state.installation),
 			),
+		installedVersion: (schema = "pgboss") => sql<{ version: number }>`SELECT version FROM ${sql(schema)}.${sql("version")}`,
 		installSchema: (schema = "pgboss") => {
 			tell(`the jobs schema is installed into ${schema}`);
 			return answer(state.engine, provided(pgBossSchema({ schema }).apply));
@@ -83,6 +84,10 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 				state.engine,
 				provided(migratePostgres({ components: [pgBossSchema({ schema })], loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" })),
 			);
+		},
+		pauseBetweenBuildsEnds: (schema = "pgboss") => {
+			tell("the pause of pg-boss between two rounds of index builds ends");
+			return sql`UPDATE ${sql(schema)}.${sql("version")} SET bam_on = NULL`;
 		},
 		releaseSnapshot: () => {
 			tell("the open snapshot ends");

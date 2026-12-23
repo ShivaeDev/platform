@@ -10,6 +10,7 @@ import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
 import { updateWords } from "#test/notes/updateWords.ts";
+import { tripVerbs } from "#test/trips/verbs.ts";
 
 const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
 	const network = app.network.get(person) ?? (yield* forwardingProxy(app.url));
@@ -90,6 +91,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person}'s app pauses its live updates`);
 			return Effect.map(page(), ({ pauses }) => pauses(true));
 		},
+		received: (word: string) => Effect.map(page(), ({ device }) => device.received.some((frame) => frame.includes(word))),
 		refreshes: (view: View) => {
 			tell(`${person} refreshes ${view}`);
 			return Effect.flatMap(page(), ({ refreshes }) => refreshes(view));
@@ -132,6 +134,7 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 		untilHeldBack: (count: number) => Effect.flatMap(page(), ({ untilHeldBack }) => untilHeldBack(count)),
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
 		...networkVerbs(app, person, Effect.suspend(page), tell),
+		...tripVerbs(person, page, tell),
 		...commandVerbs(person, Effect.suspend(page), tell),
 	};
 }

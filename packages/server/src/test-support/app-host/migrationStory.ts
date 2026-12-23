@@ -1,3 +1,4 @@
+import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Cause, Duration, Effect, Exit, Option, Predicate, type Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
@@ -14,7 +15,11 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 export interface MigrationState {
 	booted?: BootedHost;
 	readonly lifecycle: string[];
-	readonly migrations: { readonly components: SchemaComponent[]; readonly loader: ReturnType<typeof migrationLoader>; readonly table: string };
+	readonly migrations: {
+		readonly components: SchemaComponent<PgClient.PgClient>[];
+		readonly loader: ReturnType<typeof migrationLoader>;
+		readonly table: string;
+	};
 	step: string;
 	readonly table: string;
 	readonly url: Redacted.Redacted;
@@ -25,7 +30,7 @@ const create = Effect.fnUntraced(function* () {
 	const table = "waiting";
 	const ledger = `${table}_migrations`;
 	const lifecycle: string[] = [];
-	const components: SchemaComponent[] = [];
+	const components: SchemaComponent<PgClient.PgClient>[] = [];
 	const state: MigrationState = {
 		lifecycle,
 		migrations: { components, loader: migrationLoader(table), table: ledger },

@@ -13,7 +13,7 @@ const capacitorElsewhere = capacitorFiles.map((file) => ({
 
 for (const rule of [folderNames, otherNames]) {
 	ruleStory.it(
-		`${rule.id} accepts Capacitor 8's generated iOS and Android projects without options`,
+		`${rule.id} accepts Capacitor 9's generated iOS and Android projects without options`,
 		[repositoryHas(...capacitorFiles)],
 		function* ({ check }) {
 			yield* assertThat(yield* check(rule), (actual) => actual.toEqual([]));

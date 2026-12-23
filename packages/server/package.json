@@ -41,6 +41,7 @@
 		"!src/**/*.spec.ts",
 		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
+		"docs",
 		"CHANGELOG.md",
 		"README.md"
 	],

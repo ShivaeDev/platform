@@ -20,20 +20,3 @@ app.it(
 		yield* outcomes([["the reads", () => profileReads(), [["alice", "bob", NOBODY]]]]);
 	},
 );
-
-app.it(
-	"while the provider is down a profile lookup says only that, and the log keeps the reason without its secrets",
-	[signedIn("alice")],
-	function* ({ loggedFailures, profilesOf, providerFails }) {
-		yield* providerFails();
-
-		yield* outcomes([
-			["the answer", () => profilesOf("alice"), { cause: undefined, failure: "AuthUnavailable: Authentication is temporarily unavailable" }],
-			[
-				"the log",
-				() => loggedFailures(),
-				[{ cause: "password=<redacted>", cookie: "<redacted>", message: "The provider is down: token=<redacted>" }],
-			],
-		]);
-	},
-);

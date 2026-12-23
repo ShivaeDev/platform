@@ -22,6 +22,7 @@ export type Fixture =
 	| "optionalImportStories"
 	| "outboundStories"
 	| "outcomeStories"
+	| "plainValueStories"
 	| "quotedStories"
 	| "refusingStories"
 	| "requiredStories"
