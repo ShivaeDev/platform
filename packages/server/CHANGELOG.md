@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.65.0 - 2026-12-23
+
+### Added
+
+- you describe an app once, in an `AppDescription`, and its web server, worker and migration start from it: `start(webHost(app, web))`, `start(workerHost(app))` and `NodeRuntime.runMain(migrateApp(app))`. The host gives the database connections their names, the snake_case client, the release from `RAILWAY_GIT_COMMIT_SHA`, `memoryStore` and `AuthenticatedUser`. [Start your app](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) shows the files.
+- `PUBLIC_URL=http://<address>:5173 pnpm dev`, with your computer's address in your home network, opens the app on a phone. Everybody in that network can then open it.
+- Each request that is refused for where it comes from leaves one warning in the log, with its origin and the reason, such as a proxy that `TRUSTED_PROXY` does not name.
+
+### Changed
+
+- while the session store is down, an error that a page reports is refused with 503, where it was logged without the person's id. `/` waits for the answer of a slow session store, where it showed the app after one second.
+- `setupDatabases` prints the names of the databases that it prepared.
+
+### Fixed
+
+- A host without a database confirms the commands and catch-ups of its clients' live queries, so its clients no longer wait for it forever.
+- The failures of the host's own RPCs, such as a catch-up, reach the client as the typed failure they are. They were masked as a whole, which no client could read.
+
+### Breaking
+
+- `appHost` has no `admin` option and `appModules` returns no `admin`. Remove `admin: modules.admin` from the host. The types `HostAdmin` and `HostPolicy` are gone; use `HostSessions` for the latter.
+- `servedHandlers` requires `LiveServer` from `@shivaedev/contract/live-server/service.ts`. `appHost` provides it, with or without a database; handlers served outside `appHost` provide `liveServerLayer` from `@shivaedev/contract/live-server/layer.ts` with `Reactivity.layer`.
+- `appHost` is gone from `appDatabase.ts`. Write the description and call `webHost(app, web)`:
+  - What `application` returned, or `routes`, `assets`, `aliasHosts`, `rpcPath` and `sessions`, is now what the Effect `web` returns. `services` there holds only what the web server alone needs; the services of the modules come with `modules`.
+  - `modules` takes the result of `appModules(...)` as it is, without `yield*` or a spread. A single `group` with `handlers` becomes a module.
+  - `postgresSettings` is `database.settings`, `migrations.table` is `database.migrationsTable` and `config.maxConnections` is `database.maxConnections`. Keep the name of your table: under another name every migration runs again.
+  - `config.sensitiveKeys` is `sensitiveKeys`. `config.host`, `config.port` and `config.databaseUrl` are the variables `HOST`, `PORT` and `DATABASE_URL`; a test sets them with Effect's `ConfigProvider`. `config.buildVersion` and `migrations.release` come from `RAILWAY_GIT_COMMIT_SHA`. `config.applicationName` is gone.
+  - No host migrates as it starts. Run `migrateApp(app)` before the deployment.
+  - An app without a database keeps `appHost` from `appHost.ts`.
+- `workerHost` takes the description alone. `workers` and `services` come from the modules; what only the jobs need, such as the mailer, goes into `jobs.services`. An app that runs its jobs in the web server sets `jobs.runIn: "web"` and no longer merges `modules.workers` into its services.
+- the hosts always read and write snake_case columns. An app with quoted camelCase columns renames them in a migration first.
+- `appModules` no longer takes `replacements`. Start the test host from `{ ...app, replacements }`.
+- `browserErrors` and `browserTraces` are gone from every host. Delete them. A host always takes both kinds of reports, writes each error to its log and adds the user's id when somebody is signed in. It no longer refuses the reports of somebody who is signed out.
+- `AppHostInput.ts` and `AppHostFactory.ts` are gone. An app has no use for these types; `AppDescription` and `WebOptions` take their place.
+- The `admin` part of a registration lists modules, as in `admin: [Users, Jobs, Sessions]`.
+
 ## 0.64.0 - 2026-12-22
 
 ### Added

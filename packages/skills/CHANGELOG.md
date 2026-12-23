@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 - 2026-12-23
+
+### Added
+
+- The `worth-it` skill helps an agent decide whether a guard, a retry, an option or a test is needed at all, before it builds one or asks for one in a review. Add `"worth-it"` to `shivaedevSkills` in your `package.json` and run `shivaedev-skills sync`.
+
+### Changed
+
+- The story-testing skill leaves the weighing of rare failures, strangers' input and review requests to `worth-it`.
+- The story-testing skill lists what Platform's own stories prove, so an app no longer repeats them and tells one short story for each part it connects.
+- The story-testing skill keeps the rules for a kit and links to test-story's guide for the helpers, so the list of helpers no longer stands in two places.
+
 ## 0.10.10 - 2026-12-22
 
 ### Changed
