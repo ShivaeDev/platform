@@ -24,7 +24,7 @@ const reportsSent = SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`
 	Effect.flatMap((sent) => Effect.logInfo(`sent to ${sent.map(({ recipient }) => recipient).join()}`)),
 );
 
-const letterJobs = jobModule(Letters, {
+const letterJobs = jobModule(Letters.layer, {
 	jobs: [Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid)))],
 });
 

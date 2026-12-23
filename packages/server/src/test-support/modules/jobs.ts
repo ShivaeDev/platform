@@ -31,7 +31,7 @@ const store = Effect.fnUntraced(function* (title: string) {
 	yield* sql`insert into published_titles (title) values (${result})`;
 });
 
-const noteJobs = jobModule(NoteJobs, { jobs: [Published.handle(({ title }) => store(title))] });
+const noteJobs = jobModule(NoteJobs.layer, { jobs: [Published.handle(({ title }) => store(title))] });
 
 export const publishingModule = {
 	group: PublishingApi,
@@ -59,7 +59,7 @@ export const publishingModule = {
 	workers: noteJobs.workers,
 } satisfies AppModule;
 
-const taskJobs = jobModule(TaskJobs, { jobs: [Indexed.handle(({ title }) => store(title))] });
+const taskJobs = jobModule(TaskJobs.layer, { jobs: [Indexed.handle(({ title }) => store(title))] });
 
 export const indexingModule = {
 	name: "indexing",

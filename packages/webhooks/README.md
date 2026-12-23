@@ -47,7 +47,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
    ```ts
    import { webhookReceiptRetention } from "@shivaedev/webhooks/server/receiptRetention.ts";
 
-   export const worker = jobModule(Jobs, {
+   export const worker = jobModule(Jobs.layer, {
    	jobs: [indexIssue, webhookReceiptRetention({ olderThan: "30 days" })],
    });
    ```

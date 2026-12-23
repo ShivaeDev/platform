@@ -63,7 +63,7 @@ A module lists each of its handlers and schedules once, with `jobModule`, and pa
 import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-const mailJobs = jobModule(Jobs, { jobs: [sendWelcome, removeDrafts] });
+const mailJobs = jobModule(Jobs.layer, { jobs: [sendWelcome, removeDrafts] });
 
 export const mailRegistration = {
 	ports: mailJobs.producer,
@@ -180,7 +180,7 @@ const ImportBook = defineQueue({
 Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:
 
 ```ts
-const mailJobs = jobModule(Jobs, {
+const mailJobs = jobModule(Jobs.layer, {
 	jobs: [sendWelcome],
 	retired: ["remove-drafts", "remove-drafts-dlq"],
 });

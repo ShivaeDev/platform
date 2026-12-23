@@ -70,7 +70,7 @@ function enqueue(queue: typeof PrintCard | typeof AuditMember | typeof ChargeMem
 
 const mailerStarted = Layer.effectDiscard(Effect.logInfo("member mailer connected", { host: "smtp.example.test", password: "mail-secret" }));
 
-const memberJobs = jobModule(MemberJobs, {
+const memberJobs = jobModule(MemberJobs.layer, {
 	jobs: [PrintCard.handle(printCard), AuditMember.handle(audit), ChargeMember.handle(charge)],
 });
 

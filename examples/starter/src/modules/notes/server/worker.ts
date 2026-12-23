@@ -13,4 +13,4 @@ const countWords = CountWords.handle(({ noteId }) =>
 	}).pipe(Effect.withSpan("CountWords", { kind: "consumer" })),
 );
 
-export const noteJobs = jobModule(NoteJobs, { jobs: [countWords] });
+export const notesWorker = jobModule(NoteJobs.layer, { jobs: [countWords] });
