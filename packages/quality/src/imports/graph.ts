@@ -30,11 +30,9 @@ export interface ImportGraph {
 
 const MODULE = /\.[cm]?[jt]sx?$/u;
 
-const NODE_MODULES = /(?:^|\/)node_modules\//u;
-
 function unlisted(listed: ReadonlySet<string>, edges: readonly ImportEdge[]): readonly string[] {
 	const paths = edges.flatMap((edge) => (edge.to.kind === "file" ? [edge.to.path] : []));
-	return [...new Set(paths)].filter((path) => !listed.has(path) && MODULE.test(path) && !NODE_MODULES.test(path) && !path.startsWith("../"));
+	return [...new Set(paths)].filter((path) => !listed.has(path) && MODULE.test(path));
 }
 
 const edgesFrom = Effect.fn("Imports.edgesFrom")(function* (inputs: RuleInputs, files: readonly SourceFile[]) {

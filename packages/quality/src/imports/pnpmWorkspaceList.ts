@@ -26,7 +26,3 @@ export function pnpmWorkspaceList(text: string, key: string): Result.Result<read
 		return decoded?.[key] ?? [];
 	});
 }
-
-export function pnpmWorkspacePatterns(text: string): Result.Result<readonly string[], PnpmWorkspaceFailure> {
-	return pnpmWorkspaceList(text, "packages");
-}

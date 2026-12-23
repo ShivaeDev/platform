@@ -1,5 +1,5 @@
 import type { Endpoint } from "#imports/Endpoint.ts";
-import type { Matcher } from "#imports/fences/match.ts";
+import type { Matcher } from "#imports/fences/matcherOf.ts";
 import type { ImportEdge } from "#imports/graph.ts";
 
 export interface Reached<TMatch = unknown> {
@@ -15,11 +15,7 @@ export interface Trail {
 }
 
 export function labelOf(endpoint: Endpoint): string {
-	if (endpoint.kind === "file") {
-		return endpoint.path;
-	}
-	const named = endpoint.specifier === endpoint.package || endpoint.specifier.startsWith(`${endpoint.package}/`);
-	return named ? endpoint.specifier : `${endpoint.specifier} (${endpoint.package})`;
+	return endpoint.kind === "file" ? endpoint.path : endpoint.specifier;
 }
 
 export function outgoing(edges: readonly ImportEdge[]): ReadonlyMap<string, readonly ImportEdge[]> {

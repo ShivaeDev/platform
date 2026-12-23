@@ -1,6 +1,6 @@
 import { dirname, posix, relative, resolve, sep } from "node:path";
 import { Effect, Result } from "effect";
-import { pnpmWorkspaceList } from "#imports/pnpmWorkspacePatterns.ts";
+import { pnpmWorkspaceList } from "#imports/pnpmWorkspaceList.ts";
 import { workspacePackages } from "#imports/workspace.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
