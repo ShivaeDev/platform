@@ -95,10 +95,11 @@ database.it(
 );
 
 database.it(
-	"a start that PostgreSQL refuses names the cause without the connection string",
+	"a start that PostgreSQL refuses names the cause without the connection string and leaves no connection open",
 	[noServerTls],
-	function* ({ start, startup, startupMessage }) {
+	function* ({ start, startup, startupMessage, untilDisconnected }) {
 		yield* start("app", [], { sslMode: "require" });
+		yield* untilDisconnected("app");
 
 		yield* outcomes([
 			["cause", () => startup("app"), "start failed with The server does not support SSL connections"],
@@ -125,5 +126,20 @@ database.it(
 			["client", () => clientLifecycle(), { created: 1, stopped: 1 }],
 			["logs", () => logged("app"), [{ level: "Info", message: "Worker ready to take jobs" }]],
 		]);
+	},
+);
+
+database.it(
+	"a start that is interrupted while PostgreSQL makes it wait leaves no connection open",
+	[],
+	function* ({ interruptStart, lockTable, startInBackground, unlockTable, untilBlocked, untilDisconnected }) {
+		yield* lockTable("version");
+		yield* startInBackground("app", [Orders]);
+		yield* untilBlocked("app");
+
+		yield* interruptStart("app");
+		yield* unlockTable();
+
+		yield* untilDisconnected("app");
 	},
 );

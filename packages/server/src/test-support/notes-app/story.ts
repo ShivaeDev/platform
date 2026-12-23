@@ -1,4 +1,4 @@
-import { Effect, Option, Stream } from "effect";
+import { Deferred, Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -28,6 +28,7 @@ import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
 import { settingsFor } from "#test/notes-app/settingsFor.ts";
+import type { Upload } from "#test/notes-app/siteRoutes.ts";
 import { siteVerbs } from "#test/notes-app/siteVerbs.ts";
 import { stagedVerbs } from "#test/notes-app/stagedVerbs.ts";
 import { statisticsModule } from "#test/notes-app/statistics.ts";
@@ -46,6 +47,7 @@ export interface NotesApp {
 	readonly second: HostState;
 	site: Site;
 	readonly unlisted: Set<string>;
+	readonly upload: Upload;
 	without: "nothing" | "sessions" | "a database" | "calls";
 }
 
@@ -86,6 +88,7 @@ export const notesApp = storyKit({
 			second: { ...(yield* emptyHost), database, env: settingsFor(database) },
 			site: {},
 			unlisted: new Set(),
+			upload: { abandoned: yield* Deferred.make<void>(), started: yield* Deferred.make<void>() },
 			without: "nothing",
 		};
 		yield* Effect.addFinalizer(() => Effect.andThen(close(app.first), close(app.second)).pipe(Effect.orDie, Effect.andThen(cleanUp(app.first))));
@@ -126,7 +129,7 @@ export const notesApp = storyKit({
 			...hostVerbs(app, story.tell),
 			...pageReportVerbs(app.first, story.tell),
 			...phoneVerbs(app.first, story.tell),
-			...siteVerbs(app.first, story.tell),
+			...siteVerbs(app.first, app.upload, story.tell),
 			...stagedVerbs(app, story.tell),
 			...traceVerbs(app.first, story.tell),
 			...upgradeVerbs(app.first, story.tell),

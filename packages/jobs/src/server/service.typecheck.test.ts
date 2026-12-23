@@ -6,7 +6,7 @@ import { defineQueue, type JobContext } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
-import { makePgBoss, pgBossLayer } from "#server/service.ts";
+import { makePgBoss, type PgBossDefinition, pgBossLayer } from "#server/service.ts";
 
 class HandlerDependency extends Context.Service<HandlerDependency, number>()("@shivaedev/jobs/test/HandlerDependency") {}
 
@@ -40,12 +40,32 @@ const program = Effect.gen(function* () {
 	yield* jobs.enqueue(Queue, { count: 1, label: "one" });
 	yield* jobs.retry(Queue, "job-id");
 
+	// @ts-expect-error Decoded payload count is a number.
+	yield* jobs.enqueue(Queue, { count: "1", label: "one" });
 	// @ts-expect-error Missing payload fields remain rejected.
 	yield* jobs.enqueue(Queue, { count: 1 });
 });
 void program;
 
 const EmailJobs = makePgBoss("@test/EmailJobs");
+const ReportJobs = makePgBoss("@test/ReportJobs");
+const options = { jobs: [] };
+const app = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") });
+const emailLayer = EmailJobs.layer(options).pipe(Layer.provide(app));
+const reportLayer = ReportJobs.layer(options).pipe(Layer.provide(app));
+const refresh = Effect.flatMap(EmailJobs, (jobs) => jobs.refreshQueueStats());
+
+expectTypeOf<Effect.Services<typeof EmailJobs>>().toEqualTypeOf<"@test/EmailJobs">();
+expectTypeOf<Effect.Services<typeof ReportJobs>>().toEqualTypeOf<"@test/ReportJobs">();
+expectTypeOf<Layer.Success<typeof emailLayer>>().toEqualTypeOf<"@test/EmailJobs">();
+expectTypeOf<Layer.Success<typeof reportLayer>>().toEqualTypeOf<"@test/ReportJobs">();
+
+Effect.runPromise(refresh.pipe(Effect.provide(emailLayer)));
+// @ts-expect-error A different jobs Layer leaves the email service unprovided.
+Effect.runPromise(refresh.pipe(Effect.provide(reportLayer)));
+
+const definition: PgBossDefinition<"@test/EmailJobs"> = EmailJobs;
+void definition;
 
 defineQueue({
 	key: [],
@@ -84,6 +104,10 @@ const followUpLayer = Jobs.layer({
 	],
 }).pipe(Layer.provide(pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })));
 expectTypeOf<Layer.Services<typeof followUpLayer>>().toEqualTypeOf<HandlerDependency>();
+const followUpBoot = Effect.asVoid(Jobs).pipe(Effect.provide(followUpLayer));
+// @ts-expect-error Self-provision leaves other handler dependencies required.
+Effect.runPromise(followUpBoot);
+Effect.runPromise(followUpBoot.pipe(Effect.provideService(HandlerDependency, 1)));
 
 const crossJobsLayer = Jobs.layer({
 	jobs: [Queue.handle(() => Effect.asVoid(EmailJobs))],

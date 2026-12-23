@@ -61,6 +61,7 @@ export interface DatabaseEngine {
 	readonly runtimes: Map<string, Runtime>;
 	seenBeforeCommit: unknown;
 	readonly sql: SqlClient.SqlClient;
+	readonly starting: Map<string, Fiber.Fiber<void, unknown>>;
 	readonly startupMessages: Map<string, string>;
 	readonly startups: Map<string, string>;
 	readonly stopping: Map<string, Fiber.Fiber<void>>;
@@ -101,6 +102,7 @@ export function databaseEngine(
 		runtimes: new Map(),
 		seenBeforeCommit: undefined,
 		sql,
+		starting: new Map(),
 		startupMessages: new Map(),
 		startups: new Map(),
 		stopping: new Map(),

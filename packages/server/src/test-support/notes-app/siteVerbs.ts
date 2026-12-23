@@ -1,8 +1,9 @@
-import { Effect, Fiber, Option } from "effect";
+import { Deferred, Effect, Fiber, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { passes, untilTimer, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { HostState } from "#test/app-host/state.ts";
 import { type Asked, asks } from "#test/notes-app/asks.ts";
+import type { Upload } from "#test/notes-app/siteRoutes.ts";
 
 interface Call {
 	readonly payload?: Readonly<Record<string, unknown>> | null;
@@ -14,7 +15,7 @@ interface Sending {
 	readonly unfinished?: boolean;
 }
 
-export function siteVerbs(host: HostState, tell: (line: string) => void) {
+export function siteVerbs(host: HostState, upload: Upload, tell: (line: string) => void) {
 	function told(path: string, asked: Asked = {}) {
 		tell(`somebody sends ${asked.method ?? "GET"} ${path} with ${JSON.stringify(asked.headers ?? {})}`);
 		return Effect.suspend(() => asks(host.url, path, asked));
@@ -46,5 +47,14 @@ export function siteVerbs(host: HostState, tell: (line: string) => void) {
 		asksFor: told,
 		asksWhileDatabaseStalls,
 		callsTogether: called,
+		leavesDuringUpload: () =>
+			Effect.gen(function* () {
+				tell("somebody posts an upload and closes the page before it is answered");
+				const sent = yield* asks(host.url, "/upload", { body: "a photo", method: "POST" }).pipe(Effect.forkScoped);
+				yield* Deferred.await(upload.started);
+				yield* Fiber.interrupt(sent);
+				yield* Deferred.await(upload.abandoned);
+				return "the handler was told";
+			}),
 	};
 }
