@@ -1,4 +1,4 @@
-import { Clock, Effect, Queue, Scope, Stream } from "effect";
+import { Effect, Queue, Scope, Stream } from "effect";
 import { storyKit } from "#server/storyKit.ts";
 import { collectUntil, type SignalNotReceived, until } from "#server/until.ts";
 import { attempt } from "#test/attempt.ts";
@@ -11,7 +11,7 @@ interface SignalValue {
 interface SignalEngine {
 	ending: string;
 	lifetime: string[];
-	mode: "burst" | "quiet" | "clock" | "empty" | "failed" | "silent" | "boundary";
+	mode: "burst" | "clock" | "empty" | "failed";
 	result: SignalValue | readonly SignalValue[] | undefined;
 	seen: string[];
 }
@@ -28,9 +28,6 @@ export const signals = storyKit({
 	stages: ["source"],
 	verbs: (engine, story) => {
 		const stream = Stream.suspend(() => {
-			if (engine.mode === "silent") {
-				return Stream.never;
-			}
 			if (engine.mode === "empty") {
 				return Stream.empty;
 			}
@@ -50,9 +47,7 @@ export const signals = storyKit({
 						}),
 					);
 					yield* Queue.offer(queue, { status: "waiting" });
-					if (engine.mode === "burst") {
-						yield* Queue.offerAll(queue, [{ status: "ready" }, { status: "later" }]);
-					}
+					yield* Queue.offerAll(queue, [{ status: "ready" }, { status: "later" }]);
 				}),
 			);
 		});
@@ -82,14 +77,13 @@ export const signals = storyKit({
 				const wait: Effect.Effect<SignalValue | readonly SignalValue[], string | SignalNotReceived> = collect
 					? collectUntil(stream, (values) => values.some(matches), options)
 					: until(stream, matches, options);
-				const observed = engine.mode === "boundary" ? wait.pipe(Effect.provideService(Clock.Clock, engine.clock.boundary)) : wait;
-				return engine.clock.drive(attempt(observed.pipe(Effect.tap(remember)))).pipe(Effect.tap(recordEnding));
+				return engine.clock.drive(attempt(wait.pipe(Effect.tap(remember)))).pipe(Effect.tap(recordEnding));
 			},
 		};
 	},
 });
 
-export function source(mode: "quiet" | "clock" | "empty" | "failed" | "silent" | "boundary") {
+export function source(mode: "clock" | "empty" | "failed") {
 	return signals.trait("source", `the signal source is ${mode}`, (engine) => {
 		engine.mode = mode;
 	});

@@ -4,7 +4,7 @@ import * as CommandLine from "effect/process/CommandLine";
 import * as Result from "effect/Result";
 import { locate } from "#server/adapters/callSite.ts";
 import { engineSnapshot } from "#server/adapters/engineSnapshot.ts";
-import type { Narration, Subject } from "#server/narration.ts";
+import type { Narration, TakenSubject } from "#server/narration.ts";
 import { describeValue } from "#server/render.ts";
 import { explained, WIDTH, wrap } from "#server/wrap.ts";
 
@@ -21,7 +21,7 @@ export function creationReport(name: string, test: FailedTest): string {
 	)}\n\n${rerun(test)}`;
 }
 
-export function failureReport<TEngine>(narration: Narration, subject: Subject<TEngine>, test: FailedTest): string {
+export function failureReport(narration: Narration, subject: TakenSubject, test: FailedTest): string {
 	try {
 		return [...guide(subject.name), "", ...storyRows(narration, test), "", ...engineSnapshot(subject, test), "", rerun(test)].join("\n");
 	} catch (error) {

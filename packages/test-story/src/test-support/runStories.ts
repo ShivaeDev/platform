@@ -10,7 +10,6 @@ export interface StoriesRun {
 	readonly allowOnly?: boolean;
 	readonly env?: Readonly<Record<string, string>>;
 	readonly environment?: string;
-	readonly execArgv?: readonly string[];
 	readonly guardImports?: boolean;
 	readonly include: string;
 	readonly root?: string;
@@ -35,7 +34,6 @@ export async function runStories({
 	allowOnly = false,
 	env = {},
 	environment,
-	execArgv = [],
 	include,
 	root = packageRoot,
 	guardImports = false,
@@ -50,7 +48,6 @@ export async function runStories({
 			config: false,
 			env: { ...env },
 			...(environment === undefined ? {} : { environment }),
-			execArgv: [...execArgv],
 			experimental: { importDurations: { limit: guardImports ? 10_000 : 0 } },
 			include: [include],
 			reporters: [],

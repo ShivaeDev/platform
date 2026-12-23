@@ -1,28 +1,14 @@
-import { engineSummary } from "#server/adapters/engineSummary.ts";
 import type { FailedTest } from "#server/adapters/failureReport.ts";
 import { writeSnapshot } from "#server/adapters/writeSnapshot.ts";
-import type { Subject } from "#server/narration.ts";
+import type { TakenSubject } from "#server/narration.ts";
 import { describeValue, toJson } from "#server/render.ts";
 import { WIDTH, wrap, wrapJson } from "#server/wrap.ts";
 
 const INLINE_CHARACTERS = 2000;
 
-type Snapshot = NonNullable<Subject<unknown>["snapshot"]>;
-
-function snapshot<TEngine>(subject: Subject<TEngine>): Snapshot {
-	if (subject.snapshot !== undefined) {
-		return subject.snapshot;
-	}
-	try {
-		return { value: subject.inspect === undefined ? engineSummary(subject.engine) : subject.inspect(subject.engine) };
-	} catch (threw) {
-		return { threw };
-	}
-}
-
-export function engineSnapshot<TEngine>(subject: Subject<TEngine>, test: FailedTest): string[] {
+export function engineSnapshot(subject: TakenSubject, test: FailedTest): string[] {
 	const heading = `The ${subject.name} when the test failed`;
-	const taken = snapshot(subject);
+	const taken = subject.snapshot;
 	if ("threw" in taken) {
 		return wrap(`${heading} is unknown: its inspect hook threw ${describeValue(taken.threw)}`);
 	}

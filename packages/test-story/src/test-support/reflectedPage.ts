@@ -25,8 +25,7 @@ export const reflectedPage = storyKit({
 	name: "screen on a host that confirms commands",
 	stages: ["host"],
 	verbs: ({ activity, client, host, view, writer }, story) => {
-		const options = { act: reactAct, activity, root: view.container, tell: story.tell };
-		const driver = screenDriver({ ...options, sync: screenSync(client, view.registry) });
+		const driver = screenDriver({ act: reactAct, activity, root: view.container, sync: screenSync(client, view.registry), tell: story.tell });
 		return {
 			...driver,
 			anotherViewerSaves: (title: string) => {
@@ -34,7 +33,6 @@ export const reflectedPage = storyKit({
 				return writer["reflected.write"]({ title });
 			},
 			shown: () => Effect.sync(() => driver.text("output")),
-			syncWithoutSync: () => screenDriver(options).sync(),
 			updateStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.updating)))),
 		};
 	},

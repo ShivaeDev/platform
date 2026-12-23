@@ -29,10 +29,8 @@ export type Fixture =
 	| "requiredStories"
 	| "restartedStories"
 	| "scopedStories"
-	| "snapshotMemoryStories"
 	| "screenWaitStories"
 	| "timerStories"
-	| "tracingStories"
 	| "uninspectedStories"
 	| "unroutedDomStories"
 	| "unroutedNodeStories";
