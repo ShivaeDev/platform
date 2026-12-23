@@ -1,11 +1,10 @@
 import { Effect, Option } from "effect";
-import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { localRpcGuard, loopbackOnly } from "#server/adapters/local.ts";
-import { transportHeaders } from "#server/transportHeaders.ts";
 
 type Answer = "served" | "forbidden" | `inconsistent: ${string}`;
 
@@ -54,10 +53,6 @@ export const transport = storyKit({
 				);
 				return response.status === HttpStatus.fromLiteral("NoContent") ? "served" : "forbidden";
 			}),
-		transportHeaders: (message: Readonly<Record<string, string>>) => {
-			story.tell(`an RPC message with headers ${JSON.stringify(message)} arrives outside any HTTP request`);
-			return Effect.map(transportHeaders(Headers.fromInput(message)), (headers) => ({ ...headers }));
-		},
 		warnings: () => Effect.sync(() => recorder.logs.map(({ message }) => String(message))),
 	}),
 });

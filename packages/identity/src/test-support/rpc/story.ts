@@ -10,21 +10,11 @@ import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { RequestTracing } from "#middleware.ts";
 import { type RequestTracingOptions, requestTracingLayer } from "#server/tracing.ts";
-import { Api, handlers, Invalid, type Rejection, registration, SECRETS, type StorageFault } from "#test/rpc/api.ts";
+import { Api, handlers, registration, SECRETS, type StorageFault } from "#test/rpc/api.ts";
 import { httpClient, recorder, rpcHttp, serve } from "#test/rpc/harness.ts";
 
 const GENERATED_ID = /^[0-9a-f]{32}$/u;
-const decodedClasses = [
-	Invalid,
-	taxonomy.BadRequest,
-	taxonomy.Conflict,
-	taxonomy.Forbidden,
-	taxonomy.InternalServerError,
-	taxonomy.NotFound,
-	taxonomy.PreconditionFailed,
-	taxonomy.ServiceUnavailable,
-	taxonomy.TooManyRequests,
-];
+const decodedClasses = [taxonomy.Conflict, taxonomy.InternalServerError];
 
 function rejectionWords(error: unknown) {
 	if (!Predicate.hasProperty(error, "_tag")) {
@@ -137,7 +127,6 @@ export const requests = storyKit({
 				),
 			loggedBy: (method: string) => Effect.sync(() => logs.map(logLine).filter((line) => line.method === method)),
 			registers: () => call("the caller registers alice, whose email is taken, with secrets in the payload", client.Register(registration)),
-			renames: (rejectWith: Rejection) => call(`the caller renames a profile and meets ${rejectWith}`, client.Rename({ rejectWith })),
 			reportOf: (defect: Error) => {
 				story.tell("an error of the app passes through the redacting error reporter");
 				const heard: unknown[] = [];

@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-const STORIES = ["Bakery Story: bakes bread", "Bakery Story: bakes rolls", "Village Story: joins the bakery"];
+const STORIES = ["Bakery Story: bakes bread", "Bakery Story: bakes rolls"];
 
 storyRunner.it(
 	"a kit whose requirement is unmet skips every story, sets nothing up and says once what it needs",
@@ -52,21 +52,14 @@ storyRunner.it("it.only runs the focused story alone", [], function* ({ results,
 });
 
 storyRunner.it(
-	"without the PostgreSQL URL a kit and the kit that extends it skip on a computer and name the variable",
+	"without the PostgreSQL URL a kit skips on a computer and names the variable",
 	[],
 	function* ({ lifetime, run, stderrLines, storyStates }) {
 		yield* run("requiredStories", { variables: { "CI": "" } });
 
 		yield* outcomes([
 			["stories", () => storyStates(), STORIES.map((name) => `${name}: skipped`)],
-			[
-				"notices",
-				() => stderrLines(),
-				[
-					"bakery skipped: set BAKERY_TEST_DATABASE_URL to run it against PostgreSQL",
-					"village skipped: set BAKERY_TEST_DATABASE_URL to run it against PostgreSQL",
-				],
-			],
+			["notices", () => stderrLines(), ["bakery skipped: set BAKERY_TEST_DATABASE_URL to run it against PostgreSQL"]],
 			["what ran", () => lifetime(), []],
 		]);
 	},

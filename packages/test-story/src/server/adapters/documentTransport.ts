@@ -21,7 +21,7 @@ function requestWork(frame: IBrowserFrame) {
 async function sendDocumentRequest(fetch: typeof globalThis.fetch, frame: IBrowserFrame, { request, window }: DocumentRequest) {
 	let current = request;
 	let body = current.body === null ? null : Buffer.from(await current.arrayBuffer());
-	for (let redirects = 0; redirects <= 20; redirects += 1) {
+	for (let redirects = 0; ; redirects += 1) {
 		const { Connection: _connection, ...headers } = FetchRequestHeaderUtility.getRequestHeaders({
 			browserFrame: frame,
 			request: current,
@@ -52,7 +52,6 @@ async function sendDocumentRequest(fetch: typeof globalThis.fetch, frame: IBrows
 		current = next.request;
 		body = next.body;
 	}
-	throw new Error(`test-story reached the redirect limit for ${request.url}`);
 }
 
 export function documentTransport(fetch: typeof globalThis.fetch): IFetchInterceptor {
