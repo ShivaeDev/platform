@@ -2,7 +2,6 @@ import { type Cause, type Deferred, Effect, Layer, type LogLevel, type ManagedRu
 import type { HttpRouter, HttpServer } from "effect/http";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
 import type { disconnectProxy } from "#test/disconnectProxy.ts";
 import { otlpHost } from "#test/otlpHost.ts";
@@ -15,8 +14,6 @@ export interface HostState {
 	bindAddress: string;
 	blobStorageUrl?: string;
 	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
-	browserErrors?: BrowserErrorOptions;
-	browserTraces?: boolean;
 	build: (state: HostState) => Layer.Layer<HttpServer.HttpServer, unknown>;
 	calls: (string | Buffer)[];
 	cleanup: (() => void | Promise<void>)[];
@@ -75,12 +72,6 @@ export function runtimeOf(state: HostState) {
 }
 export function io<A>(action: () => Promise<A>) {
 	return Effect.tryPromise({ catch: (error) => error, try: action });
-}
-
-// The application form lists its sensitive names in appHost's own config and returns the rest of the host config from its application Effect.
-export function applicationConfig(state: HostState) {
-	const { sensitiveKeys, ...served } = state.config;
-	return { listed: sensitiveKeys === undefined ? {} : { sensitiveKeys }, served };
 }
 
 export function databaseOf(state: HostState) {

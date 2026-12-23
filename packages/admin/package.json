@@ -12,7 +12,9 @@
 		"directory": "packages/admin"
 	},
 	"license": "MIT",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.css"
+	],
 	"type": "module",
 	"imports": {
 		"#test/*": "./src/test-support/*",
@@ -33,7 +35,8 @@
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./tailwind.css": "./tailwind.css"
 	},
 	"files": [
 		"dist",
@@ -45,7 +48,8 @@
 		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
 		"CHANGELOG.md",
-		"README.md"
+		"README.md",
+		"tailwind.css"
 	],
 	"scripts": {
 		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && pnpm generate && tsc --project tsconfig.build.json",

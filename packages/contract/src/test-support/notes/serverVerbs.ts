@@ -1,6 +1,7 @@
-import { Effect, Queue } from "effect";
+import { Cause, Effect, Queue } from "effect";
 import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { LIVE_SYNC } from "#liveSyncRpc.ts";
 import type { signedIn } from "#readPolicy.ts";
 import { board } from "#test/notes/Board.ts";
 import { startWithoutPolicies } from "#test/notes/host.ts";
@@ -8,10 +9,18 @@ import { sentence } from "#test/notes/page.ts";
 import type { ListsFault } from "#test/notes/Readings.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
 import { timePasses } from "#test/notes/timePasses.ts";
+import type { TroubleState } from "#test/trips/Trouble.ts";
 
 export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
+		breaksOnNextCatchUp: () => {
+			tell("the server breaks on the next catch-up that a page asks for");
+			return Effect.sync(() => {
+				app.readings.nextCatchUp.breaks = true;
+			});
+		},
 		// Somebody with a database console tells the app nothing.
+		catchUpsAsked: () => Effect.map(app.spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
 		changesByHand: (id: number, text: string) => {
 			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
 			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
@@ -28,6 +37,12 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 				(declared) => Effect.sync(() => Reflect.set(board, "readPolicy", declared)),
 			);
 		},
+		hasReported: (word: string) =>
+			Effect.sync(() =>
+				[...app.reports, ...app.logs.logs.map(({ cause, message }) => `${JSON.stringify(message)} ${Cause.pretty(cause)}`)].some((line) =>
+					line.includes(word),
+				),
+			),
 		hearsDatabaseNewsAgain: () => {
 			tell("the server is told about saved changes again");
 			return timePasses(
@@ -80,6 +95,7 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 				(sql) => sql`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and query ilike 'listen%'`,
 			).pipe(Effect.andThen(app.logs.untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" })));
 		},
+		operationSpans: () => Effect.map(app.spans.names(), (names) => names.filter((name) => /^(?:Notes|Trips|Cabin)\.[a-z]+$/u.test(name))),
 		readsListsAgain: () => {
 			tell("the server reads the lists again");
 			return Effect.sync(() => {
@@ -106,6 +122,12 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 		takesAccessFrom: (reader: Person, owner: Person) => {
 			tell(`the team's roster no longer lets ${reader} read ${owner}'s notes`);
 			return Effect.sync(() => app.directory.guests.get(owner)?.delete(reader));
+		},
+		tripsHave: (kind: TroubleState["kind"]) => {
+			tell(`from now on the trips have ${kind === "none" ? "no trouble" : kind}`);
+			return Effect.sync(() => {
+				app.trouble.kind = kind;
+			});
 		},
 		untilAnswerWaits: () => Queue.take(app.readings.waiting),
 		warned: () => Effect.sync(() => app.logs.logs.filter(({ level }) => level === "Warn").map(({ message }) => String(message))),

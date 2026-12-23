@@ -13,6 +13,7 @@ export const memory = storyKit({
 	verbs: (limiter) => ({
 		attempt: () => limiter.attempt(),
 		attemptAs: (key: string) => limiter.attempt({ ...limit, key }),
+		forget: limiter.forget,
 		limitTo: (policy: Partial<Pick<RateLimitOptions, "per" | "window">>) => limiter.invalid({ ...limit, ...policy }),
 		now: limiter.now,
 		passTime: limiter.passTime,

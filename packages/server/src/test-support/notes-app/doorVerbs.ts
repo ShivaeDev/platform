@@ -1,8 +1,9 @@
 import { request } from "node:http";
 import { Effect } from "effect";
 import { close, start } from "#test/app-host/lifecycle.ts";
-import type { HostState } from "#test/app-host/state.ts";
+import { databaseOf, type HostState } from "#test/app-host/state.ts";
 import { notesHost, PUBLIC_URL, type Site } from "#test/notes-app/host.ts";
+import { settingsFor } from "#test/notes-app/settingsFor.ts";
 import { startupOf } from "#test/notes-app/startupOf.ts";
 import type { NotesApp } from "#test/notes-app/story.ts";
 
@@ -22,12 +23,11 @@ function posted({ url }: HostState, headers: Headers) {
 	});
 }
 
-function attempted(app: NotesApp, env: Readonly<Record<string, string>>, site: Site, host?: string) {
+function attempted(app: NotesApp, env: Readonly<Record<string, string>>, site: Site = {}) {
 	return Effect.suspend(() => {
 		app.second.bootFailure = undefined;
-		app.second.build = notesHost(app.modules, app.members, app.ledger, {}, site);
-		app.second.config = { port: 0, ...(host === undefined ? {} : { host }) };
-		app.second.env = env;
+		app.second.build = notesHost(app.modules, app.members, app.ledger, site);
+		app.second.env = { ...settingsFor(databaseOf(app.second)), ...env };
 		return start(app.second).pipe(
 			Effect.match({ onFailure: () => startupOf(app.second), onSuccess: () => `listens on ${app.second.bindAddress}` }),
 			Effect.ensuring(close(app.second).pipe(Effect.orDie)),
@@ -41,9 +41,9 @@ export function doorVerbs(app: NotesApp, tell: (line: string) => void) {
 			tell(`${device}'s browser posts a call with ${JSON.stringify(headers)}`);
 			return posted(app.first, { cookie: `session=${encodeURIComponent(device)}`, ...headers });
 		},
-		startsWith: (env: Readonly<Record<string, string>>, host?: string) => {
-			tell(`a second host starts with ${JSON.stringify(env)}${host === undefined ? "" : ` and its own config naming ${host}`}`);
-			return attempted(app, env, {}, host);
+		startsWith: (env: Readonly<Record<string, string>>) => {
+			tell(`a second host starts with ${JSON.stringify(env)}`);
+			return attempted(app, env);
 		},
 		startsWithAlias: (alias: string) => {
 			tell(`a second host starts with the alias host ${alias}`);

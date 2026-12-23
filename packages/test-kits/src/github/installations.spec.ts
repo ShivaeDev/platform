@@ -38,14 +38,14 @@ githubInstallations.it(
 );
 
 githubInstallations.it(
-	"the token requests record the permissions, repository names and repository IDs each exchange asked for",
+	"the token requests record the permissions and repository names each exchange asked for",
 	[],
 	function* ({ readWithScope, tokenRequests }) {
-		yield* readWithScope("issue writer on repository 42");
+		yield* readWithScope("issue writer");
 		yield* readWithScope("widgets reader");
 
 		expect(yield* tokenRequests()).toStrictEqual([
-			{ installationId: 7, outcome: "issued", permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
+			{ installationId: 7, outcome: "issued", permissions: { issues: "write", metadata: "read" } },
 			{ installationId: 7, outcome: "issued", permissions: { contents: "read" }, repositories: ["widgets"] },
 		]);
 	},
@@ -87,7 +87,7 @@ githubInstallations.it(
 	[],
 	function* ({ scopeAs }) {
 		yield* outcomes([
-			["issue writer", () => scopeAs("issue writer on repository 42"), { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] }],
+			["issue writer", () => scopeAs("issue writer"), { permissions: { issues: "write", metadata: "read" } }],
 			["widgets reader", () => scopeAs("widgets reader"), { permissions: { contents: "read" }, repositories: ["widgets"] }],
 		]);
 	},

@@ -12,7 +12,7 @@ export const storySources = Effect.fn("Stories.storySources")(function* (inputs:
 	const graph = yield* importGraph(inputs);
 	const packages = graph.packages;
 	const { origin, trees } = yield* storyProgram(inputs);
-	const exempt = yield* storyPrerequisites(inputs, packages);
+	const exempt = storyPrerequisites(packages);
 	function hasStory(node: Node): boolean {
 		return (isCallExpression(node) && origin(node.expression) === "story") || node.forEachChild(hasStory) === true;
 	}

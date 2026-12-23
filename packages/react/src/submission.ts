@@ -1,10 +1,9 @@
-import type { Effect, Schema } from "effect";
+import { Effect, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { form } from "@shivaedev/form/form.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Name, Services, Submitter } from "@shivaedev/form/shape.ts";
 import type { AtomServices } from "#AtomServices.ts";
-import { actionTrace } from "#actionTrace.ts";
 
 export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError> {
 	readonly fields: Schema.Struct<TFields>;
@@ -18,23 +17,24 @@ export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError
 
 export interface Submission<TFields extends Fields, A, E, TRuntimeError> {
 	readonly form: Form<TFields, A, E | FieldFailure, TRuntimeError>;
-	readonly submitted: () => Encoded<TFields> | undefined;
+	// What the latest press sent: as the schema read it, and as it was typed.
+	readonly sent: () => { readonly typed: Encoded<TFields>; readonly values: Decoded<TFields> } | undefined;
 }
 
 export function submission<TFields extends Fields, A, E, R, TRuntimeError>(
 	config: SubmissionConfig<TFields, A, E, R, TRuntimeError>,
 ): Submission<TFields, A, E, TRuntimeError> {
 	const { fields, initialValues, runtime, save } = config;
-	let submitted: Encoded<TFields> | undefined;
+	let sent: ReturnType<Submission<TFields, A, E, TRuntimeError>["sent"]>;
 	const currentForm: Form<TFields, A, E | FieldFailure, TRuntimeError> = form(fields, {
 		initialValues,
 		onSubmit: (values, submitter, snapshot) => {
-			submitted = snapshot;
-			return actionTrace(save(values, submitter), "ui.submit");
+			sent = { typed: snapshot, values };
+			return Effect.withSpan(save(values, submitter), "ui.submit", { root: true });
 		},
 		persistedDraft: config.persistedDraft,
 		...(config.savedValues === undefined ? {} : { savedValues: config.savedValues }),
 		runtime,
 	});
-	return { form: currentForm, submitted: () => submitted };
+	return { form: currentForm, sent: () => sent };
 }

@@ -33,7 +33,6 @@ export function appTokens(signer: AppSigner, options: AppInstallation) {
 				const access = yield* request(`/app/installations/${installationId}/access_tokens`, jwt, AccessToken, {
 					permissions: scope?.permissions,
 					repositories: scope?.repositories,
-					"repository_ids": scope?.repositoryIds,
 				});
 				const now = yield* Clock.currentTimeMillis;
 				return { ...access, timeToLive: Math.max(0, access.expiresAt.getTime() - now - 300_000) };

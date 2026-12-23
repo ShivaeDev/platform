@@ -2,7 +2,7 @@ import { Cause, Effect, Option, Queue, Schema, type Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { Key } from "@shivaedev/changes/keys.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
-import { updateHeld } from "#heldAtoms.ts";
+import { readHeld, updateHeld } from "#heldAtoms.ts";
 import { liveAttempt } from "#liveAttempt.ts";
 import { liveRetry, retriesLive, shownAsFailed } from "#liveRetry.ts";
 import type { SubscriptionEvent } from "#queryUpdate.ts";
@@ -23,7 +23,8 @@ export interface LiveStatus<E> {
 	readonly resuming: boolean;
 }
 export interface LiveOptions<E, R> {
-	readonly resume?: Atom.Atom<unknown>;
+	readonly reopened: Effect.Effect<void, E, R>;
+	readonly resume: Atom.Atom<unknown>;
 	readonly stream: Stream.Stream<SubscriptionEvent, E, R>;
 }
 
@@ -84,10 +85,8 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					update({ needsResync: true, rereading: Option.isSome(current.failure), resuming: true });
 					return true;
 				}
-				if (options.resume !== undefined) {
-					get.once(options.resume);
-					yield* wakeOnChange(get, options.resume, resyncsOnResume, resumed);
-				}
+				get.once(options.resume);
+				yield* wakeOnChange(get, options.resume, resyncsOnResume, resumed);
 				const attempt = liveAttempt(options.stream, {
 					delivered: () => update({ connection: "live", failure: Option.none(), needsResync: false, pending: 0, rereading: false, resuming: false }),
 					denied: (denial) =>
@@ -108,9 +107,9 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					}
 					return attempt;
 				});
-				yield* liveRetry(
-					reread,
-					(failure, retry) =>
+				yield* liveRetry({
+					attempt: reread,
+					ended: (failure, retry) =>
 						update({
 							connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting",
 							failure,
@@ -118,8 +117,10 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 							rereading: false,
 							resuming: false,
 						}),
-					{ resume: resumed },
-				);
+					reopened: options.reopened,
+					resume: resumed,
+					wasLive: () => Option.exists(readHeld(get, status), (current) => current.connection === "live"),
+				});
 			}),
 		)
 		.pipe(Atom.setIdleTTL(0));

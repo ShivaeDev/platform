@@ -2,6 +2,7 @@ import { Effect, Option } from "effect";
 import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { localRpcGuard, loopbackOnly } from "#server/adapters/local.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
@@ -34,13 +35,13 @@ const guard = Effect.fnUntraced(function* (address: string | undefined, host: st
 });
 
 export const transport = storyKit({
-	create: () => ({}),
+	create: () => logRecorder,
 	name: "RPC transport",
 	stages: [],
-	verbs: (_state, story) => ({
+	verbs: (recorder, story) => ({
 		localRequestFrom: (address: string | undefined, host = "localhost") => {
 			story.tell(`a request to ${host} from ${address ?? "an unknown peer"} reaches the RPC guard`);
-			return guard(address, host);
+			return guard(address, host).pipe(Effect.provide(recorder.layer));
 		},
 		loopbackPageWithoutAddress: () =>
 			Effect.gen(function* () {
@@ -57,5 +58,6 @@ export const transport = storyKit({
 			story.tell(`an RPC message with headers ${JSON.stringify(message)} arrives outside any HTTP request`);
 			return Effect.map(transportHeaders(Headers.fromInput(message)), (headers) => ({ ...headers }));
 		},
+		warnings: () => Effect.sync(() => recorder.logs.map(({ message }) => String(message))),
 	}),
 });

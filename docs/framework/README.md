@@ -99,25 +99,8 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.
 
-## Secure invite codes and tokens
-
-Take anything a stranger must not guess from Effect's `SecureRandom`. The host provides it.
-
-```ts
-import { Effect } from "effect";
-import { SecureRandom } from "effect/crypto";
-import * as Hex from "effect/encoding/Hex";
-
-const inviteCode = Effect.gen(function* () {
-	const random = yield* SecureRandom.SecureRandom;
-	return Hex.encode(yield* random.randomBytes(8));
-});
-```
-
-In a story `SecureRandom` starts from the same seed every time, so the story can expect the exact code. `Digest` and `Mac` from the same module make hashes and signatures; `Mac.verify` compares in constant time.
-
 ## More about one topic
 
-- Data: [migrations](./migrations.md), [migrations on PostgreSQL](./postgres-migrations.md), [column types](./postgres-codecs.md), [reading several tables](./cross-table-reads.md), [constraint failures](./constraint-errors.md), [settings with defaults](./entity-settings.md).
+- Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [reading several tables](./cross-table-reads.md), [settings with defaults](./entity-settings.md).
 - Requests: [a request and its caller](./request-context.md), [Better Auth](./auth-boundary.md), [native RPC](./native-rpc.md), [cancellation](./cancellation.md).
 - Screens: [live updates](./live-updates.md), [changes at commit](./changes.md), [editing](./editing.md), [the life of the client](./client-lifecycle.md).

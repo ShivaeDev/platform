@@ -1,6 +1,6 @@
 # @shivaedev/vitest-rerun
 
-A flaky test should get a clean second chance, and you should learn that it needed one. This package runs Vitest, reruns only the failed tests in a fresh process, and writes the tests that passed only on a rerun to `flaky-tests.json` beside the usual JUnit report.
+A flaky test should get a clean second chance, and you should learn that it needed one. This package runs Vitest, reruns only the failed tests of a CI run in a fresh process, and writes the tests that passed only on a rerun to `flaky-tests.json` beside the usual JUnit report.
 
 ## Why you want this
 
@@ -10,7 +10,7 @@ Vitest's built-in `retry` repeats a failed test in the same worker, with the sam
 vitest-rerun -- --coverage
 ```
 
-When a test fails once and then passes, the run succeeds and `test-results/flaky-tests.json` names it:
+When a test fails once in CI and then passes, the run succeeds and `test-results/flaky-tests.json` names it:
 
 ```json
 [
@@ -31,7 +31,7 @@ The JUnit report still describes the whole run, so CI, coverage and test dashboa
 
 ### How a run works
 
-`vitest-rerun` runs `vitest run` once in a child process. If tests failed, it starts a new process that runs only those tests, by their Vitest test IDs. Each rerun is one more attempt, and only what still fails takes part in the next one. The run ends when every test passes or the reruns are used up. It exits with `0` when everything passed, `1` when something still fails, and `2` for invalid options.
+`vitest-rerun` runs `vitest run` once in a child process. If tests failed and reruns are left, it starts a new process that runs only those tests, by their Vitest test IDs. Each rerun is one more attempt, and only what still fails takes part in the next one. The run ends when every test passes or the reruns are used up. It exits with `0` when everything passed, `1` when something still fails, and `2` for invalid options.
 
 A failure outside a test reruns its whole file: a file that did not load, and a `beforeAll` or `afterAll` that failed at file level or in a nested suite. Tests of that file that had passed run again too, and a new failure of theirs counts. A test, suite or hook that the rerun skips keeps its earlier failure.
 
@@ -47,7 +47,7 @@ Every attempt gets `NODE_ENV=test`, `TEST=true` and `VITEST=true`, as the Vitest
 vitest-rerun [--reruns <whole number>] [--output-dir <directory>] [--] [vitest run arguments]
 ```
 
-`--reruns` sets how many reruns may follow the first attempt; it defaults to `1`, and `0` turns reruns off. `--output-dir` sets where the reports go; it defaults to `test-results`. `--help` prints the line above and runs no test. Every other argument, and everything after `--`, goes to `vitest run`, for example `--project`, `--shard`, `--coverage` or a filter such as `checkout.test.ts:12`.
+`--reruns` sets how many reruns may follow the first attempt; it defaults to `1` in CI, where the `CI` variable is set, and to `0` on your own machine, so that a red test answers at once. `--output-dir` sets where the reports go; it defaults to `test-results`. `--help` prints the line above and runs no test. Every other argument, and everything after `--`, goes to `vitest run`, for example `--project`, `--shard`, `--coverage` or a filter such as `checkout.test.ts:12`.
 
 Reporters are the exception. A reporter that Vitest ran in each attempt would describe only that attempt, so `vitest-rerun` prints Vitest's default reporter, writes the reports below and ignores `--reporter`. [`quality ci --coverage`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/README.md) adds a JUnit reporter for `coverage/junit.xml`; a test script that runs `vitest-rerun` writes `tests.junit.xml` instead of it.
 

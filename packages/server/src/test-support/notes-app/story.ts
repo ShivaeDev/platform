@@ -27,6 +27,7 @@ import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
+import { settingsFor } from "#test/notes-app/settingsFor.ts";
 import type { Upload } from "#test/notes-app/siteRoutes.ts";
 import { siteVerbs } from "#test/notes-app/siteVerbs.ts";
 import { stagedVerbs } from "#test/notes-app/stagedVerbs.ts";
@@ -63,8 +64,8 @@ const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 		Object.assign(host.env, app.env);
 		host.build = {
 			"a database": hostWithoutDatabase(app.members, app.ledger),
-			calls: hostWithoutCalls(app.members, app.site),
-			nothing: notesHost(app.modules, app.members, app.ledger, {}, app.site),
+			calls: hostWithoutCalls(app.site),
+			nothing: notesHost(app.modules, app.members, app.ledger, app.site),
 			sessions: hostWithoutSessions,
 		}[app.without];
 		yield* start(host);
@@ -79,13 +80,13 @@ export const notesApp = storyKit({
 		const database = yield* PostgresTestDatabase;
 		const app: NotesApp = {
 			env: {},
-			first: { ...(yield* emptyHost), database },
+			first: { ...(yield* emptyHost), database, env: settingsFor(database) },
 			ledger: [],
-			members: { devices: new Map(), lookups: [], roles: new Map(), store: "up" },
+			members: { devices: new Map(), lookups: [], roles: new Map() },
 			modules: { coaching: coachingModule, published: publishedModule, statistics: statisticsModule },
 			onSecondHost: new Set(),
 			pages: new Map(),
-			second: { ...(yield* emptyHost), database },
+			second: { ...(yield* emptyHost), database, env: settingsFor(database) },
 			site: {},
 			unlisted: new Set(),
 			upload: { abandoned: yield* Deferred.make<void>(), started: yield* Deferred.make<void>() },
@@ -226,18 +227,6 @@ export const notesApp = storyKit({
 				return Effect.sync(() => app.members.devices.delete(device));
 			},
 			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
-			storeGoesDown: () => {
-				story.tell("the session store goes down");
-				return Effect.sync(() => {
-					app.members.store = "down";
-				});
-			},
-			storeGoesSilent: () => {
-				story.tell("the session store no longer answers");
-				return Effect.sync(() => {
-					app.members.store = "silent";
-				});
-			},
 			themeSaves: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("saved a theme"))),
 			unassigned: (coach: string, client: string) => {
 				story.tell(`${coach} stops being ${client}'s coach`);

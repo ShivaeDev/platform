@@ -55,14 +55,16 @@ import { startApp } from "#client/startApp.tsx";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone(container: Element) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential })));
+	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth(credential)));
 }
 ```
 
-`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web:
+`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web. `hostOrigin()` is your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you:
 
 ```ts
-const client = createAuthClient({ baseURL: baseUrl, plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
+
+const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
 ```
 
 The page's entry, `src/client/main.tsx`, chooses between the two:
@@ -77,7 +79,7 @@ const start = Effect.gen(function* () {
 			Effect.scoped,
 		);
 	}
-	startApp(container, makeAuth({ baseUrl: window.location.origin }));
+	startApp(container, makeAuth());
 });
 
 void Effect.runPromise(start);
@@ -111,7 +113,7 @@ export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), opt
 ```ts
 import { nativeAssociation } from "@shivaedev/native/server/nativeAssociation.ts";
 
-const host = appHost({ group, handlers, routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions });
+return { routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions } satisfies WebOptions;
 ```
 
 The page's address on the phone is `app.` before your host without its `www.`, here `app.notes.example.com`. Serve nothing there: Android answers every request to it from the app.
@@ -224,9 +226,9 @@ Google and Apple carry only sealed text that the phone alone can open. The app a
 
 An installed app takes a newer page from your host, checks its signature and uses it at the next start. Only the page changes this way; native code and plugins still need the store.
 
-No update restarts the page while a [form](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md) on the screen holds text that is not saved. The form says so by itself, also in a dialog that is closed but still in the page: discard its text or take it out of the page when the person closes it. Text that you keep without a form is lost in a restart, so use a form wherever a person types something to save.
+Text in a form of `useEditor` or `useCreate` is [there again after the restart](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). Text that you keep without such a form is lost, so use one wherever a person types something to save.
 
-An update also waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
+An update waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
 
 **When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
 
@@ -253,4 +255,4 @@ An application on `@shivaedev/platform` already has this package. Do not add Cap
 
 A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
 
-Building needs JDK 21 and the Android SDK, or Xcode on a Mac. The app runs on Android 8 and iOS 16.4 or later.
+Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac. The app runs on Android 8 and iOS 16.4 or later.

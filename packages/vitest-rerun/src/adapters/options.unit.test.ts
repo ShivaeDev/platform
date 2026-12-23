@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { parseOptions } from "#adapters/options.ts";
 
 const CWD = resolve("/app");
-const DEFAULTS = { cwd: CWD, outputDir: resolve(CWD, "test-results"), reruns: 1, vitestArgs: [] };
+const DEFAULTS = { cwd: CWD, outputDir: resolve(CWD, "test-results"), reruns: undefined, vitestArgs: [] };
 
 it.each([
 	{ args: [], expected: DEFAULTS },

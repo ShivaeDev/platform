@@ -1,6 +1,5 @@
 import { createRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
@@ -16,8 +15,8 @@ import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 
-export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, parts: AppParts) {
-	return clientModule({ notes: Notes }, ({ notes }, { runtime }) => ({
+export function notesModule(parts: AppParts) {
+	return clientModule({ notes: Notes }, ({ notes }) => ({
 		...(parts.own.has("note count in the menu") ? { shell: queryRoute(() => notes.list.query()) } : {}),
 		menu: parts.own.has("notebooks in the menu") ? [<Notebooks key="notebooks" notes={notes} />] : [],
 		routes: (root) => {
@@ -27,7 +26,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 					const { data } = listQuery.useQuery();
 					return (
 						<NoteList api={notes} notes={data}>
-							<NewNote draft={{ ...persistence, key: "new-note" }} notes={notes} />
+							<NewNote notes={notes} />
 						</NoteList>
 					);
 				},
@@ -50,7 +49,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				component: (): ReactElement => {
 					const loaded = noteQuery.useLoaded();
 					const { data } = noteQuery.useQuery();
-					return <NotePage draft={{ ...persistence, key: `note-${data.id}` }} note={loaded} notes={notes} title={data.title} />;
+					return <NotePage note={loaded} notes={notes} title={data.title} />;
 				},
 				getParentRoute: () => layout,
 				...noteQuery,
@@ -69,7 +68,7 @@ export function notesModule(persistence: Omit<PersistedDraftConfig, "key">, part
 				path: "/help",
 			});
 			const focus = createRoute({
-				component: (): ReactElement => <Focus notes={notes} runtime={runtime} />,
+				component: (): ReactElement => <Focus notes={notes} />,
 				getParentRoute: () => root,
 				path: "/focus",
 				staticData: { signedIn: true },

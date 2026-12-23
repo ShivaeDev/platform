@@ -8,10 +8,10 @@ import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { Subject, selfSubject } from "@shivaedev/identity/subject.ts";
-import { appHost as databaseHost } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
+import { webHost } from "#webHost.ts";
 
 class Global extends Context.Service<Global, string>()("@shivaedev/server/test/request-types/Global") {}
 class Request extends Context.Service<Request, string>()("@shivaedev/server/test/request-types/Request") {}
@@ -35,12 +35,7 @@ const missing = Effect.map(appModules([{ ...module, services: Layer.empty }]), (
 	appHost({ ...modules, migrations: undefined, policy: "loopback" }),
 );
 
-const migrated = Effect.map(appModules([module]), (modules) => databaseHost({ postgresSettings: {}, ...modules, policy: "loopback" }));
-const deferred = databaseHost({
-	application: Effect.succeed({ ...module, migrations: undefined, policy: "loopback" }),
-	migrations: module.migrations,
-	postgresSettings: {},
-});
+const described = webHost({ database: {}, modules: appModules([module]) }, Effect.succeed({ policy: "loopback" } as const));
 const publicGroup = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
 const missingCaller = appHost({ ...module, group: publicGroup, migrations: undefined, policy: "loopback" });
 
@@ -79,8 +74,7 @@ expectTypeOf<Layer.Services<typeof openHost>>().toEqualTypeOf<SessionUser>();
 
 expectTypeOf<Layer.Services<Effect.Success<typeof complete>>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<Effect.Success<typeof missing>>>().toEqualTypeOf<Global>();
-expectTypeOf<Layer.Services<Effect.Success<typeof migrated>>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof deferred>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof described>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof missingCaller>>().toEqualTypeOf<SessionUser>();
 
 // @ts-expect-error Caller-dependent Layers cannot register globally.

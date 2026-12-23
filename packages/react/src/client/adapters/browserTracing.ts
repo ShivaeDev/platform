@@ -11,7 +11,7 @@ export interface BrowserTracingOptions {
 
 const MAX_BATCH_SIZE = 32;
 
-const NO_TRACE_ROUTE = "the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page";
+const NO_TRACE_ROUTE = "the host serves no browser trace route; browser tracing is off for this page";
 
 const offWithoutTraceRoute = Layer.effect(
 	HttpClient.HttpClient,

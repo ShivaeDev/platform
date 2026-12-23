@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { keepsDrafts, nextWriteIsSlow, orders } from "#test/order/story.tsx";
+import { keepsDrafts, nextWriteIsSlow, nobodySignedIn, orders } from "#test/order/story.tsx";
 
 orders.it(
 	"a draft comes back after a reload, with the server's newer values in the fields she left alone, and discarding goes back to the server's",
@@ -119,36 +119,82 @@ orders.it(
 );
 
 orders.it(
+	"signing out removes a draft of an earlier page load, also when no form has read it since",
+	[keepsDrafts],
+	function* ({ opensAnotherPage, signsOut, storedDraft, types }) {
+		yield* types("Name", "Grace");
+		yield* opensAnotherPage();
+		expect(yield* storedDraft()).toContain("Grace");
+
+		yield* signsOut();
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it(
+	"a draft older than seven days goes with the next page load, whether or not its form opens again",
+	[keepsDrafts],
+	function* ({ opensAnotherPage, storedDraft, types, waits }) {
+		yield* types("Name", "Grace");
+		yield* waits("6 days");
+		yield* opensAnotherPage();
+		expect(yield* storedDraft()).toContain("Grace");
+
+		yield* waits("2 days");
+		yield* opensAnotherPage();
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it(
+	"signing out while the storage still works on a write leaves nothing behind",
+	[keepsDrafts, nextWriteIsSlow],
+	function* ({ signsOut, storageCatchesUp, storedDraft, types }) {
+		yield* types("Name", "Grace");
+		yield* signsOut();
+
+		yield* storageCatchesUp(1);
+
+		expect(yield* storedDraft()).toBeUndefined();
+	},
+);
+
+orders.it("a form that is used while nobody is signed in stores nothing", [keepsDrafts, nobodySignedIn], function* ({ fields, storedDraft, types }) {
+	yield* types("Name", "Grace");
+
+	yield* outcomes([
+		["fields", () => fields(), { Name: "Grace" }],
+		["stored draft", () => storedDraft(), undefined],
+	]);
+});
+
+orders.it(
 	"signing out leaves alone what the next person has typed since she closed her form",
 	[keepsDrafts],
 	function* ({ closes, signsOut, storedDraft, types, typesInAnotherForm }) {
 		yield* types("Name", "Grace");
 		yield* closes();
 		yield* typesInAnotherForm("bob", "Bob");
-		expect(yield* storedDraft()).toContain("Bob");
+		expect(yield* storedDraft()).toMatch(/Grace[\s\S]*Bob/u);
 
 		yield* signsOut();
 
-		expect(yield* storedDraft()).toContain("Bob");
+		yield* outcomes([
+			["the next person's draft", () => storedDraft(), expect.stringContaining("Bob")],
+			["hers", () => storedDraft(), expect.not.stringContaining("Grace")],
+		]);
 	},
 );
 
 orders.it(
-	"a draft that grows too big, is too old or is damaged goes, and the form still works",
+	"a draft that is too old or damaged goes, and the form still works",
 	[keepsDrafts],
-	function* ({ discards, fields, reloads, spoilsTheDraft, storedDraft, types, waits }) {
+	function* ({ fields, reloads, spoilsTheDraft, storedDraft, types, waits }) {
 		yield* types("Name", "Grace");
 		expect(yield* storedDraft()).toContain("Grace");
 
-		const novel = "word ".repeat(60_000);
-		yield* types("Note", novel);
-		yield* outcomes([
-			["fields", () => fields(), { Name: "Grace", Note: novel }],
-			["stored draft", () => storedDraft(), undefined],
-		]);
-
-		yield* discards();
-		yield* types("Name", "Grace");
 		yield* waits("6 days");
 		yield* reloads();
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
@@ -177,7 +223,7 @@ orders.it(
 		yield* types("Name", "Grace");
 		yield* types("Name", "Grace Hopper");
 
-		yield* storageCatchesUp();
+		yield* storageCatchesUp(2);
 
 		expect(yield* storedDraft()).toContain("Grace Hopper");
 	},
@@ -194,5 +240,29 @@ orders.it(
 		yield* serverAnswers();
 
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
+	},
+);
+
+orders.it(
+	"a picked photo and a text too long to keep are gone after a reload, and everything else she typed is there",
+	[keepsDrafts],
+	function* ({ fields, photo, picksPhoto, reloads, storedDraft, types }) {
+		yield* picksPhoto("bike.jpg");
+		expect(yield* storedDraft()).toBeUndefined();
+
+		yield* types("Name", "Grace");
+		yield* types("Note", "word ".repeat(60_000));
+		yield* types("At most", "25");
+		yield* outcomes([
+			["photo", () => photo(), "bike.jpg"],
+			["fields", () => fields(), { "At most": "25", Name: "Grace" }],
+		]);
+
+		yield* reloads({ boxes: { least: "10", most: "20" } });
+
+		yield* outcomes([
+			["photo", () => photo(), undefined],
+			["fields", () => fields(), { "At most": "25", Name: "Grace", Note: "" }],
+		]);
 	},
 );

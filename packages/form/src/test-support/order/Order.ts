@@ -16,6 +16,8 @@ const Name = Schema.String.pipe(
 export const Order = Schema.Struct({
 	again: Schema.Redacted(Schema.String),
 	boxes: Schema.Struct({ least: RequiredNumber, most: RequiredNumber }),
+	// Somebody forgot Redacted here.
+	currentPassword: Schema.optionalKey(Schema.String),
 	name: Name,
 	note: Schema.optionalKey(Schema.String),
 	parts: Schema.Array(
@@ -27,6 +29,7 @@ export const Order = Schema.Struct({
 	password: Schema.Redacted(
 		Schema.String.check(Schema.makeFilter((text) => text === "" || text.length >= 8 || `"${text}" is shorter than eight characters`)),
 	),
+	photo: Schema.NullOr(Schema.File),
 }).check(Schema.makeFilter((order) => Equal.equals(order.password, order.again), { message: "The two passwords differ" }));
 
 export type TypedOrder = typeof Order.Encoded;

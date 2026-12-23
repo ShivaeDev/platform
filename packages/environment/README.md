@@ -40,6 +40,8 @@ const confirmLink = Effect.gen(function* () {
 });
 ```
 
+`networkOrigin.ts` exports `networkOrigin`, which is `PUBLIC_URL` when it is plain HTTP at an address other than this machine's own names, as when a developer opens the app on a phone, and `None` otherwise.
+
 Quality reports any other module that reads `NODE_ENV` or `PUBLIC_URL` through `Config` or `process.env`, so this package stays the only reading of both.
 
 Install it with `effect`:
