@@ -4,10 +4,21 @@ import { SocketOpenError } from "effect/socket/Socket";
 
 export const connectionReadiness = Effect.gen(function* () {
 	const ready = yield* Latch.make(true);
+	let answered = false;
 	return {
+		answered: () => {
+			answered = true;
+		},
 		close: Effect.asVoid(ready.close),
 		isReady: () => ready.isOpen(),
 		open: Effect.asVoid(ready.open),
+		// A subscription that failed on an open connection has nothing to wait for here.
+		reopened: Effect.suspend(() => (ready.isOpen() ? Effect.never : ready.await)),
+		takeAnswered: () => {
+			const taken = answered;
+			answered = false;
+			return taken;
+		},
 		wait: Effect.suspend(() =>
 			ready.await.pipe(
 				Effect.timeoutOrElse({
@@ -23,8 +34,17 @@ export class ConnectionReadiness extends Context.Service<ConnectionReadiness, Ef
 	"@shivaedev/contract/ConnectionReadiness",
 ) {}
 
-export const commandConnections = new WeakMap<object, Effect.Effect<void, RpcClientError>>();
+export interface ClientConnection {
+	readonly reopened: Effect.Effect<void>;
+	readonly wait: Effect.Effect<void, RpcClientError>;
+}
+
+export const clientConnections = new WeakMap<object, ClientConnection>();
 
 export function waitForConnection(client: object) {
-	return commandConnections.get(client) ?? Effect.void;
+	return clientConnections.get(client)?.wait ?? Effect.void;
+}
+
+export function connectionReopened(client: object) {
+	return clientConnections.get(client)?.reopened ?? Effect.never;
 }

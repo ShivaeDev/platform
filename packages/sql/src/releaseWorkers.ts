@@ -34,7 +34,7 @@ export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release
 			}),
 		),
 		heartbeat: now.pipe(
-			Effect.flatMap((timestamp) => sql`update ${sql(workers)} set heartbeat = ${timestamp} where process_id = ${processId}`),
+			Effect.flatMap((timestamp) => sql`update ${sql(workers)} set heartbeat = greatest(heartbeat, ${timestamp}) where process_id = ${processId}`),
 			Effect.asVoid,
 		),
 		remove: sql`delete from ${sql(workers)} where process_id = ${processId}`.pipe(Effect.asVoid),

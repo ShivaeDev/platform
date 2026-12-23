@@ -12,12 +12,12 @@ import { AccountPreferences as AccountPreferencesClient } from "#generated/Accou
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
+import { ManageSessions } from "#roles.ts";
 import { Sessions } from "#Sessions.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { authenticatedLayer, authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "#server/session.ts";
-import { SessionsPermission } from "#sessionPermissions.ts";
 import { Doors, doorHandlers } from "#test/app/doors.ts";
-import { BooksPermission, NotesPermission, ReadNotes } from "#test/app/roles.ts";
+import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 
 const Seen = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -97,12 +97,12 @@ export const handlers = Layer.mergeAll(
 	applications.linked.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),
 	Layer.mergeAll(applications.members, moduleHandlers(Account)).pipe(Layer.provideMerge(authenticatedUserLayer())),
 	applications.public.pipe(Layer.provideMerge(maybeAuthenticatedLayer())),
-	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(BooksPermission))),
+	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(KeepBooks))),
 	doorHandlers.desk,
-	doorHandlers.notes.pipe(Layer.provideMerge(permissionLayer(NotesPermission))),
-	doorHandlers.vault.pipe(Layer.provideMerge(permissionLayer(NotesPermission)), Layer.provideMerge(permissionLayer(BooksPermission))),
+	doorHandlers.notes.pipe(Layer.provideMerge(permissionLayer(ReadNotes))),
+	doorHandlers.vault.pipe(Layer.provideMerge(permissionLayer(ReadNotes)), Layer.provideMerge(permissionLayer(KeepBooks))),
 	moduleHandlers(AccountPreferences),
-	moduleHandlers(Sessions).pipe(Layer.provideMerge(permissionLayer(SessionsPermission))),
+	moduleHandlers(Sessions).pipe(Layer.provideMerge(permissionLayer(ManageSessions))),
 );
 
 export const diagnostic = Effect.gen(function* () {

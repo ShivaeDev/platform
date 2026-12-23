@@ -3,12 +3,12 @@ import { Config, Effect, Schema } from "effect";
 export const NativeOrigins = Schema.Array(
 	Schema.String.check(
 		Schema.makeFilter((origin) => {
-			if (!URL.canParse(origin)) {
-				return false;
-			}
-			const url = new URL(origin);
-			const authority = url.origin === "null" ? `${url.protocol}//${url.host}` : url.origin;
-			return url.host !== "" && !origin.includes("*") && authority === origin;
+			const url = URL.canParse(origin) ? new URL(origin) : undefined;
+			const authority = url?.origin === "null" ? `${url.protocol}//${url.host}` : url?.origin;
+			return (
+				(url !== undefined && url.host !== "" && !origin.includes("*") && authority === origin)
+				|| `nativeOrigins names "${origin}". Name each origin in full, such as "capacitor://localhost", without a path or a "*".`
+			);
 		}),
 	),
 ).pipe(Schema.brand("NativeOrigins"));

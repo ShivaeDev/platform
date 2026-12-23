@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1 - 2026-12-23
+
+### Fixed
+
+- A test that fails and then runs out of time while it cleans up now reports its own failure next to the timeout. Before, only the timeout was reported.
+
 ## 0.22.0 - 2026-12-22
 
 ### Fixed

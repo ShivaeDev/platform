@@ -49,7 +49,6 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 						.map(([secret]) => `${secret} in ${output}`),
 				);
 			}),
-		credentialOf: (name: string) => Effect.sync(() => account(name).credential),
 		diagnosticMentions: (text: string) =>
 			Effect.sync(() =>
 				Object.entries(outputs())
@@ -107,7 +106,7 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 		tracedCallers: () =>
 			Effect.sync(() =>
 				host.receiver.spans
-					.filter((span) => span.name === "members.profile" && spanValue(span, "user.id") !== undefined)
+					.filter((span) => ["desk.read", "members.profile"].includes(span.name) && spanValue(span, "user.id") !== undefined)
 					.map((span) => `${spanValue(span, "request.id")}: ${named(spanValue(span, "user.id") ?? "")}`)
 					.toSorted(),
 			),

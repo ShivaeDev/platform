@@ -2,24 +2,27 @@ import { postgres, type ServiceConfigInput } from "railway/iac";
 import { expect, it } from "vitest";
 import { webService } from "#railway/webService.ts";
 
-it("web services carry migration, draining and proxy defaults alongside application settings", () => {
+it("web services carry health check, tracing, migration, draining and proxy defaults alongside application settings", () => {
 	const database = postgres("database");
 	const web = webService("api", {
 		build: { buildCommand: "pnpm compile", builder: "RAILPACK" },
 		deploy: { limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } } },
-		env: { "DATABASE_URL": database.env.DATABASE_URL, "HOST": "0.0.0.0" },
+		env: { "DATABASE_URL": database.env.DATABASE_URL },
 		start: "pnpm serve",
 	});
 
 	expect(web).toMatchObject({
 		build: { buildCommand: "pnpm compile", builder: "RAILPACK" },
 		deploy: {
-			drainingSeconds: 75,
+			drainingSeconds: 90,
+			healthcheckPath: "/health",
+			healthcheckTimeout: 120,
 			limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
 			preDeployCommand: ["pnpm migrate"],
 			startCommand: "pnpm serve",
 		},
 		name: "api",
+		tracing: { autoInstrumentation: false, enabled: true },
 		variables: {
 			"AUTH_CLIENT_IP_HEADER": { type: "literal", value: "x-real-ip" },
 			"DATABASE_URL": database.env.DATABASE_URL,
@@ -58,8 +61,16 @@ it.each(["env", "variables"] as const)("explicit %s proxy values replace the def
 	expect(web.variables).toStrictEqual({
 		"AUTH_CLIENT_IP_HEADER": { type: "literal", value: "" },
 		"EXTRA": { type: "literal", value: "application" },
+		"HOST": { type: "literal", value: "0.0.0.0" },
 		"TRUSTED_PROXY": { type: "literal", value: "10.0.0.0/8" },
 	});
+});
+
+it("explicit health check and tracing settings replace the defaults", () => {
+	const web = webService("api", { healthcheck: "/ready", healthcheckTimeout: 30, tracing: { enabled: false } });
+
+	expect(web.deploy).toMatchObject({ healthcheckPath: "/ready", healthcheckTimeout: 30 });
+	expect(web.tracing).toStrictEqual({ enabled: false });
 });
 
 it("environment overrides win over variables without losing unrelated variables", () => {
