@@ -36,7 +36,7 @@ The app uses Tailwind's neutral theme and stock shadcn components in `src/client
 
 `index.html` covers the time before the bundle runs. The `data-theme` on its `<html>` is the theme of a visitor who has not chosen one: `system`, `light` or `dark`. For it the build puts a script into the page's head that turns the page light or dark before the first paint, by the class `dark` that `main.css` reads. `ThemeToggle.tsx` changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
-`pnpm build && pnpm migrate && pnpm start` serves the built UI, Better Auth endpoints and HTTP/NDJSON RPC together at `http://127.0.0.1:3000`. Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUBLIC_URL=http://127.0.0.1:3000` in `.env.local` or the shell: without `NODE_ENV=development` the built server is a deployment and refuses to start without `PUBLIC_URL`. The secret needs at least 32 random characters; generate one with `openssl rand -base64 32`. For hosting behind a proxy, see [On another host](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md#on-another-host), and set `PUBLIC_URL` to your public app URL.
+`pnpm build && pnpm migrate && pnpm start` serves the built UI, Better Auth endpoints and HTTP/NDJSON RPC together at `http://127.0.0.1:3000`. Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUBLIC_URL=http://127.0.0.1:3000` in `.env.local` or the shell: without `NODE_ENV=development` the built server is a deployment and refuses to start without `PUBLIC_URL`. The secret needs at least 32 random characters; generate one with `openssl rand -base64 32`. For hosting behind a proxy, see [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md), and set `PUBLIC_URL` to your public app URL.
 
 `src/server/AppAuth.ts` is the one place the application states its auth: identity's `defineAuth` with the Better Auth options, the role set and the default role. The host's `betterAuthMount`, the user directory, the owner account seed, `pnpm db:seed`, `pnpm admin:create` and the stories' signed-in users all read it, and the mount opens Better Auth on the application's SQL pool. The host composes its RPC session policy.
 
@@ -87,8 +87,6 @@ When the worker finds pending migrations, the host logs `Waiting for database mi
 The browser entry point creates `makeAuth()` and supplies it to `App`. Session checking and auth actions use that instance.
 
 The TypeScript configuration keeps strict application checking and sets `skipLibCheck: true` for dependencies that declare unused runtime types.
-
-On Railway, spans and failures are on the project's Traces page without further settings; `webHost` and `workerHost` both export through the server package's redacting OTLP pipeline.
 
 Write new tests as stories following the [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md). The kit in [`src/modules/notes/test-support/application.ts`](src/modules/notes/test-support/application.ts) starts the real HTTP app host on a disposable PostgreSQL database. Traits describe setup; verbs send a person's notes requests. Extend the kit when a feature needs another setup, action or readout.
 
@@ -155,8 +153,8 @@ A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)
 
 ## Errors and traces
 
-Railway tracing is the default and only production error and trace destination. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
+On Railway, errors and traces of production go to Railway tracing. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
 
 `App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 
-Local development and tests run without export when no endpoint is configured. To inspect traces locally, follow the loopback OpenTelemetry Collector setup in the [server guide](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md). Agents extending this starter must keep Railway as the sink and must not add another error service.
+Local development and tests run without export when no endpoint is configured. To inspect traces locally, open the file that `pnpm dev` [writes them to](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#on-your-machine).

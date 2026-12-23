@@ -125,10 +125,4 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    The menu has the order of the features.
 
-6. Let Tailwind read the classes of the ready pages, in your CSS file:
-
-   ```css
-   @source "../../node_modules/@shivaedev/admin/src/client";
-   ```
-
-7. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) as in `server/admin/create.ts`.
+6. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) as in `server/admin/create.ts`.

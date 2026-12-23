@@ -54,9 +54,20 @@ export function rolledBackTo(schema: string, version: number) {
 					for (const step of Array.from({ length: Math.max(current - version, 0) }, (_, index) => current - index)) {
 						await client.getDb().executeSql(getRollbackPlans(schema, step));
 					}
+					// The installation just before this may have built its indexes only seconds ago, and pg-boss pauses between two rounds of builds.
+					await client.getDb().executeSql(`UPDATE ${schema}.version SET bam_on = NULL`);
 				}),
 			(client) => Effect.promise(() => client.stop()),
 		),
+	);
+}
+
+export function upgradedTo(schema: string, version: number) {
+	return schemaKit.trait("afterwards", `a newer release upgraded the ${schema} schema to version ${version}`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			yield* sql`UPDATE ${sql(schema)}.${sql("version")} SET version = ${version}`;
+		}).pipe(Effect.provideContext(state.services)),
 	);
 }
 

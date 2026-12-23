@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
+import { CommandLine } from "effect/process";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 
@@ -6,15 +7,11 @@ function git(cwd: string, args: readonly string[], inherit = false) {
 	return Effect.map(runCommand("git", args, { cwd, inherit }), (result) => result.exitCode);
 }
 
-function shellWord(word: string) {
-	return /^[\w./=@:-]+$/u.test(word) ? word : `'${word.replaceAll("'", "'\"'\"'")}'`;
-}
-
 const checkedGit = Effect.fn("CreateApp.checkedGit")(function* (cwd: string, args: readonly string[], config: readonly string[] = []) {
 	const code = yield* git(cwd, [...config, ...args], true);
 	if (code !== 0) {
 		return yield* new CreateAppError({
-			message: `git ${args.map(shellWord).join(" ")} failed (exit ${code}). The generated files remain in ${cwd}.`,
+			message: `${Result.getOrThrow(CommandLine.join(["git", ...args]))} failed (exit ${code}). The generated files remain in ${cwd}.`,
 		});
 	}
 });
