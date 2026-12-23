@@ -97,8 +97,8 @@ The frame sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` o
 
 ## Install
 
+An application on `@shivaedev/platform` already has it. Anything else adds it with:
+
 ```sh
 pnpm add @shivaedev/site react
 ```
-
-The package is not on npm yet.

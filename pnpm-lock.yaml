@@ -1668,6 +1668,9 @@ importers:
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
+      '@shivaedev/site':
+        specifier: workspace:*
+        version: link:../site
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql

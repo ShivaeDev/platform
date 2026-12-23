@@ -44,6 +44,7 @@
 		"@shivaedev/reconciler": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/service": "workspace:*",
+		"@shivaedev/site": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*"
 	},
