@@ -6,7 +6,7 @@ import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";
 import { ListFailure, ListLoading } from "#test/notes/listLook.tsx";
 import { NotFound } from "#test/notes/NotFound.tsx";
-import { Notices, ShellNotices } from "#test/notes/Notices.tsx";
+import { Notices } from "#test/notes/Notices.tsx";
 import { Shell } from "#test/notes/Shell.tsx";
 
 interface RoutingProps {
@@ -27,11 +27,9 @@ export function routing({ auth: { signOut }, noticeCorner, parts, runtime }: Rou
 		),
 		...(parts.own.has("look for its lists") ? { queryFailure: ListFailure, queryLoading: ListLoading } : {}),
 		shell: ({ children }: { readonly children: ReactNode }) => (
-			<ShellNotices className={noticeCorner} parts={parts} runtime={runtime}>
-				<Shell parts={parts} signOut={signOut}>
-					{children}
-				</Shell>
-			</ShellNotices>
+			<Shell parts={parts} signOut={signOut}>
+				{children}
+			</Shell>
 		),
 	};
 }

@@ -5,8 +5,8 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { loadQuery } from "#adapters/loadQuery.ts";
 import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
 import type { FailureChoices, HandleAppRejections, QueryFailuresOption, Unhandled } from "#client/failures.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
 import { type QueryRouteRedirects, queryRouteFailure } from "#queryRouteFailure.ts";
 
 interface QueryRouteInput<TParams, TSearch, TContext> {
@@ -25,7 +25,7 @@ export interface RouteQuery {
 	readonly registry: AtomRegistry.AtomRegistry;
 }
 
-export type QueryRouteOptions<E> = { readonly redirects?: QueryRouteRedirects } & QueryFailuresOption<E>;
+export type QueryRouteOptions<E> = QueryFailuresOption<E>;
 
 // Options are required while the query can fail with a rejection the app declared, so the route names what it shows, and the handlers
 // it hands on are typed as checked, which its erased options cannot show.
@@ -79,7 +79,7 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 			try {
 				return await loadQuery(context.context.registry, query({ context: context.context, params: context.params, search: context.deps }), context);
 			} catch (error) {
-				throw queryRouteFailure(error, context.location, { ...context.context.redirects, ...options?.redirects });
+				throw queryRouteFailure(error, context.location, context.context.redirects);
 			}
 		},
 		loaderDeps: ({ search }: { readonly search: TSearch }) => search,
