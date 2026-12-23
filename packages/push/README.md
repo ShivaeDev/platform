@@ -56,7 +56,7 @@ The whole message has to fit into 4 KB, so keep the body well under 3 KB. Otherw
    export const pushWorker = Push.workerLayer.pipe(Layer.provide(pushTransportLayer()), Layer.provide(FetchHttpClient.layer));
    ```
 
-Both need the connection from [`pgBossLayer`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) and the app's `SqlClient`. Define push once per app.
+In a module's registration, `Push.producerLayer` goes into `services` and `pushWorker` into `workers`. The host connects both to the app's database, and to pg-boss when the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). Define push once per app.
 
 ## Set the keys
 
