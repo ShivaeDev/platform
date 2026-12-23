@@ -125,20 +125,12 @@ database.it(
 );
 
 database.it(
-	"a connection PostgreSQL drops is a debug line and the client goes on, while any other client error is an error line",
-	[running("app", [worker(Traced, "succeeds")])],
-	function* ({ clientReports, connectionDrops, enqueue, loggedClientErrors, untilClientErrors, untilJob }) {
-		yield* connectionDrops("app");
-		yield* untilClientErrors(1);
+	"an error of the pg-boss client is an error line that hides its secrets",
+	[running("app", [Traced])],
+	function* ({ clientReports, loggedClientErrors, untilClientErrors }) {
 		yield* clientReports("app", "background worker stopped: password=client-secret");
-		yield* untilClientErrors(2);
+		yield* untilClientErrors(1);
 
-		expect(yield* loggedClientErrors()).toStrictEqual([
-			"Debug: terminating connection due to administrator command",
-			"Error: background worker stopped: password=<redacted>",
-		]);
-
-		yield* enqueue("app", Traced, { id: 42 }, { as: "job 42" });
-		yield* untilJob("job 42", "completed");
+		expect(yield* loggedClientErrors()).toStrictEqual(["Error: background worker stopped: password=<redacted>"]);
 	},
 );

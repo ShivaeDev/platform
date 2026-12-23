@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
@@ -52,4 +53,23 @@ outcomeTable.it("an empty object where something was seen", [], function* ({ det
 	yield* next();
 
 	yield* outcomes([["counter details", () => details(), { counter: {}, status: "ready" }]]);
+});
+
+outcomeTable.it("a refusal that did not come", [], function* ({ next }) {
+	yield* outcomes([
+		["bob opens the note", () => "failed with not found", "failed with not found"],
+		["bob renames the note", () => Effect.as(next(), "Bob was here"), "failed with not found"],
+		["bob deletes the note", () => Effect.asVoid(next()), expect.stringContaining("failed")],
+		["bob archives the note", new Map<string, string>().get("bob"), "failed with not found"],
+	]);
+});
+
+outcomeTable.it("two long texts", [], function* () {
+	yield* outcomes([
+		[
+			"the letter",
+			"Dear Ada, your friend Bob opens a new note and writes: buy rye bread",
+			"Dear Ada, your friend Bob opens a new note and writes: buy oat milk",
+		],
+	]);
 });

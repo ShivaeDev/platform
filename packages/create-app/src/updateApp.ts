@@ -5,8 +5,9 @@ import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
 import { starterPatch } from "#starterPatch.ts";
-import { appTemplate } from "#template.ts";
+import { appTemplate, type Template } from "#template.ts";
 import { updateChecks } from "#updateChecks.ts";
+import { appWorkspace, updatePins } from "#updatePins.ts";
 
 const applyPatch = Effect.fn("CreateApp.applyPatch")(function* (
 	target: string,
@@ -29,7 +30,20 @@ const applyPatch = Effect.fn("CreateApp.applyPatch")(function* (
 			input: patch.conflicts.map((conflict) => conflict.indexInfo).join(""),
 		});
 	}
-	if ((yield* commandOutput("git", ["diff", "--cached", "--name-only", "--", "."], { cwd: target })).trim() === "") {
+});
+
+const applyChanges = Effect.fn("CreateApp.applyChanges")(function* (
+	target: string,
+	repository: string,
+	patch: Effect.Success<ReturnType<typeof starterPatch>>,
+	current: Template,
+) {
+	const starterChanged = !patch.empty || patch.conflicts.length > 0;
+	if (starterChanged) {
+		yield* applyPatch(target, repository, patch);
+	}
+	yield* updatePins(target, current);
+	if (starterChanged && (yield* commandOutput("git", ["diff", "--cached", "--name-only", "--", "."], { cwd: target })).trim() === "") {
 		return yield* new CreateAppError({ message: "The starter delta applied no changes. The generation record is unchanged." });
 	}
 });
@@ -49,16 +63,15 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "create-app-update-" });
 			const current = yield* readTemplate(templatePath);
 			const previous = generation.version === version ? current : yield* historicalTemplate(directory, generation.version);
+			const workspace = yield* appWorkspace(target);
 			const patch = yield* starterPatch(
 				target,
 				directory,
 				generation.name,
-				yield* appTemplate(previous, generation.minimal),
-				yield* appTemplate(current, generation.minimal),
+				yield* appTemplate(previous, generation.minimal, workspace),
+				yield* appTemplate(current, generation.minimal, workspace),
 			);
-			if (!patch.empty || patch.conflicts.length > 0) {
-				yield* applyPatch(target, repository, patch);
-			}
+			yield* applyChanges(target, repository, patch, current);
 			yield* writeGeneration(target, { ...generation, version });
 			const failures = yield* updateChecks(target);
 			if (patch.conflicts.length > 0) {
