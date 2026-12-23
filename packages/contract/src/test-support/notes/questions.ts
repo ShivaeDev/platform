@@ -17,7 +17,6 @@ export type Question = keyof typeof questions;
 
 export function pageViews({ notes, trips }: { readonly notes: ContractClient<typeof Notes>; readonly trips: ContractClient<typeof TripsClient> }) {
 	return {
-		"alice's day 2": notes.ofDay.query({ day: 2, owner: "alice" }),
 		"alice's notes": notes.of.query({ owner: "alice" }),
 		"bob's notes": notes.of.query({ owner: "bob" }),
 		"every note": notes.all.query(),

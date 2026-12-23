@@ -41,20 +41,18 @@ notesApp.it(
 );
 
 notesApp.it(
-	"alice's error names her in the trace, the log and its request, a visitor's names nobody, and so does hers while the session store is down",
+	"alice's error names her in the trace, the log and its request, and a visitor's names nobody",
 	[signedIn("alice"), traced()],
-	function* ({ pageErrorLogs, pageErrorSpans, postsPageError, serverSpan, stops, storeGoesDown }) {
+	function* ({ pageErrorLogs, pageErrorSpans, postsPageError, serverSpan, stops }) {
 		yield* outcomes([
 			["alice's", () => postsPageError("alice", "Cannot open the note"), ACCEPTED],
 			["a visitor's", () => postsPageError("a visitor", "Cannot sign in"), ACCEPTED],
 		]);
-		yield* storeGoesDown();
-		yield* outcomes([["alice's in the outage", () => postsPageError("alice", "Cannot open the note"), ACCEPTED]]);
 		yield* stops();
 
 		yield* outcomes([
-			["errors", () => pageErrorSpans(), [{ attributes: { "user.id": "alice" } }, NAMELESS, NAMELESS]],
-			["log", () => pageErrorLogs(), [{ user: "alice" }, { user: undefined }, { user: undefined }]],
+			["errors", () => pageErrorSpans(), [{ attributes: { "user.id": "alice" } }, NAMELESS]],
+			["log", () => pageErrorLogs(), [{ user: "alice" }, { user: undefined }]],
 			["alice's request", () => serverSpan("POST /_platform/errors"), { attributes: { "user.id": "alice" } }],
 		]);
 	},

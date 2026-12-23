@@ -40,14 +40,6 @@ A query with `findMany({ where: { listId } })` now runs again when a note in tha
 
 Buckets need PostgreSQL 18. A bucket column holds a string or a number and may be empty. Rows where it is empty are in no bucket, so a query for "notes without a list" listens on the whole table.
 
-When people read by two columns at once, such as one person's entries of one day, name the pair in the collection:
-
-```ts
-export const entries = collection("entries", Schema.Number, { ownerId: Schema.String }, { ownerDay: ["ownerId", "day"] });
-
-entries.bucket.ownerDay({ ownerId: "alice", day: 1 });
-```
-
 ## Announce a write that a repository does not see
 
 Raw SQL, a trigger and a cascade announce nothing. Say what changed beside the write:

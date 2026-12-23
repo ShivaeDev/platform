@@ -21,7 +21,7 @@ class Membership extends Model.Class<Membership>("NotesAppMembership")({
 	person: bucket(Schema.String),
 }) {}
 
-export const notes = collection("notes", Schema.Number, { list: Schema.String, owner: Schema.String }, { ownerDay: ["owner", "day"] });
+export const notes = collection("notes", Schema.Number, { list: Schema.String, owner: Schema.String });
 export const memberships = collection("memberships", Schema.Number, { person: Schema.String });
 
 export const noteRepository = makeRepository(Note, { collection: notes });
