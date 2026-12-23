@@ -5,9 +5,20 @@ import { developmentCheck } from "#adapters/developmentCheck.ts";
 import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { generatorRuntime } from "#adapters/runNode.ts";
 import { themePlugin } from "#adapters/themePlugin.ts";
-import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
+import { type GenerateRound, type SettledRounds, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
 type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpdate"]>>>;
+
+const GENERATOR = "shivaedev:build-generate";
+
+interface GeneratorApi {
+	readonly settled: () => Promise<SettledRounds | undefined>;
+}
+
+export async function settledRounds({ config }: ViteDevServer): Promise<SettledRounds | undefined> {
+	const generator: Plugin<GeneratorApi> | undefined = config.plugins.find(({ name }) => name === GENERATOR);
+	return await generator?.api?.settled();
+}
 
 interface SharedRound {
 	readonly round: Promise<Option.Option<GenerateRound>>;
@@ -54,7 +65,11 @@ function generateFiles(): Plugin {
 		}
 		return entry.round;
 	}
+	const api: GeneratorApi = {
+		settled: async () => (generation === undefined ? undefined : generator.run((await generation).settled)),
+	};
 	return {
+		api,
 		async buildStart(this: Rollup.PluginContext) {
 			generation ??= generator.run(watchedGeneration(config?.root ?? "."));
 			const { run } = await generation;
@@ -105,7 +120,7 @@ function generateFiles(): Plugin {
 			}
 			return told ? [] : affected;
 		},
-		name: "shivaedev:build-generate",
+		name: GENERATOR,
 	};
 }
 

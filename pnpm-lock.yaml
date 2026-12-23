@@ -661,6 +661,9 @@ importers:
 
   packages/build:
     dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
@@ -692,9 +695,6 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
@@ -1990,9 +1990,6 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
@@ -2033,6 +2030,9 @@ importers:
       '@shivaedev/admin':
         specifier: workspace:*
         version: link:../admin
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs

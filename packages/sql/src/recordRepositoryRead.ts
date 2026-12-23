@@ -3,6 +3,7 @@ import type { Model } from "effect/schema";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { collection, compositeId, type Identity, type Key } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { combinations } from "#combinations.ts";
 
 type Where = Readonly<Record<string, unknown>>;
 
@@ -19,10 +20,6 @@ function isIdentity(value: unknown): value is Identity {
 
 function isPrimitive(value: unknown): value is Identity | bigint | boolean {
 	return isIdentity(value) || typeof value === "bigint" || typeof value === "boolean";
-}
-
-function combinations<T>(columns: readonly (readonly T[])[]): readonly (readonly T[])[] {
-	return columns.reduce<readonly (readonly T[])[]>((rows, values) => rows.flatMap((row) => values.map((value) => [...row, value])), [[]]);
 }
 
 export function makeRecordRead(model: Model.Any, options: { readonly tableName: string; readonly idColumns: readonly string[] }): RecordRead {
