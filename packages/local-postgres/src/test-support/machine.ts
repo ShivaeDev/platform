@@ -2,7 +2,6 @@ import { ConfigProvider, Effect, Fiber } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { POSTGRES_IMAGE } from "#server/localContainer.ts";
 import { prepareDatabases, sql, startPostgres } from "#server/localPostgres.ts";
 import { createMachine, dockerChanges, dockerCommands, type MachineEngine, machineSpawner } from "#test/machineEngine.ts";
 import { outcomeOf } from "#test/outcomeOf.ts";
@@ -59,9 +58,9 @@ export const dockerNotRunning = given("the Docker daemon is not running", (engin
 	engine.docker = "not running";
 });
 
-export function stoppedContainer({ image = POSTGRES_IMAGE, refusals }: { readonly image?: string; readonly refusals: number }) {
-	return given(`the shared container of ${image} is stopped, and refuses ${refusals} connections once it starts`, (engine) => {
-		engine.container = { image, running: false, server: { refusals, version: "18.6" } };
+export function stoppedContainer({ refusals, version = "18.7" }: { readonly refusals: number; readonly version?: string }) {
+	return given(`the shared container of PostgreSQL ${version} is stopped, and refuses ${refusals} connections once it starts`, (engine) => {
+		engine.container = { running: false, server: { refusals, version } };
 	});
 }
 
