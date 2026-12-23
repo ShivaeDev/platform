@@ -5,10 +5,10 @@ import { has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 
-for (const [asked, landing] of [
-	["/notes/1?from=mail#text", "/notes/1?from=mail#text"],
-	["/sign-in", "/"],
-	["/sign-in?returnTo=https://elsewhere.example/notes/1", "/"],
+for (const [asked, landing, page] of [
+	["/notes/1?from=mail#text", "/notes/1?from=mail#text", "Buy milk"],
+	["/sign-in", "/", "Your notes"],
+	["/sign-in?returnTo=https://elsewhere.example/notes/1", "/", "Your notes"],
 ] as const) {
 	notesApp.it(`alice, who opened ${asked} signed out, is at ${landing} once she signed in`, [hasMilk, visits("alice", asked)], function* ({ alice }) {
 		expect(yield* alice.page()).toBe("Sign in");
@@ -17,7 +17,7 @@ for (const [asked, landing] of [
 
 		yield* outcomes([
 			["address", () => alice.addressInFull(), landing],
-			["page", () => alice.page(), landing === "/" ? "Your notes" : "Buy milk"],
+			["page", () => alice.page(), page],
 		]);
 	});
 }

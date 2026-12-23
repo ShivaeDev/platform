@@ -55,6 +55,7 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [email](../../packages/email/README.md)           | Mail through Resend, sent by a job.                                           |
 | [push](../../packages/push/README.md)             | Notifications on phones that only the receiving phone can read.               |
 | [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                                   |
+| [site](../../packages/site/README.md)             | The landing page, and a frame around a phone app on a computer.               |
 | [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.               |
 | [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                               |
 | [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.                  |

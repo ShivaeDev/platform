@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { committed, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
@@ -58,10 +57,10 @@ repositoryStory.it(
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["report with build output", () => Effect.succeed(built.stdout), unbuilt.stdout],
-				["dependency only the built bin imports", () => Effect.succeed(built.stdout), expect.stringContaining("no longer needed: bin-only.")],
-				["dependency only the built types import", () => Effect.succeed(built.stdout), expect.stringContaining("no longer needed: types-only.")],
-				["dependency the written types import", () => Effect.succeed(built.stdout), expect.not.stringContaining("no longer needed: written-types")],
+				["report with build output", built.stdout, unbuilt.stdout],
+				["dependency only the built bin imports", built.stdout, expect.stringContaining("no longer needed: bin-only.")],
+				["dependency only the built types import", built.stdout, expect.stringContaining("no longer needed: types-only.")],
+				["dependency the written types import", built.stdout, expect.not.stringContaining("no longer needed: written-types")],
 			]),
 		);
 	},

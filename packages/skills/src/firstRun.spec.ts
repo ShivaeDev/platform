@@ -1,5 +1,4 @@
 import { expect } from "@effect/vitest";
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { skills } from "#test/skills.ts";
 import { selectsShipped } from "#test/traits.ts";
@@ -18,11 +17,7 @@ skills.it(
 		const sync = yield* run("sync");
 
 		yield* outcomes([
-			[
-				"sync",
-				() => Effect.succeed(sync),
-				{ exit: 0, stderr: "", stdout: `Synced pr-description, story-testing from @shivaedev/skills ${installedVersion()}.\n` },
-			],
+			["sync", sync, { exit: 0, stderr: "", stdout: `Synced pr-description, story-testing from @shivaedev/skills ${installedVersion()}.\n` }],
 			["check", () => run("check"), { exit: 0, stderr: "", stdout: `The shared skills match @shivaedev/skills ${installedVersion()}.\n` }],
 		]);
 	},

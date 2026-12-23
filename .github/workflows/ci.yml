@@ -45,12 +45,12 @@ jobs:
         run: pnpm test:focused-config
       - run: pnpm typecheck
       # These specs need neither archives nor PostgreSQL, and this job ends long before the last one.
-      - name: Install Chromium for the browser-check specs
+      - name: Install Chromium for the browser specs
         if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
-      - name: Test browser-check in Chromium
+      - name: Test browser-check and site in Chromium
         if: github.event_name == 'merge_group' || github.head_ref == 'release/next'
-        run: pnpm --filter @shivaedev/browser-check test --project slow
+        run: pnpm --filter @shivaedev/browser-check --filter @shivaedev/site test --project slow
 
   tests:
     permissions:
