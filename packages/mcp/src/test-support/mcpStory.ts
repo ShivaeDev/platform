@@ -152,6 +152,23 @@ function appStory(address: Address) {
 				yield* Fiber.interrupt(engine.reading.call);
 				yield* Deferred.await(engine.desk.fileClosed);
 			}),
+			changesPassword: (person: Member) => {
+				story.tell(`${person} changes the password, and the app does not ask to sign out the other devices`);
+				return Effect.promise(async () => {
+					const { internalAdapter, password } = await engine.auth.$context;
+					const { cookie, id } = engine.team[person];
+					await internalAdapter.createAccount({
+						accountId: id,
+						password: await password.hash("the-old-password"),
+						providerId: "credential",
+						userId: id,
+					});
+					await engine.auth.api.changePassword({
+						body: { currentPassword: "the-old-password", newPassword: "a-new-password" },
+						headers: new Headers({ cookie }),
+					});
+				});
+			},
 			connects: (person: Member, device: Device = person, kind?: ClientKind) => {
 				story.tell(`${person} connects ${device === person ? "Claude" : device}`);
 				return Effect.andThen(signsIn(engine, person, device, kind), connects(engine, device));
@@ -200,7 +217,7 @@ function appStory(address: Address) {
 				yield* connects(engine, person);
 				return "renewed";
 			}),
-			setsNewPassword: (person: Member) => {
+			resetsPassword: (person: Member) => {
 				story.tell(`${person} forgot the password and sets a new one`);
 				return Effect.promise(async () => {
 					await engine.auth.api.requestPasswordReset({ body: { email: `${person.toLowerCase()}@app.test` } });
