@@ -40,7 +40,7 @@ const FILES: readonly LintedFile[] = [
 			deep: "2  Parameter store carries a service.",
 		},
 		{
-			...compositionFiles(`packages/${name}/src/application.ts`, false),
+			...compositionFiles(`packages/${name}/src/application.ts`),
 			fast: "6  Do not re-provide a captured Effect context in core code.",
 		},
 	]),
