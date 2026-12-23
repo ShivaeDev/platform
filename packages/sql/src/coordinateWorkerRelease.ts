@@ -97,7 +97,6 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 			Effect.orDie,
 		),
 	);
-	// Heartbeats continue while offWork waits for active jobs to finish.
 	yield* loop("heartbeat", heartbeat);
 	yield* closeOnFailure(
 		"poll",
