@@ -18,7 +18,7 @@ import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
 type Recheck = Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
-export interface SessionBoundaryProps extends ClientApp {
+interface SessionBoundaryProps extends ClientApp {
 	readonly children: (client: AppConnection) => ReactNode;
 	readonly keepSignedOut: boolean;
 	readonly navigate: ((href: string) => void) | undefined;
