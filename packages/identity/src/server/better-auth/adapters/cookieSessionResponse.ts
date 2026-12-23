@@ -17,8 +17,11 @@ export async function cookieSessionResponse(response: Response): Promise<Respons
 	if ((response.status >= 300 && response.status < 400) || response.body === null || !headers.get("content-type")?.includes("application/json")) {
 		return new Response(response.body, init);
 	}
+	// No token is no secret: `null` tells a sign-up that must confirm its address from one that is signed in.
 	const bytes = await response.arrayBuffer();
-	const body = Result.try((): unknown => JSON.parse(new TextDecoder().decode(bytes), (key, value: unknown) => (key === "token" ? undefined : value)));
+	const body = Result.try((): unknown =>
+		JSON.parse(new TextDecoder().decode(bytes), (key, value: unknown) => (key === "token" && value !== null ? undefined : value)),
+	);
 	if (Result.isFailure(body)) {
 		return new Response(bytes, init);
 	}
