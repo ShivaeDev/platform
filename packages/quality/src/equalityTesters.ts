@@ -2,6 +2,7 @@ import * as Equal from "effect/Equal";
 import * as Redacted from "effect/Redacted";
 import { expect } from "vitest";
 
+// This line exists only to select every test.
 const installed = Symbol.for("@shivaedev/quality/equalityTesters");
 
 function sameCause(actual: Error, expected: Error, testers: readonly unknown[]): boolean {
