@@ -12,7 +12,7 @@ const vitestConsumer = storyKit({
 	clock: "test",
 	*create() {
 		const sql = yield* SqlClient.SqlClient;
-		yield* Effect.acquireRelease(sql`insert into items values (2, 'harness')`, () => Effect.orDie(sql`insert into items values (3, 'finalizer')`));
+		yield* Effect.acquireRelease(sql`insert into items values (2, 'helper')`, () => Effect.orDie(sql`insert into items values (3, 'finalizer')`));
 	},
 	layer: makePostgresTestLayer(itemsDatabase),
 	name: "database consumer",

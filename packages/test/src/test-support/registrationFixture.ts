@@ -16,24 +16,14 @@ const { effectApp } = makeEffectIt({
 			return { failure: new BodyFailure({ message: "the shared worker refused the body" }) };
 		}),
 	),
-	makeHarness: (context) => Effect.map(Worker, (worker) => ({ context, worker })),
 });
 
-const refuse = Effect.fnUntraced(function* (
-	harness: { readonly context: TestContext; readonly worker: { readonly failure: BodyFailure } },
-	context: TestContext,
-) {
-	const worker = yield* Worker;
-	yield* note(`${context.task.name}: ${harness.context === context ? "one context" : "different contexts"}`);
-	yield* note(`${context.task.name}: ${harness.worker === worker ? "one worker" : "different workers"}`);
-	return yield* worker.failure;
+const refuse = Effect.fnUntraced(function* ({ task }: TestContext) {
+	yield* note(`${task.name} ran`);
+	return yield* (yield* Worker).failure;
 });
 
-effectApp("ordinary generator refusal", function* (harness, context) {
-	return yield* refuse(harness, context);
+effectApp("generator refusal", function* (context) {
+	return yield* refuse(context);
 });
-effectApp("ordinary Effect refusal", refuse);
-effectApp.each(["refusal"])("table generator %s", function* (_item, harness, context) {
-	return yield* refuse(harness, context);
-});
-effectApp.each(["refusal"])("table Effect %s", (_item, harness, context) => refuse(harness, context));
+effectApp("Effect refusal", refuse);

@@ -1,37 +1,24 @@
-import { it as effectIt, type TestContext, type TestOptions } from "@effect/vitest";
+import { it as effectIt, type TestContext } from "@effect/vitest";
 import { Effect, type Scope } from "effect";
 import type { TestAPI } from "vitest";
-import { announce } from "#adapters/announce.ts";
+import { effectTester, splitOptions } from "#adapters/effectTester.ts";
 import { reportHiddenFailure } from "#adapters/reportHiddenFailure.ts";
 import { runEffectTest } from "#adapters/runEffectTest.ts";
 import { type Body, effectOf } from "#effectOf.ts";
-import type { EffectClock, EffectIt, EffectItTest, EffectItTester, RunRequirement } from "#types.ts";
+import type { EffectClock, EffectIt, EffectItTester, EffectTest, EffectTestOptions } from "#types.ts";
 
-function testOptions(options?: number | TestOptions): TestOptions {
-	return typeof options === "number" ? { timeout: options } : (options ?? {});
+function bodyOf(body: Body<[context: TestContext], Scope.Scope>, clock: EffectClock) {
+	return (context: TestContext) => runEffectTest(reportHiddenFailure(Effect.asVoid(effectOf(body)(context)), context), context, clock);
 }
 
-function bodyTest(register: TestAPI["fails"], clock: EffectClock, unmet?: RunRequirement): EffectItTest<Scope.Scope> {
-	return (name: string, body: Body<[context: TestContext], Scope.Scope>, options?: number | TestOptions) => {
-		register(name, testOptions(options), (context) => runEffectTest(reportHiddenFailure(effectOf(body)(context), context), context, clock));
-		if (unmet !== undefined) {
-			announce(`${name} skipped: ${unmet.requirement}`);
-		}
-	};
-}
-
-function bodyTester(register: TestAPI, clock: EffectClock): EffectItTester<Scope.Scope> {
-	return Object.assign(bodyTest(register, clock), {
+function bodyTester(defaultClock: EffectClock): EffectItTester {
+	return Object.assign(effectTester(effectIt, defaultClock, bodyOf), {
 		each:
-			<TItem>(cases: readonly TItem[]): EffectItTest<Scope.Scope, [item: TItem]> =>
-			(name: string, body: Body<[item: TItem], Scope.Scope>, options?: number | TestOptions) =>
-				register.for(cases)(name, testOptions(options), (item, context) =>
-					runEffectTest(reportHiddenFailure(Effect.asVoid(effectOf(body)(item)), context), context, clock),
-				),
-		fails: bodyTest(register.fails, clock),
-		only: bodyTest(register.only, clock),
-		runIf: (requirement: RunRequirement) => (requirement.configured ? bodyTest(register, clock) : bodyTest(register.skip, clock, requirement)),
-		skip: bodyTest(register.skip, clock),
+			<TItem>(cases: readonly TItem[]): EffectTest<Scope.Scope, [item: TItem]> =>
+			(name: string, body: Body<[item: TItem], Scope.Scope>, options?: number | EffectTestOptions) => {
+				const { clock, vitest } = splitOptions(options, defaultClock);
+				effectIt.for(cases)(name, vitest, (item, context) => bodyOf(() => effectOf(body)(item), clock)(context));
+			},
 	});
 }
 
@@ -43,6 +30,6 @@ const vitestTests = new Proxy<TestAPI>(effectIt, {
 });
 
 export const it: EffectIt = Object.assign(vitestTests, {
-	effect: bodyTester(effectIt, "test"),
-	live: bodyTester(effectIt, "live"),
+	effect: bodyTester("test"),
+	live: bodyTester("live"),
 });

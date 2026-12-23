@@ -85,13 +85,9 @@ makePostgresTestLayer({ ...options, initialize: Effect.void });
 // @ts-expect-error A preparation strategy is required.
 makePostgresTestLayer({ url: options.url });
 
-const { effectApp } = makeEffectIt({
-	around: withTestTransaction,
-	layer,
-	makeHarness: () => Effect.map(SqlClient.SqlClient, (sql) => ({ sql })),
-});
-effectApp("keeps SQL harness types", function* ({ sql }) {
-	expectTypeOf(sql).toEqualTypeOf<SqlClient.SqlClient>();
+const { effectApp } = makeEffectIt({ around: withTestTransaction, layer });
+effectApp("supplies the PostgreSQL services to a body", function* () {
+	yield* SqlClient.SqlClient;
 	yield* Scope.Scope;
 	yield* withIsolatedDatabase(Effect.service(PgClient.PgClient));
 });
@@ -100,6 +96,6 @@ effectApp("rejects an unmet body service", function* () {
 	return yield* Missing;
 });
 
-makeEffectIt({ around: withIsolatedDatabase, layer, makeHarness: () => Effect.void });
+makeEffectIt({ around: withIsolatedDatabase, layer });
 // @ts-expect-error An isolated wrapper needs the database service.
-makeEffectIt({ around: withIsolatedDatabase, layer: Layer.empty, makeHarness: () => Effect.void });
+makeEffectIt({ around: withIsolatedDatabase, layer: Layer.empty });
