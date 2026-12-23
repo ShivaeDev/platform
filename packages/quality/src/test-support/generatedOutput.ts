@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { gitTracks, repositoryHas as importRepositoryHas } from "#test/importStory.ts";
 import { repositoryStory } from "#test/repositoryStory.ts";
 import { config, type SeedFile } from "#testing/adapters/tree.ts";
 
@@ -58,20 +57,3 @@ export function generatorWrites(...names: readonly string[]) {
 		},
 	);
 }
-
-const SERVER_LAYOUT: readonly SeedFile[] = [
-	{ content: "node_modules/\nsrc/generated/*\n!src/generated/README.md\n", path: ".gitignore" },
-	{ content: JSON.stringify({ imports: { "#*.ts": "./src/*.ts" }, name: "notes-app", private: true, type: "module" }), path: "package.json" },
-	{ content: "Written by `pnpm generate`.\n", path: "src/generated/README.md" },
-	{ content: 'import { Notes } from "#generated/modules/notes/notes.ts";\n\nexport const title = Notes.name;\n', path: "src/client/noteTitle.ts" },
-	{ content: 'export const notesRepository = { table: "notes" };\n', path: "src/modules/notes/server/notesRepository.ts" },
-	{
-		content: 'import { notesRepository } from "#modules/notes/server/notesRepository.ts";\n\nexport const Notes = { name: notesRepository.table };\n',
-		path: GENERATED_NOTES,
-	},
-];
-
-export const generatedServerImport = [
-	importRepositoryHas(...SERVER_LAYOUT),
-	gitTracks(...SERVER_LAYOUT.flatMap((file) => (file.path === GENERATED_NOTES ? [] : [file.path]))),
-];

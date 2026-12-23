@@ -1,13 +1,11 @@
 import { Effect, PlatformError, Predicate } from "effect";
 import { ChildProcessSpawner } from "effect/process";
-import type { DockerEnvironment } from "#server/dockerEnvironment.ts";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
 
 const READS = new Set(["container", "context", "exec", "info", "inspect", "ps"]);
 const REFUSED = 'psql: error: connection to server at "127.0.0.1", port 5432 failed: Connection refused';
 
 interface Server {
-	maxConnections: number;
 	refusals: number;
 	readonly version: string;
 }
@@ -17,7 +15,7 @@ export interface MachineEngine {
 	container?: { readonly image: string; running: boolean; readonly server: Server };
 	readonly contexts: Record<string, string>;
 	docker: "answers" | "not installed" | "not running";
-	environment: DockerEnvironment;
+	environment: Record<string, string>;
 	native?: Server;
 	outcome?: string;
 }
@@ -39,11 +37,7 @@ function answer(server: Server, args: readonly string[]) {
 		server.refusals -= 1;
 		return new Error(REFUSED);
 	}
-	const query = args[args.indexOf("-c") + 1];
-	if (query === "ALTER SYSTEM SET max_connections = 500") {
-		server.maxConnections = 500;
-	}
-	return query === "SHOW server_version" ? server.version : String(server.maxConnections);
+	return args.includes("SHOW server_version") ? server.version : "";
 }
 
 function docker(engine: MachineEngine, args: readonly string[]) {

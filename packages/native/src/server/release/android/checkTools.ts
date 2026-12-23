@@ -1,9 +1,9 @@
-import { Effect, FileSystem, Option, Path, Result } from "effect";
+import { Effect, FileSystem, Option, Path } from "effect";
 import { readIfPresent } from "#files.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { javaTool } from "#server/release/android/javaTool.ts";
 import { buildTool } from "#server/release/buildTool.ts";
 import { refuse } from "#server/release/Refused.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { setting } from "#server/release/setting.ts";
 
 // Capacitor's Android project compiles for Java 21, and the Gradle it comes with, 9.8.2, runs on none above 27.
@@ -46,7 +46,5 @@ const checkSdk = Effect.fn("Native.checkSdk")(function* (root: string) {
 });
 
 export const checkTools = Effect.fn("Native.checkTools")(function* (root: string) {
-	const checks = yield* Effect.all({ java: checkJava(), sdk: checkSdk(root) }, { mode: "result" });
-	yield* refuseProblems(checks);
-	yield* Effect.fromResult(Result.all(checks));
+	yield* Effect.fromResult(allPassed(yield* Effect.all({ java: checkJava(), sdk: checkSdk(root) }, { mode: "result" })));
 });

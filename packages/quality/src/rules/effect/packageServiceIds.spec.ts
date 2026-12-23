@@ -15,7 +15,6 @@ for (const [name, code, id = "Store"] of [
 	["a Context.Reference", 'Context.Reference("Store", { defaultValue: () => 0 })'],
 	["defineService", 'defineService({ id: "Store", methods: {} })'],
 	["an RPC middleware service", 'RpcMiddleware.Service<Store>()("Store")'],
-	["an RPC middleware tag", 'RpcMiddleware.Tag<Store>()("Store")'],
 ]) {
 	ruleStory.it(
 		`effect/service-ids reports ${name} with the package prefix and repair`,
@@ -59,7 +58,6 @@ ruleStory.it(
 				'Context.Reference("@shivaedev/store/Count", { defaultValue: () => 0 });',
 				'defineService({ id: "@shivaedev/store/Defined", methods: {} });',
 				'RpcMiddleware.Service<Store>()("@shivaedev/store/Guard");',
-				'RpcMiddleware.Tag<Store>()("@shivaedev/store/LegacyGuard");',
 			].join("\n"),
 			path: "packages/store/src/services.ts",
 		}),
