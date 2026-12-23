@@ -10,7 +10,7 @@ for (const directory of ["", "packages/app/"]) {
 				{ content: 'import "./adminRegistration.ts";', path: `${directory}src/modules/notes/server/registration.ts` },
 				{
 					content:
-						'import { serveAdminPage as register } from "@shivaedev/admin/server/serveAdminPage.ts";\nimport "./queries/read.ts";\nexport const statistics = register();',
+						'import { permissionMiddleware as check } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "#admin/permissions.ts";\nimport "./queries/read.ts";\nexport const statistics = check(ReadStatistics);',
 					path: `${directory}src/modules/notes/server/adminRegistration.ts`,
 				},
 				{ content: "export const read = 1;", path: `${directory}src/modules/notes/server/queries/read.ts` },
@@ -77,18 +77,18 @@ importStory.it(
 );
 
 importStory.it(
-	"a member module composes its admin subfolder and shares member persistence",
+	"a member registration names a module of its admin folder, which shares member persistence",
 	[
 		repositoryHas(
-			{ content: 'import "./admin/registration.ts";\nimport "./member.ts";', path: "src/modules/notes/server/registration.ts" },
+			{
+				content: 'import "../admin/Statistics.ts";\nimport "./admin/registration.ts";\nimport "./member.ts";',
+				path: "src/modules/notes/server/registration.ts",
+			},
 			{ content: 'import "./repository.ts";', path: "src/modules/notes/server/member.ts" },
 			{ content: "export const repository = {};", path: "src/modules/notes/server/repository.ts" },
 			{ content: 'import "./read.ts";\nexport const adminRegistration = {};', path: "src/modules/notes/server/admin/registration.ts" },
 			{ content: 'import "../repository.ts";', path: "src/modules/notes/server/admin/read.ts" },
-			{
-				content: 'import { adminPage } from "@shivaedev/admin/page.ts";\nexport const page = adminPage();',
-				path: "src/modules/notes/admin/pages.ts",
-			},
+			{ content: 'import "../server/admin/read.ts";\nexport const Statistics = {};', path: "src/modules/notes/admin/Statistics.ts" },
 			{ content: 'import "../member.ts";', path: "src/modules/notes/server/admin/read.spec.ts" },
 		),
 	],
@@ -184,7 +184,7 @@ importStory.it(
 			{ content: '{"compilerOptions":{"paths":{"#*": ["./src/*"]}}}', path: "tsconfig.json" },
 			{
 				content:
-					'import { adminPage as page } from "@shivaedev/admin/page.ts";\nimport "#modules/notes/schema.ts";\nexport const statistics = page();',
+					'import { adminScreen as page } from "@shivaedev/admin/client/adminApp.ts";\nimport "#modules/notes/schema.ts";\nexport const statistics = page();',
 				path: "src/modules/notes/pages.ts",
 			},
 			{ content: "export const schema = {};", path: "src/modules/notes/schema.ts" },
@@ -203,13 +203,13 @@ importStory.it(
 );
 
 importStory.it(
-	"curried permission middleware identifies an admin-only module outside admin paths",
+	"permission middleware identifies an admin-only module outside admin paths",
 	[
 		repositoryHas(
 			{
 				content:
-					'import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport class StatisticsPermission extends permissionMiddleware<StatisticsPermission>()("Statistics", ReadStatistics) {}',
-				path: "src/modules/notes/StatisticsPermission.ts",
+					'import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport const statisticsCheck = permissionMiddleware(ReadStatistics);',
+				path: "src/modules/notes/statisticsCheck.ts",
 			},
 			{ content: "export const ReadStatistics = {};", path: "src/admin/permissions.ts" },
 		),

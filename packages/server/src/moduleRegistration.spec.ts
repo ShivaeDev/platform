@@ -29,7 +29,7 @@ notesApp.it(
 	"an app with one queue declared by two of its registrations does not start and names both, the published module by its name and the other by its admin page",
 	[queueDeclaredTwice],
 	function* ({ startup }) {
-		expect(yield* startup()).toBe('Queue "notes.digest" is declared by both "published" and the registration of admin page /admin/statistics.');
+		expect(yield* startup()).toBe('Queue "notes.digest" is declared by both "published" and "admin.statistics".');
 	},
 );
 
