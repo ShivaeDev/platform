@@ -3,13 +3,13 @@ import { hasPermission } from "@shivaedev/access/permission.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
-import { AuthUnavailable, Conflict, Forbidden, NotFound, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { AuthUnavailable, Conflict, Forbidden, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { ItemRepeated, Note, NoteDraft, NoteLocked, NoteStore, NoteSyncing, notes, TitleTaken } from "#test/notes/Store.ts";
 
-const refusals = { AuthUnavailable, Conflict, Forbidden, NoteLocked, NoteSyncing, TooManyRequests };
+const refusals = { AuthUnavailable, Conflict, Forbidden, NoteLocked, NoteSyncing };
 
 const Add = command("add", {
 	payload: NoteDraft,

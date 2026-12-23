@@ -38,7 +38,7 @@ function shell(dependencies: object) {
 	return manifest("packages/platform/package.json", { dependencies, exports: { "./package.json": "./package.json" }, name: "@shivaedev/platform" });
 }
 
-export function unusedShellEntryPoint(abandoned = false) {
+export function unusedShellEntryPoint() {
 	return workspace(
 		["piece", "unused-piece"],
 		["src"],
@@ -51,12 +51,12 @@ export function unusedShellEntryPoint(abandoned = false) {
 			}),
 			shell(pieces),
 			importOf("piece", "apps/app/src/main.ts"),
-			...(abandoned ? [importOf("unused-piece", "apps/app/src/abandoned.ts")] : []),
+			importOf("unused-piece", "apps/app/src/abandoned.ts"),
 		],
 	);
 }
 
-export function unusedTestStoryEntryPoint(abandoned = false) {
+export function unusedTestStoryEntryPoint() {
 	return workspace(
 		["piece", "unused-piece", "runtime"],
 		["src", "scripts"],
@@ -73,7 +73,7 @@ export function unusedTestStoryEntryPoint(abandoned = false) {
 			{ content: "export const story = 1;", path: "packages/test-story/src/story.ts" },
 			importOf("runtime", "apps/app/src/main.ts"),
 			importOf("piece", "apps/app/scripts/check.ts"),
-			...(abandoned ? [importOf("unused-piece", "apps/app/scripts/abandoned.ts")] : []),
+			importOf("unused-piece", "apps/app/scripts/abandoned.ts"),
 		],
 	);
 }

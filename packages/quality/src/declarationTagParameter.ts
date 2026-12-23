@@ -22,8 +22,8 @@ import {
 	isVariableDeclaration,
 	type Node,
 	type ParameterDeclaration,
-} from "@typescript/native/ast";
-import { type Checker, SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import { type Checker, SymbolFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
 import { signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { contextPick, middlewareCall } from "#declaringCall.ts";

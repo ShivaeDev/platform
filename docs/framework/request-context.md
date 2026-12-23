@@ -79,5 +79,5 @@ Omitting `nativeOrigins` retains the existing transport policy. Declaring them r
 ## Limits
 
 - The request id is not written to response headers; RPC middleware cannot set them. Clients correlate through their own trace span, which the RPC protocol propagates.
-- Session refresh cookies from Better Auth (`updateAge`) are not written back through RPC responses. Refresh sessions through the auth HTTP handler.
+- An RPC call never renews a session, because its response cannot carry the new cookie. The session check of the app does, through the auth route: when the page or the installed app opens and when the person comes back to it. Better Auth renews a session that is older than `updateAge`, one day by default.
 - Declared failures log at Info. Alerting on particular tags is the application's decision.

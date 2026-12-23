@@ -28,7 +28,7 @@ Client code imports outside libraries such as Lucide, Base UI, TanStack Router a
 
 Follow the [quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md). Generated apps already have a git-ignored `.env.local` with a fresh authentication secret and development and test database URLs. In this repository, run `bash ./script/update` at the root, copy `.env.example` to `.env.local` here, and replace the example secret with the output of `openssl rand -base64 32`. Run `pnpm dev` and open `http://127.0.0.1:5173`.
 
-`pnpm dev` first runs `pnpm db:setup`, which prepares both local databases through `@shivaedev/local-postgres`. Have PostgreSQL 18 on loopback port 55432 or local Docker available. Then `pnpm migrate` applies migrations before the watchers start. Run `pnpm db:setup` separately to prepare databases without starting the app.
+`pnpm dev` first prepares both local databases through `@shivaedev/local-postgres`. Have PostgreSQL 18 on loopback port 55432 or local Docker available. Then it applies the migrations, when it starts and when you save a new one. Run `pnpm db:setup` separately to prepare databases without starting the app.
 
 The app owns its PostgreSQL server settings in `src/server/postgresSettings.ts`: `shared_buffers=32MB`, `max_connections=50`, `jit=off` and `idle_in_transaction_session_timeout=10min`. Tune that preset for your workload and memory budget. Migration, web and worker startup apply it only in a Railway deployment with `RAILWAY_REPLICA_ID`; Railway sets that variable on deployed replicas ([Railway variables](https://docs.railway.com/reference/variables)). `railway run` service variables alone do not qualify, and local startup leaves the shared development PostgreSQL unchanged. PostgreSQL must restart before changes to `shared_buffers` and `max_connections` become live. Startup logs settings that need a restart.
 
@@ -36,7 +36,7 @@ The app uses Tailwind's neutral theme and stock shadcn components in `src/client
 
 `index.html` covers the time before the bundle runs. The `data-theme` on its `<html>` is the theme of a visitor who has not chosen one: `system`, `light` or `dark`. For it the build puts a script into the page's head that turns the page light or dark before the first paint, by the class `dark` that `main.css` reads. `ThemeToggle.tsx` changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
-`pnpm build && pnpm migrate && pnpm start` serves the built UI, Better Auth endpoints and HTTP/NDJSON RPC together at `http://127.0.0.1:3000`. Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUBLIC_URL=http://127.0.0.1:3000` in `.env.local` or the shell: without `NODE_ENV=development` the built server is a deployment and refuses to start without `PUBLIC_URL`. The secret needs at least 32 random characters; generate one with `openssl rand -base64 32`. For hosting behind a proxy, follow the quickstart's [Deploy section](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy), setting `PUBLIC_URL` to your public app URL.
+`pnpm build && pnpm migrate && pnpm start` serves the built UI, Better Auth endpoints and HTTP/NDJSON RPC together at `http://127.0.0.1:3000`. Set `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUBLIC_URL=http://127.0.0.1:3000` in `.env.local` or the shell: without `NODE_ENV=development` the built server is a deployment and refuses to start without `PUBLIC_URL`. The secret needs at least 32 random characters; generate one with `openssl rand -base64 32`. For hosting behind a proxy, see [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md), and set `PUBLIC_URL` to your public app URL.
 
 `src/server/AppAuth.ts` is the one place the application states its auth: identity's `defineAuth` with the Better Auth options, the role set and the default role. The host's `betterAuthMount`, the user directory, the owner account seed, `pnpm db:seed`, `pnpm admin:create` and the stories' signed-in users all read it, and the mount opens Better Auth on the application's SQL pool. The host composes its RPC session policy.
 
@@ -86,8 +86,6 @@ The browser entry point creates `makeAuth()` and supplies it to `App`. Session c
 
 The TypeScript configuration keeps strict application checking and sets `skipLibCheck: true` for dependencies that declare unused runtime types.
 
-To export Effect spans, follow the quickstart's [Deploy section](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy); `webHost` and `workerHost` both export through the server package's redacting OTLP pipeline.
-
 Write new tests as stories following the [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md). The kit in [`src/modules/notes/test-support/application.ts`](src/modules/notes/test-support/application.ts) starts the real HTTP app host on a disposable PostgreSQL database. Traits describe setup; verbs send a person's notes requests. Extend the kit when a feature needs another setup, action or readout.
 
 ```ts
@@ -135,7 +133,7 @@ Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options 
 
 Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy peer trust, client IP headers, the health check, tracing, draining and disk alerts. The app keeps its service names, commands, database connections and limits. `TRUSTED_PROXY` controls which peers may supply forwarded client IPs and the public HTTPS authority for RPC origin checks; `PUBLIC_URL` selects secure auth cookies. A session host listening on a non-loopback address refuses to boot without `TRUSTED_PROXY`, with a typed `TrustedProxyRequired` error explaining how to set it. Local development on loopback keeps working without it.
 
-The [framework quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy) describes the Railway rollout, the worker drain and the timeouts this app configures.
+[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) describes the first deploy and what happens on every push.
 
 The Railway database declares 2 CPUs and 1 GiB memory in `.railway/railway.ts` so the next infrastructure plan keeps its limits. Retain explicit limits when changing the service size. The same file declares daily, weekly and monthly backups of the database; Railway controls when they run and how long they are kept. Check `memory.current` after a representative peak and at five and ten minutes idle before adopting these settings in production.
 

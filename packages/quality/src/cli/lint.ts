@@ -3,7 +3,7 @@ import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { runSet } from "#cli/runSet.ts";
 import { evaluate, passes } from "#engine/evaluate.ts";
 import { openSession, type RunSet } from "#engine/session.ts";
-import { GateFailed, SetupFailure } from "#failure.ts";
+import { GateFailed, setupFailure } from "#failure.ts";
 import { render } from "#report/render.ts";
 import { runSetLine } from "#report/runSetLine.ts";
 
@@ -16,7 +16,6 @@ export const lint = Effect.fn("Cli.lint")(
 		const evaluated = evaluate(session.violations, session.registry, session.baseline.entries, session.config);
 		const outcome = { ...evaluated, staleRegistry: [...evaluated.staleRegistry, ...session.staleRegistry] };
 		const context = {
-			baseline: session.config.baseline,
 			checked: session.inventory.sources.length,
 			descriptions: new Map(session.config.active.map((rule) => [rule.id, rule.description])),
 			exceptions: `${relative(session.config.root, session.config.file)} exceptions`,
@@ -36,8 +35,5 @@ export const lint = Effect.fn("Cli.lint")(
 			return yield* new GateFailed();
 		}
 	},
-	(effect) =>
-		withHeavyLock(effect, { command: "quality lint" }).pipe(
-			Effect.catchTag("HeavyLockError", (cause) => new SetupFailure({ cause, message: cause.message })),
-		),
+	(effect) => withHeavyLock(effect, { command: "quality lint" }).pipe(Effect.catchTag("HeavyLockError", setupFailure)),
 );

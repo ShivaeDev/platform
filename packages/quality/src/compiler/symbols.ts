@@ -1,5 +1,5 @@
-import { type CallLikeExpression, isShorthandPropertyAssignment, type Node } from "@typescript/native/ast";
-import { type API, type Checker, type Signature, SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { type CallLikeExpression, isShorthandPropertyAssignment, type Node } from "typescript/ast";
+import { type API, type Checker, type Signature, SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
 
 interface Asked {
 	readonly api: API;

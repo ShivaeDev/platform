@@ -1,5 +1,5 @@
-import type { SourceFile } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile } from "typescript/ast";
 import type { CompilerState } from "#compiler/initialize.ts";
 
 export interface SourceText {

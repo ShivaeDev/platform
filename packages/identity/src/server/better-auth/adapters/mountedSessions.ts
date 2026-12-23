@@ -15,6 +15,9 @@ import type { ProviderAccountsSessionShape, SessionProvider } from "#server/sess
 const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ expiresAt: Schema.Date }), user: SessionUserSchema }));
 const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
 const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");
+// Better Auth renews a session once a day and sends the browser its new cookie with that answer. These reads answer no browser, so a
+// renewal here would lose the cookie, and she would be signed out a week after her sign-in. The auth route renews instead.
+const withoutRenewal = { disableRefresh: true };
 type AccountLookup = Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>;
 
 interface SessionStorage extends PolicyStorage {
@@ -40,7 +43,7 @@ export function mountedSessions(
 		return auth.$context;
 	}
 	function providerAccounts(headers: Headers): AccountLookup {
-		return authCall(async () => Schema.decodeUnknownSync(ProviderAccounts)(await api("listUserAccounts")({ headers }))).pipe(
+		return authCall(async () => Schema.decodeUnknownSync(ProviderAccounts)(await api("listUserAccounts")({ headers, query: withoutRenewal }))).pipe(
 			Effect.catch(
 				({ cause }): Effect.Effect<never, AuthUnavailable | Unauthorized> =>
 					Predicate.hasProperty(cause, "statusCode") && cause.statusCode === HttpStatus.fromLiteral("Unauthorized")
@@ -51,7 +54,7 @@ export function mountedSessions(
 	}
 	const lookup = Effect.fnUntraced(function* (headers: Headers) {
 		const found = yield* authCall(async () =>
-			Schema.decodeUnknownSync(AuthSession)(await api("getSession")({ asResponse: false, headers, returnHeaders: false })),
+			Schema.decodeUnknownSync(AuthSession)(await api("getSession")({ asResponse: false, headers, query: withoutRenewal, returnHeaders: false })),
 		).pipe(Effect.catch((error) => providerFailure(error.cause)));
 		if (found === null || found.session.expiresAt.getTime() <= (yield* Clock.currentTimeMillis)) {
 			return Option.none();
