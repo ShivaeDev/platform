@@ -10,7 +10,7 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -64,6 +64,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	};
 	const database = yield* betterAuthDatabase();
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database })).runMigrations());
+	yield* rateLimitWindows.apply;
 	const accounts = Config.flatMap(Config.succeed(undefined), () =>
 		state.outage === "the list of admitted accounts cannot be read"
 			? Config.fail(new ConfigProvider.SourceError({ message: "cannot read the accounts, token=accounts-story-secret" }))
@@ -80,7 +81,6 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		{ defaultRole: "user", nativeOrigins: ["https://app.phone.test"], options, roles: Roles },
 		{ origin: { allow: [], missing: "allow", sameOrigin: true }, signIn: { accounts } },
 	).pipe(
-		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(
 				ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters", "NODE_ENV": "development" } }),

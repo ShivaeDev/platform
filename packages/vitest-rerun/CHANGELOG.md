@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.3 - 2026-12-23
+
+### Fixed
+
+- A test run on a fresh checkout no longer warns `Timeout terminating forks worker` after its tests passed. It no longer sets `NODE_COMPILE_CACHE`, because a stopping worker first wrote the empty cache, which takes seconds. A folder that you set yourself is still used.
+
 ## 0.19.2 - 2026-12-23
 
 ### Changed

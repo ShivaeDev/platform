@@ -121,21 +121,18 @@ This is a whole kit, for a page of books in an app. Everything from `#test-suppo
 
 ```ts
 import { DateTime, Effect } from "effect";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const booksScreen = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/books" }),
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
-	layer: postgres,
 	name: "books screen",
-	runIf: testDatabase,
 	stages: [],
 	verbs: (page, story) => {
 		const screen = uiScreenVerbs(page, story.tell);
@@ -157,7 +154,7 @@ An engine that is no app, such as a simulation or a library, and every other hoo
 
 ## Check several things after one act
 
-`outcomes` shows every wrong row in one failure, where a list of `expect` calls stops at the first. This story talks to the server without a page:
+`outcomes` shows every wrong row in one failure, also one whose readout failed, where a list of `expect` calls stops at the first. This story talks to the server without a page:
 
 ```ts
 import { answered } from "@shivaedev/test-story/server/answers.ts";

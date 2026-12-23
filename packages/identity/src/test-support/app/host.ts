@@ -1,5 +1,5 @@
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
-import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope } from "effect";
+import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope, Struct } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -70,7 +70,7 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plu
 			: { origin: { allow: siblingOrigins ?? [], missing: missingOrigin, sameOrigin: true as const } };
 	const mounted = yield* betterAuthMount({ ...auth, defaultRole }, { ...mount, ...origin }).pipe(
 		Effect.provideService(Membership, outsideRequests),
-		Effect.provide([ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)), settings.store.pipe(Layer.provide(Reactivity.layer))]),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
 	);
 	return { auth, mounted };
 });
@@ -117,7 +117,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		return lookup();
 	});
 	const sessions: SessionPolicy["Service"] = {
-		...mounted.sessions,
+		...(settings.roles === undefined ? Struct.omit(mounted.sessions, ["roles"]) : mounted.sessions),
 		provider: {
 			get: (headers) =>
 				Effect.map(
@@ -148,7 +148,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 					Layer.provideMerge(accountPreferencesStore),
 					Layer.provide(dayStart === undefined ? Layer.empty : Layer.succeed(AccountDayStart, dayStart)),
 				),
-				deletion.pipe(Layer.provide(settings.store)),
+				deletion,
 				DeskRule.layer.pipe(Layer.provide(betterAuthUserDirectory(auth))),
 				Layer.effect(HostModels)(RepositoryModels),
 				Layer.succeed(ChangeObserver, recordPublished(announced)),

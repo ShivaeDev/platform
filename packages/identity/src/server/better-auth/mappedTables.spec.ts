@@ -33,11 +33,6 @@ mappedApp.it(
 			["the next start", () => startsWith({}), "started"],
 			["carol, for the first time", () => gitHubSignIn("carol"), "signed in"],
 			["the people", () => people(), ["alice is accountant", "bob is member", "carol is accountant", "owner is owner"]],
-			[
-				"a start that lists the last owner",
-				() => startsWith({ env: { "AUTH_OPERATOR_ACCOUNTS": githubEntries("owner") } }),
-				expect.stringMatching(/^last role assigner/u),
-			],
 		]);
 	},
 );

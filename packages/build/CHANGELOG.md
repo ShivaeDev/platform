@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.27.0 - 2026-12-23
+
+### Added
+
+- `pnpm generate` finds every exported `adminScreen(...)` outside server code and writes the list to `src/generated/client/adminScreens.ts`. It refuses one in a `server/` folder.
+- `pnpm dev` applies a new migration when you save it and restarts the app once, after the client is generated. A migration that fails says so in the terminal and the app keeps running as it was.
+- `pnpm dev` says so when you save a migration that is applied already. The database keeps the first version, so write a new migration or run `pnpm db:setup --fresh`.
+
+### Changed
+
+- It depends on `typescript` in place of the alias `@typescript/native`.
+
+### Breaking
+
+- `appViteConfig` and `appTestConfig` no longer take a list of export conditions. Delete the `[]`: `appViteConfig([tailwindcss(), react()], ["/health"])` and `appTestConfig()`.
+- `appTestConfig` no longer takes options for the tests. For another number of workers use Vitest's `mergeConfig(appTestConfig(), { test: { maxWorkers: 3 } })`.
+
 ## 0.26.0 - 2026-12-23
 
 ### Added

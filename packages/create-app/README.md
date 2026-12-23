@@ -88,10 +88,10 @@ Generator modules are available through `@shivaedev/create-app/*.ts`. Compose th
 ```ts
 import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
 
-const template = packTemplate("/path/to/starter", "/path/to/template.json");
+const template = packTemplate("/path/to/starter", "/path/to/template.json", "main");
 ```
 
-`packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
+The third argument is the Platform commit, or a branch, whose CI workflow the generated app calls. `packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
 
 ### Requirements
 

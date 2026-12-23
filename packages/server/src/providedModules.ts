@@ -1,6 +1,5 @@
 import type { Layer } from "effect";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
-import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { AppModule } from "#AppModule.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { ApplicationServices } from "#applicationServices.ts";
@@ -15,10 +14,7 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 }
 
 type HostServices =
-	| Layer.Success<ReturnType<typeof appDatabase<never, never>>>
-	| Layer.Success<typeof hostCrypto>
-	| Layer.Success<typeof hostHttpServices>
-	| Layer.Success<typeof memoryStore>;
+	Layer.Success<ReturnType<typeof appDatabase<never, never>>> | Layer.Success<typeof hostCrypto> | Layer.Success<typeof hostHttpServices>;
 type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
 type Declared<TDeclaration> = TDeclaration extends ApplicationServices<infer TServices> ? TServices : never;
 type Provided<TModules extends readonly AppModule[]> =

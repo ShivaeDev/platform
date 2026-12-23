@@ -107,10 +107,10 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 }
 
 const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
-	// Without sessions nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth === undefined || sessions === undefined
+	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
+	return auth?.roles === undefined || sessions === undefined
 		? undefined
-		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(auth, modules);
+		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages({ ...auth, roles: auth.roles }, modules);
 });
 
 function webOptions(

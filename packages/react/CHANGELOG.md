@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.85.0 - 2026-12-23
+
+### Added
+
+- a page that is open while the app is deployed says "A new version is ready." with Reload, in every app that has a `NoticeHost`. An unexpected failure on such a page says that the page is out of date and offers Reload instead of Retry. In an installed app the same notice offers Restart, or the store.
+- `loadFailure` and `queryFailure` receive `action`, the word for the button that calls `retry`, and `kind` of an `UnexpectedFailure` can be `"outdated"`.
+- `startClient(<App />)` from `@shivaedev/react/client/start.ts` starts the page, on the web and on a phone. It finds `#root`, keeps the markup that the build wrote into it, and sends the page's traces to the host. A second call, as after a failed start on a phone, replaces what the first one showed. `startClient(<App />, { serviceName: "notes-web" })` names the page in them; without it the name is `browser`. Delete your own `createRoot`, `hydrateRoot` and `RegistryProvider`, and the line `Atom.runtime.addGlobalLayer(browserTracing())`.
+
+### Changed
+
+- when the server answers 404 for browser traces, the page pauses its traces for a minute and tries again, as after any other refusal. It no longer logs a warning and stops.
+- a `NoticeHost` inside another `NoticeHost` no longer stops the app. Mount one, as `notices` of `SessionApp`. With two, a notice shows in the host nearest to the command.
+
+### Fixed
+
+- a command that crashes in the browser is now reported to the server, as a query and a page that crash already are. This includes a command with `silent: true`. A crash on the server is reported by the browser too.
+- an action of a notice, such as Undo, runs to its answer. Before, it was stopped without a word when the time of the notice ended or when the person dismissed the notice. The notice now stays while its action runs, and its `expiresIn` starts again with the answer. Signing out still stops the action.
+- a page that is open while the person gets a new session, such as after a new password, goes on without a reload. Before, the page kept its old connection: every save was refused, changes made elsewhere did not arrive, and the next click showed the sign-in page. Now, when the server refuses a call and the session check still finds the same person, the client opens a new connection. The page they clicked opens, open lists update by themselves, and a refused save keeps what they wrote and works when they press Save again. The sign-in page shows once the session has ended, or when the server refuses the page a second time.
+- text that somebody typed for one person no longer comes back in the same form for another person. `useCreate` and `useEditor` now keep the text of each subject of `forSubject` apart. Text that was kept for a subject before this version does not come back.
+
+### Breaking
+
+- `clientModule` takes no third argument, and `ModuleExtensions` is gone. Remove `{ admin: [...] }` from your client modules, and delete a client module that did nothing else.
+- `ClientAppOptions` is gone. Use `ClientOptions` from `@shivaedev/contract/ClientOptions.ts`.
+- `deployUpdate` is gone. Delete it with the banner that you drew from it and the version that your build put into the page.
+- The `signOut` that an app registers as part of its `auth` is an `Atom.AtomResultFn<void, …>`, as `Atom.fn<void>()` makes it, and the `session` in a registered session is an object with an `id` when it is there.
+- `queryRoute` takes no `redirects`. A signed-out person goes to the sign-in page of the app on every route.
+- `NoticeDescriptor` and `NoticeFeedback` come from `@shivaedev/react/noticeTypes.ts` and no longer take a message type.
+- `permissionGuard` is one function that takes `session`, `signedOut`, `location` and `matches` together. Write `permissionGuard({ location, matches, session, signedOut })` instead of `permissionGuard({ session, signedOut })({ location, matches })`.
+- `SessionApp` takes the whole `authSession` as `session={auth.session}`, and `recheck` is gone. Delete the `useQuery(auth.session.atom)` and the screen you showed when the check failed; `SessionApp` shows `loadFailure` there, which receives `retry`.
+- `SessionApp` reports the errors that nothing caught. Delete your `useBrowserErrors()` above it, or each error is reported twice.
+
 ## 0.84.0 - 2026-12-23
 
 ### Added

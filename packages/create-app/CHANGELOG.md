@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.59.0 - 2026-12-23
+
+### Added
+
+- a failed screen story in a new app shows what stands in the fields of the page.
+- In a new app, a person who forgot their password asks for a new link at `/forgot-password`, which the sign-in page links to. A reset link that has expired or was already used says so and leads there.
+- The account page of a new app changes the password. The person stays signed in, and their other devices are signed out.
+
+### Changed
+
+- A new app is ready sooner, because `create-app` no longer checks the whole app to prune a Quality baseline that is always empty.
+- The sign-in, sign-up and password forms of a new app use the commands of `accountClient` and one `TextField` with label, input and error.
+- The `pnpm-workspace.yaml` of a new app is shorter. The override for `@effect/platform-node-shared`, the trust exception for `semver@6.3.1` and the build approval for `esbuild` are gone, because no dependency of a new app needs them any more. An existing app on Effect 4.2 can delete the override too.
+- A new app starts its page with `startClient`.
+- the story kit that `create-app resource` writes takes its people from `host.signedIn(name)` and `host.visitor()`. An older app adds `signedIn` to its `src/test-support/host.ts` by starting the host with `startedHost`.
+- `pnpm typecheck` in a new app runs `tsc` with two type checkers instead of four, which uses about half the processor time and a third less memory on a large app. In an existing app, add `--checkers 2` to the `typecheck` script.
+
+### Fixed
+
+- In a new app, the dialog that deletes an account no longer keeps the typed password after it is closed.
+- `notices()` in the screen verbs of a new app also reads the notice of a success, which has the role `status`.
+
 ## 0.58.0 - 2026-12-23
 
 ### Changed

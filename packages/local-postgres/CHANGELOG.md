@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.20.0 - 2026-12-23
+
+### Added
+
+- `emptyDatabase` deletes a local database and makes it again.
+
+### Changed
+
+- Local setup accepts every PostgreSQL 18, so the container or server you have keeps working after an update of this package. It used to accept 18.6 only. `PostgresVersionMismatch.expectedVersion` is now `"18"`.
+- A new `development-postgres` container runs PostgreSQL 18.7.
+
+### Breaking
+
+- `prepareDatabases`, `startPostgres` and `sql` are exported from `server/localPostgres.ts` and read `DOCKER_CONTEXT` and `DOCKER_HOST` themselves. Replace `localPostgres(yield* dockerEnvironment).prepareDatabases(urls)` with `prepareDatabases(urls)`. `localPostgres`, `dockerEnvironment` and `localSql` are gone.
+- Starting the server no longer raises `max_connections` of a container that an old release created with 100 connections, and `PostgresSettingError` and `ensureConnections` are gone. If yours still has 100 and runs out, run `ALTER SYSTEM SET max_connections = 500` in it and restart it.
+
 ## 0.19.1 - 2026-12-22
 
 ### Changed
