@@ -1,10 +1,9 @@
 import { DateTime, Effect } from "effect";
 import { storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { type AppScreen, appScreen } from "#test-support/appScreen.tsx";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const ALICE_PASSWORD = "alice-account-password";
@@ -41,13 +40,11 @@ export function accountVerbs(engine: AppScreen, tell: (line: string) => void) {
 }
 
 export const accountDeletion = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: accountScreen,
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	layer: postgres,
 	name: "account deletion",
-	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => accountVerbs(engine, story.tell),
 });

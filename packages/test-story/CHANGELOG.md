@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.73.0 - 2026-12-23
+
+### Added
+
+- `StoryTell` from `@shivaedev/test-story/server/StoryTell.ts` lets a helper that has no `story.tell` tell a line in the running story.
+- `screenDriver` finds a notice outside its `root`, in a live region at the end of `body`, as it finds an open dialog.
+
+### Changed
+
+- The rerun command of a failed story quotes only the words that a shell would split or change, so it reads `vitest run src/a.spec.ts -t 'name of the story'`.
+- A failing `outcomes` table names each wrong row in the first line of the error, with what the story expected and what it got. Where a refusal was expected and did not come, the line says that it was allowed.
+- A story that uses `yield*` on a plain value, such as the text of a screen, is told to drop the `yield*`.
+- When a kit's `create` fails, the message says that the story did not start and names the `*.dom.spec.ts` file name for a missing `window`.
+
+### Breaking
+
+- A story that fetches an outside host now fails in every kit, also when the kit routes nothing. The failure names the address. Start a `fakeHttpService` for the host in the kit's `create` and route the host to it with `routeOutbound`. Requests to the machine itself still work.
+
 ## 0.72.0 - 2026-12-22
 
 ### Added
