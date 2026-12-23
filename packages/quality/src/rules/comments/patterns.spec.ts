@@ -4,8 +4,8 @@ import { noEnvironmentPragma } from "#rules/comments/noEnvironmentPragma.ts";
 import { noLineReference } from "#rules/comments/noLineReference.ts";
 import { noPrReference } from "#rules/comments/noPrReference.ts";
 import { noTodo } from "#rules/comments/noTodo.ts";
-import { JEST_ENVIRONMENT, VITEST_ENVIRONMENT } from "#test/pragmas.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { VITEST_ENVIRONMENT } from "#test/VitestEnvironment.ts";
 import type { AnnotatedFiles } from "#testing/annotatedFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -106,7 +106,6 @@ const ENVIRONMENTS = {
 /** // reported: "${VITEST_ENVIRONMENT}-options"
  * ${VITEST_ENVIRONMENT}-options {}
  */
-// ${JEST_ENVIRONMENT} node // reported: "${JEST_ENVIRONMENT}"
 // runs where ${VITEST_ENVIRONMENT} would have pointed
 // @vitest is the runner
 /** @jsxImportSource preact */
