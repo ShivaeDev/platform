@@ -1,36 +1,30 @@
 import { Option, type Schema } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { useEffect, useState } from "react";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
-import { usePersistedDraft } from "@shivaedev/form/react.ts";
+import { useContext, useEffect, useState } from "react";
+import { queryRequest } from "@shivaedev/contract/queryRequest.ts";
+import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@shivaedev/form/shape.ts";
 import { formFields } from "#client/adapters/formFields.ts";
 import { typedEditor } from "#client/adapters/operationHooks.ts";
 import { rowValues } from "#client/adapters/rowValues.ts";
-import type { BoundOperation, LooseOperation } from "#client/boundOperation.ts";
+import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
+import { draftKey } from "#client/draftKey.ts";
 import type { EditorQueryFailuresOption, FailureChoices, FormFailuresOption } from "#client/failures.ts";
 import type { NoticeFeedback } from "#client/notices.ts";
-import type {
-	DecodingServicesOption,
-	FieldsOption,
-	FixedOption,
-	FormFields,
-	MissingFromRow,
-	NoFixed,
-	Unfixed,
-	ValuesOption,
-} from "#client/operationForm.ts";
+import type { DecodingServicesOption, FieldsOption, FormFields, MissingFromRow, NoFixed, Unfixed, ValuesOption } from "#client/operationForm.ts";
+import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import type { QueryState } from "#client/resultState.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { useEditorQuery } from "#client/useEditorQuery.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
+import { useTextFromBefore } from "#client/useTextFromBefore.ts";
 import { loadedQuery } from "#loadedQuery.ts";
-import { submission } from "#submission.ts";
+import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
-	readonly persistedDraft?: PersistedDraftConfig | undefined;
+	readonly onSuccess?: ((saved: TSaved, values: Decoded<TFields>) => void) | undefined;
 	readonly query: Atom.Atom<AsyncResult.AsyncResult<TRow, TQueryError>>;
 }
 export interface Editor<TFields extends Fields, TRow, TQueryError, TSaveError, TRuntimeError, TSaved = TRow>
@@ -45,7 +39,7 @@ export interface LoadedEditor<TFields extends Fields, TRow, TQueryError, TSaveEr
 }
 type Derived<TFields> = [TFields] extends [never] ? true : false;
 interface Held {
-	readonly form: Form<Fields, unknown, unknown, unknown>;
+	readonly editing: Submission<Fields, unknown, unknown, unknown>;
 	readonly query: Atom.Atom<unknown>;
 	readonly values: (row: unknown) => Encoded<Fields>;
 }
@@ -64,13 +58,15 @@ export type UseEditor = <
 	TLoaded extends NoInfer<TRow> | undefined = undefined,
 	TSilent extends boolean = false,
 >(
-	operation: BoundOperation<TInput, TSaved, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
+	operation: NamedOperation<TInput, TSaved, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
 	options: EditorOptions<NoInfer<FormFields<TPayload, TFixed, TFields>>, TRow, TQueryError, NoInfer<TSaved>, NoInfer<R>> & {
 		readonly loaded?: TLoaded;
 	} & FieldsOption<TPayload, TFields> &
-		FixedOption<
-			TInput,
+		InputOption<
+			FormFields<TPayload, TFixed, TFields>,
 			TFixed,
+			TInput,
+			NoInfer<R>,
 			| Unfixed<TInput, FormFields<TPayload, TFixed, TFields>, TFixed>
 			| (Derived<TFields> extends true ? MissingFromRow<TRow | TSaved, FormFields<TPayload, TFixed, TFields>> : never)
 		> &
@@ -84,9 +80,9 @@ export type UseEditor = <
 export type LooseEditor = (
 	operation: LooseOperation,
 	options: EditorOptions<Fields, unknown, unknown, unknown, unknown> &
-		FailureChoices & {
+		FailureChoices &
+		LooseInput & {
 			readonly fields?: Schema.Struct<Fields>;
-			readonly fixed?: object;
 			readonly loaded?: unknown;
 			readonly queryFailures?: FailureChoices["failures"];
 			readonly values?: (row: unknown) => Encoded<Fields>;
@@ -97,39 +93,38 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 	const { runtime } = operation;
 	const fields = formFields(operation.payload, options.fields, fixed);
 	const config = { ...options, fields, runtime, values: options.values ?? rowValues(fields) };
-	const persistedDraft = usePersistedDraft(config.persistedDraft);
-	const callbacks = useSubmissionCallbacks(
-		fields,
-		(edited: Decoded<Fields>) => operation.run({ ...fixed, ...edited }),
-		config,
-		runtime,
-		config.notices,
-	);
+	const session = useContext(DraftSessionContext);
+	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), config, runtime, config.notices);
 	const { query, row } = useEditorQuery(config);
 	const [held, hold] = useState<Held | undefined>(undefined);
 	let current = held?.query === config.query ? held : undefined;
 	if (current === undefined && Option.isSome(row)) {
+		// An application's own query has no request to name the record, so there `fixed` has to.
+		const about = queryRequest(config.query) ?? fixed;
 		current = {
-			form: submission({
-				...config,
+			editing: submission({
 				...callbacks,
+				fields,
 				initialValues: config.values(row.value),
-				persistedDraft,
+				persistedDraft: about === undefined ? undefined : { key: draftKey(operation.name, fields.fields, about), session },
+				runtime,
 				savedValues: config.values,
-			}).form,
+			}),
 			query: config.query,
 			values: config.values,
 		};
 		hold(current);
 	}
-	const { form, values } = current ?? { form: undefined, values: undefined };
+	const form = current?.editing.form;
+	const values = current?.values;
 	const received = Option.getOrUndefined(row);
 	useEffect(() => {
 		if (form && values && received !== undefined) {
 			form.receive(values(received));
 		}
 	}, [form, values, received]);
-	const saveState = useSaveState(form);
+	useTextFromBefore(form);
+	const saveState = useSaveState(current?.editing, options.onSuccess);
 	if ("loaded" in config && form !== undefined) {
 		return { ...saveState, form, query: loadedQuery(query, config.loaded) };
 	}

@@ -16,10 +16,13 @@ export interface Supplied {
 }
 
 export interface AppExtension {
+	// The folder of its Swift files, assets and texts, from the folder of the Xcode project.
+	readonly code: string;
 	readonly entitlements: PlistDict;
 	readonly id: string;
 	readonly name: string;
 	readonly point: string;
+	readonly principal?: string;
 }
 
 export interface LinkFilter {
@@ -36,7 +39,8 @@ export interface LinkFilter {
 // Code holds Java classes beside the MainActivity by their names, components what the manifest's application element gets, and gradle what runs
 // after the rest of the app's build file. A signed app has to name the needed classes and must not name the removed ones of a plugin. Page
 // plugins are classes of the part's own code that the page calls, which no package brings and the projects therefore register. Edits change
-// files that Capacitor's template brings, and an extension is an app inside the app that iOS runs by itself.
+// files that Capacitor's template brings, and an extension is an app inside the app that iOS runs by itself. Extension
+// info goes into the properties of every extension, whichever part brings it.
 //
 // Supplied files stay outside the repository, and their strings are the resources that Gradle makes of them.
 export interface ProjectPart {
@@ -67,6 +71,7 @@ export interface ProjectPart {
 		readonly edits?: Readonly<Record<string, readonly TemplateEdit[]>>;
 		readonly entitlements?: PlistDict;
 		readonly extension?: AppExtension;
+		readonly extensionInfo?: PlistDict;
 		readonly files?: Files;
 		readonly info?: PlistDict;
 		readonly pagePlugins?: readonly string[];

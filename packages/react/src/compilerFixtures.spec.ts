@@ -18,10 +18,12 @@ const invalidFixtures = {
 	useExtraFixed: `Type '"ada"' is not assignable to type '"is not a field of the command's payload"'`,
 	useFixedValueType: "Type 'string' is not assignable to type 'number'.",
 	useIncompleteFixed: "Property 'expectedVersion' is missing in type '{ id: number; }'",
+	useIncompleteInput: "Property 'version' is missing in type '{ id: number; title: string; }'",
 	useMissingFixed: "but required in type '{ readonly fixed: NoFixed & {} & { readonly expectedVersion: number; }; }'",
 	useMissingInitialValue: "Property 'title' is missing in type '{}' but required in type '{ readonly title: string; }'",
 	useQueryAction: `is not assignable to type '"a bound query only reads: read it with useQuery, and pass a command here"'`,
 	useUnknownInitialValue: "Object literal may only specify known properties, but 'titel' does not exist in type '{ readonly title: string; }'",
+	useUnnamedOperation: "Property 'name' is missing in type",
 } as const;
 
 compilerStory.it(

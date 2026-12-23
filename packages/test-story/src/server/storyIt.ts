@@ -7,6 +7,7 @@ import * as Random from "effect/Random";
 import { announce } from "@shivaedev/test/adapters/announce.ts";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
 import type { EffectTest, RunRequirement } from "@shivaedev/test/types.ts";
+import { explainYields } from "#server/adapters/explainYields.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
 import { guardConsoleErrors } from "#server/consoleErrorGuard.ts";
@@ -44,7 +45,12 @@ export interface LooseIt extends LooseTest {
 
 function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body: LooseBody | undefined) {
 	return function* story(_harness: unknown, context: TestContext) {
-		return yield* start(definition, given, context, (told) => hooked(() => body?.(told, context)));
+		return yield* start(definition, given, context, (told) =>
+			hooked(() => {
+				const running = body?.(told, context);
+				return running === undefined ? undefined : explainYields(running);
+			}),
+		);
 	};
 }
 

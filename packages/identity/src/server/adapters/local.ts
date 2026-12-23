@@ -64,19 +64,48 @@ export function localTransport(trustedProxy?: string, nativeOrigins: readonly st
 		return (local && (native || sameOrigin(request))) || proxyOrigin(request, isTrustedProxy, native);
 	};
 }
+
+function refusedBecause({ headers, remoteAddress }: TransportRequest, trustedProxy: string | undefined): string {
+	if (Option.exists(remoteAddress, trustedProxyPeer(trustedProxy))) {
+		return `the proxy forwards it for ${headers["x-forwarded-proto"]}://${headers["x-forwarded-host"]}`;
+	}
+	if (!Option.exists(remoteAddress, loopbackAddress)) {
+		return "TRUSTED_PROXY does not name its sender";
+	}
+	return loopbackHost(headers.host)
+		? `the app is at http://${headers.host}`
+		: `this machine is not called ${headers.host}, and TRUSTED_PROXY names no proxy on it`;
+}
+
+const refusal = Effect.fnUntraced(function* (reason: string) {
+	const { headers } = yield* HttpServerRequest.HttpServerRequest;
+	yield* Effect.logWarning(`Refused a request ${headers.origin === undefined ? "without an origin" : `from ${headers.origin}`}: ${reason}`);
+	return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+});
+
+export const refusedTransport = Effect.fnUntraced(function* (trustedProxy?: string, nativeOrigins: readonly string[] = []) {
+	const request = yield* HttpServerRequest.HttpServerRequest;
+	return localTransport(trustedProxy, nativeOrigins)(request)
+		? Option.none<HttpServerResponse.HttpServerResponse>()
+		: Option.some(yield* refusal(refusedBecause(request, trustedProxy)));
+});
+
 export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
 	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 	trustedProxy?: string,
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
-	const allowed = localTransport(trustedProxy, [...(policy?.nativeOrigins ?? []), ...(policy?.origin.trustedOrigins ?? [])]);
+	const refused = yield* refusedTransport(trustedProxy, [...(policy?.nativeOrigins ?? []), ...(policy?.origin.trustedOrigins ?? [])]);
+	if (Option.isSome(refused)) {
+		return refused.value;
+	}
 	const serialization = yield* RpcSerialization.RpcSerialization;
 	const contentType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
 	const legacyNdjson = serialization.contentType === RpcSerialization.ndjson.contentType && contentType === "application/ndjson";
-	return allowed(request) && (contentType === serialization.contentType || legacyNdjson)
+	return contentType === serialization.contentType || legacyNdjson
 		? yield* continueHttpTrace(effect)
-		: HttpServerResponse.text("Local same-origin requests only", { status: HttpStatus.fromLiteral("Forbidden") });
+		: yield* refusal(`its content type is ${contentType}`);
 });
 
 // Only OAuth clients use Basic, for credentials of their own; every other scheme may hold somebody's session.
@@ -93,9 +122,8 @@ export const localAuthGuard = Effect.fnUntraced(function* <E, R>(
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const { trustedProxy } = yield* HostClientAddress;
 	const guarded = origins.includes(request.headers.origin ?? "") || carriesSession(request);
-	return !guarded || localTransport(trustedProxy, origins)(request)
-		? yield* effect
-		: ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+	const refused = guarded ? yield* refusedTransport(trustedProxy, origins) : Option.none();
+	return Option.isSome(refused) ? refused.value : yield* effect;
 });
 
 const continueHttpTrace = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {

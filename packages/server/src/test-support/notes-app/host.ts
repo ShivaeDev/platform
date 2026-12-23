@@ -1,6 +1,5 @@
 import { Effect, Layer, Option, Schema } from "effect";
 import type { Headers, HttpRouter } from "effect/http";
-import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { OriginRequest } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -33,7 +32,6 @@ export interface Members {
 	readonly devices: Map<string, string>;
 	readonly lookups: string[];
 	readonly roles: Map<string, string>;
-	store: "up" | "down" | "silent";
 }
 
 function deviceOf(headers: Headers.Headers) {
@@ -48,19 +46,14 @@ export function sessions(members: Members): SessionPolicy["Service"] {
 			trustedOrigins: [DESK_ORIGIN],
 		}),
 		provider: {
-			get: Effect.fnUntraced(function* (headers) {
-				const device = deviceOf(headers);
-				members.lookups.push(device);
-				if (members.store === "down") {
-					return yield* new AuthUnavailable({ message: "The session store is down" });
-				}
-				if (members.store === "silent") {
-					return yield* Effect.never;
-				}
-				return Option.map(Option.fromUndefinedOr(members.devices.get(device)), (id) => ({
-					user: { email: `${id}@notes.example`, emailVerified: true, id, name: id, role: members.roles.get(id) ?? "member" },
-				}));
-			}),
+			get: (headers) =>
+				Effect.sync(() => {
+					const device = deviceOf(headers);
+					members.lookups.push(device);
+					return Option.map(Option.fromUndefinedOr(members.devices.get(device)), (id) => ({
+						user: { email: `${id}@notes.example`, emailVerified: true, id, name: id, role: members.roles.get(id) ?? "member" },
+					}));
+				}),
 		},
 		roles: Roles,
 	};

@@ -1,4 +1,3 @@
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
-import { Scheduled } from "#test/scheduled.ts";
 
-export const ScheduledWorker = defineSchedule({ ...Scheduled, cron: "0 0 1 1 *", queue: { retryLimit: 0 } });
+export const ScheduledWorker = defineSchedule({ cron: "0 0 1 1 *", name: "scheduled", queue: { retryLimit: 0 } });
