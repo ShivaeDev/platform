@@ -1,8 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Effect, Option, Schema } from "effect";
-import { useState } from "react";
-import { form } from "@shivaedev/form/form.ts";
-import { useField, useSubmit } from "@shivaedev/form/react.ts";
+import { Option } from "effect";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { pageUpdate, takePageUpdate } from "#client/pageUpdate.ts";
 import type { NotesClient } from "#test/updates/removals.ts";
@@ -17,7 +14,6 @@ const WORDS = {
 const WAITS = {
 	nothing: WORDS.ready.text,
 	saving: "The new version waits until your change is saved",
-	typing: "The new version waits until you save",
 } as const;
 
 function Step({ button }: { readonly button: string | undefined }) {
@@ -50,23 +46,6 @@ function UpdateBar() {
 	);
 }
 
-function NoteForm() {
-	const [note] = useState(() => form(Schema.Struct({ text: Schema.String }), { initialValues: { text: "" }, onSubmit: () => Effect.void }));
-	const text = useField(note, "text");
-	const { run: handleSave } = useSubmit(note);
-	return (
-		<>
-			<label>
-				Note
-				<input onChange={({ target }) => text.onChange(target.value)} value={text.value} />
-			</label>
-			<button onClick={handleSave} type="button">
-				Save note
-			</button>
-		</>
-	);
-}
-
 function RemoveNote({ client }: { readonly client: NotesClient }) {
 	const { dispatch } = useAction(client.api.notes.remove);
 	return (
@@ -76,11 +55,10 @@ function RemoveNote({ client }: { readonly client: NotesClient }) {
 	);
 }
 
-// One screen of the notes app, the same on the web and on a phone, where a person writes a note or removes one.
-export function DraftScreen({ client }: { readonly client: NotesClient }) {
+// One screen of the notes app, the same on the web and on a phone, where a person removes a note.
+export function NoteScreen({ client }: { readonly client: NotesClient }) {
 	return (
 		<main>
-			<NoteForm />
 			<RemoveNote client={client} />
 			<UpdateBar />
 		</main>
