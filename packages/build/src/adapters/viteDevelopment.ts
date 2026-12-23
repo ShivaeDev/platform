@@ -8,10 +8,17 @@ function failure(cause: unknown) {
 	return new BuildFailure({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
-function reportsSaves(saved: Queue.Queue<string>, uses: (server: ViteDevServer) => void): Plugin {
+function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<string>, uses: (server: ViteDevServer) => void): Plugin {
 	return {
 		configureServer(server) {
 			uses(server);
+			server.middlewares.use((request, _response, next) => {
+				if (request.headers.accept?.includes("text/html") === true) {
+					Effect.runFork(Effect.andThen(pages, Effect.sync(next)));
+				} else {
+					next();
+				}
+			});
 			const generated = join(server.config.root, "src", "generated");
 			server.watcher.on("all", (_event, file) => {
 				// The generator reports what it rewrote itself, before the watcher does.
@@ -24,15 +31,16 @@ function reportsSaves(saved: Queue.Queue<string>, uses: (server: ViteDevServer) 
 	};
 }
 
-export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* () {
+export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* (pages: Effect.Effect<void>) {
 	const saved = yield* Queue.unbounded<string>();
 	// A change to the Vite configuration replaces the watcher, and the plugin is configured again with the new one.
 	let current: ViteDevServer | undefined;
-	const plugin = reportsSaves(saved, (configured) => {
+	const plugin = developmentPlugin(pages, saved, (configured) => {
 		current = configured;
 	});
-	const server = yield* Effect.acquireRelease(Effect.tryPromise({ catch: failure, try: () => createServer({ plugins: [plugin] }) }), (started) =>
-		Effect.promise(() => started.close()),
+	const server = yield* Effect.acquireRelease(
+		Effect.tryPromise({ catch: failure, try: () => createServer({ plugins: [plugin], server: { warmup: { clientFiles: ["./index.html"] } } }) }),
+		(started) => Effect.promise(() => started.close()),
 	);
 	yield* Effect.tryPromise({ catch: failure, try: () => server.listen() });
 	yield* Effect.sync(() => server.printUrls());

@@ -1,9 +1,10 @@
-import { Config, Effect, Exit, Option, Queue, Scope, Stream } from "effect";
+import { Config, Effect, Exit, Latch, Option, Queue, Scope, Stream } from "effect";
 import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { nodeProgram } from "#adapters/nodeProgram.ts";
 import { viteDevelopment } from "#adapters/viteDevelopment.ts";
 import { BuildFailure } from "#BuildFailure.ts";
+import { LISTENING } from "#listening.ts";
 import { sourceConditions } from "#sourceConditions.ts";
 
 export interface DevelopmentOptions {
@@ -26,7 +27,8 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 		return entry === undefined || (yield* runCommand(nodeProgram.path, [...flags, entry], options)).exitCode === 0;
 	});
 
-	const [vite, prepared] = yield* Effect.all([viteDevelopment(), succeeds(setup)], { concurrency: "unbounded" });
+	const pages = yield* Latch.make();
+	const [vite, prepared] = yield* Effect.all([viteDevelopment(pages.await), succeeds(setup)], { concurrency: "unbounded" });
 	if (!prepared) {
 		return yield* new BuildFailure({ message: `${setup} failed` });
 	}
@@ -38,23 +40,27 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 	const start = Effect.fnUntraced(function* (entry: string) {
 		const host = yield* startCommand(nodeProgram.path, [...flags, `--import=${REPORTER}`, entry], { ...options, channel: Stream.never });
 		yield* host.channel.pipe(
-			Stream.runForEach((file) =>
-				Effect.sync(() => {
-					loaded.add(file);
-					vite.watch(file);
-				}),
-			),
+			Stream.runForEach((report) => {
+				if (report === LISTENING) {
+					return entry === server ? pages.open : Effect.void;
+				}
+				return Effect.sync(() => {
+					loaded.add(report);
+					vite.watch(report);
+				});
+			}),
 			Effect.forkScoped,
 		);
 		yield* host.exitCode.pipe(
 			Effect.tap((code) => {
 				down = true;
-				return Effect.logError(`${entry} ended with exit code ${code}. Save a change to start it again.`);
+				return Effect.andThen(pages.open, Effect.logError(`${entry} ended with exit code ${code}. Save a change to start it again.`));
 			}),
 			Effect.forkScoped,
 		);
 	});
 	const restart = Effect.fnUntraced(function* () {
+		yield* pages.close;
 		yield* Scope.close(hosts, Exit.void);
 		hosts = yield* Scope.make();
 		loaded.clear();
@@ -93,5 +99,8 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 		}
 	});
 	yield* follow();
+	if (down) {
+		yield* pages.open;
+	}
 	return yield* Queue.peek(vite.saved).pipe(Effect.andThen(follow()), Effect.forever);
 }, Effect.scoped);

@@ -33,6 +33,10 @@ function isRunning(pid: number) {
 	}
 }
 
+function viteAddress(lines: readonly string[]) {
+	return lines.join("\n").match(/http:\/\/127\.0\.0\.1:\d+\//u)?.[0];
+}
+
 export const developmentApp = storyKit({
 	clock: "test",
 	*create() {
@@ -76,6 +80,9 @@ export const developmentApp = storyKit({
 			);
 			return child;
 		});
+		function printed(words: string) {
+			return Effect.asVoid(Effect.repeat(Queue.take(state.printed), { until: (line) => line.includes(words) }));
+		}
 		const running = Effect.sync(() =>
 			state.started
 				.filter(({ pid }) => isRunning(pid))
@@ -96,9 +103,8 @@ export const developmentApp = storyKit({
 				story.tell("the developer presses Ctrl-C");
 				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;
 			}),
-			// Vite prints its address once it listens, so a story asks for it only after that.
 			devServerAnswers: Effect.fn("DevelopmentStory.devServerAnswers")(function* () {
-				const address = state.lines.join("\n").match(/http:\/\/127\.0\.0\.1:\d+\//u)?.[0];
+				const address = viteAddress(state.lines);
 				if (address === undefined) {
 					return "Vite printed no address";
 				}
@@ -117,6 +123,14 @@ export const developmentApp = storyKit({
 			hostStarts: Effect.fn("DevelopmentStory.hostStarts")(function* () {
 				const { client, database, greeting, label } = yield* Queue.take(state.ready);
 				return { client, database, greeting, label };
+			}),
+			opensPage: Effect.fn("DevelopmentStory.opensPage")(function* () {
+				story.tell("the developer opens the app as soon as the dev server prints its address");
+				yield* printed("Local:");
+				const address = viteAddress(state.lines) ?? "";
+				yield* Effect.promise(() => fetch(address, { headers: { accept: "text/html" } }));
+				const fs = yield* FileSystem.FileSystem;
+				return { serverListens: yield* fs.exists(join(state.root, "listening.txt")) };
 			}),
 			portIsTaken: Effect.fn("DevelopmentStory.portIsTaken")(function* () {
 				story.tell("the developer starts the app while another program has the port of its dev server");
@@ -140,7 +154,7 @@ export const developmentApp = storyKit({
 				yield* run(worker, publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl });
 			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
-			untilPrinted: (words: string) => Effect.asVoid(Effect.repeat(Queue.take(state.printed), { until: (line) => line.includes(words) })),
+			untilPrinted: printed,
 		};
 	},
 });

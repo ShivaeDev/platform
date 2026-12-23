@@ -3,6 +3,10 @@ import { NOTES_PROJECT } from "#test/notesProject.ts";
 export const LIST = "src/modules/notes/list.ts";
 export const LISTED = NOTES_PROJECT[LIST] ?? "";
 
+const LISTENS_LATE = `import { createServer } from "node:http";
+setTimeout(() => createServer().listen(0, "127.0.0.1", () => writeFileSync("listening.txt", "yes")), 1000);
+`;
+
 function hostFile(kind: "server" | "worker") {
 	return `import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { getCompileCacheDir } from "node:module";
@@ -14,7 +18,7 @@ const database = existsSync("database.txt") ? readFileSync("database.txt", "utf8
 writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none");
 console.log("APP_READY=" + JSON.stringify({ client, database, greeting, kind: "${kind}", label, pid: process.pid, trustedProxy: process.env.TRUSTED_PROXY ?? "none" }));
 setInterval(() => {}, 1 << 30);
-`;
+${kind === "server" ? LISTENS_LATE : ""}`;
 }
 
 // An application whose database is a file: its migration appends the name of each file in the migrations folder, unless one is broken.

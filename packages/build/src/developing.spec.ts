@@ -60,6 +60,12 @@ developmentApp.it(
 	},
 );
 
+developmentApp.it("a page opened before the server listens waits for it", [], function* ({ opensPage, start }) {
+	yield* start({ worker: false });
+
+	expect(yield* opensPage()).toStrictEqual({ serverListens: true });
+});
+
 developmentApp.it(
 	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
 	[],
