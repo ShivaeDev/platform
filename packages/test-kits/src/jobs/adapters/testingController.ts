@@ -27,9 +27,10 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 	const running = Effect.suspend(() =>
 		started === undefined ? Effect.die(new Error("Provide the testing clientFactory to a jobs Layer first")) : Effect.succeed(started),
 	);
-	function failuresUntil(runtime: RunningClient, names: readonly string[]) {
-		return Effect.provideService(failuresUntilIdle(runtime, names, reported), PgBossInspection, runtime.inspection);
-	}
+	const failuresOf = Effect.fnUntraced(function* (names: readonly string[]) {
+		const runtime = yield* running;
+		return yield* Effect.provideService(failuresUntilIdle(runtime, names, reported), PgBossInspection, runtime.inspection);
+	});
 	const observe = Effect.fnUntraced(function* (client: EngineClient, schema: string, time: PgBossTestClock | undefined) {
 		const boss = { client, schema };
 		const inspection = Context.get(
@@ -78,23 +79,22 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 				return yield* Effect.forEach(stored, (job) => Effect.map(decodeStoredData(queue, job.data), (data) => ({ ...job, data })));
 			}),
 		runUntilIdle: (named?: readonly Pick<QueueDefinition, "name">[]) =>
-			Effect.flatMap(running, (runtime) => Effect.flatMap(failuresUntil(runtime, named?.map(({ name }) => name) ?? [...queues]), noneCrashed)),
+			Effect.suspend(() => Effect.flatMap(failuresOf(named?.map(({ name }) => name) ?? [...queues]), noneCrashed)),
 		schedules: () =>
 			Effect.flatMap(running, ({ inspection }) => inspection.schedules()).pipe(
 				Effect.map((schedules) => schedules.map(({ name, cron, timezone }) => ({ cron, name, timezone }))),
 			),
 		timePasses: Effect.fn("PgBossTesting.timePasses")(function* (duration: Duration.Input) {
-			const runtime = yield* running;
-			const { time } = runtime;
+			const { time } = yield* running;
 			if (clock === undefined || time === undefined) {
 				return yield* Effect.die(new Error("Provide the story's TestClock to makePgBossTesting before passing time"));
 			}
-			const before = yield* failuresUntil(runtime, [...queues]);
+			const before = yield* failuresOf([...queues]);
 			const next = clock.currentTimeMillisUnsafe() + Duration.toMillis(Duration.fromInputUnsafe(duration));
 			yield* Effect.promise(() => time.setTime(next));
 			yield* clock.adjust(duration);
 			yield* Effect.promise(() => time.tick(0));
-			yield* noneCrashed([...before, ...(yield* failuresUntil(runtime, [...queues]))]);
+			yield* noneCrashed([...before, ...(yield* failuresOf([...queues]))]);
 		}),
 		trigger: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) =>
 			Effect.flatMap(running, ({ boss }) => Effect.provideService(runScheduleNow(schedule), PgBoss, boss)),

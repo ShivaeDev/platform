@@ -3,7 +3,7 @@ import { expectTypeOf } from "vitest";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 import type { Job } from "@shivaedev/jobs/server/job.ts";
-import type { JobsCrashed } from "#jobs/JobsCrashed.ts";
+import type { JobsCrashed } from "#jobs/Crashed.ts";
 import type { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 import { makePgBossTesting } from "#jobs/testing.ts";
 
