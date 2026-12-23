@@ -46,7 +46,7 @@ export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
 		private: true,
 		type: "module",
 	});
-	yield* fs.writeFileString(join(consumer, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, pkg, tarballs, scenario?.shell));
+	yield* fs.writeFileString(join(consumer, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, tarballs, scenario?.shell));
 	yield* writeJson(
 		join(consumer, "tsconfig.json"),
 		scenario?.tsconfig === undefined

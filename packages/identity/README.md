@@ -242,8 +242,6 @@ const signUp = useCreate(account.signUp, {
 
 The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` and `INVALID_TOKEN` for a link that is spent.
 
-To list a person's sessions and end the others, call `client.listSessions()` and `client.revokeOtherSessions()` in an `authCall`.
-
 **The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. This count needs a table: run `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` as one of your migrations.
 
 **A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.

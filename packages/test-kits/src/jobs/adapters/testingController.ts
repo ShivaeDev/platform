@@ -39,7 +39,6 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		);
 		started = {
 			boss,
-			changes: yield* Scope.provide(inspection.changes(), scope),
 			inspection,
 			time,
 			wakeWorkers: () => {

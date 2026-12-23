@@ -32,21 +32,39 @@ export function noticeEntry(
 	kind: NoticeKind,
 ): NoticeEntry {
 	let active = true;
+	function answering() {
+		return action !== undefined && registry.get(action.atom).waiting;
+	}
+	// A person started the action, so its answer ends it, not its notice, whose time starts again with that answer.
 	function dismiss() {
-		if (active) {
-			remove(id);
-			release();
+		if (!active) {
+			return;
 		}
+		active = false;
+		remove(id);
+		if (action === undefined || !answering()) {
+			release();
+			return;
+		}
+		const stop = registry.subscribe(action.atom, ({ waiting }) => {
+			if (!waiting) {
+				stop();
+				unmount();
+			}
+		});
 	}
 	function run() {
-		if (active && action && !registry.get(action.atom).waiting) {
+		if (active && action && !answering()) {
 			registry.set(action.atom, undefined);
 		}
 	}
+	const { expiresIn } = descriptor;
 	const expiry =
-		descriptor.expiresIn === undefined
+		expiresIn === undefined
 			? undefined
-			: clock.atom(Effect.andThen(Effect.sleep(descriptor.expiresIn), Effect.sync(dismiss))).pipe(Atom.setIdleTTL(0));
+			: clock
+					.atom((get) => (action && get(action.atom).waiting ? Effect.never : Effect.andThen(Effect.sleep(expiresIn), Effect.sync(dismiss))))
+					.pipe(Atom.setIdleTTL(0));
 	const resource = Atom.make((get) => {
 		if (action) {
 			get.mount(action.atom);
