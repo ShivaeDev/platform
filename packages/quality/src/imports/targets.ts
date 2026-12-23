@@ -31,6 +31,10 @@ export const importTargets = Effect.fn("Imports.importTargets")(function* (direc
 	const asked = requests.map(({ from, specifier }) => ({ from, specifier: specifier.replace(QUERY, "") }));
 	const paths = yield* compiler.resolveModules(root, asked);
 	return requests.map(({ from, specifier }, index): Endpoint | undefined => {
+		// Node resolves a builtin to its bare name, which would read as a file of the repository.
+		if (builtinName(specifier) !== undefined) {
+			return external(specifier);
+		}
 		const path = paths[index] ?? nodeResolution(specifier.replace(QUERY, ""), join(root, from));
 		if (path !== undefined) {
 			return endpointAt(root, specifier, path);

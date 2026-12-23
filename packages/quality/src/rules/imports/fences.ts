@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { SetupFailure } from "#failure.ts";
 import { crossingsOf } from "#imports/fences/crossings.ts";
-import { Declarations } from "#imports/fences/declarations.ts";
+import { Declarations } from "#imports/fences/Declarations.ts";
 import { discoverFences } from "#imports/fences/discover.ts";
 import { policyProblems } from "#imports/fences/policyProblems.ts";
 import { importGraph } from "#imports/graph.ts";

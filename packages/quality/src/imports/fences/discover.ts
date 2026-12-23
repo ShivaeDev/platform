@@ -2,7 +2,7 @@ import { posix, resolve } from "node:path";
 import { Effect } from "effect";
 import { importedDefault } from "#adapters/importedDefault.ts";
 import { decodeWith, validOrFail } from "#decoded.ts";
-import { Declarations } from "#imports/fences/declarations.ts";
+import { Declarations } from "#imports/fences/Declarations.ts";
 import type { WorkspacePackage } from "#imports/workspace.ts";
 import type { RuleInputs } from "#rule.ts";
 

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { type ImportEdge, importGraph } from "#imports/graph.ts";
-import { importLoops } from "#imports/importLoops.ts";
+import { importLoops } from "#imports/loops.ts";
 import { shortestPath } from "#imports/shortestPath.ts";
 import { defineRule } from "#rule.ts";
 

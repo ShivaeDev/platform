@@ -111,13 +111,15 @@ const nothingTouchesTheDisk = fence("nothing-touches-the-disk")
 		legal: ["packages/cms/src/edit.ts", external("node:path")],
 	});
 
-function linked(name: string) {
-	return repositoryLinks(`node_modules/@demo/${name}`, `../../packages/${name}`);
-}
-
 ruleStory.it(
 	"no import crosses a boundary that the repository declares, and whoever meets it reads why it is there",
-	[repositoryShows(GAME), qualityInstalled(), linked("cms"), linked("game"), linked("simulation")],
+	[
+		repositoryShows(GAME),
+		qualityInstalled(),
+		repositoryLinks("node_modules/@demo/cms", "../../packages/cms"),
+		repositoryLinks("node_modules/@demo/game", "../../packages/game"),
+		repositoryLinks("node_modules/@demo/simulation", "../../packages/simulation"),
+	],
 	function* ({ check, marked }) {
 		yield* check(importFences, { fences: [nothingTouchesTheDisk] });
 

@@ -118,13 +118,15 @@ export const greet = [hostname, window.name];
 	"script/release.ts": "export const release = 1;\n",
 };
 
-function linked(name: string) {
-	return repositoryLinks(`node_modules/@club/${name}`, `../../packages/${name}`);
-}
-
 ruleStory.it(
 	"browser code never pulls in server code, and shared code runs in both",
-	[repositoryShows(CLUB), linked("cli"), linked("host"), linked("ui"), linked("words")],
+	[
+		repositoryShows(CLUB),
+		repositoryLinks("node_modules/@club/cli", "../../packages/cli"),
+		repositoryLinks("node_modules/@club/host", "../../packages/host"),
+		repositoryLinks("node_modules/@club/ui", "../../packages/ui"),
+		repositoryLinks("node_modules/@club/words", "../../packages/words"),
+	],
 	function* ({ check, marked }) {
 		yield* check(importsRuntime);
 
