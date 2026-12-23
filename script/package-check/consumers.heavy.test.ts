@@ -1,15 +1,22 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { consumers, failingScenario, undeclaredNames } from "#package-check/test-support/consumers.ts";
-import { packingGitConsumer } from "#package-check/test-support/packingGitConsumer.ts";
+import { consumers, failingScenario, missingDependency, packingGitConsumer, undeclaredNames } from "#package-check/test-support/consumers.ts";
 
 consumers.it(
-	"leaves no Git packer writing when consumer cleanup begins",
+	"starts no Git packing that would still write while a consumer is deleted",
 	[packingGitConsumer],
-	function* ({ check, remaining, writesAtCleanup }) {
+	function* ({ check }) {
+		expect(yield* check()).toBeUndefined();
+	},
+	30_000,
+);
+
+consumers.it(
+	"fails with the check that fails, and leaves no install behind",
+	[failingScenario],
+	function* ({ check, remaining }) {
 		yield* outcomes([
-			["consumer check", () => check(), undefined],
-			["writes at cleanup", () => writesAtCleanup(), []],
+			["consumer check", () => check(), expect.stringContaining("scenario defect")],
 			["remaining installs", () => remaining(), []],
 		]);
 	},
@@ -17,22 +24,10 @@ consumers.it(
 );
 
 consumers.it(
-	"keeps each install until its checks end, removes it before the next one, and fails with the check that fails",
-	[failingScenario],
-	function* ({ check, observations, remaining }) {
-		yield* outcomes([
-			["consumer check", () => check(), expect.stringContaining("scenario defect")],
-			[
-				"observations",
-				() => observations(),
-				[
-					{ directories: 1, stage: "consumer" },
-					{ directories: 1, stage: "bin" },
-					{ directories: 1, stage: "scenario" },
-				],
-			],
-			["remaining installs", () => remaining(), []],
-		]);
+	"names the consumer that cannot be installed",
+	[missingDependency],
+	function* ({ check }) {
+		expect(yield* check()).toMatch(/--filter \.\/probe .*never-published/su);
 	},
 	30_000,
 );

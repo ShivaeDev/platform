@@ -1,0 +1,5 @@
+{
+  "extends": "@shivaedev/quality/tsconfig/package.json",
+  "compilerOptions": { "customConditions": ["source"], "outDir": "dist", "types": ["node"] },
+  "include": ["*.ts"]
+}

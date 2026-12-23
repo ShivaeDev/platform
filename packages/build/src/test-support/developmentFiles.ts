@@ -18,6 +18,7 @@ import { getCompileCacheDir } from "node:module";
 import { Worker } from "node:worker_threads";
 import { label } from "#runtime";
 import { greeting } from "#server/greeting.ts";
+import "#generated/modules/notes/notes.ts";
 import "#modules/notes/list.ts";
 const client = readFileSync("src/generated/modules/notes/notes.ts", "utf8").includes("starred") ? "with starred" : "without starred";
 const database = existsSync("database.txt") ? readFileSync("database.txt", "utf8") : "";
@@ -82,6 +83,7 @@ writeFileSync("database.txt", readFileSync("prepared.txt", "utf8") + files.join(
 	"src/server/worker.ts": hostFile("worker"),
 	"src/unselected.ts": 'throw new Error("Development did not start the hosts from source");\n',
 	"vite.config.ts": `import { buildPlugin } from "@shivaedev/build/adapters/buildPlugin.ts";
-export default { plugins: [buildPlugin()], server: { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 0), strictPort: true } };
+const withoutFilesOfHosts = { ignored: ["**/*.cache", "**/*.txt", "**/node-compile-cache/**"] };
+export default { plugins: [buildPlugin()], server: { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 0), strictPort: true, watch: withoutFilesOfHosts } };
 `,
 };

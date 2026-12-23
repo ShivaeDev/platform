@@ -1,54 +1,55 @@
+import { basename, join } from "node:path";
 import { Console, Duration, Effect, FileSystem } from "effect";
 import { freeDiskMebibytes } from "#package-check/adapters/freeDiskMebibytes.ts";
 import { checkBins } from "#package-check/bins.ts";
-import { checkConsumer } from "#package-check/consumer.ts";
+import { type Consumer, checkConsumer, writeConsumer } from "#package-check/consumer.ts";
+import { consumerWorkspace } from "#package-check/consumerWorkspace.ts";
 import { command } from "#package-check/io.ts";
 import { decodeVersions, type Package } from "#package-check/model.ts";
 import { scenarios } from "#package-check/scenarios.ts";
 
-// Each check runs one process at a time beside this one, and a CI runner has four cores.
 const CONSUMERS_AT_ONCE = 3;
 
 export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (root: string, packages: readonly Package[], temporary: string) {
+	const fs = yield* FileSystem.FileSystem;
 	const catalog = decodeVersions(yield* command(root, "pnpm", ["config", "get", "catalog", "--json"]));
 	const store = (yield* command(root, "pnpm", ["store", "path", "--silent"])).trim();
+	const folder = yield* fs.makeTempDirectoryScoped({ directory: temporary, prefix: "consumers-" });
+	const consumers = (yield* Effect.forEach(packages, (pkg) => consumersOf(root, pkg, folder))).flat();
+	const written = yield* Effect.forEach(consumers, (consumer) =>
+		Effect.map(writeConsumer(root, packages, consumer), (contents) => ({ consumer, contents })),
+	);
+	yield* fs.writeFileString(join(folder, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, packages));
+	function install(...only: readonly string[]) {
+		const options = ["--recursive", "--loglevel=error", "--ignore-scripts", "--frozen-lockfile=false", "--store-dir", store];
+		return command(folder, "pnpm", [...only, "install", ...options]);
+	}
+	// pnpm does not name the consumer that it cannot install, so a failed run installs them one by one until that one fails.
+	yield* install().pipe(
+		Effect.tapError(() => Effect.forEach(consumers, ({ directory }) => install("--filter", `./${basename(directory)}`), { discard: true })),
+	);
 	yield* Effect.forEach(
-		packages,
-		Effect.fnUntraced(function* (pkg) {
-			yield* Console.log(`Checking packed ${pkg.manifest.name}`);
-			const [duration] = yield* checkPackage(root, pkg, packages, catalog, temporary, store).pipe(
+		written,
+		Effect.fnUntraced(function* ({ consumer, contents }) {
+			const name = `${consumer.pkg.manifest.name}${consumer.scenario === undefined ? "" : " without optional peers"}`;
+			yield* Console.log(`Checking packed ${name}`);
+			const [duration] = yield* checkConsumer(consumer, contents, catalog).pipe(
+				Effect.andThen(consumer.scenario === undefined ? checkBins(root, consumer.pkg, consumer.directory) : Effect.void),
 				Effect.timed,
-				Effect.ensuring(logFreeDisk(temporary, pkg.manifest.name)),
 			);
-			yield* Console.log(`Passed packed ${pkg.manifest.name} (${Math.round(Duration.toMillis(duration))}ms)`);
+			// Deleting the many small files from Node takes two to three times as long.
+			yield* command(folder, "rm", ["-r", "--", consumer.directory]);
+			yield* Console.log(`Passed packed ${name} (${Math.round(Duration.toMillis(duration))}ms, ${yield* freeDiskMebibytes(temporary)} MiB free)`);
 		}),
 		{ concurrency: CONSUMERS_AT_ONCE, discard: true },
 	);
-});
+}, Effect.scoped);
 
-const checkPackage = Effect.fn("Packed.checkPackage")(function* (
-	root: string,
-	pkg: Package,
-	packages: readonly Package[],
-	catalog: Readonly<Record<string, string>>,
-	temporary: string,
-	store: string,
-) {
+const consumersOf = Effect.fn("Packed.consumersOf")(function* (root: string, pkg: Package, folder: string) {
+	const directory = join(folder, pkg.manifest.name.replace(/^@.*\//u, ""));
+	const minimal = (yield* scenarios(root, pkg)).map((scenario, index): Consumer => ({ directory: `${directory}-minimal-${index}`, pkg, scenario }));
+	const consumers: Consumer[] = [{ directory, pkg }, ...minimal];
 	const fs = yield* FileSystem.FileSystem;
-	const prefix = `${pkg.manifest.name.replace("/", "-")}-`;
-	yield* Effect.gen(function* () {
-		const consumer = yield* fs.makeTempDirectoryScoped({ directory: temporary, prefix });
-		yield* checkConsumer(root, pkg, packages, catalog, consumer, store);
-		yield* checkBins(root, pkg, consumer);
-	}).pipe(Effect.scoped);
-	for (const [index, scenario] of (yield* scenarios(root, pkg)).entries()) {
-		yield* Effect.gen(function* () {
-			const consumer = yield* fs.makeTempDirectoryScoped({ directory: temporary, prefix: `${prefix}${index}-` });
-			yield* checkConsumer(root, pkg, packages, catalog, consumer, store, scenario);
-		}).pipe(Effect.scoped);
-	}
-});
-
-const logFreeDisk = Effect.fn("Packed.logFreeDisk")(function* (temporary: string, name: string) {
-	yield* Console.log(`Free disk after packed ${name}: ${yield* freeDiskMebibytes(temporary)} MiB`);
+	yield* Effect.forEach(consumers, (consumer) => fs.makeDirectory(consumer.directory), { discard: true });
+	return consumers;
 });

@@ -1,15 +1,13 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { declarationProblems } from "#package-check/adapters/declarationProblems.ts";
 import { consumerDependencies } from "#package-check/consumerDependencies.ts";
-import { consumerWorkspace } from "#package-check/consumerWorkspace.ts";
 import { checkEffectCopies } from "#package-check/effectCopies.ts";
 import { blockedEntries, exportEntries, packedFiles } from "#package-check/exports.ts";
 import { command, requireThat, writeJson } from "#package-check/io.ts";
 import type { Package } from "#package-check/model.ts";
 import { checkRuntimeExports } from "#package-check/runtimeExports.ts";
 import type { Scenario } from "#package-check/scenarios.ts";
-import { checkUnhoisted } from "#package-check/unhoisted.ts";
 import { writeFixtures } from "#package-check/writeFixtures.ts";
 
 export const compilerOptions = {
@@ -28,31 +26,27 @@ export const compilerOptions = {
 	verbatimModuleSyntax: true,
 };
 
-export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
+export interface Consumer {
+	readonly directory: string;
+	readonly pkg: Package;
+	readonly scenario?: Scenario;
+}
+
+export const writeConsumer = Effect.fn("Packed.writeConsumer")(function* (
 	root: string,
-	pkg: Package,
 	packages: readonly Package[],
-	catalog: Readonly<Record<string, string>>,
-	consumer: string,
-	store: string,
-	scenario?: Scenario,
+	{ directory: consumer, pkg, scenario }: Consumer,
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const imports = yield* writeFixtures(root, pkg, consumer, scenario?.fixtures);
-	const { dependencies, tarballs } = yield* consumerDependencies(pkg, packages, imports, scenario?.omitOptionalPeers, scenario?.shell !== undefined);
+	const dependencies = yield* consumerDependencies(pkg, packages, imports, scenario !== undefined);
 	yield* writeJson(join(consumer, "package.json"), {
 		dependencies,
-		name: "packed-consumer",
+		name: basename(consumer),
 		private: true,
 		type: "module",
 	});
-	yield* fs.writeFileString(join(consumer, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, tarballs, scenario?.shell));
-	yield* writeJson(
-		join(consumer, "tsconfig.json"),
-		scenario?.tsconfig === undefined
-			? { compilerOptions, include: ["*.ts"] }
-			: { compilerOptions: { customConditions: ["source"], outDir: "dist", types: ["node"] }, extends: scenario.tsconfig, include: ["*.ts"] },
-	);
+	yield* writeJson(join(consumer, "tsconfig.json"), { compilerOptions, include: ["*.ts"] });
 	yield* writeJson(join(consumer, "tsconfig.nodenext.json"), {
 		compilerOptions: { module: "NodeNext", moduleResolution: "NodeNext" },
 		extends: "./tsconfig.json",
@@ -75,21 +69,21 @@ export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
 			)
 			.join("\n"),
 	);
-	yield* command(consumer, "pnpm", ["install", "--ignore-scripts", "--frozen-lockfile=false", "--store-dir", store]);
+	return { blocked: scenario === undefined ? yield* blockedImports(pkg, packed) : [], entries, imports };
+});
+
+export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
+	{ directory: consumer, pkg, scenario }: Consumer,
+	{ blocked, entries, imports }: Effect.Success<ReturnType<typeof writeConsumer>>,
+	catalog: Readonly<Record<string, string>>,
+) {
 	yield* checkEffectCopies(consumer, catalog);
-	if (scenario?.shell === "unhoisted") {
-		yield* checkUnhoisted(pkg, consumer);
-		return;
-	}
-	if (scenario?.omitOptionalPeers) {
+	if (scenario !== undefined) {
 		yield* checkOptionalPeers(pkg, consumer, imports);
 	}
 	const problems = yield* declarationProblems(consumer);
 	yield* requireThat(problems.length === 0, `${pkg.manifest.name}: ${problems.join("\n")}`);
-	if (scenario?.tsconfig !== undefined) {
-		yield* command(consumer, "node_modules/.bin/tsc", ["--project", "tsconfig.json"]);
-	}
-	yield* checkRuntimeExports(consumer, entries, scenario === undefined ? yield* blockedImports(pkg, packed) : []);
+	yield* checkRuntimeExports(consumer, entries, blocked);
 	yield* runFixtures(consumer, scenario?.run ?? []);
 });
 
