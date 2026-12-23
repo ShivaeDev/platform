@@ -1,12 +1,13 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { ClientModule } from "#client/module.ts";
 import { prerenderPages } from "#client/prerender.ts";
+import { browserAuth } from "#test/notes/browserAuth.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { websiteVariants } from "#test/website/variants.tsx";
 
-const auth = { signOut: Atom.fn<void>()(() => Effect.void) };
+const auth = browserAuth(() => Promise.reject(new Error("A build has no server")), Atom.runtime(Layer.empty));
 
 // What somebody who reads the page's source finds in it, without the tags.
 function copyOf(body: string): string {

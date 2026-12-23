@@ -13,7 +13,6 @@ export const accountModule = clientModule({ account: Account }, () => ({
 		const signIn = createRoute({
 			component: (): ReactElement => (
 				<LoginScreen
-					auth={root.useRouteContext().auth}
 					initialMode={signIn.useSearch().mode ?? "sign-in"}
 					onAuthenticated={useSessionRecheck()}
 					returnTo={signIn.useSearch().returnTo}
@@ -27,18 +26,18 @@ export const accountModule = clientModule({ account: Account }, () => ({
 			}),
 		});
 		const forgotPassword = createRoute({
-			component: (): ReactElement => <ForgotPassword auth={root.useRouteContext().auth} />,
+			component: ForgotPassword,
 			getParentRoute: () => root,
 			path: "/forgot-password",
 		});
 		const resetPassword = createRoute({
-			component: (): ReactElement => <ResetPassword auth={root.useRouteContext().auth} token={resetPassword.useSearch().token} />,
+			component: (): ReactElement => <ResetPassword token={resetPassword.useSearch().token} />,
 			getParentRoute: () => root,
 			path: "/reset-password",
 			validateSearch: (search: Record<string, unknown>) => ({ token: typeof search.token === "string" ? search.token : "" }),
 		});
 		const accountPage = createRoute({
-			component: (): ReactElement => <AccountScreen auth={root.useRouteContext().auth} />,
+			component: AccountScreen,
 			getParentRoute: () => root,
 			path: "/account",
 			staticData: { signedIn: true },

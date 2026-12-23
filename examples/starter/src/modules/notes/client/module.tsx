@@ -15,7 +15,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 		const parent = createRoute({ getParentRoute: () => root, id: "notes", staticData: { signedIn: true } });
 		const list = queryRoute(() => notes.list.query());
 		const index = createRoute({
-			component: (): ReactElement => <NotesScreen query={list.useQuery()} signOut={index.useRouteContext().auth.signOut} />,
+			component: (): ReactElement => <NotesScreen query={list.useQuery()} />,
 			getParentRoute: () => parent,
 			...list,
 			path: "/",

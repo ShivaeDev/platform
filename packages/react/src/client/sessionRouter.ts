@@ -73,7 +73,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	const queryLook = { failure: queryFailure, loading: queryLoading };
 	const router = createRouter({
 		context: {
-			auth,
 			modules: connection.modules,
 			navigate: (href: string) => navigateTo(router, href),
 			redirects: { signedOut: signInRedirect(SIGN_IN) },
@@ -86,7 +85,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
 		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
+		InnerWrap: ({ children }) => createElement(SessionShell, { auth, children, connection, loadFailure, notices, queryLook, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),

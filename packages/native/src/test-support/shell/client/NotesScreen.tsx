@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
-import type { RegisteredAuth } from "@shivaedev/react/client/module.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { BrowserDialog } from "#test/shell/client/BrowserDialog.tsx";
 import { DialogWithMenu } from "#test/shell/client/DialogWithMenu.tsx";
 import { OwnDialog } from "#test/shell/client/OwnDialog.tsx";
 
-export function NotesScreen({ auth, titles }: { readonly auth: RegisteredAuth; readonly titles: readonly string[] }) {
-	const signOut = useSignOut(auth.signOut);
+export function NotesScreen({ titles }: { readonly titles: readonly string[] }) {
+	const signOut = useSignOut(useAuth().signOut);
 	return (
 		<main>
 			<h1>Your notes</h1>

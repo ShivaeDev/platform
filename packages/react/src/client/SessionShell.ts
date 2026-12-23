@@ -5,10 +5,11 @@ import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { LoadFailureContext } from "#client/AppFailure.ts";
 import { ShellBoundary } from "#client/adapters/ShellBoundary.ts";
 import type { AppConnection } from "#client/app.ts";
-import type { RegisteredSession } from "#client/module.ts";
+import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { type QueryLook, QueryLookContext } from "#client/QueryLookContext.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { ShellQueryProvider } from "#client/shellQuery.ts";
+import { AuthContext } from "#client/useAuth.ts";
 import { ConnectionProvider } from "#client/useConnectionStatus.ts";
 import { useOutsideShell } from "#client/useOutsideShell.ts";
 
@@ -19,6 +20,7 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 const UNWATCHED: Atom.Atom<unknown> = Atom.make(undefined);
 
 interface Shell {
+	readonly auth: RegisteredAuth;
 	readonly children: ReactNode;
 	readonly connection: AppConnection;
 	readonly loadFailure: ComponentType<FailureLayout>;
@@ -29,7 +31,7 @@ interface Shell {
 }
 
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary and the shell read the session as it is now. A signed-in viewer reaches a guest-only page only while the auth owner still reports a session the server has ended, so the signed-in shell, with its way to sign out, never wraps one.
-export function SessionShell({ children: page, connection, loadFailure, notices, queryLook, session, shell }: Shell) {
+export function SessionShell({ auth, children: page, connection, loadFailure, notices, queryLook, session, shell }: Shell) {
 	const current = session();
 	// A visitor of a signed-out page gets no connection for this alone; the watch starts on the connection of the session.
 	useAtomMount(current === null ? UNWATCHED : connection.hostPage);
@@ -47,5 +49,9 @@ export function SessionShell({ children: page, connection, loadFailure, notices,
 			createElement(ShellBoundary, null, createElement(notices ?? PassThrough, null, shelled)),
 		),
 	);
-	return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: current }));
+	return createElement(
+		ConnectionProvider,
+		{ client: connection },
+		createElement(AuthContext.Provider, { value: auth }, createElement(PermissionBoundary, { children, session: current })),
+	);
 }
