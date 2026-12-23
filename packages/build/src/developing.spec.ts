@@ -123,7 +123,7 @@ developmentApp.it(
 developmentApp.it(
 	"a Vite configuration saved while an operation is still being generated restarts Vite and the server, which gets the new client",
 	[],
-	function* ({ devServerAnswers, hostStarts, saves, start, untilPrinted }) {
+	function* ({ devServerAnswers, hostStarts, saves, start, untilHostStarts, untilPrinted }) {
 		yield* start({ worker: false });
 		yield* hostStarts();
 
@@ -134,9 +134,7 @@ developmentApp.it(
 		yield* untilPrinted("The round waits until its generator closes");
 		yield* saves({ "vite.config.ts": `${DEVELOPMENT_FILES["vite.config.ts"]}\n` });
 
-		yield* outcomes([
-			["the server", () => hostStarts(), { ...HOST, client: "with starred" }],
-			["Vite answers", () => devServerAnswers(), true],
-		]);
+		yield* untilHostStarts({ ...HOST, client: "with starred" });
+		expect(yield* devServerAnswers()).toBe(true);
 	},
 );

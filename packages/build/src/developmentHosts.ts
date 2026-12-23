@@ -78,6 +78,9 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 	const waiting = new Set<string>();
 	const collect = Effect.fnUntraced(function* () {
 		for (const save of yield* Queue.clear(vite.saved)) {
+			if (save.isGenerated) {
+				continue;
+			}
 			waiting.add(save.file);
 			ledger.save(save);
 		}

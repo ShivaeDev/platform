@@ -7,6 +7,7 @@ import type { SettledRounds } from "#generateRound.ts";
 
 export interface SavedFile {
 	readonly file: string;
+	readonly isGenerated: boolean;
 	readonly isNew: boolean;
 }
 
@@ -27,10 +28,8 @@ function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<SavedF
 			});
 			const generated = join(server.config.root, "src", "generated", sep);
 			server.watcher.on("all", (event, file) => {
-				// The generator reports what it rewrote itself, before the watcher does.
-				if (!file.startsWith(generated)) {
-					Queue.offerUnsafe(saved, { file, isNew: event === "add" });
-				}
+				// The generator reports what it rewrote. The event only wakes the runner, for a round that began after the runner had asked.
+				Queue.offerUnsafe(saved, { file, isGenerated: file.startsWith(generated), isNew: event === "add" });
 			});
 		},
 		name: "shivaedev:build-hosts",
