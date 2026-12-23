@@ -4,6 +4,7 @@ import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorag
 import { clearDrafts, type DraftSession, draftSession } from "@shivaedev/form/adapters/draftSession.ts";
 import { type DraftPersistence, DraftStorageProvider } from "@shivaedev/form/persistence.ts";
 
+// Only tests give another draft storage; an app keeps drafts in the browser.
 const provider = Effect.flatMap(Effect.serviceOption(DraftStorageProvider), (given) =>
 	Option.isSome(given) ? Effect.succeed(given.value) : Effect.provide(DraftStorageProvider, browserDraftStorage),
 );

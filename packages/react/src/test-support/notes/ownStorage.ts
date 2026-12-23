@@ -23,6 +23,9 @@ export const ownStorage = Effect.gen(function* () {
 		),
 		layer: Layer.mergeAll(notes.layer, Layer.succeed(SessionMemory, memory), Layer.succeed(Clock.Clock, yield* Clock.Clock)),
 		notes: notes.users,
+		olderSession: Effect.orDie(
+			memory.write(JSON.stringify({ session: { expiresAt: "1970-01-01T01:00:00.000Z", id: "alice session 1" }, user: { id: "alice" } })),
+		),
 		remembered: Effect.orElseSucceed(memory.read, () => null),
 	};
 });

@@ -78,6 +78,25 @@ notesApp.it(
 );
 
 notesApp.it(
+	"after an update that remembers more about her than the older app did, she starts as on a first visit",
+	[appRemembers, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* alice.closesTheTab();
+		yield* alice.lastUsedAnOlderApp();
+		yield* theServer.holdsNext("session");
+		yield* alice.opensTab("/");
+		expect(yield* alice.page()).toBe("Checking your session…");
+
+		yield* theServer.letsGo("session");
+
+		yield* outcomes([
+			["list", () => alice.list(), ["Buy milk in Home"]],
+			["remembered", () => alice.remembered(), expect.stringContaining('"email":"alice@notes.example"')],
+		]);
+	},
+);
+
+notesApp.it(
 	"the browser keeps who she is until her session would have ended, and never what would sign somebody in",
 	[appRemembers, opens("alice", "/")],
 	function* ({ alice, theApp, theServer }) {

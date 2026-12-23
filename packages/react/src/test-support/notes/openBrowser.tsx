@@ -184,6 +184,7 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		isOffline: () => connection.lost,
 		kept: state.kept.notes,
 		losesStoredData: state.kept.emptied,
+		olderSession: state.kept.olderSession,
 		open,
 		reload,
 		reloadsIfAsked: Effect.suspend(() => {
