@@ -16,32 +16,23 @@ export type EffectTestOptions = TestOptions & {
 	readonly clock?: EffectClock;
 };
 
-export type EffectTestBody<THarness, TProvided, A = unknown> = (
-	harness: THarness,
-	context: TestContext,
-) => Generator<Effect.Effect<unknown, unknown, TProvided | Scope.Scope>, A, never> | Effect.Effect<A, unknown, TProvided | Scope.Scope>;
-
-export type EffectTest<THarness, TProvided> = <A, TEff extends Effect.Effect<unknown, unknown, TProvided | Scope.Scope>>(
-	name: string,
-	body: (harness: THarness, context: TestContext) => Generator<TEff, A, never> | Effect.Effect<A, unknown, TProvided | Scope.Scope>,
-	options?: number | EffectTestOptions,
-) => void;
-
-export interface EffectTester<THarness, TProvided> extends EffectTest<THarness, TProvided> {
-	readonly each: <TItem>(
-		cases: readonly TItem[],
-	) => <A, TEff extends Effect.Effect<unknown, unknown, TProvided | Scope.Scope>>(
+export interface EffectTest<R, TArgs extends readonly unknown[] = [context: TestContext]> {
+	<TEffect extends Effect.Effect<unknown, unknown, R>, A>(
 		name: string,
-		body: (item: TItem, harness: THarness, context: TestContext) => Generator<TEff, A, never> | Effect.Effect<A, unknown, TProvided | Scope.Scope>,
+		body: (...args: TArgs) => Generator<TEffect, A, never>,
 		options?: number | EffectTestOptions,
-	) => void;
-	readonly fails: EffectTest<THarness, TProvided>;
-	readonly only: EffectTest<THarness, TProvided>;
-	readonly runIf: (requirement: RunRequirement) => EffectTest<THarness, TProvided>;
-	readonly skip: EffectTest<THarness, TProvided>;
+	): void;
+	<A, E>(name: string, body: (...args: TArgs) => Effect.Effect<A, E, R>, options?: number | EffectTestOptions): void;
 }
 
-export interface MakeEffectItOptions<THarness, TTestLayer extends AnyTestLayer> {
+export interface EffectTester<R> extends EffectTest<R> {
+	readonly fails: EffectTest<R>;
+	readonly only: EffectTest<R>;
+	readonly runIf: (requirement: RunRequirement) => EffectTest<R>;
+	readonly skip: EffectTest<R>;
+}
+
+export interface MakeEffectItOptions<TTestLayer extends AnyTestLayer> {
 	readonly around?:
 		| (<A, E>(
 				effect: Effect.Effect<A, E, Layer.Success<TTestLayer> | Scope.Scope>,
@@ -49,31 +40,13 @@ export interface MakeEffectItOptions<THarness, TTestLayer extends AnyTestLayer> 
 		| undefined;
 	readonly clock?: EffectClock | undefined;
 	readonly layer: TTestLayer;
-	readonly makeHarness: (context: TestContext) => Effect.Effect<THarness, unknown, Layer.Success<TTestLayer> | Scope.Scope>;
 }
 
-export interface MakeEffectItResult<THarness, TProvided> {
-	readonly effectApp: EffectTester<THarness, TProvided>;
-}
-
-export interface EffectItTest<R, TArgs extends readonly unknown[] = [context: TestContext]> {
-	<TEffect extends Effect.Effect<unknown, unknown, R>, A>(
-		name: string,
-		body: (...args: TArgs) => Generator<TEffect, A, never>,
-		options?: number | TestOptions,
-	): void;
-	<A, E>(name: string, body: (...args: TArgs) => Effect.Effect<A, E, R>, options?: number | TestOptions): void;
-}
-
-export interface EffectItTester<R> extends EffectItTest<R> {
-	readonly each: <TItem>(cases: readonly TItem[]) => EffectItTest<R, [item: TItem]>;
-	readonly fails: EffectItTest<R>;
-	readonly only: EffectItTest<R>;
-	readonly runIf: (requirement: RunRequirement) => EffectItTest<R>;
-	readonly skip: EffectItTest<R>;
+export interface EffectItTester extends EffectTester<Scope.Scope> {
+	readonly each: <TItem>(cases: readonly TItem[]) => EffectTest<Scope.Scope, [item: TItem]>;
 }
 
 export type EffectIt = TestAPI & {
-	readonly effect: EffectItTester<Scope.Scope>;
-	readonly live: EffectItTester<Scope.Scope>;
+	readonly effect: EffectItTester;
+	readonly live: EffectItTester;
 };

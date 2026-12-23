@@ -55,4 +55,4 @@ const sessions = sql<{ count: number }>`select count(*)::int as count from pg_st
 yield* observeUntil(sessions, (count) => count === 0, "the app's sessions to close");
 ```
 
-It reads every 25 milliseconds, wants the condition to hold twice in a row, and fails with `NeverSettled` after five seconds, naming the last value it read. Each has an option. With `clock: "test"` it moves the story's clock between reads.
+It reads every 25 milliseconds, wants the condition to hold twice in a row (`stableReads`), and fails with `NeverSettled` after five seconds (`within`), naming the last value it read. With `clock: "test"` it moves the story's clock between reads.
