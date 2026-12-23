@@ -300,7 +300,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it. Say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
 
 ## Start from the last session
 
