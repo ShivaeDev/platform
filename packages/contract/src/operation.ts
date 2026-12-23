@@ -18,7 +18,6 @@ declare class BivariantHost<TFn extends (...args: never[]) => unknown> {
 	method(...args: Parameters<TFn>): ReturnType<TFn>;
 }
 
-// TypeScript compares a method's parameters loosely, so a list of operations takes ones with different payloads.
 type Bivariant<TFn extends (...args: never[]) => unknown> = BivariantHost<TFn>["method"];
 
 export interface OperationShape {
