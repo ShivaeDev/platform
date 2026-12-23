@@ -49,7 +49,7 @@ const newOrder = () =>
 	});
 ```
 
-Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`. For a number that may stay empty, wrap everything after the trim in `emptyAsNull` from `@shivaedev/form/emptyAsNull.ts`, which decodes `""` to `null`.
+Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 

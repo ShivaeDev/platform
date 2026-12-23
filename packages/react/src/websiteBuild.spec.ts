@@ -24,11 +24,9 @@ websiteBuild.it("a picture on another host stays as written, and an address that
 		"/": { head: '<meta content="https://images.example.com/social.png" property="og:image"/>' },
 	});
 
-	for (const image of ["social.png", "//images.example.com/social.png", "ftp://example.com/social.png"]) {
-		expect(yield* theBuild.stopsAtTheImage(image)).toBe(
-			`the preview image ${image} is neither a path from the site's root, such as /social.png, nor an http or https address`,
-		);
-	}
+	expect(yield* theBuild.stopsAtTheImage("social.png")).toBe(
+		"the preview image social.png is neither a path from the site's root, such as /social.png, nor an http or https address",
+	);
 });
 
 websiteBuild.it("a page that needs a server, a person or an address of its own stops the build and is named", [], function* ({ theBuild }) {

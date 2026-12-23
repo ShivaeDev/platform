@@ -1,19 +1,18 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use } from "react";
 import { marketingLocation } from "#client/marketingRoutes.ts";
-import type { SignedOutRouter } from "#client/signedOutRouter.ts";
+import type { signedOutRouter } from "#client/signedOutRouter.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
 
 export interface SignedOutStart {
 	readonly loaded: Promise<void> | undefined;
-	readonly prepared: SignedOutRouter;
+	readonly router: ReturnType<typeof signedOutRouter>;
 }
 
 // Only a marketing location loads before the session check answers, and `loaded` holds that load: loading any other route would run its guard against a session nobody knows yet.
-export function startSignedOut(prepared: SignedOutRouter, pending: boolean): SignedOutStart {
-	const { router } = prepared;
+export function startSignedOut(router: SignedOutStart["router"], pending: boolean): SignedOutStart {
 	const early = pending && marketingLocation(router, router.latestLocation.pathname);
-	return { loaded: early ? router.load() : undefined, prepared };
+	return { loaded: early ? router.load() : undefined, router };
 }
 
 // TanStack renders no route until it has loaded, so the page suspends on the load: the server's prerender waits for it, and hydration keeps the server's markup until the same routes have loaded here. A page that started early keeps the same elements once the check answers signed out, so React keeps its markup on screen.
@@ -21,7 +20,7 @@ function LoadedRoutes({ start }: { readonly start: SignedOutStart }): ReactNode 
 	if (start.loaded !== undefined) {
 		use(start.loaded);
 	}
-	return createElement(RouterProvider, { router: start.prepared.router });
+	return createElement(RouterProvider, { router: start.router });
 }
 
 export function SignedOutRoutes({
@@ -33,9 +32,9 @@ export function SignedOutRoutes({
 	readonly pending: boolean;
 	readonly start: SignedOutStart;
 }): ReactNode {
-	useRouteHead(start.prepared.router);
+	useRouteHead(start.router);
 	if (start.loaded !== undefined) {
 		return createElement(Suspense, { fallback: checking }, createElement(LoadedRoutes, { start }));
 	}
-	return pending ? checking : createElement(RouterProvider, { router: start.prepared.router });
+	return pending ? checking : createElement(RouterProvider, { router: start.router });
 }
