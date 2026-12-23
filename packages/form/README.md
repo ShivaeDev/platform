@@ -117,6 +117,14 @@ The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outs
 | Server values arrive while a save runs          | They are the baseline, and the save does not replace them.                    |
 | `order.revert()`                                | Goes back to the latest baseline and removes an optional field she has added. |
 
+To refuse a save that would overwrite someone else's change, compare `order.origins.value` with the values the server has now. It holds, for each edited field, the encoded value that the edit grew from, or `undefined` for an optional field that was absent. A newer value from the server does not move it, and it comes back with [the draft after a reload](#what-survives-a-reload):
+
+```ts
+order.change("name", "Copy paper");
+order.receive({ name: "Card", quantity: "300" });
+order.origins.value; // { name: "Paper" }, and the server has "Card"
+```
+
 `receive` takes encoded values, so a number arrives as `String(row.quantity)`. After a save, the input still shows what she typed, such as a name with a space behind it. To show how the server spells it, map the handler's result with `savedValues: (saved) => encodedValues`; fields edited since keep their input.
 
 The `order.validate` atom shows every message and decodes the form without saving, for a preview or the next step of a wizard. It succeeds with the `encoded` and `decoded` values.
