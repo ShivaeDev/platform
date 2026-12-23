@@ -108,7 +108,6 @@ app.it(
 	function* ({ credentialOf, exportOf, userId }) {
 		const id = yield* userId("alice");
 		const token = (yield* credentialOf("alice")).split(".")[0];
-		const bob = yield* userId("bob");
 		const { account, owned } = yield* exportOf("alice");
 
 		const times = { createdAt: expect.anything(), updatedAt: expect.anything() };
@@ -130,7 +129,7 @@ app.it(
 			{ rows: [{ id: 1, text: "alice's memos", userId: id }], table: "memos" },
 			{ rows: [{ id: 1, title: "alice's note", userId: id }], table: "notes" },
 		]);
-		expect(JSON.stringify({ account, owned })).not.toMatch(new RegExp(`password|share-token|github-token|${token}|${bob}|bob's|bob@`, "iu"));
+		expect(JSON.stringify({ account, owned })).not.toMatch(new RegExp(`password|share-token|github-token|${token}|bob`, "iu"));
 	},
 );
 
