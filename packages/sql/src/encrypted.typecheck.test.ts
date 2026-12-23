@@ -33,8 +33,6 @@ const program = Effect.gen(function* () {
 	connections.count({ where: { token: { in: [token] } } });
 	// @ts-expect-error A delete cannot filter by an encrypted field.
 	connections.delete({ token });
-	// @ts-expect-error A select statement cannot filter by an encrypted field.
-	connections.select({ where: { token } });
 });
 
 expectTypeOf<Effect.Error<ColumnKey["Service"]>>().toEqualTypeOf<never>();

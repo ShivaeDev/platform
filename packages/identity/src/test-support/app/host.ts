@@ -1,4 +1,4 @@
-import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
@@ -10,6 +10,7 @@ import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { AccountClock } from "#server/account-clock/service.ts";
 import { AccountDayStart } from "#server/account-clock/settings.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
@@ -21,7 +22,6 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { betterAuthUserDirectory } from "#server/better-auth/userDirectory.ts";
-import { userProfiles } from "#server/better-auth/userProfiles.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { UserDirectory } from "#server/UserDirectory.ts";
 import { diagnostic, handlers, ServedApi } from "#test/app/api.ts";
@@ -55,15 +55,13 @@ function outage(lookups: { readonly provider: string }) {
 	};
 }
 
-type Database = NonNullable<BetterAuthOptions["database"]>;
-
-export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, database: Database, plugins: readonly BetterAuthPlugin[] = []) {
+export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plugins: readonly BetterAuthPlugin[] = []) {
 	const { base, defaultRole, env, missingOrigin, mount, nativeOrigins, options, siblingOrigins } = settings;
 	const emailAndPassword = { ...base.emailAndPassword, enabled: true, ...options.emailAndPassword };
 	const auth = defineAuth({
 		defaultRole: DEFAULT_ROLE,
 		nativeOrigins,
-		options: { ...base, ...options, database, emailAndPassword, plugins: [...base.plugins, ...plugins] },
+		options: { ...base, ...options, emailAndPassword, plugins: [...base.plugins, ...plugins] },
 		roles: Roles,
 	});
 	const origin =
@@ -80,11 +78,8 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, dat
 export const startHost = Effect.fn("App.startHost")(function* (settings: AppSettings) {
 	const { base, dayStart, env, handOver, maxBodySize } = settings;
 	const environment = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
-	const profileReads: (readonly string[])[] = [];
 	const lookups = {
 		accounts: 0,
-		failingAccounts: 0,
-		profiles: profileReads,
 		provider: "available",
 		sessionEndsBeforeAccounts: false,
 		sessions: 0,
@@ -94,7 +89,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const receiver = yield* otlpReceiver({});
 	Object.assign(env, { "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" });
 	const announced: unknown[] = [];
-	const { auth, mounted } = yield* mountAuth(settings, yield* betterAuthDatabase(), [outage(lookups)]).pipe(
+	const { auth, mounted } = yield* mountAuth(settings, [outage(lookups)]).pipe(
 		Effect.provide([recorder.layer, Layer.succeed(ChangeObserver, recordPublished(announced))]),
 	);
 	const storage = yield* authTestDatabase;
@@ -111,23 +106,15 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 			? lookup()
 			: Promise.reject(Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" }));
 	});
-	const { adapter, internalAdapter: guardedAdapter } = yield* Effect.promise(() => mounted.auth.$context);
+	const { internalAdapter: guardedAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	const { findAccounts } = guardedAdapter;
 	guardedAdapter.findAccounts = (userId) => (lookups.provider === "down" ? Promise.reject(providerError()) : findAccounts(userId));
-	const { findMany } = adapter;
-	adapter.findMany = (search) => {
-		const ids = search.where?.find(({ field, operator }) => field === "id" && operator === "in")?.value;
-		if (Array.isArray(ids)) {
-			lookups.profiles.push(ids.map(String));
-		}
-		return lookups.provider === "down" ? Promise.reject(providerError()) : findMany(search);
-	};
 	aroundApi(mounted.auth, "listUserAccounts", (_headers, lookup) => {
 		lookups.accounts += 1;
 		if (lookups.sessionEndsBeforeAccounts) {
 			return Effect.runPromise(storage.deleteSessions).then(lookup);
 		}
-		return lookups.accounts > lookups.failingAccounts ? lookup() : Promise.reject(new Error("accounts unavailable"));
+		return lookup();
 	});
 	const sessions: SessionPolicy["Service"] = {
 		...mounted.sessions,
@@ -183,13 +170,13 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		baseUrl: `http://127.0.0.1:${server.address.port}`,
 		clock: Context.get(context, AccountClock),
 		declaration: auth,
-		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory(auth))),
+		deletion: Context.get(context, AccountDeletion),
+		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory({ ...auth, roles: settings.roles ?? Roles }))),
 		fixtures,
 		logs: recorder.logs,
 		lookups,
 		models: Context.get(context, HostModels),
 		preferences: Context.get(context, AccountPreferencesStore),
-		profilesOf: (ids: readonly string[]) => userProfiles(mounted.profiles, ids).pipe(Effect.provide(recorder.layer)),
 		receiver,
 		revokeUnadmitted: mounted.revokeUnadmitted.pipe(Effect.provide(environment)),
 		stop,

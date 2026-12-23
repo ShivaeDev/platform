@@ -1,15 +1,12 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hasPermission, type Permission } from "#permission.ts";
-import type { User } from "#roleSet.ts";
-import { Access, AccessWithReaderTwice, AssignRoles, ReadAllUsers, ReadJobDetails, ReadJobs, ReadUsers } from "#test/policy.ts";
+import { Access, AssignRoles, ReadAllUsers, ReadJobDetails, ReadJobs, ReadUsers } from "#test/policy.ts";
 
 type RoleName = typeof Access.Role.Type;
-type Owner = "alice" | "bob";
 
 interface AccessEngine {
-	access: typeof Access | typeof AccessWithReaderTwice;
-	user: User<RoleName> | null | undefined;
+	role: RoleName | undefined;
 }
 
 const DECLARED_PERMISSIONS = [ReadUsers, ReadAllUsers, AssignRoles, ReadJobs, ReadJobDetails];
@@ -33,47 +30,22 @@ function grantedOf(grants: readonly Permission[]) {
 	return grantNames(DECLARED_PERMISSIONS.filter((permission) => hasPermission(grants, permission)));
 }
 
-function signedInUser(engine: AccessEngine) {
-	return engine.user === null || engine.user === undefined
-		? Effect.die(new Error("Declare signedIn(role) before reading alice's grants"))
-		: Effect.succeed(engine.user);
+function signedInRole({ role }: AccessEngine) {
+	return role === undefined ? Effect.die(new Error("Declare signedIn(role) before reading alice's grants")) : Effect.succeed(role);
 }
 
 export const accessStory = storyKit({
-	create: (): AccessEngine => ({ access: Access, user: undefined }),
+	create: (): AccessEngine => ({ role: undefined }),
 	name: "application access",
-	stages: ["policy", "session"],
+	stages: ["session"],
 	verbs: (engine) => ({
-		checkRead: (owner: Owner) => Effect.sync(() => engine.access.canAccess(engine.user, ReadUsers, owner)),
-		decodeRole: (stored: string) => outcomeOf(Schema.decodeUnknownEffect(engine.access.Role)(stored)),
-		resolve: (stored: string) => outcomeOf(engine.access.resolve(stored)),
-		resolvedGrants: () =>
-			Effect.gen(function* () {
-				const user = yield* signedInUser(engine);
-				return grantNames((yield* engine.access.resolve(user.role)).permissions);
-			}),
-		shownGrants: () => Effect.map(signedInUser(engine), (user) => grantedOf(engine.access.grants(user.role))),
+		resolve: (stored: string) => outcomeOf(Access.resolve(stored)),
+		shownGrants: () => Effect.map(signedInRole(engine), (role) => grantedOf(Access.grants(role))),
 	}),
 });
 
-export function readerDeclaredTwice() {
-	return accessStory.trait(
-		"policy",
-		"the role set declares reader with users.read and jobs.read, then again with roles.assign under a name known only at runtime",
-		(engine) => {
-			engine.access = AccessWithReaderTwice;
-		},
-	);
-}
-
 export function signedIn(role: RoleName) {
 	return accessStory.trait("session", `alice is already signed in as a ${role}`, (engine) => {
-		engine.user = { id: "alice", role };
-	});
-}
-
-export function signedOut(user: null | undefined) {
-	return accessStory.trait("session", `nobody is signed in, so the caller passes ${String(user)} as the user`, (engine) => {
-		engine.user = user;
+		engine.role = role;
 	});
 }

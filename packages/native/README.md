@@ -74,7 +74,7 @@ const start = Effect.gen(function* () {
 	if (import.meta.env.MODE === "native") {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
 		return yield* startPhone(container).pipe(
-			Effect.catchTag("NativeStartFailed", () => Effect.sync(() => showStartFailed(container))),
+			Effect.catchTag("NativeFailed", () => Effect.sync(() => showStartFailed(container))),
 			Effect.andThen(Effect.never),
 			Effect.scoped,
 		);
@@ -228,7 +228,7 @@ An installed app takes a newer page from your host, checks its signature and use
 
 Text in a form of `useEditor` or `useCreate` is [there again after the restart](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). Text that you keep without such a form is lost, so use one wherever a person types something to save.
 
-An update waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
+A notice offers the new page as soon as it is on the phone. It waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
 
 **When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
 
@@ -256,6 +256,16 @@ Stories run your real app on `installedPhone` from [`@shivaedev/test-kits`](http
 ## Install
 
 An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: run `pnpm shivaedev-native sync`, and it prints the `pnpm add` command for everything that is missing.
+
+The storage plugin still asks for Capacitor 8 and works with 9. These lines in `pnpm-workspace.yaml` keep one copy of Capacitor in the app, and without them `pnpm peers check` fails:
+
+```yaml
+overrides:
+  "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/core": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/ios": "catalog:"
+```
 
 A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
 

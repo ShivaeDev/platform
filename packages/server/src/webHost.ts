@@ -85,7 +85,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 			Effect.gen(function* () {
 				// The web options need the opened services, so an address or a proxy setting that refuses the start is read here first.
 				yield* hostTransport({});
-				const release = yield* announcedRelease;
+				const release = app.jobs?.runIn === "web" ? yield* announcedRelease : undefined;
 				const modules = yield* describedModules(app);
 				if (app.jobs?.runIn === "worker") {
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
@@ -95,11 +95,11 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					const pages = yield* pagesFor(app, options, modules);
 					const group = joinedGroups(modules?.group, pages?.group);
 					yield* sensitive.serve({ group });
-					return servedHost(webOptions(options, group, modules, pages, release), sensitive);
+					return servedHost(webOptions(options, group, modules, pages), sensitive);
 				});
 				return Layer.unwrap(served).pipe(
 					Layer.provideMerge(yield* describedServices(app, modules, "web")),
-					Layer.provideMerge(describedDatabase(app, modules, "web", app.jobs?.runIn === "web" ? release : undefined)),
+					Layer.provideMerge(describedDatabase(app, modules, "web", release)),
 				);
 			}),
 		),
@@ -118,11 +118,10 @@ function webOptions(
 	group: ReturnType<typeof joinedGroups>,
 	modules: DescribedModules | undefined,
 	pages: Effect.Success<ReturnType<typeof pagesFor>>,
-	buildVersion: string | undefined,
 ) {
 	const shared = {
 		...web,
-		config: { ...(buildVersion === undefined ? {} : { buildVersion }), ...(maxBodySize === undefined ? {} : { maxBodySize }) },
+		config: maxBodySize === undefined ? {} : { maxBodySize },
 		services: Layer.mergeAll(pages?.services ?? Layer.empty, services ?? Layer.empty),
 	};
 	const served = {

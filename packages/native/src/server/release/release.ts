@@ -1,6 +1,7 @@
-import { Console, Effect, FileSystem, Path, Ref, Result } from "effect";
+import { Console, Effect, FileSystem, Path, Ref } from "effect";
 import type { Platform } from "#projects/platform.ts";
 import type { Arrival } from "#server/release/Arrival.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { prepareAndroid } from "#server/release/android/prepare.ts";
 import { checkUpdates } from "#server/release/checkUpdates.ts";
 import { cleanCheckout } from "#server/release/cleanCheckout.ts";
@@ -8,7 +9,6 @@ import { ReleaseFailed } from "#server/release/Failed.ts";
 import { prepareIos } from "#server/release/ios/prepare.ts";
 import { refuse } from "#server/release/Refused.ts";
 import { type ReleaseRequest, released } from "#server/release/Request.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { sync } from "#sync.ts";
 
 // Both stores refuse an example's id by themselves, and nobody but the people who install the app would notice its origin.
@@ -16,19 +16,21 @@ const EXAMPLE_ORIGIN = /[./]example\.com$/u;
 
 const prepare = Effect.fn("Native.prepare")(function* (platform: Platform, request: ReleaseRequest) {
 	const { app, root } = request;
-	const checks = yield* Effect.all(
-		{
-			commit: cleanCheckout(root),
-			origin: EXAMPLE_ORIGIN.test(app.origin)
-				? refuse(`Declare the origin people use in src/nativeApp.ts; no phone reaches ${app.origin}`)
-				: Effect.void,
-			store: platform === "android" ? prepareAndroid(request) : prepareIos(request),
-			updates: checkUpdates(platform, request),
-		},
-		{ mode: "result" },
+	return yield* Effect.fromResult(
+		allPassed(
+			yield* Effect.all(
+				{
+					commit: cleanCheckout(root),
+					origin: EXAMPLE_ORIGIN.test(app.origin)
+						? refuse(`Declare the origin people use in src/nativeApp.ts; no phone reaches ${app.origin}`)
+						: Effect.void,
+					store: platform === "android" ? prepareAndroid(request) : prepareIos(request),
+					updates: checkUpdates(platform, request),
+				},
+				{ mode: "result" },
+			),
+		),
 	);
-	yield* refuseProblems(checks);
-	return yield* Effect.fromResult(Result.all(checks));
 });
 
 function whatArrived(arrival: Arrival, store: string, request: ReleaseRequest): string {

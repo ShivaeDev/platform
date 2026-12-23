@@ -29,13 +29,6 @@ function text(attributes: OtlpSpan["attributes"], key: string) {
 	return attributes.find((attribute) => attribute.key === key)?.value.stringValue;
 }
 
-export function queries(spans: readonly OtlpSpan[]) {
-	return spans.flatMap((span) => {
-		const query = text(span.attributes, "db.query.text") ?? text(span.attributes, "db.statement");
-		return query === undefined ? [] : [query];
-	});
-}
-
 export function errors(spans: readonly OtlpSpan[]) {
 	return spans.flatMap((span) => {
 		const service = text(span.resourceAttributes, "service.name");

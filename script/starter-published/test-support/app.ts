@@ -5,7 +5,6 @@ import { Effect, FileSystem } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { writeJson } from "#package-check/io.ts";
 import { runStarter } from "#starter-published/run.ts";
-import { checkUpgraded, crossesRegistryConsolidation } from "#starter-published/upgrade.ts";
 
 function answer<A, R>(check: Effect.Effect<A, { readonly message: string }, R>) {
 	return Effect.match(check, { onFailure: (error) => error.message, onSuccess: () => "passed" });
@@ -19,20 +18,18 @@ export const app = storyKit({
 		yield* fs.makeDirectory(directory);
 		yield* writeJson(join(directory, "package.json"), {
 			private: true,
-			scripts: { build: "node build.js", ready: "node ready.js" },
+			scripts: { ready: "node ready.js" },
 			type: "module",
 		});
 		yield* fs.writeFileString(join(directory, "pnpm-workspace.yaml"), "packages: []\n");
 		yield* fs.makeDirectory(join(directory, "node_modules/.bin"), { recursive: true });
 		yield* fs.symlink(join(process.cwd(), "node_modules/vitest/vitest.mjs"), join(directory, "node_modules/.bin/vitest"));
-		return { database: "postgres://localhost/starter-story", directory, root };
+		return { database: "postgres://localhost/starter-story", directory };
 	},
 	layer: NodeServices.layer,
 	name: "published starter check",
 	stages: ["source"],
-	verbs: ({ database, directory, root }, story) => ({
-		checksRestored: () => answer(crossesRegistryConsolidation(directory)),
-		checksUpgraded: () => answer(checkUpgraded(directory, root, database)),
+	verbs: ({ database, directory }, story) => ({
 		database,
 		directory,
 		reads: (path: string) => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(join(directory, path))),

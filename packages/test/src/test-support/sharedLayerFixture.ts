@@ -9,7 +9,6 @@ const { effectApp } = makeEffectIt({
 		FileService,
 		Effect.acquireRelease(Effect.as(note("the Layer opened its service"), "the file's service"), () => note("the Layer closed its service")),
 	),
-	makeHarness: () => Effect.void,
 });
 
 for (const test of ["first", "second"]) {

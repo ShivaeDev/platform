@@ -42,7 +42,7 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/api/auth` and `/_platform` on to your host, on the port in `PORT` or 3000. List your host's other routes in the third argument, as `/health` is here. A fourth, `{ webPort: 5273 }`, moves the dev server.
 
-The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
+The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the test projects and how to run with fewer workers. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
 
 Your stylesheet imports Tailwind and gives the colors their values:
 
@@ -57,7 +57,7 @@ Your stylesheet imports Tailwind and gives the colors their values:
 }
 ```
 
-The build adds the rest behind that import: the names that make `bg-card` and `text-muted-foreground` classes, the variants of stock shadcn components such as `data-open:`, `dark:` for the page's `dark` class, which `<html data-theme>` keeps current, and the classes of the ready admin pages. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) has the whole list. A color that is used but has no value stops `vite build`, with its name.
+The build adds the rest behind that import: the names that make `bg-card` and `text-muted-foreground` classes, the variants of stock shadcn components such as `data-horizontal:`, `dark:` for the page's `dark` class, which `<html data-theme>` keeps current, and the classes of the ready admin pages. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) has the whole list. A color that is used but has no value stops `vite build`, with its name.
 
 Then add the scripts and the import path to `package.json`:
 

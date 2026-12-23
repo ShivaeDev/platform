@@ -42,7 +42,7 @@ const adminEngine = Effect.gen(function* () {
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const ada = yield* visitor("Ada");
-	const { api } = makeClient({ tasks: TasksClient }, { protocol: ada.protocol, registry, runtime: yield* clientRuntime });
+	const { api } = makeClient({ tasks: TasksClient }, { protocol: ada.protocol, runtime: yield* clientRuntime });
 	return { list: api.tasks.open.query(), live: api.tasks[LiveConnection].status, registry, tasks: host.tasks, visitor };
 });
 

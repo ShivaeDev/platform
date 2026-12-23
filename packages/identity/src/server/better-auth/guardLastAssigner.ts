@@ -1,13 +1,19 @@
 import { Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { AssignRoles, LastRoleAssigner } from "#roles.ts";
+import { AssignRoles, DeleteUsers, LastRoleAssigner } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { type AuthTableOptions, tables } from "#server/better-auth/tables.ts";
 
 // Run under lockUserRoles, after the change has been decided: it refuses a change that leaves no user who can assign roles.
 export function assignerRoles<TRole extends string>(roles: RoleTables<TRole>["roles"]): readonly string[] {
 	return roles.holders(AssignRoles);
+}
+
+// In an app where no role assigns roles, the people who can delete users are the ones it must not lose.
+export function undeletableRoles<TRole extends string>(roles: RoleTables<TRole>["roles"]): readonly string[] {
+	const assigners = assignerRoles(roles);
+	return assigners.length === 0 ? roles.holders(DeleteUsers) : assigners;
 }
 
 export const guardLastAssigner = Effect.fn("Identity.guardLastAssigner")(function* (

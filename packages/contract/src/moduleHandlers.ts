@@ -8,7 +8,7 @@ import { servedHandlers } from "#servedHandlers.ts";
 export interface AnyModule {
 	readonly "~requires": ModuleServices;
 	readonly application: { readonly requests: ReadonlyMap<string, Rpc.Any> };
-	readonly declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>;
+	readonly declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[]>;
 }
 
 export type ModuleHandlers<TModule extends AnyModule> = Layer.Layer<

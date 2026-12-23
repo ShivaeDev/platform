@@ -50,6 +50,7 @@ notesApp.it("pressing Save twice saves once", [milkIsOpen], function* ({ alice, 
 	yield* outcomes([
 		["editor", () => alice.editor(), { status: "All changes saved", text: "1 litre", title: "Buy oat milk" }],
 		["notices", () => alice.notices(), []],
+		["saves that reached the server", () => theServer.timesAsked("save"), 1],
 	]);
 });
 

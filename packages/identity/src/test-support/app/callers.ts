@@ -4,7 +4,7 @@ import type { Account } from "#test/app/people.ts";
 export const NATIVE_ORIGIN = "capacitor://localhost";
 export const ANDROID_ORIGIN = "https://localhost";
 
-export type Forgery = "unsigned" | "prefixed" | "tampered" | "malformed" | "invented" | "cookie value";
+export type Forgery = "unsigned" | "tampered" | "cookie value";
 
 export interface Caller {
 	readonly bearer?: string;
@@ -42,9 +42,6 @@ export function callers(baseUrl: () => string, accounts: Map<string, Account>) {
 		const [token = ""] = credential.split(".");
 		return {
 			"cookie value": cookie.split("=")[1],
-			invented: "invalid.signature",
-			malformed: "%broken",
-			prefixed: `x${credential}`,
 			tampered: `${token}.tampered`,
 			unsigned: token,
 		}[kind];

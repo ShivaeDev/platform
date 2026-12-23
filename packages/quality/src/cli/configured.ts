@@ -2,7 +2,6 @@ import { Effect } from "effect";
 import type { Command } from "#cli/args.ts";
 import { writeBaseline } from "#cli/baseline.ts";
 import { fix } from "#cli/fix.ts";
-import { fixRule } from "#cli/fixRule.ts";
 import type { Invocation } from "#cli/Invocation.ts";
 import { lint } from "#cli/lint.ts";
 import { pruneBaseline, tightenBaseline } from "#cli/shrink.ts";
@@ -20,7 +19,7 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 		case "Lint":
 			return yield* lint(cwd, command.config, command.set, command.rules);
 		case "Fix":
-			return yield* command.rules.length === 0 ? fix(cwd, command.config) : fixRule(cwd, command.config, command.rules);
+			return yield* fix(cwd, command.config);
 		case "BaselineWrite":
 			return yield* writeBaseline(cwd, command.config, command.rules);
 		case "BaselinePrune":

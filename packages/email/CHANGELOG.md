@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 - 2026-12-23
+
+### Changed
+
+- an email is tried ten times over 8 to 17 minutes, as every other job is; before, it was given up after four attempts in about 3 to 7 minutes. The first retry comes after one to two seconds in place of 30 to 60. An email that Resend refuses for good still ends at once with `PermanentFailure`, and a rate limit still waits for as long as Resend asks. An existing queue takes the new limits at its next start, for emails enqueued after it.
+- the queue of the account emails is "Email auth emails" on the Jobs page.
+
 ## 0.13.0 - 2026-12-22
 
 ### Added

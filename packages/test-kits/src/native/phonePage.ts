@@ -1,5 +1,5 @@
 import { Effect, Exit, type Layer, Scope, Stream } from "effect";
-import type { NativeStartFailed } from "@shivaedev/native/client/NativeStartFailed.ts";
+import type { NativeFailed } from "@shivaedev/native/client/NativeFailed.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
 
@@ -10,7 +10,7 @@ interface PageRoot {
 type Start<TArguments extends readonly unknown[]> = (
 	container: HTMLElement,
 	...client: TArguments
-) => Effect.Effect<PageRoot, NativeStartFailed, Scope.Scope>;
+) => Effect.Effect<PageRoot, NativeFailed, Scope.Scope>;
 
 interface WatchedClient<TClient> {
 	readonly activity: ScreenSignal;

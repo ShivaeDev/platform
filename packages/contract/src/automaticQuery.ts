@@ -1,4 +1,4 @@
-import { Cause, Option } from "effect";
+import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
@@ -8,12 +8,10 @@ import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
 import { statusResult } from "#statusResult.ts";
 
-type GateOptions<A, E> = AutomaticQueryOptions<A, E> & { readonly ownerFailure: (get: Atom.AtomContext) => Error | undefined };
 export function automaticQuery<A, E>({
 	anchor,
 	clientStatuses,
 	equivalent,
-	ownerFailure,
 	paused,
 	ready,
 	signals,
@@ -21,16 +19,10 @@ export function automaticQuery<A, E>({
 	statuses,
 	subscription,
 	subscriptionVersion,
-}: GateOptions<A, E>) {
+}: AutomaticQueryOptions<A, E>) {
 	return Atom.readable(
 		(get) => {
 			get.mount(signals);
-			const error = ownerFailure(get);
-			if (error !== undefined) {
-				const failure = AsyncResult.failure(Cause.die(error));
-				get.set(signals, recordCompletion(get.once(signals), failure));
-				return failure;
-			}
 			const mounted = anchor(get.registry);
 			mounted.mounted = true;
 			get.addFinalizer(() => {

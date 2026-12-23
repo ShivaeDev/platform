@@ -30,7 +30,6 @@ interface Publication {
 }
 
 const A_MINUTE = 60;
-const TWO_DAYS = 2 * 24 * 60 * 60;
 const ERRORS_PATH = "/_platform/errors";
 
 // The updater's plugin of an installed app and the pages of its host. Give it to installedPhone as its `updates` and start its `app`, which
@@ -127,7 +126,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				aud: forged === "for another app" ? `${app.id}.other` : app.id,
 				channel: forged === "for another channel" ? "beta" : "stable",
 				checksum,
-				iat: forged === "dated two days ahead" ? builtAt + TWO_DAYS : builtAt,
+				iat: builtAt,
 				iss: forged === "for another host" ? "https://other.example" : app.origin,
 				minimumBuild: capacitor === 8 ? minimumBuild : NO_BUILD,
 				page,

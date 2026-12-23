@@ -1,13 +1,9 @@
 import { defineConfig } from "@shivaedev/quality/config.ts";
-import { catalogOnly } from "#quality/catalogOnly.ts";
 import { catalogOverrides } from "#quality/catalogOverrides.ts";
-import { exactCatalogVersion } from "#quality/exactCatalogVersion.ts";
 import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
-import { starterBaseline } from "#quality/starterBaseline.ts";
-import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
 	// The build finds this module by its path and renders the public pages with it.
@@ -17,21 +13,6 @@ export default defineConfig({
 			"files": ["packages/identity/src/server/better-auth/sessionAdministration.ts", "packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],
-		},
-		{
-			"files": ["packages/github/src/status.ts", "packages/identity/src/server/better-auth/adapters/cookieSessionResponse.ts"],
-			"reason": "This HTTP adapter translates transport statuses into domain errors.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
-			"files": ["packages/identity/src/client/adapters/authCall.ts"],
-			"reason": "This Better Auth client adapter translates HTTP rate limits into typed AuthFailure errors.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
-			"files": ["packages/react/src/client/adapters/browserTracing.ts"],
-			"reason": "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
-			"rules": ["boundaries/http-status"],
 		},
 		{
 			"files": ["packages/mcp/src/toolHandlers.ts", "packages/server/src/hostBoundary.ts"],
@@ -54,12 +35,6 @@ export default defineConfig({
 			"reason":
 				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",
 			"rules": ["biome/lint/style/noRestrictedImports"],
-		},
-		{
-			"files": ["packages/test-kits/src/process/commands.unit.test.ts"],
-			"reason":
-				"The test builds and compares ChildProcess.Command values with no ChildProcessSpawner in its environment, so it reaches effect/process only for the data type and can start no process.",
-			"rules": ["tests/story-specs"],
 		},
 		{
 			"files": ["packages/mcp/src/test-support/stdio/spawnProgram.ts"],
@@ -102,23 +77,7 @@ export default defineConfig({
 				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
-		{
-			"files": ["packages/test-story/src/server/compositionTypes.ts"],
-			"reason":
-				"A composition collision is a mapped type so the compiler prints its message as a property name; TypeScript prints Readonly<Record> as an alias and hides the duplicate names from the author.",
-			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
-		},
 	],
-	local: [
-		catalogOnly,
-		catalogOverrides,
-		exactCatalogVersion,
-		libraryTiers,
-		migrationConvention,
-		platformShell,
-		serverKitImports,
-		starterBaseline,
-		workspaceSection,
-	],
+	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

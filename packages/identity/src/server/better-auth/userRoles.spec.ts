@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { signedInAs } from "#test/app/memberTraits.ts";
+import { rolesGivenElsewhere, signedInAs } from "#test/app/memberTraits.ts";
 import { app } from "#test/app/story.ts";
 
 const LAST = "failed with last role assigner";
@@ -61,6 +61,19 @@ app.it(
 );
 
 app.it(
+	"in an app where no role assigns roles, owners can be deleted until one is left, and that one stays",
+	[rolesGivenElsewhere, signedInAs({ alice: "owner", bob: "member", owner: "owner" })],
+	function* ({ people, removes }) {
+		yield* outcomes([
+			["alice, beside the other owner", () => removes("alice"), "deleted"],
+			["the last owner", () => removes("owner"), LAST],
+			["bob, who may delete nobody", () => removes("bob"), "deleted"],
+			["the people", () => people(), ["owner is owner"]],
+		]);
+	},
+);
+
+app.it(
 	"when a deputy is demoted before the owner's own demotion is committed, the deputy waits for it and stays",
 	[signedInAs({ bob: "deputy", owner: "owner" })],
 	function* ({ assignsWhile, becomes, people }) {
@@ -81,7 +94,7 @@ app.it(
 			["pages of three", pages.map((page) => page.length), [3, 1]],
 			["everyone, once", pages.flat().toSorted(), ["alice", "bob", "carol", "owner"]],
 			["an exact last page", exact.map((page) => page.length), [2, 2]],
-			["the names of some", () => namesOf("carol", "alice", "alice", "nobody"), ["alice", "carol"]],
+			["the names of some", () => namesOf("carol", "alice", "alice", "nobody"), ["carol", "alice", "alice", "nobody by that id"]],
 			["the names of none", () => namesOf(), []],
 		]);
 	},

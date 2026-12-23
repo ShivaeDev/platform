@@ -62,7 +62,7 @@ export const registeredJobs = jobsRedaction.trait(
 		const context = yield* Layer.build(services);
 		const jobs = Context.get(context, Jobs);
 		const id = Option.getOrThrow(yield* jobs.enqueue(Mail, { recipient: "private-recipient@example.test" }, { retryLimit: 0 }));
-		yield* testing.runUntilIdle();
+		yield* Effect.flip(testing.runUntilIdle());
 		const handlers = Layer.mergeAll(
 			registration.handlers,
 			nameHandlers,

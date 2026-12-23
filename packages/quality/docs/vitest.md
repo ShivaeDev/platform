@@ -24,19 +24,17 @@ export default defineConfig({ test: testProjects() });
 
 The files that one worker runs share their modules, because loading every module again for each file costs a third of the time. So a variable at the top of a module keeps its value for the next test file. Set such state inside a story and reset it when the story ends.
 
-## Database connections decide how many workers run
+## Five workers
 
-`testProjects` starts as many workers as your PostgreSQL has connections for: by default 80 connections, 14 for each worker, so five workers. If tests fail with "too many clients", or your server allows more, say so:
+`testProjects` starts five workers, because each may hold 14 PostgreSQL connections and a server allows about 100. If tests fail with "too many clients", or your server allows more, set Vitest's own option after it:
 
 ```ts
-testProjects({ connectionBudget: 200, connectionsPerWorker: 14 });
+export default defineConfig({ test: { ...testProjects(), maxWorkers: 3 } });
 ```
-
-Leave some connections for other programs; `SHOW max_connections` tells you the limit of the server. `{ maxWorkers: 4 }` sets the number directly.
 
 ## Coverage
 
-`quality ci --coverage` measures one run. `testProjects({ coverage: true })` measures every run, and takes Vitest's own coverage options in place of `true`. Files that no test loads count too.
+`quality ci --coverage` measures one run and writes `coverage/lcov.info`. To count files that no test loads, set `include` in Vitest's own `coverage`.
 
 A test script that runs [`vitest-rerun`](https://github.com/ShivaeDev/platform/tree/main/packages/vitest-rerun#readme) writes its JUnit report to `test-results/tests.junit.xml`, and none to `coverage/junit.xml`.
 

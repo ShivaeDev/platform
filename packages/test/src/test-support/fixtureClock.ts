@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 interface FixtureClock {
 	readonly finished: Deferred.Deferred<void>;
-	readonly harnessClock: number;
+	readonly kitClock: number;
 	wokeAt: number | undefined;
 }
 
@@ -21,7 +21,7 @@ const clockLayer = Layer.effect(
 export const fixtureClock = storyKit({
 	around: (effect) => Effect.andThen(Effect.flatMap(Clock.currentTimeMillis, Console.log), effect),
 	*create() {
-		const engine: FixtureClock = { finished: yield* Deferred.make<void>(), harnessClock: yield* Clock.currentTimeMillis, wokeAt: undefined };
+		const engine: FixtureClock = { finished: yield* Deferred.make<void>(), kitClock: yield* Clock.currentTimeMillis, wokeAt: undefined };
 		return engine;
 	},
 	layer: clockLayer,
@@ -33,7 +33,7 @@ export const fixtureClock = storyKit({
 			return Effect.andThen(TestClock.adjust("1 second"), Deferred.await(engine.finished));
 		},
 		clock: () => Clock.currentTimeMillis,
-		harnessClock: () => Effect.succeed(engine.harnessClock),
+		kitClock: () => Effect.succeed(engine.kitClock),
 		startsSleeping: () => {
 			story.tell("a child sleeps for one second");
 			return Effect.forkChild(

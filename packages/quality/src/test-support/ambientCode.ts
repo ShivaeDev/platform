@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 const RUNTIME_READS = [
@@ -46,11 +47,9 @@ const SCHEDULERS = [
 	"cancelIdleCallback(handle)",
 ].flatMap((call) => [call, `globalThis.${call}`, `window.${call}`]);
 
-const CODE = [
-	'import * as crypto from "node:crypto";',
-	'import { randomUUID, randomBytes } from "node:crypto";',
-	...[...RUNTIME_READS, ...SCHEDULERS].map((expression) => `void ${expression};`),
-];
+const IMPORTS = ['import * as crypto from "node:crypto";', 'import { randomUUID, randomBytes } from "node:crypto";'];
+
+const CODE = [...RUNTIME_READS, ...SCHEDULERS].map((expression) => `void ${expression};`);
 
 const ALWAYS_REFUSED = [
 	"Date.now();",
@@ -62,19 +61,25 @@ const ALWAYS_REFUSED = [
 	"void process?.env;",
 ];
 
-const REFUSED_LINES = [...RUNTIME_READS, ...SCHEDULERS].map((_, index) => index + 3);
-
 function ending(path: string, ...lines: readonly string[]): SeedFile {
-	return { content: `${[...CODE, ...lines].join("\n")}\n`, path };
+	return { content: `${[...IMPORTS, ...CODE, ...lines].join("\n")}\n`, path };
 }
+
+function refused(path: string, code: readonly string[], ...lines: readonly string[]) {
+	return [{ content: `${[...IMPORTS, ...code, ...lines].join("\n")}\n`, path }, code.map((_, index) => index + IMPORTS.length + 1)] as const;
+}
+
+// For every line it refuses, the plugin searches the whole file, so one file with all of them takes seconds.
+const PARTS = Arr.chunksOf(CODE, 10);
+const FEW = CODE.slice(0, 3);
 
 // Each entry pairs a file with the lines on which the preset refuses it.
 export const ambientCode: ReadonlyArray<readonly [file: SeedFile, refused: readonly number[]]> = [
-	[ending("src/core.ts"), REFUSED_LINES],
-	[ending("src/client.ts"), REFUSED_LINES],
-	[ending("src/helper.ts", "export function start() { NodeRuntime.runMain(program); }"), REFUSED_LINES],
-	[ending("src/myadapters/near.ts"), REFUSED_LINES],
-	[ending("src/test-supports/near.ts"), REFUSED_LINES],
+	...PARTS.map((part, index) => refused(`src/core${index}.ts`, part)),
+	refused("src/client.ts", FEW),
+	refused("src/helper.ts", FEW, "export function start() { NodeRuntime.runMain(program); }"),
+	refused("src/myadapters/near.ts", FEW),
+	refused("src/test-supports/near.ts", FEW),
 	[ending("src/nested/adapters/bridge.ts"), []],
 	[ending("src/test-support/fixture.ts"), []],
 	[ending("src/cli.ts"), []],
@@ -89,7 +94,7 @@ export const ambientCode: ReadonlyArray<readonly [file: SeedFile, refused: reado
 	[ending("src/start.ts", "program.pipe(NodeRuntime.runMain);"), []],
 	[ending("src/attempt.ts", "if (fileURLToPath(import.meta.url) === process.argv[1]) start();"), []],
 	[ending("src/guarded.ts", "if (import.meta.main) start();"), []],
-	...["src/clock.ts", "src/clock-cli.ts"].map(
+	...["src/adapters/clock.ts", "src/clock.ts", "src/clock-cli.ts"].map(
 		(path) => [{ content: `${ALWAYS_REFUSED.join("\n")}\n`, path }, ALWAYS_REFUSED.map((_, index) => index + 1)] as const,
 	),
 	[

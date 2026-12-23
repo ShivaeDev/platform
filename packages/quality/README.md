@@ -114,7 +114,7 @@ Parallel branches change the same baseline. The [debt guide](https://github.com/
 
 ## Allow something for good
 
-Some code has to break a rule, such as the one adapter that translates HTTP statuses. Name the file and the reason in `quality.config.ts`:
+Some code has to break a rule, such as the one migration that moves accounts from an older sign-in. Name the file and the reason in `quality.config.ts`:
 
 ```ts
 import { defineConfig } from "@shivaedev/quality/config.ts";
@@ -122,9 +122,9 @@ import { defineConfig } from "@shivaedev/quality/config.ts";
 export default defineConfig({
 	exceptions: [
 		{
-			files: ["src/http/statusFailure.ts"],
-			reason: "This HTTP adapter translates transport statuses into domain errors.",
-			rules: ["boundaries/http-status"],
+			files: ["src/server/migrations/0007_accounts.ts"],
+			reason: "This migration moves the accounts of the old sign-in into Better Auth's tables.",
+			rules: ["boundaries/auth-sql"],
 		},
 	],
 });
@@ -173,7 +173,7 @@ export default defineConfig({
 
 - `entries`: files that are started by their path. No import reaches them, so they would count as unused.
 - `nonEffectFolders`: code that is deliberately not Effect, such as a game engine. The `effect/*` rules are off there, all others stay on.
-- `files/ascii`: files that may hold only ASCII characters. No file is checked until you name some.
+- `files/ascii`: files that may hold only ASCII characters. No file is checked until you name some. Give a `forbidden` character a `message` to say what to write instead.
 - `content`: files whose names follow their own format, in snake_case.
 - `suites`: tests that cover the whole app and so sit beside no file.
 
@@ -234,7 +234,6 @@ Paths start at the root of the repository, and `packages("server")` is the works
 
 - `mayNotImport` looks at direct imports.
 - `mayNotReach` also follows the imports of the imported files. Take it for "this never ends up in the browser".
-- `mayImportOnly("api", "types").of(folders("packages/billing/src"))` leaves only these modules of a folder open.
 
 `files`, `modules` for npm packages, `scopes`, `workspace` and `anything` select too, `anyOf` joins them, and `.except(...)` takes something out: `anything.except(modules("effect"))`.
 

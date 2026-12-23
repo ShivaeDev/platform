@@ -1,13 +1,11 @@
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { globMatcher } from "#imports/globMatcher.ts";
 import type { Finding, RuleContext } from "#rule.ts";
 
 export interface ForbiddenCharacter {
 	readonly codePoint?: number | undefined;
 	readonly message?: string | undefined;
 	readonly range?: readonly [number, number] | undefined;
-	readonly replacement?: string | undefined;
 }
 
 export interface AsciiOptions {
@@ -18,11 +16,9 @@ export interface AsciiOptions {
 function forbiddenLines(text: string, forbidden: readonly ForbiddenCharacter[], file: string) {
 	const findings: Finding[] = [];
 	let line = 1;
-	let offset = 0;
 	for (const character of text) {
 		const codePoint = character.codePointAt(0);
 		if (codePoint === undefined) {
-			offset += character.length;
 			continue;
 		}
 		const entry = forbidden.find(
@@ -30,17 +26,11 @@ function forbiddenLines(text: string, forbidden: readonly ForbiddenCharacter[], 
 		);
 		if (entry !== undefined) {
 			const label = `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
-			findings.push({
-				file,
-				fix: entry.replacement === undefined ? undefined : { end: offset + character.length, replacement: entry.replacement, start: offset },
-				line,
-				message: entry.message ?? `${label} is forbidden.`,
-			});
+			findings.push({ file, line, message: entry.message ?? `${label} is forbidden.` });
 		}
 		if (character === "\n") {
 			line += 1;
 		}
-		offset += character.length;
 	}
 	return findings;
 }
@@ -61,8 +51,7 @@ function nonAsciiLines(bytes: Uint8Array): readonly number[] {
 
 export const asciiFindings = Effect.fn("Quality.asciiFindings")(function* ({ files, options, root }: RuleContext<AsciiOptions>) {
 	const fs = yield* FileSystem.FileSystem;
-	const patterns = yield* Effect.forEach(options.files, (pattern) => Effect.fromResult(globMatcher(pattern)));
-	const selected = files.filter((file) => patterns.some((matches) => matches(file)));
+	const selected = files.filter((file) => options.files.some((pattern) => posix.matchesGlob(file, pattern)));
 	const findings = yield* Effect.forEach(selected, (file) =>
 		Effect.gen(function* () {
 			const bytes = yield* fs.readFile(join(root, file));

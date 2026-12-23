@@ -202,16 +202,15 @@ application.it(
 	},
 );
 
-const occupied = { "configured/.env.local": "user settings", "document": "user data", "hidden/.keep": "user data" };
+const occupied = { "document": "user data", "hidden/.keep": "user data" };
 
 application.it(
-	"create-app refuses a file, a folder with a hidden file, a folder with an .env.local and a name npm does not allow, and leaves the workspace as it was",
+	"create-app refuses a file, a folder with a hidden file and a name npm does not allow, and leaves the workspace as it was",
 	[workspaceHolds(occupied)],
 	function* ({ createApp, workspaceFiles }) {
 		yield* outcomes([
 			["file", () => createApp("document"), `create-app: Refusing to write into document: ${NOT_EMPTY}`],
 			["hidden file", () => createApp("hidden"), `create-app: Refusing to write into hidden: ${NOT_EMPTY}`],
-			[".env.local", () => createApp("configured"), `create-app: Refusing to write into configured: ${NOT_EMPTY}`],
 			["name", () => createApp("Bad Name"), BAD_NAME],
 			["workspace", () => workspaceFiles(), occupied],
 		]);

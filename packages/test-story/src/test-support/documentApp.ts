@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { domNavigate } from "#server/adapters/domNavigate.ts";
 import { seedCookies } from "#server/adapters/seedCookies.ts";
 import { domFetch } from "#server/domFetch.ts";
@@ -10,7 +11,7 @@ const host = domHost(async (request, response) => {
 	const url = new URL(request.url ?? "/", "https://provider.test");
 	if (url.pathname === "/redirect") {
 		response
-			.writeHead(Number(url.searchParams.get("status")), {
+			.writeHead(HttpStatus.fromLiteral("Found"), {
 				location: "/echo",
 				"set-cookie": ["first=one; Path=/; HttpOnly", "second=two; Path=/; HttpOnly"],
 			})
@@ -39,19 +40,6 @@ const host = domHost(async (request, response) => {
 });
 
 const Echo = Schema.Struct({ cookie: Schema.optional(Schema.String), method: Schema.String, path: Schema.String });
-
-function xhrEcho() {
-	return new Promise<string>((resolve, reject) => {
-		const request = new window.XMLHttpRequest();
-		request.open("GET", "https://provider.test/echo");
-		request.onload = () => {
-			const echoed = Schema.decodeUnknownSync(Echo)(JSON.parse(request.responseText));
-			resolve(`${echoed.method} ${echoed.path}`);
-		};
-		request.onerror = () => reject(new Error("Document XMLHttpRequest failed"));
-		request.send();
-	});
-}
 
 export const documentApp = storyKit({
 	clock: "test",
@@ -83,10 +71,10 @@ export const documentApp = storyKit({
 				),
 			location: () => Effect.sync(() => window.location.href),
 			pageBody: () => Effect.sync(() => page.body),
-			postsThroughRedirect: (status: number, body: string) =>
+			postsThroughRedirect: (body: string) =>
 				Effect.promise(async () => {
 					const response = await fetch(
-						new Request(`https://provider.test/redirect?status=${status}`, {
+						new Request("https://provider.test/redirect", {
 							body,
 							credentials: "include",
 							headers: new Headers({ "x-story": "retained" }),
@@ -97,19 +85,6 @@ export const documentApp = storyKit({
 					redirected.setCookie = response.headers.get("set-cookie");
 					redirected.echo = await response.json();
 				}),
-			requestsSynchronously: () =>
-				Effect.sync(() => {
-					const request = new window.XMLHttpRequest();
-					let message = "no error";
-					request.addEventListener("error", (event) => {
-						if (event instanceof window.ErrorEvent) {
-							message = event.message;
-						}
-					});
-					request.open("GET", "https://provider.test/echo", false);
-					request.send();
-					return message;
-				}),
 			seedsSession: () => {
 				story.tell("seed a secure HttpOnly session precondition");
 				return seedCookies([
@@ -118,7 +93,6 @@ export const documentApp = storyKit({
 				]);
 			},
 			storesPreference: () => Effect.promise(() => window.cookieStore.set("preference", "compact")),
-			xhrRequest: () => Effect.promise(xhrEcho),
 		};
 	},
 });

@@ -13,7 +13,6 @@ const { effectApp } = makeEffectIt({
 			return yield* Effect.never;
 		}),
 	),
-	makeHarness: () => Effect.void,
 });
 
 effectApp(

@@ -185,7 +185,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **The screen shows another record.** The editor starts a new form.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. In an app where she works for other people, a client from [`forSubject`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) keeps what she typed for each of them apart. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
@@ -231,6 +231,7 @@ You write nothing for most failures. What she sees follows from what failed:
 | The first read of a query                                                               | the message in place of the content, with Retry          |
 | A later read of a query                                                                 | the old answer stays, and one notice says it, with Retry |
 | Anything, because she is no longer signed in                                            | the app checks her session and goes to sign-in           |
+| Anything unexpected, on a page [from before a deployment](#after-a-deployment)          | that the page is out of date, with Reload                |
 
 A query says nothing when the connection is lost, because it reads again by itself when the connection is back.
 
@@ -249,7 +250,7 @@ const publish = useAction(client.publish, {
 
 A handler gets the error and the input. It returns a notice, `"message"` for the error's own message, or `"silent"` for nothing. In a form it can also return `{ field: "title", message: "…" }`, which puts the message beside that input. You can reword a shared rejection in the same way.
 
-`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure.
+`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. If the call crashes, the server gets a report all the same.
 
 ### Where notices appear
 
@@ -269,7 +270,7 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 }
 ```
 
-`failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"` or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
+`failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"`, `"outdated"` for a page [from before a deployment](#after-a-deployment), or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
 
 The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
 
@@ -351,7 +352,7 @@ import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 - `session` is `undefined` until the first check has answered, and `null` when nobody is signed in. [The session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) shows where it and `auth` come from.
 - `shell` is the frame around every page: menu, header, footer. A module can add to it with `menu`, `overlays` and `footer` beside its `routes`; the shell reads them from `useRouter().options.context.modules`.
 - `home` is the page at `/` for signed-in people, if no module has one.
-- `loadFailure` replaces the page that says a page could not load. It receives `{ error, heading, message, retry, retrying }`.
+- `loadFailure` replaces the page that says a page could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 
@@ -405,6 +406,14 @@ To show it, read `useConnectionStatus()` from `@shivaedev/react/client/useConnec
 **A reload shows the last answers at once** when `SessionApp` has `persist`. They are then kept in her browser: up to 100 answers, which anybody who uses that browser profile can read. Signing out here removes them. Signing out on another device removes them when the app is next online here. Leave `persist` out when that is not acceptable.
 
 **A screen that must open without waiting** has its query in the module's `warm: [notes.list.query()]`. The app keeps these up to date from sign-in to sign-out, so name only the few that she opens all the time.
+
+## After a deployment
+
+A page that she has open when you deploy keeps running the old version. `NoticeHost` then says "A new version is ready." with Reload, and you write nothing for it. The page never reloads by itself, and Reload waits while a command has no answer. A deployment that changed nothing on the page says nothing.
+
+If something fails that the new server may no longer know, she reads "This page is out of date. Reload it to go on." instead of an offer to try again.
+
+The page compares its own script with the one the server serves now, so your server has to [serve the pages](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A visitor who is signed out learns of the new version once she signs in. A page that a service worker controls compares nothing. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), the same notice offers the page that the phone has downloaded.
 
 ## Light and dark
 

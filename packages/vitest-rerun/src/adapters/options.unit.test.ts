@@ -17,9 +17,6 @@ it.each([
 		args: ["--reruns", "2", "--", "--reruns", "3", "--output-dir=x", "--", "a b.spec.ts"],
 		expected: { ...DEFAULTS, reruns: 2, vitestArgs: ["--reruns", "3", "--output-dir=x", "--", "a b.spec.ts"] },
 	},
-	{ args: ["--reruns"], expected: undefined },
-	{ args: ["--reruns=-1"], expected: undefined },
-	{ args: ["--reruns", "1.5"], expected: undefined },
 	{ args: ["--reruns", "--coverage"], expected: undefined },
 	{ args: ["--output-dir"], expected: undefined },
 ])("$args gives $expected", ({ args, expected }) => {

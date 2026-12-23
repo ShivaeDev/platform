@@ -5,7 +5,7 @@ import { repositoryHas, ruleKit } from "#quality/test-support/ruleKit.ts";
 const PACKAGES = {
 	build: {},
 	draft: { private: true },
-	events: {},
+	jobs: {},
 	plan: { private: true },
 	platform: {
 		dependencies: { "@shivaedev/draft": "workspace:*", "@shivaedev/quality": "workspace:*", "@shivaedev/sql": "workspace:*" },
@@ -29,7 +29,7 @@ ruleKit.it(
 	function* ({ check }) {
 		expect(yield* check(platformShell)).toStrictEqual([
 			{ file: "packages/draft/package.json", message: expect.stringContaining("which is private"), subject: "@shivaedev/draft" },
-			{ file: "packages/events/package.json", message: expect.stringContaining("runtime piece"), subject: "@shivaedev/events" },
+			{ file: "packages/jobs/package.json", message: expect.stringContaining("runtime piece"), subject: "@shivaedev/jobs" },
 			{ file: "packages/quality/package.json", message: expect.stringContaining("tooling package"), subject: "@shivaedev/quality" },
 		]);
 	},

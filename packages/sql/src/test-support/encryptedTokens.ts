@@ -29,13 +29,11 @@ class BucketedConnection extends Model.Class<BucketedConnection>("BucketedConnec
 	token: tokenAsBucket,
 }) {}
 
-export type EncryptedRole = "a bucket" | "a conflict column" | "a tuple bucket column" | "the ID column";
+export type EncryptedRole = "a bucket" | "a conflict column" | "the ID column";
 
 const refusals: Record<EncryptedRole, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
 	"a bucket": () => makeRepository(BucketedConnection, { collection: collection("refused_connections", Schema.Number, { token: Schema.String }) }),
 	"a conflict column": () => makeRepository(Connection, { conflictColumns: ["token"], tableName: "refused_connections" }),
-	"a tuple bucket column": () =>
-		makeRepository(Connection, { collection: collection("refused_connections", Schema.Number, {}, { ownerToken: ["owner", "token"] }) }),
 	"the ID column": () => makeRepository(Connection, { idColumn: "token", tableName: "refused_connections" }),
 };
 

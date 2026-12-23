@@ -5,13 +5,13 @@ import { createElement, type ReactNode, useContext, useEffect, useState } from "
 import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import { forgetCrash, reportCrash } from "#client/crashReports.ts";
-import { useFailureWording } from "#client/useFailureWording.ts";
+import { useFailureLayout } from "#client/useFailureLayout.ts";
 
 function ShellFailure({ error, reset }: ErrorComponentProps): ReactNode {
 	const registry = useContext(RegistryContext);
 	const router = useRouter<AnyRouter>();
 	const history: RouterHistory = router.history;
-	const word = useFailureWording();
+	const layoutOf = useFailureLayout();
 	const [retrying, setRetrying] = useState(false);
 	// The router follows the history from under the shell, so while the shell is gone this does, and the new address renders the app again.
 	useEffect(
@@ -31,7 +31,7 @@ function ShellFailure({ error, reset }: ErrorComponentProps): ReactNode {
 	function retry() {
 		void readAgain();
 	}
-	return createElement(AppFailure, { error, message: word(Cause.fail(error)), retry, retrying });
+	return createElement(AppFailure, layoutOf({ cause: Cause.fail(error), retry, retrying }));
 }
 
 function unchanged() {

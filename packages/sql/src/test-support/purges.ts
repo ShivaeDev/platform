@@ -1,4 +1,4 @@
-import { Deferred, Effect } from "effect";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { onPostgres } from "#test/engines.ts";
 import { purgeEngine } from "#test/purgeEngine.ts";
@@ -30,16 +30,7 @@ export function rejectsBatch(ordinal: number) {
 
 export function rowLocked(id: number) {
 	return purges.trait("locks", `another transaction holds row ${id}`, function* (engine) {
-		const entered = yield* Deferred.make<void>();
 		const { sql, table } = engine;
-		engine.locker = yield* Effect.forkScoped(
-			sql.withTransaction(
-				sql`select id from ${sql(table)} where id = ${id} for update`.pipe(
-					Effect.andThen(Deferred.succeed(entered, undefined)),
-					Effect.andThen(Effect.never),
-				),
-			),
-		);
-		yield* Deferred.await(entered);
+		engine.lock = yield* heldLock(sql`select id from ${sql(table)} where id = ${id} for update`);
 	});
 }

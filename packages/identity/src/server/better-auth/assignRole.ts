@@ -8,6 +8,7 @@ import type { RoleTables } from "#server/better-auth/define.ts";
 import { assignerRoles, guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
 import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 import { tables } from "#server/better-auth/tables.ts";
+import { heldReactivity } from "#server/heldReactivity.ts";
 import { roleKeys, userKeys } from "#users.ts";
 
 function unavailable() {
@@ -21,8 +22,6 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 ) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(auth.options);
-	const existing = yield* Effect.serviceOption(Reactivity.Reactivity);
-	const reactivity = Option.isSome(existing) ? existing.value : yield* Reactivity.make;
 	return yield* Effect.gen(function* () {
 		yield* lockUserRoles;
 		const readTarget = SqlSchema.findOneOption({
@@ -44,5 +43,5 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 		yield* sql`update ${sql(user.table)} set ${sql(user.role)} = ${role}, ${sql(user.updatedAt)} = now() where id = ${userId}`;
 		yield* invalidateOnCommit(invalidationKeys([userKeys.item(userId), roleKeys.item(userId)]));
 		return true;
-	}).pipe(transact({ onSqlError: unavailable }), Effect.provideService(Reactivity.Reactivity, reactivity));
+	}).pipe(transact({ onSqlError: unavailable }), Effect.provideServiceEffect(Reactivity.Reactivity, heldReactivity));
 });

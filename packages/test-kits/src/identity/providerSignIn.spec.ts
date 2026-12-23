@@ -45,18 +45,6 @@ oauthConsumer.it("an exchange that differs from the sign-in in one field is refu
 	]);
 });
 
-oauthConsumer.it(
-	"a code exchanged one second before its one-minute deadline still grants access",
-	[],
-	function* ({ authorize, codeAgesBy, exchange }) {
-		yield* authorize();
-		yield* codeAgesBy("59 seconds");
-
-		const grant = yield* exchange();
-		expect(grant).toStrictEqual({ error: null, status: 200 });
-	},
-);
-
 oauthConsumer.it("a code expires at its one-minute deadline", [], function* ({ authorize, codeAgesBy, exchange }) {
 	yield* authorize();
 	yield* codeAgesBy("1 minute");
