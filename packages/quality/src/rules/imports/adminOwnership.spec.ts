@@ -81,6 +81,13 @@ import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 
 export const votersScreen = adminScreen({ path: "/admin/voters" });
 `,
+	"src/modules/polls/readResults.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
+import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const readResults = permissionReadPolicy(ReadResults);
+`,
+	"src/modules/polls/roles.ts": "export const CastVote = {};\n",
 	"src/modules/polls/server/admin/Recount.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/server/.
 export const Recount = {};
 `,
@@ -119,6 +126,11 @@ import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.t
 import { ReadResults } from "#modules/polls/admin/permissions.ts";
 
 export const turnout = { middleware: permissionMiddleware(ReadResults) };
+`,
+	"src/modules/polls/voting.ts": `import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { CastVote } from "#modules/polls/roles.ts";
+
+export const voting = { middleware: permissionMiddleware(CastVote) };
 `,
 	"src/server/legacyScreen.ts": `import { adminScreen } from "#server/html.ts";
 

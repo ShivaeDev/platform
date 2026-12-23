@@ -10,7 +10,7 @@ const BARREL = "@effect/platform-node";
 
 function barrelFindings(file: string, tree: Tree): readonly Finding[] {
 	const named = namedImports(tree).filter(({ module }) => module === BARREL);
-	const loads = importSites(tree).filter(({ kind, specifier, type }) => kind === "import" && specifier === BARREL && !type);
+	const loads = importSites(tree).filter(({ specifier, type }) => specifier === BARREL && !type);
 	return loads.map(({ line }) => {
 		const names = named.filter((load) => load.line === line).map(({ name }) => name);
 		const modules = (names.length > 0 ? names : ["NodeServices"]).map((name) => `\`import * as ${name} from "${BARREL}/${name}"\``);
