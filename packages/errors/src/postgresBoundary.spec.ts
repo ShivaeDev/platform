@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { postgresBoundary, shoppingLockedElsewhere } from "#test/postgresBoundary.ts";
@@ -45,8 +44,8 @@ postgresBoundary.it("a PostgreSQL error reaches diagnostics without the value it
 		const diagnosed = yield* diagnosedFailure(statement);
 
 		yield* outcomes([
-			[`${statement}: names the failure`, () => Effect.succeed(diagnosed.includes("SqlError")), true],
-			[`${statement}: shows its value`, () => Effect.succeed(diagnosed.includes(secret)), false],
+			[`${statement}: names the failure`, diagnosed.includes("SqlError"), true],
+			[`${statement}: shows its value`, diagnosed.includes(secret), false],
 		]);
 	}
 });

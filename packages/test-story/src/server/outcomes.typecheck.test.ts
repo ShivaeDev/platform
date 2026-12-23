@@ -26,9 +26,10 @@ it("checks each expected value against its own readout", () => {
 
 it("takes a value the story already holds", () => {
 	const answer: string = "unauthorized";
+	const requests = Effect.succeed(3);
 	outcomes([
 		["bob's answer", answer, "unauthorized"],
-		["requests", () => Effect.succeed(3), 3],
+		["requests", () => requests, 3],
 	]);
 	outcomes([
 		// @ts-expect-error An answer is text, not a count.

@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -25,7 +24,7 @@ notesApp.it(
 		yield* stops();
 
 		yield* outcomes([
-			["answer", () => Effect.succeed(answer), ACCEPTED],
+			["answer", answer, ACCEPTED],
 			[
 				"trace",
 				() => pageErrorSpans(),

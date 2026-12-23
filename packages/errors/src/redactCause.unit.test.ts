@@ -21,16 +21,20 @@ it("redactDefect masks an error's message, stack and fields and keeps its name a
 	expect(defect).toHaveProperty("stack", expect.stringContaining("password=<redacted>"));
 });
 
-it.each(["cause", "message", "name", "stack"] as const)(
-	"redactDefect masks an error's %s when the policy names it, also where the stack repeats it",
-	(field) => {
-		const error = Object.assign(new Error("private message", { cause: "private cause" }), { name: "private name" });
-		error.stack = "private name: private message\n    at charge (/srv/charge.ts:1:1)";
-		const defect = redactDefect(error, (key) => key === field);
-		expect(defect).toHaveProperty(field, "<redacted>");
-		expect(defect).toHaveProperty("stack", field === "cause" ? error.stack : "<redacted>");
-	},
-);
+const STACK = "private name: private message\n    at charge (/srv/charge.ts:1:1)";
+
+it.each([
+	["cause", STACK],
+	["message", "<redacted>"],
+	["name", "<redacted>"],
+	["stack", "<redacted>"],
+])("redactDefect masks an error's %s when the policy names it, also where the stack repeats it", (field, stack) => {
+	const error = Object.assign(new Error("private message", { cause: "private cause" }), { name: "private name" });
+	error.stack = STACK;
+	const defect = redactDefect(error, (key) => key === field);
+	expect(defect).toHaveProperty(field, "<redacted>");
+	expect(defect).toHaveProperty("stack", stack);
+});
 
 it("redactDefect masks an error whose message, name or stack is missing", () => {
 	const unnamed = Object.assign(new Error("connect with password=hunter2-plaintext failed"), { name: undefined, stack: null });

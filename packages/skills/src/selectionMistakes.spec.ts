@@ -1,5 +1,4 @@
 import { expect } from "@effect/vitest";
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { skills } from "#test/skills.ts";
 import { selects } from "#test/traits.ts";
@@ -16,7 +15,7 @@ for (const [mistake, selection, advice] of [
 			const refusal = yield* sync();
 
 			yield* outcomes([
-				["refusal", () => Effect.succeed(refusal), expect.stringContaining(advice)],
+				["refusal", refusal, expect.stringContaining(advice)],
 				["skills in the repository", () => agentFolders(), {}],
 			]);
 		},

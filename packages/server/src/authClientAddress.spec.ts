@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -20,7 +19,7 @@ clientIp.it(
 		yield* outcomes([
 			[
 				"sign-in",
-				() => Effect.succeed(named),
+				named,
 				{
 					cookies: expect.arrayContaining([expect.stringMatching(/^__Secure-better-auth\.session_token=.*; Secure(?:;|$)/u)]),
 					status: HttpStatus.fromLiteral("OK"),
