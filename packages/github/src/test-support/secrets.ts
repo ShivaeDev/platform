@@ -1,4 +1,4 @@
-import { Effect, Layer, References } from "effect";
+import { Cause, Effect, Exit, Layer, References } from "effect";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { credentials, type FakeGitHub, PERSONAL_TOKENS } from "#test/fakeGitHub.ts";
@@ -22,12 +22,13 @@ type Recorded = Effect.Success<typeof recorded>;
 
 function places({ failures, logs, spans }: Recorded) {
 	return {
-		failures: failures.map((failure) => ({ failure, message: String(failure) })),
-		logs: logs.map(({ annotations, message }) => ({ annotations, message })),
+		failures: failures.map((failure) => ({ failure, rendered: Cause.pretty(Cause.fail(failure)) })),
+		logs: logs.map(({ annotations, cause, message }) => ({ annotations, cause: Cause.pretty(cause), message })),
 		"span events": spans.map(({ events }) => events.map(([event, , fields]) => ({ event, fields }))),
 		spans: spans.map(({ attributes, name, status }) => ({
 			attributes: [...attributes],
 			exit: status._tag === "Ended" ? status.exit : undefined,
+			failure: status._tag === "Ended" && Exit.isFailure(status.exit) ? Cause.pretty(status.exit.cause) : undefined,
 			name,
 		})),
 	};

@@ -1,34 +1,57 @@
-import { Effect, Layer } from "effect";
-import { RpcGroup } from "effect/rpc";
-import { adminPagesProblem } from "#adminPagesProblem.ts";
-import type { AdminPage } from "#page.ts";
-import type { ServedAdminPage } from "#server/serveAdminPage.ts";
+import { Effect, Layer, Option } from "effect";
+import { type Rpc, RpcGroup } from "effect/rpc";
+import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
+import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
+import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { permissionOf } from "#page.ts";
 
-// The application's admin area: every served page in declaration order, one RPC group and their handlers.
-export function adminPages<const TServed extends readonly ServedAdminPage[]>(
-	...served: TServed
+// A module's services exist only in its type, and AdminHandlers reads them from there.
+export type AdminModule = RpcGroup.Any &
+	Pick<AnyModule, "application" | "declaration"> & { readonly "~requires": unknown; readonly requests: ReadonlyMap<string, Rpc.Any> };
+
+export type AdminHandlers<TModule> = TModule extends AnyModule
+	? Layer.Layer<
+			Layer.Success<ModuleHandlers<TModule>> | Extract<Rpc.Middleware<RpcGroup.Rpcs<TModule>>, PermissionCheck>,
+			never,
+			Layer.Services<ModuleHandlers<TModule>> | SessionPolicy
+		>
+	: never;
+
+function served(module: AdminModule): Layer.Layer<never, never, unknown> {
+	const { application, declaration } = module;
+	return Option.match(permissionOf(module), {
+		onNone: () => Layer.effectDiscard(Effect.die(new Error(`Admin module ${declaration.name} checks no permission on some of its operations`))),
+		onSome: (permission) => moduleHandlers({ "~requires": {}, application, declaration }).pipe(Layer.provideMerge(permissionLayer(permission))),
+	});
+}
+
+// One module cannot replace another: their RPC tags, the generated subscriptions included, must not collide.
+function repeatedTag(modules: readonly AdminModule[]): string | undefined {
+	const tags = modules.flatMap(({ requests }) => [...requests.keys()]);
+	return tags.find((tag, index) => tags.indexOf(tag) !== index);
+}
+
+export function adminPages<const TModules extends readonly AdminModule[]>(
+	...modules: TModules
 ): {
-	readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<TServed[number]["group"]>>;
+	readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<TModules[number]>>;
 	readonly handlers: Layer.Layer<
-		Layer.Success<TServed[number]["handlers"]>,
-		Layer.Error<TServed[number]["handlers"]>,
-		Layer.Services<TServed[number]["handlers"]>
+		Layer.Success<AdminHandlers<TModules[number]>>,
+		Layer.Error<AdminHandlers<TModules[number]>>,
+		Layer.Services<AdminHandlers<TModules[number]>>
 	>;
-	readonly pages: readonly TServed[number]["page"][];
 };
-export function adminPages(...served: readonly ServedAdminPage[]): {
+export function adminPages(...modules: readonly AdminModule[]): {
 	readonly group: RpcGroup.Any;
 	readonly handlers: Layer.Layer<never, unknown, unknown>;
-	readonly pages: readonly AdminPage[];
 } {
-	const pages = served.map((entry) => entry.page);
-	const problem = adminPagesProblem(pages);
+	const repeated = repeatedTag(modules);
 	return {
-		group: RpcGroup.make().merge(...served.map((entry) => entry.group)),
+		group: RpcGroup.make().merge(...modules),
 		handlers:
-			problem === undefined
-				? Layer.mergeAll(Layer.empty, ...served.map((entry) => entry.handlers))
-				: Layer.effectDiscard(Effect.die(new Error(problem))),
-		pages,
+			repeated === undefined
+				? Layer.mergeAll(Layer.empty, ...modules.map(served))
+				: Layer.effectDiscard(Effect.die(new Error(`Duplicate admin RPC tag: ${repeated}`))),
 	};
 }

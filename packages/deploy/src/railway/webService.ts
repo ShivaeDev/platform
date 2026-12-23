@@ -1,13 +1,21 @@
 import { type ServiceConfigInput, service } from "railway/iac";
 
-export function webService(name: string, config: ServiceConfigInput) {
+export function webService(name: string, config: Omit<ServiceConfigInput, "variables">) {
 	return service(name, {
+		tracing: { autoInstrumentation: false, enabled: true },
 		...config,
-		deploy: { drainingSeconds: 75, preDeployCommand: ["pnpm migrate"], ...config.deploy },
+		deploy: {
+			// A web process that also runs jobs first gives its open requests 20 seconds and then its running jobs 65.
+			drainingSeconds: 90,
+			healthcheckPath: "/health",
+			healthcheckTimeout: 120,
+			preDeployCommand: ["pnpm migrate"],
+			...config.deploy,
+		},
 		env: {
 			"AUTH_CLIENT_IP_HEADER": "x-real-ip",
+			"HOST": "0.0.0.0",
 			"TRUSTED_PROXY": "100.64.0.0/10",
-			...config.variables,
 			...config.env,
 		},
 	});

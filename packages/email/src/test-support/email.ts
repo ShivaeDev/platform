@@ -10,11 +10,22 @@ import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
 import { Emails, postgres, testDatabase } from "#test/fixture.ts";
+
+function startup<A, E, R>(build: Effect.Effect<A, E, R>) {
+	return build.pipe(
+		Effect.as("started"),
+		Effect.catchIf(
+			(error) => error instanceof Config.ConfigError,
+			(error) => Effect.succeed(`configuration failed: ${error.message}`),
+		),
+	);
+}
 
 export const email = storyKit({
 	around: withIsolatedDatabase,
@@ -107,19 +118,22 @@ export const email = storyKit({
 			},
 			resendStatuses: (id: string) =>
 				Effect.sync(() => engine.mail.endpoint.requests.filter(({ headers }) => headers["idempotency-key"] === id).map(({ status }) => status)),
-			startWorker: () => {
-				story.tell("start the email worker");
-				return buildWorker.pipe(
-					Effect.as("started"),
-					Effect.catchIf(
-						(error) => error instanceof Config.ConfigError,
-						(error) => Effect.succeed(`configuration failed: ${error.message}`),
+			startMailerWithout: (setting: "EMAIL_FROM" | "RESEND_API_KEY") => {
+				story.tell(`start the mailer without ${setting}`);
+				const { [setting]: _, ...environment } = { "EMAIL_FROM": "App <app@example.test>", "RESEND_API_KEY": "re_story" };
+				return startup(
+					Layer.build(mailerLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))))).pipe(
+						Effect.provide(engine.process),
 					),
 				);
 			},
+			startWorker: () => {
+				story.tell("start the email worker");
+				return startup(buildWorker);
+			},
 			storedRetryPlan: (id: string) =>
 				Effect.gen(function* () {
-					yield* engine.testing.runUntilIdle();
+					yield* answered(engine.testing.runUntilIdle());
 					const [job] = yield* engine.testing.jobs(Emails.queue, { id });
 					if (job?.state !== "retry") {
 						return yield* Effect.die(new Error(`The email waits for no retry: ${job?.state ?? "no job"}`));

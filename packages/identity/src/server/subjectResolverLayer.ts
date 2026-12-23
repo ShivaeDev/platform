@@ -5,12 +5,12 @@ import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
 import { operationKind } from "@shivaedev/contract/operationKind.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { subjectHeader } from "@shivaedev/contract/subjectHeader.ts";
-import { Identity, SessionUser, type SessionUserValue } from "#identity.ts";
+import { SessionUser, type SessionUserValue } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
 import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { resolveSession } from "#server/session.ts";
+import { asCaller, requireSession, resolveSession } from "#server/session.ts";
 import { transportHeaders } from "#server/transportHeaders.ts";
 import { type DelegationRequest, type DelegationRule, Subject, SubjectId, type SubjectMiddleware, SubjectResolver } from "#subject.ts";
 
@@ -41,28 +41,22 @@ function authorize<E>(
 function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 	return (effect, { headers, rpc }) =>
 		Effect.gen(function* () {
-			const session = yield* resolveSession(headers, rpc._tag);
-			if (Option.isNone(session)) {
-				return yield* unauthorized();
-			}
-			const user = session.value.user;
+			const { user } = yield* requireSession(headers, rpc._tag);
 			const sessionUser = yield* decodeSessionUser(user);
 			// RPC merges each call's message headers over its transport's, so the call's own subject comes first and a subject set on the
 			// socket upgrade is the fallback. The subject is the only header taken from the message: it names what to act on, and the
 			// authorization below decides whether that is allowed, while the session, origin and cookies stay bound to the transport.
 			const wanted = subjectHeader(headers) ?? subjectHeader(yield* transportHeaders(headers));
 			const id = policy.kind === "self" ? user.id : (wanted ?? user.id);
-			yield* authorize(policy, user, id, rpc);
 			const lookup = resolveSession(headers, rpc._tag).pipe(
 				Effect.tap((next) => (Option.isSome(next) ? authorize(policy, next.value.user, id, rpc) : Effect.void)),
 			);
-			return yield* effect.pipe(
+			const allowed = effect.pipe(
 				recheckEachUpdate(rpc, user.id, lookup),
 				Effect.provideService(Subject, { id: SubjectId(id) }),
-				Effect.provideService(Identity, { id: user.id }),
 				Effect.provideService(SessionUser, sessionUser),
-				Effect.provideService(CurrentViewer, Option.some({ id: user.id })),
 			);
+			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user.id));
 		});
 }
 

@@ -1,14 +1,13 @@
 import { DateTime, Effect, Exit, Scope } from "effect";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const returningSession = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const serving = yield* Scope.fork(yield* Scope.Scope);
@@ -16,9 +15,7 @@ export const returningSession = storyKit({
 		return { alice: yield* httpVisitor(host.baseUrl), host, serving };
 	},
 	inspect: ({ host }) => ({ baseUrl: host.baseUrl }),
-	layer: postgres,
 	name: "returning session",
-	runIf: testDatabase,
 	stages: [],
 	verbs: ({ alice, host, serving }, story) => ({
 		opensApp: Effect.fn("ReturningSession.opensApp")(function* (route: string) {

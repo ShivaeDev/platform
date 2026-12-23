@@ -47,13 +47,14 @@ email.it(
 );
 
 email.it(
-	"a process without NODE_ENV counts as a deployment: without a Resend key its worker does not start and shows no link",
+	"a process without NODE_ENV counts as a deployment: without a Resend key or a sender its worker does not start and shows no link",
 	[withoutResendKey()],
-	function* ({ delivered, enqueue, logs, startWorker, terminal }) {
+	function* ({ delivered, enqueue, logs, startMailerWithout, startWorker, terminal }) {
 		yield* enqueue("Reset", LINK);
 
 		yield* outcomes([
 			["startup", () => startWorker(), expect.stringMatching(/^configuration failed: .*RESEND_API_KEY/su)],
+			["the mailer without a sender", () => startMailerWithout("EMAIL_FROM"), expect.stringMatching(/^configuration failed: .*EMAIL_FROM/su)],
 			["terminal", () => terminal(), ""],
 			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
 			["sent to Resend", () => delivered(), []],

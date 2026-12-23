@@ -1,6 +1,5 @@
 import { DateTime, Effect, Queue, Stream } from "effect";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -8,10 +7,10 @@ import { developmentServer } from "#platform-stories/test-support/developmentSer
 import { liveNotes } from "#platform-stories/test-support/liveNotes.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 
 export const development = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
@@ -22,9 +21,7 @@ export const development = storyKit({
 		return { alice, live: yield* liveNotes(alice), notes: yield* notesRequests(alice), url };
 	},
 	inspect: ({ url }) => ({ url }),
-	layer: postgres,
 	name: "development server",
-	runIf: testDatabase,
 	stages: [],
 	verbs: ({ alice, live, notes }, story) => ({
 		alicesNotes: notes("alice", story.tell),

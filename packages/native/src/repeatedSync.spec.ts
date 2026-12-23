@@ -99,7 +99,11 @@ phoneProjects.it(
 			["iOS", () => ios(), { name: "Dev Notes" }],
 			["pages", () => configs(), [PAGE, PAGE]],
 			["answers to notifications", () => push(), { android: { answersAt }, ios: { answersAt } }],
-			["without encryption", () => unencryptedHosts(), { "Android debug": ["localhost"], "Android release": [], "iOS": ["localhost"] }],
+			[
+				"without encryption",
+				() => unencryptedHosts(),
+				{ "Android debug": ["localhost"], "Android release": [], "iOS": ["localhost"], "iOS widgets": ["localhost"] },
+			],
 			["what a release says", () => releaseRefusals(), [refusal, refusal]],
 			["Android release", () => androidRelease(), "left out"],
 			["changed files", () => differences(), expect.arrayContaining(["android/app/src/main/java/org/example/journal/MainActivity.java"])],

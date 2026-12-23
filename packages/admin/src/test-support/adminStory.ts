@@ -9,20 +9,20 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { Handover } from "#generated/test-support/Handover.ts";
+import { Tasks as TasksClient } from "#generated/test-support/Tasks.ts";
+import { Users } from "#generated/Users.ts";
 import { adminPages } from "#server/adminPages.ts";
-import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { AdminHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { firstChange } from "#test/firstChange.ts";
-import { HandoverPage } from "#test/HandoverPage.ts";
 import { testDatabase } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
-import { TasksPage } from "#test/TasksPage.ts";
 import type { Person } from "#test/team.ts";
-import { UsersPage } from "#users/Page.ts";
+import { Unguarded } from "#test/Unguarded.ts";
 
-const pages = RpcGroup.make().merge(TasksPage.contract, HandoverPage.contract, UsersPage.contract);
+const pages = RpcGroup.make().merge(TasksClient, Handover, Users);
 
 const adminEngine = Effect.gen(function* () {
 	const host = yield* AdminHost;
@@ -38,7 +38,7 @@ const adminEngine = Effect.gen(function* () {
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const ada = yield* visitor("Ada");
-	const { api } = makeClient({ tasks: TasksPage.contract }, { protocol: ada.protocol, registry, runtime: yield* clientRuntime });
+	const { api } = makeClient({ tasks: TasksClient }, { protocol: ada.protocol, runtime: yield* clientRuntime });
 	return { list: api.tasks.open.query(), live: api.tasks[LiveConnection].status, registry, tasks: host.tasks, visitor };
 });
 
@@ -91,10 +91,10 @@ export const adminStory = storyKit({
 					),
 				);
 			},
-			startsWithTheTasksPageTwice: () => {
-				story.tell("the app starts with the tasks page registered twice");
-				const served = serveAdminPage(TasksPage, Tasks);
-				return Layer.build(adminPages(served, served).handlers).pipe(
+			starts: (how: "with a page that needs no permission" | "with the tasks page twice") => {
+				story.tell(`the app starts ${how}`);
+				const { handlers } = how === "with the tasks page twice" ? adminPages(Tasks, Tasks) : adminPages(Tasks, Unguarded);
+				return Layer.build(handlers).pipe(
 					Effect.scoped,
 					Effect.provide(Layer.mergeAll(Layer.succeed(OpenTasks, engine.tasks), Layer.succeed(SessionPolicy, nobody))),
 					Effect.exit,

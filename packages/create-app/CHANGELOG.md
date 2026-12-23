@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.58.0 - 2026-12-23
+
+### Changed
+
+- `pnpm add` in a generated app writes the package's exact version into the catalog and `catalog:` into `package.json`, as Quality asks.
+- `pnpm add --save-catalog-name=framework @shivaedev/<name>` adds another piece of Platform to the pins that `create-app update` raises.
+- In a new app, a story whose worker runs a job that crashes fails with the job's error. `startWorker()` sends its emails to a story's `inbox()` instead of logging them. The app's story kit can run the worker with `workerFinishesJobs()` and read a person's emails with `emailsTo(name)`.
+- A new app gets the `worth-it` skill, and its `AGENTS.md` says when a guard or a test is left out.
+- The command writes only the catalog pins that the new app references.
+- `update` sets the pins of the `framework` catalog itself, so they no longer conflict: it raises each one to the release's version, keeps a newer one, adds the ones the starter starts to use and removes the ones that no manifest references.
+- A printed command quotes only the words that a shell would split or change.
+
+### Breaking
+
+- The CI workflow of a generated app now calls Platform's `app-ci.yml`, at the commit of the release that the app was made or updated with. Its check is called `ci / CI` instead of `CI`, so a branch rule that requires `CI` must name `ci / CI` in the same step in which you merge the new `ci.yml`. An app on another runner sets `runner`; every other setting is the same for all apps. The Actions settings of the app's repository must allow reusable workflows from public repositories.
+
 ## 0.57.0 - 2026-12-22
 
 ### Changed

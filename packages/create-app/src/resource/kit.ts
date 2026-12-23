@@ -8,13 +8,12 @@ import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ${pascal} as Browser${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 import { Item } from "#modules/${name}/model.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 
 function connect(baseUrl: string, options: ClientOptions) {
 	return makeClient({ ${camel}: Browser${pascal} }, { ...options, url: \`\${baseUrl}/rpc\` }).client;
@@ -32,16 +31,14 @@ function describeUpdate(update: QueryUpdate) {
 }
 
 export const app = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
 		return { accounts: new Map<string, Client>(), host };
 	},
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.host.baseUrl }),
-	layer: postgres,
 	name: "${name}",
-	runIf: testDatabase,
 	stages: ["accounts", "items"],
 	verbs: (engine, story) => {
 		function accountClient(name: string) {

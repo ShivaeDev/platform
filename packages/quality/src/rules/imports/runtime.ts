@@ -4,10 +4,9 @@ import { browserGlobals } from "#imports/browserGlobals.ts";
 import { definedModules } from "#imports/definedModules.ts";
 import type { Endpoint } from "#imports/Endpoint.ts";
 import { outgoing, walkFrom } from "#imports/fences/reach.ts";
-import { followedEdges, generatedFolders } from "#imports/generatedFolders.ts";
 import { type ImportEdge, type ImportGraph, importGraph } from "#imports/graph.ts";
-import { replacementImports } from "#imports/replacement.ts";
-import { type Runtime, runtimeDeclarationProblems, runtimeOf } from "#imports/runtime.ts";
+import { platformBarrel } from "#imports/platformBarrel.ts";
+import { type Runtime, runtimes } from "#imports/runtime.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 
@@ -72,7 +71,7 @@ function ignoredFindings(ignored: IgnoredReach, edge: ImportEdge, from: Runtime,
 
 function runtimeFindings(graph: ImportGraph, classified: Classified) {
 	const ignored = {
-		edgesFrom: outgoing(followedEdges(generatedFolders(graph.packages), graph.ignoredEdges)),
+		edgesFrom: outgoing(graph.ignoredEdges),
 		modules: new Set(graph.ignoredModules),
 	};
 	return graph.edges.flatMap((edge) => {
@@ -96,25 +95,17 @@ function runtimeFindings(graph: ImportGraph, classified: Classified) {
 }
 
 export const importsRuntime = defineRule({
-	check: (inputs) =>
-		Effect.gen(function* () {
-			const graph = yield* importGraph(inputs);
-			const defined = yield* definedModules(inputs.sources);
-			const runtime = yield* runtimeOf(inputs, graph.packages, defined);
-			const classified = { defined, runtime };
-			const imports = [...runtimeFindings(graph, classified), ...(yield* replacementImports(inputs))];
-			const declarations = (yield* runtimeDeclarationProblems(inputs, graph.packages)).map(({ directory, message }) => ({
-				file: directory === "." ? "package.json" : `${directory}/package.json`,
-				line: 1,
-				message,
-				subject: "quality.runtime",
-			}));
-			const shared = inputs.sources.filter((file) => !isTestCode(file.path) && runtime(file.path) === "shared");
-			if (shared.length === 0) {
-				return [...imports, ...declarations];
-			}
-			return [...imports, ...declarations, ...(yield* browserGlobals(shared))];
-		}),
+	check: Effect.fn("Imports.check")(function* (inputs) {
+		const graph = yield* importGraph(inputs);
+		const defined = yield* definedModules(inputs.sources);
+		const { problems, runtimeOf } = yield* runtimes(inputs, graph.packages);
+		// A defined module holds the run of each operation, so it is server code wherever it sits.
+		function runtime(path: string): Runtime | undefined {
+			return defined.has(path) ? "server" : runtimeOf(path);
+		}
+		const shared = inputs.sources.filter((file) => !isTestCode(file.path) && runtime(file.path) === "shared");
+		return [...runtimeFindings(graph, { defined, runtime }), ...(yield* platformBarrel(inputs)), ...problems, ...(yield* browserGlobals(shared))];
+	}),
 	description:
 		"Runtime folders define client, server and shared code. A manifest's quality.runtime declares a single-runtime package whole; executable packages without runtime folders and package-root tooling are server code. Production code takes @effect/platform-node subpaths instead of its barrel, which loads optional integrations.",
 	id: "imports/runtime",

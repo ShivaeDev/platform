@@ -31,7 +31,6 @@ export type ModuleContract<
 	TOperations extends readonly (QueryShape | CommandShape)[],
 	TMiddleware extends RpcMiddleware.AnyService = never,
 	TSubject extends SubjectDeclaration | undefined = undefined,
-	TScope extends "session" | undefined = undefined,
 > = Contract<
 	TName,
 	QueriesOf<TOperations>,
@@ -46,8 +45,7 @@ export type ModuleContract<
 		>,
 		TMiddleware
 	>,
-	readonly [],
-	TScope
+	readonly []
 >;
 
 export type Module<
@@ -56,8 +54,7 @@ export type Module<
 	TRequirements extends ModuleServices,
 	TMiddleware extends RpcMiddleware.AnyService = never,
 	TSubject extends SubjectDeclaration | undefined = undefined,
-	TScope extends "session" | undefined = undefined,
-> = ModuleContract<TName, TOperations, TMiddleware, TSubject, TScope> & {
+> = ModuleContract<TName, TOperations, TMiddleware, TSubject> & {
 	// The services each operation needs, inferred from its run and read policy. Like Rpc's ~requires, it exists only in the type.
 	readonly "~requires": TRequirements;
 };
@@ -67,10 +64,8 @@ export interface ModuleDefinition<
 	TOperations extends readonly ModuleOperation[],
 	TMiddleware extends RpcMiddleware.AnyService,
 	TSubject extends SubjectDeclaration | undefined,
-	TScope extends "session" | undefined,
 	TWire extends Wire,
 > {
-	readonly keyScope?: TScope;
 	readonly middleware?: TMiddleware;
 	readonly name: TName & NoInfer<NameProof<TOperations, TWire>>;
 	readonly operations: TOperations;
@@ -84,19 +79,16 @@ export function defineModule<
 	const TWire extends Wire,
 	TMiddleware extends RpcMiddleware.AnyService = never,
 	const TSubject extends SubjectDeclaration | undefined = undefined,
-	const TScope extends "session" | undefined = undefined,
 >(
-	definition: ModuleDefinition<TName, TOperations, TMiddleware, TSubject, TScope, TWire>,
+	definition: ModuleDefinition<TName, TOperations, TMiddleware, TSubject, TWire>,
 ): Module<
 	TName,
 	WiredAll<TOperations, TWire> & readonly ModuleOperation[],
 	ModuleRequirements<TOperations, TMiddleware, TSubject>,
 	TMiddleware,
-	TSubject,
-	TScope
+	TSubject
 >;
 export function defineModule(definition: {
-	readonly keyScope?: "session";
 	readonly middleware?: RpcMiddleware.AnyService;
 	readonly name: string;
 	readonly operations: readonly ModuleOperation[];
@@ -108,7 +100,6 @@ export function defineModule(definition: {
 		annotations: Context.make(DefinedModule, definition.name),
 		commands: operations.filter((operation) => operation.kind === "command"),
 		queries: operations.filter((operation) => operation.kind === "query"),
-		...(definition.keyScope === undefined ? {} : { keyScope: definition.keyScope }),
 		...(definition.subject === undefined ? {} : { subject: definition.subject }),
 	});
 	return definition.middleware === undefined ? group : group.middleware(definition.middleware);
