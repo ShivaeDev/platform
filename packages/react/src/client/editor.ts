@@ -9,7 +9,7 @@ import { formFields } from "#client/adapters/formFields.ts";
 import { typedEditor } from "#client/adapters/operationHooks.ts";
 import { rowValues } from "#client/adapters/rowValues.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
-import { editorDraftName } from "#client/draftName.ts";
+import { draftKey } from "#client/draftKey.ts";
 import type { EditorQueryFailuresOption, FailureChoices, FormFailuresOption } from "#client/failures.ts";
 import type { NoticeFeedback } from "#client/notices.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, MissingFromRow, NoFixed, Unfixed, ValuesOption } from "#client/operationForm.ts";
@@ -98,13 +98,14 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 	const [held, hold] = useState<Held | undefined>(undefined);
 	let current = held?.query === config.query ? held : undefined;
 	if (current === undefined && Option.isSome(row)) {
-		const key = editorDraftName(operation.name, fields.fields, queryRequest(config.query), fixed);
+		// An application's own query has no request to name the record, so there `fixed` has to.
+		const about = queryRequest(config.query) ?? fixed;
 		current = {
 			editing: submission({
 				...callbacks,
 				fields,
 				initialValues: config.values(row.value),
-				persistedDraft: key === undefined ? undefined : { key, session },
+				persistedDraft: about === undefined ? undefined : { key: draftKey(operation.name, fields.fields, about), session },
 				runtime,
 				savedValues: config.values,
 			}),

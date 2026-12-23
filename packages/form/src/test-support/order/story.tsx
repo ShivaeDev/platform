@@ -25,6 +25,7 @@ const saved: TypedOrder = {
 		{ id: 3, text: "Tyre" },
 	],
 	password: Redacted.make(""),
+	photo: null,
 };
 
 interface Engine extends ReturnType<typeof orderServer> {
@@ -150,6 +151,11 @@ const kit = storyKit({
 				);
 			},
 			passwordsReceived: () => Effect.sync(() => server.stored.map(({ password }) => Redacted.value(password))),
+			photo: () => Effect.sync(() => openPage(engine).order.values.value.photo?.name),
+			picksPhoto: (name: string) => {
+				tell(`pick the photo ${name}`);
+				return act(Effect.sync(() => openPage(engine).order.change("photo", new File(["pixels"], name))));
+			},
 			reloads: Effect.fnUntraced(function* (changes: Partial<TypedOrder> = {}) {
 				tell(`reload the page while the server has the order with ${JSON.stringify(changes)}`);
 				yield* openPage(engine).view.unmount;
@@ -196,7 +202,7 @@ const kit = storyKit({
 				return act(engine.browser.finishesTheSlowWrite(writes));
 			},
 			storedDraft: () => Effect.sync(engine.browser.stored),
-			storedOrders: () => Effect.sync(() => server.stored.map(({ again: _again, password: _password, ...stored }) => stored)),
+			storedOrders: () => Effect.sync(() => server.stored.map(({ again: _again, password: _password, photo: _photo, ...stored }) => stored)),
 			types: (label: string, text: string) => driver.enter({ label }, text),
 			typesInAnotherForm: (person: string, name: string, key = THIS_ORDER) => {
 				tell(`${person} types the name ${name} in another form, for ${key === THIS_ORDER ? "the same order" : key}`);

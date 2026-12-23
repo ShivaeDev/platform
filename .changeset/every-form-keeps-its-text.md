@@ -13,6 +13,10 @@
 - `@shivaedev/form`: `usePersistedDraft`, `@shivaedev/form/unsavedWork.ts` and `@shivaedev/form/adapters/draftPersistence.ts` are gone. A form made with `form` keeps nothing; use `useEditor` or `useCreate`.
 - `@shivaedev/native`: A page update no longer waits for text in a form, because the text is there again after the restart. `waitsFor` is `"saving"` or `"nothing"`; delete the words for `"typing"`. Text kept outside `useEditor` and `useCreate` is lost in a restart.
 
+### Changed
+
+- `@shivaedev/form`: A field that cannot be stored, such as a picked photo, no longer keeps the other fields out of the draft.
+
 ### Added
 
 - `@shivaedev/react`: `useEditor` and `useCreate` take `onSuccess`, which means the same as in `useAction`, and `input`, which makes the payload once for each press.

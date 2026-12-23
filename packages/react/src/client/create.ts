@@ -5,7 +5,7 @@ import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@sh
 import { formFields } from "#client/adapters/formFields.ts";
 import { typedCreate } from "#client/adapters/operationHooks.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
-import { createDraftName } from "#client/draftName.ts";
+import { draftKey } from "#client/draftKey.ts";
 import type { FailureChoices, FormFailuresOption } from "#client/failures.ts";
 import type { NoticeFeedback } from "#client/notices.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, NoFixed, Unfixed } from "#client/operationForm.ts";
@@ -56,7 +56,7 @@ const useLooseCreate: LooseCreate = (operation, options) => {
 	const session = useContext(DraftSessionContext);
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), options, runtime, options.notices);
 	const [entry, hold] = useState(() => {
-		const persistedDraft = { key: createDraftName(operation.name, fields.fields, fixed), session };
+		const persistedDraft = { key: draftKey(operation.name, fields.fields, fixed), session };
 		function start() {
 			return submission({ ...callbacks, fields, initialValues, persistedDraft, runtime });
 		}
