@@ -16,6 +16,6 @@ concurrency:
 jobs:
   # `create-app update` moves this commit together with the framework packages.
   ci:
-    uses: ShivaeDev/platform/.github/workflows/app-ci.yml@09cb48657be3b9717217d392e35086d3d606881d
+    uses: ShivaeDev/platform/.github/workflows/app-ci.yml@44bc34254b735451539b6e0c978e1def5bd4e082
     with:
       runner: ubuntu-latest
