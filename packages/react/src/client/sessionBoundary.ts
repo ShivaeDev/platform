@@ -8,34 +8,35 @@ import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
 import { useDraftOwner } from "#client/adapters/useDraftOwner.ts";
 import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
+import type { AppConnection, ClientApp } from "#client/app.ts";
 import { deviceStorage } from "#client/deviceStorage.ts";
+import type { RegisteredSession } from "#client/module.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { SessionHandoff } from "#client/SessionHandoff.ts";
 import { SessionSignOut } from "#client/SessionSignOut.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
-export interface SessionBoundaryProps<TSession, TClient> {
-	readonly children: (client: TClient) => ReactNode;
-	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
-	readonly identify: (session: TSession) => string;
-	readonly keepSignedOut?: boolean | undefined;
-	readonly navigate?: ((href: string) => void) | undefined;
-	readonly pending?: boolean | undefined;
-	readonly recheck: (() => void) | Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
-	readonly redirectTo?: string | undefined;
-	readonly session: TSession | undefined;
-	readonly signedOut?: ReactNode;
-	readonly signOut?: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | undefined;
-	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
+
+type Recheck = Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
+export interface SessionBoundaryProps extends ClientApp {
+	readonly children: (client: AppConnection) => ReactNode;
+	readonly keepSignedOut: boolean;
+	readonly navigate: ((href: string) => void) | undefined;
+	readonly pending: boolean;
+	readonly recheck: Recheck;
+	readonly redirectTo: string | undefined;
+	readonly session: RegisteredSession | undefined;
+	readonly signedOut: ReactNode;
+	readonly signOut: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 }
 interface SharedRecheck {
 	readonly answer: Effect.Effect<unknown, unknown>;
 	readonly ask: () => void;
 }
 // Every caller shares a check already in flight, so a burst of refused queries asks the auth owner once.
-function useSharedRecheck(recheck: SessionBoundaryProps<unknown, unknown>["recheck"]): SharedRecheck {
+function useSharedRecheck(recheck: Recheck): SharedRecheck {
 	const registry = useContext(RegistryContext);
-	const latest = useLatestCallback(() => (Effect.isEffect(recheck) ? recheck : Effect.sync(recheck)));
+	const latest = useLatestCallback(() => recheck);
 	const [task] = useState(() => Atom.fn(() => Effect.suspend(latest)));
 	useAtomValue(task);
 	return useMemo(() => {
@@ -50,22 +51,21 @@ function useSharedRecheck(recheck: SessionBoundaryProps<unknown, unknown>["reche
 export function useSessionRecheck(): () => void {
 	return useContext(RecheckContext);
 }
-export function SessionBoundary<TSession, TClient>({
+export function SessionBoundary({
 	session,
-	identify,
-	keepSignedOut = false,
+	keepSignedOut,
 	connect,
 	recheck,
 	signedOut,
 	signOut,
 	redirectTo,
 	navigate,
-	pending = false,
+	pending,
 	warm,
 	children,
-}: SessionBoundaryProps<TSession, TClient>): ReactNode {
+}: SessionBoundaryProps): ReactNode {
 	const registry = useContext(RegistryContext);
-	const id = session === undefined ? undefined : identify(session);
+	const id = session?.user.id;
 	const device = useAtomValue(deviceStorage);
 	const drafts = useDraftOwner(device, id, pending);
 	const { answer, ask } = useSharedRecheck(recheck);
@@ -77,11 +77,11 @@ export function SessionBoundary<TSession, TClient>({
 		wipeDevice();
 	}, [drop, wipeDevice]);
 	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
-	const shownSignedOut = session === undefined || keepSignedOut ? (signedOut ?? null) : null;
+	const shownSignedOut = session === undefined || keepSignedOut ? signedOut : null;
 	if (session === undefined) {
 		return createElement(RecheckContext.Provider, { value: ask }, null, shownSignedOut);
 	}
-	const generation = createElement(SessionGeneration<TSession, TClient>, {
+	const generation = createElement(SessionGeneration, {
 		children,
 		connect,
 		device,
@@ -99,7 +99,7 @@ export function SessionBoundary<TSession, TClient>({
 			createElement(
 				SessionHandoff,
 				{ key: id, navigate, redirectTo },
-				signOut === undefined ? generation : createElement(SessionSignOut, { action: signOut, recheck: ask, wipe }, generation),
+				createElement(SessionSignOut, { action: signOut, recheck: ask, wipe }, generation),
 			),
 		),
 	);

@@ -1,28 +1,29 @@
 import { RegistryContext } from "@effect/atom-react";
 import { Effect, type Layer } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useEffect, useMemo, useState } from "react";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
+import type { AppConnection, ClientApp } from "#client/app.ts";
+import type { RegisteredSession } from "#client/module.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { registerSessionRecheck } from "#sessionRecheck.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
-interface Owned<TClient> {
-	readonly client: TClient;
+interface Owned {
+	readonly client: AppConnection;
 	mounted: number;
 	readonly registry: AtomRegistry.AtomRegistry;
 }
-interface Connection<TSession, TClient> {
-	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
-	readonly session: TSession;
+interface Connection {
+	readonly connect: ClientApp["connect"];
+	readonly session: RegisteredSession;
 }
-function owning<TSession, TClient>(connection: Connection<TSession, TClient>, identity: string | undefined): Owned<TClient> {
+function owning(connection: Connection, identity: string | undefined): Owned {
 	const registry = AtomRegistry.make({ "defaultIdleTTL": 400 });
 	const { connect, session: initialSession } = connection;
-	let client: { readonly value: TClient } | undefined;
+	let client: { readonly value: AppConnection } | undefined;
 	return {
 		get client() {
 			client ??= { value: connect(initialSession, registry) };
@@ -38,7 +39,7 @@ function owning<TSession, TClient>(connection: Connection<TSession, TClient>, id
 		registry,
 	};
 }
-function renew({ client, registry }: Owned<unknown>) {
+function renew({ client, registry }: Owned) {
 	return Effect.forEach(
 		liveBindings(client),
 		(binding) => {
@@ -49,24 +50,13 @@ function renew({ client, registry }: Owned<unknown>) {
 		{ concurrency: "unbounded", discard: true },
 	);
 }
-interface SessionGenerationProps<TSession, TClient> {
-	readonly children: (client: TClient) => ReactNode;
-	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
+interface SessionGenerationProps extends ClientApp, Connection {
+	readonly children: (client: AppConnection) => ReactNode;
 	readonly device: Layer.Layer<never>;
 	readonly identity: string | undefined;
 	readonly recheck: Effect.Effect<unknown, unknown>;
-	readonly session: TSession;
-	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
 }
-export function SessionGeneration<TSession, TClient>({
-	session,
-	connect,
-	recheck,
-	children,
-	identity,
-	device,
-	warm,
-}: SessionGenerationProps<TSession, TClient>): ReactNode {
+export function SessionGeneration({ session, connect, recheck, children, identity, device, warm }: SessionGenerationProps): ReactNode {
 	const [connection] = useState(() => ({ connect, session }));
 	const [owned, own] = useState(() => owning(connection, identity));
 	// The server knows an open connection by the session it began with, so once the session is known again a new connection carries it.
@@ -102,7 +92,7 @@ export function SessionGeneration<TSession, TClient>({
 	}, [identity, owned, connection]);
 	const ready = useStoredQueries(owned.registry, device, identity);
 	useEffect(() => {
-		const releases = ready ? warm?.(owned.client).map((query) => owned.registry.mount(query)) : undefined;
+		const releases = ready ? warm(owned.client).map((query) => owned.registry.mount(query)) : undefined;
 		return () => {
 			for (const release of releases ?? []) {
 				release();
