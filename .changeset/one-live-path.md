@@ -9,7 +9,7 @@
 - `@shivaedev/contract`: live updates can no longer be paused. A `LiveStatus` has no `needsResync` and no `pending`, `LiveBound` carries no `paused`, and a status built by hand drops both fields.
 - `@shivaedev/contract`: `makeLiveServer` and `LiveServer.stream` are gone. Provide `liveServerLayer` and call `subscribe` from `@shivaedev/contract/live-server/subscribe.ts` for query results, or `LiveServer.register` for the plain hints.
 - `@shivaedev/contract`: a `ClientActivityState` has no `liveHints`; no reader of the state used it.
-- `@shivaedev/contract`: `validateLiveGroup` is gone. The type `LiveGroup` refuses a contract that is served without its `$changes` stream.
+- `@shivaedev/contract`: `validateLiveGroup` is gone. The type `LiveGroup`, now imported from `@shivaedev/contract/LiveGroup.ts`, refuses a contract that is served without its `$changes` stream.
 
 ### Changed
 
