@@ -21,7 +21,6 @@ import { redactedHost } from "#redactedHost.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
-// A web server without sessions knows no person who could hold a page's permission, so it serves none of the ready pages.
 type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<Part<TApp, "auth">>;
 type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
 type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
@@ -69,7 +68,6 @@ type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
 		: TWeb extends { readonly policy: "loopback" }
 			? unknown
 			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
-// A description without jobs would leave its modules' workers and the session sweep out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown
@@ -109,7 +107,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 }
 
 const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
-	// Better Auth and pg-boss are optional, so only a server with a described sign-in loads them.
+	// Without sessions nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
 	return auth === undefined || sessions === undefined
 		? undefined
 		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(auth, modules);

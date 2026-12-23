@@ -5,23 +5,19 @@ import { importStory, repositoryHas } from "#test/importStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 importStory.it(
-	"the app's modules compose the admin area's module that builds the generated list of screens with the admin shell, and member navigation reads the pages through the hook, under every naming and import rule",
+	"the app's modules build the admin area from the generated list of screens and the admin shell, and member navigation reads the pages through the hook, under every naming and import rule",
 	[
 		repositoryHas(
 			{ content: '{"name":"app","type":"module","imports":{"#*":"./src/*"}}', path: "package.json" },
 			{
 				content:
-					'import { adminModule } from "#client/admin/module.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const clientModules = [pollsModule, adminModule];',
+					'import { adminApp } from "@shivaedev/admin/client/adminApp.ts";\nimport { AdminShell } from "#client/admin/Shell.tsx";\nimport { adminScreens } from "#generated/client/adminScreens.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const clientModules = [pollsModule, adminApp({ screens: adminScreens, shell: AdminShell })];',
 				path: "src/client/modules.ts",
 			},
+			{ content: 'import { clientModules } from "#client/modules.ts";\nexport const App = () => clientModules;', path: "src/client/App.tsx" },
 			{
 				content: 'import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";\nexport const useLinks = useAdminNavigation;',
 				path: "src/client/useLinks.ts",
-			},
-			{
-				content:
-					'import { adminApp } from "@shivaedev/admin/client/adminApp.ts";\nimport { AdminShell } from "#client/admin/Shell.tsx";\nimport { adminScreens } from "#generated/client/adminScreens.ts";\nexport const adminModule = adminApp({ screens: adminScreens, shell: AdminShell });',
-				path: "src/client/admin/module.ts",
 			},
 			{ content: "export const AdminShell = () => null;", path: "src/client/admin/Shell.tsx" },
 			{
@@ -52,7 +48,7 @@ importStory.it(
 );
 
 importStory.it(
-	"member navigation that imports the admin area's module reaches it and the admin shell it composes",
+	"member navigation that imports the admin area's module reaches it",
 	[
 		repositoryHas(
 			{ content: 'import { adminModule } from "./admin/module.ts";\nexport const area = adminModule;', path: "src/client/Navigation.tsx" },
@@ -67,7 +63,7 @@ importStory.it(
 	function* ({ check, files }) {
 		yield* check(adminPaths);
 
-		yield* assertThat(yield* files(), (actual) => actual.toEqual(["src/client/admin/Shell.tsx", "src/client/admin/module.ts"]));
+		yield* assertThat(yield* files(), (actual) => actual.toEqual(["src/client/admin/module.ts"]));
 	},
 );
 

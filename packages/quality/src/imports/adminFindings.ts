@@ -22,7 +22,7 @@ function reachable(seeds: readonly string[], next: (file: string) => readonly st
 // A registration lists the modules of its feature's own admin/ folder; what lies in client/admin/ and server/admin/ is implementation.
 function composed(target: string): boolean {
 	return (
-		/\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make|module)\.[cm]?[jt]sx?$/u.test(target)
+		/\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|[^/]*Shell|pages|make|module)\.[cm]?[jt]sx?$/u.test(target)
 		|| /^(?!.*\/(?:client|server)\/).*\/admin\/[A-Z][^/]*\.ts$/u.test(target)
 	);
 }

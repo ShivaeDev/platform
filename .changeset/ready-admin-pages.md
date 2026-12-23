@@ -1,5 +1,6 @@
 ---
 "@shivaedev/admin": minor
+"@shivaedev/quality": minor
 "@shivaedev/react": minor
 "@shivaedev/server": minor
 ---
@@ -8,6 +9,7 @@
 
 - `@shivaedev/server`: An app that names its sign-in in its description, `auth: AppAuth`, gets the admin area's Jobs and Sessions pages from the host, and the Users page when the sign-in has roles. The Users page opens for roles that hold `users.read`. A page that a registration also lists is refused at the start: take `Jobs`, `Users` and `Sessions` out of your `admin` lists, and `betterAuthUserDirectory(AppAuth)` out of the services of your web server.
 - `@shivaedev/admin`: An `adminScreen(UsersPage, ...)` of your own takes the place of the ready screen for that page. To show other names for roles, put `RoleNamesContext` around the pages in your admin shell.
+- `@shivaedev/quality`: `imports/admin-paths` lets the app's `client/modules.ts` import the admin shell, so `adminApp(...)` can stand there and `client/admin/module.ts` can go.
 
 ### Breaking
 
