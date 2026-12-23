@@ -10,8 +10,7 @@ import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrat
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
-import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -48,7 +47,7 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	});
 	const database = yield* PostgresTestDatabase;
 	const sql = yield* Layer.build(postgresLayer(database.url, clientOptions({ maxConnections: 2 })));
-	yield* postgresMigration.pipe(Effect.provideContext(sql));
+	yield* rateLimitWindows.apply.pipe(Effect.provideContext(sql));
 	yield* migrateBetterAuth(Auth).pipe(Effect.provideContext(sql));
 	const AuthEmails = authEmailQueue(options);
 	const mail = yield* inbox();
@@ -62,11 +61,7 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	);
 	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
-	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(
-		Effect.provide(memoryStore),
-		Effect.provideContext(sql),
-		Effect.provide(config),
-	);
+	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
 	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));
 	return { auth, baseUrl, jobs, mail };
 });

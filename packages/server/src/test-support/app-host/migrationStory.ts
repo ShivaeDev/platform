@@ -1,7 +1,9 @@
 import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Cause, Duration, Effect, Exit, Option, Predicate, type Redacted } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -17,7 +19,7 @@ export interface MigrationState {
 	readonly lifecycle: string[];
 	readonly migrations: {
 		readonly components: SchemaComponent<PgClient.PgClient>[];
-		readonly loader: ReturnType<typeof migrationLoader>;
+		loader: ReturnType<typeof migrationLoader>;
 		readonly table: string;
 	};
 	step: string;
@@ -48,9 +50,12 @@ function bootedOf(state: MigrationState) {
 	return state.booted;
 }
 
-function migrate(state: MigrationState, initialOnly = false) {
-	const loader = initialOnly ? migrationLoader(state.table, true) : state.migrations.loader;
-	return migratePostgres({ ...state.migrations, loader, lockTimeout: "5 seconds" });
+function migrate({ migrations }: MigrationState) {
+	return migratePostgres({ ...migrations, components: [rateLimitWindows, ...migrations.components], lockTimeout: "5 seconds" });
+}
+
+function copiesRateLimits(state: MigrationState) {
+	state.migrations.loader = migrationLoader(state.table, "all and the copied rate limits");
 }
 
 function failureOf(error: unknown) {
@@ -70,7 +75,14 @@ export const migrationHost = storyKit({
 			story.tell("another process applies all migrations");
 			return migrate(state);
 		},
+		appDropsItsCopy: () => {
+			story.tell("the app deletes its copy of the rate limits migration");
+			return Effect.sync(() => {
+				state.migrations.loader = migrationLoader(state.table);
+			});
+		},
 		applicationLifecycle: () => Effect.sync(() => state.lifecycle),
+		countedAttempts: () => Effect.flatMap(SqlClient.SqlClient, (sql) => sql`select key, count::int as count from rate_limit_windows`),
 		hostEnding: () =>
 			Effect.gen(function* () {
 				const exit = yield* bootedOf(state).exit;
@@ -108,7 +120,21 @@ export const migrationHost = storyKit({
 
 export const migrated = migrationHost.trait("schema", "all migrations are applied", (state) => migrate(state));
 
-export const initiallyMigrated = migrationHost.trait("schema", "only the initial migration is applied", (state) => migrate(state, true));
+export const initiallyMigrated = migrationHost.trait("schema", "only the initial migration is applied", (state) =>
+	migratePostgres({ loader: migrationLoader(state.table, "initial"), lockTimeout: "5 seconds", table: state.migrations.table }),
+);
+
+export const copiedRateLimits = migrationHost.trait("schema", "the app has its own copy of the rate limits migration", copiesRateLimits);
+
+export const ranCopiedRateLimits = migrationHost.trait(
+	"schema",
+	"the app has its own copy of the rate limits migration, which ran, and alice used two attempts",
+	function* (state) {
+		copiesRateLimits(state);
+		yield* migratePostgres({ ...state.migrations, lockTimeout: "5 seconds" });
+		yield* Effect.flatMap(SqlClient.SqlClient, (sql) => sql`insert into rate_limit_windows values ('alice', 2, 4102444800000)`);
+	},
+);
 
 export const jobsSchemaMissing = migrationHost.trait("schema", "the host also needs a pg-boss schema, which is missing", (state) => {
 	state.migrations.components.push(pgBossSchema({ schema: `${state.table}_jobs` }));

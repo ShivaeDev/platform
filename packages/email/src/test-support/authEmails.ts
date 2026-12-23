@@ -1,4 +1,5 @@
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Duration, Effect, Layer, Schema } from "effect";
+import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -114,6 +115,10 @@ export const authEmails = storyKit({
 			story.tell(`alice requests ${kind}`);
 			return Effect.promise(() => send(engine, kind)).pipe(Effect.flatMap(answer));
 		},
+		timePasses: (duration: Duration.Input) => {
+			story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
+			return TestClock.adjust(duration);
+		},
 	}),
 });
 
@@ -138,7 +143,7 @@ export const ownResetCopy = authEmails.trait("configured", "the app writes its o
 
 export const branded = authEmails.trait(
 	"configured",
-	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a millisecond after the first, which leads to /new-password',
+	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a second after the first, which leads to /new-password',
 	(engine) => {
 		engine.options = {
 			copy: {
@@ -157,7 +162,7 @@ export const branded = authEmails.trait(
 					"</body></html>",
 				].join(""),
 			paths: { ResetPassword: "/new-password" },
-			windows: { ResetPassword: "1 millis" },
+			windows: { ResetPassword: "1 second" },
 		};
 	},
 );

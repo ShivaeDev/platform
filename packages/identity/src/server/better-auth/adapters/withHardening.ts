@@ -2,7 +2,7 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } from "better-auth/api";
 import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
-const emailChangePassword = {
+const accountChanges = {
 	hooks: {
 		before: [
 			{
@@ -16,9 +16,13 @@ const emailChangePassword = {
 				}),
 				matcher: (ctx) => ctx.path === "/change-email",
 			},
+			{
+				handler: createAuthMiddleware((ctx) => Promise.resolve({ context: { body: { ...ctx.body, revokeOtherSessions: true } } })),
+				matcher: (ctx) => ctx.path === "/change-password",
+			},
 		],
 	},
-	id: "identity-email-change-password",
+	id: "identity-account-changes",
 } satisfies BetterAuthPlugin;
 
 export function withHardening<TOptions extends BetterAuthOptions>(options: TOptions): TOptions {
@@ -28,6 +32,6 @@ export function withHardening<TOptions extends BetterAuthOptions>(options: TOpti
 			...options.emailAndPassword,
 			revokeSessionsOnPasswordReset: true,
 		},
-		plugins: [servedAddresses, ...(options.plugins ?? []), emailChangePassword],
+		plugins: [servedAddresses, ...(options.plugins ?? []), accountChanges],
 	};
 }

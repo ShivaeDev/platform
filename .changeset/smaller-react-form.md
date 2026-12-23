@@ -8,7 +8,7 @@
 - `@shivaedev/form`: `Invalid` has no `formMessage`. Read the message about the form as a whole from `form.errorAt([])`.
 - `@shivaedev/react`: `queryRoute` takes no `redirects`. A signed-out person goes to the sign-in page of the app on every route.
 - `@shivaedev/react`: `NoticeDescriptor` and `NoticeFeedback` come from `@shivaedev/react/noticeTypes.ts` and no longer take a message type.
-- `@shivaedev/react`: `permissionGuard` is one function that takes `session`, `signedOut`, `location` and `matches` together.
+- `@shivaedev/react`: `permissionGuard` is one function that takes `session`, `signedOut`, `location` and `matches` together. Write `permissionGuard({ location, matches, session, signedOut })` instead of `permissionGuard({ session, signedOut })({ location, matches })`.
 
 ### Changed
 
