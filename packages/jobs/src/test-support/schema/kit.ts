@@ -46,6 +46,11 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 	}
 	const sql = Context.get(state.services, SqlClient.SqlClient);
 	return {
+		// A partition of the job table has its own copy of each trigger.
+		announcements: (schema: string) =>
+			sql<{ enabled: boolean; table: string }>`SELECT relname AS table, tgenabled <> 'D' AS enabled
+				FROM pg_trigger JOIN pg_class ON pg_class.oid = tgrelid JOIN pg_namespace ON pg_namespace.oid = relnamespace
+				WHERE nspname = ${schema} AND tgname = 'effect_job_changed' ORDER BY relname`.withoutTransform,
 		cancelBlockedIndexBuild: () => {
 			tell("the operator cancels the index build once it waits for the held snapshot");
 			return Effect.gen(function* () {

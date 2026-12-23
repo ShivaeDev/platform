@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, FileSystem } from "effect";
+import { DateTime, Effect, FileSystem } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { command, writeJson } from "#package-check/io.ts";
@@ -11,6 +11,7 @@ interface FixtureManifest extends Readonly<Record<string, unknown>> {
 
 interface FixturePackage {
 	readonly declarations?: string;
+	readonly justReleased?: boolean;
 	readonly manifest: FixtureManifest;
 }
 
@@ -39,19 +40,22 @@ export const fixtureRegistry = Effect.fn("PackedStory.fixtureRegistry")(function
 		yield* packFixture(join(root, `published-${index}`), manifest, packed, { "index.d.ts": declarations });
 		archives.set(manifest.name, yield* fs.readFile(packed));
 	}
+	const now = yield* DateTime.now;
 	let origin = "";
 	function archive({ params }: FakeHttpRequest) {
 		const packed = archives.get(params.name ?? "");
 		return packed === undefined ? { status: HttpStatus.fromLiteral("NotFound") } : { chunks: [packed] };
 	}
 	function metadata({ params }: FakeHttpRequest) {
-		const manifest = packages.find((candidate) => candidate.manifest.name === params.name)?.manifest;
-		if (manifest === undefined) {
+		const published = packages.find((candidate) => candidate.manifest.name === params.name);
+		if (published === undefined) {
 			return { status: HttpStatus.fromLiteral("NotFound") };
 		}
+		const { justReleased = false, manifest } = published;
 		return {
 			body: {
 				"dist-tags": { latest: manifest.version },
+				modified: DateTime.formatIso(justReleased ? now : DateTime.subtract(now, { hours: 1 })),
 				name: manifest.name,
 				time: { [manifest.version]: "2020-01-01T00:00:00.000Z" },
 				versions: { [manifest.version]: { ...manifest, dist: { tarball: `${origin}/archives/${encodeURIComponent(manifest.name)}` } } },
@@ -61,7 +65,6 @@ export const fixtureRegistry = Effect.fn("PackedStory.fixtureRegistry")(function
 	const registry = yield* fakeHttpService({
 		routes: {
 			archive: { path: "/archives/:name", reply: archive },
-			archiveLookup: { method: "HEAD", path: "/archives/:name", reply: archive },
 			metadata: { path: "/:name", reply: metadata },
 		},
 	});

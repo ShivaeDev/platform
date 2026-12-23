@@ -53,10 +53,6 @@ export function workLog() {
 	const changed = new Set<() => void>();
 	const active = new Map<string, number>();
 	const overlaps: string[] = [];
-	let changes = 0;
-	changed.add(() => {
-		changes += 1;
-	});
 	function gate(name: string): Gate {
 		const existing = gates.get(name);
 		if (existing !== undefined) {
@@ -77,7 +73,6 @@ export function workLog() {
 		handled: (queue: string) => started.filter((attempt) => attempt.queue === queue).map((attempt) => attempt.payload),
 		interrupted,
 		overlaps,
-		revision: () => changes,
 		started,
 	};
 }

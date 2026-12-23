@@ -19,8 +19,10 @@ const usersScreen = adminScreen(UsersPage, () => ({ component: () => null }));
 
 type Paths<TScreens extends readonly AdminScreen[]> = Extract<AdminAreaRoute<TScreens>["path"], `/admin/${string}`>;
 
-expectTypeOf<Paths<[typeof tasksScreen, typeof usersScreen]>>().toEqualTypeOf<"/admin/tasks" | "/admin/tasks/$title" | "/admin/users">();
-expectTypeOf<Paths<[]>>().toEqualTypeOf<never>();
+expectTypeOf<Paths<[typeof tasksScreen, typeof usersScreen]>>().toEqualTypeOf<
+	"/admin/jobs" | "/admin/sessions" | "/admin/tasks" | "/admin/tasks/$title" | "/admin/users"
+>();
+expectTypeOf<Paths<[]>>().toEqualTypeOf<"/admin/jobs" | "/admin/sessions" | "/admin/users">();
 
 // @ts-expect-error The area takes screens, not pages.
 adminApp({ screens: [UsersPage], shell: AdminShell });
