@@ -1,6 +1,6 @@
 import { Console, Effect, type FileSystem, type Path } from "effect";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { saveShards } from "#baseline/shards.ts";
+import { SHARD_NAME, saveShards } from "#baseline/shards.ts";
 import { adopt, type Pruned, prune, type Scope } from "#baseline/update.ts";
 import { reportBaselineWrite } from "#cli/reportBaselineWrite.ts";
 import { openSession, type Session } from "#engine/session.ts";
@@ -26,11 +26,11 @@ export const writeBaseline = Effect.fn("Cli.writeBaseline")(function* (
 	const existing = [...session.baseline.files.values()].flatMap((file) => file.entries);
 	const adoption = adopt(existing, rules, unregistered(session), session.config);
 	if (adoption.added === 0 && adoption.replaced === 0) {
-		yield* Console.log(`quality: no error-level violations to record; ${session.config.baseline} is unchanged.`);
+		yield* Console.log(`quality: no violations to record; ${SHARD_NAME} is unchanged.`);
 	} else {
 		yield* save(session, adoption.entries);
 		const replaced = adoption.replaced > 0 ? `, replacing ${plural(adoption.replaced, "entry", "entries")}` : "";
-		yield* Console.log(`quality: recorded ${plural(adoption.added, "entry", "entries")} in ${session.config.baseline}${replaced}.`);
+		yield* Console.log(`quality: recorded ${plural(adoption.added, "entry", "entries")} in ${SHARD_NAME}${replaced}.`);
 	}
 	yield* reportBaselineWrite(existing, adoption.entries, rules);
 });
@@ -52,15 +52,15 @@ export const shrinkBaseline = Effect.fn("Cli.shrinkBaseline")(function* <TRequir
 ): Effect.fn.Return<void, SetupFailure, RuleServices | TRequirements> {
 	const session = yield* openSession(cwd, config);
 	if (session.baseline.files.size === 0) {
-		return yield* Console.log(`quality: no baseline at ${session.config.baseline}; nothing to lower.`);
+		return yield* Console.log(`quality: no baseline at ${SHARD_NAME}; nothing to lower.`);
 	}
 	const pruned = prune(session.baseline.entries, unregistered(session), session.config, yield* scopeOf(session));
 	const emptyShard = [...session.baseline.files.values()].some((file) => file.entries.length === 0);
 	if (pruned.removed + pruned.lowered + pruned.moved + pruned.split > 0 || emptyShard) {
 		yield* save(session, pruned.entries);
-		yield* Console.log(`quality: ${changes(pruned)} in ${session.config.baseline}.`);
+		yield* Console.log(`quality: ${changes(pruned)} in ${SHARD_NAME}.`);
 	} else {
-		yield* Console.log(`quality: ${session.config.baseline} is current.`);
+		yield* Console.log(`quality: ${SHARD_NAME} is current.`);
 	}
 	for (const { by, file, rule } of pruned.grown) {
 		yield* Console.log(

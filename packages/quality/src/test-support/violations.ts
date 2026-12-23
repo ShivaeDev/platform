@@ -1,16 +1,14 @@
-import type { Level } from "#config.ts";
 import type { RuleIndex, Violation } from "#engine/violation.ts";
 
 export function violation(fields: Partial<Violation> & Pick<Violation, "file" | "rule">): Violation {
 	return {
-		level: "error",
 		message: `${fields.rule} in ${fields.file}`,
 		...fields,
 	};
 }
 
-export function levels(
-	entries: Readonly<Record<string, Level>>,
+export function knownRules(
+	ids: readonly string[],
 	more: {
 		readonly families?: readonly string[];
 		readonly skipped?: readonly string[];
@@ -21,7 +19,7 @@ export function levels(
 ): RuleIndex {
 	return {
 		families: new Set(more.families),
-		levels: new Map(Object.entries(entries)),
+		known: new Set(ids),
 		skipped: new Set(more.skipped),
 		skippedHalves: new Set(more.skippedHalves),
 		split: new Set(more.split),

@@ -1,6 +1,6 @@
 import { type Cause, Context, Effect, Layer, type Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { useAction } from "#client/resultState.ts";
+import { useAction, useQuery } from "#client/resultState.ts";
 
 class Titles extends Context.Service<Titles, { readonly prefix: string }>()("@shivaedev/react/test/Titles") {}
 class Missing extends Context.Service<Missing, { readonly value: number }>()("@shivaedev/react/test/Missing") {}
@@ -73,5 +73,8 @@ export function useCompletionTypes() {
 			},
 		},
 	);
-	return { cause, data, dispatch, runtimeFailure };
+	const query = useQuery(runtime.atom(run({ title: "Quarterly" })));
+	const queryData: Option.Option<{ title: string }> = query.data;
+	const queryCause: Option.Option<Cause.Cause<"InvalidTitle">> = query.cause;
+	return { cause, data, dispatch, queryCause, queryData, runtimeFailure };
 }

@@ -37,9 +37,26 @@ releasedJobs.it(
 
 		yield* outcomes([
 			["v1 working queues", () => workingQueues("v1"), []],
-			["v1 release lines", () => releaseLines("v1"), ["Workers paused for another database release"]],
+			["v1 release lines", () => releaseLines("v1"), ["Workers paused: another release owns the database, or the database is away"]],
 			["v1 http", () => httpAnswer("v1"), "answers"],
 		]);
+	},
+);
+
+releasedJobs.it(
+	"after an outage of the database the workers of the same release take jobs again",
+	[],
+	function* ({ databaseGoesAway, databaseIsBack, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, workingQueues }) {
+		yield* hostStarts("v1", { checksEvery: "50 millis" });
+		yield* readinessOnceTakingJobs("v1");
+
+		yield* databaseGoesAway("v1");
+		expect(yield* workingQueues("v1")).toStrictEqual([]);
+
+		yield* databaseIsBack("v1");
+		yield* jobIsEnqueued("v1", "job 1");
+
+		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
 	},
 );
 
