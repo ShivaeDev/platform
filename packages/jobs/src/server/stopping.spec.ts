@@ -95,7 +95,11 @@ database.it(
 		yield* enqueue("app", First, {}, { as: "job 2" });
 		yield* enqueue("sibling", Second, {}, { as: "job 3" });
 
-		const appPaused = ["app: Worker ready to take jobs", "job 1 finished", "app: Workers paused for another database release"];
+		const appPaused = [
+			"app: Worker ready to take jobs",
+			"job 1 finished",
+			"app: Workers paused: another release owns the database, or the database is away",
+		];
 		yield* outcomes([
 			["app queues working", () => workingQueues("app"), []],
 			["sibling queues working", () => workingQueues("sibling"), []],
