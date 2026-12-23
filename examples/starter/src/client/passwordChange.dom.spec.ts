@@ -4,7 +4,7 @@ import { ALICE_PASSWORD, account } from "#test-support/account.ts";
 account.it(
 	"alice changes her password on her account page, and after a sign-out only the new one lets her in",
 	[],
-	function* ({ click, enter, heading, notices, settle }) {
+	function* ({ click, enter, heading, notices, route, settle }) {
 		yield* settle();
 		yield* enter({ label: "Current password" }, ALICE_PASSWORD);
 		yield* enter({ label: "New password" }, "a-new-password");
@@ -27,6 +27,6 @@ account.it(
 		yield* enter({ label: "Password" }, "a-new-password");
 		yield* click({ name: "Sign in", role: "button" });
 		yield* settle();
-		expect(yield* heading()).toBe("Notes");
+		expect(yield* route()).toBe("/");
 	},
 );
