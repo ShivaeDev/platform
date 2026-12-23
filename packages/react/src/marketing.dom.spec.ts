@@ -98,3 +98,17 @@ notesApp.it(
 		expect(yield* alice.page()).toBe("About us");
 	},
 );
+
+notesApp.it(
+	"a visitor reads the marketing pages while the server cannot say who anybody is",
+	[app, visits("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.stopsAnswering("session");
+		yield* alice.reloads();
+		expect(yield* alice.page()).toBe(WELCOME);
+
+		yield* alice.follows("About us");
+
+		expect(yield* alice.page()).toBe("About us");
+	},
+);
