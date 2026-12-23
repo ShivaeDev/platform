@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
 import { allowedList, twoPasswordChangesPerMinute } from "#test/app/signInTraits.ts";
-import { app, passwordMember, signedIn } from "#test/app/story.ts";
+import { app, passwordMember, programApp, signedIn } from "#test/app/story.ts";
 
 const NEW_PASSWORD = "alice-new-password";
 const NO_ADDRESS = "BadRequest VALIDATION_ERROR at email: Enter an email address.";
@@ -134,5 +134,19 @@ app.it(
 	[sendsEmails(), confirmsSignUps, mailIsDown],
 	function* ({ signsUp }) {
 		expect(yield* signsUp("dana")).toBe("AuthUnavailable UNKNOWN: That did not work. Try again in a moment.");
+	},
+);
+
+programApp.it(
+	"alice, who connects a program, goes on to its question after she signs in, and after eleven minutes on the page she is still let in",
+	[],
+	function* ({ programAsks, signsInOnThatPage, signsUp, windowsPass }) {
+		yield* outcomes([
+			["her account", () => signsUp("alice"), { signedIn: true }],
+			["the page of the program", () => programAsks(), "/sign-in"],
+			["her sign-in at once", () => signsInOnThatPage("alice"), "signed in, on to /consent"],
+		]);
+		yield* windowsPass("11 minutes");
+		expect(yield* signsInOnThatPage("alice")).toBe("signed in");
 	},
 );

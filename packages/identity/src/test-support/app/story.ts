@@ -14,6 +14,8 @@ import {
 	mappedOptions,
 	migratedApp,
 	ownHashingOptions,
+	programDatabase,
+	programOptions,
 	singleConnection,
 	testDatabase,
 } from "#test/app/database.ts";
@@ -24,6 +26,7 @@ import { emailVerbs } from "#test/app/emailVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
 import { preferenceVerbs } from "#test/app/preferenceVerbs.ts";
+import { programVerbs } from "#test/app/programVerbs.ts";
 import { provisioningVerbs } from "#test/app/provisioningVerbs.ts";
 import { recordVerbs } from "#test/app/recordVerbs.ts";
 import { roleVerbs } from "#test/app/roleVerbs.ts";
@@ -70,6 +73,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...roleVerbs(host, known, story.tell),
 				...sessionVerbs(state, known, story.tell),
 				...shellVerbs(host, shell, known, story.tell),
+				...programVerbs(host, story.tell),
 				...provisioningVerbs(state, known, story.tell),
 				...signInVerbs(state, known, story.tell),
 				...streamVerbs(host, known, story.tell),
@@ -81,6 +85,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 
 export const app = appKit(appOptions, migratedApp);
 export const mappedApp = appKit(mappedOptions, mappedDatabase);
+export const programApp = appKit(programOptions, programDatabase);
 export const singleConnectionApp = appKit(ownHashingOptions, singleConnection);
 
 export function configured(line: string, change: (settings: AppSettings) => void) {

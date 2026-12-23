@@ -33,7 +33,7 @@ const AGENTS = [
 	"/oauth2/consent",
 	"/oauth2/continue",
 	"/oauth2/introspect",
-	"/oauth2/public-client",
+	"/oauth2/public-client-prelogin",
 	"/oauth2/register",
 	"/oauth2/revoke",
 	"/oauth2/token",
