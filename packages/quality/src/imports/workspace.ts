@@ -23,14 +23,19 @@ function npmPatterns(manifest: PackageManifest | undefined): readonly string[] {
 	return "packages" in workspaces ? workspaces.packages : workspaces;
 }
 
+// `./packages/*` and `packages/*/` name the same folders as `packages/*`; matchesGlob compares them as written.
+function folderPattern(pattern: string): string {
+	return posix.join(pattern, ".");
+}
+
 const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
 	const pnpm = yield* inputs.readText(PNPM_WORKSPACE);
 	const patterns = [
 		...(pnpm === undefined ? [] : yield* Effect.fromResult(pnpmWorkspaceList(pnpm, "packages"))),
 		...npmPatterns(yield* readPackageManifest(inputs.readText, MANIFEST)),
 	];
-	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION));
-	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => pattern.slice(NEGATION.length));
+	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(folderPattern);
+	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => folderPattern(pattern.slice(NEGATION.length)));
 	return (directory: string) =>
 		included.some((pattern) => posix.matchesGlob(directory, pattern)) && !excluded.some((pattern) => posix.matchesGlob(directory, pattern));
 });

@@ -1,24 +1,17 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
-import { builtinName } from "#adapters/builtinName.ts";
 import { ambientModules } from "#imports/ambientModules.ts";
 import { type ImportEdge, importGraph } from "#imports/graph.ts";
 import { isTooling } from "#imports/isTooling.ts";
+import { packageNameOf } from "#imports/packageName.ts";
 import { packageOf, type WorkspacePackage } from "#imports/workspace.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
 import { dependencyNames, type EntryPoint, entryPointsOf, isApplication, provider, SHIPPED_FIELDS } from "#manifests/entryPoints.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule, type RuleInputs } from "#rule.ts";
 
-function packageName(specifier: string): string {
-	return (
-		builtinName(specifier)
-		?? specifier
-			.split("/")
-			.slice(0, specifier.startsWith("@") ? 2 : 1)
-			.join("/")
-	);
-}
+// A builtin such as node:path, a virtual module and an alias of the package itself.
+const NO_PACKAGE = /^#|:/u;
 
 interface ManifestDependencies {
 	readonly application: boolean;
@@ -26,6 +19,7 @@ interface ManifestDependencies {
 	readonly entryPoints: readonly EntryPoint[];
 	readonly private: boolean;
 	readonly shipped: ReadonlySet<string>;
+	readonly typed: ReadonlySet<string>;
 }
 
 const manifestDependencies = Effect.fn("Imports.manifestDependencies")(function* (
@@ -34,20 +28,22 @@ const manifestDependencies = Effect.fn("Imports.manifestDependencies")(function*
 	workspace: ReadonlyMap<string, string>,
 ): Effect.fn.Return<ManifestDependencies, ManifestReadFailure> {
 	const manifest = yield* readPackageManifest(inputs.readText, posix.join(directory, "package.json"));
+	const development = dependencyNames(manifest, "devDependencies");
+	const shipped = SHIPPED_FIELDS.flatMap((field) => dependencyNames(manifest, field));
 	return {
 		application: isApplication(manifest),
-		development: new Set(dependencyNames(manifest, "devDependencies")),
+		development: new Set(development),
 		entryPoints: yield* entryPointsOf(inputs, directory, manifest, workspace),
 		private: manifest?.private === true,
-		shipped: new Set(SHIPPED_FIELDS.flatMap((field) => dependencyNames(manifest, field))),
+		shipped: new Set(shipped),
+		typed: new Set([...development, ...shipped].filter((name) => name.startsWith("@types/")).map(packageNameOf)),
 	};
 });
 
 function declares(policy: ManifestDependencies, target: string, development: boolean, bundled: boolean): boolean {
-	const types = `@types/${target}`;
 	return (
 		policy.shipped.has(target)
-		|| [policy.shipped, policy.development].some((names) => names.has(types))
+		|| policy.typed.has(target)
 		|| ((development || bundled) && policy.development.has(target))
 		|| (policy.application && provider(policy.entryPoints, target, development, true) !== undefined)
 	);
@@ -75,8 +71,8 @@ export const importsManifest = defineRule({
 			if (to.kind === "file") {
 				return packageOf(graph.packages, to.path)?.name;
 			}
-			const name = packageName(specifier);
-			return name.includes(":") || ambient.has(specifier) ? undefined : name;
+			const name = packageNameOf(to.specifier);
+			return NO_PACKAGE.test(name) || ambient.has(specifier) ? undefined : name;
 		}
 		const importing = Map.groupBy(graph.edges, ({ from }) => packageOf(graph.packages, from) ?? root);
 		const findings = yield* Effect.forEach(importing, ([owner, requests]) =>

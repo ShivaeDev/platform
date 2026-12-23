@@ -65,6 +65,12 @@ import { titleOf } from "#title.ts";
 export type Row = NodeHttpServer.Options | NodeServices.NodeServices;
 export const database = [NodeFileSystem, NodePath, NodeRuntime, Socket, titleOf];
 `,
+	"apps/web/src/server/files.ts": `import * as NodePlatform from "@effect/platform-node"; // reported: The @effect/platform-node barrel loads optional integrations such as redis. Import module subpaths instead: \`import * as NodeServices from "@effect/platform-node/NodeServices"\`.
+export { NodePath } from "@effect/platform-node"; // reported
+export type { NodeStream } from "@effect/platform-node";
+
+export const files = [NodePlatform, () => import("@effect/platform-node")]; // reported
+`,
 	"apps/web/src/test-support/openPage.ts": `import { NodeServices } from "@effect/platform-node";
 import { page } from "#client/page.tsx";
 import { database } from "#server/database.ts";

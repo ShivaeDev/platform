@@ -8,6 +8,8 @@ const GAME = {
 	".gitignore": "node_modules/\npackages/game/src/generated/\n",
 	"node_modules/@types/hast/index.d.ts": "export interface Root {}\n",
 	"node_modules/@types/hast/package.json": '{ "name": "@types/hast" }',
+	"node_modules/better-auth/index.js": "export const signIn = 1;\n",
+	"node_modules/better-auth/package.json": '{ "name": "better-auth", "exports": "./index.js" }',
 	"package.json": '{ "name": "game-repository", "private": true, "type": "module" }',
 	"packages/cms/package.json": '{ "name": "@demo/cms", "exports": { "./*": "./src/*" } }',
 	"packages/cms/src/edit.ts": `import { readFile } from "fs/promises"; // reported
@@ -23,7 +25,7 @@ export const edit = [readFile, stats];
 
 export const main = readFile;
 `,
-	"packages/game/package.json": '{ "name": "@demo/game", "type": "module", "imports": { "#*": "./src/*" } }',
+	"packages/game/package.json": '{ "name": "@demo/game", "type": "module", "imports": { "#auth": "better-auth", "#*": "./src/*" } }',
 	"packages/game/quality.fences.config.ts": `import { fence } from "@shivaedev/quality/imports/fence.ts";
 import { anything, external, files, folders, modules, packages, scopes, anyOf, workspace } from "@shivaedev/quality/imports/fences/selectors.ts";
 
@@ -66,10 +68,11 @@ export const drafts = draft;
 `,
 	"packages/game/src/hash.ts": `import type { Options } from "better-auth/types"; // reported: Imports better-auth/types across the fence "game-needs-no-auth": Players need no account.
 import type { Root } from "hast"; // reported: Imports hast across
+import { signIn } from "#auth"; // reported: Imports #auth (better-auth) across
 import { http } from "@trpc/server/http"; // reported: Imports @trpc/server/http across
 import { Effect } from "effect";
 
-export const hash = (options: Options, root: Root) => Effect.succeed([options, root, http]);
+export const hash = (options: Options, root: Root) => Effect.succeed([options, root, signIn, http]);
 `,
 	"packages/game/src/play.test.ts": `import { edit } from "@demo/cms/edit.ts";
 

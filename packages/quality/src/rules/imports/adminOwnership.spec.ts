@@ -89,6 +89,12 @@ import { votes } from "#modules/polls/server/votes.ts";
 
 export const adminRegistration = [countVotes, votes];
 `,
+	"src/modules/polls/server/exportVotes.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/.
+import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const exportVotes = () => requirePermission(ReadResults);
+`,
 	"src/modules/polls/server/queries/countVotes.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/queries/.
 export const countVotes = () => 0;
 `,
@@ -107,6 +113,12 @@ export const asked = ReadResults;
 	"src/modules/polls/server/votes.ts": "export const votes = {};\n",
 	"src/modules/polls/summarize.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
 export const summarize = () => "";
+`,
+	"src/modules/polls/turnout.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const turnout = { middleware: permissionMiddleware(ReadResults) };
 `,
 	"src/server/legacyScreen.ts": `import { adminScreen } from "#server/html.ts";
 

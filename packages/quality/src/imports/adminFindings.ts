@@ -16,8 +16,10 @@ const COMPOSES = /\/(?:registration|modules?)\.[cm]?[jt]sx?$/u;
 
 const BUILDERS = /^(?:adminApp|adminScreen)$/u;
 
-function buildsAdmin(tree: Tree): boolean {
-	return namedImports(tree).some(({ module, name }) => module.startsWith("@shivaedev/admin/") && BUILDERS.test(name));
+const GUARDS = /^(?:permissionMiddleware|permissionReadPolicy|requirePermission)$/u;
+
+function importsFrom(tree: Tree, scope: string, names: RegExp): boolean {
+	return namedImports(tree).some(({ module, name }) => module.startsWith(scope) && names.test(name));
 }
 
 function sourceRoot(path: string): string | undefined {
@@ -62,7 +64,11 @@ export const adminFindings = Effect.fn("Imports.adminFindings")(function* (graph
 		return imports.get(path) ?? [];
 	}
 	const trees = yield* compiler.sourceTrees(files.filter(({ path }) => !inAdmin(path)));
-	const seeds = new Set([...paths.filter(inAdmin), ...[...trees].flatMap(([{ path }, tree]) => (buildsAdmin(tree) ? [path] : []))]);
+	// A file that asks for a permission of an admin/ folder serves administrators only.
+	const serving = [...trees].filter(
+		([{ path }, tree]) => importsFrom(tree, "@shivaedev/admin/", BUILDERS) || (importsFrom(tree, "@shivaedev/", GUARDS) && next(path).some(inAdmin)),
+	);
+	const seeds = new Set([...paths.filter(inAdmin), ...serving.map(([{ path }]) => path)]);
 	const admin = reachable([...seeds], next);
 	const member = reachable(
 		paths.filter((path) => !seeds.has(path) && (!admin.has(path) || COMPOSES.test(path))),
