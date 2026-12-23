@@ -31,7 +31,7 @@ import { AppAuth } from "./AppAuth.ts";
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
 	return {
-		assets: { root: "dist", spa: true },
+		assets: { root: "dist" },
 		routes,
 		sessions: Layer.succeed(SessionPolicy, sessions),
 	} satisfies WebOptions;
@@ -104,7 +104,7 @@ export const app = {
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. The host also serves the admin area's Jobs and Sessions pages, and the Users page when your sign-in has roles. Leave `auth` out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. When your sign-in has roles, the host also serves the admin area's Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
 
 `auth` is a plain value, so a secret from the settings goes in where you mount the sign-in:
 
@@ -147,10 +147,10 @@ The app answers only the machine it runs on, until you put a proxy before it. [D
 Name the folder that `vite build` writes in what `web` returns:
 
 ```ts
-assets: { root: "dist", spa: true },
+assets: { root: "dist" },
 ```
 
-With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
+An address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 

@@ -11,26 +11,14 @@ import type { DescribedAuth, DescribedModules } from "#AppDescription.ts";
 import { SweepExpiredSessions } from "#sessionSweep.ts";
 
 type RoleAuth = DescribedAuth & { readonly roles: NonNullable<DescribedAuth["roles"]> };
-export type ReadyPages<TAuth> = [TAuth] extends [never]
-	? never
-	: TAuth extends { readonly roles: object }
-		? ReturnType<typeof withUsers>
-		: ReturnType<typeof withoutUsers>;
+export type ReadyPages<TAuth> = TAuth extends { readonly roles: object } ? Effect.Success<ReturnType<typeof readyPages>> : never;
 
-function jobsPage(modules: DescribedModules | undefined) {
-	return RegisteredQueues.layer.pipe(Layer.provide(Layer.succeed(AppQueues, [...(modules?.queues ?? []), SweepExpiredSessions])));
-}
-
-function withUsers(auth: RoleAuth, modules: DescribedModules | undefined) {
-	return { ...adminPages(Jobs, Sessions, Users), services: Layer.merge(jobsPage(modules), betterAuthUserDirectory(auth)) };
-}
-
-function withoutUsers(modules: DescribedModules | undefined) {
-	return { ...adminPages(Jobs, Sessions), services: jobsPage(modules) };
-}
-
-export function readyPages(auth: DescribedAuth, modules: DescribedModules | undefined) {
-	const pages = auth.roles === undefined ? withoutUsers(modules) : withUsers({ ...auth, roles: auth.roles }, modules);
+export function readyPages(auth: RoleAuth, modules: DescribedModules | undefined) {
+	const queues = Layer.succeed(AppQueues, [...(modules?.queues ?? []), SweepExpiredSessions]);
+	const pages = {
+		...adminPages(Jobs, Sessions, Users),
+		services: Layer.merge(Layer.provide(RegisteredQueues.layer, queues), betterAuthUserDirectory(auth)),
+	};
 	const own = RpcGroup.make().merge(...(modules === undefined ? [] : [modules.group])).requests;
 	const repeated = [...pages.group.requests.keys()].find((tag) => own.has(tag));
 	// Merging would let one page replace the other without a word.
