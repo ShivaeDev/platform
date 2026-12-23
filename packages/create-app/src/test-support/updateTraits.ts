@@ -71,11 +71,3 @@ export function starterPins(release: "current" | "previous", version: string) {
 		Effect.sync(() => applyTo(engine.source.starter, { "published-versions.json": (source) => source.replaceAll(/: "[^"]+"/gu, `: "${version}"`) })),
 	);
 }
-
-// Releases before the pruning wrote every pin of the starter into a minimal app and an app that uses few pieces.
-export const catalogOfAnOldRelease = appCommits("still has the pins of an old release that nothing refers to", {
-	"pnpm-workspace.yaml": (source) =>
-		source
-			.replace(/"@base-ui\/react": .*\n/u, (pin) => `${pin}  "@tanstack/react-table": 9.0.0\n`)
-			.concat('    "@shivaedev/github": "0.1.0"\n    "@shivaedev/webhooks": "0.1.0"\n'),
-});
