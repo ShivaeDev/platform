@@ -76,6 +76,31 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a connection that is lost while alice's page catches up takes nothing with it: her next command that needs a catch-up ends too",
+	[wroteOne],
+	function* ({ alice, theServer }) {
+		yield* theServer.holds("catchUps");
+		yield* theServer.holdsSaves();
+		yield* alice.startsMoving(1, "trip");
+		yield* theServer.untilAnswerWaits();
+		yield* alice.opens("my notes");
+		yield* theServer.letsSavesGo();
+		yield* theServer.untilAnswerWaits();
+		yield* alice.losesConnection();
+		yield* alice.reconnects();
+		yield* theServer.letsGo("catchUps");
+		yield* alice.settles();
+
+		yield* theServer.holdsSaves();
+		yield* alice.startsMoving(1, "home");
+		yield* theServer.untilAnswerWaits();
+		yield* alice.opens("note 1");
+		yield* theServer.letsSavesGo();
+		expect(yield* alice.commandFinishes()).toBe("done");
+	},
+);
+
+notesApp.it(
 	"an app that alice closes leaves no connection and no listener behind, and nothing is read for her again",
 	[wroteOne],
 	function* ({ alice, bob, theServer }) {

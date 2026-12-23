@@ -3,7 +3,6 @@ import { SecureRandom } from "effect/crypto";
 
 export interface FollowedStream {
 	armedAt: number | undefined;
-	supported: boolean | undefined;
 }
 
 interface Wait {
@@ -48,13 +47,12 @@ export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) 
 			return own;
 		}
 		return {
-			abandon: () => release(uncertain),
 			accepted: (own: number | undefined, reflected: () => void) => {
 				const confirmed = own === undefined ? undefined : flights.get(own);
 				if (own !== undefined) {
 					flights.delete(own);
 				}
-				const waited = [...streams].filter((stream) => stream.supported !== false && confirmed?.has(stream) !== true);
+				const waited = [...streams].filter((stream) => confirmed?.has(stream) !== true);
 				if (waited.length === 0) {
 					reflected();
 					return;
@@ -66,7 +64,6 @@ export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) 
 				}
 			},
 			armed: (stream: FollowedStream) => {
-				stream.supported = true;
 				stream.armedAt = issued;
 				if ([...waits].some((wait) => wait.streams.has(stream))) {
 					Queue.offerUnsafe(catchUps, undefined);
@@ -80,12 +77,6 @@ export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) 
 				}
 				release((wait) => ids.some((id) => id === wait.own || id > wait.after), stream);
 			},
-			data: (stream: FollowedStream) => {
-				if (stream.supported === undefined) {
-					stream.supported = false;
-					release(() => true, stream);
-				}
-			},
 			detach: (stream: FollowedStream) => {
 				streams.delete(stream);
 				release(() => true, stream);
@@ -98,10 +89,9 @@ export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) 
 			flight,
 			opening: (stream: FollowedStream) => {
 				stream.armedAt = undefined;
-				stream.supported = undefined;
 				streams.add(stream);
 			},
-			send: (piggyback: boolean) => (piggyback && [...streams].some((stream) => stream.supported !== false) ? flight() : undefined),
+			send: (piggyback: boolean) => (piggyback && streams.size > 0 ? flight() : undefined),
 			token,
 		};
 	}),
