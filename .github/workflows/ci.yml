@@ -122,9 +122,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The packed starters build the generated app, so the example app needs no build here.
-      - run: pnpm --filter "./packages/*" --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
-      - name: Prepare and validate all package archives
+      # The packed starters build the generated app, so the example app needs no build here. No package reads another's build, so the order is free.
+      - run: pnpm --filter "./packages/*" --no-sort --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
+      # The packed starters wait for this upload, so the archives are checked after it.
+      - name: Pack all package archives
         run: pnpm test:package --prepare .ci/packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -134,7 +135,8 @@ jobs:
           include-hidden-files: true
           retention-days: 30 # GitHub allows re-runs for 30 days, and a re-run of failed jobs reuses these archives
           compression-level: 0
-      - run: pnpm test:package --archives .ci/packages
+      - name: Check the package archives and their consumers
+        run: pnpm test:package --archives .ci/packages
 
   # It does not need the job that packs the archives: GitHub would start it only after that job's own checks, and its set-up fills most of the wait.
   published-starter:

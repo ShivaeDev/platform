@@ -27,7 +27,7 @@
 		"skills:sync": "shivaedev-skills sync",
 		"start": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/server.ts",
 		"test": "heavy-lock -- vitest-rerun",
-		"typecheck": "heavy-lock -- tsc --noEmit",
+		"typecheck": "heavy-lock -- tsc --noEmit --checkers 2",
 		"worker": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/worker.ts"
 	},
 	"dependencies": {

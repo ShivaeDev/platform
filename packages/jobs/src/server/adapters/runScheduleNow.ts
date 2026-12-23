@@ -13,7 +13,7 @@ export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(funct
 		try: async () => {
 			const [registered] = await client.getSchedules(schedule.name, key);
 			if (registered === undefined) {
-				throw new PgBossNotFoundError({ key, operation: "runScheduleNow", queue: schedule.name });
+				throw new PgBossNotFoundError({ key, queue: schedule.name });
 			}
 			return Option.fromNullishOr(await client.send(registered.name, registered.data, { ...registered.options, startAfter: 0 }));
 		},

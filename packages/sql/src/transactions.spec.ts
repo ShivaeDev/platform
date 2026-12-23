@@ -14,13 +14,13 @@ transactions.it(
 	function* ({ announce, announced, inTransaction, orders, saveOrder }) {
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 			yield* announce([orderKeys.item(2), orderKeys.list, "summary", "summary"]);
 			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
-			["woken readers", () => announced(), ["orders", "orders:1", "orders:2", "summary"]],
+			["woken readers", () => announced(), ["orders:1", "orders", "orders:2", "summary"]],
 			["stored orders", () => orders(), [1]],
 			["an announcement outside a transaction", () => announce(["summary"]), undefined],
 			["readers woken at once", () => announced(), ["summary"]],
@@ -34,7 +34,7 @@ transactions.it(
 	function* ({ announce, announced, inTransaction, interruptAfter, interruptWhileWaiting, orders, rejects, saveOrder, writeNoteForMissingOrder }) {
 		function* save() {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 		}
 
 		yield* outcomes([
@@ -105,21 +105,21 @@ transactions.it(
 	function* ({ announce, announced, inTransaction, orders, rejects, saveOrder }) {
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 			yield* inTransaction(function* () {
 				yield* saveOrder(2);
-				yield* announce({ orders: [2] });
+				yield* announce([orderKeys.item(2)]);
 			});
 			yield* inTransaction(function* () {
 				yield* saveOrder(3);
-				yield* announce({ orders: [3] });
+				yield* announce([orderKeys.item(3)]);
 				yield* rejects();
 			});
 			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
-			["woken readers", () => announced(), ["orders", "orders:1", "orders:2"]],
+			["woken readers", () => announced(), ["orders:1", "orders", "orders:2"]],
 			["stored orders", () => orders(), [1, 2]],
 		]);
 	},
@@ -162,7 +162,7 @@ transactions.it(
 					inLeftoverFiber(function* () {
 						return yield* inTransaction(function* () {
 							yield* saveOrder(1);
-							yield* announce({ orders: [1] });
+							yield* announce([orderKeys.item(1)]);
 						});
 					}),
 				SETTLED,
@@ -179,10 +179,10 @@ transactions.it(
 	function* ({ announce, announced, inOtherTransaction, inTransaction, orders, otherOrders, rejects, saveOrder, saveOtherOrder }) {
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 			yield* inOtherTransaction(function* () {
 				yield* saveOtherOrder(2);
-				yield* announce({ orders: [2] });
+				yield* announce([orderKeys.item(2)]);
 			});
 			expect(yield* announced()).toStrictEqual(["orders:2"]);
 			yield* rejects();
@@ -203,11 +203,11 @@ transactions.it(
 		yield* inOtherTransaction(function* () {
 			yield* inTransaction(function* () {
 				yield* saveOrder(1);
-				yield* announce({ orders: [1] });
-				yield* announceForOther({ orders: [2] });
+				yield* announce([orderKeys.item(1)]);
+				yield* announceForOther([orderKeys.item(2)]);
 				yield* inOtherTransaction(function* () {
 					yield* saveOtherOrder(3);
-					yield* announce({ orders: [3] });
+					yield* announce([orderKeys.item(3)]);
 				});
 			});
 			expect(yield* announced()).toStrictEqual(["orders:1"]);
@@ -228,7 +228,7 @@ transactions.it(
 	function* ({ announce, announced, interruptDuringCommit, orders, saveOrder }) {
 		const ending = yield* interruptDuringCommit(function* () {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 		});
 
 		expect(ending).toBe("interrupted");
@@ -245,7 +245,7 @@ transactions.it(
 	function* ({ announce, inTransaction, loggedErrors, orders, saveOrder }) {
 		const ending = yield* inTransaction(function* () {
 			yield* saveOrder(1);
-			yield* announce({ orders: [1] });
+			yield* announce([orderKeys.item(1)]);
 		});
 
 		expect(ending).toBe("committed");

@@ -23,7 +23,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
-	return { assets: { root: "dist", spa: true }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
+	return { assets: { root: "dist" }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
 });
 ```
 

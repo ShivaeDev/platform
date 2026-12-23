@@ -15,6 +15,8 @@ NodeRuntime.runMain(setup.pipe(Effect.provide(NodeServices.layer)));
 
 It starts PostgreSQL if none runs and makes the databases that are missing. A name may have small letters, digits and underscores. Run it as often as you like. Then run your migrations, for example with [`@shivaedev/sql`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#readme).
 
+`emptyDatabase(url)` from the same file deletes a local database and makes it again. It fails while a program is connected.
+
 ## What the machine needs
 
 Either Docker, or your own PostgreSQL 18 on port 55432 and `psql`. `LOCAL_SERVER` signs in as `postgres` with the password `postgres`. With Docker, the first run makes the container `development-postgres` and a volume of the same name for its data.

@@ -1,11 +1,19 @@
 import { DateTime, Effect } from "effect";
+import { deferralOf } from "#server/deferral.ts";
 import type { QueueDefinition } from "#server/definition.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { runningIn } from "#test/postgres/engine.ts";
 import { idOf } from "#test/postgres/verbs.ts";
 
 export function waitingDeferrals(engine: DatabaseEngine, name: string, queue: Pick<QueueDefinition, "name">) {
-	return Effect.suspend(() => runningIn(engine, name).inspection.deferred(queue));
+	return Effect.map(
+		Effect.suspend(() => runningIn(engine, name).inspection.storedJobs(queue)),
+		(jobs) =>
+			jobs.flatMap((job) => {
+				const deferral = job.state === "retry" && job.startedOn === null ? deferralOf(job) : undefined;
+				return deferral === undefined ? [] : [{ at: DateTime.fromDateUnsafe(job.startAfter), reason: deferral.reason }];
+			}),
+	);
 }
 
 export function deferralVerbs(engine: DatabaseEngine) {
@@ -34,9 +42,7 @@ export function deferralVerbs(engine: DatabaseEngine) {
 						return early > 0 ? `ran again ${early} ms early` : "ran again at or after the deferral time";
 					});
 			}),
-		handlerCounts: (queue: Pick<QueueDefinition, "name">) =>
-			Effect.sync(() =>
-				engine.work.started.filter((attempt) => attempt.queue === queue.name).map(({ retryCount, deferralCount }) => ({ deferralCount, retryCount })),
-			),
+		retryCounts: (queue: Pick<QueueDefinition, "name">) =>
+			Effect.sync(() => engine.work.started.filter((attempt) => attempt.queue === queue.name).map(({ retryCount }) => retryCount)),
 	};
 }

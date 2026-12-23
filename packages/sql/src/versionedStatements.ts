@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { wholeRowValues } from "#generatedOnUpdate.ts";
@@ -19,15 +19,7 @@ export interface VersionedOptions {
 export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any, options: VersionedOptions) {
 	const sql = yield* SqlClient.SqlClient;
 	const { tableName, idColumns, versionColumn, conflict } = options;
-	const entries: [string, Schema.Constraint][] = [];
-	for (const column of idColumns) {
-		const field = model.fields[column];
-		if (field === undefined) {
-			return yield* Effect.die(new Error(`Unknown ID column: ${column}`));
-		}
-		entries.push([column, field]);
-	}
-	const encodeKey = Schema.encodeEffect(Schema.Struct(Object.fromEntries(entries)));
+	const encodeKey = Schema.encodeEffect(Schema.Struct(Struct.pick(model.fields, idColumns)));
 	const versionSchema = model.fields[versionColumn];
 	if (versionSchema === undefined) {
 		return yield* Effect.die(new Error(`Unknown version column: ${versionColumn}`));

@@ -11,11 +11,12 @@ export interface WorkerJob<T = unknown> {
 	retryCount: number;
 	retryLimit: number;
 	signal: AbortSignal;
+	startedOn: Date;
 }
 
-export type JobAttempt = Pick<WorkerJob, "id" | "name" | "retryCount">;
+export type JobAttempt = Pick<WorkerJob, "id" | "name" | "retryCount" | "startedOn">;
 
-export interface Job<T = unknown> extends WorkerJob<T> {
+export interface Job<T = unknown> extends Omit<WorkerJob<T>, "startedOn"> {
 	blocked: boolean;
 	blocking: boolean;
 	completedOn: Date | null;
