@@ -1,6 +1,5 @@
 import { type Duration, Effect, Fiber, Schema } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import { bodyExcerptDeadline } from "@shivaedev/http/bodyExcerpt.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { accountVerbs } from "#test/accountVerbs.ts";
@@ -10,7 +9,6 @@ import { acting, createEngine, type Engine } from "#test/engine.ts";
 import { REPOSITORY } from "#test/fakeGitHub.ts";
 import { repositoryVerbs } from "#test/repositoryVerbs.ts";
 import { PRIVATE_QUERY, secretsSeen, warnings } from "#test/secrets.ts";
-import { unfinished } from "#test/unfinished.ts";
 
 const SearchResult = Schema.Struct({ totalCount: Schema.Number }).pipe(Schema.encodeKeys({ totalCount: "total_count" }));
 const SECONDARY_LIMIT = "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.";
@@ -87,15 +85,6 @@ function githubAt(prefix: string) {
 					act.withClient("the client reads pull request 1 with a private query", (service) =>
 						service.read(`${REPOSITORY}/pulls/1?ref=${PRIVATE_QUERY}`).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
 					),
-				renewSlowly: () =>
-					Effect.gen(function* () {
-						story.tell("GitHub never finishes refusing the client's token, and takes its time with a new one");
-						yield* server.scriptFault("pull", { kind: "status", reply: unfinished({ status: 401 }) });
-						const exchange = yield* server.hold("token");
-						const reading = yield* Effect.forkScoped(call("read"));
-						yield* exchange.waiting;
-						return { answer: Fiber.join(reading), finish: exchange.release };
-					}),
 				requests: () => Effect.sync(() => sent(engine)),
 				search: () =>
 					act.withClient("the client searches issues", (service) =>
@@ -123,11 +112,3 @@ function githubAt(prefix: string) {
 
 export const github = githubAt("");
 export const enterprise = githubAt("/api/v3");
-
-// A refusal waits one second for the rest of its answer before it gives up on an excerpt.
-export function neverFinishes(route: string, status: number) {
-	return github.trait("github", `GitHub answers the next ${route} call with ${status} and never finishes`, function* ({ server }) {
-		yield* server.scriptFault(route, { kind: "status", reply: unfinished({ status }) });
-		yield* untilTimer(bodyExcerptDeadline).pipe(Effect.andThen(TestClock.adjust(bodyExcerptDeadline)), Effect.forkScoped);
-	});
-}

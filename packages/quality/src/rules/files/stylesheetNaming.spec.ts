@@ -1,130 +1,39 @@
 import { otherNames } from "#rules/files/otherNames.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { stylesheetImports } from "#test/stylesheetImports.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const { importing, manifest, stylesheet } = stylesheetImports;
+const APP = {
+	"package.json": '{ "imports": { "#styles/*": "./src/styles/*" } }',
+	"src/base.css": "",
+	"src/colors.css": "",
+	"src/Dialog.tsx": 'import "#styles/dialog-sheet.css";',
+	"src/dialogSheet.test.ts": 'export const sheet = import.meta.resolve("#styles/dialog-sheet.css");',
+	"src/Field.tsx": 'import "./form-controls.css";\nimport "./FormLayout.css";',
+	"src/Form.tsx": 'import "./form-controls.css";\nimport "./FormLayout.css";',
+	"src/FormLayout.css": '// reported: "FormLayout" is a shared stylesheet, so it is named in kebab-case, such as form-controls.css.',
+	"src/fonts.css": '// reported: "fonts" is styling for Main.tsx alone, so it is named Main.css.',
+	"src/form-controls.css": "",
+	"src/ItemPanel.css": "",
+	"src/ItemPanel.tsx": 'import "./ItemPanel.css";',
+	"src/Main.tsx":
+		'import "./base.css";\nimport "./fonts.css";\nimport print from "./print.scss?inline";\nimport "./prose.css";\nimport "#styles/motion.css";\nimport "./tokens.css";\n\nexport const printed = print;',
+	"src/OrderPanel.tsx": 'import "./panel-styles.css";',
+	"src/panel-styles.css": '// reported: "panel-styles" is styling for OrderPanel.tsx alone, so it is named OrderPanel.css.',
+	"src/print.scss": '// reported: "print" is styling for Main.tsx alone, so it is named Main.scss.',
+	"src/prose.css": "",
+	"src/styles/dialog-sheet.css": '// reported: "dialog-sheet" is styling for Dialog.tsx alone, so it is named Dialog.css.',
+	"src/styles/motion.css": "",
+	"src/theme.css":
+		'@import "tailwindcss" source("./");\n@import "./base.css";\n@import "./colors.css";\n@import url("./prose.css");\n@import "tokens.css";\n@import "#styles/motion.css";\n/* @import "./fonts.css"; */',
+	"src/tokens.css": "",
+};
 
 ruleStory.it(
-	"files/other-names names a stylesheet that one component imports after that component",
-	[repositoryHas(importing("src/OrderPanel.tsx", "./panel-styles.css"), stylesheet("src/panel-styles.css"))],
-	function* ({ check, messages }) {
+	"files/other-names lets a developer find a component's styles under the component's name",
+	[repositoryShows(APP)],
+	function* ({ check, marked }) {
 		yield* check(otherNames);
 
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual(['"panel-styles" is styling for OrderPanel.tsx alone, so it is named OrderPanel.css.']),
-		);
-	},
-);
-
-ruleStory.it(
-	"files/other-names names a stylesheet that two components import in kebab-case",
-	[
-		repositoryHas(
-			importing("src/Form.tsx", "./FormControls.css"),
-			importing("src/Field.tsx", "./FormControls.css"),
-			stylesheet("src/FormControls.css"),
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual(['"FormControls" is a shared stylesheet, so it is named in kebab-case, such as form-controls.css.']),
-		);
-	},
-);
-
-ruleStory.it(
-	"files/other-names accepts a stylesheet named after its one component and a kebab-case stylesheet two components share",
-	[
-		repositoryHas(
-			importing("src/ItemPanel.tsx", "./ItemPanel.css"),
-			stylesheet("src/ItemPanel.css"),
-			importing("src/Form.tsx", "./form-controls.css"),
-			importing("src/Field.tsx", "./form-controls.css"),
-			stylesheet("src/form-controls.css"),
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(otherNames), (actual) => actual.toEqual([]));
-	},
-);
-
-for (const rule of ['@import "./Card.css";', '@import url("./Card.css");', '@import "Card.css";']) {
-	ruleStory.it(
-		`files/other-names counts ${rule} in another stylesheet as an import, so a component's Card.css is shared`,
-		[repositoryHas(importing("src/Card.tsx", "./Card.css"), stylesheet("src/Card.css"), stylesheet("src/theme.css", `${rule}\n`))],
-		function* ({ check, locations }) {
-			yield* check(otherNames);
-
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/Card.css"]));
-		},
-	);
-}
-
-ruleStory.it(
-	"files/other-names does not count an @import inside a CSS comment",
-	[repositoryHas(importing("src/Card.tsx", "./Card.css"), stylesheet("src/Card.css"), stylesheet("src/theme.css", '/* @import "./Card.css"; */\n'))],
-	function* ({ check }) {
-		yield* assertThat(yield* check(otherNames), (actual) => actual.toEqual([]));
-	},
-);
-
-ruleStory.it(
-	"files/other-names counts an import with a query as importing the stylesheet",
-	[repositoryHas(importing("src/Main.tsx", "./theme.scss?inline"), stylesheet("src/theme.scss"))],
-	function* ({ check, messages }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(['"theme" is styling for Main.tsx alone, so it is named Main.scss.']));
-	},
-);
-
-ruleStory.it(
-	"files/other-names does not count a test that resolves a stylesheet's path as importing it",
-	[
-		repositoryHas(importing("src/Panel.tsx", "./panel.css"), stylesheet("src/panel.css"), {
-			content: 'import { resolve } from "node:path";\nexport const sheet = resolve(import.meta.dirname, "./panel.css");\n',
-			path: "src/sheets.test.ts",
-		}),
-	],
-	function* ({ check, messages }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(['"panel" is styling for Panel.tsx alone, so it is named Panel.css.']));
-	},
-);
-
-ruleStory.it(
-	"files/other-names follows a package import alias to the stylesheet a component imports",
-	[
-		repositoryHas(
-			manifest("package.json", { "#styles/*": "./src/styles/*" }),
-			importing("src/Dialog.tsx", "#styles/dialog-sheet.css"),
-			stylesheet("src/styles/dialog-sheet.css"),
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(['"dialog-sheet" is styling for Dialog.tsx alone, so it is named Dialog.css.']));
-	},
-);
-
-ruleStory.it(
-	"files/other-names counts a stylesheet another one imports through a package import alias as shared",
-	[
-		repositoryHas(
-			manifest("package.json", { "#styles/*": "./src/styles/*" }),
-			importing("src/Dialog.tsx", "#styles/Dialog.css"),
-			stylesheet("src/styles/Dialog.css"),
-			stylesheet("src/theme.css", '@import "#styles/Dialog.css";\n'),
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(otherNames);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/styles/Dialog.css"]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(APP));
 	},
 );

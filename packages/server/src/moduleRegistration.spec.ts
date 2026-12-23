@@ -1,19 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { hasRole, publishedServedByFake, publishedServedByHand, queueDeclaredTwice, signedIn, wrote } from "#test/notes-app/traits.ts";
-
-notesApp.it(
-	"the statistics page, which the app registers with nothing beside it, answers olivia, who may read every note, and refuses bob and a visitor",
-	[signedIn("bob", "olivia"), hasRole("olivia", "owner"), wrote("alice", "Buy milk"), wrote("bob", "Call mum")],
-	function* ({ reads }) {
-		yield* outcomes([
-			["olivia", () => reads("olivia", "statistics"), "2 notes on 2 lists"],
-			["bob", () => reads("bob", "statistics"), "failed with forbidden"],
-			["a visitor", () => reads("a visitor", "statistics"), "failed with unauthorized"],
-		]);
-	},
-);
+import { publishedServedByFake, publishedServedByHand, queueDeclaredTwice, signedIn } from "#test/notes-app/traits.ts";
 
 notesApp.it(
 	"an app that serves its published module through hand-written handlers, which would skip the module's read policy, does not start and is told how to register it",

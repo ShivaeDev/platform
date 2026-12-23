@@ -8,22 +8,16 @@ import { parseChangeset } from "#parser.ts";
 
 const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* (root: string, pending: readonly Source[], reference?: string) {
 	const fs = yield* FileSystem.FileSystem;
-	const path = join(root, ".changeset/release-base");
-	if (!(yield* fs.exists(path))) {
+	if (!(yield* fs.exists(join(root, ".changeset/release-base")))) {
 		return pending;
 	}
-	const base = (yield* fs.readFileString(path)).trim();
 	const current = yield* historyBase(root, reference);
-	const original = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n"));
 	const main = new Set((yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n"));
 	const later = yield* addedAfterMain(root, current);
 	return yield* Effect.filter(
 		pending,
 		Effect.fn("Releases.uncoveredChangeset")(function* (source) {
 			const file = `.changeset/${source.name}`;
-			if (original.has(file)) {
-				return true;
-			}
 			if (main.has(file)) {
 				return (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
 			}

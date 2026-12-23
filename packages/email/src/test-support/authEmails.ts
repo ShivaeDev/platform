@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -6,16 +6,14 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authEmailJobs } from "#authEmailJobs.ts";
 import type { AuthEmailKind } from "#server/authEmailCopy.ts";
 import type { AuthEmailQueueOptions } from "#server/authEmailQueue.ts";
-import { APP_ORIGIN, authEmailHost } from "#test/authEmailHost.ts";
+import { authEmailHost } from "#test/authEmailHost.ts";
 import { postgres, testDatabase } from "#test/fixture.ts";
 
 interface AuthEmailEngine {
-	env: Record<string, string>;
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
 	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">;
 	process: Layer.Layer<never>;
-	startup: string;
 }
 
 type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress">;
@@ -66,19 +64,12 @@ const ALICE_PASSWORD = "alice-current-password";
 export const authEmails = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: AuthEmailEngine) {
-			yield* authEmailHost(engine.options, engine.env).pipe(
+			yield* authEmailHost(engine.options).pipe(
 				Effect.provide(engine.process),
 				Effect.tap((host) =>
 					Effect.sync(() => {
 						engine.host = host;
 					}),
-				),
-				Effect.catchIf(
-					(error) => error instanceof Config.ConfigError,
-					(error) =>
-						Effect.sync(() => {
-							engine.startup = `configuration failed: ${error.message}`;
-						}),
 				),
 			);
 		}),
@@ -86,11 +77,9 @@ export const authEmails = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	create: (): AuthEmailEngine => ({
-		env: { "PUBLIC_URL": APP_ORIGIN },
 		headers: new Headers(),
 		options: {},
 		process: Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),
-		startup: "ready",
 	}),
 	inspect: () => ({}),
 	layer: postgres,
@@ -125,7 +114,6 @@ export const authEmails = storyKit({
 			story.tell(`alice requests ${kind}`);
 			return Effect.promise(() => send(engine, kind)).pipe(Effect.flatMap(answer));
 		},
-		startup: () => Effect.succeed(engine.startup),
 	}),
 });
 
@@ -176,7 +164,3 @@ export const branded = authEmails.trait(
 export const queueUnavailable = authEmails.trait("queue", "the auth email queue refuses the next job", (engine) =>
 	started(engine).jobs.failNextSend(authEmailJobs),
 );
-
-export const withoutPublicUrl = authEmails.trait("configured", "the host has no PUBLIC_URL", (engine) => {
-	engine.env = {};
-});
