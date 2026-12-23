@@ -4,10 +4,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { postgresTestEnvironment } from "#lib/postgresTestEnvironment.ts";
+import { relatedArguments } from "#test/relatedArguments.ts";
 
 const program = Effect.gen(function* () {
 	const env = yield* postgresTestEnvironment;
-	const args = process.argv.slice(2);
+	let args = process.argv.slice(2);
 	const workspace = args.includes("--workspace");
 	const ciShard = workspace && args.includes("--ci-shard");
 	const vitest = ["--config", `${process.cwd()}/script/test/vitest.config.ts`, "--configLoader", "native"];
@@ -23,6 +24,12 @@ const program = Effect.gen(function* () {
 			process.exitCode = prepared;
 			return;
 		}
+		// It reads the generated modules too, so it comes after they are written.
+		const related = yield* relatedArguments(`${process.cwd()}/`, args);
+		if (related === undefined) {
+			return;
+		}
+		args = related;
 	}
 	const tests = yield* runCommand(
 		"node",
