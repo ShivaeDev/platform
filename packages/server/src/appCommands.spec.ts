@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { deployedApp } from "#test/deployed/deployedApp.ts";
+import { deployedApp } from "#test/deployed/app.ts";
 
 const COMMANDS = `This app has:
   start           Run the web server

@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { deployedApp } from "#test/deployed/deployedApp.ts";
+import { deployedApp } from "#test/deployed/app.ts";
 
 const DATABASE_URL = "postgres://notes:hidden-password@127.0.0.1:1/notes";
 const COLLECTOR = "http://127.0.0.1:1";
