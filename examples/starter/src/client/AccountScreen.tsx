@@ -1,21 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { Redacted } from "effect";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
-import type { Account } from "@shivaedev/identity/generated/Account.ts";
+import { Account } from "@shivaedev/identity/generated/Account.ts";
+import { useLeaveSession } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
+import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
 
-interface DeleteAccountProps {
-	readonly client: ContractClient<typeof Account>;
-	readonly onDeleted: () => void;
-}
-
-export function AccountScreen({ auth, client, onDeleted }: DeleteAccountProps & { readonly auth: AuthActions }) {
+export function AccountScreen({ auth }: { readonly auth: AuthActions }) {
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
 			<header className="space-y-2">
@@ -37,7 +34,7 @@ export function AccountScreen({ auth, client, onDeleted }: DeleteAccountProps & 
 					<CardContent className="space-y-3">
 						<h2 className="text-lg font-semibold">Delete account</h2>
 						<p className="text-muted-foreground text-sm">Your account and everything you saved are removed for good.</p>
-						<DeleteAccount client={client} onDeleted={onDeleted} />
+						<DeleteAccount />
 					</CardContent>
 				</Card>
 			</section>
@@ -69,8 +66,14 @@ function ChangePassword({ auth }: { readonly auth: AuthActions }) {
 	);
 }
 
-function DeleteAccount({ client, onDeleted }: DeleteAccountProps) {
-	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") }, onSuccess: onDeleted });
+function DeleteAccount() {
+	const account = useClient(Account);
+	const leaving = useLeaveSession();
+	// The server ends the session during the deletion, so a session check can find it gone before the request answers; marking first lands either way on the marketing home, as a sign-out does.
+	const deletion = useCreate(
+		{ ...account.delete, run: (input: { readonly password: Redacted.Redacted }) => leaving(account.delete.run(input)) },
+		{ initialValues: { password: Redacted.make("") }, onSuccess: useSessionRecheck() },
+	);
 	const password = useField(deletion.form, "password");
 	return (
 		<Dialog onOpenChange={deletion.revert}>

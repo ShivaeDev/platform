@@ -67,6 +67,7 @@ Use `useSignOut(signOut)` from `@shivaedev/react/client/adapters/useSignOut.ts` 
 A request that ends the session in another way, such as deleting the account, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
 
 ```tsx
+const account = useClient(Account);
 const leaving = useLeaveSession();
 const recheck = useSessionRecheck();
 const remove = useCreate(
@@ -87,6 +88,7 @@ An app with a router of its own puts its screens into a `SessionBoundary`. It ma
 
 ```tsx
 import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
+import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.ts";
 
 <SessionBoundary
 	connect={() => makeClient({ notes: Notes })}
@@ -95,7 +97,11 @@ import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
 	session={current}
 	signedOut={<SignInScreen />}
 >
-	{(client) => <NotesScreen client={client.api.notes} />}
+	{(client) => (
+		<ConnectionProvider client={client}>
+			<NotesScreen />
+		</ConnectionProvider>
+	)}
 </SessionBoundary>;
 ```
 

@@ -290,16 +290,15 @@ const { id } = yield* Subject;
 
 The server checks the rule before `run`, and again before every update of an open list. [Acting for another person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/acting-for-others.md) shows how to write that rule.
 
-A screen for one other account says so once:
+In the browser, a screen opens the other account with [`ActingFor`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data). Outside a component, such as in the `queryRoute` that loads such a page, bind the client yourself:
 
 ```ts
 import { forSubject } from "@shivaedev/contract/forSubject.ts";
 
-const theirs = forSubject(client, clientId);
-const diary = useQuery(theirs.diary.query());
+const diaryQuery = queryRoute(({ params }: { params: { clientId: string } }) => forSubject(diary, params.clientId).entries.query());
 ```
 
-For a single call, pass it as the second argument: `client.diary.query(undefined, { subject: clientId })`. Without a subject, the call is about her own account.
+Without either, a call is about her own account.
 
 ## Call it outside React
 

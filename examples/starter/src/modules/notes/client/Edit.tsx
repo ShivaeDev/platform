@@ -3,22 +3,21 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "@shivaedev/react/client/adapters/queryRoute.ts";
 import { useEditor } from "@shivaedev/react/client/editor.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import type { Notes } from "#generated/modules/notes/Notes.ts";
+import { Notes } from "#generated/modules/notes/Notes.ts";
 import { NoteDelete } from "#modules/notes/client/Delete.tsx";
 
 export function NoteEdit({
-	client,
 	note,
 	onDeleted,
 }: {
-	readonly client: ContractClient<typeof Notes>;
 	readonly note: LoadedRow<ReturnType<ContractClient<typeof Notes>["get"]["query"]>>;
 	readonly onDeleted: () => void;
 }) {
 	const noteId = note.loaded.id;
-	const editor = useEditor(client.update, { ...note, fixed: { id: noteId } });
+	const editor = useEditor(useClient(Notes).update, { ...note, fixed: { id: noteId } });
 	const title = useField(editor.form, "title");
 	const currentNote = editor.query.data;
 	return (
@@ -46,7 +45,7 @@ export function NoteEdit({
 					{editor.dirty ? "Unsaved changes" : "All changes saved"}
 				</p>
 			</form>
-			<NoteDelete client={client} note={currentNote} onDeleted={onDeleted} saving={editor.saving} />
+			<NoteDelete note={currentNote} onDeleted={onDeleted} saving={editor.saving} />
 		</main>
 	);
 }

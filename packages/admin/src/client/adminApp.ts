@@ -47,9 +47,9 @@ export function adminScreen<const TPage extends ScreenPage>(
 }
 
 const readyScreens = [
-	adminScreen(JobsPage, (api) => ({ component: () => createElement(JobsView, { api }) })),
-	adminScreen(SessionsPage, (client) => ({ component: () => createElement(SignedInSessions, { client }) })),
-	adminScreen(UsersPage, (api) => ({ component: () => createElement(UsersView, { api }) })),
+	adminScreen(JobsPage, () => ({ component: JobsView })),
+	adminScreen(SessionsPage, () => ({ component: SignedInSessions })),
+	adminScreen(UsersPage, () => ({ component: UsersView })),
 ] as const;
 
 declare module "@tanstack/react-router" {
