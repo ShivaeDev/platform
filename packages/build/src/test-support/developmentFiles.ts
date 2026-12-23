@@ -22,6 +22,7 @@ export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
 	...NOTES_PROJECT,
 	"package.json": JSON.stringify({
 		imports: { "#*": "./src/*", "#runtime": { application: "./src/selected.ts", default: "./src/unselected.ts" } },
+		name: "fixture-app",
 		type: "module",
 	}),
 	"runner.ts": `import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
