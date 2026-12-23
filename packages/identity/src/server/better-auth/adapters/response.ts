@@ -13,7 +13,7 @@ export interface MountedAuth {
 export interface MountRouteOptions {
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly roles?: RoleSet | undefined;
-	readonly runRequest?: (<A>(request: (signal: AbortSignal) => Promise<A>) => Effect.Effect<A, Cause.UnknownError | HookRefusal>) | undefined;
+	readonly runRequest: <A>(request: (signal: AbortSignal) => Promise<A>) => Effect.Effect<A, Cause.UnknownError | HookRefusal>;
 }
 function replacesSession(request: Request, reply: Response, native: boolean) {
 	return (
@@ -45,11 +45,12 @@ async function providerResponse(auth: MountedAuth, web: Request, options: MountR
 }
 export const response = Effect.fnUntraced(function* (auth: MountedAuth, web: Request, options: MountRouteOptions) {
 	const sessionRequest = options.roles !== undefined && new URL(web.url).pathname === "/api/auth/get-session";
-	const runRequest = options.runRequest ?? Effect.tryPromise;
-	const reply = yield* runRequest((signal) => providerResponse(auth, new Request(web, { signal }), options)).pipe(
-		Effect.catchTag("HookRefusal", ({ code, message }) =>
-			Effect.succeed<Response>(Response.json({ code, message }, { status: HttpStatus.fromLiteral("Forbidden") })),
-		),
-	);
+	const reply = yield* options
+		.runRequest((signal) => providerResponse(auth, new Request(web, { signal }), options))
+		.pipe(
+			Effect.catchTag("HookRefusal", ({ code, message }) =>
+				Effect.succeed<Response>(Response.json({ code, message }, { status: HttpStatus.fromLiteral("Forbidden") })),
+			),
+		);
 	return sessionRequest && reply.ok && options.roles !== undefined ? yield* sessionPermissions(reply, options.roles) : reply;
 });

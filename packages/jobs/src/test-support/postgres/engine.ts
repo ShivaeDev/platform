@@ -1,8 +1,8 @@
-import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
+import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Predicate, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
+import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
@@ -14,7 +14,7 @@ import { type Observation, observed } from "#test/postgres/clientObservers.ts";
 import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
-import { Jobs, type Registration, registrations, untilWork } from "#test/workers.ts";
+import { Jobs, type Registration, registrations } from "#test/workers.ts";
 
 const MoreJobs = makePgBoss("@test/MoreJobs");
 
@@ -140,26 +140,11 @@ export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine) {
 	return client;
 });
 
-export function until<A, R>(
-	engine: DatabaseEngine,
-	description: string,
-	read: Effect.Effect<A | undefined, unknown, R>,
-): Effect.Effect<A, unknown, R> {
-	const poll = Effect.gen(function* () {
-		while (true) {
-			const seen = engine.work.revision();
-			const value = yield* read;
-			if (value !== undefined) {
-				return value;
-			}
-			// A stored job changes without a word to the work log, so the read also runs again after a moment of real time.
-			yield* Effect.raceFirst(
-				untilWork(engine.work, () => (engine.work.revision() === seen ? undefined : true)),
-				withLive(Effect.sleep("20 millis")),
-			);
-		}
-	});
-	return poll.pipe(Effect.timeoutOrElse({ duration: "20 seconds", orElse: () => Effect.die(new Error(`Gave up waiting until ${description}`)) }));
+export function until<A, R>(description: string, read: Effect.Effect<A | undefined, unknown, R>): Effect.Effect<A, unknown, R> {
+	// A stored job changes without a word to the work log, so this reads again after a moment of real time.
+	return observeUntil(read, Predicate.isNotUndefined, description, { stableReads: 1, within: "20 seconds" }).pipe(
+		Effect.filterOrFail(Predicate.isNotUndefined),
+	);
 }
 
 export function labelOf(engine: DatabaseEngine, id: string | null | undefined): string {

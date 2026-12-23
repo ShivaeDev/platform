@@ -7,14 +7,10 @@ import type { RootOptions } from "react-dom/client";
 import { actEnvironment } from "#client/adapters/actEnvironment.ts";
 import { mount, reactModules } from "#client/adapters/reactRoot.ts";
 
-export interface RenderOptions {
-	readonly transition?: boolean;
-}
-
 export interface Rendered {
 	readonly container: HTMLDivElement;
 	readonly registry: AtomRegistry.AtomRegistry;
-	readonly render: (node: ReactNode, options?: RenderOptions) => Effect.Effect<void>;
+	readonly render: (node: ReactNode) => Effect.Effect<void>;
 	readonly unmount: Effect.Effect<void>;
 }
 

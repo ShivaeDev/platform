@@ -39,7 +39,7 @@ Some failures no rerun can repair, so the run fails without one, also when tests
 
 A rerun must collect the tests that the attempt before it collected, with the same names. When a test appears, disappears or changes its name, `vitest-rerun` prints a message that names it and fails the run, and the reports of the attempt before stay. A test name that holds a random value or the time is the usual cause.
 
-Every attempt gets `NODE_ENV=test`, `TEST=true` and `VITEST=true`, as the Vitest CLI sets them before it loads the config. It also gets `NODE_COMPILE_CACHE`, set to Node's own folder for it in the system's temporary directory, so test workers and the Node programs that tests start read compiled code there instead of compiling Vitest and Effect again. A value that the caller set is kept.
+Every attempt gets `NODE_ENV=test`, `TEST=true` and `VITEST=true`, as the Vitest CLI sets them before it loads the config. A value that the caller set is kept.
 
 ### Options
 

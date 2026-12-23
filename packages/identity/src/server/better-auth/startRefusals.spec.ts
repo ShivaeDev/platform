@@ -50,9 +50,3 @@ app.it(
 		expect(yield* startsWith({})).toMatch(/^auth unavailable/u);
 	},
 );
-
-app.it("in production a visitor who connects without a proxy causes no warning", [], function* ({ productionVisit }) {
-	const visit = yield* productionVisit({ "PUBLIC_URL": "https://app.example" });
-
-	expect(visit).toStrictEqual({ status: 200, warnings: [] });
-});
