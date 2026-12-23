@@ -14,11 +14,12 @@ export type ModulesOf<TApp> = Effect.Success<Extract<Part<TApp, "modules">, AnyE
 type Migrations<TApp> = Part<ModulesOf<TApp>, "migrations">;
 type Components<TApp> = Part<Migrations<TApp>, "components"> extends readonly (infer TComponent)[] ? TComponent : never;
 type WithJobs<TApp, TGiven> = [Part<TApp, "jobs">] extends [never] ? never : TGiven;
+type JobsTableErrors<TApp> = WithJobs<TApp, Effect.Error<ReturnType<typeof pgBossSchema>["apply" | "pending"]>>;
 type JobsClient<TApp> = WithJobs<TApp, ReturnType<typeof pgBossLayer>>;
-type ComponentSteps<TApp> = Extract<Part<Components<TApp> | WithJobs<TApp, ReturnType<typeof pgBossSchema>>, "apply" | "pending">, AnyEffect>;
+type ComponentSteps<TApp> = Extract<Part<Components<TApp>, "apply" | "pending">, AnyEffect>;
 type Loader<TApp> = Extract<Part<Migrations<TApp>, "loader">, AnyEffect>;
 export type DescribedDatabaseLayer<TApp> = ReturnType<
-	typeof appDatabase<Effect.Services<Loader<TApp> | ComponentSteps<TApp>>, Effect.Error<ComponentSteps<TApp>>>
+	typeof appDatabase<Effect.Services<Loader<TApp> | ComponentSteps<TApp>>, Effect.Error<ComponentSteps<TApp>> | JobsTableErrors<TApp>>
 >;
 export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
 
