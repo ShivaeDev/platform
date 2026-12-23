@@ -1,6 +1,7 @@
 import type { Node, SourceFile } from "typescript/ast";
 import { functionOutline, functionText } from "#rules/copies/functionText.ts";
 import { longFunctions, type WrittenFunction } from "#rules/copies/longFunctions.ts";
+import { outsideNames } from "#rules/copies/outsideNames.ts";
 
 interface Place {
 	readonly file: string;
@@ -23,10 +24,11 @@ export function functionCopies(trees: ReadonlyMap<string, SourceFile>, packageOf
 	const places = [...trees].flatMap(([file, tree]) => longFunctions(tree).map((written) => ({ file, tree, written })));
 	// Few functions share an outline, so only those are read word by word.
 	const alike = inSeveralFiles(places, ({ tree, written }) => functionOutline(written, tree)).flat();
-	const groups = inSeveralFiles(alike, ({ file, tree, written }) => {
+	const sameText = inSeveralFiles(alike, ({ file, tree, written }) => {
 		const text = functionText(written, tree);
 		return text === undefined ? undefined : `${packageOf(file)}\n${text}`;
 	});
+	const groups = sameText.flatMap((group) => inSeveralFiles(group, ({ file, tree, written }) => outsideNames(written, file, tree)));
 	const copied = new Set<Node>(groups.flat().map(({ written }) => written));
 	return groups.map((group) => group.filter(({ written }) => !isInside(copied, written)));
 }

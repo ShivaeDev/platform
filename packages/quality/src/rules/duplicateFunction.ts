@@ -31,6 +31,6 @@ export const duplicateFunction = defineRule({
 		});
 	}),
 	description:
-		"No two files of one package hold the same function of about four lines or more, also when its own parameters and variables have other names. Migrations keep their copies.",
+		"No two files of one package hold the same function of about four lines or more, also when its own parameters and variables have other names. A function that uses what its own file declares is no copy. Migrations keep their copies.",
 	id: "code/duplicate-function",
 });

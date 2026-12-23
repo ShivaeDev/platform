@@ -11,6 +11,34 @@ const TOTAL = `export function total(lines: readonly Line[], discount = 0) {
 const SHOP = {
 	"package.json": JSON.stringify({ name: "shop", private: true, workspaces: ["packages/*"] }),
 	"packages/orders/package.json": JSON.stringify({ name: "@shop/orders" }),
+	"packages/orders/src/books/books.spec.ts": `import { app } from "#books/app.ts";
+const decode = decoderOf("books");
+export function described(update: Update) {
+	if (update.kind === "result") {
+		return decode(update.value).map((item) => item.title);
+	}
+	return update.kind === "unchanged" ? "unchanged" : "denied";
+}
+app.it("lists what was created", [], function* ({ itemsOf }) {
+	yield* itemsOf("alice").create("First item");
+	const listed = yield* itemsOf("alice").list();
+	expect(listed).toStrictEqual([{ title: "First item" }]);
+});
+`,
+	"packages/orders/src/films/films.spec.ts": `import { app } from "#films/app.ts";
+const decode = decoderOf("films");
+export function described(update: Update) {
+	if (update.kind === "result") {
+		return decode(update.value).map((item) => item.title);
+	}
+	return update.kind === "unchanged" ? "unchanged" : "denied";
+}
+app.it("lists what was created", [], function* ({ itemsOf }) {
+	yield* itemsOf("alice").create("First item");
+	const listed = yield* itemsOf("alice").list();
+	expect(listed).toStrictEqual([{ title: "First item" }]);
+});
+`,
 	"packages/orders/src/invoice.ts": TOTAL,
 	"packages/orders/src/receipt.ts": `// A receipt was written later, with its own names.
 const due = (rows: readonly Row[], rebate = 0) => { // reported: Repeats the function at packages/orders/src/invoice.ts:1
@@ -40,7 +68,7 @@ export function report({ open }: Order, note: string) {
 };
 
 ruleStory.it(
-	"a function that another file of its package holds is reported with that place, also under other names, but not a short one, one that differs, a migration's or another package's",
+	"a function that another file of its package holds is reported with that place, also under other names, but not a short one, one that differs or uses what its own file declares or imports, a migration's or another package's",
 	[repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(duplicateFunction);

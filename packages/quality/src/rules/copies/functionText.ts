@@ -30,7 +30,7 @@ function ownNames(node: Node): readonly string[] {
 	return isFunctionDeclaration(node) && node.name !== undefined ? [node.name.text] : [];
 }
 
-function namesProperty(node: Node): boolean {
+export function namesProperty(node: Node): boolean {
 	const { parent } = node;
 	return (
 		isShorthandPropertyAssignment(parent)
