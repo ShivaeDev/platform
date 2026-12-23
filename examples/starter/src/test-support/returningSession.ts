@@ -1,4 +1,4 @@
-import { DateTime, Effect, Exit, Scope } from "effect";
+import { Effect, Exit, Scope } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
@@ -7,7 +7,6 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const returningSession = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const serving = yield* Scope.fork(yield* Scope.Scope);
 		const host = yield* Scope.provide(startHost(), serving);

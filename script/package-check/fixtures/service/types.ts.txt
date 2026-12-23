@@ -5,7 +5,6 @@ class Prefix extends Context.Service<Prefix, string>()("@consumer/Prefix") {}
 const Greetings = defineService({
   id: "@consumer/Greetings",
   requires: [Prefix],
-  initialize: Effect.void,
   methods: () => ({ greet: (name: string) => Effect.map(Prefix, prefix => prefix + name) }),
 })
 const layer = Greetings.layer.pipe(Layer.provide(Layer.succeed(Prefix, "Hello ")))

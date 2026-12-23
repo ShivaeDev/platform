@@ -120,7 +120,7 @@ This story starts with `sync()` because the page was already open when the trait
 This is a whole kit, for a page of books in an app. Everything from `#test-support/` is in the app already:
 
 ```ts
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
@@ -129,7 +129,6 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const booksScreen = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/books" }),
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "books screen",

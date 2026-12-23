@@ -11,7 +11,6 @@ function overloaded(value: string | number): Effect.Effect<string, never, Prefix
 
 defineService({
 	id: "@shivaedev/service/invalid/OverloadedHiddenRequirement",
-	initialize: Effect.void,
 	methods: () => ({ overloaded }),
 	requires: [],
 });

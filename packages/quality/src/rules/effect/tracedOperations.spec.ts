@@ -31,7 +31,6 @@ import { restock } from "./restock.ts";
 
 export const Inventory = defineService({
 	id: "shop/Inventory",
-	initialize: Effect.void,
 	methods: (state) => ({
 		countInventory,
 		read: read,
@@ -79,7 +78,6 @@ import { split } from "./split.ts";
 
 export const Orders = defineService({
 	id: "shop/Orders",
-	initialize: Effect.void,
 	methods: (state) => ({
 		cancel, // reported: Export this operation as Effect.fn("Orders.cancel"). Yield dependencies and the caller from the environment
 		open, // reported: Keep one operation export per file beside service.ts. open.ts holds more than one operation.

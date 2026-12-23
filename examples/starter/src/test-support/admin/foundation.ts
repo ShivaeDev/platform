@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Order } from "effect";
+import { Array, Effect, Order } from "effect";
 import { JobsPage } from "@shivaedev/admin/jobs/Page.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
@@ -12,7 +12,6 @@ const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 
 export const foundationAdmin = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
 		const visitor = yield* host.visitor();

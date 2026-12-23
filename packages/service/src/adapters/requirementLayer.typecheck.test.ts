@@ -20,7 +20,6 @@ function decode<TSchema extends Schema.Constraint>(schema: TSchema, value: unkno
 
 const SchemaGeneric = defineService({
 	id: "@shivaedev/service/typecheck/SchemaGeneric",
-	initialize: Effect.void,
 	methods: () => ({ decode: genericMethod(decode) }),
 	requires: [],
 });

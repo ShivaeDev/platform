@@ -1,4 +1,4 @@
-import { DateTime, Effect, Queue, Stream } from "effect";
+import { Effect, Queue, Stream } from "effect";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -11,7 +11,6 @@ import { postgres } from "#test-support/postgres.ts";
 
 export const development = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
 		const { url } = yield* developmentServer(host.baseUrl);
