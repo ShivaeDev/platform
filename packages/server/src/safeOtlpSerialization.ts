@@ -1,27 +1,12 @@
 import { Effect, Layer } from "effect";
 import type { OtlpResource, OtlpTracer } from "effect/observability";
 import { OtlpSerialization } from "effect/observability";
-import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
-import { REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
+import { redactText } from "@shivaedev/errors/sensitive.ts";
 import { type HostRedactionPolicy, RedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
-
-function attributeValue(value: OtlpResource.AnyValue, key: string, sensitive: SensitiveKey): OtlpResource.AnyValue {
-	return {
-		...value,
-		...(typeof value.stringValue === "string" ? { stringValue: redactText(value.stringValue, sensitive, undefined, key) } : {}),
-		...(value.arrayValue ? { arrayValue: { values: value.arrayValue.values.map((item) => attributeValue(item, key, sensitive)) } } : {}),
-		...(value.kvlistValue ? { kvlistValue: { values: attributes(value.kvlistValue.values, sensitive) } } : {}),
-	};
-}
-function attributes(values: OtlpResource.KeyValue[], sensitive: SensitiveKey): OtlpResource.KeyValue[] {
-	return values.map(({ key, value }) => ({
-		key,
-		value: sensitive(key) ? { stringValue: REDACTED } : attributeValue(value, key, sensitive),
-	}));
-}
+import { redactAttributes } from "#redactAttributes.ts";
 
 type Span = OtlpTracer.TraceData["resourceSpans"][number]["scopeSpans"][number]["spans"][number];
-function attributeOf(span: Span, key: string) {
+function attributeOf(span: Pick<Span, "attributes">, key: string) {
 	return span.attributes.find((attribute) => attribute.key === key)?.value.stringValue ?? undefined;
 }
 const LOOPBACK = /^(?:127\.|::1$|::ffff:127\.)/u;
@@ -35,52 +20,40 @@ function withoutVisitorAddress(span: Span, trustedPeer: (address: string) => boo
 			)
 		: span.attributes;
 }
-const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
-
-// Spans made outside a request, such as the browser's, carry addresses no request path masks, so every address shows its ids masked.
-function maskAddresses(values: OtlpResource.KeyValue[], route?: string): OtlpResource.KeyValue[] {
-	return values.map(({ key, value }) =>
-		ADDRESS_KEYS.has(key) && typeof value.stringValue === "string"
-			? { key, value: { ...value, stringValue: maskedAddress(value.stringValue, route) } }
-			: { key, value },
-	);
-}
-
-function spanName(span: { readonly name: string; readonly kind: number; readonly attributes: OtlpResource.KeyValue[] }) {
+function spanName(span: Pick<Span, "attributes" | "kind" | "name">) {
 	if (span.kind === 2) {
-		const method = span.attributes.find(({ key }) => key === "http.request.method")?.value.stringValue;
-		const route = span.attributes.find(({ key }) => key === "http.route")?.value.stringValue;
-		if (typeof method === "string") {
-			return typeof route === "string" ? `${method} ${route}` : method;
+		const method = attributeOf(span, "http.request.method");
+		const route = attributeOf(span, "http.route");
+		if (method !== undefined) {
+			return route === undefined ? method : `${method} ${route}`;
 		}
 	}
 	return span.name;
 }
 
 function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy, trustedPeer: (address: string) => boolean): OtlpTracer.TraceData {
-	const resourceSensitive = policy;
 	return {
 		...data,
 		resourceSpans: data.resourceSpans.map((resource) => ({
 			...resource,
-			resource: { ...resource.resource, attributes: attributes(resource.resource.attributes, resourceSensitive) },
+			resource: { ...resource.resource, attributes: redactAttributes(resource.resource.attributes, { sensitive: policy }) },
 			scopeSpans: resource.scopeSpans.map((scope) => ({
 				...scope,
 				spans: scope.spans.map((span) => {
-					const method = span.attributes.find(({ key }) => key === "rpc.method")?.value.stringValue;
+					const method = attributeOf(span, "rpc.method");
 					const sensitive = redactionForTrace(policy, method);
 					function text(value: string) {
 						return redactText(value, sensitive);
 					}
 					return {
 						...span,
-						attributes: attributes(maskAddresses(withoutVisitorAddress(span, trustedPeer), attributeOf(span, "http.route")), sensitive),
+						attributes: redactAttributes(withoutVisitorAddress(span, trustedPeer), { route: attributeOf(span, "http.route"), sensitive }),
 						events: span.events.map((event) => ({
 							...event,
-							attributes: attributes(maskAddresses(event.attributes), sensitive),
+							attributes: redactAttributes(event.attributes, { sensitive }),
 							name: text(event.name),
 						})),
-						links: span.links.map((link) => ({ ...link, attributes: attributes(link.attributes, sensitive) })),
+						links: span.links.map((link) => ({ ...link, attributes: redactAttributes(link.attributes, { sensitive }) })),
 						name: text(spanName(span)),
 						status: { ...span.status, ...(span.status.message === undefined ? {} : { message: text(span.status.message) }) },
 					};
