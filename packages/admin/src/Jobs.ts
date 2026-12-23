@@ -1,10 +1,11 @@
 import { Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command } from "@shivaedev/contract/operation.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
 import { adminJobsWire } from "#generated/Jobs.ts";
 import { jobsKeys } from "#jobs/keys.ts";
-import { JobsPermission, RetryJobs } from "#permissions.ts";
+import { ReadJobs, RetryJobs } from "#permissions.ts";
 import { Counts, DeadLettered, Detail, Failed, Health, Queues, Running } from "#server/jobsReads.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 
@@ -40,7 +41,7 @@ const RunScheduleNow = command("runScheduleNow", {
 });
 
 export const Jobs = defineModule({
-	middleware: JobsPermission,
+	middleware: permissionMiddleware(ReadJobs),
 	name: "admin.jobs",
 	operations: [Queues, Health, Counts, Running, Failed, DeadLettered, Detail, Retry, RunScheduleNow],
 	wire: adminJobsWire,
