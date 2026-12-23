@@ -5,7 +5,14 @@ import { assertThat } from "#testing/assertThat.ts";
 const WORKSPACE = {
 	"examples/app/package.json": '{ "name": "@shivaedev/example" }',
 	"examples/app/store.ts": 'import { Context } from "effect";\nContext.Service<Store>()("Store");\n',
-	"package.json": '{ "workspaces": ["examples/*", "packages/*"] }',
+	"package.json": '{ "workspaces": ["examples/*", "packages/*", "packages/group/*"] }',
+	"packages/group/domain/package.json": '{ "name": "@antumbra/domain" }',
+	"packages/group/domain/src/services.ts": `import { Context } from "effect";
+
+Context.Service<Store>()("@antumbra/domain/Store");
+Context.Service<Store>()("@antumbra/group/Store"); // reported: Service id "@antumbra/group/Store" must start with "@antumbra/domain/".
+`,
+	"packages/group/package.json": '{ "name": "@antumbra/group" }',
 	"packages/service/package.json": '{ "name": "@shivaedev/service" }',
 	"packages/service/src/local.ts": `import { defineService } from "#defineService.ts";
 
