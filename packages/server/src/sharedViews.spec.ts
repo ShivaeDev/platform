@@ -44,6 +44,7 @@ notesApp.it(
 		yield* watches("bob", "every note");
 
 		yield* writes("alice", "Buy milk");
+		yield* outcomes([["olivia, with alice's note", () => shown("olivia", "every note"), ["owner owner: ", "owner owner: Buy milk"]]]);
 		yield* writes("bob", "Call mum");
 
 		yield* outcomes([
