@@ -158,12 +158,7 @@ export function BookCreate(): ReactElement {
 	const create = useCreate(useClient(Books).create, { initialValues: { title: "" } });
 	const title = useField(create.form, "title");
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				create.save();
-			}}
-		>
+		<form onSubmit={create.save}>
 			<TextField field={title} label="New book" />
 			<Button disabled={create.saving} type="submit">
 				Add book

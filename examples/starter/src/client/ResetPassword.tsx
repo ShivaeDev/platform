@@ -45,13 +45,7 @@ function NewPassword({ auth, token }: ResetPasswordProps) {
 		);
 	}
 	return (
-		<form
-			className="space-y-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				reset.save();
-			}}
-		>
+		<form className="space-y-4" onSubmit={reset.save}>
 			<TextField autoComplete="new-password" field={newPassword} label="New password" required type="password" />
 			<Button disabled={reset.saving} type="submit">
 				{reset.saving ? "Please wait…" : "Change password"}

@@ -41,12 +41,7 @@ function SignIn() {
 	const email = useField(signIn.form, "email");
 	const password = useField(signIn.form, "password");
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				signIn.save();
-			}}
-		>
+		<form onSubmit={signIn.save}>
 			<input aria-label="Email" onChange={(event) => email.onChange(event.target.value)} type="email" value={email.value} />
 			<input aria-label="Password" onChange={(event) => password.onChange(event.target.value)} type="password" value={password.value} />
 			<p role="alert">{email.error}</p>

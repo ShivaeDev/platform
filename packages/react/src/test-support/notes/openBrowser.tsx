@@ -83,6 +83,10 @@ const openTab = Effect.fnUntraced(function* (
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
+	// A browser loads the page anew for a form whose submit nobody took over.
+	view.container.addEventListener("submit", (event) => {
+		connection.reloads ||= !event.defaultPrevented;
+	});
 	const driver = screenDriver({
 		act: reactAct,
 		activity: stored.whileBusy(work.activity),

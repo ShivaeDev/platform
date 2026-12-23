@@ -3,6 +3,7 @@ import { Redacted } from "effect";
 import { type ReactNode, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
+import type { SaveState } from "@shivaedev/react/client/saveState.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
@@ -90,7 +91,7 @@ function SignUp({ auth, onAuthenticated, onSwitch, returnTo = "/", typedEmail }:
 interface LoginLayoutProps {
 	readonly children: ReactNode;
 	readonly onSwitch: () => void;
-	readonly save: () => void;
+	readonly save: SaveState<unknown>["save"];
 	readonly saving: boolean;
 	readonly submitLabel: string;
 	readonly switchLabel: string;
@@ -103,13 +104,7 @@ function LoginLayout({ children, onSwitch, save, saving, submitLabel, switchLabe
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
 			<h1 className="text-3xl font-semibold">{title}</h1>
 			<p className="text-muted-foreground">Sign in to your app.</p>
-			<form
-				className="space-y-4"
-				onSubmit={(event) => {
-					event.preventDefault();
-					save();
-				}}
-			>
+			<form className="space-y-4" onSubmit={save}>
 				{children}
 				<Button disabled={saving} type="submit">
 					{buttonLabel}
