@@ -5,12 +5,11 @@ import { AccountPage } from "#test/notes/AccountPage.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { Given } from "#test/notes/Given.tsx";
-import { Notes } from "#test/notes/Notes.ts";
 import { SignInPage } from "#test/notes/SignInPage.tsx";
 import { Written } from "#test/notes/Written.tsx";
 
 export function accountModule(auth: BrowserAuth, { own }: AppParts) {
-	return clientModule({ notes: Notes }, ({ notes }) => ({
+	return clientModule({}, () => ({
 		routes: (root) => [
 			...["/sign-in", "/join"].map((path) =>
 				createRoute({
@@ -24,7 +23,7 @@ export function accountModule(auth: BrowserAuth, { own }: AppParts) {
 				component: (): ReactElement => (
 					<AccountPage auth={auth}>
 						<Given when={own.has("note count in the menu")}>
-							<Written notes={notes} />
+							<Written />
 						</Given>
 					</AccountPage>
 				),

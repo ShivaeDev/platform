@@ -2,31 +2,33 @@ import { type DateTime, Option } from "effect";
 import type { ReactNode } from "react";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { AdminButton } from "#client/AdminButton.tsx";
+import type { AdminJob } from "#client/AdminJob.ts";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { UnfitPayload } from "#client/JobTable.tsx";
-import type { AdminJob, JobsViewClient } from "#client/jobsTypes.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
+import { JobsPage } from "#jobs/Page.ts";
 import { RetryJobs } from "#permissions.ts";
 
-export function JobDetail({ api, queue, id }: { readonly api: JobsViewClient; readonly queue: string; readonly id: string }) {
-	const state = useQuery(api.job.query({ id, queue }));
+export function JobDetail({ queue, id }: { readonly queue: string; readonly id: string }) {
+	const state = useQuery(useClient(JobsPage.contract).job.query({ id, queue }));
 	return (
 		<section aria-label="Job detail">
 			<h2 className="mb-4 text-xl font-semibold">Job detail</h2>
-			<JobsQueryPanel state={state}>{(job) => <JobResult api={api} job={job} />}</JobsQueryPanel>
+			<JobsQueryPanel state={state}>{(job) => <JobResult job={job} />}</JobsQueryPanel>
 		</section>
 	);
 }
 
-function JobResult({ api, job }: { readonly api: JobsViewClient; readonly job: Option.Option<AdminJob> }) {
+function JobResult({ job }: { readonly job: Option.Option<AdminJob> }) {
 	if (Option.isNone(job)) {
 		return <p>Job not found.</p>;
 	}
 	return (
 		<JobRecord job={job.value}>
-			<RetryControl api={api} job={job.value} />
+			<RetryControl job={job.value} />
 		</JobRecord>
 	);
 }
@@ -84,16 +86,16 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 	);
 }
 
-function RetryControl(props: { readonly api: JobsViewClient; readonly job: AdminJob }) {
+function RetryControl({ job }: { readonly job: AdminJob }) {
 	const allowed = useCan();
-	if (props.job.state !== "failed" || !allowed(RetryJobs)) {
+	if (job.state !== "failed" || !allowed(RetryJobs)) {
 		return null;
 	}
-	return <RetryButton {...props} />;
+	return <RetryButton job={job} />;
 }
 
-function RetryButton({ api, job }: { readonly api: JobsViewClient; readonly job: AdminJob }) {
-	const action = useAction(api.retry, { silent: true });
+function RetryButton({ job }: { readonly job: AdminJob }) {
+	const action = useAction(useClient(JobsPage.contract).retry, { silent: true });
 	return (
 		<div className="space-y-2">
 			<AdminButton disabled={action.pending} onClick={() => action.dispatch({ id: job.id, queue: job.queue })}>

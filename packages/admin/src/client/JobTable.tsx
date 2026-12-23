@@ -2,7 +2,7 @@ import { Option, Predicate } from "effect";
 import type { ReactNode } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
-import type { AdminJob } from "#client/jobsTypes.ts";
+import type { AdminJob } from "#client/AdminJob.ts";
 
 export type JobListKind = "failed" | "deadLettered";
 

@@ -23,8 +23,8 @@ export const websiteVariants = {
 	"a page that loads": site((root) => [
 		createRoute({ component: Plain, getParentRoute: () => root, loader: () => 42, path: "/pricing", staticData: PUBLIC }),
 	]),
-	"a page that reads the server": clientModule({ notes: Notes }, ({ notes }) => ({
-		routes: (root) => [createRoute({ component: () => <Live notes={notes} />, getParentRoute: () => root, path: "/live", staticData: PUBLIC })],
+	"a page that reads the server": clientModule({ notes: Notes }, () => ({
+		routes: (root) => [createRoute({ component: Live, getParentRoute: () => root, path: "/live", staticData: PUBLIC })],
 	})),
 	"a page under the members' layout": site((root) => {
 		const members = createRoute({ getParentRoute: () => root, id: "members", staticData: { signedIn: true } });
