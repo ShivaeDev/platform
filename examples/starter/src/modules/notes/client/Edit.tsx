@@ -1,38 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useId } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
-import type { Form } from "@shivaedev/form/shape.ts";
 import type { LoadedRow } from "@shivaedev/react/client/adapters/queryRoute.ts";
 import { useEditor } from "@shivaedev/react/client/editor.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import { Input } from "#client/ui/input.tsx";
 import type { Notes } from "#generated/modules/notes/Notes.ts";
 import { NoteDelete } from "#modules/notes/client/Delete.tsx";
-import type { NoteEditFields } from "#modules/notes/model.ts";
-
-function Title<A, E, TRuntimeError>({ form }: { readonly form: Form<typeof NoteEditFields.fields, A, E, TRuntimeError> }) {
-	const title = useField(form, "title");
-	const titleId = useId();
-	const errorId = useId();
-	return (
-		<div className="space-y-2">
-			<label className="block text-sm font-medium" htmlFor={titleId}>
-				Title
-			</label>
-			<Input
-				aria-describedby={title.error ? errorId : undefined}
-				aria-invalid={Boolean(title.error)}
-				id={titleId}
-				onBlur={title.onBlur}
-				onChange={(event) => title.onChange(event.target.value)}
-				value={title.value}
-			/>
-			<FieldError error={title.error} id={errorId} />
-		</div>
-	);
-}
 
 export function NoteEdit({
 	client,
@@ -45,6 +19,7 @@ export function NoteEdit({
 }) {
 	const noteId = note.loaded.id;
 	const editor = useEditor(client.update, { ...note, fixed: { id: noteId } });
+	const title = useField(editor.form, "title");
 	const currentNote = editor.query.data;
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6">
@@ -63,7 +38,7 @@ export function NoteEdit({
 					editor.save();
 				}}
 			>
-				<Title form={editor.form} />
+				<TextField field={title} label="Title" />
 				<Button disabled={editor.saving} type="submit">
 					{editor.saving ? "Saving…" : "Save note"}
 				</Button>

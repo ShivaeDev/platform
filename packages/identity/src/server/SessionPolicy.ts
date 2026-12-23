@@ -1,5 +1,8 @@
-import { Context } from "effect";
+import { Context, type Layer } from "effect";
+import type * as Reactivity from "effect/reactivity/Reactivity";
+import type { SqlClient } from "effect/sql";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
+import type { AccountDeletion } from "#server/AccountDeletion.ts";
 import type { NativeOrigins } from "#server/NativeOrigins.ts";
 import type { OriginPolicy } from "#server/origin.ts";
 import type { SessionProvider, SessionShape } from "#server/session.ts";
@@ -7,6 +10,13 @@ import type { SessionProvider, SessionShape } from "#server/session.ts";
 export class SessionPolicy extends Context.Service<
 	SessionPolicy,
 	{
+		// Only the mounted sign-in knows the tables of every plugin that runs, so it brings the deletion.
+		readonly accountDeletion?: Layer.Layer<AccountDeletion, never, Reactivity.Reactivity | SqlClient.SqlClient>;
+		// The names that the app gave the tables and columns of its sessions and people.
+		readonly authTables?: {
+			readonly session: Readonly<Record<"createdAt" | "expiresAt" | "table" | "updatedAt" | "userId", string>>;
+			readonly user: Readonly<Record<"email" | "name" | "table", string>>;
+		};
 		readonly nativeOrigins?: NativeOrigins | undefined;
 		readonly origin: OriginPolicy;
 		readonly provider: SessionProvider<SessionShape>;

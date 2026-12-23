@@ -1,5 +1,5 @@
 import { Effect, Layer, Option, Schema } from "effect";
-import type { Headers, HttpRouter } from "effect/http";
+import type { Headers } from "effect/http";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { OriginRequest } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -80,7 +80,6 @@ export interface Site {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly routes?: ReturnType<typeof siteRoutes>;
-	readonly rpcPath?: HttpRouter.PathInput;
 }
 
 type Queues = Pick<AppModule, "queues">;
@@ -104,7 +103,7 @@ export function notesHost(modules: Modules, members: Members, ledger: string[], 
 			notesDescription(modules, ledger),
 			Effect.succeed({
 				...site,
-				sessions: Layer.succeed(SessionPolicy, sessions(members)),
+				sessions: sessions(members),
 			}),
 		);
 }
@@ -112,7 +111,7 @@ export function notesHost(modules: Modules, members: Members, ledger: string[], 
 // A deployment migrates the database and then starts the new release, while the hosts of the one before still answer.
 export function releasedHost(modules: Modules, members: Members, ledger: string[], release: Release) {
 	const app = notesDescription(modules, ledger, release);
-	return () => Layer.unwrap(Effect.as(migrateApp(app), webHost(app, Effect.succeed({ sessions: Layer.succeed(SessionPolicy, sessions(members)) }))));
+	return () => Layer.unwrap(Effect.as(migrateApp(app), webHost(app, Effect.succeed({ sessions: sessions(members) }))));
 }
 
 // Only the coaching module can be served without sessions; the other contracts need the middleware of a signed-in member to start.

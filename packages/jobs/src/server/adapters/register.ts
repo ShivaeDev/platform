@@ -2,44 +2,18 @@ import { Effect, Scope } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { ensureQueue } from "#server/adapters/ensureQueue.ts";
 import { registerWorker } from "#server/adapters/registerWorker.ts";
-import type { JobPayloadSchema, JobRegistration, QueueDefinition, QueueWorker, ScheduleDefinition, ScheduledWorker } from "#server/definition.ts";
+import type { JobRegistration, ScheduledWorker } from "#server/definition.ts";
 import { PgBossQueueOptionsError, toPgBossError } from "#server/error.ts";
+import { queueOf } from "#server/queueOf.ts";
 import { runQueueWorker } from "#server/runQueueWorker.ts";
-
-function registrationDefinition(registration: JobRegistration): QueueDefinition | ScheduleDefinition {
-	if (registration._tag === "QueueDefinition") {
-		return registration;
-	}
-	if (registration._tag === "QueueWorker") {
-		return registration.queue;
-	}
-	return registration.schedule;
-}
-
-export function registrationName(registration: JobRegistration): string {
-	return registrationDefinition(registration).name;
-}
 
 const prepareQueues = Effect.fnUntraced(function* (client: PgBossClient, registrations: readonly JobRegistration[]) {
 	for (const registration of registrations) {
-		const definition = registrationDefinition(registration);
+		const definition = queueOf(registration);
 		yield* ensureQueue(client, definition.name, definition.queueOptions).pipe(
 			Effect.mapError((error) => (error instanceof PgBossQueueOptionsError ? error : toPgBossError("register", error, definition.name))),
 		);
 	}
-});
-
-const registerQueue = Effect.fnUntraced(function* <R>(
-	client: PgBossClient,
-	registration: QueueWorker<JobPayloadSchema & { readonly DecodingServices: R }, R> | QueueDefinition,
-	schema: string,
-) {
-	const queue = registration._tag === "QueueWorker" ? registration.queue : registration;
-	const name = queue.name;
-	if (registration._tag === "QueueDefinition") {
-		return;
-	}
-	yield* registerWorker(client, name, queue.workerOptions, (job, deadline) => runQueueWorker(registration, job, deadline), schema);
 });
 
 const registerSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, worker: ScheduledWorker<R>, schema: string) {
@@ -52,7 +26,7 @@ const registerSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, w
 });
 
 export function registrationNames(registrations: readonly JobRegistration[]): readonly string[] {
-	const names = registrations.map(registrationName);
+	const names = registrations.map((registration) => queueOf(registration).name);
 	if (new Set(names).size !== names.length) {
 		throw new TypeError("pg-boss job names must be unique");
 	}
@@ -72,9 +46,12 @@ export const registerJobs = Effect.fnUntraced(function* <R>(
 		return;
 	}
 	for (const registration of registrations) {
-		if (registration._tag === "QueueWorker" || registration._tag === "QueueDefinition") {
-			yield* registerQueue(client, registration, schema).pipe(Effect.provideService(Scope.Scope, scope));
-		} else {
+		if (registration._tag === "QueueWorker") {
+			const { name, workerOptions } = registration.queue;
+			yield* registerWorker(client, name, workerOptions, (job) => runQueueWorker(registration, job), schema).pipe(
+				Effect.provideService(Scope.Scope, scope),
+			);
+		} else if (registration._tag === "ScheduledWorker") {
 			yield* registerSchedule(client, registration, schema).pipe(Effect.provideService(Scope.Scope, scope));
 		}
 	}

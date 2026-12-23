@@ -1,9 +1,17 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { initiallyMigrated, jobsSchemaMissing, migrated, migrationHost } from "#test/app-host/migrationStory.ts";
+import {
+	copiedRateLimits,
+	initiallyMigrated,
+	jobsSchemaMissing,
+	migrated,
+	migrationHost,
+	ranCopiedRateLimits,
+	workersOfAnOlderPlatform,
+} from "#test/app-host/migrationStory.ts";
 
 migrationHost.it(
-	"in check mode a host refuses to start while a migration and the pg-boss schema are missing, and names both",
+	"in check mode a host refuses to start while a migration, the table of the rate limits and the pg-boss schema are missing, and names them",
 	[initiallyMigrated, jobsSchemaMissing],
 	function* ({ applicationLifecycle, hostEnding, hostStarts }) {
 		yield* hostStarts({ mode: "check" });
@@ -15,7 +23,9 @@ migrationHost.it(
 				() => hostEnding(),
 				{
 					error: "migration error",
-					message: expect.stringMatching(/migration 2 \(ready\); component pg-boss:waiting_jobs: .*installed version missing/u),
+					message: expect.stringMatching(
+						/migration 2 \(ready\); component rate limits: .*; component pg-boss:waiting_jobs: .*installed version missing/u,
+					),
 				},
 			],
 		]);
@@ -27,7 +37,10 @@ migrationHost.it(
 	[initiallyMigrated, jobsSchemaMissing],
 	function* ({ anotherProcessMigrates, applicationLifecycle, hostStarts, lastMigrationLog, migrationLogs, pingHost, pollingEnds, timePasses }) {
 		const pending = {
-			pendingComponents: [{ detail: expect.stringContaining("installed version missing"), name: "pg-boss:waiting_jobs" }],
+			pendingComponents: [
+				{ detail: "the table rate_limit_windows is missing", name: "rate limits" },
+				{ detail: expect.stringContaining("installed version missing"), name: "pg-boss:waiting_jobs" },
+			],
 			pendingMigrations: [{ id: 2, name: "ready" }],
 		};
 		yield* hostStarts();
@@ -56,8 +69,8 @@ migrationHost.it(
 );
 
 migrationHost.it(
-	"a host that waits for a release nobody records gives up after five minutes and logs that release",
-	[migrated],
+	"a worker host on a database that nobody migrated after an update of Platform gives up after five minutes and names the column that it needs",
+	[migrated, workersOfAnOlderPlatform],
 	function* ({ applicationLifecycle, hostEnding, hostStarts, lastMigrationLog, pollingEnds, timePasses }) {
 		yield* hostStarts({ release: "next" });
 
@@ -71,7 +84,10 @@ migrationHost.it(
 				"last migration log",
 				() => lastMigrationLog(),
 				{
-					annotations: { pendingComponents: [{ detail: "Expected release next; recorded none", name: "database release" }], pendingMigrations: [] },
+					annotations: {
+						pendingComponents: [{ detail: "the column began_at of waiting_migrations_workers is missing", name: "worker releases" }],
+						pendingMigrations: [],
+					},
 					message: "Timed out waiting for database migrations",
 				},
 			],
@@ -91,3 +107,46 @@ migrationHost.it(
 		]);
 	},
 );
+
+migrationHost.it(
+	"an app that created the table of the rate limits itself starts with its copied migration and without it, and forgets no attempt",
+	[ranCopiedRateLimits],
+	function* ({ appDropsItsCopy, countedAttempts, hostStarts, pingHost }) {
+		const counted = [{ count: 2, key: "alice" }];
+		yield* hostStarts({ mode: "migrate" });
+		yield* outcomes([
+			["ping with the copy", () => pingHost(), "pong"],
+			["counted with the copy", () => countedAttempts(), counted],
+		]);
+
+		yield* appDropsItsCopy();
+		yield* hostStarts({ mode: "migrate" });
+
+		yield* outcomes([
+			["ping without the copy", () => pingHost(), "pong"],
+			["counted without the copy", () => countedAttempts(), counted],
+		]);
+	},
+);
+
+migrationHost.it(
+	"a new database gets the table of the rate limits when the app still has its copied migration",
+	[copiedRateLimits],
+	function* ({ countedAttempts, hostStarts, pingHost }) {
+		yield* hostStarts({ mode: "migrate" });
+
+		yield* outcomes([
+			["ping", () => pingHost(), "pong"],
+			["counted", () => countedAttempts(), []],
+		]);
+	},
+);
+
+migrationHost.it("a new database gets the table of the rate limits from the host", [], function* ({ countedAttempts, hostStarts, pingHost }) {
+	yield* hostStarts({ mode: "migrate" });
+
+	yield* outcomes([
+		["ping", () => pingHost(), "pong"],
+		["counted", () => countedAttempts(), []],
+	]);
+});

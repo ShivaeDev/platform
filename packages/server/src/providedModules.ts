@@ -1,6 +1,6 @@
 import type { Layer } from "effect";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
-import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import type { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { AppModule } from "#AppModule.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { ApplicationServices } from "#applicationServices.ts";
@@ -14,11 +14,7 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 	readonly problem: "run or readPolicy uses services that no registration's services, ports, requestServices or applicationServices provide and the host does not provide";
 }
 
-type HostServices =
-	| Layer.Success<ReturnType<typeof appDatabase<never, never>>>
-	| Layer.Success<typeof hostCrypto>
-	| Layer.Success<typeof hostHttpServices>
-	| Layer.Success<typeof memoryStore>;
+type HostServices = AccountDeletion | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto | typeof hostHttpServices>;
 type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
 type Declared<TDeclaration> = TDeclaration extends ApplicationServices<infer TServices> ? TServices : never;
 type Provided<TModules extends readonly AppModule[]> =

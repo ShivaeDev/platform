@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { deletedAccountNotes } from "#modules/notes/test-support/deletedAccount.ts";
-import { ALICE_PASSWORD } from "#test-support/accountDeletion.ts";
+import { ALICE_PASSWORD } from "#test-support/account.ts";
 
 deletedAccountNotes.it(
 	"when alice deletes her account, her note is gone from PostgreSQL and bob's stays",

@@ -2,6 +2,7 @@ import { Effect, Schedule } from "effect";
 import { localDatabase } from "#server/assertLocalDatabase.ts";
 import { clientConnection } from "#server/clientConnection.ts";
 import { databaseToPrepare } from "#server/databaseToPrepare.ts";
+import { LocalPostgresError } from "#server/LocalPostgresError.ts";
 import { sqlInContainer, startContainer } from "#server/localContainer.ts";
 import { PostgresVersionMismatch } from "#server/PostgresVersionMismatch.ts";
 import { missingCommand, runCommand } from "#server/runCommand.ts";
@@ -31,6 +32,18 @@ export const startPostgres = Effect.fn("LocalPostgres.startPostgres")(function* 
 	if (!/^18\./u.test(observedVersion)) {
 		return yield* new PostgresVersionMismatch({ expectedVersion: "18", observedVersion });
 	}
+});
+
+export const emptyDatabase = Effect.fn("LocalPostgres.emptyDatabase")(function* (value: string) {
+	const { name, url } = yield* Effect.fromResult(databaseToPrepare(value));
+	url.pathname = "/postgres";
+	if (yield* sql(url, `SELECT 1 FROM pg_stat_activity WHERE datname = '${name}' AND backend_type = 'client backend' LIMIT 1`)) {
+		return yield* new LocalPostgresError({
+			message: `The database ${name} is in use, so nothing was deleted. Stop pnpm dev and every other program that is connected to it, then run this again.`,
+		});
+	}
+	yield* sql(url, `DROP DATABASE IF EXISTS "${name}"`);
+	yield* sql(url, `CREATE DATABASE "${name}"`);
 });
 
 export const prepareDatabases = Effect.fn("LocalPostgres.prepareDatabases")(function* (values: readonly string[]) {

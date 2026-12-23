@@ -1,5 +1,5 @@
 import { Clock, Effect, FileSystem, Path } from "effect";
-import { command } from "#package-check/io.ts";
+import { command, requireThat } from "#package-check/io.ts";
 import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
 
 export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (root: string, app: string, database: string) {
@@ -22,11 +22,13 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 			yield* fs.makeDirectory(path.join(destination, ".."), { recursive: true });
 			yield* fs.copyFile(path.join(source, file), destination);
 		}
-		web =
-			`import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n`
-			+ web.replace("routes: Layer.merge(", `routes: Layer.mergeAll(${name}.routes, `);
+		web = `import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n${web}`;
 	}
-	yield* fs.writeFileString(webPath, web);
+	const samples = features.map((_, index) => `adoption${index}.routes`);
+	const routes = "\t\troutes,\n";
+	yield* requireThat(web.includes(routes), `${webPath} has no line ${JSON.stringify(routes)} to add the adoption routes to`);
+	web = web.replace(routes, `\t\troutes: Layer.mergeAll(${["routes", ...samples].join(", ")}),\n`);
+	yield* fs.writeFileString(webPath, `import { Layer } from "effect";\n${web}`);
 	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));
 	yield* Effect.log(yield* command(app, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/adoption"]));

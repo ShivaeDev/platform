@@ -16,12 +16,14 @@ export function matches(actual: unknown, matcher: unknown): boolean {
 // toMatchObject asks only for the keys of an expected object, so one without keys matches everything, and any object
 // can match a list. Such an object matches only what equals it.
 export function exactly(expected: object, actual: unknown): unknown {
-	return Result.isSuccess(Result.try(() => expect({ value: actual }).toEqual({ value: expected })))
-		? actual
-		: {
-				$$typeof: MATCHER,
-				asymmetricMatch: () => false,
-				toAsymmetricMatcher: () => Formatter.format(expected),
-				toString: () => "exactly",
-			};
+	return Result.isSuccess(Result.try(() => expect({ value: actual }).toEqual({ value: expected }))) ? actual : never(Formatter.format(expected));
+}
+
+export function never(shown: string): object {
+	return {
+		$$typeof: MATCHER,
+		asymmetricMatch: () => false,
+		toAsymmetricMatcher: () => shown,
+		toString: () => "never",
+	};
 }

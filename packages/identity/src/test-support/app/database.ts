@@ -2,7 +2,7 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { admin, username } from "better-auth/plugins";
 import { Effect } from "effect";
 import { Migrator } from "effect/sql";
-import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -37,7 +37,11 @@ export const mappedOptions = {
 	account: { fields: { accountId: "externalId", providerId: "providerName", userId: "ownerId" }, modelName: "authAccount" },
 	advanced: { ...appOptions.advanced, database: { generateId: "uuid" } },
 	plugins: [username()],
-	session: { ...appOptions.session, fields: { expiresAt: "endsAt" }, modelName: "authSession" },
+	session: {
+		...appOptions.session,
+		fields: { createdAt: "openedAt", expiresAt: "endsAt", updatedAt: "usedAt", userId: "personId" },
+		modelName: "authSession",
+	},
 	user: {
 		additionalFields: { role: { fieldName: "accessRole", type: "string" } },
 		fields: { createdAt: "registeredAt", email: "contactEmail", name: "displayName", updatedAt: "modifiedAt" },
@@ -55,10 +59,11 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
 				migratePostgres({
-					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration, "0002_rate_limit": postgresMigration }),
+					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }),
 					lockTimeout: "5 seconds",
 				}),
 			),
+			Effect.andThen(rateLimitWindows.apply),
 		),
 		maxConnections,
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },

@@ -1,4 +1,3 @@
-import * as PgPool from "@effect/sql-pg/PgPool";
 import { Context, Effect, Layer, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -36,12 +35,6 @@ export const twoConnections = storyKit({
 	runIf: testDatabase,
 	stages: [],
 	verbs: (context, story) => ({
-		nativePoolBackend: () =>
-			Effect.gen(function* () {
-				const connection = yield* Context.get(context, PgPool.PgPool).reserve;
-				const { rows } = yield* connection.query("select pg_backend_pid() as pid");
-				return backendOf(rows)[0].pid;
-			}).pipe(Effect.scoped),
 		slowQueriesAtOnce: (count: number) => {
 			story.tell(`${count} slow queries arrive at once`);
 			const query = Context.get(context, SqlClient.SqlClient)`select pg_backend_pid() as pid, pg_sleep(0.03)`;

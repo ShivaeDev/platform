@@ -4,7 +4,9 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import { UserDeletion } from "#client/UserDeletion.tsx";
+import { AdminButton } from "#client/AdminButton.tsx";
+import { Confirmation } from "#client/Confirmation.tsx";
+import { Pager } from "#client/Pager.tsx";
 import { UsersTable } from "#client/UsersTable.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
@@ -68,11 +70,7 @@ export function UsersView({ api }: UsersViewProps) {
 	return createElement(
 		"section",
 		{ "aria-label": "App users", className: "space-y-4" },
-		createElement(
-			"button",
-			{ className: "rounded-md border px-3 py-2 disabled:opacity-50", disabled: state.pending, onClick: state.refresh, type: "button" },
-			"Refresh users",
-		),
+		createElement(AdminButton, { disabled: state.pending, onClick: state.refresh }, "Refresh users"),
 		failure(latest === "role" ? Option.map(action.cause, roleFailure) : Option.map(deletion.cause, deletionFailure)),
 		createElement(QueryView<UsersList, unknown>, {
 			content: (users) =>
@@ -85,32 +83,28 @@ export function UsersView({ api }: UsersViewProps) {
 			loading: () => createElement("p", { role: "status" }, "Loading users…"),
 			query: state,
 		}),
-		createElement(UserDeletion, { onCancel: () => select(undefined), onConfirm: deletes, pending: deletion.pending, selected }),
+		createElement(Confirmation<typeof DirectoryUser.Type>, {
+			confirm: deletion.pending ? "Deleting…" : "Confirm delete",
+			label: "Confirm user deletion",
+			onCancel: () => select(undefined),
+			onConfirm: ({ id }) => deletes({ userId: id }),
+			pending: deletion.pending,
+			question: ({ email }) => `Delete ${email}? Their data is erased and they are signed out everywhere.`,
+			selected,
+		}),
 		data === undefined
 			? null
 			: createElement(
 					"nav",
-					{ "aria-label": "User pages", className: "flex gap-4" },
-					createElement(
-						"button",
-						{
-							className: "rounded-md border px-3 py-2 disabled:opacity-50",
-							disabled: cursors.length === 0 || state.pending,
-							onClick: () => go(cursors.slice(0, -1)),
-							type: "button",
-						},
-						"Previous users",
-					),
-					createElement(
-						"button",
-						{
-							className: "rounded-md border px-3 py-2 disabled:opacity-50",
-							disabled: Option.isNone(data.next) || state.pending,
-							onClick: () => Option.map(data.next, (next) => go([...cursors, next])),
-							type: "button",
-						},
-						"Next users",
-					),
+					{ "aria-label": "User pages", className: "flex flex-wrap gap-3" },
+					createElement(Pager<string>, {
+						change: go,
+						cursors,
+						next: data.next,
+						nextLabel: "Next users",
+						pending: state.pending,
+						previousLabel: "Previous users",
+					}),
 				),
 	);
 }

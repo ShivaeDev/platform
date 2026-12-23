@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.15.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+
+## 0.15.0 - 2026-12-23
+
+### Changed
+
+- An Android phone stays silent when a notification that the person has already answered is delivered a second time.
+- A phone no longer refuses a page update because its date is more than a day ahead of the phone's clock. The signature, the app, the host and the channel still decide whether an update is taken.
+
+### Fixed
+
+- The notes for Capacitor 9 named two of the four `overrides` that an app needs, so `pnpm peers check` still failed. Add `"@aparajita/capacitor-secure-storage>@capacitor/android"` and `"@aparajita/capacitor-secure-storage>@capacitor/ios"` with 9.2.0 beside the lines for `@capacitor/app` and `@capacitor/core`. The README shows all four.
+
+### Breaking
+
+- `startNative` and the parts of the phone app fail with one error, `NativeFailed` from `@shivaedev/native/client/NativeFailed.ts`. It takes the place of `NativeStartFailed`, `PageUpdateFailed`, `PushFailed` and `StoreUpdateFailed`, whose modules are gone. Catch the tag `"NativeFailed"` around `startNative`; `cause` and `message` stay as they were.
+- `pageUpdate` and `takePageUpdate` are gone. Delete the bar that you drew from them; `NoticeHost` offers the new page.
+
 ## 0.14.0 - 2026-12-23
 
 ### Added

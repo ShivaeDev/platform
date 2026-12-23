@@ -1,3 +1,4 @@
+import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import type { LoadedQueryState } from "@shivaedev/react/client/useLoaderQuery.ts";
@@ -26,9 +27,7 @@ export function NotesScreen({
 				<h1 className="text-3xl font-semibold tracking-tight">Notes</h1>
 				<p className="text-muted-foreground">A small place for things worth keeping.</p>
 				<div className="flex gap-4 text-sm">
-					<a className="underline" href="/admin/jobs">
-						Administration
-					</a>
+					<AdministrationLink />
 					<a className="underline" href="/account">
 						Your account
 					</a>
@@ -52,6 +51,17 @@ export function NotesScreen({
 				<SavedNotes notes={query.data} />
 			</section>
 		</main>
+	);
+}
+
+function AdministrationLink() {
+	if (useAdminNavigation().length === 0) {
+		return null;
+	}
+	return (
+		<a className="underline" href="/admin">
+			Administration
+		</a>
 	);
 }
 

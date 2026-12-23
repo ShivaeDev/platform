@@ -4,7 +4,7 @@
 
 When a worker process is told to stop, it takes no new jobs and waits up to 65 seconds for the running ones. Then it interrupts them, and those jobs are tried again later.
 
-Give the process longer than that before your hosting kills it, for example 75 seconds, as `webService` and `workerService` of the [deploy package](https://github.com/ShivaeDev/platform/tree/main/packages/deploy#readme) do. When your hosting waits less, the process is killed in the middle of a job.
+Give the process longer than that before your hosting kills it, for example 75 seconds, as `workerService` of the [deploy package](https://github.com/ShivaeDev/platform/tree/main/packages/deploy#readme) does. When your hosting waits less, the process is killed in the middle of a job.
 
 A job that must never be interrupted by a deployment has to end within those 65 seconds, so set its queue's `expireInSeconds` to 60 at most.
 
@@ -12,13 +12,15 @@ A handler can only be interrupted where Effect can interrupt it. A request that 
 
 ## Hand over to a new release
 
-With `migrations.release` set on the app host and the worker host of `@shivaedev/server`, only the release that owns the database works its queues:
+With `migrations.release` set on the app host and the worker host of `@shivaedev/server`, only one release works the queues: of those with a running worker, the one that started last.
 
-1. The new release migrates the database and becomes its owner.
-2. Workers of the old release log `Workers paused: another release owns the database, or the database is away`, finish their running jobs and take no more. The old release can still enqueue.
+1. The new worker starts, on a database that is migrated.
+2. Workers of the old release finish their running jobs, take no more and log `Workers paused: another release owns the database, or the database is away`. The old release can still enqueue.
 3. The new worker waits for them, then logs `Worker ready to take jobs`.
 
-Going back to the old release works the same way, and its workers log `Workers resumed for database release`. Queues in `retired` are deleted only when their release owns the database.
+A new release that never starts a worker takes nothing. When its worker fails or stops, the old release works the queues again about a second later and logs `Workers resumed for database release`. A worker that is killed without a chance to stop holds the others back for about five seconds more.
+
+Going back to the old release works the same way: start its worker again. Queues in `retired` are deleted only when their release works the queues.
 
 Workers also pause when the database is away for more than about two seconds, because another release may take over meanwhile. They start again by themselves when it is back.
 

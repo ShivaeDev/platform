@@ -15,15 +15,14 @@ The web server mounts it:
 
 ```ts
 // src/server/web.ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
-	return { assets: { root: "dist", spa: true }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
+	return { assets: { root: "dist" }, routes, sessions } satisfies WebOptions;
 });
 ```
 
@@ -95,6 +94,8 @@ An app from create-app has all of this already.
    ```
 
    React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+
+   Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
 For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
@@ -242,7 +243,7 @@ const signUp = useCreate(account.signUp, {
 
 The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` and `INVALID_TOKEN` for a link that is spent.
 
-**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. This count needs a table: run `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` as one of your migrations.
+**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
 
 **A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.
 
@@ -250,10 +251,9 @@ The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";
-import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-export const accountRegistration = { module: Account, services: accountDeletion(AppAuth) } satisfies AppModule;
+export const accountRegistration = { module: Account } satisfies AppModule;
 ```
 
 The browser takes its contract from `@shivaedev/identity/generated/Account.ts`, and React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) runs it. A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
@@ -298,7 +298,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. Provide it with `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts` in the `services` of `web`; it needs an app with roles.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it. Say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
 
 ## Start from the last session
 

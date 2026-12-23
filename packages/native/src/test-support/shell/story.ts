@@ -1,6 +1,8 @@
 import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
+import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
@@ -14,7 +16,8 @@ import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, phoneOf, type Shell, silenceOf } from "#test/shell/app.ts";
-import { notesClient } from "#test/shell/client/startApp.tsx";
+import { notesClient } from "#test/shell/client/notes.tsx";
+import { openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
@@ -30,7 +33,9 @@ export const nativeShell = storyKit({
 	create: (): Shell => ({ app: nativeApp() }),
 	inspect: ({ phone }) => ({ bars: phone?.bars(), html: document.body.innerHTML, path: window.location.href }),
 	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
-		Layer.provideMerge(makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url })),
+		Layer.provideMerge(
+			makePostgresTestLayer({ migrations: { ...migrations, components: [rateLimitWindows], lockTimeout: "5 seconds" }, url: testDatabase.url }),
+		),
 	),
 	name: "installed notes app",
 	runIf: testDatabase,
@@ -72,7 +77,7 @@ export const nativeShell = storyKit({
 			}),
 			canStartInBrowser: () => {
 				story.tell("someone opens the phone's page in a browser");
-				return outcomeOf(Effect.scoped(startPhone(document.createElement("div"), shell.app)));
+				return outcomeOf(Effect.scoped(startPhone(shell.app)));
 			},
 			canStartWithinSeconds: Effect.fnUntraced(function* (seconds: number, atTheEnd: Effect.Effect<void> = Effect.void) {
 				story.tell(`the person opens the app, which asks for its login again and again for ${seconds} seconds`);
@@ -180,6 +185,14 @@ export const nativeShell = storyKit({
 				yield* screen().click({ name: "Sign in", role: "button" });
 				yield* settles;
 			}),
+			signsOutWithTraces: Effect.fnUntraced(function* () {
+				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer(BROWSER_TRACES_PATH);
+				yield* screen().click({ name: "Sign out", role: "button" });
+				story.tell("the page sends the traces of her session to the host");
+				yield* withLive(Effect.timeout(arrived, "3 seconds"));
+				yield* release;
+				yield* settles;
+			}),
 			silenceEnds: () => {
 				story.tell("the silent plugin answers after all");
 				return silenceOf(shell).ends;
@@ -256,7 +269,7 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 			host: host.url,
 			link,
 			login: login === undefined ? undefined : yield* host.credentialFor(login),
-			start: (container, client) => startPhone(container, shell.app, client),
+			start: (client) => openNotes(shell.app, client),
 			system,
 		});
 		yield* olderWebView;

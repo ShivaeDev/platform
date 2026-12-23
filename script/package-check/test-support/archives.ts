@@ -5,7 +5,6 @@ import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
-import { checkServer } from "#package-check/adapters/server.ts";
 import { checkPackedArchive } from "#package-check/archive.ts";
 import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { blockedEntries, exportEntries, packedFiles } from "#package-check/exports.ts";
@@ -64,12 +63,6 @@ export const archives = storyKit({
 				atCommit(sha),
 			);
 		},
-		server: Effect.fn("PackageCheckStory.server")(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const unpacked = yield* fs.makeTempDirectoryScoped({ prefix: "packed-server-story-" });
-			yield* command(unpacked, "tar", ["-xzf", join(directory, "board.tgz")]);
-			return yield* answer(checkServer(unpacked, process.execPath, ["package/server.js"], { "/client.js": "data-client-root" }));
-		}),
 		verifies: (sha: string) => {
 			story.tell(`a job of commit ${sha} takes the shared archives`);
 			return workspaceArchives(root, directory).pipe(

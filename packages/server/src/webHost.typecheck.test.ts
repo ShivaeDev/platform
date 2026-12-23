@@ -3,9 +3,15 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
+import { Account } from "@shivaedev/identity/Account.ts";
+import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
+import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
+import { Roles } from "#test/notes-app/access.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -49,3 +55,27 @@ expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
 workerHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working });
+
+const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
+const described = { auth, database: {}, jobs: { client: pgBossLayer(), runIn: "worker" } } as const;
+const mounted = Effect.succeed({
+	sessions: { ...sessions, accountDeletion: Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void }) },
+});
+const Household = Context.Service<Required, AccountHandOver>("@shivaedev/server/web-host-test/Household");
+const deleting = webHost({ ...described, modules: appModules([{ module: Account }]) }, mounted);
+// Sessions that cannot delete an account leave the Users page and the account page without what they call.
+const undeletable = webHost({ ...described, modules: appModules([{ module: Account }]) }, Effect.succeed({ sessions }));
+const handingOver = webHost(
+	{
+		...described,
+		modules: appModules([
+			{ accountHandOver: Household, module: Account, services: Layer.effect(Household, Outside.pipe(Effect.as({ handOver: () => Effect.void }))) },
+		]),
+	},
+	mounted,
+);
+const handOverMissing = webHost({ ...described, modules: appModules([{ accountHandOver: Household, module: Account }]) }, mounted);
+expectTypeOf<Layer.Services<typeof deleting>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof undeletable>>().toEqualTypeOf<AccountDeletion>();
+expectTypeOf<Layer.Services<typeof handingOver>>().toEqualTypeOf<Outside>();
+expectTypeOf<Layer.Services<typeof handOverMissing>>().toEqualTypeOf<Required>();

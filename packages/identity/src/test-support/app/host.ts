@@ -1,10 +1,11 @@
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
-import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope } from "effect";
+import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope, Struct } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
@@ -15,7 +16,6 @@ import { AccountClock } from "#server/account-clock/service.ts";
 import { AccountDayStart } from "#server/account-clock/settings.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
-import { accountDeletion } from "#server/better-auth/accountDeletion.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -28,11 +28,12 @@ import { diagnostic, handlers, ServedApi } from "#test/app/api.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import { DeskRule } from "#test/app/desk-rule/service.ts";
 import { Membership, outsideRequests, requestMembers } from "#test/app/membership.ts";
-import { ProjectHandOver } from "#test/app/ProjectHandOver.ts";
 import { Roles } from "#test/app/roles.ts";
 import type { AppSettings } from "#test/app/settings.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { recordPublished } from "#test/recordPublished.ts";
+
+export const OUTAGE_WORDS = "The members' desk is closed for a moment. Try again soon.";
 
 class HostModels extends Context.Service<HostModels, typeof RepositoryModels.Service>()("@shivaedev/identity/test/HostModels") {}
 
@@ -56,13 +57,13 @@ function outage(lookups: { readonly provider: string }) {
 }
 
 export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plugins: readonly BetterAuthPlugin[] = []) {
-	const { base, defaultRole, env, missingOrigin, mount, nativeOrigins, options, siblingOrigins } = settings;
+	const { base, defaultRole, env, missingOrigin, mount, nativeOrigins, options, roles = Roles, siblingOrigins } = settings;
 	const emailAndPassword = { ...base.emailAndPassword, enabled: true, ...options.emailAndPassword };
 	const auth = defineAuth({
 		defaultRole: DEFAULT_ROLE,
 		nativeOrigins,
 		options: { ...base, ...options, emailAndPassword, plugins: [...base.plugins, ...plugins] },
-		roles: Roles,
+		roles,
 	});
 	const origin =
 		siblingOrigins === undefined && missingOrigin === "allow"
@@ -70,13 +71,13 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plu
 			: { origin: { allow: siblingOrigins ?? [], missing: missingOrigin, sameOrigin: true as const } };
 	const mounted = yield* betterAuthMount({ ...auth, defaultRole }, { ...mount, ...origin }).pipe(
 		Effect.provideService(Membership, outsideRequests),
-		Effect.provide([ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)), settings.store.pipe(Layer.provide(Reactivity.layer))]),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
 	);
 	return { auth, mounted };
 });
 
 export const startHost = Effect.fn("App.startHost")(function* (settings: AppSettings) {
-	const { base, dayStart, env, handOver, maxBodySize } = settings;
+	const { base, dayStart, env, handOvers, maxBodySize } = settings;
 	const environment = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
 	const lookups = {
 		accounts: 0,
@@ -117,7 +118,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		return lookup();
 	});
 	const sessions: SessionPolicy["Service"] = {
-		...mounted.sessions,
+		...(settings.roles === undefined ? Struct.omit(mounted.sessions, ["roles"]) : mounted.sessions),
 		provider: {
 			get: (headers) =>
 				Effect.map(
@@ -127,9 +128,6 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		},
 	};
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer))));
-	const deleted = settings.roles === undefined ? { options: auth.options } : { options: auth.options, roles: settings.roles };
-	const deletion =
-		handOver === undefined ? accountDeletion(deleted) : accountDeletion(deleted, { handOver: ProjectHandOver }).pipe(Layer.provide(handOver));
 	const hostScope = yield* Scope.make();
 	const stop = Scope.close(hostScope, Exit.void);
 	yield* Effect.addFinalizer(() => stop);
@@ -148,11 +146,12 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 					Layer.provideMerge(accountPreferencesStore),
 					Layer.provide(dayStart === undefined ? Layer.empty : Layer.succeed(AccountDayStart, dayStart)),
 				),
-				deletion.pipe(Layer.provide(settings.store)),
+				mounted.sessions.accountDeletion.pipe(Layer.provide(handOvers)),
 				DeskRule.layer.pipe(Layer.provide(betterAuthUserDirectory(auth))),
 				Layer.effect(HostModels)(RepositoryModels),
 				Layer.succeed(ChangeObserver, recordPublished(announced)),
 				Layer.succeed(LiveServer, live),
+				Layer.succeed(BoundaryWording, { unavailable: OUTAGE_WORDS }),
 			),
 			sessions: Layer.succeed(SessionPolicy, sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(environment)),
@@ -171,7 +170,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		clock: Context.get(context, AccountClock),
 		declaration: auth,
 		deletion: Context.get(context, AccountDeletion),
-		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory({ ...auth, roles: settings.roles ?? Roles }))),
+		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory(auth))),
 		fixtures,
 		logs: recorder.logs,
 		lookups,

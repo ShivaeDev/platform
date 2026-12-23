@@ -3,18 +3,25 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { development, INSIDE_MODULE, OUTSIDE_MODULE, publicUrl } from "#test/development.ts";
 
 development.it(
-	"Vite forwards each path of the application host with the Host header the browser sent to Vite, but not a page of the application",
+	"Vite forwards sign-in, RPC, MCP and every address of the application under /api/ with the Host header the browser sent to Vite, but not a page of the application",
 	[],
 	function* ({ hostReceives, viteAddress, viteHost }) {
 		const host = yield* viteHost();
 
 		yield* outcomes([
 			["where Vite listens", () => viteAddress(), "127.0.0.1"],
-			["the app's own path", () => hostReceives("/health?probe=dev"), { host, path: "/health?probe=dev" }],
+			["the app's own address", () => hostReceives("/api/export?year=2026"), { host, path: "/api/export?year=2026" }],
 			["sign-in", () => hostReceives("/api/auth/session"), { host, path: "/api/auth/session" }],
 			["RPC", () => hostReceives("/rpc"), { host, path: "/rpc" }],
+			["MCP", () => hostReceives("/mcp"), { host, path: "/mcp" }],
+			[
+				"what tells an MCP client where to sign in",
+				() => hostReceives("/.well-known/oauth-protected-resource/mcp"),
+				{ host, path: "/.well-known/oauth-protected-resource/mcp" },
+			],
 			["Platform's telemetry", () => hostReceives("/_platform/otlp/v1/traces"), { host, path: "/_platform/otlp/v1/traces" }],
 			["the admin's page", () => hostReceives("/admin/jobs"), "not forwarded: Vite answered HTTP 404"],
+			["a page whose name begins with api", () => hostReceives("/api-keys"), "not forwarded: Vite answered HTTP 404"],
 		]);
 	},
 );

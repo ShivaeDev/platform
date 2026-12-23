@@ -1,20 +1,27 @@
-import { Effect, Fiber, Schedule } from "effect";
+import { Effect, Fiber, Schedule, type Schema } from "effect";
 import { Migrator } from "effect/sql";
+import type { SqlError } from "effect/sql/SqlError";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { assertPostgresMigrations, postgresMigrationError } from "@shivaedev/sql/assertPostgresMigrations.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { type PendingPostgresMigrations, pendingPostgresMigrations } from "@shivaedev/sql/pendingPostgresMigrations.ts";
+import { workerTable } from "@shivaedev/sql/workerTable.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
-export function prepareMigrations<R, E>(migrations: MigrationOptions<R, E>) {
-	switch (migrations.mode ?? "migrate") {
-		case "check": {
-			const { release: _release, ...schema } = migrations;
+export function prepareMigrations<R, E>(options: MigrationOptions<R, E>) {
+	const workers = workerTable(options.table);
+	const schema: MigrationOptions<R, E | SqlError | Schema.SchemaError> = {
+		...options,
+		components: [rateLimitWindows, ...(options.release === undefined ? [] : [workers]), ...(options.components ?? [])],
+	};
+	switch (options.mode ?? "migrate") {
+		case "check":
 			return assertPostgresMigrations(schema);
-		}
 		case "wait":
-			return waitForMigrations(migrations);
+			return waitForMigrations(schema);
 		case "migrate":
-			return migratePostgres(migrations).pipe(Effect.asVoid);
+			// migratePostgres keeps a second connection while it has components, and a host with two has lent one to its listener.
+			return migratePostgres(options).pipe(Effect.andThen(rateLimitWindows.apply), Effect.andThen(workers.apply), Effect.asVoid);
 	}
 }
 

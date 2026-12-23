@@ -9,7 +9,7 @@ import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
 import { startFeed } from "#test/startFeed.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
-import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
+import { invalidateOnCommit, transact } from "#transact.ts";
 
 type Publication = "local" | "shared";
 
@@ -54,7 +54,7 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 		return client`insert into ${client(tableName)} (id, list) values (${id}, ${id * 10})`;
 	}
 	return {
-		announce: (announced: InvalidationKeys) =>
+		announce: (announced: readonly unknown[]) =>
 			Effect.suspend(() => {
 				tell(`${JSON.stringify(announced).slice(0, 60)} is announced`);
 				return inFeed(invalidateOnCommit(announced));

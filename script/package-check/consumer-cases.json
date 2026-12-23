@@ -7,15 +7,6 @@
 			"run": ["core.ts"]
 		}
 	],
-	"environment": [{ "entries": ["./deployment.ts"], "fixtures": ["deployment.ts.txt"], "omitOptionalPeers": false, "run": ["deployment.ts"] }],
-	"errors": [
-		{
-			"entries": ["./BoundaryWording.ts", "./sensitive.ts", "./taxonomy.ts"],
-			"fixtures": ["wording.ts.txt"],
-			"omitOptionalPeers": false,
-			"run": ["wording.ts"]
-		}
-	],
 	"github": [
 		{
 			"entries": ["./github/service.ts", "./GitHubToken.ts", "./GitHubConfig.ts", "./errors.ts"],
@@ -102,20 +93,6 @@
 			"fixtures": ["host-minimal.ts.txt"],
 			"omitOptionalPeers": true,
 			"run": ["host-minimal.ts"]
-		},
-		{
-			"entries": ["./appHost.ts"],
-			"fixtures": ["host.ts.txt"],
-			"omitOptionalPeers": false,
-			"run": ["host.ts"]
-		}
-	],
-	"vitest-rerun": [
-		{
-			"entries": ["./error.ts", "./flakyTests.ts", "./attempt.ts", "./reportPaths.ts", "./adapters/options.ts", "./rerun.ts"],
-			"fixtures": [],
-			"omitOptionalPeers": false,
-			"run": []
 		}
 	]
 }

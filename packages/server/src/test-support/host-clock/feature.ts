@@ -7,7 +7,6 @@ import { defineQueue, RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -44,7 +43,6 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 		lockTimeout: "5 seconds" as const,
 		release: "clock-story",
 	};
-	yield* migratePostgres(migrations);
 	const services = Jobs.layer({
 		jobs: [
 			Write.handle(({ notBefore, title }) =>
@@ -77,9 +75,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 					}),
 			}),
 			policy: "loopback",
-			services: services.pipe(
-				Layer.provideMerge(appDatabase({ config: { databaseUrl: database.url }, migrations: { ...migrations, mode: "wait" }, postgresSettings: {} })),
-			),
+			services: services.pipe(Layer.provideMerge(appDatabase({ config: { databaseUrl: database.url }, migrations, postgresSettings: {} }))),
 		}),
 	);
 });

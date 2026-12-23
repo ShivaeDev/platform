@@ -6,9 +6,12 @@ import type { SessionList, SessionListInput, SignedInSession } from "@shivaedev/
 import type { BoundOperation } from "@shivaedev/react/client/boundOperation.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import { SessionConfirmation } from "#client/SessionConfirmation.tsx";
+import { AdminButton } from "#client/AdminButton.tsx";
+import { Confirmation } from "#client/Confirmation.tsx";
+import { Pager } from "#client/Pager.tsx";
 import { SessionListView } from "#client/SessionListView.tsx";
-import { SessionPagination } from "#client/SessionPagination.tsx";
+
+type Cursor = NonNullable<typeof SessionListInput.Type.cursor>;
 
 export interface SessionsViewProps<R, E> {
 	readonly currentSessionId: string | undefined;
@@ -18,7 +21,7 @@ export interface SessionsViewProps<R, E> {
 }
 
 export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRevoked, revoke }: SessionsViewProps<R, E>) {
-	const [cursors, setCursors] = useState<readonly NonNullable<typeof SessionListInput.Type.cursor>[]>([]);
+	const [cursors, setCursors] = useState<readonly Cursor[]>([]);
 	const [selected, select] = useState<typeof SignedInSession.Type>();
 	const cursor = cursors.at(-1);
 	const state = useQuery(list({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }));
@@ -30,20 +33,15 @@ export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRev
 			}
 		},
 	});
+	function go(next: readonly Cursor[]) {
+		select(undefined);
+		setCursors(next);
+	}
 	const data = Option.getOrUndefined(state.data);
 	return createElement(
 		"section",
 		{ "aria-label": "Signed-in sessions", className: "min-w-0 space-y-4" },
-		createElement(
-			"button",
-			{
-				className: "rounded-md border px-3 py-2 disabled:opacity-50",
-				disabled: state.pending || action.pending,
-				onClick: state.refresh,
-				type: "button",
-			},
-			"Refresh sessions",
-		),
+		createElement(AdminButton, { disabled: state.pending || action.pending, onClick: state.refresh }, "Refresh sessions"),
 		createElement(QueryView<SessionList, unknown>, {
 			content: (page) =>
 				createElement(SessionListView, {
@@ -56,21 +54,28 @@ export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRev
 			query: state,
 		}),
 		Option.isSome(action.cause) ? createElement("p", { role: "alert" }, "Could not revoke the session. Refresh and try again.") : null,
-		createElement(SessionConfirmation, {
-			currentSessionId,
+		createElement(Confirmation<typeof SignedInSession.Type>, {
+			confirm: action.pending ? "Revoking…" : "Confirm revoke",
+			label: "Confirm session revocation",
 			onCancel: () => select(undefined),
-			onConfirm: action.dispatch,
+			onConfirm: ({ id }) => action.dispatch({ id }),
 			pending: action.pending,
+			question: ({ id, user }) => `End the session for ${user.email}?${id === currentSessionId ? " This signs you out." : ""}`,
 			selected,
 		}),
-		createElement(SessionPagination, {
-			cursors,
-			data,
-			go: (next) => {
-				select(undefined);
-				setCursors(next);
-			},
-			pending: state.pending || action.pending,
-		}),
+		data === undefined
+			? null
+			: createElement(
+					"nav",
+					{ "aria-label": "Session pages", className: "flex flex-wrap gap-3" },
+					createElement(Pager<Cursor>, {
+						change: go,
+						cursors,
+						next: data.next,
+						nextLabel: "Next sessions",
+						pending: state.pending || action.pending,
+						previousLabel: "Previous sessions",
+					}),
+				),
 	);
 }

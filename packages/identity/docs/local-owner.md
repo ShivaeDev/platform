@@ -3,12 +3,11 @@
 For a program that somebody starts on their own computer and opens in a browser or a window. It has no sign-in page: the one person is written in the code, and the program hands its own page the key.
 
 ```ts
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { localOwner } from "@shivaedev/identity/server/localOwner.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 
 const Read = permission("app.read");
@@ -18,7 +17,7 @@ const roles = roleSet(role("owner", [Read, Manage]), role("reader", [Read]));
 export const web = Effect.gen(function* () {
 	const local = yield* localOwner({ owner: { id: "owner", name: "Ada", email: "ada@example.test", role: "owner" }, roles });
 	yield* openWindow(Redacted.value(local.token));
-	return { assets: { root: "dist", spa: true }, sessions: Layer.succeed(SessionPolicy, local.sessions) } satisfies WebOptions;
+	return { assets: { root: "dist" }, sessions: local.sessions } satisfies WebOptions;
 });
 ```
 

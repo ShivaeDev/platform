@@ -89,7 +89,7 @@ app.it(
 app.it(
 	"alice changes her password, which signs out her other devices, and each refusal on the way stands at the field it is about",
 	[passwordMember("alice"), signedIn("bob")],
-	function* ({ changesPassword, passwordSignIn, storedSessions }) {
+	function* ({ changesName, changesPassword, passwordSignIn, storedSessions }) {
 		const alice = { cookie: "alice" };
 		yield* passwordSignIn("alice");
 		yield* outcomes([
@@ -100,6 +100,7 @@ app.it(
 			["her sessions so far", () => storedSessions("alice"), ["valid", "valid"]],
 			["a good password", () => changesPassword(alice, NEW_PASSWORD), "accepted"],
 			["her sessions now", () => storedSessions("alice"), ["valid"]],
+			["the browser that changed it", () => changesName({ cookie: "the browser that changed it" }, "Alice B."), "accepted"],
 			["the device she left behind", () => changesPassword(alice, NEW_PASSWORD), SIGNED_OUT],
 			["her sign-in", () => passwordSignIn("alice", { password: NEW_PASSWORD }), "signed in"],
 			[

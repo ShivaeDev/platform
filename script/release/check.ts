@@ -1,8 +1,8 @@
-import process from "node:process";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Console, Effect } from "effect";
+import { resolve } from "node:path";
+import { Config, Console, Effect, Option } from "effect";
+import { Argument } from "effect/cli";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { starterCatalogProblems } from "#release/starterCatalog.ts";
 import { readStarterPins, starterPinProblems } from "#release/starterPins.ts";
 import { starterPnpmProblems } from "#release/starterPnpm.ts";
@@ -26,16 +26,15 @@ export const checkPlatform = Effect.fn("Release.checkPlatform")(function* (root:
 	return plan;
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
+defineScript(import.meta, {
+	args: { reference: Argument.String("base-ref").pipe(Argument.optional) },
+	run: ({ reference }) =>
 		Effect.gen(function* () {
-			const reference = yield* Config.String("CHANGELOG_BASE_REF").pipe(Config.withDefault(undefined));
-			yield* checkPlatform(process.cwd(), process.argv[2] ?? reference);
+			const configured = yield* Config.String("CHANGELOG_BASE_REF").pipe(Config.withDefault(undefined));
+			yield* checkPlatform(
+				resolve("."),
+				Option.getOrElse(reference, () => configured),
+			);
 			yield* Console.log("Changesets and release notes are valid.");
-		}).pipe(
-			Effect.tapError((error) => Console.error(error.message)),
-			Effect.provide(NodeServices.layer),
-		),
-		{ disableErrorReporting: true },
-	);
-}
+		}),
+});

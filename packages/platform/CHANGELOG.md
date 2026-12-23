@@ -1,5 +1,125 @@
 # Changelog
 
+## 0.81.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.0 to 0.41.1.
+- Update `@shivaedev/email` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/identity` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/mcp` from 0.19.0 to 0.19.1.
+- Update `@shivaedev/native` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/react` from 0.85.0 to 0.85.1.
+- Update `@shivaedev/server` from 0.66.0 to 0.66.1.
+
+## 0.81.0 - 2026-12-23
+
+### Breaking
+
+- `@shivaedev/events` is removed and gets no more releases: keep its last published version as a dependency of your own, or copy its code into your repository.
+- `@shivaedev/types` is removed and gets no more releases: copy the type `Bivariant` into your repository.
+- `@shivaedev/identity`: `changeEmail` from `@shivaedev/identity/client/changeEmail.ts` is gone. Call `accountClient(client).changeEmail`, with the password in `Redacted.make`. Its failure is a refusal with a `code`, not an `AuthFailure`.
+- `@shivaedev/admin`: The admin menu is in the order of the pages' addresses, no longer in the order of the features, and `/admin` opens the first page of it that the person may see.
+- `@shivaedev/admin`: `adminApp` takes `screens` in place of `modules`. Pass it `adminScreens` from `#generated/client/adminScreens.ts`, and export every `adminScreen(...)`.
+- `@shivaedev/react`: `clientModule` takes no third argument, and `ModuleExtensions` is gone. Remove `{ admin: [...] }` from your client modules, and delete a client module that did nothing else.
+- `@shivaedev/identity`: The limits on sign-in attempts are always on, and `AUTH_RATE_LIMIT_ENABLED` is gone. Delete the line from `.env.example` and from each deployment. A test kit that signs in more often than the limits allow sets `rateLimit: { customRules: { "/**": false } }` in the Better Auth options that it mounts.
+- `@shivaedev/local-postgres`: `prepareDatabases`, `startPostgres` and `sql` are exported from `server/localPostgres.ts` and read `DOCKER_CONTEXT` and `DOCKER_HOST` themselves. Replace `localPostgres(yield* dockerEnvironment).prepareDatabases(urls)` with `prepareDatabases(urls)`. `localPostgres`, `dockerEnvironment` and `localSql` are gone.
+- `@shivaedev/local-postgres`: Starting the server no longer raises `max_connections` of a container that an old release created with 100 connections, and `PostgresSettingError` and `ensureConnections` are gone. If yours still has 100 and runs out, run `ALTER SYSTEM SET max_connections = 500` in it and restart it.
+- `@shivaedev/server`: `runDevelopment` moved to `@shivaedev/build/adapters/runDevelopment.ts`, and it prepares and migrates the databases itself. In `src/server/dev.ts`, change the import, delete `conditions` if you pass it, and add `setup: "src/server/setup-database.ts"` and `migrate: "src/server/migrate.ts"`. In `package.json`, let `dev` be only `node --env-file-if-exists=.env.local src/server/dev.ts`.
+- `@shivaedev/sql`: An `update` or `updateVoid` of a whole row always sets a field such as `Model.DateTimeUpdateFromDate` to now, also when the row was read before and still holds its old time. The type no longer accepts such a field written out by hand. To store a time of your own, name the field: `books.update({ id, updatedAt }, { columns: ["updatedAt"] })`.
+- `@shivaedev/sql`: **The compiler does not report this one:** an `upsert` or `upsertMany` whose `updateColumns` leaves such a field out used to keep the stored time, and now sets it to now. A field that is listed still takes the value of the row that comes in.
+- `@shivaedev/jobs`: `jobs.deleteQueue` and `jobs.unschedule` are gone. List the old queue or schedule name under `retired` in `jobModule`, and the next worker to start removes it.
+- `@shivaedev/jobs`: `jobs.refreshQueueStats` is gone. pg-boss refreshes the numbers of `inspection.health` by itself; use `inspection.counts` for exact ones.
+- `@shivaedev/jobs`: a handler's second argument no longer has `deferralCount` and `remainingBudget`. Set `expireInSeconds` on the queue, and the attempt is interrupted at its end.
+- `@shivaedev/jobs`: `inspection.deferred` is gone. `inspection.storedJobs` returns the waiting jobs with their `startAfter`.
+- `@shivaedev/jobs`: `PgBossNotFoundError` has no `operation`, because only `runScheduleNow` raises it, and its `key` is always there.
+- `@shivaedev/jobs`: the internal modules `server/lifecycle.ts`, `server/clientErrors.ts`, `server/acquireClient.ts` and the adapters behind the operations above are no longer importable. Provide `pgBossLayer`.
+- `@shivaedev/sql`: The pool option `minConnections`, which no app set, and the modules `MigrationStartedAt.ts` and `postgresRelease` of `postgresRelease.ts` are gone. `migratePostgres` with `release` still records the release.
+- `@shivaedev/contract`: `keyScope: "session"` is gone from `contract`, `defineModule` and `clientContract`, and `registry` from the options of `makeClient`. Delete both, also where a test gives `makeClient` its `registry`. `SessionBoundary` gives each session a registry of its own, so results never cross accounts.
+- `@shivaedev/react`: `ClientAppOptions` is gone. Use `ClientOptions` from `@shivaedev/contract/ClientOptions.ts`.
+- `@shivaedev/sql`: `postgresLayer`, and with it `appDatabase` and `appHost`, no longer provides the `PgPool` service. For a connection of your own, take `reserve` from `SqlClient`; for the use of the pool, read `poolStats` of `PgClient`.
+- `@shivaedev/mcp`: `betterAuthMcp` takes your tools and returns the whole endpoint. Pass it `audiences`, `name` and `version`, and drop your calls of `betterAuthOauthGrants` and `mcpRoutes`. Its `routes` now hold everything, and its `grants` are the Layer for the `services` of your host. The endpoint is served at the path of `resource`. Write `const mcp = yield* betterAuthMcp({ audiences: [{ tools: noteTools }], mounted, name: "Notes", resource, version: "1" })`, then `routes: Layer.mergeAll(mounted.routes, mcp.routes)` and `services: mcp.grants`.
+- `@shivaedev/identity`: `OauthGrants.list(userId)` gives each client's `name` and `connectedAt` with its `clientId` and `scopes`, newest connection first, so a page can show them. It takes no `limit` and `offset` any more.
+- `@shivaedev/identity`: `userProfiles`, its `UserProfile` types and `profiles` of `betterAuthMount` are gone; `UserDirectory` is the one place that answers names. Replace `userProfiles(mounted.profiles, ids)` with `(yield* UserDirectory).names(ids)`, with `UserDirectory` from `@shivaedev/identity/server/UserDirectory.ts`. A web server with `sessions`, in an app whose description names `auth: AppAuth` with roles, has it already. Only an app with its own host provides `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts`. It needs roles and does not know the picture.
+- `@shivaedev/identity`: `UserDirectory.names` answers a `ReadonlyMap` from id to name instead of a list of `{ id, name }`, and takes any `Iterable` of ids, doubled ones too. Read one with `names.get(id)`, and delete the `Map` and the `Set` that you built around it. `AccountName` is gone.
+- `@shivaedev/identity`: `authCall` takes only the call. An app's own refusal code from a hook now arrives as `UNKNOWN`, and the error in the failure's `cause` carries the `code` and the `message`. Remove the second argument; `AuthFailureWithCodes` and `AuthFailure.withCodes` go with it.
+- `@shivaedev/identity`: `defineAuth` and `betterAuthMount` refuse a `database` in the Better Auth options, because auth always lives in the PostgreSQL that `SqlClient` is connected to. Remove the option.
+- `@shivaedev/identity`: A new password from a reset link always ends every session and disconnects every AI client, since a thief may hold one. Remove `emailAndPassword.revokeSessionsOnPasswordReset`.
+- `@shivaedev/identity`: Import `SignInPolicy` from `@shivaedev/identity/server/better-auth/signInGate.ts` instead of `server/better-auth/adapters/signInGate.ts`.
+- `@shivaedev/native`: `startNative` and the parts of the phone app fail with one error, `NativeFailed` from `@shivaedev/native/client/NativeFailed.ts`. It takes the place of `NativeStartFailed`, `PageUpdateFailed`, `PushFailed` and `StoreUpdateFailed`, whose modules are gone. Catch the tag `"NativeFailed"` around `startNative`; `cause` and `message` stay as they were.
+- `@shivaedev/react`: `deployUpdate` is gone. Delete it with the banner that you drew from it and the version that your build put into the page.
+- `@shivaedev/server`: `appHost` takes no `config.buildVersion`, and `platform.hostVersion.watch` names the script of the page in `assets`. Serve your pages through `assets`; a host that serves them with a route of its own announces nothing.
+- `@shivaedev/native`: `pageUpdate` and `takePageUpdate` are gone. Delete the bar that you drew from them; `NoticeHost` offers the new page.
+- `@shivaedev/changes`: `collection` no longer takes a fourth argument that names lists over several columns, such as `ownerDay` for one person's day. Instead of `collection("entries", Schema.Number, { ownerId: Schema.String }, { ownerDay: ["ownerId", "day"] })` write `collection("entries", Schema.Number, { ownerId: Schema.String })`, and announce `entries.bucket.ownerId("alice")` instead of `entries.bucket.ownerDay({ ownerId: "alice", day: 1 })`. Keep `bucket(Schema.String)` on `ownerId` in the model. A query that filters by both columns then runs again for every change to that owner's entries.
+- `@shivaedev/sql`: a repository no longer has `select`, which built a statement to place inside native SQL. Read with `findMany`, or write the whole statement as native SQL.
+- `@shivaedev/sql`: `@shivaedev/sql/ChangeDeclarations.ts` is gone, and what `changes` returns has only `record`. To test which keys a write announces, use `expectPublished` from `@shivaedev/test-kits/sql/testing.ts`.
+- `@shivaedev/contract`: a bound query's options take only `subject`. `headers` and `serializationKey` are gone; put what the server needs into the query's payload.
+- `@shivaedev/contract`: live updates can no longer be paused. A `LiveStatus` has no `needsResync` and no `pending`, `LiveBound` carries no `paused`, and a status built by hand drops both fields.
+- `@shivaedev/contract`: `makeLiveServer` and `LiveServer.stream` are gone. Provide `liveServerLayer` and call `subscribe` from `@shivaedev/contract/live-server/subscribe.ts` for query results, or `LiveServer.register` for the plain hints.
+- `@shivaedev/contract`: a `ClientActivityState` has no `liveHints`; no reader of the state used it.
+- `@shivaedev/contract`: `validateLiveGroup` is gone. The type `LiveGroup`, now imported from `@shivaedev/contract/LiveGroup.ts`, refuses a contract that is served without its `$changes` stream.
+- `@shivaedev/contract`: the client's own modules `querySignals.ts`, `queryProgress.ts`, `wrapAtom.ts`, `withClientProtocol.ts`, `liveSyncRequest.ts` and `liveHintStream.ts` are gone. Read a query through its atom and `clientActivity`.
+- `@shivaedev/access`: `canAccess` of a role set is gone, with the types `User` and `OwnPermission`. Compare the owner in the handler, as in `requirePermission(note.authorId === user.id ? ReadNotes : ReadNotes.any)`, or ask `hasPermission` the same way where a screen decides.
+- `@shivaedev/errors`: `isConflict`, `isPreconditionFailed`, `isTooManyRequests`, `isPayloadTooLarge` and `isUnsupportedMediaType` are gone. Write `Effect.catchTag("Conflict", …)` in an Effect, or `error instanceof Conflict` in plain code.
+- `@shivaedev/github`: `verifyWebhook` takes no schema and only checks the signature. Decode the body after it: `Schema.decodeUnknownEffect(Schema.fromJsonString(MySchema))(new TextDecoder().decode(body))`.
+- `@shivaedev/github`: `github.text()` is gone. Use `github.read(path)` and decode its JSON; a file's content is in `content` as base64, and `listPullRequestFiles` gives the patch of each file.
+- `@shivaedev/github`: `github.resource()` is gone. `github.observations()` names the resource of each observed limit.
+- `@shivaedev/github`: the module `mergeResponseHeaders.ts` is gone, without a replacement.
+- `@shivaedev/http`: the module `errorBody.ts` is gone. Pass `errorSchema` to `makeApiClient`, `filterStatus` or `checkStatus`.
+- `@shivaedev/discord`: `rest/layer.ts` is gone. Provide `DiscordRest.layer` from `@shivaedev/discord/rest/service.ts`, which needs the same services as `layer` did.
+- `@shivaedev/discord`: `DiscordRestLimits` and the modules under `rest-limits/` are gone; the limits are part of `DiscordRest`. In traces, the spans `DiscordRestLimits.wait`, `.observe` and `.refuse` are now `DiscordRest.wait`, `DiscordRest.observe` and `DiscordRest.refuse`.
+- `@shivaedev/rate-limit`: limits are always counted in the application's PostgreSQL database, so they hold across servers and restarts. `memoryStore`, `postgresStore`, the `Store` service and custom stores are gone: delete the line that provides a store, such as `ports: memoryStore`. `rateLimit` takes `SqlClient` from the environment and fails with `SqlError` where it failed with `StoreError`. Rows whose window has ended are cleared by the next new window.
+- `@shivaedev/rate-limit`: `postgresMigration` is gone, because the host of `@shivaedev/server` creates the table after the application's own migrations. An application that has a migration that runs it, such as `0005_auth_email_limits.ts`, keeps that file with its number and name, and puts the statement in place of the import:
+
+  ```ts
+  import { Effect } from "effect";
+  import { SqlClient } from "effect/sql";
+
+  export default Effect.gen(function* () {
+  	const sql = yield* SqlClient.SqlClient;
+  	yield* sql`create table rate_limit_windows (
+  		key text primary key,
+  		count bigint not null,
+  		expires_at double precision not null
+  	)`;
+  });
+  ```
+
+  Do not delete the file: the next migration would take its number, and only the databases that already ran the old one would refuse it.
+- `@shivaedev/rate-limit`: a test kit that calls `migratePostgres` or `makePostgresTestLayer` with its own `migrations` adds `rateLimitWindows` from `@shivaedev/rate-limit/rateLimitWindows.ts` to their `components`. Such a kit passes `components: [rateLimitWindows, ...migrations.components]` after `...migrations`. A kit that prepares its database through `appDatabase` or `migrateApp` has the table already.
+- `@shivaedev/rate-limit`: `rateLimit` dies inside a transaction, because a rollback would forget the attempt. Call it before `transact`.
+- `@shivaedev/rate-limit`: windows follow Effect's clock, so `postgresTestDatabase` is gone. A test moves past a window with `TestClock.adjust`.
+- `@shivaedev/identity`: `betterAuthMount` and `accountDeletion` take `SqlClient` and no longer a rate limit `Store`, also when the Better Auth options bring their own database.
+- `@shivaedev/server`: the host no longer provides a rate limit store. Limits on sign-in and in operations are counted in the application's database.
+- `@shivaedev/sql`: `postgresChanges` takes no `heartbeatInterval`, `heartbeatTimeout` or `connectionSetting`, and `PostgresListenerError` is gone; delete them, a lost connection is replaced as before.
+- `@shivaedev/server`: `config.changes` of `appDatabase` takes only `channel`.
+- `@shivaedev/changes`: `CommandPublisher` has no `recover`; delete it from your own publisher.
+- `@shivaedev/contract`: `resync()` of the live server returns nothing instead of the number of open streams.
+- `@shivaedev/jobs`: `PgBossInspection` has no `changes` operation. Ask `busy` or one of the other reads again after a moment.
+- `@shivaedev/jobs`: `queueSignal`, `inspectionPlan`, `inspectionChannel` and `localInspectionChanges` are gone with their files, and a job client's database needs no `listen`. Delete what you built on them, and ask `busy` instead.
+- `@shivaedev/admin`: `adminApp` adds the ready Jobs, Users and Sessions pages itself. Delete your own screens around `JobsView`, `UsersView` and `SessionsView`, and write `adminApp({ screens: adminScreens, shell: AdminShell })`. The sessions screen signs out a person who ends their own session.
+- `@shivaedev/admin`: `pgBossQueues` is gone, and so is its list of queues. An app whose description names `jobs` and an `auth` with roles needs nothing in its place: delete the jobs service that you made for the page. An app with its own host writes `services: RegisteredQueues.layer` from `@shivaedev/admin/server/RegisteredQueues.ts` in the registration that lists `Jobs`, and provides the queues with `Layer.succeed(AppQueues, [SendWelcome])` from `@shivaedev/admin/server/AppQueues.ts`.
+- `@shivaedev/server`: The Jobs page shows every queue and schedule that a registration lists under `queues`, so list each one there. TypeScript refuses a queue whose payload schema needs a service to decode.
+- `@shivaedev/server`: A web server with sessions whose sign-in has roles needs `services: accountDeletion(AppAuth)` in a registration, because the Users page deletes accounts. The compiler names the line when it is missing.
+- `@shivaedev/identity`: The `roles` that `betterAuthUserDirectory`, `accountDeletion` and `accountRoleSeed` take need `holders`, so an object `{ grants, Role }` that you made by hand no longer compiles. Pass the role set from `roleSet` itself. The last person who may delete users is protected without a change to your roles.
+- `@shivaedev/react`: The `signOut` that an app registers as part of its `auth` is an `Atom.AtomResultFn<void, …>`, as `Atom.fn<void>()` makes it, and the `session` in a registered session is an object with an `id` when it is there.
+- `@shivaedev/server`: `rerunQuery` is gone from the exports. The host reruns the queries of an open page itself, so an app that used it deletes the import and serves its contract with `webHost`.
+- `@shivaedev/server`: `assets` takes only `root`, and an address that is no file always opens the app. Write `assets: { root: "dist" }` for `assets: { root: "dist", spa: true }`. `index`, `mimeTypes` and `prefix` are gone: name the page `index.html` and serve it at `/`.
+- `@shivaedev/server`: what `web` returns takes no `rpcPath`. Calls answer at `/rpc`, where the client sends them, so an API of your own moves to another address.
+- `@shivaedev/server`: `appHost` takes no `preflight`. Name it in the app's description, for `webHost` and `workerHost`.
+- `@shivaedev/server`: `PLATFORM_TRACE_INDEXED_ATTRIBUTES` and the `indexedAttributes` of `localTracing` are gone. Every attribute is in `data`: `SELECT DISTINCT trace_id FROM spans WHERE data ->> '$.attributes.orderId' = 'order-42'`.
+- `@shivaedev/server`: `PLATFORM_TRACE_STORE` is gone. `pnpm dev` writes its traces to `node_modules/.cache/@shivaedev/server/traces.db`.
+- `@shivaedev/server`: the types `EffectServices`, `HostPreflight` and `HttpHostFactory` are gone.
+- `@shivaedev/form`: `Invalid` has no `formMessage`. Read the message about the form as a whole from `form.errorAt([])`.
+- `@shivaedev/react`: `queryRoute` takes no `redirects`. A signed-out person goes to the sign-in page of the app on every route.
+- `@shivaedev/react`: `NoticeDescriptor` and `NoticeFeedback` come from `@shivaedev/react/noticeTypes.ts` and no longer take a message type.
+- `@shivaedev/react`: `permissionGuard` is one function that takes `session`, `signedOut`, `location` and `matches` together. Write `permissionGuard({ location, matches, session, signedOut })` instead of `permissionGuard({ session, signedOut })({ location, matches })`.
+- `@shivaedev/react`: `SessionApp` takes the whole `authSession` as `session={auth.session}`, and `recheck` is gone. Delete the `useQuery(auth.session.atom)` and the screen you showed when the check failed; `SessionApp` shows `loadFailure` there, which receives `retry`.
+- `@shivaedev/react`: `SessionApp` reports the errors that nothing caught. Delete your `useBrowserErrors()` above it, or each error is reported twice.
+- `@shivaedev/sql`: `invalidateOnCommit` takes a list of keys only. Replace `invalidateOnCommit({ orders: [id] })` with `invalidateOnCommit([orders.item(id)])`, where `orders` is the table's `collection`. The type `InvalidationKeys` is gone; write `readonly unknown[]`.
+- `@shivaedev/sql`: `advisoryXactLock` takes a text key only. Name the lock, as in `advisoryXactLock("import-books")`. Raw SQL that must meet it takes `pg_advisory_xact_lock(hashtextextended('import-books', 0))`.
+- `@shivaedev/sql`: `where` of `makeFilter` takes the filter alone and always accepts `in` and comparisons. Delete the two booleans after it.
+
 ## 0.80.0 - 2026-12-23
 
 ### Breaking

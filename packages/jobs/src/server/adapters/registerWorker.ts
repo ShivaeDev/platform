@@ -14,15 +14,15 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	name: string,
 	options: WorkerOptions,
-	run: (job: WorkerJob<unknown>, deadline: number) => Effect.Effect<unknown, unknown, R>,
+	run: (job: WorkerJob<unknown>) => Effect.Effect<unknown, unknown, R>,
 	schema: string,
 ) {
 	const scope = yield* Effect.scope;
 	const execute = Effect.runPromiseWith(yield* Effect.context<R>());
 	const workerScope = yield* Scope.fork(scope);
 	const fibers = yield* Scope.fork(workerScope);
-	function runJob(job: WorkerJob<unknown>, deadline: number) {
-		return traceJob(deferrableAttempt(run(job, deadline), job).pipe(Effect.provideService(PgBoss, { client, schema })), job, name);
+	function runJob(job: WorkerJob<unknown>) {
+		return traceJob(deferrableAttempt(run(job), job).pipe(Effect.provideService(PgBoss, { client, schema })), job, name);
 	}
 	const handle = batchHandler(client, name, schema, runJob);
 	const id = yield* Effect.tryPromise({

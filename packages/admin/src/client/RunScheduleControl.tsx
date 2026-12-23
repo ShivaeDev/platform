@@ -2,7 +2,7 @@ import { Option } from "effect";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
-import { JobButton } from "#client/JobButton.tsx";
+import { AdminButton } from "#client/AdminButton.tsx";
 import type { JobsViewClient } from "#client/jobsTypes.ts";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 import { RetryJobs } from "#permissions.ts";
@@ -24,9 +24,9 @@ function RunScheduleButton({ api, queue }: RunScheduleProps) {
 	const action = useAction(api.runScheduleNow, { silent: true });
 	return (
 		<div className="space-y-2">
-			<JobButton disabled={action.pending} onClick={() => action.dispatch({ queue })}>
+			<AdminButton disabled={action.pending} onClick={() => action.dispatch({ queue })}>
 				{action.pending ? "Requesting…" : "Run now"}
-			</JobButton>
+			</AdminButton>
 			<ActionOutcome
 				action={action}
 				done={(job) => (Option.isSome(job) ? "Run requested." : "No run enqueued.")}

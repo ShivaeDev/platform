@@ -18,6 +18,8 @@ Next steps:
   pnpm dev
 ```
 
+pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm --config.minimum-release-age=0 create @shivaedev/app my-app` takes the newest.
+
 ## Create and run
 
 The package contains a snapshot of the starter made when it is packed, without the files under `src/generated` except that folder's README, since a generated app's first install writes them. Platform dependencies use exact versions from the starter's `published-versions.json`; its self-contained pnpm catalog pins the remaining dependencies. A generated app gets only the pins that its manifest or its overrides refer to.
@@ -88,10 +90,10 @@ Generator modules are available through `@shivaedev/create-app/*.ts`. Compose th
 ```ts
 import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
 
-const template = packTemplate("/path/to/starter", "/path/to/template.json");
+const template = packTemplate("/path/to/starter", "/path/to/template.json", "main");
 ```
 
-`packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
+The third argument is the Platform commit, or a branch, whose CI workflow the generated app calls. `packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
 
 ### Requirements
 

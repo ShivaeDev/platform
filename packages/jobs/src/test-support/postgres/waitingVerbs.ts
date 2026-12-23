@@ -37,7 +37,6 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			return driveWorkers(
 				engine,
 				until(
-					engine,
 					`${count} ${queue.name} jobs are dead-lettered`,
 					Effect.map(deadLetterSources(engine, queue.name), (sources) => (sources.length >= count ? sources : undefined)),
 				),
@@ -48,7 +47,6 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			return driveWorkers(
 				engine,
 				until(
-					engine,
 					`${name} holds ${count} deferred ${queue.name} jobs`,
 					Effect.map(waitingDeferrals(engine, name, queue), (waiting) => (waiting.length >= count ? waiting : undefined)),
 				),
@@ -86,7 +84,6 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			return driveWorkers(
 				engine,
 				until(
-					engine,
 					`${as} is ${state}`,
 					Effect.map(storedJob(engine, as), (job) => (job?.state === state ? job : undefined)),
 				),
@@ -97,7 +94,6 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			return driveWorkers(
 				engine,
 				until(
-					engine,
 					`${count} ${queue.name} jobs have completed or failed`,
 					Effect.gen(function* () {
 						const client = yield* admin(engine);

@@ -5,13 +5,16 @@ import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, us
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
+import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
+import type { AuthSession } from "#client/authSession.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { returnTarget } from "#client/returnTarget.ts";
-import { SessionBoundary, type SessionBoundaryProps } from "#client/sessionBoundary.ts";
+import { SessionBoundary } from "#client/sessionBoundary.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { useSentPage } from "#client/useSentPage.ts";
+import { useSessionCheck } from "#client/useSessionCheck.ts";
 import { signingOut } from "#signInSearch.ts";
 
 export interface SessionAppProps extends SessionRouting {
@@ -20,8 +23,7 @@ export interface SessionAppProps extends SessionRouting {
 	readonly checking?: ReactNode;
 	readonly history?: RouterHistory | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
-	readonly recheck: SessionBoundaryProps<unknown, unknown>["recheck"];
-	readonly session: RegisteredSession | null | undefined;
+	readonly session: AuthSession<RegisteredSession | null, unknown>;
 }
 
 function landing(history: RouterHistory | undefined): boolean {
@@ -79,12 +81,13 @@ export function SessionApp({
 	persist,
 	queryFailure,
 	queryLoading,
-	recheck,
-	session: answered,
+	session: check,
 	shell,
 }: SessionAppProps): ReactNode {
+	useBrowserErrors();
 	const routing = { auth, home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
 	const redirectTo = returnTarget(history);
+	const { answered, waiting } = useSessionCheck(check, checking, loadFailure, redirectTo !== undefined);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
 	const signedOutPending = pending || kept;
@@ -93,7 +96,7 @@ export function SessionApp({
 			createElement(SignedOutApp, {
 				app,
 				auth,
-				checking,
+				checking: waiting,
 				history,
 				home,
 				loadFailure,
@@ -104,7 +107,7 @@ export function SessionApp({
 				queryLoading,
 				shell,
 			}),
-		[app, auth, checking, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
+		[app, auth, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
 	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
@@ -117,7 +120,7 @@ export function SessionApp({
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,
 		persist,
-		recheck,
+		recheck: check.refresh,
 		redirectTo,
 		session: session ?? undefined,
 		signedOut,
