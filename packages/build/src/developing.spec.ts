@@ -87,14 +87,16 @@ developmentApp.it(
 );
 
 developmentApp.it(
-	"a server that ends on a mistake starts again with the save that repairs it",
+	"a server that ends on a mistake starts again with the save that repairs it, and not when the output goes to a log in the app's folder",
 	[],
-	function* ({ hostStarts, saves, start, untilPrinted }) {
+	function* ({ endsAgain, hostStarts, saves, start, untilPrinted }) {
 		yield* start({ worker: false });
 		yield* hostStarts();
 
 		yield* saves({ "src/server/greeting.ts": "export const greeting = ;\n" });
 		yield* untilPrinted("src/server/main.ts start ended with exit code 1");
+		yield* saves({ "dev.log": "src/server/main.ts start ended with exit code 1\n" });
+		expect(yield* endsAgain()).toBe(false);
 		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
 
 		expect(yield* hostStarts()).toStrictEqual({ ...HOST, greeting: "good morning" });
