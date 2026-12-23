@@ -22,5 +22,7 @@ advisoryLocks.it("psql meets a key under its hash", [holderHolds("job 1")], func
 });
 
 advisoryLocks.it("a lock outside a transaction is refused, because nothing would release it", [], function* ({ lockOutsideTransaction }) {
-	expect(yield* lockOutsideTransaction("job 1")).toBe("failed with advisory lock outside transaction");
+	expect(yield* lockOutsideTransaction("job 1")).toBe(
+		"died with advisoryXactLock needs a transaction, which holds the lock until it ends: run it inside transact()",
+	);
 });
