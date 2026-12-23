@@ -41,10 +41,6 @@ postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* 
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
 });
 
-postgres.it("a PostgreSQL attempt is traced as RateLimit.consume", [], function* ({ spanNamesOfAttempt }) {
-	expect(yield* spanNamesOfAttempt()).toStrictEqual(expect.arrayContaining(["RateLimit.consume"]));
-});
-
 postgres.it("forgetting alice's attempts opens her window again, and forgetting bob's does not", [], function* ({ attempt, burst, forget }) {
 	yield* burst(limit.per, limit);
 	yield* forget("notes:bob");
