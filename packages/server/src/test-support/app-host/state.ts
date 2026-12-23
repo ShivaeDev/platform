@@ -10,7 +10,6 @@ import type { otlpReceiver } from "#test/otlpReceiver.ts";
 export interface HostState {
 	address: unknown;
 	applicationClockWakeups: number;
-	applicationName?: string;
 	bindAddress: string;
 	blobStorageUrl?: string;
 	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
@@ -20,6 +19,7 @@ export interface HostState {
 	clientAbort?: ClientAbortState;
 	config: { port?: number; host?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] };
 	database?: PostgresTestDatabaseService;
+	databaseHeard?: () => string;
 	env: Record<string, string>;
 	expectBootFailure: boolean;
 	lifecycle: string[];
