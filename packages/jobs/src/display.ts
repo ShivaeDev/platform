@@ -6,7 +6,6 @@ export interface SubjectColumn<TPayload extends Schema.Top> {
 }
 
 export interface QueueDisplay {
-	readonly label?: string;
 	readonly name: string;
 	readonly subject?: readonly { readonly field: string; readonly label: string }[];
 }

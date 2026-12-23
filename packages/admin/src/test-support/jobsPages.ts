@@ -4,7 +4,6 @@ import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
 export const Mail = defineQueue({
-	label: "Email delivery",
 	name: "mail",
 	schema: Schema.Struct({
 		href: Schema.optionalKey(Schema.Redacted(Schema.String)),
