@@ -3,7 +3,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
-import { collectionInvalidationKeys, compositeId, invalidationKeys, type Key, recordKey } from "@shivaedev/changes/keys.ts";
+import { compositeId, invalidationKeys, type Key, recordKey } from "@shivaedev/changes/keys.ts";
 import { declaredOwner } from "#owner.ts";
 import { RepositoryModels } from "#RepositoryModels.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
@@ -73,7 +73,7 @@ export const repositoryChanges = Effect.fnUntraced(function* (model: Model.Any, 
 	}
 	const recordTable = Effect.fnUntraced(function* (rows: number) {
 		if (rows > 0) {
-			yield* provide(invalidateOnCommit(collectionInvalidationKeys(table)));
+			yield* provide(invalidateOnCommit(invalidationKeys([{ _tag: "List", collection: table }])));
 		}
 	});
 	return { record, recordTable, returning, write };
