@@ -16,6 +16,13 @@ export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppVi
 	// The app believes these from its proxy, so they replace whatever the browser sent under the same names.
 	const headers = network === undefined ? {} : { "x-forwarded-host": network.host, "x-forwarded-proto": "http" };
 	return {
+		environments: {
+			client: {
+				build: {
+					rolldownOptions: { output: { codeSplitting: { groups: [{ name: "libraries", tags: ["$initial" as const], test: /node_modules/u }] } } },
+				},
+			},
+		},
 		plugins: [stylesPlugin(), ...plugins, ...buildPlugin()],
 		resolve: { conditions: [...sourceConditions, ...defaultClientConditions] },
 		server: {
