@@ -16,10 +16,13 @@ export interface Supplied {
 }
 
 export interface AppExtension {
+	// The folder of its Swift files, assets and texts, from the folder of the Xcode project.
+	readonly code: string;
 	readonly entitlements: PlistDict;
 	readonly id: string;
 	readonly name: string;
 	readonly point: string;
+	readonly principal?: string;
 }
 
 export interface LinkFilter {
