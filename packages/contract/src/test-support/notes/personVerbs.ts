@@ -4,11 +4,14 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
+import { journalVerbs } from "#test/journal/verbs.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
 import { networkVerbs } from "#test/notes/networkVerbs.ts";
+import { openDevice } from "#test/notes/openDevice.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
 import type { Question, View } from "#test/notes/questions.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
+import { timePasses } from "#test/notes/timePasses.ts";
 import { updateWords } from "#test/notes/updateWords.ts";
 import { tripVerbs } from "#test/trips/verbs.ts";
 
@@ -21,7 +24,10 @@ const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
 export function personVerbs(app: NotesApp, person: Person, tell: (line: string) => void) {
 	const page = Effect.fnUntraced(function* (door: Door = "socket") {
 		const key = `${person} by ${door}`;
-		const found = app.pages.get(key) ?? (yield* openPage(yield* reached(app, person), person, door));
+		const open = Effect.flatMap(reached(app, person), (url) =>
+			Effect.flatMap(openDevice(url, person), (device) => openPage(device, url, person, door)),
+		);
+		const found = app.pages.get(key) ?? (yield* open);
 		app.pages.set(key, found);
 		return found;
 	});
@@ -64,6 +70,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			return Effect.flatMap(subscription, ({ hints }) =>
 				until(SubscriptionRef.changes(hints), (updates) => updates.some(confirms), { name: `the confirmation of command ${id}` }),
 			).pipe(Effect.map((updates) => updates.slice(0, updates.findIndex(confirms)).map(updateWords)));
+		},
+		keepsTrying: () => {
+			tell(`${person}'s app tries again until it has nothing left to do`);
+			return Effect.flatMap(page(), ({ settles }) => timePasses(app.pages, settles));
 		},
 		listeningEnds: () =>
 			answered(
@@ -131,10 +141,22 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} opens ${view}`);
 			return Effect.flatMap(page(), ({ startsOpening }) => startsOpening(view));
 		},
+		takesOverTheBrowserOf: Effect.fnUntraced(function* (owner: Person) {
+			tell(`${person} signs in in ${owner}'s browser, whose page is still open`);
+			const hers = app.pages.get(`${owner} by socket`);
+			if (hers === undefined) {
+				return yield* Effect.die(`${owner} has no page open`);
+			}
+			hers.device.signsIn(person);
+			const next = yield* openPage(hers.device, yield* reached(app, owner), person, "socket");
+			yield* next.signsIn;
+			app.pages.set(`${person} by socket`, next);
+		}),
 		untilHeldBack: (count: number) => Effect.flatMap(page(), ({ untilHeldBack }) => untilHeldBack(count)),
 		untilShows: (view: View, words: string) => Effect.flatMap(page(), ({ untilShows }) => untilShows(view, words)),
 		...networkVerbs(app, person, Effect.suspend(page), tell),
 		...tripVerbs(person, page, tell),
+		...journalVerbs(person, Effect.suspend(page), tell),
 		...commandVerbs(person, Effect.suspend(page), tell),
 	};
 }

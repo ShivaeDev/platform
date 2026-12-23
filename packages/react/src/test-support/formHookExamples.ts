@@ -5,21 +5,21 @@ import { Described, query, runtime, saveConflict, saveNamed, saveStale, saveTitl
 
 export function useEditorExample() {
 	const editor = useEditor(
-		{ run: saveTitle, runtime },
+		{ name: "title.save", run: saveTitle, runtime },
 		{
 			fields: Title,
 			query,
 			values: (record) => ({ title: record.title }),
 		},
 	);
-	const create = useCreate({ run: saveTitle, runtime }, { fields: Title, initialValues: { title: "" } });
+	const create = useCreate({ name: "title.save", run: saveTitle, runtime }, { fields: Title, initialValues: { title: "" } });
 	return { create, editor };
 }
 
 export function useRejectionExample() {
-	const named = useCreate({ run: saveNamed, runtime }, { fields: Title, initialValues: { title: "" } });
+	const named = useCreate({ name: "title.save", run: saveNamed, runtime }, { fields: Title, initialValues: { title: "" } });
 	const mapped = useEditor(
-		{ run: (values: typeof Title.Type) => Effect.as(saveStale(values), { id: 1, title: values.title }), runtime },
+		{ name: "title.save", run: (values: typeof Title.Type) => Effect.as(saveStale(values), { id: 1, title: values.title }), runtime },
 		{
 			failures: { StaleRejected: (error) => ({ field: "title", message: error.message }) },
 			fields: Title,
@@ -32,7 +32,7 @@ export function useRejectionExample() {
 
 export function useOptionalFieldExample() {
 	const mapped = useCreate(
-		{ run: saveConflict, runtime },
+		{ name: "title.save", run: saveConflict, runtime },
 		{
 			failures: { Conflict: (error) => (error.field === "title" ? { field: "title", message: error.message } : { message: error.message }) },
 			fields: Title,
@@ -40,11 +40,11 @@ export function useOptionalFieldExample() {
 		},
 	);
 	const titled = useCreate(
-		{ run: () => Effect.fail(new TitleConflict({ message: "Taken" })), runtime },
+		{ name: "title.save", run: () => Effect.fail(new TitleConflict({ message: "Taken" })), runtime },
 		{ failures: { TitleConflict: "message" }, fields: Title, initialValues: { title: "" } },
 	);
 	const described = useCreate(
-		{ run: () => Effect.fail(new Described({ message: "Gone" })), runtime },
+		{ name: "title.save", run: () => Effect.fail(new Described({ message: "Gone" })), runtime },
 		{ failures: { Described: "message" }, fields: Title, initialValues: { title: "" } },
 	);
 	return { described, mapped, titled };

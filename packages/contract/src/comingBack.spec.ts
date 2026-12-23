@@ -89,6 +89,7 @@ notesApp.it(
 		yield* alice.losesConnection();
 		yield* alice.reconnects();
 		yield* theServer.letsGo("catchUps");
+		yield* alice.waitsOut("500 millis");
 		yield* alice.settles();
 
 		yield* theServer.holdsSaves();
@@ -97,6 +98,25 @@ notesApp.it(
 		yield* alice.opens("note 1");
 		yield* theServer.letsSavesGo();
 		expect(yield* alice.commandFinishes()).toBe("done");
+	},
+);
+
+notesApp.it(
+	"a catch-up that the server breaks on while alice's connection stays open is asked again, and her command ends",
+	[wroteOne],
+	function* ({ alice, theServer }) {
+		yield* theServer.breaksOnNextCatchUp();
+		yield* theServer.holdsSaves();
+		yield* alice.startsMoving(1, "trip");
+		yield* theServer.untilAnswerWaits();
+		yield* alice.opens("my notes");
+		yield* theServer.letsSavesGo();
+		yield* alice.keepsTrying();
+		yield* outcomes([
+			["her command ends", () => alice.commandFinishes(), "done"],
+			["catch-ups asked", () => theServer.catchUpsAsked(), 2],
+			["her connections", () => alice.connections(), { listeners: 8, open: 1, opened: 1 }],
+		]);
 	},
 );
 

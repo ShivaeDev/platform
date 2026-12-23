@@ -1,11 +1,13 @@
-import { type AnyRoute, type AnyRouter, createRoute, Outlet, type RouteComponent, useMatches, useRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, createRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
+import { Option } from "effect";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
-import type { AdminPage, AdminRoute } from "#page.ts";
+import type { AdminScreenRoute, AdminScreenRoutes, DetailBelowPage, ScreenPage } from "#client/screenPage.ts";
+import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
 
 export interface AdminNavigation {
 	readonly path: string;
@@ -18,27 +20,24 @@ export interface AdminShellProps {
 	readonly title: string;
 }
 
-export type AdminScreenRoute = { readonly component: RouteComponent } & Readonly<Record<string, unknown>>;
-
-type ScreenPage = AdminPage & { readonly contract: ClientContract };
-
-type DetailRoutes<TPage extends ScreenPage> = TPage["route"] extends { readonly detail: object }
-	? { readonly detail: AdminScreenRoute }
-	: { readonly detail?: never };
-
-export type AdminScreenRoutes<TPage extends ScreenPage> = AdminScreenRoute & DetailRoutes<TPage>;
-
 export interface AdminScreen<TPage extends ScreenPage = ScreenPage> {
 	readonly bind: (clientsFor: BindContracts, connection: ModuleConnection) => AdminScreenRoute & { readonly detail?: AdminScreenRoute };
 	readonly page: TPage;
+	readonly route: AdminRoute;
 }
 
 // The screen binds its page's own contract here, so each screen keeps its client's type inside the app's list of screens.
 export function adminScreen<const TPage extends ScreenPage>(
-	page: TPage,
+	page: TPage & ChecksPermission<TPage["contract"]> & DetailBelowPage<TPage>,
 	routes: (client: ContractClient<TPage["contract"]>, connection: ModuleConnection) => AdminScreenRoutes<TPage>,
 ): AdminScreen<TPage> {
-	return { bind: (clientsFor, connection) => routes(clientsFor({ page: page.contract }).page, connection), page };
+	const { contract, detail, path, title } = page;
+	const permission = Option.getOrThrow(permissionOf(contract));
+	return {
+		bind: (clientsFor, connection) => routes(clientsFor({ page: contract }).page, connection),
+		page,
+		route: { path, permission, title, ...(detail === undefined ? {} : { detail }) },
+	};
 }
 
 declare module "@tanstack/react-router" {
@@ -100,7 +99,7 @@ function screenRoute<const TPath extends string>(
 }
 
 function screenRoutes(layout: AdminLayoutRoute, screen: AdminScreen, written: ReturnType<AdminScreen["bind"]>) {
-	const { route } = screen.page;
+	const { route } = screen;
 	const page = screenRoute(layout, route.path, written, { permission: route.permission, title: route.title });
 	if (route.detail === undefined || written.detail === undefined) {
 		return [page];
@@ -110,7 +109,7 @@ function screenRoutes(layout: AdminLayoutRoute, screen: AdminScreen, written: Re
 
 type ScreenPath<TScreen> =
 	TScreen extends AdminScreen<infer TPage>
-		? TPage["route"]["path"] | (TPage["route"] extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
+		? TPage["path"] | (TPage extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
 		: never;
 
 type ModuleScreen<TModules extends readonly ClientModule[]> = Extract<TModules[number], { readonly admin: readonly AdminScreen[] }>["admin"][number];
@@ -126,8 +125,8 @@ export function adminApp<const TModules extends readonly ClientModule[]>(
 ): ClientModule<AdminAreaRoute<TModules>, never>;
 export function adminApp({ modules, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
 	const screens = modules.flatMap((module) => module.admin ?? []);
-	const routes = screens.map((screen) => screen.page.route);
-	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.route.path, screen.page.contract]));
+	const routes = screens.map((screen) => screen.route);
+	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
