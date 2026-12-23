@@ -1,0 +1,224 @@
+/* The landing pieces. They sit in the components layer, so every utility class of the application wins over them. */
+@layer components {
+	[data-site] {
+		--site-edge: max(1.25rem, (100% - 68rem) / 2);
+	}
+
+	[data-site="header"],
+	[data-site="footer"] {
+		display: flex;
+		gap: 0.5rem 1.5rem;
+		align-items: center;
+		padding-block: 1rem;
+		padding-inline: var(--site-edge);
+	}
+
+	[data-site="header"] {
+		justify-content: space-between;
+	}
+
+	[data-site="footer"] {
+		flex-wrap: wrap;
+		padding-block: 2rem;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--muted-foreground);
+	}
+
+	[data-site="opening"] {
+		padding-block: 2rem 3rem;
+		padding-inline: var(--site-edge);
+
+		h1 {
+			font-size: clamp(2.25rem, 5.2vw, 4.5rem);
+			line-height: 1.02;
+			text-wrap: balance;
+		}
+
+		> p {
+			margin-block-start: 1.25rem;
+			font-size: 1.0625rem;
+			line-height: 1.6;
+			color: var(--muted-foreground);
+		}
+
+		> [data-site="picture"] {
+			margin-block-start: 2rem;
+		}
+
+		> [data-site="actions"] {
+			display: grid;
+			gap: 0.75rem;
+			margin-block-start: 2rem;
+		}
+	}
+
+	[data-site="points"] {
+		padding-block: 2.5rem;
+		padding-inline: var(--site-edge);
+
+		h2 {
+			margin-block-end: 2rem;
+			font-size: clamp(1.9rem, 3.4vw, 3rem);
+			line-height: 1;
+			text-wrap: balance;
+		}
+
+		ul {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.5rem;
+		}
+
+		li {
+			display: flex;
+			gap: 1rem;
+			align-items: center;
+		}
+
+		h3 {
+			font-size: 1.125rem;
+			font-weight: 600;
+		}
+
+		li p {
+			margin-block-start: 0.25rem;
+			font-size: 0.9375rem;
+			line-height: 1.375;
+			color: var(--muted-foreground);
+		}
+
+		[data-site="picture"] {
+			flex-shrink: 0;
+		}
+	}
+
+	[data-site="closing"] {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+		padding-block: 2.25rem;
+		padding-inline: 1.5rem;
+		margin-block: 1.5rem;
+		margin-inline: var(--site-edge);
+		background: var(--card);
+		border-radius: 2rem;
+
+		h2 {
+			font-size: clamp(1.7rem, 3vw, 2.6rem);
+			line-height: 1.1;
+			text-wrap: balance;
+		}
+	}
+
+	@media (width >= 64rem) {
+		[data-site] {
+			--site-edge: max(2rem, (100% - 68rem) / 2);
+		}
+
+		[data-site="header"] {
+			padding-block: 1.5rem;
+		}
+
+		/* The empty first and last row take what the picture is taller than the words, so the words stay together in the middle. */
+		[data-site="opening"] {
+			display: grid;
+			grid-template: 1fr auto auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+			column-gap: 4rem;
+			padding-block: 4rem;
+
+			h1 {
+				grid-row: 2;
+			}
+
+			> p {
+				grid-row: 3;
+				max-inline-size: 34rem;
+				font-size: 1.25rem;
+			}
+
+			> [data-site="picture"] {
+				grid-area: 1 / 2 / -1 / 2;
+				align-self: center;
+				margin: 0;
+			}
+
+			> [data-site="actions"] {
+				display: flex;
+				grid-row: 4;
+			}
+		}
+
+		[data-site="points"] {
+			padding-block: 4rem;
+
+			ul {
+				grid-template-columns: none;
+				grid-auto-columns: minmax(0, 1fr);
+				grid-auto-flow: column;
+				gap: 2rem;
+			}
+
+			li {
+				flex-direction: column;
+				align-items: start;
+			}
+		}
+
+		[data-site="closing"] {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			padding-block: 3rem;
+			padding-inline: 3.5rem;
+			margin-block: 2.5rem;
+		}
+	}
+
+	/* The frame of a signed-in app: everything, except two bars and four circles that together make the rounded hole.
+	   It shows where a mouse points, so a phone, a tablet and an installed app never get it. */
+	[data-site="frame"] {
+		--corner: radial-gradient(circle, #000 calc(1.75rem - 0.5px), #0000 1.75rem);
+		--solid: linear-gradient(#000 0 0);
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+
+		display: none;
+		pointer-events: none;
+		background: var(--muted);
+		mask:
+			var(--solid) exclude,
+			var(--solid) center / 32rem calc(100% - 7.5rem) no-repeat,
+			var(--solid) center / 28.5rem calc(100% - 4rem) no-repeat,
+			var(--corner) calc(50% - 14.25rem) 2rem / 3.5rem 3.5rem no-repeat,
+			var(--corner) calc(50% + 14.25rem) 2rem / 3.5rem 3.5rem no-repeat,
+			var(--corner) calc(50% - 14.25rem) calc(100% - 2rem) / 3.5rem 3.5rem no-repeat,
+			var(--corner) calc(50% + 14.25rem) calc(100% - 2rem) / 3.5rem 3.5rem no-repeat;
+
+		@media (width >= 64rem) and (pointer: fine) {
+			display: block;
+		}
+
+		&::after {
+			position: absolute;
+			inset-block: 2rem;
+			inset-inline: calc(50% - 16rem);
+			content: "";
+			border-radius: 1.75rem;
+			box-shadow:
+				0 0 0 1px var(--border),
+				0 2.5rem 7.5rem -2rem #0008;
+		}
+	}
+}
+
+/* The app already keeps clear of a phone's rounded edges, so the frame only has to say where its own are. The bottom one leaves a button
+   some room to the edge, as a phone does. Percentages leave out the scrollbar. No layer, because the native package sets these without one. */
+@media (width >= 64rem) and (pointer: fine) {
+	:root:has([data-site="frame"]) {
+		--safe-top: 2rem;
+		--safe-right: calc(50% - 16rem);
+		--safe-bottom: 3rem;
+		--safe-left: calc(50% - 16rem);
+	}
+}
