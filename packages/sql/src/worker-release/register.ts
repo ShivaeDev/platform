@@ -17,3 +17,4 @@ export function registerWorkerRelease(state: Effect.Success<typeof initializeWor
 		return yield* state.lock.withPermits(1)(attach).pipe(Effect.uninterruptible);
 	});
 }
+// Measured: the files of #3352.
