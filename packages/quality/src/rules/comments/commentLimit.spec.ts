@@ -1,6 +1,6 @@
 import { maxPerFile } from "#rules/comments/maxPerFile.ts";
-import { VITEST_ENVIRONMENT } from "#test/pragmas.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { VITEST_ENVIRONMENT } from "#test/VitestEnvironment.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {

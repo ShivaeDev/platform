@@ -32,7 +32,7 @@ const fs = require("node:fs");
 const { join, relative } = require("node:path");
 const args = process.argv.slice(2);
 const command = args.join(" ");
-if (${stubbedQualityExit !== undefined} && (command === "run format" || command === "baseline prune")) {
+if (${stubbedQualityExit !== undefined} && command === "run format") {
   if (fs.existsSync(".git")) fs.appendFileSync(".git/quality-calls.log", "pnpm " + command + "\\n");
   process.exit(0);
 }
