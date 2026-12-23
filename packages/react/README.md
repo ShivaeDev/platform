@@ -160,7 +160,7 @@ function EditNote({ id }: { readonly id: number }) {
 }
 ```
 
-`fixed` says what the form is for, such as the id of the record. Together with the form's fields it has to make up the whole payload; otherwise the call does not compile, and the error names the missing field.
+`fixed` says what the form is for, such as the id of the record. Together with the form's fields it has to give every key that the payload requires; otherwise the call does not compile, and the error names the missing field.
 
 What happens to her input:
 

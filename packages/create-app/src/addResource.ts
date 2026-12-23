@@ -1,11 +1,11 @@
-import { Console, Effect, FileSystem, Path } from "effect";
+import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { MIGRATION_FILE_PATTERN, MIGRATIONS_FOLDER } from "@shivaedev/sql/migration.ts";
 import { CreateAppError } from "#CreateAppError.ts";
-import { GENERATION_FILE } from "#generation.ts";
+import { GENERATION_FILE, Generation } from "#generation.ts";
 import { resourceFiles } from "#resource/files.ts";
 import { resourceNames } from "#resource/names.ts";
 
-export const addResource = Effect.fn("CreateApp.addResource")(function* (folder: string, name: string) {
+export const addResource = Effect.fn("CreateApp.addResource")(function* (folder: string, name: string, version: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const root = path.resolve(folder);
@@ -13,6 +13,7 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 	if (!(yield* fs.exists(path.join(root, GENERATION_FILE)))) {
 		return yield* new CreateAppError({ message: `Run create-app resource from a generated app (${GENERATION_FILE} is missing).` });
 	}
+	const app = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Generation))(yield* fs.readFileString(path.join(root, GENERATION_FILE)));
 	const files = yield* fs.readDirectory(path.join(root, "src"), { recursive: true });
 	const ids = files
 		.filter((file) => path.basename(path.dirname(file)) === MIGRATIONS_FOLDER && MIGRATION_FILE_PATTERN.test(path.basename(file)))
@@ -35,4 +36,9 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 	yield* Console.log(
 		`Added ${name}.\n\nNext steps:\n  pnpm format\n  pnpm generate\n  pnpm migrate\n  pnpm test src/modules/${name}/server/lifecycle.spec.ts src/modules/${name}/client/list.dom.spec.ts`,
 	);
+	if (app.version !== version) {
+		yield* Console.log(
+			`\nThis app is from create-app ${app.version}, these files are for ${version}. If they do not compile, run pnpm dlx @shivaedev/create-app@latest update.`,
+		);
+	}
 });

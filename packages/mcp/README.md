@@ -113,9 +113,15 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    export function ConsentPage() {
    	const answer = useAction(consent);
+   	const redirect = URL.parse(new URLSearchParams(window.location.search).get("redirect_uri") ?? "");
+   	// The address of a program on the person's computer can be a scheme of its own without a host.
+   	const client = redirect?.host || redirect?.protocol;
+   	if (client === undefined) {
+   		return <p>This link is not complete. Connect again from your client.</p>;
+   	}
    	return (
    		<main>
-   			<h1>Let this client use your notes?</h1>
+   			<h1>Let {client} use your notes?</h1>
    			<button disabled={answer.pending} onClick={() => answer.dispatch({ accept: true })} type="button">
    				Allow
    			</button>
@@ -129,7 +135,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    Either answer takes the person back to their client. Your sign-in page needs `oauthProviderClient()` in its auth client too. It leads people who had to sign in first on to this page.
 
-   Show who asks: `client.oauth2.publicClient({ query: { client_id } })` gives the name for the `client_id` in the page's address. The client chose that name itself, so also show the host of the `redirect_uri` beside it.
+   The page asks with the address that the answer goes to, because every client chooses its name itself. To show that name too, `client.oauth2.publicClient({ query: { client_id } })` gives it.
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 
