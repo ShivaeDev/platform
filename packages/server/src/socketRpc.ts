@@ -1,9 +1,6 @@
 import { Effect, Option, type Scope } from "effect";
 import { HttpServerRequest, type HttpServerResponse } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
-import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
-import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
+import { refusedTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { bearerSocketRpc } from "#bearerSocketRpc.ts";
 import type { HostSessions } from "#hostOptions.ts";
@@ -34,8 +31,9 @@ const serve = Effect.fnUntraced(function* (
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const nativeOrigins = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy))?.nativeOrigins;
-	if (!((yield* UnixSocketRequest) || localTransport(trustedProxy, nativeOrigins)(request))) {
-		return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+	const refused = (yield* UnixSocketRequest) ? Option.none() : yield* refusedTransport(trustedProxy, nativeOrigins);
+	if (Option.isSome(refused)) {
+		return refused.value;
 	}
 	if (policy.policy !== "loopback" && new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
 		return yield* bearerSocketRpc(handler);

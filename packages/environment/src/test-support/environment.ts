@@ -1,6 +1,7 @@
-import { Config, ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { isDeployment, ProcessConfigProvider, runtimeMode } from "#deployment.ts";
+import { networkOrigin } from "#networkOrigin.ts";
 import { publicOrigin } from "#publicOrigin.ts";
 
 export const environment = storyKit({
@@ -11,6 +12,16 @@ export const environment = storyKit({
 	name: "deployment check",
 	stages: ["process", "application"],
 	verbs: (engine, story) => ({
+		networkOriginOf: (url: string | undefined) => {
+			story.tell(url === undefined ? "development starts without PUBLIC_URL" : `development starts with PUBLIC_URL=${url}`);
+			return networkOrigin
+				.parse(ConfigProvider.fromUnknown(url === undefined ? {} : { "PUBLIC_URL": url }))
+				.pipe(
+					Effect.map(
+						Option.match({ onNone: () => "this machine only", onSome: ({ host, hostname }) => `listens on ${hostname}, forwards for ${host}` }),
+					),
+				);
+		},
 		processReads: () => {
 			story.tell("the host reads whether it is a deployment");
 			return Effect.all({ deployment: isDeployment, mode: runtimeMode }).pipe(Effect.provide(engine.process));

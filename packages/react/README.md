@@ -176,7 +176,7 @@ function EditNote({ client, id }: { readonly client: ContractClient<typeof Notes
 }
 ```
 
-`fixed` holds what the command needs and she does not edit, such as the id. Together with the form's fields it has to make up the whole payload; otherwise the call does not compile, and the error names the missing field.
+`fixed` says what the form is for, such as the id of the record. Together with the form's fields it has to make up the whole payload; otherwise the call does not compile, and the error names the missing field.
 
 What happens to her input:
 
@@ -185,6 +185,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **The screen shows another record.** The editor starts a new form.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
+- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. Signing out removes it, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
@@ -200,7 +201,23 @@ const create = useCreate(client.addLine, { fields: LineFields, initialValues: { 
 
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
-**Her input has to survive a reload.** Pass [`persistedDraft: { key }`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads). `SessionBoundary` keeps it in the browser for the signed-in person and removes it at sign-out, when the session has ended and when somebody else signs in. A desktop app that stores drafts elsewhere merges a `DraftStorageProvider` Layer into `persist`.
+**The command needs something that is made at the moment of saving**, such as a new id or the version that the record has by then. `fixed` says what the form is for, `input` adds what is made at the moment of saving. It gets `fixed` and the values, runs once for each press and returns the whole payload, or an Effect of it:
+
+```ts
+const create = useCreate(client.addLine, {
+	fields: LineFields,
+	fixed: { orderId },
+	initialValues: { name: "", quantity: "1" },
+	input: (values) => ({ ...values, id: crypto.randomUUID() }),
+	onSuccess: close,
+});
+```
+
+`onSuccess` gets the result and the values that were saved. It means the same as in [`useAction`](#change-data).
+
+**A form stands for one record.** Put the id of that record into `fixed`, also when `input` makes the payload: a line that she began for one order must not wait in the form of another. `useEditor` takes the record from its query. When the query is an atom of your own, `fixed` names the record, and without it nothing is kept. Values that change under her hands, such as a version, belong in `input`. Creating a record and changing one are two forms, so choose between them outside.
+
+**The save is not one command.** Pass an operation of your own with a `name`, a `run` and the `runtime` of a command, such as `{ ...client.update, name: "notes.publish", run }`. What she typed is kept under that name.
 
 ## Say what went wrong
 
@@ -253,6 +270,8 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 ```
 
 `failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"` or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
+
+The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
 
 ## A page and its address
 

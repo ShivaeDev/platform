@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { CAPACITOR } from "#feed/capacitorShell.ts";
 import { developmentBuild, installed, onTheWeb, pageUpdates } from "#test/updates/story.tsx";
 
 const PLENTY = { android: 4, ios: 4 } as const;
@@ -51,47 +52,22 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"an update waits while a form holds text that the person did not save",
+	"an update waits while the host has not answered a removal",
 	[installed()],
-	function* ({ click, offer, problem, publishes, restarts, resumes, types }) {
-		yield* publishes("the second page");
-		yield* types("Buy milk");
-		yield* resumes();
-		expect(yield* offer()).toBe("The new version waits until you save");
-
-		yield* click("Restart");
-		yield* outcomes([
-			["problem", () => problem(), "That did not work"],
-			["restarts", () => restarts(), []],
-		]);
-
-		yield* click("Save note");
-		expect(yield* offer()).toBe("The new version is ready");
-		yield* click("Restart");
-		expect(yield* restarts()).toStrictEqual(["the second page"]);
-	},
-);
-
-pageUpdates.it(
-	"an update waits while the host has not answered a removal, also when the person types meanwhile",
-	[installed()],
-	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes, types }) {
+	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		const { hostAnswers } = yield* removesNote();
 		expect(yield* offer()).toBe("The new version waits until your change is saved");
 
 		yield* click("Restart");
-		yield* types("Buy milk");
 		yield* outcomes([
-			["offer", () => offer(), "The new version waits until your change is saved"],
 			["problem", () => problem(), "That did not work"],
 			["restarts", () => restarts(), []],
 		]);
 
 		yield* hostAnswers();
-		expect(yield* offer()).toBe("The new version waits until you save");
-		yield* click("Save note");
+		expect(yield* offer()).toBe("The new version is ready");
 		yield* click("Restart");
 		expect(yield* restarts()).toStrictEqual(["the second page"]);
 	},
@@ -115,6 +91,31 @@ pageUpdates.it(
 		yield* publishes("the next page for new native code", { minimumBuild: PLENTY });
 		yield* closesAndReopens();
 		expect(yield* offer()).toBe("The new version is ready");
+	},
+);
+
+pageUpdates.it(
+	"an app keeps its page when the host's page is built with another Capacitor: a newer one sends the person to the store, an older one is no update",
+	[installed()],
+	function* ({ click, closesAndReopens, holds, offer, publishes, resumes, running, storeOpened }) {
+		yield* publishes("a page built with the next Capacitor", { capacitor: CAPACITOR + 1 });
+		yield* resumes();
+		yield* closesAndReopens();
+		yield* outcomes([
+			["offer", () => offer(), "This app is too old"],
+			["running", () => running(), "the installed page"],
+			["holds", () => holds(), []],
+		]);
+		yield* click("Open the store");
+		expect(yield* storeOpened()).toBe(true);
+
+		yield* publishes("a page built with the Capacitor before", { capacitor: CAPACITOR - 1 });
+		yield* closesAndReopens();
+		yield* outcomes([
+			["offer of the older one", () => offer(), undefined],
+			["running after it", () => running(), "the installed page"],
+			["holds after it", () => holds(), []],
+		]);
 	},
 );
 

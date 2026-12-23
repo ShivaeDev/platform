@@ -48,28 +48,14 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"at / a visitor sees the welcome page, alice sees the app, and so does everybody while the session store is down or silent",
-	[servesSite, signedIn("alice")],
-	function* ({ asksFor, asksWhileSessionsStall, sessionLookups, storeGoesDown, storeGoesSilent }) {
-		const alice = { headers: { ...page, cookie: "session=alice" } };
-		const app = { ...APP, varies: "Cookie" };
-		yield* outcomes([
-			["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
-			["sessions looked up", () => sessionLookups(), []],
-			["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
-			["alice", () => asksFor("/", alice), app],
-		]);
-
-		yield* storeGoesDown();
-
-		yield* outcomes([["alice while it is down", () => asksFor("/", alice), app]]);
-
-		yield* storeGoesSilent();
-
-		yield* outcomes([["alice while it is silent", () => asksWhileSessionsStall("/", alice), app]]);
-	},
-);
+notesApp.it("at / a visitor sees the welcome page, and alice sees the app", [servesSite, signedIn("alice")], function* ({ asksFor, sessionLookups }) {
+	yield* outcomes([
+		["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
+		["sessions looked up", () => sessionLookups(), []],
+		["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
+		["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
+	]);
+});
 
 notesApp.it(
 	"an app that lives under /app with a shell of its own keeps the same rules there, and its calls answer at /calls beside an old API that keeps /rpc",

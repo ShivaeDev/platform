@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { HttpClientRequest } from "effect/http";
+import { shellOf } from "#feed/capacitorShell.ts";
 import { FEED_PATH, Feed } from "#feed/PageRelease.ts";
 import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
@@ -19,13 +20,14 @@ const checkServed = Effect.fn("Native.checkServed")(function* (platform: Platfor
 			`Set ${SIGNING_KEY} for the build for production, run shivaedev-native updates build after the web build there, and deploy the site; ${app.origin} has no update`,
 		);
 	}
-	const { minimumBuild } = yield* verifyRelease(app, publicKey, release).pipe(
+	const served = yield* verifyRelease(app, publicKey, release).pipe(
 		Effect.mapError(() =>
 			refuse(
 				`Deploy the site from this declaration, signed with the key that belongs to its publicKey; the app would refuse the update that ${app.origin} serves`,
 			),
 		),
 	);
+	const { minimumBuild } = shellOf(served);
 	if (build < minimumBuild[platform]) {
 		return yield* refuse(`Deploy the site from this declaration; the update that ${app.origin} serves needs build ${minimumBuild[platform]}`);
 	}

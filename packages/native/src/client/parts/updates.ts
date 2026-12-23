@@ -10,6 +10,7 @@ import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { restartInto } from "#client/parts/restartInto.ts";
 import { rememberLeftRoute } from "#client/parts/routeAfterUpdate.ts";
+import { CAPACITOR, shellOf } from "#feed/capacitorShell.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -73,8 +74,15 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		const running = yield* updater.running;
 		const held = yield* updater.held;
 		const { number, system } = yield* updater.build;
-		const newer = release !== undefined && release.iat > running.builtAt && release.page !== running.page && release.archive !== refused;
-		const fits = newer && number >= release.minimumBuild[system];
+		const needs = release === undefined ? undefined : shellOf(release);
+		const newer =
+			release !== undefined
+			&& needs !== undefined
+			&& needs.capacitor >= CAPACITOR
+			&& release.iat > running.builtAt
+			&& release.page !== running.page
+			&& release.archive !== refused;
+		const fits = newer && needs.capacitor === CAPACITOR && number >= needs.minimumBuild[system];
 		const page = fits ? held.find(({ checksum, status }) => status === "pending" && checksum === release.archive) : undefined;
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
 		yield* Effect.forEach(useless, updater.discard, { discard: true });

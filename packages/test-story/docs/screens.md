@@ -12,7 +12,7 @@ Use the words that a person or a screen reader has for it:
 
 Strings must match exactly; a regular expression can match a part. Each target must match exactly one visible element. When none or several match, the story fails and lists what is on the page.
 
-`within(target)` gives the same driver for one part of the page, such as one of two regions that both have a Save button. `dialog({ name: "Preferences", role: "dialog" })` does so for an open dialog, wherever the page has put it.
+`within(target)` gives the same driver for one part of the page, such as one of two regions that both have a Save button. `dialog({ name: "Preferences", role: "dialog" })` does so for an open dialog. The driver also finds open dialogs and notices outside your `root`; notices are in a live region at the end of `body`, where `NoticeHost` puts them.
 
 ## Act
 
@@ -114,7 +114,7 @@ notesScreen.it("a note alice adds on her laptop appears on her phone", [], funct
 - The second page has the driver's verbs, not the kit's own such as `addsNote`.
 - Another person gets `visitor: yield* signedInVisitor(laptop.host, "bob")` from `#test-support/signedInVisitor.ts`.
 - A failure shows the page that the kit's `inspect` returns, so usually the first one.
-- A driver finds every dialog that is open in the document, so open one dialog at a time.
+- Every driver finds all dialogs and notices in the document, so open one dialog at a time.
 
 ## Errors in the console
 
