@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.59.1 - 2026-12-23
+
+### Fixed
+
+- the public pages of a new app fit on a phone, where the page was wider than the screen and cut off the theme menu.
+- the link "Administration" above the notes shows only for people who may open an admin page. Before, everybody saw it, and most came to "Page not found".
+- "Delete note" asks before it deletes. Before, the first press deleted the note.
+
 ## 0.59.0 - 2026-12-23
 
 ### Added
