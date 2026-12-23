@@ -7,7 +7,7 @@ import {
 } from "@better-auth/oauth-provider";
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { fromStorage } from "#server/providerFailure.ts";
 
 export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & { readonly resource: string };
 
@@ -42,8 +42,5 @@ export const oauthAuthorizationMetadata = Effect.fn("Identity.oauthAuthorization
 	auth: { readonly api: { readonly "getOAuthServerConfig": (input: { readonly request: Request; readonly asResponse: false }) => Promise<unknown> } },
 	request: Request,
 ) {
-	return yield* Effect.tryPromise({
-		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth server metadata failed" }), { cause }),
-		try: () => oauthProviderAuthServerMetadata(auth)(request),
-	});
+	return yield* fromStorage(() => oauthProviderAuthServerMetadata(auth)(request));
 });

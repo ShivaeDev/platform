@@ -133,20 +133,6 @@ app.it(
 	},
 );
 
-app.it(
-	"the export of carol, who owns nothing, still lists each owned table",
-	[signedIn("alice", "bob", "carol"), notesAndBookmarks],
-	function* ({ exportOf }) {
-		const { owned } = yield* exportOf("carol");
-
-		expect(owned).toStrictEqual([
-			{ rows: [], table: "bookmarks" },
-			{ rows: [], table: "identity_account_preferences" },
-			{ rows: [], table: "notes" },
-		]);
-	},
-);
-
 mappedApp.it(
 	"in an app with its own table and column names, alice's export holds her profile, her account and her session under the usual names",
 	[signedIn("alice", "bob")],

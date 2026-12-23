@@ -288,7 +288,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It answers `{ id, name }` for everybody who still exists. Provide it with `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts` in the `services` of `web`; it needs an app with roles. An app without roles calls `userProfiles(mounted.profiles, ids)` from `@shivaedev/identity/server/better-auth/userProfiles.ts`, which also knows the picture.
+It answers `{ id, name }` for everybody who still exists. Provide it with `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts` in the `services` of `web`; it needs an app with roles.
 
 ## Start from the last session
 

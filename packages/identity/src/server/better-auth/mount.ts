@@ -16,7 +16,7 @@ import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
-import { fromStorage, type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/adapters/signInGate.ts";
+import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/adapters/signInGate.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
 import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
@@ -30,7 +30,7 @@ import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
-import { providerFailure } from "#server/providerFailure.ts";
+import { fromStorage, providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 export interface BetterAuthMountOptions<E = never, R = never> {
@@ -42,8 +42,6 @@ export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly signIn?: SignInPolicy | undefined;
 }
 
-type AuthDatabase<TOptions extends BetterAuthOptions> = TOptions extends { readonly database: object } ? never : SqlClient.SqlClient;
-
 const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions extends BetterAuthOptions, E = never, R = never>(
 	declaration: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R> = {},
@@ -53,8 +51,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		yield* declaration.roles.resolve(defaultRole).pipe(Effect.mapError(() => new UndeclaredDefaultRole({ role: defaultRole })));
 	}
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
-	const options =
-		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
+	const options = { ...declaration.options, database: yield* betterAuthDatabase() };
 	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	if (mount.signIn !== undefined) {
 		yield* mount.signIn.accounts;
@@ -70,18 +67,10 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const gated = signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context, runtime);
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
 	const seeded = roleSeedOptions(gated, seed, runtime);
-	const base = { ...configured, databaseHooks: seeded.databaseHooks };
-	const rateLimit = options.rateLimit;
-	const customStorage = yield* rateLimitStorage;
-	const { auth, profiles } = yield* acquireAuth({
-		...withHardening(withBearerSessions(base, nativeOrigins !== undefined)),
+	const auth = yield* acquireAuth({
+		...withHardening(withBearerSessions(seeded, nativeOrigins !== undefined)),
 		...authOptions,
-		rateLimit: {
-			...rateLimit,
-			customStorage,
-			enabled: true,
-		},
-		user: gated.user,
+		rateLimit: { ...options.rateLimit, customStorage: yield* rateLimitStorage, enabled: true },
 	});
 	const authRoutes = mountRoutes.pipe(
 		Layer.provide(
@@ -99,7 +88,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
 	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins, origin };
-	return { admitsUser, auth, profiles, revokeUnadmitted: revoke, routes: authRoutes, sessions };
+	return { admitsUser, auth, revokeUnadmitted: revoke, routes: authRoutes, sessions };
 });
 
 type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mountAuth<TOptions, E, R>>;
@@ -107,7 +96,7 @@ type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mount
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount?: BetterAuthMountOptions<E, R> & { readonly emails?: undefined },
-): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | Store | AuthDatabase<TOptions>>;
+): Effect.Effect<Effect.Success<Mounted<TOptions, E, R>>, Effect.Error<Mounted<TOptions, E, R>>, R | Scope.Scope | Store | SqlClient.SqlClient>;
 export function betterAuthMount<const TOptions extends BetterAuthOptions, E = never, R = never>(
 	auth: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R>,
