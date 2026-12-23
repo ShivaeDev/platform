@@ -1,6 +1,6 @@
 import { Clock, DateTime, Effect, Layer, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
-import { collection, invalidationKeys } from "@shivaedev/changes/keys.ts";
+import { collection } from "@shivaedev/changes/keys.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { defineQueue, RetryAt } from "@shivaedev/jobs/server/definition.ts";
@@ -54,7 +54,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 						return yield* new RetryAt({ at: DateTime.makeUnsafe(notBefore), reason: "Waiting for publication" });
 					}
 					yield* SqlClient.SqlClient.use((sql) => sql`insert into notes (title, written_at) values (${title}, ${writtenAt})`);
-				}).pipe(Effect.andThen(invalidateOnCommit(invalidationKeys([notes.list]))), transact()),
+				}).pipe(Effect.andThen(invalidateOnCommit([notes.list])), transact()),
 			),
 		],
 	}).pipe(Layer.provide(pgBossLayer({ connectionString: database.url })), Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));

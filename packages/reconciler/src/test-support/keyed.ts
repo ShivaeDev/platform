@@ -1,6 +1,5 @@
 import { Deferred, Effect, Queue, Stream, SubscriptionRef } from "effect";
-import { changes } from "@shivaedev/sql/changes.ts";
-import { transact } from "@shivaedev/sql/transact.ts";
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { each } from "#each.ts";
@@ -45,7 +44,7 @@ export const keyed = storyKit({
 		add: (id: number, title: string) =>
 			Effect.gen(function* () {
 				yield* sql`insert into tasks (id, title) values (${id}, ${title})`;
-				yield* changes({ tasks: [tasks.item(id)] }).record();
+				yield* invalidateOnCommit([tasks.item(id)]);
 			}).pipe(transact()),
 		complete: (id: number) =>
 			Effect.suspend(() => {
@@ -66,7 +65,7 @@ export const keyed = storyKit({
 		remove: (id: number) =>
 			Effect.gen(function* () {
 				yield* sql`delete from tasks where id = ${id}`;
-				yield* changes({ tasks: [tasks.item(id)] }).record();
+				yield* invalidateOnCommit([tasks.item(id)]);
 			}).pipe(transact()),
 		settled: () => Queue.take(settled),
 		started: () => Queue.take(started),
