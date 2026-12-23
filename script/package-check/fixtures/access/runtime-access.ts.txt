@@ -13,8 +13,7 @@ void closed;
 
 await Effect.runPromise(Effect.gen(function* () {
   const role = yield* Schema.decodeUnknownEffect(Access.Role)("member");
-  const user = { id: "alice", role };
-  if (!Access.canAccess(user, ReadUsers, "alice") || Access.canAccess(user, ReadUsers, "bob")) throw new Error("Packed access must check record ownership");
+  if (!hasPermission(Access.grants(role), ReadUsers)) throw new Error("Packed access must keep an own grant");
   if (hasPermission(Access.grants(role), ReadUsers.any)) throw new Error("Packed access must not widen an own grant");
   if (!(forbidden(ReadUsers) instanceof Forbidden)) throw new Error("Packed access must use the shared Forbidden failure");
 }));

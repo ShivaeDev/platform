@@ -4,10 +4,9 @@ import { Migrator } from "effect/sql";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { localOwner } from "#server/localOwner.ts";
 import { machineTokenMigration } from "#server/machineTokenMigration.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { Access, owner } from "#test/local-owner/api.ts";
+import { owner } from "#test/local-owner/api.ts";
 import { httpClient, socketClient } from "#test/local-owner/clients.ts";
 import { type OwnerHost, ownerHost } from "#test/local-owner/host.ts";
 import { testDatabase } from "#test/postgres.ts";
@@ -82,13 +81,6 @@ export const ownerStory = storyKit({
 					const client = socket ? yield* socketClient(current.url, credential) : yield* httpClient(current.url, credential);
 					return yield* answered(client["owner.manage"]());
 				}),
-			ownerStartsDeclaring: (origins: readonly string[]) => {
-				story.tell(`a local owner starts naming the native origins ${origins.join(", ")}`);
-				return localOwner({ nativeOrigins: origins, owner, roles: Access }).pipe(
-					Effect.as("started"),
-					Effect.catchTag("ConfigError", () => Effect.succeed("failed with config error")),
-				);
-			},
 			profile: (caller: "owner" | "machine" | "missing" | "invalid" | "previous owner") =>
 				Effect.gen(function* () {
 					story.tell(`${caller} reads the owner profile over HTTP`);
