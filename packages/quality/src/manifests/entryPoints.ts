@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { readPackageManifest } from "#manifestInventory.ts";
+import type { PackageManifest } from "#PackageManifest.ts";
 import type { RuleInputs } from "#rule.ts";
 
 export const SHIPPED_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"] as const;
@@ -21,9 +22,8 @@ export interface EntryPoint {
 	readonly testOnly: boolean;
 }
 
-export function dependencyNames(manifest: unknown, field: string): readonly string[] {
-	const value: unknown = typeof manifest === "object" && manifest !== null ? Reflect.get(manifest, field) : undefined;
-	return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.keys(value) : [];
+export function dependencyNames(manifest: PackageManifest | undefined, field: (typeof DEPENDENCY_FIELDS)[number]): readonly string[] {
+	return Object.keys(manifest?.[field] ?? {});
 }
 
 export const installedManifest = Effect.fn("Manifests.installedManifest")(function* (
@@ -49,7 +49,7 @@ export const installedManifest = Effect.fn("Manifests.installedManifest")(functi
 export const entryPointsOf = Effect.fn("Manifests.entryPointsOf")(function* (
 	inputs: Pick<RuleInputs, "readText">,
 	directory: string,
-	manifest: unknown,
+	manifest: PackageManifest | undefined,
 	workspace: ReadonlyMap<string, string>,
 ) {
 	return yield* Effect.forEach(
@@ -68,7 +68,7 @@ export const entryPointsOf = Effect.fn("Manifests.entryPointsOf")(function* (
 	);
 });
 
-export function isApplication(manifest: unknown): boolean {
+export function isApplication(manifest: PackageManifest | undefined): boolean {
 	return DEPENDENCY_FIELDS.some((field) => dependencyNames(manifest, field).includes(PLATFORM));
 }
 

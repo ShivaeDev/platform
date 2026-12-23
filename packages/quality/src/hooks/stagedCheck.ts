@@ -31,7 +31,7 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 			: yield* withStagedContent(
 					config.root,
 					edited,
-					biomeReport(config.root, BIOME, [...config.exceptions, ...withoutScanner], staged, config.nonEffectFolders),
+					biomeReport(config.root, BIOME, staged, { ...config, exceptions: [...config.exceptions, ...withoutScanner] }),
 				).pipe(Effect.mapError(setupFailure));
 	const findings = failingFindings(report.diagnostics);
 	const violations = findings.map((finding): Violation => ({ ...finding, rule: `biome/${finding.subject ?? "internal"}` }));

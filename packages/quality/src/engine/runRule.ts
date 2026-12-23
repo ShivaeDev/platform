@@ -79,16 +79,11 @@ export function runRule(
 				)
 				.map((finding) => violationOf(rule, inputs.root, finding, exceptionFile)),
 		),
-		Effect.catch((cause) => {
-			const findings = expectedFailure(rule, inputs.root, cause);
-			if (findings !== undefined) {
-				return Effect.succeed(findings);
-			}
-			if (cause instanceof SetupFailure) {
-				return Effect.fail(new SetupFailure({ cause, message: `rule ${rule.id} failed: ${cause.message}` }));
-			}
-			return Effect.die(cause);
-		}),
+		Effect.catch((cause) =>
+			cause instanceof SetupFailure
+				? Effect.fail(new SetupFailure({ cause, message: `rule ${rule.id} failed: ${cause.message}` }))
+				: Effect.die(cause),
+		),
 		Effect.catchDefect((cause) => {
 			const findings = expectedFailure(rule, inputs.root, cause);
 			return findings === undefined ? Effect.die(new Error(`rule ${rule.id} failed: ${messageOf(cause)}`, { cause })) : Effect.succeed(findings);

@@ -6,7 +6,6 @@ import {
 	isIdentifier,
 	isNewExpression,
 	isPropertyAccessExpression,
-	isShorthandPropertyAssignment,
 	isVariableDeclaration,
 	type Node,
 	NodeFlags,
@@ -14,7 +13,7 @@ import {
 } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
-import { symbolAt } from "#compiler/symbols.ts";
+import { symbolAt, valueAt } from "#compiler/symbols.ts";
 import { unparenthesized } from "#rules/stories/syntax.ts";
 
 function enclosingFunction(node: Node): Node | undefined {
@@ -43,11 +42,8 @@ function usedBefore(checker: Checker, declaration: VariableDeclaration, write: N
 		if (node.pos >= write.pos) {
 			return false;
 		}
-		if (isIdentifier(node) && node !== declaration.name) {
-			const referred = isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
-			if (referred === symbol && !earlierWrite(node)) {
-				return true;
-			}
+		if (isIdentifier(node) && node !== declaration.name && valueAt(checker, node) === symbol && !earlierWrite(node)) {
+			return true;
 		}
 		return node.forEachChild(visit) ?? false;
 	}

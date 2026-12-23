@@ -2,7 +2,8 @@ import { Effect } from "effect";
 import { fileExclusions } from "#biome/exceptionConfig.ts";
 import { biomeReport, type Diagnostic } from "#biome/report.ts";
 import { childStarted } from "#engine/childStarted.ts";
-import { inAdapters, inTestSupport } from "#naming/unsafeFolders.ts";
+import { isTestSupport } from "#naming/testName.ts";
+import { inAdapters } from "#naming/unsafeFolders.ts";
 import type { RuleInputs } from "#rule.ts";
 
 const PLUGGED = /\.[cm]?[jt]sx?$/u;
@@ -19,13 +20,13 @@ export const liftedDiagnostics = Effect.fn("Biome.liftedDiagnostics")(function* 
 	sources,
 	root,
 }: RuleInputs) {
-	const adapters = sources.map((source) => source.path).filter((path) => inAdapters(path) && !inTestSupport(path) && PLUGGED.test(path));
+	const adapters = sources.map((source) => source.path).filter((path) => inAdapters(path) && !isTestSupport(path) && PLUGGED.test(path));
 	if (collectsEvidence !== true || adapters.length === 0) {
 		yield* childStarted();
 		return [];
 	}
 	const args = ["lint", "--only=plugin", "--no-errors-on-unmatched"];
-	return (yield* biomeReport(root, args, fileExclusions(exceptions), adapters, nonEffectFolders, true)).diagnostics;
+	return (yield* biomeReport(root, args, adapters, { exceptions: fileExclusions(exceptions), liftAdapters: true, nonEffectFolders })).diagnostics;
 });
 
 // What a plugin reports in adapters/ only once its folder exemption is lifted is evidence that a module belongs there; the unconditional bans are in the run's own report too and cancel out.
