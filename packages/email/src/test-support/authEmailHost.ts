@@ -24,9 +24,9 @@ export const APP_ORIGIN = "https://app.example.test";
 
 export const appPaths = {
 	AccountAlreadyExists: "/sign-in",
-	ApproveEmailChange: "/email-change/approve",
-	ConfirmAccount: "/auth/confirm",
-	ConfirmNewAddress: "/email-change/confirm",
+	ApproveEmailChange: "/api/auth/verify-email",
+	ConfirmAccount: "/api/auth/verify-email",
+	ConfirmNewAddress: "/api/auth/verify-email",
 	ResetPassword: "/reset-password",
 } as const;
 

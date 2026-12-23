@@ -16,9 +16,9 @@ export const AppAuth = defineAuth({
 export const AuthEmails = authEmailQueue({
 	paths: {
 		AccountAlreadyExists: "/sign-in",
-		ApproveEmailChange: "/auth/confirm",
-		ConfirmAccount: "/auth/confirm",
-		ConfirmNewAddress: "/auth/confirm",
+		ApproveEmailChange: "/api/auth/verify-email",
+		ConfirmAccount: "/api/auth/verify-email",
+		ConfirmNewAddress: "/api/auth/verify-email",
 		ResetPassword: "/reset-password",
 	},
 });

@@ -6,7 +6,7 @@ import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } fro
 const ALICE = "alice@example.test";
 
 authEmails.it(
-	"alice confirms her account, resets her password, signs up again and changes her address, and each email links to its page of the app",
+	"alice confirms her account, resets her password, signs up again and changes her address, and each email links to its address",
 	[ownResetCopy, aliceAccount],
 	function* ({ nextEmail, openLink, request }) {
 		yield* request("ConfirmAccount");
@@ -43,7 +43,7 @@ authEmails.it(
 					"<p>If you did not create an account, you can ignore this email.</p>",
 				].join("\n"),
 			],
-			["1. the token opens", confirmed, "accepted"],
+			["1. the link opens", confirmed, "her home page"],
 			["2. reset the password", reset, { address: page(appPaths.ResetPassword), subject: "Reset your Example password", to: ALICE, token }],
 			["2. text", reset.text, `Pick a new Example password.\n\nChoose a password: ${reset.link}`],
 			[
@@ -57,7 +57,7 @@ authEmails.it(
 				approval,
 				{ address: page(appPaths.ApproveEmailChange), subject: "Approve your email change", to: ALICE, token },
 			],
-			["4. the token opens", approved, "accepted"],
+			["4. the link opens", approved, "her home page"],
 			[
 				"5. confirm the new address",
 				newAddress,

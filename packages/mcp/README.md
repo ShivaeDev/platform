@@ -118,12 +118,6 @@ pnpm add @better-auth/oauth-provider
 
    Show who asks: `client.oauth2.publicClient({ query: { client_id } })` gives the name for the `client_id` in the page's address. The client chose that name itself, so also show the host of the `redirect_uri` beside it.
 
-5. For `pnpm dev`, let Vite pass the new addresses on to the server:
-
-   ```ts
-   export default appViteConfig([tailwindcss(), react()], ["/auth/confirm", "/health", "/mcp", "/.well-known"]);
-   ```
-
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 
 **Clients that do not speak MCP `2026-07-28` cannot connect.** They get a `400`. Try the clients that your people use before you announce it.
