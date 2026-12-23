@@ -2,7 +2,7 @@ import type { AnyRoute, AnyRouteMatch } from "@tanstack/react-router";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
-import type { ClientContract, ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import type { ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { sessionRoot } from "#client/sessionRoot.ts";
@@ -20,18 +20,12 @@ export interface SessionAuth {
 
 export type SessionUser = PermissionSession & { readonly session?: { readonly id: string }; readonly user: { readonly id: string } };
 
-// The application declares its auth, modules and session types once, overriding the optional ones, as TanStack Router's own Register works.
-export interface Register extends Partial<{ readonly auth: SessionAuth; readonly modules: readonly ClientModule[]; readonly session: SessionUser }> {}
+// The application declares its auth and session types once, overriding the optional ones, as TanStack Router's own Register works.
+export interface Register extends Partial<{ readonly auth: SessionAuth; readonly session: SessionUser }> {}
 
 export type RegisteredAuth = Register extends { readonly auth: infer TAuth extends SessionAuth } ? TAuth : SessionAuth;
 
 export type RegisteredSession = Register extends { readonly session: infer TSession extends SessionUser } ? TSession : SessionUser;
-
-type ContractOf<TModule> = TModule extends { readonly contracts: infer TContracts } ? TContracts[keyof TContracts] : never;
-
-export type RegisteredContract = Register extends { readonly modules: infer TModules extends readonly ClientModule[] }
-	? ContractOf<TModules[number]>
-	: ClientContract;
 
 export type RootRoute = ReturnType<typeof sessionRoot>;
 
@@ -58,15 +52,15 @@ export interface ModuleConnection {
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
 }
 
-export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery, TContracts extends Contracts = Contracts> {
+export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
 	readonly connect: (clientsFor: BindContracts, connection: ModuleConnection) => ModuleParts<TRoute, TShell>;
-	readonly contracts: TContracts;
+	readonly contracts: Contracts;
 }
 
 export function clientModule<const TContracts extends Contracts, TRoute extends AnyRoute = never, TShell extends ShellQuery = never>(
 	contracts: TContracts,
 	connect: (clients: ContractClients<TContracts>, connection: ModuleConnection) => ModuleParts<TRoute, TShell>,
-): ClientModule<TRoute, TShell, TContracts>;
+): ClientModule<TRoute, TShell>;
 export function clientModule(
 	contracts: Contracts,
 	connect: (clients: ContractClients<Contracts>, connection: ModuleConnection) => ModuleParts,

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Profiler, useId, useRef, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
+import { ActingFor } from "#client/ActingFor.ts";
 import { useCreate } from "#client/create.ts";
 import { QueryView } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
-import { ActingFor, useClient } from "#client/useClient.ts";
+import { useClient } from "#client/useClient.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { Diary, Me } from "#test/notes/Diary.ts";
 import { TextField } from "#test/notes/TextField.tsx";

@@ -24,11 +24,6 @@ compilerStory.it(
 				() => tscSaysAbout("useActionUnhandled"),
 				expect.stringContaining(`Property '"failures.SubtitleRejected"' is missing`),
 			],
-			[
-				"a contract that no module of the app names",
-				() => tscSaysAbout("useUnregistered"),
-				expect.stringContaining(`is not assignable to type '"name this contract in a clientModule of the app"'`),
-			],
 		]);
 	},
 	COMPILER_TIMEOUT,

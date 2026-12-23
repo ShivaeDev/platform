@@ -53,7 +53,7 @@ An app from create-app has all the setup, so you start with [a screen](#show-dat
 
 ## Show data
 
-Every component asks for its own client with `useClient`, so nothing passes one down. It is the same object at every render. **Use it directly and do not put it into an object of your own,** such as `{ notes: useClient(Notes) }`: that one is new at every render, and whatever depends on it runs again.
+Every component asks for its own client with `useClient`, so nothing passes one down. It is the same object at every render, and the contract has to be one that a module of the app [names](#a-page-and-its-address). **Use it directly and do not put it into an object of your own,** such as `{ notes: useClient(Notes) }`: that one is new at every render, and whatever depends on it runs again.
 
 `useQuery` reads a query and keeps it up to date. `QueryView` shows the result, as in the screen above.
 
@@ -242,7 +242,7 @@ const create = useCreate(client.addLine, {
 A coach opens a client's diary. Put the client's account id around that part of the page:
 
 ```tsx
-import { ActingFor } from "@shivaedev/react/client/useClient.ts";
+import { ActingFor } from "@shivaedev/react/client/ActingFor.ts";
 
 <ActingFor subject={clientId}>
 	<Diary />
@@ -392,7 +392,7 @@ startClient(
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 
-Tell TypeScript about your app once, for typed links and a typed session. With `modules`, the list that `clientApp` got, `useClient` takes only a contract that one of them names:
+Tell TypeScript about your app once, for typed links and a typed session:
 
 ```ts
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
@@ -400,7 +400,6 @@ import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 declare module "@shivaedev/react/client/module.ts" {
 	interface Register {
 		readonly auth: AuthActions;
-		readonly modules: typeof modules;
 		readonly session: AppSession;
 	}
 }

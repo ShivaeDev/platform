@@ -13,7 +13,6 @@ export const clientModules = clientApp(appModules);
 declare module "@shivaedev/react/client/module.ts" {
 	interface Register {
 		readonly auth: AuthActions;
-		readonly modules: typeof appModules;
 		readonly session: AppSession;
 	}
 }
