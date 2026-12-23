@@ -54,7 +54,7 @@ Open the address, create an account and add a note. When the number of its words
 ## What happens on every push
 
 1. Railway builds the new version, then runs `pnpm migrate`. If a migration fails, the deployment stops there and the old version keeps serving.
-2. The old worker takes no new jobs and finishes the ones it has. The new worker starts once the database is current and the old one is done. Until then, jobs wait.
+2. The new worker starts on the migrated database. From then on the old one takes no new jobs and finishes the ones it has, and the new one works when that is done. Until then, jobs wait. If the new worker fails, the old one goes on for as long as it runs.
 3. The new web server gets visitors when `GET /health` answers. Until then the old one serves, on the new tables. A migration must therefore leave the old version working: add a column in one push, and remove the old one in a later push.
 
 A job that is still running after 65 seconds is interrupted and tried again on the new version. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) tells more.

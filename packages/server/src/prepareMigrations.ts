@@ -1,22 +1,27 @@
-import { Effect, Fiber, Schedule } from "effect";
+import { Effect, Fiber, Schedule, type Schema } from "effect";
 import { Migrator } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { assertPostgresMigrations, postgresMigrationError } from "@shivaedev/sql/assertPostgresMigrations.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { type PendingPostgresMigrations, pendingPostgresMigrations } from "@shivaedev/sql/pendingPostgresMigrations.ts";
+import { workerTable } from "@shivaedev/sql/workerTable.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
 export function prepareMigrations<R, E>(options: MigrationOptions<R, E>) {
-	const { release, ...schema }: MigrationOptions<R, E | SqlError> = { ...options, components: [rateLimitWindows, ...(options.components ?? [])] };
+	const workers = workerTable(options.table);
+	const schema: MigrationOptions<R, E | SqlError | Schema.SchemaError> = {
+		...options,
+		components: [rateLimitWindows, ...(options.release === undefined ? [] : [workers]), ...(options.components ?? [])],
+	};
 	switch (options.mode ?? "migrate") {
 		case "check":
 			return assertPostgresMigrations(schema);
 		case "wait":
-			return waitForMigrations(release === undefined ? schema : { ...schema, release });
+			return waitForMigrations(schema);
 		case "migrate":
 			// migratePostgres keeps a second connection while it has components, and a host with two has lent one to its listener.
-			return migratePostgres(options).pipe(Effect.andThen(rateLimitWindows.apply), Effect.asVoid);
+			return migratePostgres(options).pipe(Effect.andThen(rateLimitWindows.apply), Effect.andThen(workers.apply), Effect.asVoid);
 	}
 }
 
