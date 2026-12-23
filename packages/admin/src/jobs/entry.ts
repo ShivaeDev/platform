@@ -20,6 +20,6 @@ export function jobsQueue(entry: JobsEntry) {
 }
 
 export function registeredQueue(entry: JobsEntry): RegisteredQueue {
-	const { label, name, subject } = entry;
-	return { name, schedule: !("schema" in entry), ...(label === undefined ? {} : { label }), ...(subject === undefined ? {} : { subject }) };
+	const { name, subject } = entry;
+	return { name, schedule: !("schema" in entry), ...(subject === undefined ? {} : { subject }) };
 }

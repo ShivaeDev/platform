@@ -2,7 +2,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import { Context, Effect, Layer, Redacted } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import { type PostgresOptions, postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
-import { connectionLimitHint } from "#server/connectionLimitHint.ts";
+import { connectionHint } from "#server/connectionHint.ts";
 import { databaseName } from "#server/databaseOwner.ts";
 
 export const administer = Effect.fn("PostgresTest.administer")(function* <A>(
@@ -14,7 +14,7 @@ export const administer = Effect.fn("PostgresTest.administer")(function* <A>(
 		Effect.gen(function* () {
 			const services = yield* Layer.build(postgresLayer(url, { ...options, transformQueryNames: undefined, transformResultNames: undefined }));
 			return yield* operation(Context.get(services, PgClient.PgClient));
-		}).pipe(Effect.mapError(connectionLimitHint)),
+		}).pipe(Effect.mapError(connectionHint)),
 	);
 });
 

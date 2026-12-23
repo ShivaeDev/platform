@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { enclosingRepository } from "#test/enclosingRepository.ts";
@@ -5,10 +6,12 @@ import { updates } from "#test/updates.ts";
 import {
 	appCommits,
 	appEditsWithoutCommitting,
+	catalogOfAnOldRelease,
 	createdWith010,
 	published010,
 	starterAt010,
 	starterAt020,
+	starterPins,
 	trustDowngrade,
 } from "#test/updateTraits.ts";
 
@@ -161,6 +164,85 @@ updates.it(
 		yield* outcomes([
 			["committed edits", () => update(), "create-app: The starter delta applied no changes. The generation record is unchanged."],
 			["generation record", () => generationRecord(), { name: "my-app", version: "0.1.0" }],
+		]);
+	},
+);
+
+const PIECES = {
+	"@shivaedev/deploy": "1.0.0",
+	"@shivaedev/github": "1.0.0",
+	"@shivaedev/platform": "1.0.0",
+	"@shivaedev/webhooks": "1.0.0",
+};
+
+updates.it(
+	"an update gives every framework piece my-app refers to the release's version, keeps a newer one, keeps the pieces my-app added itself, removes the pins nothing refers to and leaves no conflict",
+	[
+		starterPins("previous", "1.0.0"),
+		createdWith010(),
+		published010,
+		appCommits("adds the github piece and one of its own, raises deploy past the next release and still pins webhooks, which nothing uses", {
+			"package.json": (source) =>
+				source.replace('"dependencies": {', '"dependencies": {\n"@shivaedev/github": "catalog:framework",\n"@acme/own": "catalog:framework",'),
+			"pnpm-workspace.yaml": (source) =>
+				`${source.replace('"@shivaedev/deploy": "1.0.0"', '"@shivaedev/deploy": 1.10.0')}    # Issues live on GitHub.\n    "@shivaedev/github": 1.0.0\n    "@acme/own": 3.0.0\n    "@shivaedev/webhooks": 1.0.0\n`,
+		}),
+		starterPins("current", "1.9.0"),
+		starterAt020("has a newer lucide-react", {
+			"pnpm-workspace.copy.yaml": (source) => source.replace(/lucide-react: .*/u, "lucide-react: 9.9.9"),
+		}),
+	],
+	function* ({ answer, file, frameworkPins, unusedPins, update }) {
+		const before = yield* frameworkPins();
+		expect(before).toMatchObject({ ...PIECES, "@acme/own": "3.0.0", "@shivaedev/deploy": "1.10.0" });
+
+		yield* update();
+
+		const { "@shivaedev/webhooks": _unused, ...used } = before;
+		yield* outcomes([
+			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
+			[
+				"framework pins",
+				() => frameworkPins(),
+				{ ...Object.fromEntries(Object.keys(used).map((name) => [name, "1.9.0"])), "@acme/own": "3.0.0", "@shivaedev/deploy": "1.10.0" },
+			],
+			["pins nothing refers to", () => unusedPins(), []],
+			["my-app's comment", () => file("pnpm-workspace.yaml"), expect.stringContaining("    # Issues live on GitHub.\n")],
+			["lucide-react", () => file("pnpm-workspace.yaml"), expect.stringContaining("lucide-react: 9.9.9")],
+		]);
+	},
+);
+
+updates.it(
+	"an app from a release that pinned every framework piece updates without a conflict and keeps only the pins it refers to, and a piece the starter starts to use gets its pin",
+	[
+		starterAt010("does not use heavy-lock yet and pins react-table at 9.0.0", {
+			"package.json": (source) => source.replace(/\t\t"@shivaedev\/heavy-lock": .*\n/u, ""),
+			"pnpm-workspace.copy.yaml": (source) => source.replace(/react-table": .*/u, 'react-table": 9.0.0'),
+		}),
+		createdWith010("--minimal"),
+		published010,
+		catalogOfAnOldRelease,
+		starterAt020("uses heavy-lock and has a newer Base UI", {
+			"package.json": (source) => source.replace('"devDependencies": {', '"devDependencies": {\n"@shivaedev/heavy-lock": "workspace:*",'),
+			"pnpm-workspace.copy.yaml": (source) => source.replace(/"@base-ui\/react": .*/u, '"@base-ui/react": 9.9.9'),
+		}),
+	],
+	function* ({ answer, file, frameworkPins, update }) {
+		const before = yield* frameworkPins();
+		yield* outcomes([
+			["webhooks before", () => Effect.succeed("@shivaedev/webhooks" in before), true],
+			["heavy-lock before", () => Effect.succeed("@shivaedev/heavy-lock" in before), false],
+		]);
+
+		yield* update();
+
+		const pins = yield* frameworkPins();
+		yield* outcomes([
+			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
+			["heavy-lock", () => Effect.succeed("@shivaedev/heavy-lock" in pins), true],
+			["webhooks", () => Effect.succeed("@shivaedev/webhooks" in pins), false],
+			["Base UI", () => file("pnpm-workspace.yaml"), expect.stringContaining('"@base-ui/react": 9.9.9')],
 		]);
 	},
 );
