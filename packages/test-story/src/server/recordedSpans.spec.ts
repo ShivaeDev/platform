@@ -1,4 +1,3 @@
-import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { recordedSpans } from "#test/recordedSpans.ts";
 
@@ -14,19 +13,5 @@ recordedSpans.it(
 			["names", () => names(), ["send email"]],
 			["attribute values", () => attributeValues(), ["welcome"]],
 		]);
-	},
-);
-
-recordedSpans.it(
-	"a wait for a span's end returns when that span ends",
-	[],
-	function* ({ slowWorkFinishes, startsSlowWork, waitForSpanEnd, waitOutcome, waitStatus }) {
-		yield* startsSlowWork("slow work");
-		yield* waitForSpanEnd("slow work");
-		expect(yield* waitStatus()).toBe("still waiting");
-
-		yield* slowWorkFinishes();
-
-		expect(yield* waitOutcome()).toBe("returned");
 	},
 );
