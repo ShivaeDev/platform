@@ -2,8 +2,9 @@ import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { PostgresMigrationOptions } from "#migrations.ts";
-import { postgresRelease } from "#postgresRelease.ts";
+import { pendingPostgresRelease, RELEASE_COMPONENT } from "#postgresRelease.ts";
 import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
+import { tableExists } from "#tableExists.ts";
 
 export interface PendingPostgresMigrations {
 	readonly components: readonly { readonly name: string; readonly detail: string }[];
@@ -20,16 +21,11 @@ export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigration
 	const migrations: { id: number; name: string }[] = [];
 	if (expected.length > 0) {
 		const sql = yield* SqlClient.SqlClient;
-		const identifier = sql`${sql(table)}`.compile()[0];
-		const [ledger] = yield* sql`select to_regclass(${identifier})::text as name`.withoutTransform.pipe(
-			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String) })))),
-		);
-		const applied =
-			ledger === undefined || ledger.name === null
-				? []
-				: yield* sql`select migration_id as id, name from ${sql(table)}`.withoutTransform.pipe(
-						Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })))),
-					);
+		const applied = (yield* tableExists(sql`${sql(table)}`))
+			? yield* sql`select migration_id as id, name from ${sql(table)}`.withoutTransform.pipe(
+					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })))),
+				)
+			: [];
 		for (const [id, name] of expected) {
 			if (!applied.some((row) => row.id === id && row.name === name)) {
 				migrations.push({ id, name });
@@ -37,14 +33,14 @@ export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigration
 		}
 	}
 	const pendingComponents: { name: string; detail: string }[] = [];
-	const schemaComponents: readonly SchemaComponent<R, E | SqlError | Schema.SchemaError>[] = [
+	const checks: readonly Pick<SchemaComponent<R, E | SqlError | Schema.SchemaError>, "name" | "pending">[] = [
 		...components,
-		...(release === undefined ? [] : [postgresRelease(release, table)]),
+		...(release === undefined ? [] : [{ name: RELEASE_COMPONENT, pending: pendingPostgresRelease(release, table) }]),
 	];
-	for (const component of schemaComponents) {
-		const detail = yield* runSchemaComponent(component.name, component.pending);
+	for (const { name, pending } of checks) {
+		const detail = yield* runSchemaComponent(name, pending);
 		if (detail !== undefined) {
-			pendingComponents.push({ detail, name: component.name });
+			pendingComponents.push({ detail, name });
 		}
 	}
 	return { components: pendingComponents, migrations } satisfies PendingPostgresMigrations;

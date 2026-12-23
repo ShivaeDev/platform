@@ -79,7 +79,7 @@ queries.it(
 	},
 );
 
-const REFUSED = "failed with a schema error";
+const REFUSED = "failed with a schema error: A delete filter needs at least one defined entry; pass allRows to delete every row";
 
 queries.it(
 	"a delete whose conditions are all missing is refused, and only allRows empties the table",
