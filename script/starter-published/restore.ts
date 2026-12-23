@@ -1,18 +1,21 @@
 import { Effect, FileSystem, Path } from "effect";
-import { readTemplate, renderTemplate, writeGeneration } from "@shivaedev/create-app/generation.ts";
+import { renderTemplate, writeGeneration } from "@shivaedev/create-app/generation.ts";
+import { historicalTemplate } from "@shivaedev/create-app/historicalTemplate.ts";
 import { appTemplate } from "@shivaedev/create-app/template.ts";
 import { command, requireThat } from "#package-check/io.ts";
 
-export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (app: string, directory: string) {
+export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (root: string, app: string, directory: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const version = "0.35.0";
+	// Until the next release the workspace has the same version as npm, and an update between equal versions compares nothing.
+	const changelog = yield* fs.readFileString(path.join(root, "packages/create-app/CHANGELOG.md"));
+	const version = [...changelog.matchAll(/^## (?<version>\S+)/gmu)][1]?.groups?.version ?? "";
+	yield* Effect.log(`The app to upgrade comes from create-app ${version}.`);
 	yield* fs.makeDirectory(directory);
-	const archive = (yield* command(directory, "npm", ["pack", `@shivaedev/create-app@${version}`, "--ignore-scripts", "--loglevel=error"])).trim();
-	yield* command(directory, "tar", ["-xzf", path.join(directory, archive), "-C", directory]);
+	const template = yield* appTemplate(yield* historicalTemplate(directory, version));
 	yield* command(app, "git", ["reset", "--hard", "HEAD"]);
 	yield* command(app, "git", ["rm", "--quiet", "-r", "--", ".", ":!.agents", ":!CLAUDE.md"]);
-	yield* renderTemplate(app, yield* appTemplate(yield* readTemplate(path.join(directory, "package/template.json"))), path.basename(app));
+	yield* renderTemplate(app, template, path.basename(app));
 	yield* writeGeneration(app, { name: path.basename(app), version });
 	const home = path.join(app, "src/client/Home.tsx");
 	const original = yield* fs.readFileString(home);

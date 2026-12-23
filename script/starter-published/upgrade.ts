@@ -5,14 +5,8 @@ import { phase } from "#starter-published/phase.ts";
 import { requireStoriesRan } from "#starter-published/requireStoriesRan.ts";
 import { restoreStarter } from "#starter-published/restore.ts";
 
-const SEPARATE_REGISTRIES = ["src/admin/modules.ts", "src/server/workerModules.ts"];
-
 const checkUpgraded = Effect.fn("Published.checkUpgraded")(function* (app: string, directory: string, database: string) {
-	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	for (const file of SEPARATE_REGISTRIES) {
-		yield* requireThat(!(yield* fs.exists(path.join(app, file))), `The upgrade kept the obsolete ${file}.`);
-	}
 	yield* Effect.log(yield* phase("upgraded build", command(app, "pnpm", ["run", "build"])));
 	yield* Effect.log(
 		yield* command(app, "env", [
@@ -44,10 +38,10 @@ export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
 	const paths = yield* Path.Path;
 	const directory = paths.join(temporary, "upgrade");
 	const generation = yield* fs.readFileString(paths.join(app, ".create-app.json"));
-	yield* phase("upgrade prepare", restoreStarter(app, directory));
+	yield* phase("upgrade prepare", restoreStarter(root, app, directory));
 	const home = paths.join(app, "src/client/Home.tsx");
 	const path = yield* packedInstaller(root, directory, tarballs);
-	yield* Effect.log("Upgrading the reused historical app with a committed customization.");
+	yield* Effect.log("Upgrading the app with a committed customization.");
 	yield* Effect.log(yield* phase("upgrade install and typecheck", command(app, "env", [`PATH=${path}`, current, "update"])));
 	yield* requireThat(
 		(yield* fs.readFileString(paths.join(app, ".create-app.json"))) === generation,
