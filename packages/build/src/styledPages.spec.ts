@@ -11,7 +11,7 @@ project.it(
 			[
 				"a color name, a variant and a class that only the admin tables use",
 				() => styledClasses(),
-				expect.arrayContaining(["bg-card", "data-open:block", "sm:table-header-group"]),
+				expect.arrayContaining(["bg-card", "data-horizontal:block", "sm:table-header-group"]),
 			],
 		]);
 

@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { cutOffWebhookBody, discord, droppedTokenCalls, refusedThenDropped } from "#test/story.ts";
 
 const TOKEN = "secret-token";
-const TOKENLESS_CALL = ["DiscordRest.request", "DiscordRest.request > DiscordRestLimits.wait", "DiscordRest.request > DiscordRestLimits.observe"];
+const TOKENLESS_CALL = ["DiscordRest.request", "DiscordRest.request > DiscordRest.wait", "DiscordRest.request > DiscordRest.observe"];
 
 discord.it(
 	"the bot's token is in no failure, trace or log of a bot that Discord turns away",

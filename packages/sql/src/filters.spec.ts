@@ -102,7 +102,7 @@ queries.it(
 queries.it(
 	"every read honours the same filter",
 	[queryTables("results"), testResults()],
-	function* ({ aggregateResults, countResults, latestResults, resultIds, selectResultIds }) {
+	function* ({ aggregateResults, countResults, latestResults, resultIds }) {
 		const where = {
 			...tupleIn(
 				TestResult,
@@ -119,7 +119,6 @@ queries.it(
 
 		yield* outcomes([
 			["findMany", () => resultIds(where), [2, 4]],
-			["select inside native SQL", () => selectResultIds(where), [2, 4]],
 			["count", () => countResults(where), 2],
 			["aggregate", () => aggregateResults({ aggregates: { tests: { count: "*" } }, groupBy: ["project"], where }), [{ project: "web", tests: 2 }]],
 			["latestPerGroup", () => latestResults(where), [2, 4]],

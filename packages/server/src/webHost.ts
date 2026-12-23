@@ -58,11 +58,11 @@ type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
 		: TWeb extends { readonly policy: "loopback" }
 			? unknown
 			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
-// A description without jobs would leave its modules' workers out without a word.
+// A description without jobs would leave its modules' workers and the session sweep out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
-	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">>] extends [never]
+	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown
-		: { readonly "Modules with workers need jobs in the description": never }
+		: { readonly "Modules with workers, and auth, need jobs in the description": never }
 	: unknown;
 
 export function webHost<const TApp extends AppDescription, TWeb extends WebOptions, E, R>(
@@ -88,7 +88,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					return servedHost(options, sensitive);
 				});
 				return Layer.unwrap(served).pipe(
-					Layer.provideMerge(describedServices(app, modules, "web")),
+					Layer.provideMerge(yield* describedServices(app, modules, "web")),
 					Layer.provideMerge(describedDatabase(app, modules, "web", app.jobs?.runIn === "web" ? release : undefined)),
 				);
 			}),

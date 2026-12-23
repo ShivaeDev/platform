@@ -56,9 +56,9 @@ An App that many accounts install leaves `GITHUB_APP_INSTALLATION_ID` unset and 
 import { Effect } from "effect";
 import { GitHubApp } from "@shivaedev/github/app/service.ts";
 
-const readme = Effect.fn("readme")(function* (installationId: number) {
+const latestCommit = Effect.fn("latestCommit")(function* (installationId: number) {
 	const github = yield* (yield* GitHubApp).installation(installationId, { scope: { permissions: { contents: "read" } } });
-	return yield* github.text("/repos/acme/widgets/readme", "application/vnd.github.raw+json", 100_000);
+	return yield* github.getCommit("acme", "widgets", "main");
 });
 ```
 
@@ -173,14 +173,15 @@ An artifact can come from a stranger's pull request. An archive with a path that
 Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme), which also keeps deliveries and runs them as jobs. In a server without it, `verifyWebhook` checks the signature:
 
 ```ts
-import type { Redacted } from "effect";
-import { Schema } from "effect";
+import { Effect, type Redacted, Schema } from "effect";
 import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
 
-const WorkflowRun = Schema.Struct({ action: Schema.String, workflow_run: Schema.Struct({ id: Schema.Number }) });
+const WorkflowRun = Schema.fromJsonString(Schema.Struct({ action: Schema.String, workflow_run: Schema.Struct({ id: Schema.Number }) }));
 
-const received = (rawBody: Uint8Array, signature: string | undefined, secret: Redacted.Redacted<string>) =>
-	verifyWebhook(rawBody, signature, secret, WorkflowRun);
+const received = Effect.fn("received")(function* (rawBody: Uint8Array, signature: string | undefined, secret: Redacted.Redacted<string>) {
+	yield* verifyWebhook(rawBody, signature, secret);
+	return yield* Schema.decodeUnknownEffect(WorkflowRun)(new TextDecoder().decode(rawBody));
+});
 ```
 
 `signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `webHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.

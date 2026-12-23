@@ -13,7 +13,6 @@ export const Counter = contract("counter", {
 });
 
 export const Profile = contract("profile", {
-	keyScope: "session",
 	queries: [query("viewer", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String })],
 });
 

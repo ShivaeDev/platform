@@ -8,8 +8,8 @@ import { migratePostgres } from "#migrations.ts";
 import type { Body, Step } from "#test/body.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
+import { startFeed } from "#test/startFeed.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
-import { withChangeCoverage } from "#test/withChangeCoverage.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
 type Publication = "local" | "shared";
@@ -26,7 +26,7 @@ function ending(exit: Exit.Exit<unknown, unknown>) {
 }
 
 export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) => void) {
-	const { client, controls, keys, other, rows, tableName } = engine;
+	const { client, keys, other, payloads, rows, tableName } = engine;
 	function inFeed<A, E, R>(effect: Effect.Effect<A, E, R>) {
 		return Effect.suspend(() => Effect.provideContext(effect, engine.binding.current));
 	}
@@ -68,15 +68,7 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 				tell(`another host sends ${payload}`);
 				return Effect.asVoid(other`select pg_notify(${engine.channel}, ${payload})`);
 			}),
-		checkCoverage: (id: number, ...recorded: readonly Publication[]) =>
-			Effect.suspend(() => {
-				tell(`the coverage check runs a raw writer that saves row ${id} and records it ${recorded.length === 0 ? "nowhere" : recorded.join()}`);
-				const written = Effect.andThen(
-					insertRaw(id),
-					Effect.forEach(recorded, (publication) => declared(id).record({ publication }), { discard: true }),
-				);
-				return endingOf(inFeed(withChangeCoverage(written, declared(id)))).pipe(Effect.map((found) => found.split(":")[0]));
-			}),
+		errorsLogged: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ cause }) => Cause.pretty(cause))),
 		heard: () => Effect.map(delivered, () => engine.heard.splice(0)),
 		// A local key wakes its readers inside the process and a shared one through PostgreSQL, so either can come first.
 		heardInAnyOrder: () => Effect.map(delivered, () => engine.heard.splice(0).sort()),
@@ -105,11 +97,6 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 					onSuccess: () => "published",
 				});
 			}).pipe(inFeed),
-		recoverCommand: () =>
-			Effect.gen(function* () {
-				tell("the failed command recovers");
-				yield* (yield* CommandPublication).recover;
-			}).pipe(inFeed),
 		rejects: () =>
 			Effect.suspend(() => {
 				tell("the body rejects its work");
@@ -122,11 +109,16 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 			}),
 		sent: () =>
 			Effect.map(delivered, () =>
-				controls.payloads
+				payloads
 					.splice(0)
 					.map((payload) => Option.getOrElse(decodePayload(payload), () => [payload]).map(wordOf))
 					.filter((words) => !words.some((word) => word.startsWith("sentinel:"))),
 			),
+		startFeedListeningOn: (channel: string) =>
+			Effect.suspend(() => {
+				tell(`the change feed starts listening on ${JSON.stringify(channel)}`);
+				return endingOf(startFeed(engine, channel));
+			}),
 		storedRows: () =>
 			Effect.map(client<{ readonly id: number }>`select id from ${client(tableName)} order by id`, (found) => found.map(({ id }) => id)),
 		writerSaves: (id: number, ...recorded: readonly Publication[]) =>

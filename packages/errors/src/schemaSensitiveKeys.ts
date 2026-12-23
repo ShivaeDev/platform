@@ -6,7 +6,7 @@ import { maskedValue } from "#schemaSensitiveAst.ts";
 import { isSensitiveKey, REDACTED } from "#sensitive.ts";
 import { wireRedactor } from "#wireRedactor.ts";
 
-const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[]) {
+const compilePolicy = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[]) {
 	const Errors = Rpc.exitSchema(rpc).error;
 	const streamed = RpcSchema.isStreamSchema(rpc.successSchema);
 	const success = { ast: streamed ? rpc.successSchema.success.ast : rpc.successSchema.ast, name: `${rpc._tag}.success` };
@@ -33,8 +33,22 @@ const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, ext
 		redactFailure: (reason: "Fail" | "Die", value: unknown) => (reason === "Fail" ? fail(value) : die(value)),
 	});
 });
+type Policy = Effect.Success<ReturnType<typeof compilePolicy>>;
+
+// A test worker builds a host for every story from the same operations, so each host after the first would scan the same schemas again.
+const compiled = new WeakMap<Rpc.AnyWithProps, Map<string, Policy>>();
+
+const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[]) {
+	const known = compiled.get(rpc) ?? new Map<string, Policy>();
+	compiled.set(rpc, known);
+	const names = JSON.stringify(extra);
+	const policy = known.get(names) ?? (yield* compilePolicy(rpc, extra));
+	known.set(names, policy);
+	return policy;
+});
+
 export const schemaSensitiveKeys = Effect.fnUntraced(function* <R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>, extra: readonly string[] = []) {
-	const policies = new Map<string, Effect.Success<ReturnType<typeof rpcSensitiveKeys>>>();
+	const policies = new Map<string, Policy>();
 	const conflicts: SensitiveFieldConflict["conflicts"][number][] = [];
 	for (const rpc of group.requests.values()) {
 		if (!Rpc.isRpc(rpc)) {

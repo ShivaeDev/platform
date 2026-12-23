@@ -11,7 +11,6 @@ export const mountSettings = Effect.fnUntraced(function* (
 ) {
 	const secret = Redacted.value(yield* Config.Redacted("BETTER_AUTH_SECRET"));
 	const { configured, origin } = yield* publicOrigin;
-	const rateLimitEnabled = yield* Config.Boolean("AUTH_RATE_LIMIT_ENABLED").pipe(Config.withDefault(true));
 	const browser: TrustedOriginsOptions =
 		declared ?? (configured ? { allow: [origin], missing: "allow" } : { allow: [], missing: "allow", sameOrigin: true });
 	// Without a configured origin, a development process accepts both loopback names on any port, as Vite's proxy and the built server serve it.
@@ -30,6 +29,5 @@ export const mountSettings = Effect.fnUntraced(function* (
 			trustedOrigins: [...new Set([...hostOrigins, ...browser.allow, ...nativeOrigins])],
 		} satisfies BetterAuthOptions,
 		origin: trustedOrigins(browser),
-		rateLimitEnabled,
 	};
 });

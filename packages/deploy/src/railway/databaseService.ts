@@ -13,5 +13,7 @@ export const databaseService = Effect.fn("RailwayPostgres.databaseService")(func
 	const database = configurePostgres(name, config);
 	database.volume = { backupSchedules };
 	yield* checkPostgresImage(database.image);
-	return { database, resources: [database, disk] };
+	const { region } = config;
+	const defaults = { alerts: { usage: { "80": {}, "95": {}, "100": {} } }, allowOnlineResize: true, ...(region === undefined ? {} : { region }) };
+	return { database, resources: [database, { ...disk, config: { ...defaults, ...disk.config } }] };
 });
