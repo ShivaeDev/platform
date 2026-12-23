@@ -11,9 +11,9 @@ const CLI_ENVIRONMENT = { "NODE_ENV": "test", "TEST": "true", "VITEST": "true" }
 const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: RerunOptions, scratch: string, attempt: number) {
 	const path = yield* Path.Path;
 	const attemptModule = yield* path.fromFileUrl(new URL(import.meta.resolve("#attempt.ts"))).pipe(Effect.orDie);
-	const { compileCache, execArgv, execPath } = yield* nodeInvocation;
-	const defaults = { ...CLI_ENVIRONMENT, "NODE_COMPILE_CACHE": compileCache };
-	const env = yield* Effect.orDie(Config.all(Record.map(defaults, (value, name) => Config.String(name).pipe(Config.withDefault(value)))));
+	const { execArgv, execPath } = yield* nodeInvocation;
+	// No NODE_COMPILE_CACHE: a stopping worker writes an empty cache before it answers, which takes seconds, and Vitest warns that it did not stop.
+	const env = yield* Effect.orDie(Config.all(Record.map(CLI_ENVIRONMENT, (value, name) => Config.String(name).pipe(Config.withDefault(value)))));
 	return yield* runCommand(execPath, [...execArgv, attemptModule, String(attempt), scratch, options.outputDir, ...options.vitestArgs], {
 		cwd: options.cwd,
 		env,
