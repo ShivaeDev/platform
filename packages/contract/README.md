@@ -77,7 +77,7 @@ A command changes something. It looks the same, and three things are different:
 
 **Several writes belong together.** End the work with `transact()`, as `Rename` does. Then either all of it is saved or nothing.
 
-**You decide who may do it.** Only queries have a read policy. A command checks in `run`: `ownedNote` finds only her own notes, and [`requirePermission`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#permission-middleware) asks for a permission. In a module without `middleware`, a command runs for everybody, also for somebody who is not signed in.
+**You decide who may do it.** Only queries have a read policy. A command checks in `run`: `ownedNote` finds only her own notes, and [`requirePermission`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) asks for a permission. In a module without `middleware`, a command runs for everybody, also for somebody who is not signed in.
 
 **Somebody else may have changed the record.** When the repository has a `versionColumn`, send the version back that the screen showed. A save on an old version then changes nothing, and she reads "This was changed or deleted since you loaded it. Refresh and try again." You write no code for that. To answer something else, catch `OptimisticConcurrencyError` in `run`.
 
@@ -288,7 +288,7 @@ import { Subject } from "@shivaedev/identity/subject.ts";
 const { id } = yield* Subject;
 ```
 
-The server checks the rule before `run`, and again before every update of an open list. [Identity's guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#declared-request-subjects) shows how to declare each one.
+The server checks the rule before `run`, and again before every update of an open list. [Acting for another person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/acting-for-others.md) shows how to write that rule.
 
 A screen for one other account says so once:
 
@@ -324,8 +324,6 @@ const titles = client.api.notes.list.run().pipe(
 `run` asks once. `query` is the live version, for a screen.
 
 A command finishes when the server has saved. Lists on screen follow a moment later; wrap the command in `untilReflected` from `@shivaedev/contract/commandSignal.ts` to wait for them too.
-
-To serve a contract from a server that is not Platform's, read [Your own host](https://github.com/ShivaeDev/platform/blob/main/packages/contract/docs/own-host.md).
 
 ## Test it
 

@@ -32,5 +32,6 @@ export const unencryptedHosts = Effect.fn("NativeStory.unencryptedHosts")(functi
 		"Android debug": rulesFile === "" ? [] : androidHosts(rules),
 		"Android release": released.includes('android:usesCleartextTraffic="false"') && !released.includes("networkSecurityConfig") ? [] : ["any"],
 		"iOS": iosHosts(info),
+		"iOS widgets": iosHosts((yield* textOf(root, "ios/App/Widgets/Info.plist")) ?? ""),
 	};
 });

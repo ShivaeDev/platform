@@ -8,6 +8,8 @@ Native code of your own, such as reading health data or scanning a barcode, goes
 
 On Android everything stands in the plugin's own manifest: permissions, activities, services, receivers and providers. The declaration has nothing to add.
 
+For widgets on the home screen, see [Widgets](widgets.md).
+
 ## What iOS asks the person
 
 On iOS the declaration names the sentence of each question to the person and each entitlement:

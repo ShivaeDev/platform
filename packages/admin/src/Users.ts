@@ -3,11 +3,12 @@ import { hasPermission } from "@shivaedev/access/permission.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { AssignRoles, DeleteUsers } from "@shivaedev/identity/roles.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { UserListInput, userKeys } from "@shivaedev/identity/users.ts";
 import { adminUsersWire } from "#generated/Users.ts";
-import { UsersPermission } from "#permissions.ts";
+import { ReadUsers } from "#permissions.ts";
 import { changeUserRole, deleteUser, listUsers } from "#server/users.ts";
 import type { UsersList } from "#users/List.ts";
 
@@ -42,7 +43,7 @@ const DeleteUser = command("delete", {
 });
 
 export const Users = defineModule({
-	middleware: UsersPermission,
+	middleware: permissionMiddleware(ReadUsers),
 	name: "admin.users",
 	operations: [ListUsers, ChangeRole, DeleteUser],
 	wire: adminUsersWire,

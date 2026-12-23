@@ -1,6 +1,6 @@
 import type { Layer, Pipeable } from "effect";
 import type { RpcGroup } from "effect/rpc";
-import type { ServedAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
+import type { AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
 import type { ApplicationServices } from "#applicationServices.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
@@ -8,7 +8,7 @@ import type { MigrationOptions } from "#MigrationOptions.ts";
 export type ModuleLayer = Layer.Any & Pipeable.Pipeable;
 
 interface ModuleParts {
-	readonly admin?: readonly ServedAdminPage[];
+	readonly admin?: readonly AdminModule[];
 	readonly applicationServices?: ApplicationServices<unknown>;
 	readonly migrations?: Pick<MigrationOptions<unknown, unknown>, "loader" | "components">;
 	readonly ports?: ModuleLayer;
