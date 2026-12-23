@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.2 - 2026-12-23
+
+### Changed
+
+- Without `--reruns`, a failed test runs again only where the `CI` variable is set. On your own machine it runs once and answers at once; pass `--reruns 1` to get the second chance there too.
+
 ## 0.19.1 - 2026-12-22
 
 ### Fixed
