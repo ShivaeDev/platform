@@ -1,6 +1,5 @@
 import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
-import type { Bivariant } from "@shivaedev/types/Bivariant.ts";
 import type { DeclaredCommand, DeclaredQuery, DeclaredStream } from "#operationDeclaration.ts";
 import { type CommandDeclaration, type Loose, operation, type QueryDeclaration, type StreamDeclaration } from "#operationDeclaration.ts";
 import { type QueryReadPolicy, signedIn, type Viewer } from "#readPolicy.ts";
@@ -14,6 +13,13 @@ export type PayloadSchema<TPayload extends Schema.Top | Schema.Struct.Fields> = 
 	: TPayload;
 
 type NoRejections = Record<never, never>;
+
+declare class BivariantHost<TFn extends (...args: never[]) => unknown> {
+	method(...args: Parameters<TFn>): ReturnType<TFn>;
+}
+
+// TypeScript compares a method's parameters loosely, so a list of operations takes ones with different payloads.
+type Bivariant<TFn extends (...args: never[]) => unknown> = BivariantHost<TFn>["method"];
 
 export interface OperationShape {
 	readonly error: Schema.Top;
