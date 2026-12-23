@@ -1,8 +1,8 @@
 import { dirname, join } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
-import * as Base64 from "effect/encoding/Base64";
 import { appFile } from "#appFiles.ts";
 import { CreateAppError } from "#CreateAppError.ts";
+import { entryBytes } from "#entryBytes.ts";
 import { Template } from "#template.ts";
 
 export const Generation = Schema.Struct({ minimal: Schema.optional(Schema.Boolean), name: Schema.String, version: Schema.String });
@@ -24,11 +24,11 @@ export const renderTemplate = Effect.fn("CreateApp.renderTemplate")(function* (t
 	const fs = yield* FileSystem.FileSystem;
 	for (const entry of template) {
 		const path = join(target, entry.path);
-		function failure(cause: unknown) {
-			return new CreateAppError({ message: `Failed to render template file ${entry.path}` }, { cause });
-		}
-		const bytes = yield* Effect.fromResult(Base64.decode(entry.content)).pipe(Effect.mapError(failure));
-		const content = yield* Effect.try({ catch: failure, try: () => appFile(entry.path, bytes, name) });
+		const bytes = yield* entryBytes(entry);
+		const content = yield* Effect.try({
+			catch: (cause) => new CreateAppError({ message: `Failed to render template file ${entry.path}` }, { cause }),
+			try: () => appFile(entry.path, bytes, name),
+		});
 		yield* fs.makeDirectory(dirname(path), { recursive: true });
 		yield* fs.writeFile(path, content, { mode: 0o644 });
 	}
