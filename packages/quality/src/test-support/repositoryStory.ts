@@ -50,14 +50,6 @@ export const repositoryStory = storyKit({
 				story.tell(`the author commits "${message}"`);
 				return commitAll(engine.root, message);
 			}),
-		formats: () =>
-			Effect.suspend(() => {
-				story.tell("Biome formats the fixture");
-				return formatTree(engine.root).pipe(
-					Effect.as("formatted" as const),
-					Effect.catchTag("CommandFailed", (failure) => Effect.succeed({ refusedBy: failure.command, report: failure.stderr })),
-				);
-			}),
 		git: (...args: readonly string[]) =>
 			Effect.suspend(() => {
 				story.tell(`the author runs git ${args.join(" ")}`);
