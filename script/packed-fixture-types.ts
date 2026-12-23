@@ -11,7 +11,7 @@ import { writeFixtures } from "#package-check/writeFixtures.ts";
 
 const FIXTURES = "script/package-check/fixtures";
 
-// The packed check types these fixtures against the built archives, which only the merge queue has. Typed against the sources, they fail before that.
+// The packed check types these fixtures against the archives, but only in the merge queue. The sources show a changed export before that.
 const program = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const root = process.cwd();
