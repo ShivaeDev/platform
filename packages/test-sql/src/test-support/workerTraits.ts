@@ -1,7 +1,7 @@
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Clock, Context, Deferred, Effect, Exit, Fiber, Scope } from "effect";
+import { Clock, Context, Deferred, Effect, Exit, Fiber, Redacted, Scope } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { PostgresTestDatabase } from "#server/database.ts";
@@ -15,6 +15,12 @@ const ownRole = Effect.fnUntraced(function* (engine: WorkerEngine, limit?: numbe
 	const url = yield* storyRole(limit).pipe(Effect.provideService(Scope.Scope, engine.roleScope));
 	engine.options = { ...engine.options, url };
 });
+
+function urlWith({ options }: WorkerEngine, change: (url: URL) => void) {
+	const url = new URL(Redacted.value(options.url));
+	change(url);
+	return Redacted.make(url.toString());
+}
 
 const databaseOfExitedProcess = Effect.fnUntraced(function* (engine: WorkerEngine, host: string) {
 	const admin = engine.admin;
@@ -35,6 +41,18 @@ export const noFreeConnection = worker.trait("configuration", "another client ho
 	yield* ownRole(engine, 1);
 	yield* PgClient.makeClient({ url: engine.options.url }).pipe(Effect.provideService(Scope.Scope, engine.roleScope));
 });
+
+export const databaseMissing = worker.trait("configuration", "nobody has created the test database yet", (engine) =>
+	Effect.sync(() => {
+		engine.options = { ...engine.options, url: urlWith(engine, (url) => Object.assign(url, { pathname: "/notes_test" })) };
+	}),
+);
+
+export const serverStopped = worker.trait("configuration", "no PostgreSQL server runs", (engine) =>
+	Effect.sync(() => {
+		engine.options = { ...engine.options, url: urlWith(engine, (url) => Object.assign(url, { port: "1" })) };
+	}),
+);
 
 export const onGithubActions = worker.trait("configuration", "the worker runs in a GitHub Actions job", (engine) => {
 	engine.environment = { "GITHUB_ACTIONS": "true" };

@@ -16,11 +16,28 @@ developmentApp.it(
 	},
 );
 
-developmentApp.it("an application without a worker entry point runs only the server and Vite", [], function* ({ runnerChildren, start }) {
-	yield* start({ worker: false });
+developmentApp.it(
+	"an application without a worker entry point runs only the server and Vite, and trusts no proxy",
+	[],
+	function* ({ runnerChildren, start, trustedProxy }) {
+		yield* start({ worker: false });
 
-	expect(yield* runnerChildren()).toStrictEqual(["server.mjs", "vite"]);
-});
+		yield* outcomes([
+			["processes", () => runnerChildren(), ["server.mjs", "vite"]],
+			["trusted proxy", () => trustedProxy(), "none"],
+		]);
+	},
+);
+
+developmentApp.it(
+	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
+	[],
+	function* ({ start, trustedProxy }) {
+		yield* start({ publicUrl: "http://192.0.2.20:5173" });
+
+		expect(yield* trustedProxy()).toBe("127.0.0.1");
+	},
+);
 
 developmentApp.it(
 	"when Vite exits with status 7, the development runner exits with 7 and leaves no app process running",

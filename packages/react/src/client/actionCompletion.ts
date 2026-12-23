@@ -7,6 +7,7 @@ import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresOption } from "#client/failures.ts";
 import type { NoticeDescriptor, NoticeFeedback } from "#client/notices.ts";
 import { useFeedback } from "#client/useFeedback.ts";
+import { useWhileShown } from "#client/useWhileShown.ts";
 
 export interface ActionOptions<TInput, A, E, R = never> {
 	readonly concurrent?: boolean;
@@ -45,17 +46,12 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 	const registry = useContext(RegistryContext);
 	const feedback = useFeedback("runtime" in source ? source.runtime : undefined);
 	const latestRef = useRef({ options, source });
-	const activeRef = useRef(false);
+	const onFailure = useWhileShown(options.onFailure);
+	const onSuccess = useWhileShown(options.onSuccess);
 	const concurrent = options.concurrent;
 	useInsertionEffect(() => {
 		latestRef.current = { options, source };
 	}, [options, source]);
-	useInsertionEffect(() => {
-		activeRef.current = true;
-		return () => {
-			activeRef.current = false;
-		};
-	}, []);
 	return useMemo((): ActionSource<TInput, A, E | TRuntimeError> => {
 		if (!("fn" in owned)) {
 			return { atom: owned, dispatch: (input) => registry.set(owned, input) };
@@ -63,8 +59,8 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		function rejected(cause: Cause.Cause<E>, { input, options: pressed }: Press<TInput, A, E, R, TRuntimeError>) {
 			return Effect.suspend(() => {
 				const error = Cause.findErrorOption(cause);
-				if (activeRef.current && Option.isSome(error)) {
-					latestRef.current.options.onFailure?.(error.value, input);
+				if (Option.isSome(error)) {
+					onFailure(error.value, input);
 				}
 				feedback.failed(cause, input, pressed);
 				return Effect.failCause(cause);
@@ -72,9 +68,7 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		}
 		function completed(value: A, { input, options: pressed }: Press<TInput, A, E, R, TRuntimeError>) {
 			return Effect.sync(() => {
-				if (activeRef.current) {
-					latestRef.current.options.onSuccess?.(value, input);
-				}
+				onSuccess(value, input);
 				feedback.succeeded(pressed.notices?.onSuccess?.(value, input));
 				return value;
 			});
@@ -95,5 +89,5 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 				}
 			},
 		};
-	}, [owned, registry, concurrent, feedback]);
+	}, [owned, registry, concurrent, feedback, onFailure, onSuccess]);
 }

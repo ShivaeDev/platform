@@ -4,13 +4,13 @@ import { parseArgs } from "node:util";
 export interface RerunOptions {
 	readonly cwd: string;
 	readonly outputDir: string;
-	readonly reruns: number;
+	readonly reruns: number | undefined;
 	readonly vitestArgs: readonly string[];
 }
 
 const OPTIONS = {
 	"output-dir": { default: "test-results", type: "string" },
-	"reruns": { default: "1", type: "string" },
+	"reruns": { type: "string" },
 } as const;
 
 export function parseOptions(args: readonly string[], cwd: string): RerunOptions | undefined {
@@ -24,8 +24,13 @@ export function parseOptions(args: readonly string[], cwd: string): RerunOptions
 		}),
 	);
 	const { "output-dir": outputDir, reruns } = values;
-	if (typeof outputDir !== "string" || !/^\d+$/u.test(String(reruns))) {
+	if (typeof outputDir !== "string" || (reruns !== undefined && !/^\d+$/u.test(String(reruns)))) {
 		return undefined;
 	}
-	return { cwd, outputDir: resolve(cwd, outputDir), reruns: Number(reruns), vitestArgs: args.filter((_, index) => !own.has(index)) };
+	return {
+		cwd,
+		outputDir: resolve(cwd, outputDir),
+		reruns: reruns === undefined ? undefined : Number(reruns),
+		vitestArgs: args.filter((_, index) => !own.has(index)),
+	};
 }

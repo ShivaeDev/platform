@@ -94,7 +94,6 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				return texts.filter((text) => bodies.includes(text));
 			}),
 		exports: () => Effect.sync(() => state.receiver?.requests ?? []),
-		exportWarnings: () => Effect.sync(() => state.logs.logs.filter(({ level }) => level === "Warn").map(logWords)),
 		flushedPing: () => {
 			tell("a traced RPC request is answered and the exporter flushes its batch");
 			return finishExports(
@@ -133,5 +132,6 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 			),
 		spanAttributes: (name: string) =>
 			Effect.sync(() => (state.receiver?.spans ?? []).filter((span) => span.name === name).map((span) => attributesOf(span.attributes))),
+		warnings: () => Effect.sync(() => state.logs.logs.filter(({ level }) => level === "Warn").map(logWords)),
 	};
 }

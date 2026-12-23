@@ -13,23 +13,15 @@ export interface Settle {
 	readonly giveUp: (job: WorkerJob<unknown>) => Promise<unknown>;
 }
 
-// A permanent failure that cannot give up its retries still fails the attempt, so the job retries as before instead of staying active.
-function permanently(settle: Settle, name: string, job: WorkerJob<unknown>) {
-	return Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.giveUp(job) }).pipe(
-		Effect.catch(Effect.logError),
-	);
-}
-
 export function settleAttempt(settle: Settle, name: string, job: WorkerJob<unknown>, exit: Exit.Exit<unknown, unknown>) {
-	if (Exit.isSuccess(exit)) {
-		return exit.value === deferredAttempt
-			? Effect.void
-			: Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.complete(name, job) });
+	function write(run: () => Promise<unknown>) {
+		return Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: run });
 	}
-	return (isPermanent(exit.cause) ? permanently(settle, name, job) : Effect.void).pipe(
-		Effect.andThen(
-			Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.fail(name, job, failureOutput(exit.cause)) }),
-		),
+	if (Exit.isSuccess(exit)) {
+		return exit.value === deferredAttempt ? Effect.void : write(() => settle.complete(name, job));
+	}
+	return (isPermanent(exit.cause) ? write(() => settle.giveUp(job)) : Effect.void).pipe(
+		Effect.andThen(write(() => settle.fail(name, job, failureOutput(exit.cause)))),
 	);
 }
 

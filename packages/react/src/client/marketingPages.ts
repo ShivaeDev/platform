@@ -1,4 +1,4 @@
-import type { AnyRouter } from "@tanstack/react-router";
+import { type AnyRouter, trimPathRight } from "@tanstack/react-router";
 
 export interface MarketingPages {
 	readonly paths: readonly string[];
@@ -34,15 +34,11 @@ function refusalsOf(route: RouteFacts): readonly string[] {
 	];
 }
 
-function normalized(path: string): string {
-	return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
-}
-
 export function marketingPages(router: AnyRouter): MarketingPages {
 	const all: readonly RouteFacts[] = Object.values(router.routesById);
 	const routes = all.filter((route) => route.options.staticData?.marketing === true);
 	return {
-		paths: [...new Set(routes.map((route) => normalized(route.fullPath)))].sort((left, right) => left.localeCompare(right)),
+		paths: [...new Set(routes.map((route) => trimPathRight(route.fullPath)))].sort((left, right) => left.localeCompare(right)),
 		refusals: routes.flatMap(refusalsOf),
 	};
 }

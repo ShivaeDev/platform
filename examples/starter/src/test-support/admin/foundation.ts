@@ -41,7 +41,7 @@ export const foundationAdmin = storyKit({
 			queues: Effect.fn("FoundationAdmin.queues")(function* (name: string) {
 				story.tell(`${name} reads which queues the jobs page has`);
 				const admin = yield* adminOf(name);
-				return yield* answered(Effect.map(admin["admin.jobs.queues"](), (queues) => queues.map(({ label }) => label)));
+				return yield* answered(Effect.map(admin["admin.jobs.queues"](), (queues) => queues.map((queue) => queue.name)));
 			}),
 			users: Effect.fn("FoundationAdmin.users")(function* (name: string) {
 				story.tell(`${name} reads the users page`);
