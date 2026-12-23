@@ -14,7 +14,7 @@ A client module's parts, from `clientModule` in `@shivaedev/react/client/module.
 
 Public and marketing pages live in [`src/client/marketing/module.tsx`](src/client/marketing/module.tsx): a home at `/` and an About page at `/about`, with placeholder copy to replace and their own layout with Sign in and Create account links. Each route declares `staticData: { marketing: true }`, so it is public whether or not a session exists and renders outside the app's shell. Add another page, such as `/pricing`, as one more route in that module with the same `staticData`, and keep session reads, loaders and path parameters out of it. A signed-out visitor at `/` sees the marketing home and a signed-in one sees the app's own home; sign-out and account deletion land on `/`. A route that needs a session still sends a signed-out visitor to sign-in with the requested location to return to.
 
-Server registrations satisfy `AppModule` and carry `{ name, migrations, module, services }`, where `module` is the defined module the host serves through its generated handlers. Use native Layers for services and a native migration loader in `migrations.loader`; the foundation combines the registered loaders. Optional `admin`, `ports`, `queues` and `workers` stay on that same registration. The Jobs page shows these queues, each under its `label`.
+Server registrations satisfy `AppModule` and carry `{ migrations, module, services }`, where `module` is the defined module the host serves through its generated handlers. Use native Layers for services and `migrationsIn(import.meta.dirname)` from `@shivaedev/server/migrationsIn.ts` for migrations; the app combines those of all registrations. Optional `admin`, `ports`, `queues` and `workers` stay on that same registration. The Jobs page shows these queues, each with its name in words.
 
 `index.html` covers the time before the bundle runs. The `data-theme` on its `<html>` is the theme of a visitor who has not chosen one: `system`, `light` or `dark`. For it the build puts a script into the page's head that turns the page light or dark before the first paint, by the class `dark` that `main.css` reads. `ThemeToggle.tsx` changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
@@ -58,7 +58,7 @@ The account data story compares the migrated database with `AppAuth`, so a schem
 
 ## Build and deploy
 
-Choose your PostgreSQL server settings in `src/server/postgresSettings.ts`. The starting preset uses `shared_buffers=32MB`, `max_connections=50`, `jit=off` and `idle_in_transaction_session_timeout=10min`; tune it for your workload and memory budget. Migration, web and worker startup apply it. Restart PostgreSQL when startup logs pending changes to `shared_buffers` or `max_connections`.
+Choose your PostgreSQL server settings in `src/server/postgresSettings.ts`. The starting preset uses `shared_buffers=32MB`, `max_connections=50`, `jit=off` and `idle_in_transaction_session_timeout=10min`; tune it for your workload and memory budget. Migration, web and worker startup apply it on Railway, and leave a local PostgreSQL as it is. Restart PostgreSQL when startup logs pending changes to `shared_buffers` or `max_connections`.
 
 ```sh
 pnpm build

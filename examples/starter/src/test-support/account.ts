@@ -24,12 +24,12 @@ export function accountVerbs(engine: AppScreen, tell: (line: string) => void) {
 	};
 }
 
-export const accountDeletion = storyKit({
+export const account = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: accountScreen,
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
-	name: "account deletion",
+	name: "account",
 	stages: [],
 	verbs: (engine, story) => accountVerbs(engine, story.tell),
 });

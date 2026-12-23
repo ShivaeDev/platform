@@ -26,7 +26,7 @@ interface MigrationHost {
 export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(function* (
 	state: MigrationHost,
 	options: {
-		mode?: "check" | "wait";
+		mode?: "check" | "migrate" | "wait";
 		pollInterval?: Duration.Input;
 		release?: string;
 	} = {},

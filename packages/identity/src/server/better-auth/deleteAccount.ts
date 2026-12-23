@@ -1,5 +1,5 @@
 import { Effect, type Redacted } from "effect";
-import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
+import { forgetAttempts, rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { SessionUser } from "#identity.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
@@ -12,11 +12,13 @@ export const deleteAccount = Effect.fn("Identity.deleteAccount")(function* (pass
 	const user = yield* SessionUser;
 	const { auth } = yield* AccountDeletionPolicy;
 	// Better Auth's own budget for its password-checked routes such as /change-email, kept per person rather than per address.
-	yield* rateLimit({ key: `identity.account.delete:${user.id}`, per: 3, window: "10 seconds" });
+	const attempts = `identity.account.delete:${user.id}`;
+	yield* rateLimit({ key: attempts, per: 3, window: "10 seconds" });
 	yield* confirmPassword(auth.options, password);
 	yield* Effect.gen(function* () {
 		yield* lockUserRoles;
 		yield* guardSelfDeletion(user.id);
 		yield* eraseAccount(user);
+		yield* forgetAttempts(attempts);
 	}).pipe(transact());
 });

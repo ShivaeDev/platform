@@ -20,10 +20,11 @@ function formAnswer<A, R>(command: Effect.Effect<A, Refusal, R>) {
 	});
 }
 
-export function accountClientVerbs(state: State, { headersOf, words }: Callers, tell: (line: string) => void) {
+export function accountClientVerbs(state: State, { account, headersOf, words }: Callers, tell: (line: string) => void) {
 	const host = started(state);
-	function commands(caller: Caller) {
-		return accountClient(createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers: headersOf({ from: "the app", ...caller }) } }));
+	function commands(caller: Caller, onSuccess?: (answer: { readonly response: Response }) => void) {
+		const headers = headersOf({ from: "the app", ...caller });
+		return accountClient(createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers, ...(onSuccess === undefined ? {} : { onSuccess }) } }));
 	}
 	function latestToken(kind: "ConfirmAccount" | "ResetPassword") {
 		const message = state.mail.messages.findLast(({ _tag }) => _tag === kind);
@@ -36,8 +37,15 @@ export function accountClientVerbs(state: State, { headersOf, words }: Callers, 
 		},
 		changesPassword: (caller: Caller, newPassword: string, currentPassword: string = CURRENT_PASSWORD) => {
 			tell(`${words(caller)} changes the password from ${currentPassword} to one of ${newPassword.length} characters`);
+			function keepsCookie({ response }: { readonly response: Response }) {
+				const [cookie = ""] = response.headers.get("set-cookie")?.split(";") ?? [];
+				state.accounts.set("the browser that changed it", { ...account(caller.cookie ?? ""), cookie });
+			}
 			return formAnswer(
-				commands(caller).changePassword.run({ currentPassword: Redacted.make(currentPassword), newPassword: Redacted.make(newPassword) }),
+				commands(caller, keepsCookie).changePassword.run({
+					currentPassword: Redacted.make(currentPassword),
+					newPassword: Redacted.make(newPassword),
+				}),
 			);
 		},
 		clientChangesEmail: (name: string, password: string = CURRENT_PASSWORD) => {

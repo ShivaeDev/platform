@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { limitStorageIsGone, proxyNamesVisitors, sharedLimits, twoSignInsPerMinute } from "#test/app/signInTraits.ts";
+import { limitStorageIsGone, proxyNamesVisitors, secondServer, twoSignInsPerMinute } from "#test/app/signInTraits.ts";
 import { app, passwordMember } from "#test/app/story.ts";
 
 const LIMITED = "HTTP 429";
@@ -55,8 +55,8 @@ app.it(
 );
 
 app.it(
-	"two servers that keep their limits in PostgreSQL count alice's sign-ins together, and bob has his own",
-	[proxyNamesVisitors, twoSignInsPerMinute, ...sharedLimits, people],
+	"two servers count alice's sign-ins together, and bob has his own",
+	[proxyNamesVisitors, twoSignInsPerMinute, secondServer, people],
 	function* ({ passwordSignIn }) {
 		const alice = { from: { "x-real-ip": "203.0.113.10" } };
 		const second = { on: "the second server" } as const;
@@ -72,7 +72,7 @@ app.it(
 
 app.it(
 	"when the storage of the limits is gone, nobody may guess passwords without a limit: sign-in is unavailable",
-	[twoSignInsPerMinute, ...sharedLimits, limitStorageIsGone, people],
+	[twoSignInsPerMinute, limitStorageIsGone, people],
 	function* ({ passwordSignIn }) {
 		expect(yield* passwordSignIn("alice")).toBe("HTTP 503");
 	},

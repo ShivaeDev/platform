@@ -18,7 +18,6 @@ For someone whose story is about what an app records: its spans, its log lines, 
 - `names()` lists the spans, and `paths()` lists each as `parent > child`.
 - `spansNamed(name)` says in words where each span hangs, such as `a root span, ended` or `under "handle request", still open`.
 - `attributeValues()` lists every recorded attribute value, to show that a secret is not among them.
-- `whenSpanEnds(matches)` waits for the end of a span that has started. A span has its final attributes and status only then.
 - `spans` holds the native spans for a readout of your own.
 
 A host that `create` or an `after` hook starts does not hang below a span that `around` puts around the story, so a request without trace headers starts its own trace, as in production.
