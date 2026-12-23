@@ -5,6 +5,7 @@ import type { forwardingProxy } from "@shivaedev/test-story/server/forwardingPro
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { bundleVerbs } from "#test/notes/bundleVerbs.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
 import { openHost } from "#test/notes/host.ts";
 import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
@@ -64,6 +65,7 @@ export const notesApp = storyKit({
 	runIf: testDatabase,
 	stages: ["host", "open"],
 	verbs: (app, { tell }) => ({
+		aBundledPage: bundleVerbs(app, tell),
 		alice: personVerbs(app, "alice", tell),
 		bob: personVerbs(app, "bob", tell),
 		bobsOldPage: oldPageVerbs(app, "bob", tell),

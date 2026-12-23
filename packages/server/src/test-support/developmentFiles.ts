@@ -17,7 +17,7 @@ server.httpServer.once("listening", () => console.log("APP_READY=vite:" + proces
 		["server", "worker"].map((kind) => [
 			`${kind}.mjs`,
 			`import { writeFileSync } from "node:fs"; import { getCompileCacheDir } from "node:module"; import { label } from "#runtime";
-writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none"); console.log("APP_READY=${kind}:" + process.pid + ":" + label); setInterval(() => {}, 1 << 30);`,
+writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none"); writeFileSync("${kind}.proxy", process.env.TRUSTED_PROXY ?? "none"); console.log("APP_READY=${kind}:" + process.pid + ":" + label); setInterval(() => {}, 1 << 30);`,
 		]),
 	),
 };

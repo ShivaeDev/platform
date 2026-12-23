@@ -105,6 +105,7 @@ export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
 	path: string,
 	content: Uint8Array,
 	versions: Readonly<Record<string, string>>,
+	commit: string,
 ) {
 	if (path === "package.json") {
 		return bytesOf(yield* prepareManifest(textOf(content), versions));
@@ -114,6 +115,9 @@ export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
 	}
 	if (["tsconfig.json", "vite.config.ts", "vitest.config.ts", "src/server/dev.ts"].includes(path)) {
 		return bytesOf(textOf(content).replaceAll('["@shivaedev/source"]', "[]"));
+	}
+	if (path === ".github/workflows/ci.yml") {
+		return bytesOf(textOf(content).replace("app-ci.yml@main", `app-ci.yml@${commit}`));
 	}
 	return content;
 });

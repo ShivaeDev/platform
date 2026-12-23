@@ -55,6 +55,7 @@ export const resumeSocket = Effect.gen(function* () {
 			);
 			function observe(frames: ReadonlyArray<Uint8Array | string>) {
 				for (const frame of frames) {
+					connection.answered();
 					const responses = parser.decode(frame);
 					if (pending !== undefined && Array.isArray(responses) && responses.some((response) => response._tag === "Pong")) {
 						Deferred.doneUnsafe(pending, Effect.void);

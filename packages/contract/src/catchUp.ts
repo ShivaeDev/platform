@@ -14,12 +14,11 @@ export function catchUp(
 	connected: Effect.Effect<void, RpcClientError>,
 	activity: Pick<ActivityTracker, "catchUp">,
 ) {
-	return Queue.take(reflection.catchUps).pipe(
-		Effect.andThen(connected),
+	const asked = connected.pipe(
 		Effect.andThen(activity.catchUp(Effect.suspend(() => liveSyncRequest(client, { client: reflection.client, id: reflection.token() })))),
-		// The commands that wait for it end only once a host has taken it, so it is asked again after a lost connection.
+		// The commands that wait for it end only once a host has taken it, so a failed request is asked again even when no stream reopens.
 		Effect.retry(backoff("1 second", "30 seconds")),
-		Effect.forever,
-		Effect.forkScoped,
+		Effect.catchDefect((defect) => Effect.logError("The host could not take a catch-up, so commands that wait for it stay unconfirmed", defect)),
 	);
+	return Queue.take(reflection.catchUps).pipe(Effect.andThen(asked), Effect.forever, Effect.forkScoped);
 }

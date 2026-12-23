@@ -22,7 +22,7 @@ export interface DraftPersistence {
 
 export interface PersistedDraftConfig {
 	readonly key: string;
-	readonly session?: DraftSession | undefined;
+	readonly session: DraftSession | undefined;
 }
 
 export interface StoredValues<TValues> {
