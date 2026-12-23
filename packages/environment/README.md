@@ -26,7 +26,7 @@ const mailer = Effect.gen(function* () {
 
 Yield them like any `Config` inside `Effect.gen`, or read them in a Layer. Use `isDeployment` for behavior that only differs between a developer's process and a deployment, such as which mailer runs or whether a public URL may default to `127.0.0.1`. Read `runtimeMode` when development and test runs need different behavior, for example to keep test runs from writing local trace files.
 
-Development entry points set `NODE_ENV` explicitly: `@shivaedev/server`'s development host starts the app with `NODE_ENV=development`, and Vitest sets `NODE_ENV=test`. Anything that starts a process for local use without them gets deployment behavior and must set `NODE_ENV=development` itself, and a test that spawns a child process with its own environment passes `NODE_ENV=test` to it.
+Development entry points set `NODE_ENV` explicitly: `shivaedev-build dev` starts the app with `NODE_ENV=development`, and Vitest sets `NODE_ENV=test`. Anything that starts a process for local use without them gets deployment behavior and must set `NODE_ENV=development` itself, and a test that spawns a child process with its own environment passes `NODE_ENV=test` to it.
 
 `publicOrigin.ts` exports `publicOrigin`, the application's public origin, which auth trusts and auth emails link to. It reads `PUBLIC_URL` from the current `ConfigProvider` as a URL and yields `{ origin, configured }`, where `origin` drops any path. A deployment requires it and fails with a configuration error naming `PUBLIC_URL` when it is unset; a development or test process without it gets `http://127.0.0.1:5173`, Vite's development origin, with `configured: false`, so a reader that accepts any loopback port in development, such as identity's auth mount, can tell the default from a configured origin. A `PUBLIC_URL` that is not a URL fails even in development instead of falling back to the default.
 
@@ -41,6 +41,8 @@ const inviteLink = Effect.gen(function* () {
 ```
 
 `networkOrigin.ts` exports `networkOrigin`, which is `PUBLIC_URL` when it is plain HTTP at an address other than this machine's own names, as when a developer opens the app on a phone, and `None` otherwise.
+
+`adapters/localSettings.ts` exports `localSettings`, which reads `.env.local` of the current folder into the process, if the file is there. A variable that is set already keeps its value. The commands of `@shivaedev/server` and `@shivaedev/build` run it first.
 
 Quality reports any other module that reads `NODE_ENV` or `PUBLIC_URL` through `Config` or `process.env`, so this package stays the only reading of both.
 

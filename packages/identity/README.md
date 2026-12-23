@@ -55,29 +55,10 @@ An app from create-app has all of this already.
 
 1. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. On your own computer you can leave `PUBLIC_URL` out.
 
-2. **Create the tables.** Keep this file, because you need it again whenever [your auth options change](#change-your-auth-options-later):
-
-   ```ts
-   // src/server/writeAuthMigration.ts
-   import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-   import { Config, Console, Effect } from "effect";
-   import { generateBetterAuthMigration } from "@shivaedev/identity/server/better-auth/migrations/generate.ts";
-   import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
-   import { AppAuth } from "#server/AppAuth.ts";
-
-   const write = Effect.gen(function* () {
-   	const url = yield* Config.Redacted("DATABASE_URL");
-   	const source = yield* generateBetterAuthMigration(AppAuth).pipe(Effect.provide(postgresLayer(url)), Effect.scoped);
-   	yield* Console.log(source);
-   });
-
-   NodeRuntime.runMain(write);
-   ```
-
-   It compares your database with `AppAuth` and prints a migration for what is missing. Save that among your numbered migrations, read it and run it:
+2. **Create the tables.** Write `auth: AppAuth` in your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app). This compares your database with it and prints a migration for what is missing. Save that among your numbered migrations, read it and run it:
 
    ```sh
-   node --env-file=.env.local src/server/writeAuthMigration.ts > src/server/migrations/0001_auth.ts
+   node src/server/main.ts auth-migration > src/server/migrations/0001_auth.ts
    pnpm migrate
    ```
 
@@ -100,7 +81,7 @@ An app from create-app has all of this already.
 
 For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
-Sessions that have expired stay in the table until something removes them. Write `auth: AppAuth` in your app's description, and the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
+Sessions that have expired stay in the table until something removes them. With `auth` in the description the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
 
 ## Ask who is calling
 
@@ -175,16 +156,13 @@ In the browser, [`useCan`](https://github.com/ShivaeDev/platform/tree/main/packa
 
 ## Give people roles
 
-**The first owner** comes from a command that you run once:
+**The first owner** comes from a command that you run once. Name the role in `src/server/main.ts` with `admin: Owner.name`, then:
 
-```ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { provisionAdmin } from "@shivaedev/identity/server/better-auth/provisionAdmin.ts";
-
-NodeRuntime.runMain(provisionAdmin(AppAuth, Owner.name));
+```sh
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' node src/server/main.ts admin
 ```
 
-It reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and the web server's variables. An account that exists keeps its password and gets the role, but only if its address is confirmed: anybody could have signed up with yours.
+Against a database that is not on your machine it also needs the web server's `PUBLIC_URL` and `BETTER_AUTH_SECRET`. An account that exists keeps its password and gets the role, but only if its address is confirmed: anybody could have signed up with yours.
 
 **Everybody else** gets a role on the [Users page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) of the admin area, which needs `AssignRoles`. Your own code calls `assignRole(AppAuth, userId, Owner.name)` from `@shivaedev/identity/server/better-auth/assignRole.ts`; ask who may do that before you call it. Neither takes the role from the last person who can give roles.
 
@@ -314,11 +292,11 @@ An app that is installed on a phone does not come from your website, so its orig
 
 ## Change your auth options later
 
-A plugin, a new field of the user or the first roles need new columns. After you have changed `AppAuth`, bring your local database up to date and write one more migration with the file from [above](#add-sign-in-to-your-app):
+A plugin, a new field of the user or the first roles need new columns. After you have changed `AppAuth`, bring your local database up to date and write one more migration:
 
 ```sh
 pnpm migrate
-node --env-file=.env.local src/server/writeAuthMigration.ts > src/server/migrations/0006_auth_roles.ts
+node src/server/main.ts auth-migration > src/server/migrations/0006_auth_roles.ts
 pnpm migrate
 ```
 

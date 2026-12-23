@@ -10,22 +10,18 @@ export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) 
 		volume: volume("postgres-data"),
 	});
 	const web = webService("web", {
-		build: { buildCommand: "pnpm build", builder: "RAILPACK" },
 		env: {
 			"BETTER_AUTH_SECRET": ctx.shared.BETTER_AUTH_SECRET,
 			"DATABASE_URL": database.env.DATABASE_URL,
 			"PUBLIC_URL": ctx.shared.PUBLIC_URL,
 		},
-		start: "pnpm start",
 	});
 	const worker = workerService("worker", {
-		build: { buildCommand: "pnpm build", builder: "RAILPACK" },
 		env: {
 			"DATABASE_URL": database.env.DATABASE_URL,
 			"EMAIL_FROM": ctx.shared.EMAIL_FROM,
 			"RESEND_API_KEY": ctx.shared.RESEND_API_KEY,
 		},
-		start: "pnpm worker",
 	});
 	return project(ctx.projectName ?? "app", { resources: [...resources, web, worker] });
 });

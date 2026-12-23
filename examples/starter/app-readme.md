@@ -52,7 +52,7 @@ With a clean Git working tree, run `pnpm dlx @shivaedev/create-app@latest update
 
 ### Auth schema changes
 
-Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
+Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `node src/server/main.ts auth-migration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
 
 The account data story compares the migrated database with `AppAuth`, so a schema change that no migration makes fails with its name. The same story fails when a table refers to a person and no export or account deletion reaches it. A migration calling Better Auth's `getMigrations` or identity's `migrateBetterAuth` live is not frozen; option changes and Better Auth upgrades can change its DDL.
 

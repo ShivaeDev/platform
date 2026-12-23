@@ -1,5 +1,5 @@
-import { Effect } from "effect";
-import { description } from "#test/deployed/description.ts";
+import { app } from "#test/deployed/app.ts";
+import { web } from "#test/deployed/web.ts";
 import { webHost } from "#webHost.ts";
 
-export const deployedHost = webHost(description, Effect.succeed({ policy: "loopback" }));
+export const deployedHost = webHost(app, web);

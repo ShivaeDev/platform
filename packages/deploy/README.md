@@ -18,8 +18,8 @@ export default defineRailway((ctx, project) =>
 			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
 			volume: volume("postgres-data"),
 		});
-		const web = webService("web", { start: "pnpm start", env: { DATABASE_URL: database.env.DATABASE_URL } });
-		const worker = workerService("worker", { start: "pnpm worker", env: { DATABASE_URL: database.env.DATABASE_URL } });
+		const web = webService("web", { env: { DATABASE_URL: database.env.DATABASE_URL } });
+		const worker = workerService("worker", { env: { DATABASE_URL: database.env.DATABASE_URL } });
 		return project(ctx.projectName ?? "my-app", { resources: [...resources, web, worker] });
 	}),
 );
@@ -77,49 +77,26 @@ Each service names the databases it reads in its own `env`, as `DATABASE_URL: da
 
 ## Choose the service settings
 
-Both service functions take a service name and Railway's `ServiceConfigInput`. Keep commands, build settings, credentials and resource limits in the application. The helpers add the settings below.
+Both service functions take a service name and Railway's `ServiceConfigInput`. Keep credentials and resource limits in the application. The helpers add the settings below, and what you write yourself replaces them.
+
+Both services build with Railpack and `pnpm build`. The web server starts with `pnpm start` and the worker with `pnpm worker`, the scripts of an app from the starter.
 
 `webService` runs `pnpm migrate` before each deploy and waits up to 120 seconds for `/health` to answer. It sets `HOST` to `"0.0.0.0"`, `TRUSTED_PROXY` to `"100.64.0.0/10"` and `AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Your `env` entries join those defaults and replace the ones they name.
 
 `deploy.drainingSeconds` is `90` for web, which is enough for open requests and then the jobs of `@shivaedev/jobs` to finish or be interrupted, and `75` for a worker, which has no requests. Railway waits no longer than the process needs to stop. Both services send the app's own traces to Railway, without Railway's automatic instrumentation; `tracing: { enabled: false }` turns that off. `workerService` adds no migration, health check or web variables.
 
 ```ts
-import { Effect } from "effect";
-import { volume } from "railway/iac";
-import { defineRailway } from "@shivaedev/deploy/adapters/railway/define.ts";
-import { databaseService } from "@shivaedev/deploy/railway/databaseService.ts";
-import { webService } from "@shivaedev/deploy/railway/webService.ts";
-import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
-
-export default defineRailway((ctx, project) =>
-	Effect.gen(function* () {
-		const { database, resources } = yield* databaseService("Postgres", {
-			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
-			volume: volume("postgres-data"),
-		});
-		const web = webService("api", {
-			build: { builder: "RAILPACK", buildCommand: "pnpm build" },
-			start: "pnpm serve",
-			preDeploy: "pnpm db:migrate",
-			env: {
-				AUTH_CLIENT_IP_HEADER: "x-forwarded-for",
-				TRUSTED_PROXY: "10.0.0.0/8",
-				PUBLIC_URL: ctx.shared.PUBLIC_URL,
-				DATABASE_URL: database.env.DATABASE_URL,
-			},
-			deploy: {
-				limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
-			},
-		});
-		const worker = workerService("jobs", {
-			start: "pnpm jobs",
-			env: { DATABASE_URL: database.env.DATABASE_URL },
-		});
-		return project(ctx.projectName ?? "my-app", {
-			resources: [...resources, web, worker],
-		});
-	}),
-);
+const web = webService("api", {
+	start: "pnpm serve",
+	preDeploy: "pnpm db:migrate",
+	env: {
+		AUTH_CLIENT_IP_HEADER: "x-forwarded-for",
+		TRUSTED_PROXY: "10.0.0.0/8",
+		PUBLIC_URL: ctx.shared.PUBLIC_URL,
+		DATABASE_URL: database.env.DATABASE_URL,
+	},
+	deploy: { limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } } },
+});
 ```
 
 Override the migration through native `preDeploy`, `preDeployCommand`, `run.preDeploy` or `deploy.preDeployCommand` options. Set `preDeploy: []` to disable it. Set `deploy.drainingSeconds: 0` to disable draining. Explicit empty strings for proxy variables are preserved, so choose their values according to the application's transport trust policy.

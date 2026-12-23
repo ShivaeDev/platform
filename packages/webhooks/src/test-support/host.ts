@@ -121,6 +121,7 @@ function hostLayer(state: InboxState) {
 						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)),
 					},
 				]),
+				preflight: Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema),
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
 			};
 			const web = Effect.succeed({
@@ -130,7 +131,6 @@ function hostLayer(state: InboxState) {
 			return Layer.unwrap(Effect.as(state.migrated ? Effect.void : migrateApp(app), webHost(app, web))).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),
 				Layer.provide(state.logs.layer),
-				Layer.provide(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
 			);
 		}),
 	);

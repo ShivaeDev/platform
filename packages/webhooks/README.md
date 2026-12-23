@@ -131,12 +131,12 @@ When the sender signs a time as well, refuse a delivery that is more than a few 
 
 A receipt holds the source, the sender's id, the event, the time and the ids of the jobs. The body is not stored and not logged. What you put into a job stays in the database as long as the job does, so pass an id where you can.
 
-To keep the receipts out of your own tables, provide the name of a schema around the whole host. Receipts do not move there by themselves, and without them old deliveries count as new.
+To keep the receipts out of your own tables, provide the name of a schema in the [`preflight`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) of your app's description. Receipts do not move there by themselves, and without them old deliveries count as new.
 
 ```ts
 import { WebhookReceiptsSchema } from "@shivaedev/webhooks/server/WebhookReceiptsSchema.ts";
 
-export const Main = Host.pipe(Layer.provide(Layer.succeed(WebhookReceiptsSchema, "webhooks")));
+preflight: Layer.succeed(WebhookReceiptsSchema, "webhooks"),
 ```
 
 ## Test it

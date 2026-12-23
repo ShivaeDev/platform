@@ -38,7 +38,7 @@ Let the proxy or your hosting ask `GET /health` before it sends people to a new 
 
 ## Migrate before the release
 
-Run `migrateApp(app)` as a step of the deployment, before the new release starts. If it fails, the old release stays. The web server and the worker never migrate, so without this step a release with a new migration does not start.
+Run `pnpm migrate` as a step of the deployment, before the new release starts. If it fails, the old release stays. The web server and the worker never migrate, so without this step a release with a new migration does not start.
 
 `database.migrationsTable` names the table that lists the applied migrations. **Never change it in an app that is in use:** the next migration would run all of them again.
 

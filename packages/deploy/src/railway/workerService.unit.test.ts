@@ -21,8 +21,9 @@ it("workers retain application settings alongside the draining default", () => {
 	expect(worker.variables).not.toHaveProperty("AUTH_CLIENT_IP_HEADER");
 });
 
-it("the app's own draining time replaces the default", () => {
-	const worker = workerService("jobs", { deploy: { drainingSeconds: 120 }, start: "pnpm jobs" });
+it("a worker builds and starts by the scripts of the starter, and keeps the app's own draining time", () => {
+	const worker = workerService("jobs", { deploy: { drainingSeconds: 120 } });
 
-	expect(worker.deploy?.drainingSeconds).toBe(120);
+	expect(worker.build).toStrictEqual({ buildCommand: "pnpm build", builder: "RAILPACK" });
+	expect(worker.deploy).toMatchObject({ drainingSeconds: 120, startCommand: "pnpm worker" });
 });

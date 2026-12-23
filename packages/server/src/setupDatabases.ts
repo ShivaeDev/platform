@@ -26,6 +26,4 @@ const setup = Command.make(
 	}),
 ).pipe(Command.withDescription("Create the databases that DATABASE_URL and TEST_DATABASE_URL name, if they are missing"));
 
-export function setupDatabases() {
-	return Command.run(setup, { version: "" });
-}
+export const setupDatabases = Command.runWith(setup, { version: "" });

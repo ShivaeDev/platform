@@ -70,7 +70,7 @@ pnpm add @better-auth/oauth-provider
 
    The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list.
 
-2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
+2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later). For that, write `auth: mcpAuth("https://app.example.com/mcp")` in your app's description. The address does not end up in it.
 
    If people can [delete their account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages), write `accountDeletion(mcpAuth("https://app.example.com/mcp"))` in place of `accountDeletion(AppAuth)`. Otherwise every deletion fails, because it finds tables about a person that it does not know.
 
