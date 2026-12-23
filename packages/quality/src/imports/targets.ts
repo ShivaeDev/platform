@@ -15,7 +15,7 @@ const QUERY = /\?.*$/u;
 const LOCAL = /^[.#/]/u;
 
 function external(specifier: string): Endpoint {
-	return { kind: "external", package: packageNameOf(specifier), specifier };
+	return { kind: "external", package: packageNameOf(specifier), specifier: builtinName(specifier) ?? specifier };
 }
 
 function endpointAt(root: string, specifier: string, path: string): Endpoint {
@@ -32,16 +32,14 @@ export const importTargets = Effect.fn("Imports.importTargets")(function* (direc
 	const compiler = yield* Compiler;
 	const files = yield* FileSystem.FileSystem;
 	const root = yield* files.realPath(directory);
-	const asked = requests.map(({ from, specifier }) => ({ builtin: builtinName(specifier), from, specifier, wanted: specifier.replace(QUERY, "") }));
-	const paths = yield* compiler.resolveModules(
-		root,
-		asked.map(({ from, wanted }) => ({ from, specifier: wanted })),
-	);
-	return asked.map(({ builtin, from, specifier, wanted }, index): Endpoint | undefined => {
-		if (builtin !== undefined) {
-			return external(builtin);
+	const asked = requests.map(({ from, specifier }) => ({ from, specifier: specifier.replace(QUERY, "") }));
+	const paths = yield* compiler.resolveModules(root, asked);
+	return asked.map(({ from, specifier }, index): Endpoint | undefined => {
+		// Node resolves a builtin to its bare name, which would read as a file of the repository.
+		if (builtinName(specifier) !== undefined) {
+			return external(specifier);
 		}
-		const path = paths[index] ?? nodeResolution(wanted, join(root, from));
+		const path = paths[index] ?? nodeResolution(specifier, join(root, from));
 		if (path !== undefined) {
 			return endpointAt(root, specifier, path);
 		}

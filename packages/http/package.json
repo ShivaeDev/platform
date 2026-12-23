@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/http",
-	"version": "0.21.0",
+	"version": "0.21.1",
 	"description": "Bounded HTTP bodies, status failures and API clients over Effect HTTP",
 	"keywords": [
 		"effect"

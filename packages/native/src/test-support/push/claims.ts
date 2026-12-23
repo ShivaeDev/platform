@@ -6,7 +6,6 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 	const code = `android/app/src/main/java/${id.replaceAll(".", "/")}`;
 	const notices = (yield* textOf(root, `${code}/PushNotices.java`)) ?? "";
 	const answer = (yield* textOf(root, `${code}/PushAnswer.java`)) ?? "";
-	const message = (yield* textOf(root, `${code}/PushMessage.java`)) ?? "";
 	const deviceKey = (yield* textOf(root, "ios/App/Push/Code/PushKey.swift")) ?? "";
 	const center = (yield* textOf(root, "ios/App/App/PushNotifications.swift")) ?? "";
 	const project = (yield* textOf(root, "ios/App/App.xcodeproj/project.pbxproj")) ?? "";
@@ -16,7 +15,7 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			answersAt: attributes(answer, /new URL\("(?<value>[^"]+)"\)/gu),
 			buttons: attributes(notices, /addButton\(context, notice, message, (?<value>.+)\);/gu),
 			channel: attributes(notices, /NotificationChannel\(CHANNEL, (?<value>.+), NotificationManager/gu),
-			replaces: attributes(message, /tag = (?<value>[^;]+);/gu),
+			replaces: attributes(notices, /draw\(context, (?<value>[^,]+), notice\);/gu),
 			settings: yield* textOf(root, "android/app/google-services.json"),
 		},
 		ios: {
