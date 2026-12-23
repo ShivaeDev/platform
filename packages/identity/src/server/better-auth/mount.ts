@@ -6,7 +6,7 @@ import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPr
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
-import { disconnectOnReset } from "#server/better-auth/adapters/disconnectOnReset.ts";
+import { disconnectOnNewPassword } from "#server/better-auth/adapters/disconnectOnNewPassword.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
@@ -61,7 +61,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const runtime = yield* hookRuntime<R>();
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
-	const reset = disconnectOnReset(preferences, (): Promise<GrantStorage> => auth.$context);
+	const reset = disconnectOnNewPassword(preferences, (): Promise<GrantStorage> => auth.$context);
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
