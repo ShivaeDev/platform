@@ -1,15 +1,7 @@
 import { join } from "node:path";
-import { isStringLiteral } from "@typescript/native/ast";
-import {
-	API,
-	type Checker,
-	formatDiagnostics,
-	type Program,
-	SymbolFlags,
-	TypeFlags,
-	type Symbol as TypeScriptSymbol,
-} from "@typescript/native/async";
 import { Effect } from "effect";
+import { isStringLiteral } from "typescript/ast";
+import { API, type Checker, formatDiagnostics, type Program, SymbolFlags, TypeFlags, type Symbol as TypeScriptSymbol } from "typescript/async";
 import { undeclaredNames } from "#package-check/adapters/undeclaredNames.ts";
 
 const CONFIGS = ["tsconfig.json", "tsconfig.nodenext.json"];

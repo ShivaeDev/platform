@@ -1,11 +1,4 @@
-import {
-	isCallExpression,
-	isIdentifier,
-	isPropertyAccessExpression,
-	isStringLiteralLikeNode,
-	type Node,
-	type SourceFile,
-} from "@typescript/native/ast";
+import { isCallExpression, isIdentifier, isPropertyAccessExpression, isStringLiteralLikeNode, type Node, type SourceFile } from "typescript/ast";
 
 export interface MockSite {
 	readonly method: string;

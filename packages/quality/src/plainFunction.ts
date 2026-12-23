@@ -1,12 +1,5 @@
-import {
-	isArrowFunction,
-	isCallExpression,
-	isFunctionDeclaration,
-	isFunctionExpression,
-	isMethodDeclaration,
-	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+import { isArrowFunction, isCallExpression, isFunctionDeclaration, isFunctionExpression, isMethodDeclaration, type Node } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { wrapsEffectFunction } from "#frameworkCallback.ts";
 
 function effectBody(checker: Checker, node: Node): boolean {

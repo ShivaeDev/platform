@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type CommentRange,
 	getLeadingCommentRanges,
@@ -5,8 +6,7 @@ import {
 	type Node,
 	SyntaxKind,
 	type SourceFile as TypeScriptSourceFile,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import type { SourceFile } from "#rule.ts";
 

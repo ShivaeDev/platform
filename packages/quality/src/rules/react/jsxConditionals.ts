@@ -12,7 +12,7 @@ import {
 	isStringLiteral,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { defineRule } from "#rule.ts";
 import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 

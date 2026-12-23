@@ -1,4 +1,4 @@
-import { type CallExpression, isCallExpression, type Node } from "@typescript/native/ast";
+import { type CallExpression, isCallExpression, type Node } from "typescript/ast";
 import { calledName } from "#rules/stories/calledName.ts";
 
 const EVENTS = new Set(["Deferred.await", "Fiber.join", "Queue.take", "untilTimer"]);

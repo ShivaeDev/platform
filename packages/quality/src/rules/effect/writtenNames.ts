@@ -1,5 +1,5 @@
-import type { Declaration, Node, TypeNode } from "@typescript/native/ast";
-import * as is from "@typescript/native/ast";
+import type { Declaration, Node, TypeNode } from "typescript/ast";
+import * as is from "typescript/ast";
 
 export interface WrittenName {
 	readonly name: Node;

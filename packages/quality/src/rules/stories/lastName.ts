@@ -1,4 +1,4 @@
-import { type Expression, isCallExpression, isIdentifier, isPropertyAccessExpression } from "@typescript/native/ast";
+import { type Expression, isCallExpression, isIdentifier, isPropertyAccessExpression } from "typescript/ast";
 
 // The name that a chain of calls and members ends with: `create` in `prisma.order.create(row)`.
 export function lastName(node: Expression): string | undefined {
