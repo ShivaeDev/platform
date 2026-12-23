@@ -3,7 +3,6 @@ import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
-import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { openApp } from "#test-support/appScreen.tsx";
@@ -19,7 +18,7 @@ export const passwordReset = storyKit({
 		const host = yield* startHost();
 		yield* mintUser(AppAuth, host, "alice");
 		const worker = yield* startWorker();
-		const visitor = yield* httpVisitor(host.baseUrl);
+		const visitor = yield* host.visitor();
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),

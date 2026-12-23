@@ -1,8 +1,11 @@
 import { Cause, Data, Effect } from "effect";
+import { answered } from "#server/answers.ts";
 import { captureOutcome } from "#server/captureOutcome.ts";
 import { storyKit } from "#server/storyKit.ts";
 
 class ReadDenied extends Data.TaggedError("ReadDenied")<{ readonly reason: string }> {}
+
+class QueryRejected extends Data.TaggedError("QueryRejected")<{ readonly code: string }> {}
 
 const renderers = {
 	onDefect: (defect: unknown) => `reader crashed: ${defect instanceof Error ? defect.message : String(defect)}`,
@@ -39,6 +42,13 @@ export const outcomeCapture = storyKit({
 		refuse: (reason: string) => {
 			story.tell(`the reader refuses because ${reason}`);
 			return captureOutcome(Effect.fail(new ReadDenied({ reason })), renderers);
+		},
+		rejectedQuery: (ending: "fails" | "dies") => {
+			story.tell(`a query ${ending} with a refusal carrying a SQLSTATE`);
+			const error = new QueryRejected({ code: "42501" });
+			return answered(ending === "fails" ? Effect.fail(error) : Effect.die(error), (failure) =>
+				failure instanceof QueryRejected ? `SQLSTATE ${failure.code}` : String(failure),
+			);
 		},
 	}),
 });

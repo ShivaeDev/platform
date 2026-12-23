@@ -10,7 +10,7 @@ import { postgres } from "#test-support/postgres.ts";
 // The host's modules report their models to a collector of the host's own, which only a layer built beside them can read.
 const hostModels = Effect.fn("AccountDataStory.hostModels")(function* () {
 	const collected = yield* Deferred.make<Context.Service.Shape<typeof RepositoryModels>>();
-	yield* startHost({ replacements: Layer.effectDiscard(Effect.flatMap(RepositoryModels, (models) => Deferred.succeed(collected, models))) });
+	yield* startHost(Layer.effectDiscard(Effect.flatMap(RepositoryModels, (models) => Deferred.succeed(collected, models))));
 	return yield* Deferred.await(collected);
 });
 

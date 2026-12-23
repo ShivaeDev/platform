@@ -20,9 +20,9 @@ versions.it(
 );
 
 versions.it(
-	"changing one column of a document counts as an edit: it has a new version and update time, and an old version is refused",
+	"changing one column or the whole row of a document counts as an edit: it has a new version and update time, and an old version is refused",
 	[documentSaved("Draft")],
-	function* ({ clockAt, document, documentUpdatedAt, renameDocumentOnly }) {
+	function* ({ clockAt, document, documentUpdatedAt, renameDocumentAsRead, renameDocumentOnly }) {
 		yield* clockAt("2026-04-02T12:30:00.000Z");
 
 		yield* outcomes([
@@ -30,6 +30,13 @@ versions.it(
 			["another from version 0", () => renameDocumentOnly(0, "Stale"), "failed with a stale version conflict for 1 at version 0"],
 			["document", () => document(), { lockVersion: 1, name: "Published" }],
 			["updated at", () => documentUpdatedAt(), "2026-04-02T12:30:00.000Z"],
+		]);
+
+		yield* clockAt("2026-05-03T08:15:00.000Z");
+
+		yield* outcomes([
+			["an edit of the whole row", () => renameDocumentAsRead("Revised"), "saved at version 2"],
+			["updated at", () => documentUpdatedAt(), "2026-05-03T08:15:00.000Z"],
 		]);
 	},
 );

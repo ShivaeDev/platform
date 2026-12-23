@@ -112,7 +112,7 @@ notesScreen.it("a note alice adds on her laptop appears on her phone", [], funct
 ```
 
 - The second page has the driver's verbs, not the kit's own such as `addsNote`.
-- Another person gets `visitor: yield* signedInVisitor(laptop.host, "bob")` from `#test-support/signedInVisitor.ts`.
+- Another person gets `visitor: yield* laptop.host.signedIn("bob")`.
 - A failure shows the page that the kit's `inspect` returns, so usually the first one.
 - Every driver finds all dialogs and notices in the document, so open one dialog at a time.
 

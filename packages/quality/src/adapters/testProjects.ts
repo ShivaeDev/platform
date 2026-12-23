@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
-import { coverageConfigDefaults, defaultExclude, type TestUserConfig } from "vitest/config";
+import { defaultExclude, type TestUserConfig } from "vitest/config";
 import type { Environment } from "#naming/testName.ts";
 import { TestOutput } from "#TestOutput.ts";
 
@@ -16,50 +16,17 @@ function excluding(...patterns: readonly string[]): string[] {
 	return [...defaultExclude, "**/.worktrees/**", named("typecheck"), TYPECHECK_ALONE, ...patterns];
 }
 
-export interface TestProjectsOptions {
-	readonly connectionBudget?: number;
-	readonly connectionsPerWorker?: number;
-	readonly coverage?: boolean | NonNullable<TestUserConfig["coverage"]>;
-	readonly maxWorkers?: number;
-}
+const POSTGRES_CONNECTIONS = 80;
+const CONNECTIONS_PER_WORKER = 14;
 
-function positiveInteger(name: string, value: number): number {
-	if (!Number.isSafeInteger(value) || value < 1) {
-		throw new RangeError(`${name} must be a positive safe integer`);
-	}
-	return value;
-}
-
-function workerCount({ connectionBudget = 80, connectionsPerWorker = 14, maxWorkers }: TestProjectsOptions): number {
-	if (maxWorkers !== undefined) {
-		return positiveInteger("maxWorkers", maxWorkers);
-	}
-	return Math.max(
-		1,
-		Math.floor(positiveInteger("connectionBudget", connectionBudget) / positiveInteger("connectionsPerWorker", connectionsPerWorker)),
-	);
-}
-
-export function testProjects(options: TestProjectsOptions = {}): TestUserConfig {
-	const { coverage = false } = options;
+export function testProjects(): TestUserConfig {
 	const equalityTesters = fileURLToPath(import.meta.resolve("#equalityTesters.ts"));
 	const servedFromOutsideTheWorkspace = [equalityTesters];
 	const output = Effect.runSync(TestOutput.pipe(Effect.provide(TestOutput.layer)));
 	return {
 		// Re-evaluating every shared module once per file cost Tally's suite about a third of its wall time; forks still give each worker its own process.
 		isolate: false,
-		maxWorkers: workerCount(options),
-		...(coverage === false
-			? {}
-			: {
-					coverage: {
-						enabled: true,
-						exclude: [...coverageConfigDefaults.exclude, "**/*.d.ts", "**/*.test.*", "**/*.spec.*", "**/test-support/**"],
-						include: ["src/**/*.{ts,tsx}"],
-						provider: "v8",
-						...(coverage === true ? {} : coverage),
-					},
-				}),
+		maxWorkers: Math.floor(POSTGRES_CONNECTIONS / CONNECTIONS_PER_WORKER),
 		project: ["unit", "pure", "dom", "heavy"],
 		projects: [
 			{
