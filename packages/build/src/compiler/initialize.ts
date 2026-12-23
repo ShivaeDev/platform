@@ -1,5 +1,5 @@
-import type { API, Program } from "@typescript/native/sync";
 import { Effect, Ref, Scope } from "effect";
+import type { API, Program } from "typescript/sync";
 import { startedApi } from "#adapters/startedApi.ts";
 
 export interface StartedCompiler {

@@ -13,7 +13,7 @@ import {
 	type Node,
 	type SourceFile,
 	SyntaxKind,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 
 export type ImportKind = "import" | "resolve";
 

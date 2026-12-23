@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { appHas, appHasBroken, cannotCountFreeSpace, has, isDownFor, note, opens, opensTheInstalledApp, pagesFailWith } from "#test/notes/traits.ts";
+import { appHas, appHasBroken, has, hasBrokenDisk, isDownFor, note, opens, opensTheInstalledApp, pagesFailWith } from "#test/notes/traits.ts";
 
 const NO_BAR = "Invalid count value: -1";
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
@@ -149,7 +149,7 @@ notesApp.it(
 
 notesApp.it(
 	"a read that crashes in her browser says so in its place and is reported once per try, beside a list that still works",
-	[cannotCountFreeSpace("alice", "The disk is gone"), notes, opens("alice", "/")],
+	[hasBrokenDisk("alice", "The disk is gone"), notes, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* outcomes([
 			["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
@@ -161,6 +161,22 @@ notesApp.it(
 
 		yield* outcomes([
 			["free space", () => alice.region("Free space"), WRONG],
+			["errors the server heard of", () => theServer.errorsHeard(), heard("The disk is gone", "The disk is gone")],
+		]);
+	},
+);
+
+notesApp.it(
+	"a command that crashes in her browser is reported each time, also when the app says nothing about it",
+	[hasBrokenDisk("alice", "The disk is gone"), notes, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		expect(yield* theServer.errorsHeard()).toStrictEqual([]);
+
+		yield* alice.presses("Keep my notes on this device");
+		yield* alice.presses("Keep my notes on this device");
+
+		yield* outcomes([
+			["notices", () => alice.notices(), []],
 			["errors the server heard of", () => theServer.errorsHeard(), heard("The disk is gone", "The disk is gone")],
 		]);
 	},

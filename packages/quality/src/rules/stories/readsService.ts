@@ -8,8 +8,8 @@ import {
 	isVariableDeclaration,
 	isYieldExpression,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { targetAt } from "#compiler/symbols.ts";
 import { lastName } from "#rules/stories/lastName.ts";

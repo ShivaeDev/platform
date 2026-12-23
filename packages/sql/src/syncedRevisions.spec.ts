@@ -67,7 +67,11 @@ revisions.it("a sync may compare any field with the incoming row", [pullsStored(
 	yield* outcomes([
 		["only one of no ids", () => syncPullWhere(14, { id: { in: [] } }), "unchanged"],
 		["only with the same title", () => syncPullWhere(14, { title: { excluded: "title" } }), "unchanged"],
-		["a bound beside the same time", () => syncPullWhere(13, { updatedAt: { excluded: "updatedAt", gte: elevenAm } }), "failed with a schema error"],
+		[
+			"a bound beside the same time",
+			() => syncPullWhere(13, { updatedAt: { excluded: "updatedAt", gte: elevenAm } }),
+			"failed with a schema error at updatedAt.excluded",
+		],
 		["pull request", () => pulls(), ["1: Revision 12 at 12:00"]],
 		["one of two ids", () => syncPullWhere(13, { id: { in: [1, 2] } }), "updated 1: Revision 12 at 13:00"],
 	]);

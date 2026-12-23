@@ -14,8 +14,8 @@ import {
 	isStringLiteralLikeNode,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declaredAt, isFunctionLike, isUnionOrIntersection } from "#compiler/nodes.ts";
 import { propertyOf, typeAt } from "#compiler/symbols.ts";
 import { freshObject } from "#freshObject.ts";

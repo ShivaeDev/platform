@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { isIdentifier, isPropertyAccessExpression, isVariableDeclaration, type Node } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+import { isIdentifier, isPropertyAccessExpression, isVariableDeclaration, type Node } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { testName } from "#naming/testName.ts";
 import { constructed } from "#rules/stories/constructed.ts";
 import type { ImportBindings } from "#rules/stories/importBindings.ts";

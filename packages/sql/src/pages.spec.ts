@@ -27,7 +27,7 @@ keysetPages.it("paging up or down shows each of alice's rows once and then ends"
 				[1, 4],
 			],
 		],
-		["a page of no rows", () => firstPage(0), "failed with a schema error"],
+		["a page of no rows", () => firstPage(0), "failed with a schema error: Expected a value greater than 0"],
 	]);
 });
 
