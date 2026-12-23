@@ -12,8 +12,10 @@ export const stopWaitingForDisk = Effect.fn("PostgresTest.stopWaitingForDisk")(f
 		url,
 		(admin) =>
 			Effect.gen(function* () {
-				const [server] = yield* admin<{ waits: boolean }>`select current_setting('fsync')::boolean as waits`;
-				if (server?.waits !== true) {
+				const [server] = yield* admin<{
+					adjustable: boolean;
+				}>`select current_setting('fsync')::boolean and current_setting('is_superuser')::boolean as adjustable`;
+				if (server?.adjustable !== true) {
 					return;
 				}
 				yield* admin`alter system set fsync = off`;
