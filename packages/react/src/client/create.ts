@@ -56,7 +56,7 @@ const useLooseCreate: LooseCreate = (operation, options) => {
 	const session = useContext(DraftSessionContext);
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), options, runtime, options.notices);
 	const [entry, hold] = useState(() => {
-		const persistedDraft = { key: draftKey(operation.name, fields.fields, fixed), session };
+		const persistedDraft = { key: draftKey(operation, fields.fields, fixed), session };
 		function start() {
 			return submission({ ...callbacks, fields, initialValues, persistedDraft, runtime });
 		}

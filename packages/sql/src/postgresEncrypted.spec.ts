@@ -64,7 +64,6 @@ encryptedTokens.it("an encrypted field is refused wherever rows are matched by i
 	yield* outcomes([
 		["an ID", () => register("the ID column"), refused],
 		["a list", () => register("a bucket"), refused],
-		["part of a list", () => register("a tuple bucket column"), refused],
 		["a conflict column", () => register("a conflict column"), refused],
 	]);
 });

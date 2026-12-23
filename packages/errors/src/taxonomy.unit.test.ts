@@ -5,6 +5,8 @@ import {
 	Conflict,
 	Forbidden,
 	InternalServerError,
+	isRequestRejection,
+	isServerFailure,
 	isTransientFailure,
 	NotFound,
 	ServiceUnavailable,
@@ -18,7 +20,7 @@ class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing",
 }
 class ReportLocked extends Schema.TaggedError<ReportLocked>()("ReportLocked", {}) {}
 
-it("only failures whose class says the same request may outlive them are transient", () => {
+it("a failure's class, not its tag, says whether it is transient, a request rejection or a server failure", () => {
 	const failures = [
 		new AuthUnavailable({ message: "" }),
 		new ServiceUnavailable({ message: "" }),
@@ -28,20 +30,24 @@ it("only failures whose class says the same request may outlive them are transie
 		new Forbidden({ message: "" }),
 		new Conflict({ message: "" }),
 		{ _tag: "ServiceUnavailable", message: "" },
+		{ _tag: "Conflict", message: "" },
 		new ReportSyncing(),
 		new ReportLocked(),
 	];
 
-	expect(failures.map((failure) => [failure._tag, isTransientFailure(failure)])).toStrictEqual([
-		["AuthUnavailable", true],
-		["ServiceUnavailable", true],
-		["TooManyRequests", true],
-		["InternalServerError", false],
-		["NotFound", false],
-		["Forbidden", false],
-		["Conflict", false],
-		["ServiceUnavailable", false],
-		["ReportSyncing", true],
-		["ReportLocked", false],
-	]);
+	expect(failures.map((failure) => [failure._tag, isTransientFailure(failure), isRequestRejection(failure), isServerFailure(failure)])).toStrictEqual(
+		[
+			["AuthUnavailable", true, false, true],
+			["ServiceUnavailable", true, false, true],
+			["TooManyRequests", true, true, false],
+			["InternalServerError", false, false, true],
+			["NotFound", false, true, false],
+			["Forbidden", false, true, false],
+			["Conflict", false, true, false],
+			["ServiceUnavailable", false, false, false],
+			["Conflict", false, false, false],
+			["ReportSyncing", true, false, false],
+			["ReportLocked", false, false, false],
+		],
+	);
 });

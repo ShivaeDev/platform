@@ -474,7 +474,7 @@
 				"usePackageJsonValidOs": "error",
 				"usePromiseParamNames": "error",
 				"usePromiseRejectErrors": "error",
-				"useReactFunctionComponentDefinition": "error",
+				"useReactFunctionComponentDefinition": { "fix": "none", "level": "error" },
 				"useReactNamingConvention": "error",
 				"useRegexIgnoreCase": "error",
 				"useRegexpExec": "error",
