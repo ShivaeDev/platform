@@ -105,9 +105,6 @@ export const developmentHosts = Effect.gen(function* () {
 			}
 			ledger.applied();
 		}
-		if (!(yield* collect())) {
-			return;
-		}
 		const restarts = migrates || !waiting.isDisjointFrom(loaded);
 		waiting.clear();
 		if (restarts) {
