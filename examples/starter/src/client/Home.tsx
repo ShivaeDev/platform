@@ -14,7 +14,7 @@ export function Home(): ReactElement {
 			<Link search={signInSearch(location)} to="/sign-in">
 				Sign in
 			</Link>
-			<Button disabled={signOut.pending} onClick={() => signOut.dispatch()} variant="outline">
+			<Button disabled={signOut.pending} onClick={signOut.dispatch} variant="outline">
 				Sign out
 			</Button>
 			<ActionFailure action={signOut} message="Could not sign out. Try again." />

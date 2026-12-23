@@ -6,7 +6,7 @@ When Ada signs out and Ben signs in on the same laptop, nothing of hers may show
 
 ## What makes a new one
 
-The key is what `identify` returns, by default the person's id. A new password gives Ada a new session with the same id, so her screen and her half-written note stay. After signing out and in again she gets a new tree even with the same id.
+The key is the person's id. A new password gives Ada a new session with the same id, so her screen and her half-written note stay. After signing out and in again she gets a new tree even with the same id.
 
 `connect` runs for each key, so what it captures stays the same for that key. Credentials do not go in there: the client reads them each time it connects. React's StrictMode can call `connect` twice, so it must do nothing but build the client.
 

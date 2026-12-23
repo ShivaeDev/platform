@@ -81,30 +81,3 @@ const remove = useCreate(
 ```
 
 Call `recheck` when it has worked, as after a sign-in.
-
-## A screen without SessionApp
-
-An app with a router of its own puts its screens into a `SessionBoundary`. It makes one client for each person and throws away everything of the previous one:
-
-```tsx
-import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
-import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.ts";
-
-<SessionBoundary
-	connect={() => makeClient({ notes: Notes })}
-	identify={(current) => current.user.id}
-	recheck={session.refresh}
-	session={current}
-	signedOut={<SignInScreen />}
->
-	{(client) => (
-		<ConnectionProvider client={client}>
-			<NotesScreen />
-		</ConnectionProvider>
-	)}
-</SessionBoundary>;
-```
-
-It takes `warm` as well. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself. `useSignOut()` needs `SessionApp`, so here an action of your own signs her out and calls `useSessionRecheck()` when it has worked.
-
-A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`. A screen that calls `useAuth()` needs `SessionApp` around it.

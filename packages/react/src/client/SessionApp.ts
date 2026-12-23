@@ -63,10 +63,6 @@ function SignedOutApp(props: SignedOutProps): ReactNode {
 	return moving ? null : createElement(SignedOutRouter, props);
 }
 
-function identify(session: RegisteredSession): string {
-	return session.user.id;
-}
-
 export function SessionApp({
 	app,
 	auth,
@@ -108,10 +104,9 @@ export function SessionApp({
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
 	}
-	const boundary = createElement(SessionBoundary<RegisteredSession, AppConnection>, {
+	const boundary = createElement(SessionBoundary, {
 		children,
 		connect: app.connect,
-		identify,
 		keepSignedOut: kept,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,

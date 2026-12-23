@@ -482,6 +482,6 @@ It needs Node 24 or later. Import each name from its own file; there is no root 
 
 ## Read more
 
-- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out, delete an account, and a screen without `SessionApp`.
+- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out and delete an account.
 - [Errors and traces from the browser](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md): see on the server what goes wrong in a page.
 - [How a session lives and ends](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/how-a-session-lives.md): for whoever changes this package.

@@ -65,7 +65,7 @@ function SignOut() {
 	const state = useSignOut();
 	return (
 		<>
-			<Button disabled={state.pending} onClick={() => state.dispatch()} variant="outline">
+			<Button disabled={state.pending} onClick={state.dispatch} variant="outline">
 				{state.pending ? "Signing out…" : "Sign out"}
 			</Button>
 			<ActionFailure action={state} message="Could not sign out. Try again." />
