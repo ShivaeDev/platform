@@ -1,6 +1,5 @@
-import { RegistryProvider } from "@effect/atom-react";
 import { Effect } from "effect";
-import { createRoot } from "react-dom/client";
+import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
@@ -26,16 +25,6 @@ function phoneOf({ phone }: PushStory) {
 		throw new Error("No phone holds the app; give the story an installed trait");
 	}
 	return phone;
-}
-
-function showScreen(container: HTMLElement) {
-	const root = createRoot(container);
-	root.render(
-		<RegistryProvider>
-			<PushScreen />
-		</RegistryProvider>,
-	);
-	return root;
 }
 
 function driver({ phone }: PushStory, tell: (line: string) => void) {
@@ -96,7 +85,7 @@ export function installed(system: PhoneSystem, options: FakePushOptions & { read
 			app,
 			host: app.origin,
 			parts: [engine.push],
-			start: (container) => startNative(app, () => showScreen(container), { push }),
+			start: () => startNative(app, () => startClient(<PushScreen />), { push }),
 			system,
 		});
 		yield* engine.phone.opens();
