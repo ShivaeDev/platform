@@ -17,7 +17,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    } satisfies AppModule;
    ```
 
-   Leave out a page that you do not want. `RegisteredQueues.layer` belongs to `Jobs`. It shows every queue and schedule that a registration lists under `queues`, and it needs the [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) of your app's description.
+   Leave out a page that you do not want. `RegisteredQueues.layer` belongs to `Jobs`. It shows every queue and schedule that a registration lists under `queues`, and it needs the [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) of your app's description. The daily removal of expired sessions is there without a line, once your [description names `auth`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs).
 
 2. Give the web server the list of users, which the Users page reads, in what its [`web` Effect](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) returns:
 
