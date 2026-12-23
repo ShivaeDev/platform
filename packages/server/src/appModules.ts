@@ -6,6 +6,7 @@ import type { ChecksPermission } from "@shivaedev/admin/page.ts";
 import { type AdminHandlers, type AdminModule, adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
+import { AccountHandOvers } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import type { AppModule, ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
@@ -79,7 +80,9 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
-			Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>> | Layer.Services<Ports<TModules>>
+			| Exclude<Effect.Services<ModuleField<TModules[number], "accountHandOver">>, Layer.Success<Services<TModules> | Ports<TModules>>>
+			| Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>>
+			| Layer.Services<Ports<TModules>>
 		>;
 		readonly migrations: {
 			readonly loader: Migrator.Loader<MigrationRequirements<TModules>>;
@@ -111,7 +114,9 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	const admin = adminPages(...modules.flatMap((module) => module.admin ?? []));
 	const defaults = Layer.mergeAll(Layer.empty, ...modules.map((module) => module.ports ?? Layer.empty));
 	const ports = Layer.merge(defaults, (yield* ModuleReplacements).layer);
+	const handOvers = modules.flatMap(({ accountHandOver }) => (accountHandOver === undefined ? [] : [accountHandOver]));
 	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
+	const services = Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports));
 	return {
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
 		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(Layer.provideMerge(wording)),
@@ -123,7 +128,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 		},
 		queues,
 		requestServices: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.requestServices ?? Layer.empty)),
-		services: Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports)),
+		services: Layer.effect(AccountHandOvers, Effect.all(handOvers)).pipe(Layer.provideMerge(services)),
 		workers: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.workers ?? Layer.empty)),
 	};
 });

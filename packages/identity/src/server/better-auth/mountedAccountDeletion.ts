@@ -1,35 +1,26 @@
-import { type Context, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
+import type { RoleSet } from "@shivaedev/access/roleSet.ts";
+import { AssignRoles } from "#roles.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
+import { AccountHandOvers } from "#server/AccountHandOvers.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
-import type { AuthSchemaDeclaration, RoleTables } from "#server/better-auth/define.ts";
+import type { AuthSchemaDeclaration } from "#server/better-auth/define.ts";
 import { deleteAccount } from "#server/better-auth/deleteAccount.ts";
 import { eraseAccount } from "#server/better-auth/eraseAccount.ts";
-import { assignerRoles } from "#server/better-auth/guardLastAssigner.ts";
-
-export interface AccountHandOver<E> {
-	readonly handOver: (userId: string) => Effect.Effect<void, E>;
-}
-
-export interface AccountDeletionOptions<TIdentifier, E> {
-	readonly handOver?: Context.Service<TIdentifier, AccountHandOver<E>> | undefined;
-}
 
 // A hand-over's failure is the application's to fix, so it is reported rather than answered to the person.
-export function accountDeletion<TIdentifier = never, E = never, TRole extends string = never>(
-	auth: Pick<AuthSchemaDeclaration, "options"> & { readonly roles?: RoleTables<TRole>["roles"] | undefined },
-	options: AccountDeletionOptions<TIdentifier, E> = {},
-) {
+export function mountedAccountDeletion(auth: Pick<AuthSchemaDeclaration, "options"> & { readonly roles?: RoleSet | undefined }) {
 	return Layer.effect(AccountDeletion)(
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			const reactivity = yield* Reactivity.Reactivity;
-			const service = options.handOver === undefined ? undefined : yield* options.handOver;
+			const handOvers = yield* AccountHandOvers;
 			const policy = {
-				assigners: auth.roles === undefined ? [] : assignerRoles(auth.roles),
+				assigners: auth.roles?.holders(AssignRoles) ?? [],
 				auth,
-				handOver: (userId: string) => (service === undefined ? Effect.void : Effect.orDie(service.handOver(userId))),
+				handOver: (userId: string) => Effect.forEach(handOvers, (service) => Effect.orDie(service.handOver(userId)), { discard: true }),
 			};
 			return AccountDeletion.of({
 				delete: (password) =>
