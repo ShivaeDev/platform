@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.108.0 - 2026-12-23
+
+### Added
+
+- `code/unused` reports an entry of a catalog in `pnpm-workspace.yaml` that no package references.
+- The Biome preset turns on `useImportExtensions`, `useImportsFirst` and `noRestrictedDependencies`. A relative import names its file with the extension, imports stand above all other code, and a dependency that Node or a smaller package replaces, such as `rimraf`, is a finding that names the replacement.
+- The Biome preset turns on `noConditionalExpect`, `noJasmineGlobals`, `noOuterScopeInIsolatedFunctions`, `noTailwindRawColors`, `noUnresolvedDefaultImport`, `noUselessReExportAll` and `useMathTrunc`. An `expect` that runs only under a condition is a finding, because such a test can pass without checking anything. A Tailwind class with a raw palette color is a finding; use a color token of the app's theme instead. An application with many raw colors records them with `quality baseline write` and lowers the count over time.
+
+### Changed
+
+- Workspace patterns and the `files` of `files/ascii` are matched by Node's `path.matchesGlob`, so extended globs, brace ranges and escapes work instead of being refused. A pattern with an unclosed `{` or `[` no longer fails; it matches nothing.
+- `tsconfig/base.json` no longer repeats settings that are defaults of TypeScript 7: `strict` and its parts, `noUncheckedSideEffectImports`, `libReplacement` and `stableTypeOrdering`. The checks stay the same; a config on an older TypeScript has to set them itself.
+- `tests/story-engine` runs almost four times as fast: it asks the compiler only about names that a story reads like a service, such as `yield* Orders`. A service whose name starts with a small letter is not seen as one.
+- `tests/story-specs` reports the first test in a file instead of a `vi.mock` above it, and no longer reports a file only because it calls `kit.trait(...)` or `Array.from("text", callback)`. In a `.unit` file it points to the line that uses a clock or a mock instead of its import.
+- `tests/story-engine` recognizes a service, `story.engine` and a constructor by the names a story writes, such as `yield* Orders`, `story.engine` and `makeOrders()`. It no longer follows them through a local alias or a destructured `engine`, and it reports `new` only for classes of engine libraries such as `new PgBoss()`. A verb that a story takes but never uses counts as used; Biome reports the unused name.
+- `imports/admin-paths` lets a feature's registration name a module of its own `admin/` folder, as in `admin: [Statistics]`.
+
+### Fixed
+
+- `docs/references` also reports a link to a folder with a heading that the folder's `README.md` does not have, such as `https://github.com/acme/tools/tree/main/packages/lib#gone`. Link to a heading that is there.
+- `tests/story-engine` no longer fails on a class whose base the compiler cannot read, and no longer takes an error class of Effect such as `new Migrator.MigrationError(...)` for a constructor.
+
+### Breaking
+
+- The rule `boundaries/http-status` is gone. It reported `response.status === 404` and passed the same check on a destructured `status`, so it asked for exceptions without keeping statuses out of domain code. Delete every exception and baseline entry that names it.
+
 ## 0.107.0 - 2026-12-22
 
 ### Added

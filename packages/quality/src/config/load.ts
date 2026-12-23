@@ -1,7 +1,7 @@
 import { Effect, type FileSystem, Path } from "effect";
-import { readConfig } from "#adapters/readConfig.ts";
 import { type ConfigInput, decodeConfig } from "#config/decode.ts";
 import { DEFAULT_EXTENSIONS } from "#config/defaultExtensions.ts";
+import { readConfig } from "#config/read.ts";
 import { type ResolvedRules, resolveRules } from "#config/resolve.ts";
 import { validOrFail } from "#decoded.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";

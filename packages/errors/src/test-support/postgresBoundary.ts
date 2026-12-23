@@ -1,8 +1,9 @@
-import { Cause, Deferred, Effect, ErrorReporter, Layer, Predicate, Schema } from "effect";
+import { Cause, Effect, ErrorReporter, Layer, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -41,21 +42,15 @@ const rename = {
 	payload: { title: Schema.String },
 	success: Schema.Void,
 };
-const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename), Rpc.make("RenameShoppingOrConflict", rename));
+const Notes = RpcGroup.make(Rpc.make("RenameShopping", rename));
 
 const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: string) {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql.withTransaction(sql`set local lock_timeout = '50ms'`.pipe(Effect.andThen(sql`update notes set title = ${title} where id = 1`)));
 });
 
-const bounded = rpcBoundary(rename.error);
 const handlers = Notes.toLayer({
-	RenameShopping: ({ title }) => bounded(renameShopping(title)),
-	RenameShoppingOrConflict: ({ title }) =>
-		renameShopping(title).pipe(
-			Effect.catchReason("SqlError", "UniqueViolation", () => Effect.fail(new Conflict({ field: "title", message: "Title is taken" }))),
-			bounded,
-		),
+	RenameShopping: ({ title }) => rpcBoundary(rename.error)(renameShopping(title)),
 });
 
 function warningsOf(logs: readonly RecordedLog[]) {
@@ -110,24 +105,12 @@ export const postgresBoundary = storyKit({
 				story.tell(`the client renames Shopping to ${title}`);
 				return call(client.RenameShopping({ title }));
 			},
-			renameShoppingOrConflict: (title: string) => {
-				story.tell(`the client renames Shopping to ${title} through the RPC that declares a taken title as Conflict`);
-				return call(client.RenameShoppingOrConflict({ title }));
-			},
 		};
 	},
 });
 
 export function shoppingLockedElsewhere() {
 	return postgresBoundary.trait("rows", "another connection holds the row lock on Shopping in an open transaction", ({ sql }) =>
-		Effect.gen(function* () {
-			const held = yield* Deferred.make<void>();
-			yield* Effect.forkScoped(
-				sql.withTransaction(
-					sql`select id from notes where id = 1 for update`.pipe(Effect.andThen(Deferred.succeed(held, undefined)), Effect.andThen(Effect.never)),
-				),
-			);
-			yield* Deferred.await(held);
-		}),
+		heldLock(sql`select id from notes where id = 1 for update`),
 	);
 }

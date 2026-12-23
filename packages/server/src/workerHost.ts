@@ -24,7 +24,7 @@ export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, 
 			Effect.gen(function* () {
 				const release = yield* announcedRelease;
 				const modules = yield* describedModules(app);
-				return describedServices(app, modules, "worker").pipe(Layer.provideMerge(describedDatabase(app, modules, "worker", release)));
+				return (yield* describedServices(app, modules, "worker")).pipe(Layer.provideMerge(describedDatabase(app, modules, "worker", release)));
 			}),
 		),
 	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));

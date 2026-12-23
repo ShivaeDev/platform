@@ -46,13 +46,13 @@ A generated app includes a GitHub Actions workflow that calls Platform's [`app-c
 
 Generated apps reference Quality’s app TypeScript preset, hook setup and CI command, `@shivaedev/build`'s Vite and test configuration, and Platform’s local database and development helpers. Their shared behavior comes from installed packages, so fixes reach existing apps with a dependency update. The app keeps its plugins, paths, environment, migration composition, CI workflow and deployment resources.
 
-Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. To use another piece, add its version to that catalog and refer to it the same way. `create-app update` sets the pins in that catalog itself: it raises each one to the release's version, keeps a newer one, adds a pin that the starter starts to use and removes the pins that no manifest refers to.
+Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. `pnpm add --save-catalog-name=framework @shivaedev/webhooks` adds another piece, here `webhooks`. Leave the option out for a package that is not from Platform. `create-app update` sets the pins in that catalog itself: it raises each one to the release's version, keeps a newer one, adds a pin that the starter starts to use and removes the pins that no manifest refers to.
 
 ### Work in the app
 
 Run `pnpm run setup` after cloning the generated repository to install dependencies and the hook for that checkout. Run `pnpm ready` for the full local gate: lint, typecheck, build and tests, using the same script as CI.
 
-`pnpm dev` first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18.6 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
+`pnpm dev` first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
 
 After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 

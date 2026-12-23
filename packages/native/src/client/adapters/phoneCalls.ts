@@ -1,22 +1,30 @@
 import { KeychainAccess } from "@aparajita/capacitor-secure-storage";
 import { SystemBarsStyle } from "@capacitor/core";
-import { Effect } from "effect";
-import { NativeStartFailed } from "#client/NativeStartFailed.ts";
+import { type Duration, Effect } from "effect";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 
-const START_LIMIT = "10 seconds";
+const ANSWER_LIMIT = "10 seconds";
 
 interface Registered {
 	readonly remove: () => Promise<void>;
 }
 
-// A call the start waits for. A plugin that is broken on this phone may stay silent, and waiting for it would leave the page blank for good.
-export function startCall(message: string) {
-	return <A, E, R>(call: Effect.Effect<A, E, R>) =>
-		call.pipe(
-			Effect.mapError((cause) => new NativeStartFailed({ cause, message })),
-			Effect.timeoutOrElse({ duration: START_LIMIT, orElse: () => Effect.fail(new NativeStartFailed({ message })) }),
+export function call<A>(message: string, run: () => Promise<A>) {
+	return Effect.tryPromise({ catch: (cause) => new NativeFailed({ cause, message }), try: run });
+}
+
+// A plugin that is broken on this phone may stay silent, and waiting for it would leave the page blank for good.
+export function answered(message: string, duration: Duration.Input = ANSWER_LIMIT) {
+	return <A, E, R>(asked: Effect.Effect<A, E, R>) =>
+		asked.pipe(
+			Effect.mapError((cause) => new NativeFailed({ cause, message })),
+			Effect.timeoutOrElse({ duration, orElse: () => Effect.fail(new NativeFailed({ message })) }),
 		);
+}
+
+export function answer<A>(message: string, run: () => Promise<A>, duration?: Duration.Input) {
+	return Effect.tryPromise({ catch: (cause) => cause, try: run }).pipe(answered(message, duration));
 }
 
 function remove(registered: Registered) {
@@ -45,12 +53,12 @@ export const registerListener = Effect.fnUntraced(function* (register: () => Pro
 
 export const listen = Effect.fnUntraced(function* (register: (plugins: PhonePlugins) => Promise<Registered>) {
 	const plugins = yield* PhonePlugins;
-	yield* registerListener(() => register(plugins)).pipe(startCall("The phone's App plugin did not answer"));
+	yield* registerListener(() => register(plugins)).pipe(answered("The phone's App plugin did not answer"));
 });
 
 export const launchLink = Effect.gen(function* () {
 	const { app } = yield* PhonePlugins;
-	const launch = yield* Effect.tryPromise(() => app.getLaunchUrl()).pipe(startCall("The phone's App plugin did not say which link opened the app"));
+	const launch = yield* answer("The phone's App plugin did not say which link opened the app", () => app.getLaunchUrl());
 	return launch?.url;
 });
 

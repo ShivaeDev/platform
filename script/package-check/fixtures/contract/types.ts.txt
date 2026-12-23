@@ -24,7 +24,7 @@ notes.item("1")
 // @ts-expect-error Field rejections accept only the struct's keys.
 Rename.reject.Invalid({ field: "body", message: "" })
 const shapes: readonly QueryShape[] = [Get]
-// @ts-expect-error QueryShape.reads keeps its type from @shivaedev/types through the packed declarations.
+// @ts-expect-error QueryShape.reads keeps its return type through the packed declarations.
 export const readsName: string = shapes[0]?.reads({ id: 1 })
 
 import { stream } from "@shivaedev/contract/operation.ts"

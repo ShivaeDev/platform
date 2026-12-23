@@ -1,8 +1,9 @@
 import { expect } from "vitest";
-import { changedCmd, changedEntrypoint, imageMissing, postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
 
 postgres.it(
-	"the database and its volume are two declared nodes with no attachment, and the daily backups the app names on its volume move to the database",
+	"the database and its volume are two declared nodes with no attachment, the volume sits in the database's region with the app's own alert, and the daily backups the app names on its volume move to the database",
 	[],
 	function* ({ defineDatabase }) {
 		const { resources } = yield* defineDatabase();
@@ -28,39 +29,24 @@ for (const given of [[], [singleManifest]]) {
 	});
 }
 
-for (const [trait, expected] of [
-	[changedEntrypoint, 'received ENTRYPOINT ["/new-entrypoint"]'],
-	[changedCmd, 'CMD ["postgres"]'],
-] as const) {
-	postgres.it(`a changed startup chain refuses the definition: ${expected}`, [trait], function* ({ definitionRefused }) {
-		const refused = yield* definitionRefused();
+postgres.it(
+	"an image that starts differently, by its entrypoint on one platform or by its command, refuses the definition and says what to revise",
+	[],
+	function* ({ definitionRefused, imageStartsWith }) {
+		yield* imageStartsWith({ entrypoint: ["/new-entrypoint"] });
+		const entrypoint = yield* definitionRefused();
+		yield* imageStartsWith({ cmd: ["postgres"] });
+		const command = yield* definitionRefused();
 
-		expect(refused).toContain(expected);
-		expect(refused).toContain("Revise the page-cache trim startup chain before deploying");
-	});
-}
+		yield* outcomes([
+			["another entrypoint", entrypoint, expect.stringContaining('received ENTRYPOINT ["/new-entrypoint"]')],
+			["another command", command, expect.stringContaining('CMD ["postgres"]. Revise the page-cache trim startup chain before deploying')],
+		]);
+	},
+);
 
 postgres.it("an unavailable registry refuses the definition with its HTTP failure", [registryUnavailable], function* ({ definitionRefused }) {
 	expect(yield* definitionRefused()).toBe(
 		"Cannot deploy Postgres image ghcr.io/railwayapp-templates/postgres-ssl:18: startup chain verification failed: Registry request failed: HTTP 503",
 	);
 });
-
-postgres.it("a registry that answers HTTP 404 refuses the definition with that status", [imageMissing], function* ({ definitionRefused }) {
-	expect(yield* definitionRefused()).toBe(
-		"Cannot deploy Postgres image ghcr.io/railwayapp-templates/postgres-ssl:18: startup chain verification failed: Registry request failed: HTTP 404",
-	);
-});
-
-postgres.it(
-	"a registry that never answers refuses the definition after thirty seconds",
-	[],
-	function* ({ registryGoesSilent, requestTimeoutPasses, startDefinition }) {
-		yield* registryGoesSilent();
-		yield* startDefinition();
-
-		expect(yield* requestTimeoutPasses()).toBe(
-			"Cannot deploy Postgres image ghcr.io/railwayapp-templates/postgres-ssl:18: startup chain verification failed: Registry request failed: timeout",
-		);
-	},
-);

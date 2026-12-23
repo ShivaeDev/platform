@@ -6,13 +6,9 @@ One PostgreSQL on your machine for the development and tests of all your apps, w
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import { dockerEnvironment } from "@shivaedev/local-postgres/server/dockerEnvironment.ts";
-import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
+import { LOCAL_SERVER, prepareDatabases } from "@shivaedev/local-postgres/server/localPostgres.ts";
 
-const setup = Effect.gen(function* () {
-	const postgres = localPostgres(yield* dockerEnvironment);
-	yield* postgres.prepareDatabases([`${LOCAL_SERVER}/notes_dev`, `${LOCAL_SERVER}/notes_test`]);
-});
+const setup = prepareDatabases([`${LOCAL_SERVER}/notes_dev`, `${LOCAL_SERVER}/notes_test`]);
 
 NodeRuntime.runMain(setup.pipe(Effect.provide(NodeServices.layer)));
 ```
@@ -21,9 +17,9 @@ It starts PostgreSQL if none runs and makes the databases that are missing. A na
 
 ## What the machine needs
 
-Either Docker, or your own PostgreSQL 18.6 on port 55432 and `psql`. `LOCAL_SERVER` signs in as `postgres` with the password `postgres`. With Docker, the first run makes the container `development-postgres` and a volume of the same name for its data.
+Either Docker, or your own PostgreSQL 18 on port 55432 and `psql`. `LOCAL_SERVER` signs in as `postgres` with the password `postgres`. With Docker, the first run makes the container `development-postgres` and a volume of the same name for its data.
 
-**Another version of PostgreSQL on that port is refused, never upgraded.** Your data stays as it is, and moving it to 18.6 is up to you.
+**An older or newer major version on that port is refused, never upgraded.** Your data stays as it is, and moving it to PostgreSQL 18 is up to you. Any 18.x is fine.
 
 ## Keep tests away from other databases
 
@@ -44,7 +40,9 @@ It fails unless the URL is on this machine, has one of these names and uses one 
 ## Ask the database something
 
 ```ts
-const version = yield* postgres.sql(`${LOCAL_SERVER}/notes_dev`, "SHOW server_version");
+import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
+
+const version = yield* sql(`${LOCAL_SERVER}/notes_dev`, "SHOW server_version");
 ```
 
 This is for setup scripts and answers with text. The app itself uses its SQL client.

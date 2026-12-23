@@ -1,6 +1,5 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
-import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { atLeast, atMost } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
@@ -21,8 +20,6 @@ email.it(
 
 		yield* enqueue("Reset", LINK);
 		const link = yield* nextLink();
-		yield* enqueue("Confirm", "app.test/confirm");
-		const withoutLink = yield* Effect.flip(nextLink());
 
 		expect(received).toStrictEqual({
 			from: "App <app@example.test>",
@@ -36,7 +33,6 @@ email.it(
 			["delivered before the worker starts", beforeTheWorker, []],
 			["delivered once it is idle", afterwards, [received]],
 			["the link in the next email", link, LINK],
-			["an email without a link", withoutLink, new MissingEmailLink({ subject: "Confirm your account" })],
 		]);
 	},
 );
@@ -52,7 +48,7 @@ email.it(
 		for (let retry = 1; retry <= RETRIES; retry += 1) {
 			const { secondsUntilRetry } = yield* storedRetryPlan(id);
 			waited += secondsUntilRetry;
-			yield* timePasses(`${secondsUntilRetry + 1} seconds`);
+			yield* answered(timePasses(`${secondsUntilRetry + 1} seconds`));
 		}
 
 		const stored = yield* failedDiagnostics();

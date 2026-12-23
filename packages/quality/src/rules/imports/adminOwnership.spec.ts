@@ -1,239 +1,152 @@
 import { adminPaths } from "#rules/imports/adminPaths.ts";
-import { importStory, repositoryHas } from "#test/importStory.ts";
+import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-for (const directory of ["", "packages/app/"]) {
-	importStory.it(
-		`admin registration dependencies outside admin/ name their destination in ${directory || "the root"}`,
-		[
-			repositoryHas(
-				{ content: 'import "./adminRegistration.ts";', path: `${directory}src/modules/notes/server/registration.ts` },
-				{
-					content:
-						'import { permissionMiddleware as check } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "#admin/permissions.ts";\nimport "./queries/read.ts";\nexport const statistics = check(ReadStatistics);',
-					path: `${directory}src/modules/notes/server/adminRegistration.ts`,
-				},
-				{ content: "export const read = 1;", path: `${directory}src/modules/notes/server/queries/read.ts` },
-			),
-		],
-		function* ({ check, findings }) {
-			yield* check(adminPaths);
+const POLLS = {
+	"package.json": '{ "name": "polls", "type": "module", "imports": { "#*": "./src/*" }, "workspaces": ["packages/*"] }',
+	"packages/ui/package.json": '{ "name": "@polls/ui", "exports": { "./*": "./src/*" } }',
+	"packages/ui/src/Chart.tsx": "export const Chart = () => null;\n",
+	"src/client/admin/module.ts": `import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
+import { AdminShell } from "#client/admin/Shell.tsx";
+import { adminScreens } from "#generated/client/adminScreens.ts";
 
-			yield* assertThat(yield* findings(), (actual) =>
-				actual.toEqual([
-					{
-						file: `${directory}src/modules/notes/server/adminRegistration.ts`,
-						message: `Only admin permissions or registrations reach this file. Move it to ${directory}src/modules/notes/server/admin/.`,
-					},
-					{
-						file: `${directory}src/modules/notes/server/queries/read.ts`,
-						message: `Only admin permissions or registrations reach this file. Move it to ${directory}src/modules/notes/server/admin/queries/.`,
-					},
-				]),
-			);
-		},
-	);
-}
+export const adminModule = adminApp({ screens: adminScreens, shell: AdminShell });
+`,
+	"src/client/admin/Shell.tsx": "export const AdminShell = () => null;\n",
+	"src/client/modules.ts": `import { adminModule } from "#client/admin/module.ts";
+import { operatorsModule } from "#client/operators/module.ts";
+import { exportsModule } from "#modules/exports/client/module.tsx";
+import { pollsModule } from "#modules/polls/client/module.tsx";
 
-importStory.it(
-	"an admin permission identifies a misplaced guarded handler",
-	[
-		repositoryHas(
-			{
-				content:
-					'import { requirePermission as demand } from "@shivaedev/identity/server/requirePermission.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport const handler = () => demand(ReadStatistics);',
-				path: "src/modules/notes/server/handler.ts",
-			},
-			{ content: "export const ReadStatistics = {};", path: "src/modules/admin/permissions.ts" },
-		),
-	],
-	function* ({ check, messages }) {
+export const clientModules = [exportsModule, pollsModule, adminModule, operatorsModule];
+`,
+	"src/client/Navigation.tsx": `import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
+import { historyScreen } from "#modules/exports/client/admin/historyScreen.tsx";
+
+export const Navigation = [useAdminNavigation, historyScreen];
+`,
+	"src/client/operators/module.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/client/admin/operators/.
+import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
+
+export const operatorsModule = adminApp({ screens: [] });
+`,
+	"src/modules/admin/people/client/Avatar.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/people/client/.
+export const Avatar = () => null;
+`,
+	"src/modules/exports/client/admin/historyScreen.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/exports/client/.
+export const historyScreen = {};
+`,
+	"src/modules/exports/client/admin/make.ts": "export const makeExports = () => ({});\n",
+	"src/modules/exports/client/Download.tsx": "export const Download = () => null;\n",
+	"src/modules/exports/client/module.tsx": `import { makeExports } from "#modules/exports/client/admin/make.ts";
+import { Download } from "#modules/exports/client/Download.tsx";
+
+export const exportsModule = [Download, makeExports];
+`,
+	"src/modules/polls/admin/pages.ts": 'export const pages = ["/admin/results"];\n',
+	"src/modules/polls/admin/permissions.ts": "export const ReadResults = {};\n",
+	"src/modules/polls/admin/Results.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+import { summarize } from "#modules/polls/summarize.ts";
+
+export const Results = defineModule({ middleware: permissionMiddleware(ReadResults), operations: [summarize] });
+`,
+	"src/modules/polls/client/admin/Legend.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/client/.
+export const Legend = () => null;
+`,
+	"src/modules/polls/client/admin/resultsScreen.tsx": `import { Chart } from "@polls/ui/Chart.tsx";
+import { Results } from "#modules/polls/admin/Results.ts";
+import { Bars } from "#modules/polls/client/charts/Bars.tsx";
+import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
+
+export const resultsScreen = [Results, Bars, Chart, PollScreen];
+`,
+	"src/modules/polls/client/charts/Bars.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/charts/.
+export const Bars = () => null;
+`,
+	"src/modules/polls/client/module.tsx": `import { Legend } from "#modules/polls/client/admin/Legend.tsx";
+import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
+
+export const pollsModule = [Legend, PollScreen];
+`,
+	"src/modules/polls/client/PollScreen.tsx": `import { Avatar } from "#modules/admin/people/client/Avatar.tsx";
+
+export const PollScreen = () => Avatar();
+`,
+	"src/modules/polls/client/votersScreen.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/.
+import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
+
+export const votersScreen = adminScreen({ path: "/admin/voters" });
+`,
+	"src/modules/polls/readResults.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
+import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const readResults = permissionReadPolicy(ReadResults);
+`,
+	"src/modules/polls/roles.ts": "export const CastVote = {};\n",
+	"src/modules/polls/server/admin/Recount.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/server/.
+export const Recount = {};
+`,
+	"src/modules/polls/server/admin/registration.ts": `import { countVotes } from "#modules/polls/server/queries/countVotes.ts";
+import { votes } from "#modules/polls/server/votes.ts";
+
+export const adminRegistration = [countVotes, votes];
+`,
+	"src/modules/polls/server/exportVotes.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/.
+import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const exportVotes = () => requirePermission(ReadResults);
+`,
+	"src/modules/polls/server/queries/countVotes.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/server/admin/queries/.
+export const countVotes = () => 0;
+`,
+	"src/modules/polls/server/registration.ts": `import { pages } from "#modules/polls/admin/pages.ts";
+import { Results } from "#modules/polls/admin/Results.ts";
+import { Recount } from "#modules/polls/server/admin/Recount.ts";
+import { adminRegistration } from "#modules/polls/server/admin/registration.ts";
+import { votes } from "#modules/polls/server/votes.ts";
+
+export const polls = { admin: [Results, adminRegistration], operations: [Recount], pages, votes };
+`,
+	"src/modules/polls/server/results.spec.ts": `import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const asked = ReadResults;
+`,
+	"src/modules/polls/server/votes.ts": "export const votes = {};\n",
+	"src/modules/polls/summarize.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
+export const summarize = () => "";
+`,
+	"src/modules/polls/turnout.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { ReadResults } from "#modules/polls/admin/permissions.ts";
+
+export const turnout = { middleware: permissionMiddleware(ReadResults) };
+`,
+	"src/modules/polls/voting.ts": `import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { CastVote } from "#modules/polls/roles.ts";
+
+export const voting = { middleware: permissionMiddleware(CastVote) };
+`,
+	"src/server/legacyScreen.ts": `import { adminScreen } from "#server/html.ts";
+
+export const legacyScreen = adminScreen("Polls moved to the new address");
+`,
+	"tests/admin/signIn.ts": "export const signIn = () => {};\n",
+	"tests/start.ts": `import { signIn } from "./admin/signIn.ts";
+
+signIn();
+`,
+};
+
+ruleStory.it(
+	"code that only administrators reach lives in an admin/ folder, and members never reach into one",
+	[repositoryShows(POLLS), repositoryLinks("node_modules/@polls/ui", "../../packages/ui")],
+	function* ({ check, marked }) {
 		yield* check(adminPaths);
 
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual(["Only admin permissions or registrations reach this file. Move it to src/modules/notes/server/admin/."]),
-		);
-	},
-);
-
-importStory.it(
-	"member reach through a helper reports admin implementations with a member destination",
-	[
-		repositoryHas(
-			{ content: 'import "./helper.ts";', path: "src/modules/notes/client/Screen.ts" },
-			{ content: 'export { view } from "./admin/View.ts";', path: "src/modules/notes/client/helper.ts" },
-			{ content: "export const view = 1;", path: "src/modules/notes/client/admin/View.ts" },
-		),
-	],
-	function* ({ check, findings }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* findings(), (actual) =>
-			actual.toEqual([
-				{ file: "src/modules/notes/client/admin/View.ts", message: "Member code reaches this admin/ file. Move it to src/modules/notes/client/." },
-			]),
-		);
-	},
-);
-
-importStory.it(
-	"a member registration names a module of its admin folder, which shares member persistence",
-	[
-		repositoryHas(
-			{
-				content: 'import "../admin/Statistics.ts";\nimport "./admin/registration.ts";\nimport "./member.ts";',
-				path: "src/modules/notes/server/registration.ts",
-			},
-			{ content: 'import "./repository.ts";', path: "src/modules/notes/server/member.ts" },
-			{ content: "export const repository = {};", path: "src/modules/notes/server/repository.ts" },
-			{ content: 'import "./read.ts";\nexport const adminRegistration = {};', path: "src/modules/notes/server/admin/registration.ts" },
-			{ content: 'import "../repository.ts";', path: "src/modules/notes/server/admin/read.ts" },
-			{ content: 'import "../server/admin/read.ts";\nexport const Statistics = {};', path: "src/modules/notes/admin/Statistics.ts" },
-			{ content: 'import "../member.ts";', path: "src/modules/notes/server/admin/read.spec.ts" },
-		),
-	],
-	function* ({ check, findings }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
-	},
-);
-
-importStory.it(
-	"a member client module cannot import an admin view directly",
-	[
-		repositoryHas(
-			{ content: 'import "./admin/View.ts";', path: "src/modules/notes/client/module.tsx" },
-			{ content: "export const view = 1;", path: "src/modules/notes/client/admin/View.ts" },
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(["Member code reaches this admin/ file. Move it to src/modules/notes/client/."]));
-	},
-);
-
-importStory.it(
-	"whole admin modules and literal dynamic imports retain reachability across cycles",
-	[
-		repositoryHas(
-			{ content: 'export const load = () => import("../../../users/client/View.ts");', path: "src/modules/admin/users/client/registration.ts" },
-			{ content: 'import "./helper.ts";\nexport const view = 1;', path: "src/modules/users/client/View.ts" },
-			{ content: 'import "./View.ts";', path: "src/modules/users/client/helper.ts" },
-		),
-	],
-	function* ({ check, files }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* files(), (actual) => actual.toEqual(["src/modules/users/client/View.ts", "src/modules/users/client/helper.ts"]));
-	},
-);
-
-importStory.it(
-	"a member type import also names the shared destination for an admin file",
-	[
-		repositoryHas(
-			{ content: 'import type { Page } from "./admin/page.ts";\nexport const member = 1;', path: "src/member.ts" },
-			{ content: "export interface Page { readonly id: string }", path: "src/admin/page.ts" },
-		),
-	],
-	function* ({ check, findings }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* findings(), (actual) =>
-			actual.toEqual([{ file: "src/admin/page.ts", message: "Member code reaches this admin/ file. Move it to src/." }]),
-		);
-	},
-);
-
-importStory.it(
-	"test consumers do not turn admin implementations into member code",
-	[
-		repositoryHas(
-			{ content: "export const page = {};", path: "src/admin/page.ts" },
-			{ content: 'import "./admin/page.ts";', path: "src/page.spec.ts" },
-		),
-	],
-	function* ({ check, findings }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
-	},
-);
-
-importStory.it(
-	"member registration composition cannot import an admin view directly",
-	[
-		repositoryHas(
-			{ content: 'import "./admin/View.ts";', path: "src/modules/notes/client/registration.ts" },
-			{ content: "export const view = 1;", path: "src/modules/notes/client/admin/View.ts" },
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(["Member code reaches this admin/ file. Move it to src/modules/notes/client/."]));
-	},
-);
-
-importStory.it(
-	"a misplaced admin page and its aliased dependency belong in admin folders",
-	[
-		repositoryHas(
-			{ content: '{"compilerOptions":{"paths":{"#*": ["./src/*"]}}}', path: "tsconfig.json" },
-			{
-				content:
-					'import { adminScreen as page } from "@shivaedev/admin/client/adminApp.ts";\nimport "#modules/notes/schema.ts";\nexport const statistics = page();',
-				path: "src/modules/notes/pages.ts",
-			},
-			{ content: "export const schema = {};", path: "src/modules/notes/schema.ts" },
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual([
-				"Only admin permissions or registrations reach this file. Move it to src/modules/notes/admin/.",
-				"Only admin permissions or registrations reach this file. Move it to src/modules/notes/admin/.",
-			]),
-		);
-	},
-);
-
-importStory.it(
-	"permission middleware identifies an admin-only module outside admin paths",
-	[
-		repositoryHas(
-			{
-				content:
-					'import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport const statisticsCheck = permissionMiddleware(ReadStatistics);',
-				path: "src/modules/notes/statisticsCheck.ts",
-			},
-			{ content: "export const ReadStatistics = {};", path: "src/admin/permissions.ts" },
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual(["Only admin permissions or registrations reach this file. Move it to src/modules/notes/admin/."]),
-		);
-	},
-);
-
-importStory.it(
-	"a member consumer of a whole admin module names the matching member module folder",
-	[
-		repositoryHas(
-			{ content: 'import "../../admin/users/client/View.ts";', path: "src/modules/notes/client/Screen.ts" },
-			{ content: "export const view = 1;", path: "src/modules/admin/users/client/View.ts" },
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(adminPaths);
-
-		yield* assertThat(yield* messages(), (actual) => actual.toEqual(["Member code reaches this admin/ file. Move it to src/modules/users/client/."]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(POLLS));
 	},
 );

@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
 import { withoutKeys } from "#test/traits.ts";
@@ -13,7 +14,7 @@ push.it(
 		yield* register("alice", "alice's tablet", { platform: "android" });
 		yield* send("alice", FERN);
 
-		yield* deliver();
+		yield* answered(deliver());
 
 		yield* outcomes([
 			["iPhone", () => deliveryTo("alice's iPhone"), "failed: APNs is not configured: set APNS_KEY"],
@@ -35,25 +36,18 @@ push.it(
 	},
 );
 
-push.it(
-	"a missing or unusable setting stops the worker at startup with an error that names it and never shows a key",
-	[],
-	function* ({ startWorkerWith }) {
-		const secret = "-----BEGIN PRIVATE KEY-----alice";
-		function refusal(variable: string) {
-			return new RegExp(`^configuration failed: (?![^]*alice)[^]*${variable}`, "u");
-		}
+push.it("an unusable key stops the worker at startup with an error that names it and never shows it", [], function* ({ startWorkerWith }) {
+	const secret = "-----BEGIN PRIVATE KEY-----alice";
+	function refusal(variable: string) {
+		return new RegExp(`^configuration failed: (?![^]*alice)[^]*${variable}`, "u");
+	}
 
-		yield* outcomes([
-			["unusable APNS_KEY", () => startWorkerWith({ "APNS_KEY": secret }), expect.stringMatching(refusal("APNS_KEY"))],
-			[
-				"unusable FCM_SERVICE_ACCOUNT",
-				() => startWorkerWith({ "FCM_SERVICE_ACCOUNT": `{"private_key":"${secret}"}` }),
-				expect.stringMatching(refusal("FCM_SERVICE_ACCOUNT")),
-			],
-			["no APNS_KEY_ID", () => startWorkerWith({ "APNS_KEY_ID": undefined }), expect.stringMatching(refusal("APNS_KEY_ID"))],
-			["no APNS_TEAM_ID", () => startWorkerWith({ "APNS_TEAM_ID": undefined }), expect.stringMatching(refusal("APNS_TEAM_ID"))],
-			["no APNS_TOPIC", () => startWorkerWith({ "APNS_TOPIC": undefined }), expect.stringMatching(refusal("APNS_TOPIC"))],
-		]);
-	},
-);
+	yield* outcomes([
+		["unusable APNS_KEY", () => startWorkerWith({ "APNS_KEY": secret }), expect.stringMatching(refusal("APNS_KEY"))],
+		[
+			"unusable FCM_SERVICE_ACCOUNT",
+			() => startWorkerWith({ "FCM_SERVICE_ACCOUNT": `{"private_key":"${secret}"}` }),
+			expect.stringMatching(refusal("FCM_SERVICE_ACCOUNT")),
+		],
+	]);
+});

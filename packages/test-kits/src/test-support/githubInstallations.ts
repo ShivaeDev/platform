@@ -27,7 +27,7 @@ export const githubInstallations = storyKit({
 				},
 				scope: {
 					path: "/installation/scope",
-					reply: (request) => ({ body: { scope: scopeOf(request) ?? "no live token" } }),
+					reply: (request) => ({ body: { scope: scopeOf(request) } }),
 				},
 			}),
 			tokenLifetime: "10 minutes",
@@ -82,17 +82,6 @@ export const githubInstallations = storyKit({
 					Effect.provide(scoped[scope]),
 					Effect.map(({ installation }) => `read as installation ${installation}`),
 					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
-				);
-			},
-			replayedTokenScope: () => {
-				story.tell("a stale copy of the first installation token asks for its scope");
-				return HttpClient.get(`${provider.server.url}/installation/scope`, {
-					headers: { authorization: `Bearer ${provider.credentials.tokenPrefix}-1` },
-				}).pipe(
-					Effect.flatMap((response) => response.json),
-					Effect.map((body) => Schema.decodeUnknownSync(Scoped)(body).scope),
-					Effect.provide(FetchHttpClient.layer),
-					Effect.orDie,
 				);
 			},
 			replaysFirstToken: () => {

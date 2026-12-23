@@ -1,21 +1,30 @@
 # Setup
 
-For someone whose test database needs more than the application's migrations. The [README](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits) shows the usual case.
+For a package that brings its own tables, and for a test server that runs out of something. An app takes its database from [its description](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#story-kits).
 
-## Rows that every story needs
+## A package with its own tables
 
-`fixtures` runs once, after the setup, and every copy then has its rows. Rows of a single story belong in a trait instead.
+`makePostgresTestLayer` takes the package's migrations. `fixtures` runs once, after them, and every copy then has its rows; rows of a single story belong in a trait instead.
 
 ```ts
+import { Effect } from "effect";
+import { Migrator, SqlClient } from "effect/sql";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
+
 export const postgres = makePostgresTestLayer({
-	...clientOptions({ url: testDatabase.url }),
-	initialize, // the function in the README
+	url: testDatabase.url,
+	migrations: { loader: Migrator.fromRecord({ "1_countries": countriesTable }), lockTimeout: "5 seconds" },
 	fixtures: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		yield* sql`insert into countries ${sql.insert([{ code: "DE" }, { code: "FR" }])}`;
 	}),
 });
 ```
+
+A kit takes `layer: postgres`, `runIf: testDatabase` and `around: withIsolatedDatabase`. Tables that are not made by migrations go into `initialize`, a function of the database's address that returns an Effect, in place of `migrations`.
 
 Fixtures that need a client of their own, as Better Auth does, are a function of the database's address: `fixtures: (templateUrl) => …`. Acquire the client inside it, so that it closes before the first copy is made: PostgreSQL copies only a database that nobody uses.
 

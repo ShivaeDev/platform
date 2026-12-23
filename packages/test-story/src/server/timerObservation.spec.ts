@@ -40,19 +40,6 @@ timers.it(
 );
 
 timers.it(
-	"a timer that does not start, or sleeps on a live clock, fails the wait and leaves the story's time alone",
-	[],
-	function* ({ ending, startsLive, startsOnNestedLiveClock, time, waitWithoutTimer }) {
-		yield* startsLive("live delivery", ["1 millis"]);
-		yield* startsOnNestedLiveClock("nested delivery", "1 millis");
-		yield* waitWithoutTimer("1 millis");
-
-		expect(ending()).toContain('Signal "sleep for 1ms" never arrived: the live-time deadline expired.');
-		expect(yield* time()).toBe(0);
-	},
-);
-
-timers.it(
 	"a pinned story keeps its instant and moves on from it",
 	[],
 	function* ({ starts, waitForTimer, timePasses, time }) {

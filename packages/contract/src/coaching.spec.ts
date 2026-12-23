@@ -7,7 +7,7 @@ notesApp.it(
 	"olivia coaches alice: over one connection she writes in alice's journal and in her own, a call that names erin goes to erin, and each open journal stays whose it is",
 	[],
 	function* ({ alice, erin, olivia }) {
-		yield* olivia.opens("my journal", "alice's journal", "alice's journal, through her binding");
+		yield* olivia.opens("my journal", "alice's journal", "alice's journal, through her binding", "erin's journal, through alice's binding");
 
 		yield* outcomes([
 			["olivia writes for alice", () => olivia.writesInJournal("Ran 5k", { for: "alice" }), "done"],
@@ -21,6 +21,7 @@ notesApp.it(
 				() => olivia.shown("alice's journal, through her binding"),
 				["alice: ", "alice: Ran 5k", "alice: Ran 5k, Slept 8h"],
 			],
+			["erin's journal through alice's binding", () => olivia.shown("erin's journal, through alice's binding"), ["erin: ", "erin: Lifted"]],
 			["erin's journal", () => Effect.andThen(erin.opens("my journal"), erin.shown("my journal")), ["erin: Lifted"]],
 			["whose stream olivia follows through alice's binding", () => olivia.journalOwner("alice"), "alice"],
 			["olivia's connections", () => Effect.map(olivia.connections(), ({ open, opened }) => ({ open, opened })), { open: 1, opened: 1 }],

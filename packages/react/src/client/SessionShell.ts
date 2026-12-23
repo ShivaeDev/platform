@@ -1,3 +1,5 @@
+import { useAtomMount } from "@effect/atom-react";
+import * as Atom from "effect/reactivity/Atom";
 import { type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { LoadFailureContext } from "#client/AppFailure.ts";
@@ -14,6 +16,8 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 	return createElement(Fragment, null, children);
 }
 
+const UNWATCHED: Atom.Atom<unknown> = Atom.make(undefined);
+
 interface Shell {
 	readonly children: ReactNode;
 	readonly connection: AppConnection;
@@ -27,6 +31,8 @@ interface Shell {
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary and the shell read the session as it is now. A signed-in viewer reaches a guest-only page only while the auth owner still reports a session the server has ended, so the signed-in shell, with its way to sign out, never wraps one.
 export function SessionShell({ children: page, connection, loadFailure, notices, queryLook, session, shell }: Shell) {
 	const current = session();
+	// A visitor of a signed-out page gets no connection for this alone; the watch starts on the connection of the session.
+	useAtomMount(current === null ? UNWATCHED : connection.hostPage);
 	const signedIn = current !== null && current !== undefined;
 	const bare = useOutsideShell(signedIn);
 	const shelled = bare

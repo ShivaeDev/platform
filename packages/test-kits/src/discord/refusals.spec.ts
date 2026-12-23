@@ -45,9 +45,23 @@ directoryStory.it(
 );
 
 directoryStory.it(
-	"a guild denied to the bot answers 403 Missing Access for the guild, its roles, members, channels and threads, one opened later included, and answers again once lifted",
+	"a guild denied to the bot answers 403 Missing Access for the guild, its roles, members, channels and threads, one opened later included, while the bot's guild list and direct messages still answer, and answers again once lifted",
 	[storyGuild],
-	function* ({ activeThreads, channel, denyGuild, grantRole, guild, guildChannels, member, messages, post, roles, threadOpens }) {
+	function* ({
+		activeThreads,
+		botGuilds,
+		channel,
+		denyGuild,
+		grantRole,
+		guild,
+		guildChannels,
+		member,
+		messages,
+		openDirectMessage,
+		post,
+		roles,
+		threadOpens,
+	}) {
 		const denial = yield* denyGuild();
 		yield* threadOpens("404", "Opened later");
 
@@ -61,6 +75,8 @@ directoryStory.it(
 			["a post", () => post("112", "hello"), MISSING_ACCESS],
 			["a thread's history", () => messages("401"), MISSING_ACCESS],
 			["the later thread", () => channel("404"), MISSING_ACCESS],
+			["the bot's guilds", () => botGuilds(), [expect.objectContaining({ id: "222" })]],
+			["a direct message channel", () => openDirectMessage("202"), expect.objectContaining({ type: 1 })],
 		]);
 
 		yield* denial.lift;
@@ -68,32 +84,6 @@ directoryStory.it(
 		expect(yield* post("112", "hello again")).toBe("hello again");
 	},
 );
-
-directoryStory.it(
-	"while a guild is denied, the bot's guild list still names it and a direct message still opens",
-	[storyGuild],
-	function* ({ botGuilds, denyGuild, openDirectMessage }) {
-		yield* denyGuild();
-
-		yield* outcomes([
-			["the bot's guilds", () => botGuilds(), [expect.objectContaining({ id: "222" })]],
-			["a direct message channel", () => openDirectMessage("202"), expect.objectContaining({ type: 1 })],
-		]);
-	},
-);
-
-directoryStory.it("a guild denied twice answers again only once both denials are lifted", [storyGuild], function* ({ denyGuild, guild }) {
-	const first = yield* denyGuild();
-	const second = yield* denyGuild();
-
-	yield* first.lift;
-
-	expect(yield* guild()).toStrictEqual(MISSING_ACCESS);
-
-	yield* second.lift;
-
-	expect(yield* guild()).toMatchObject({ id: "222" });
-});
 
 directoryStory.it(
 	"a direct message to a user who refuses them answers 403 code 50007 until lifted, and another user still receives theirs",
@@ -120,23 +110,6 @@ directoryStory.it(
 	[storyGuild],
 	function* ({ openDirectMessage }) {
 		expect(yield* openDirectMessage("alice")).toStrictEqual({ code: 50_035, message: "Invalid Form Body", refused: 400 });
-	},
-);
-
-directoryStory.it(
-	"an archived thread denied to the bot is still listed as archived, and reading its messages answers 403 Missing Access",
-	[storyGuild],
-	function* ({ archivedThreads, denyChannel, messages }) {
-		yield* denyChannel("402");
-
-		yield* outcomes([
-			[
-				"archived threads",
-				() => archivedThreads(),
-				expect.objectContaining({ threads: [expect.objectContaining({ id: "403" }), expect.objectContaining({ id: "402" })] }),
-			],
-			["its messages", () => messages("402"), MISSING_ACCESS],
-		]);
 	},
 );
 

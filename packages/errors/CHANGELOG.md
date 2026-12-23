@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.1 - 2026-12-23
+
+### Changed
+
+- `schemaSensitiveKeys` scans the schemas of an operation once per process, so the stories of an app that build many hosts run faster.
+- the check for fields that are secret in one place and public in another leaves no traces. An app wrote one for each of its operations at every start.
+
 ## 0.23.0 - 2026-12-22
 
 ### Changed

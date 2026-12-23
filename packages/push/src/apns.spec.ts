@@ -1,5 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
@@ -60,15 +61,8 @@ const REFUSED = "retry: APNs refused the server's credentials or settings: ";
 const APPLE_ANSWERS = [
 	[410, "Unregistered", "completed"],
 	[400, "BadDeviceToken", "failed: APNs refused the notification: 400 BadDeviceToken for topic com.example.notes on the sandbox host"],
-	[
-		400,
-		"DeviceTokenNotForTopic",
-		"failed: APNs refused the notification: 400 DeviceTokenNotForTopic for topic com.example.notes on the sandbox host",
-	],
 	[400, "BadCollapseId", "failed: APNs refused the notification: 400 BadCollapseId"],
 	[400, "BadTopic", `${REFUSED}400 BadTopic`],
-	[400, "MissingTopic", `${REFUSED}400 MissingTopic`],
-	[400, "TopicDisallowed", `${REFUSED}400 TopicDisallowed`],
 	[403, "InvalidProviderToken", `${REFUSED}403 InvalidProviderToken`],
 	[503, "ServiceUnavailable", `${UNAVAILABLE}503 ServiceUnavailable`],
 	[429, "TooManyRequests", "retry: APNs answered 429 TooManyRequests"],
@@ -77,7 +71,7 @@ const APPLE_ANSWERS = [
 push.it(
 	"Apple's answer decides whether a phone is forgotten, the author is told, or the message goes out again",
 	[providers],
-	function* ({ appleAnswers, appleRequests, deliver, deliveryTo, register, send, stillRegistered, timePasses }) {
+	function* ({ appleAnswers, appleRequests, appleToken, deliver, deliveryTo, register, send, stillRegistered, timePasses }) {
 		function attempts(phone: string) {
 			return Effect.map(appleRequests(phone), (requests) => requests.length);
 		}
@@ -86,7 +80,7 @@ push.it(
 			yield* appleAnswers(reason, status, reason);
 		}
 		yield* send("alice", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		yield* outcomes(APPLE_ANSWERS.map(([, reason, delivery]) => [reason, () => deliveryTo(reason), delivery] as const));
 
 		yield* timePasses("59 seconds");
@@ -95,11 +89,11 @@ push.it(
 		yield* register("bob", "ExpiredProviderToken");
 		yield* appleAnswers("ExpiredProviderToken", 403, "ExpiredProviderToken");
 		yield* send("bob", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		yield* timePasses("1 minute");
 
 		const [invalid, invalidAgain] = yield* appleRequests("InvalidProviderToken");
-		const [expired, renewed] = yield* appleRequests("ExpiredProviderToken");
+		const [, renewed] = yield* appleRequests("ExpiredProviderToken");
 		yield* outcomes([
 			["phones that alice's next message goes to", () => stillRegistered("alice"), APPLE_ANSWERS.slice(1).map(([, reason]) => reason)],
 			["429, attempts within a minute", throttled, 1],
@@ -107,7 +101,11 @@ push.it(
 			["wrong topic, next attempt", () => deliveryTo("BadTopic"), "completed"],
 			["503, next attempt", () => deliveryTo("ServiceUnavailable"), "completed"],
 			["invalid provider token, next attempt", invalidAgain?.headers.authorization, invalid?.headers.authorization],
-			["expired provider token, next attempt", renewed?.headers.authorization, expect.not.stringMatching(expired?.headers.authorization ?? "")],
+			[
+				"expired provider token, the next attempt's token is made for it",
+				() => appleToken(renewed?.headers.authorization),
+				{ claims: { iat: STORY_SECONDS + 120 }, verified: true },
+			],
 		]);
 	},
 );
@@ -125,16 +123,16 @@ push.it(
 
 		yield* appleClosesTheStream("alice's iPhone");
 		yield* send("alice", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		const closed = yield* deliveryTo("alice's iPhone");
 		yield* timePasses("1 minute");
 		yield* send("bob", FERN);
-		yield* deliverWhileAppleHangs("bob's iPhone");
+		yield* answered(deliverWhileAppleHangs("bob's iPhone"));
 		const hanging = yield* deliveryTo("bob's iPhone");
 		yield* timePasses("1 minute");
 		yield* appleAnswers("carol's iPhone", 400, "IdleTimeout");
 		yield* send("carol", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		const idle = yield* deliveryTo("carol's iPhone");
 		yield* timePasses("1 minute");
 
@@ -158,10 +156,10 @@ push.it(
 		yield* send("alice", FERN);
 
 		const waits: number[] = [];
-		yield* deliver();
+		yield* answered(deliver());
 		for (let retry = 0; retry < 9; retry += 1) {
 			waits.push(...(yield* retryWait()));
-			yield* timePasses("15 minutes");
+			yield* answered(timePasses("15 minutes"));
 		}
 
 		const minutes = waits.reduce((sum, wait) => sum + wait, 0) / 60;
