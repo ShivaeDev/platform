@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { programFiles } from "#compiler/programFiles.ts";
+import { askNames, programFiles } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { contextCaptureCheck } from "#contextCaptureCheck.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
@@ -19,6 +19,9 @@ const CHECKS = [
 	{ id: "suppressions/no-double-cast", prepare: typedCastCheck },
 ] as const;
 
+// These read few names, so asking for every name of a package first costs more than it saves.
+const READ_FEW_NAMES: ReadonlySet<string> = new Set(["effect/context-capture", "effect/service-model"]);
+
 export type CheckId = (typeof CHECKS)[number]["id"];
 export type Checked = ReadonlyMap<CheckId, readonly Finding[]>;
 
@@ -36,6 +39,9 @@ const checkPackage = Effect.fn("PackageChecks.checkPackage")(function* (root: st
 	const wanted = [...new Set(selected.flatMap(({ files }) => files))];
 	const compiled = yield* compiler.packageProgram(root, directory, wanted);
 	const read = programFiles(compiled, root, wanted);
+	if (selected.some(({ id }) => !READ_FEW_NAMES.has(id))) {
+		askNames(compiled, read);
+	}
 	return yield* Effect.forEach(selected, ({ check, files, id }) => {
 		const paths = new Set(files.map((file) => file.path));
 		return Effect.sync(() => ({
