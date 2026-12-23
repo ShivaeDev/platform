@@ -20,7 +20,7 @@ function configFile(test: TestUserConfig): string {
 	return `import { appendFileSync, readFileSync } from 'node:fs';
 
 if (process.env.ATTEMPT === undefined) {
-	const variables = ['NODE_COMPILE_CACHE', 'NODE_ENV', 'TEST', 'VITEST'];
+	const variables = ['NODE_ENV', 'TEST', 'VITEST'];
 	appendFileSync('${ATTEMPTS}', JSON.stringify(Object.fromEntries(variables.map((name) => [name, process.env[name] ?? 'unset']))) + '\\n');
 	process.env.ATTEMPT = String(readFileSync('${ATTEMPTS}', 'utf8').trim().split('\\n').length);
 }

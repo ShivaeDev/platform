@@ -41,7 +41,9 @@ export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R,
 		...(behindProxy ? PROXIED : {}),
 		...env,
 	});
-	const context = yield* Layer.build(Layer.provide(host, [Layer.succeed(JobsClientFactory, jobs.clientFactory), recorded, environment]));
+	const context = yield* Layer.build(
+		host.pipe(Layer.provide([Layer.succeed(JobsClientFactory, jobs.clientFactory), environment]), Layer.provideMerge(recorded)),
+	);
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(address)) {
 		return yield* Effect.die("A started host listens on a TCP port");

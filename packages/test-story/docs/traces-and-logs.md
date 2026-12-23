@@ -66,7 +66,6 @@ app.it("exports a leaked credential and omits a redacted credential", [], functi
 ```
 
 - `exportsSecret(value)` looks through every export for the value, also where it is escaped or URL-encoded. It does not look at the transport's headers.
-- `queries()` lists the SQL that was traced.
 - `errors()` lists each failure once, with its operation, message, service and type.
 - `untilSpan(matches, { name })` waits for an exported span.
 - `spans` and `requests` hold the decoded spans and the raw requests.

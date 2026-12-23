@@ -23,7 +23,7 @@ export const ACCEPTS: Readonly<Record<string, readonly Option[]>> = {
 	"baseline tighten": ["staged"],
 	"baseline write": ["rule"],
 	ci: ["coverage"],
-	fix: ["rule"],
+	fix: [],
 	"hooks install": ["force"],
 	"hooks pre-commit": [],
 	"hooks status": [],

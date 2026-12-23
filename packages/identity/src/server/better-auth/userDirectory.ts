@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
@@ -6,14 +6,14 @@ import { assignRole } from "#server/better-auth/assignRole.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { deleteUser } from "#server/better-auth/deleteUser.ts";
 import { userDirectoryReads } from "#server/better-auth/userDirectoryReads.ts";
+import { heldReactivity } from "#server/heldReactivity.ts";
 import { UserDirectory } from "#server/UserDirectory.ts";
 
 export function betterAuthUserDirectory<TRole extends string>(auth: RoleTables<TRole>) {
 	return Layer.effect(UserDirectory)(
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
-			const existing = yield* Effect.serviceOption(Reactivity.Reactivity);
-			const reactivity = Option.isSome(existing) ? existing.value : yield* Reactivity.make;
+			const reactivity = yield* heldReactivity;
 			const reads = yield* userDirectoryReads(auth.roles, auth.options);
 			return {
 				...reads,

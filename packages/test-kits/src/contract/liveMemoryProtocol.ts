@@ -9,7 +9,7 @@ import { type LiveChannel, onChannel } from "#contract/adapters/onChannel.ts";
 import { layerMemoryProtocol, type MemoryProtocolOptions } from "#contract/testing.ts";
 
 // Each host owns its change channel, also when several clients share one runtime's memo map.
-export function liveChannel(): Layer.Layer<LiveChannel> {
+function liveChannel(): Layer.Layer<LiveChannel> {
 	return Layer.fresh(liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer)));
 }
 

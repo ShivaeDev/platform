@@ -4,7 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { RpcClient } from "effect/rpc";
 import { clientApp } from "@shivaedev/react/client/app.ts";
-import { clientModule, type RegisteredSession } from "@shivaedev/react/client/module.ts";
+import type { RegisteredSession } from "@shivaedev/react/client/module.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
@@ -32,30 +32,27 @@ export interface Browser {
 }
 
 function adminScreens({ roleNames, sessionId }: Browser, signOut: Atom.AtomResultFn<void, void>) {
-	return clientModule({}, () => ({}), {
-		admin: [
-			adminScreen(UsersPage, (users) => ({
-				component: () => (
-					<RoleNamesContext.Provider value={roleNames}>
-						<UsersView api={users} />
-					</RoleNamesContext.Provider>
-				),
-			})),
-			adminScreen(SessionsPage, (sessions) => ({
-				component: () => <SessionsScreen currentSessionId={sessionId} list={sessions.list.query} revoke={sessions.revoke} signOut={signOut} />,
-			})),
-			adminScreen(JobsPage, (jobs) => ({
-				component: () => <JobsView api={jobs} />,
-			})),
-		],
-	});
+	return [
+		adminScreen(UsersPage, (users) => ({
+			component: () => (
+				<RoleNamesContext.Provider value={roleNames}>
+					<UsersView api={users} />
+				</RoleNamesContext.Provider>
+			),
+		})),
+		adminScreen(SessionsPage, (sessions) => ({
+			component: () => <SessionsScreen currentSessionId={sessionId} list={sessions.list.query} revoke={sessions.revoke} signOut={signOut} />,
+		})),
+		adminScreen(JobsPage, (jobs) => ({
+			component: () => <JobsView api={jobs} />,
+		})),
+	];
 }
 
 export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: string) {
 	const session = Atom.make(browser.session);
 	// The app forgets its session once the server has ended it, which shows the signed-out pages.
 	const signOut = Atom.fn<void>()((_, get) => Effect.tap(browser.signOut, () => Effect.sync(() => get.set(session, null))));
-	const screens = adminScreens(browser, signOut);
 	const runtime = yield* clientRuntime;
 	const connections = yield* Queue.unbounded<void>();
 	runtime.addGlobalLayer(
@@ -65,7 +62,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const tracked = yield* connectionActivity(
-		clientApp([homeModule, screens, adminApp({ modules: [screens], shell: AdminShell })], {
+		clientApp([homeModule, adminApp({ screens: adminScreens(browser, signOut), shell: AdminShell })], {
 			protocol: browser.protocol,
 			runtime,
 			url: "http://localhost/rpc",

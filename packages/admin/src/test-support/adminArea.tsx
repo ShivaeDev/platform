@@ -3,7 +3,6 @@ import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
-import { clientModule } from "@shivaedev/react/client/module.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
@@ -18,9 +17,8 @@ import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
-const tasksModule = clientModule({}, () => ({}), { admin: [tasksScreen] });
-const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }))] });
-const modules = [homeModule, tasksModule, usersModule];
+const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }));
+const adminModule = adminApp({ screens: [usersScreen, tasksScreen], shell: AdminShell });
 
 interface Visit {
 	readonly history: RouterHistory;
@@ -45,7 +43,7 @@ function shellOf({ container }: Rendered) {
 }
 
 const visit = Effect.fnUntraced(function* (person: Person, path: string, area: boolean) {
-	const app = clientApp(area ? [...modules, adminApp({ modules, shell: AdminShell })] : modules, { url: "memory://admin-area" });
+	const app = clientApp(area ? [homeModule, adminModule] : [homeModule], { url: "memory://admin-area" });
 	const session = person === "the visitor" ? null : { user: { id: person, permissions: Access.grants(TEAM[person]) } };
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const signOut = Atom.fn<void>()(() => Effect.void);

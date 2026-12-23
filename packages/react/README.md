@@ -250,7 +250,7 @@ const publish = useAction(client.publish, {
 
 A handler gets the error and the input. It returns a notice, `"message"` for the error's own message, or `"silent"` for nothing. In a form it can also return `{ field: "title", message: "…" }`, which puts the message beside that input. You can reword a shared rejection in the same way.
 
-`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure.
+`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. If the call crashes, the server gets a report all the same.
 
 ### Where notices appear
 
