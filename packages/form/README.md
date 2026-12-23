@@ -117,7 +117,7 @@ The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outs
 | Server values arrive while a save runs          | They are the baseline, and the save does not replace them.                    |
 | `order.revert()`                                | Goes back to the latest baseline and removes an optional field she has added. |
 
-To refuse a save that would overwrite someone else's change, compare `order.origins.value` with the values the server has now. It holds, for each edited field, the encoded value that the edit grew from, or `undefined` for an optional field that was absent. A newer value from the server does not move it, and it comes back with [the draft after a reload](#what-survives-a-reload):
+When two people edit the same field, the last save wins, with or without a reload. To refuse a save that would overwrite someone else's change, compare `order.origins.value` with the values the server has now. It holds, for each edited field, the encoded value that the edit grew from, or `undefined` for an optional field that was absent. A newer value from the server does not move it, and it comes back with [the draft after a reload](#what-survives-a-reload):
 
 ```ts
 order.change("name", "Copy paper");
