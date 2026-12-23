@@ -1,5 +1,5 @@
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
-import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope } from "effect";
+import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope, Struct } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -117,7 +117,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		return lookup();
 	});
 	const sessions: SessionPolicy["Service"] = {
-		...mounted.sessions,
+		...(settings.roles === undefined ? Struct.omit(mounted.sessions, ["roles"]) : mounted.sessions),
 		provider: {
 			get: (headers) =>
 				Effect.map(
