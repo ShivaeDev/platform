@@ -35,7 +35,7 @@ export function exceptionConfig(declarations: readonly ExceptionDeclaration[]): 
 		rules[group] = { ...rules[group], [name]: "off" };
 	}
 	return {
-		includes: includes.length === 0 ? [] : ["**", ...includes.filter((pattern) => pattern !== "**")],
+		includes: includes.filter((pattern) => pattern !== "**"),
 		overrides: native.filter((entry) => !everywhere(entry)).map(({ files, rule }) => nativeOverride(files, rule)),
 		rules,
 	};

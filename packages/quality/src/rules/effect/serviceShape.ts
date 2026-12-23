@@ -16,7 +16,7 @@ import {
 	type SourceFile,
 	type TypeNode,
 } from "typescript/ast";
-import { inTestSupport } from "#naming/unsafeFolders.ts";
+import { isTestSupport } from "#naming/testName.ts";
 
 const SHAPED = new Set(["Service", "ServiceClass"]);
 // Effect names a service's shape after its key, so a shape under another name, such as TimeZone, is data.
@@ -50,7 +50,7 @@ function shapesIn(source: SourceFile): ReadonlyMap<string, string> {
 			node.forEachChild(visit);
 		}
 	}
-	if (!(inTestSupport(source.fileName) || EFFECT.test(source.fileName))) {
+	if (!(isTestSupport(source.fileName) || EFFECT.test(source.fileName))) {
 		visit(source);
 	}
 	return names;

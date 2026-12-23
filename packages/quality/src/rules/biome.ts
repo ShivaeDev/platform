@@ -48,7 +48,9 @@ const reportOf = Effect.fn("Biome.reportOf")(function* ({ exceptions = [], nonEf
 		return yield* known;
 	}
 	const left = skippedHalves?.has("biome") === true ? withoutScanner : [];
-	const report = yield* Effect.cached(biomeReport(root, ["check"], [...fileExclusions(exceptions), ...left], ["."], nonEffectFolders));
+	const report = yield* Effect.cached(
+		biomeReport(root, ["check"], ["."], { exceptions: [...fileExclusions(exceptions), ...left], nonEffectFolders }),
+	);
 	reports.set(sources, report);
 	return yield* report;
 });

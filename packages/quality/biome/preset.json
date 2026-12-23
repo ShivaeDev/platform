@@ -519,7 +519,7 @@
 				"noDoneCallback": "off",
 				"noEnum": "error",
 				"noExportedImports": "error",
-				"noIncrementDecrement": "error",
+				"noIncrementDecrement": { "level": "error", "options": { "allowForLoopAfterthoughts": true } },
 				"noInferrableTypes": "error",
 				"noInlineStyles": "off",
 				"noMultiAssign": "error",

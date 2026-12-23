@@ -3,7 +3,8 @@ import { Effect, Schema } from "effect";
 import { parseConfig, relocateConfig } from "#adapters/biome/relocateConfig.ts";
 import { exceptionConfig, type RulesOff } from "#biome/exceptionConfig.ts";
 import { gitIgnorePatterns } from "#biome/gitIgnorePatterns.ts";
-import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
+import type { BiomeOptions } from "#biome/Options.ts";
+import { rootConfigText } from "#biome/rootConfig.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { ignoredPaths } from "#inventory/trackedPaths.ts";
 
@@ -22,23 +23,13 @@ function linterWithRulesOff(linter: unknown, off: RulesOff): unknown {
 
 export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(function* <TValue, TError, TRequirements>(
 	root: string,
-	declarations: readonly ExceptionDeclaration[],
+	options: BiomeOptions,
 	run: (args: readonly string[]) => Effect.Effect<TValue, TError, TRequirements>,
-	nonEffectFolders: readonly string[] = [],
-	liftAdapters = false,
 ) {
-	const { includes, overrides, rules } = exceptionConfig(declarations);
+	const { includes, overrides, rules } = exceptionConfig(options.exceptions ?? []);
 	const gitIgnores = gitIgnorePatterns(root, (yield* ignoredPaths(root)) ?? []);
-	const { config, text } = yield* Effect.gen(function* () {
-		for (const candidate of ["biome.json", "biome.jsonc"]) {
-			const content = yield* readOptionalText(join(root, candidate));
-			if (content !== undefined) {
-				return { config: candidate, text: content };
-			}
-		}
-		return { config: "biome.json", text: "{}" };
-	});
-	const own = yield* parseConfig(config, text);
+	const { path: config, text } = yield* rootConfigText((candidate) => readOptionalText(join(root, candidate)));
+	const own = yield* parseConfig(config, text ?? "{}");
 	const files = isObject(own.files) ? own.files : {};
 	if (
 		(own.files !== undefined && !isObject(own.files))
@@ -53,11 +44,11 @@ export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(functi
 		...own,
 		files: {
 			...files,
-			includes: [...previousIncludes, ...includes.filter((pattern) => pattern !== "**"), ...gitIgnores, "!.worktrees"],
+			includes: [...previousIncludes, ...includes, ...gitIgnores, "!.worktrees"],
 		},
 		linter: linterWithRulesOff(own.linter, rules),
 		overrides: [...previousOverrides, ...overrides],
 	};
-	const path = yield* relocateConfig(root, join(root, config), generated, nonEffectFolders, liftAdapters);
+	const path = yield* relocateConfig(root, join(root, config), generated, options);
 	return yield* run([`--config-path=${path}`]);
 });

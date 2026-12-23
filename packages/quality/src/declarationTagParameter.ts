@@ -17,15 +17,14 @@ import {
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isPropertySignatureDeclaration,
-	isShorthandPropertyAssignment,
 	isSpreadElement,
 	isVariableDeclaration,
 	type Node,
 	type ParameterDeclaration,
 } from "typescript/ast";
-import { type Checker, SymbolFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
+import { type Checker, SymbolFlags } from "typescript/sync";
 import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
-import { signatureAt, symbolAt } from "#compiler/symbols.ts";
+import { signatureAt, symbolAt, valueAt } from "#compiler/symbols.ts";
 import { contextPick, middlewareCall } from "#declaringCall.ts";
 import { holdsKey } from "#holdsKey.ts";
 import { presenceCheck } from "#presenceCheck.ts";
@@ -48,14 +47,10 @@ function functionBody(parameter: ParameterDeclaration): Node | undefined {
 	return isFunctionDeclaration(fn) || isFunctionExpression(fn) || isArrowFunction(fn) || isMethodDeclaration(fn) ? fn.body : undefined;
 }
 
-function referredSymbol(checker: Checker, node: Identifier): TypeScriptSymbol | undefined {
-	return isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
-}
-
 function everyReference(checker: Checker, body: Node, name: Identifier, permitted: (reference: Identifier) => boolean): boolean {
 	const symbol = symbolAt(checker, name);
 	function visit(node: Node): boolean {
-		if (isIdentifier(node) && node !== name && referredSymbol(checker, node) === symbol && !permitted(node)) {
+		if (isIdentifier(node) && node !== name && valueAt(checker, node) === symbol && !permitted(node)) {
 			return false;
 		}
 		return node.forEachChild((child) => !visit(child)) !== true;

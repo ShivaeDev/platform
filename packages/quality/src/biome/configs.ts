@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { resolvePackage } from "#biome/resolvePackage.ts";
+import { rootConfigText } from "#biome/rootConfig.ts";
 import type { Json, JsonText } from "#compiler/readJson.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
@@ -31,8 +32,6 @@ interface Loaded {
 }
 
 type ReadText = RuleInputs["readText"];
-
-const ROOT_CONFIGS: readonly string[] = ["biome.json", "biome.jsonc"];
 
 const NESTED = /(?:^|\/)biome\.jsonc?$/u;
 
@@ -103,13 +102,6 @@ const chainOf = Effect.fn("Biome.chainOf")(function* (readText: ReadText, path: 
 	return { layers: [...parents.flatMap((parent) => parent.layers), layer], problems: parents.flatMap((parent) => parent.problems) };
 });
 
-const rootConfigPath = Effect.fn("Biome.rootConfigPath")(function* (readText: ReadText) {
-	const present = yield* Effect.forEach(ROOT_CONFIGS, (path) => Effect.map(readText(path), (text) => (text === undefined ? [] : [path])), {
-		concurrency: "unbounded",
-	});
-	return present.flat()[0];
-});
-
 export interface BiomeConfigs {
 	readonly chains: readonly Chain[];
 	readonly problems: readonly Finding[];
@@ -117,8 +109,8 @@ export interface BiomeConfigs {
 }
 
 export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({ files, readText }: RuleInputs) {
-	const root = yield* rootConfigPath(readText);
-	const rootChain = root === undefined ? { layers: [], problems: [] } : yield* chainOf(readText, root);
+	const { path: root, text } = yield* rootConfigText(readText);
+	const rootChain = text === undefined ? { layers: [], problems: [] } : yield* chainOf(readText, root);
 	const loaded = new Set(rootChain.layers.map((layer) => layer.path));
 	const nested = files.filter((path) => NESTED.test(path) && path !== root && !loaded.has(path));
 	const below = yield* Effect.forEach(nested, (path) => Effect.map(chainOf(readText, path), (chain) => ({ base: directoryOf(path), ...chain })), {
@@ -128,6 +120,6 @@ export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({ files, 
 	return {
 		chains: all.filter((chain) => chain.layers.length > 0).map(({ base, layers }) => ({ base, layers })),
 		problems: all.flatMap((chain) => chain.problems),
-		root: root ?? "biome.json",
+		root,
 	} satisfies BiomeConfigs;
 });

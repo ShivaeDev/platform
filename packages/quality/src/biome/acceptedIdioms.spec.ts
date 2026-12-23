@@ -6,6 +6,7 @@ import { helperNamed, invalidTestTitle } from "#test/titleInputs.ts";
 const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
 const TITLE = "lint/nursery/useValidTestTitle";
 const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
+const INCREMENT = "lint/style/noIncrementDecrement";
 const HTML = "lint/security/noDangerouslySetInnerHtml";
 
 const SHADOWING = [
@@ -33,6 +34,21 @@ const RETITLE = {
 	path: "src/Retitle.tsx",
 };
 
+const COUNTING = {
+	content: [
+		"export function counted(items: string[], total: number) {",
+		"\tfor (let i = 0; i < total; i++) {",
+		"\t\titems.push(String(i));",
+		"\t}",
+		"\tlet next = 0;",
+		"\tnext++;",
+		"\treturn items[next++];",
+		"}",
+		"",
+	].join("\n"),
+	path: "src/counted.ts",
+};
+
 const HELPERS = ["describe", "it", "test"].map(helperNamed);
 const WRONG_TITLES = ["src/titles.spec.ts", "src/titles.test.ts", "src/test-support/titles.ts"].map(invalidTestTitle);
 
@@ -44,6 +60,7 @@ biomeStory.it(
 			effectRootImports("src/effect.ts"),
 			...SHADOWING,
 			RETITLE,
+			COUNTING,
 			...HELPERS,
 			...WRONG_TITLES,
 			{
@@ -66,6 +83,7 @@ biomeStory.it(
 			["every module of effect under its own name", () => linesOf(SHADOWED, "src/effect.ts"), []],
 			...SHADOWING.map(({ path }) => [`a global's name taken in ${path}`, () => linesOf(SHADOWED, path), [1]] as const),
 			["failure handlers keyed by an error tag", () => messages(RETITLE.path), []],
+			["i++ in the head of a loop, as a statement and inside an expression", () => linesOf(INCREMENT, COUNTING.path), [6, 7]],
 			...HELPERS.map(({ path }) => [`a function of the application in ${path}`, () => linesOf(TITLE, path), []] as const),
 			...WRONG_TITLES.map(({ path }) => [`a number as the title of a test in ${path}`, () => linesOf(TITLE, path), [3]] as const),
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],

@@ -2,7 +2,7 @@ import { isCallExpression } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
-import { inTestSupport } from "#naming/unsafeFolders.ts";
+import { isTestSupport } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { failureFindings } from "#rules/effect/failureFindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
@@ -15,7 +15,7 @@ function handlesFailures(file: SourceFile): boolean {
 function failuresIn(checker: Checker, file: ProgramFile): readonly Finding[] {
 	const found = new Map<string, Finding>();
 	for (const call of nodesWhere(file.tree, isCallExpression)) {
-		for (const { message, node } of failureFindings(checker, call, inTestSupport(file.path))) {
+		for (const { message, node } of failureFindings(checker, call, isTestSupport(file.path))) {
 			found.set(`${String(node.pos)}:${message}`, findingAt(file, node, message));
 		}
 	}
