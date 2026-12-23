@@ -173,7 +173,7 @@ export default defineConfig({
 
 - `entries`: files that are started by their path. No import reaches them, so they would count as unused.
 - `nonEffectFolders`: code that is deliberately not Effect, such as a game engine. The `effect/*` rules are off there, all others stay on.
-- `files/ascii`: files that may hold only ASCII characters. No file is checked until you name some. `quality fix` writes the `replacement` that you give a `forbidden` character.
+- `files/ascii`: files that may hold only ASCII characters. No file is checked until you name some. Give a `forbidden` character a `message` to say what to write instead.
 - `content`: files whose names follow their own format, in snake_case.
 - `suites`: tests that cover the whole app and so sit beside no file.
 

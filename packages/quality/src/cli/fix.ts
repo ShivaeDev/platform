@@ -1,7 +1,6 @@
 import { Console, Effect, FileSystem, Path } from "effect";
 import { biomeReport } from "#biome/report.ts";
 import { changedRanges } from "#cli/changedRanges.ts";
-import { fixAscii } from "#cli/fixAscii.ts";
 import { MAX_FIX_ROUNDS } from "#cli/limits.ts";
 import { loadConfig } from "#config/load.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
@@ -135,6 +134,5 @@ export const fix = Effect.fn("Cli.fix")(function* (cwd: string, config: string |
 	const { root, exceptions, nonEffectFolders } = loaded;
 	const sorted = yield* Effect.mapError(sortManifests(root), (failure) => new SetupFailure({ cause: failure, message: failure.message }));
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
-	yield* fixAscii(loaded);
 	yield* settle({ passes: biomePasses(root, exceptions, nonEffectFolders), snapshot: snapshotOf(root) });
 });
