@@ -8,7 +8,7 @@ import {
 	type Node,
 	NodeFlags,
 	type SourceFile,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { importBindings } from "#rules/stories/importBindings.ts";
 
 function constantOrigins(source: SourceFile, origins: Map<string, string>): void {

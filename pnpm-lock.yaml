@@ -255,9 +255,6 @@ catalogs:
     '@types/react-dom':
       specifier: 19.3.0
       version: 19.3.0
-    '@typescript/native':
-      specifier: npm:typescript@7.1.2
-      version: 7.1.2
     '@vitejs/plugin-react':
       specifier: 6.3.1
       version: 6.3.1
@@ -390,15 +387,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
-      '@typescript/native':
-        specifier: 'catalog:'
-        version: typescript@7.1.2
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4(patch_hash=dc0b222e3d5e9b87e514afd158e172ebaae0b5577abd0b518518940b0801cad7))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -676,9 +673,9 @@ importers:
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
-      '@typescript/native':
+      typescript:
         specifier: 'catalog:'
-        version: typescript@7.1.2
+        version: 7.1.2
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'
@@ -1739,9 +1736,6 @@ importers:
       '@shivaedev/skills':
         specifier: workspace:*
         version: link:../skills
-      '@typescript/native':
-        specifier: 'catalog:'
-        version: typescript@7.1.2
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
@@ -1751,6 +1745,9 @@ importers:
       sort-package-json:
         specifier: 'catalog:'
         version: 4.1.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'

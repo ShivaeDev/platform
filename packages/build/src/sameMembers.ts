@@ -1,4 +1,4 @@
-import type { Checker, Type } from "@typescript/native/sync";
+import type { Checker, Type } from "typescript/sync";
 
 export function sameMembers(checker: Checker, left: readonly Type[], right: readonly Type[]): boolean {
 	return left.length === right.length && left.every((member) => right.some((other) => sameType(checker, member, other)));

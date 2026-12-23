@@ -1,3 +1,4 @@
+import { Effect, Option } from "effect";
 import {
 	type InterfaceDeclaration,
 	isIdentifier,
@@ -16,8 +17,7 @@ import {
 	type TypeAliasDeclaration,
 	type TypeElement,
 	type TypeNode,
-} from "@typescript/native/ast";
-import { Effect, Option } from "effect";
+} from "typescript/ast";
 import { byText } from "#byText.ts";
 import { Compiler } from "#compiler/service.ts";
 import { textsOf } from "#inputs.ts";

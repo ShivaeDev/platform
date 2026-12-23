@@ -1,4 +1,4 @@
-import { isExportAssignment, isExportDeclaration, type SourceFile, type Statement, SyntaxKind } from "@typescript/native/ast";
+import { isExportAssignment, isExportDeclaration, type SourceFile, type Statement, SyntaxKind } from "typescript/ast";
 import { ownExports } from "#naming/ownExports.ts";
 
 function isDefault(statement: Statement): boolean {

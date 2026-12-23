@@ -1,5 +1,5 @@
-import { isCallExpression, isNewExpression, isWhileStatement, isYieldExpression, type Node, type SourceFile } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isCallExpression, isNewExpression, isWhileStatement, isYieldExpression, type Node, type SourceFile } from "typescript/ast";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 import { calledName } from "#rules/stories/calledName.ts";

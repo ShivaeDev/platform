@@ -1,5 +1,5 @@
-import { isCallExpression, isPropertyAssignment, isStringLiteralLikeNode, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isCallExpression, isPropertyAssignment, isStringLiteralLikeNode, type Node } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { isTestCode } from "#naming/testName.ts";

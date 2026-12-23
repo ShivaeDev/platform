@@ -1,12 +1,4 @@
-import {
-	type CallExpression,
-	isArrowFunction,
-	isBlock,
-	isCallExpression,
-	isExpressionStatement,
-	isIdentifier,
-	type Node,
-} from "@typescript/native/ast";
+import { type CallExpression, isArrowFunction, isBlock, isCallExpression, isExpressionStatement, isIdentifier, type Node } from "typescript/ast";
 
 function secondParameter(node: Node): string | undefined {
 	if (!isArrowFunction(node)) {

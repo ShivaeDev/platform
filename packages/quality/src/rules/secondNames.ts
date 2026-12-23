@@ -24,7 +24,7 @@ import {
 	type Statement,
 	SyntaxKind,
 	type VariableDeclaration,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { isExported } from "#compiler/nodes.ts";
 import { importOrigins, originOf } from "#rules/importOrigins.ts";
 import { registersAppModule } from "#rules/registersAppModule.ts";
