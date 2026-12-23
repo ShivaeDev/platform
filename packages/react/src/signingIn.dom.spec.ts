@@ -34,16 +34,17 @@ notesApp.it("a sign-in that is refused says why, and the next one works", [hasMi
 	expect(yield* alice.page()).toBe("Buy milk");
 });
 
-notesApp.it(
-	"the sign-in page sends alice, who is signed in already, to the page it was to return to",
-	[hasMilk, opens("alice", "/sign-in?returnTo=/notes/1")],
-	function* ({ alice }) {
+for (const [asked, landing, page] of [
+	["/sign-in?returnTo=/notes/1", "/notes/1", "Buy milk"],
+	["/join", "/", "Your notes"],
+] as const) {
+	notesApp.it(`alice, who is signed in already, opens ${asked} and is at ${landing}`, [hasMilk, opens("alice", asked)], function* ({ alice }) {
 		yield* outcomes([
-			["address", () => alice.address(), "/notes/1"],
-			["page", () => alice.page(), "Buy milk"],
+			["address", () => alice.address(), landing],
+			["page", () => alice.page(), page],
 		]);
-	},
-);
+	});
+}
 
 notesApp.it(
 	"a page for admins opens from the menu of bob, who is one, and is not there for alice, whose menu does not offer it",

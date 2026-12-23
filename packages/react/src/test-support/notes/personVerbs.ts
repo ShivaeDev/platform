@@ -133,13 +133,13 @@ export function personVerbs(world: World, person: Person) {
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
 		storageAnswers: () =>
-			Effect.flatMap(browser, ({ storage }) =>
+			Effect.flatMap(browser, (open) =>
 				Effect.andThen(
-					storage.open,
+					open.storageAnswers,
 					acts(() => Effect.void),
 				),
 			),
-		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
+		storageStalls: () => Effect.flatMap(browser, (open) => open.storageStalls),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switches: (name: string) => acts((driver) => driver.click({ name, role: "switch" })),
 		switchesInFull: () =>
