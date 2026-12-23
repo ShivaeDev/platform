@@ -1,8 +1,6 @@
 import type { TestContext } from "@effect/vitest";
 import type { Effect, Layer, Scope } from "effect";
 import type { LooseDefinition } from "#server/adapters/seed.ts";
-import { compose } from "#server/compose.ts";
-import { type ComposedKit, type Composition, type KitDefinition, type KitList, kitDefinition } from "#server/compositionTypes.ts";
 import { type AnyEffect, type EffectHook, type ErrorOf, type Hook, type HookValue, hooked, type ServicesOf } from "#server/hooked.ts";
 import type { AfterResults, AfterServices, InferredDefinition } from "#server/hookInference.ts";
 import { type StoryCrypto, storyIt } from "#server/storyIt.ts";
@@ -104,7 +102,6 @@ export interface StoryKit<TEngine, TStage extends string, TVerbs, TRun extends A
 	readonly traits: <const TGiven extends readonly Trait<TEngine, TStage, unknown>[]>(
 		...given: TGiven
 	) => Trait<TEngine, TStage, TraitServices<TGiven[number]>>;
-	readonly [kitDefinition]: KitDefinition<TEngine, TStage, TVerbs, TRun, TProvided>;
 }
 
 export function storyKit<
@@ -120,26 +117,8 @@ export function storyKit<
 >(
 	definition: InferredDefinition<TCreate, TStage, TVerbs, TProvided, TAfter, TStep, TFailed, TDiagnose, TInspect>,
 ): StoryKit<HookValue<ReturnType<TCreate>>, TStage, TVerbs, TStep | TFailed | TDiagnose, TProvided | AfterServices<TAfter>>;
-export function storyKit<const TKits extends KitList>(definition: Composition<TKits>): ComposedKit<TKits>;
-// TypeScript reports the last overload's error, so it must check both definition shapes.
-export function storyKit<
-	TCreate extends () => unknown,
-	const TStage extends string = never,
-	TVerbs extends object = object,
-	TProvided = never,
-	TAfter extends AfterResults<TStage> = Record<never, never>,
-	TStep extends AnyEffect = never,
-	TFailed extends AnyEffect = never,
-	TDiagnose extends AnyEffect = never,
-	TInspect extends (engine: HookValue<ReturnType<TCreate>>) => unknown = (engine: HookValue<ReturnType<TCreate>>) => unknown,
-	const TKits extends KitList = KitList,
->(
-	definition: InferredDefinition<TCreate, TStage, TVerbs, TProvided, TAfter, TStep, TFailed, TDiagnose, TInspect> | Composition<TKits>,
-): StoryKit<HookValue<ReturnType<TCreate>>, TStage, TVerbs, TStep | TFailed | TDiagnose, TProvided | AfterServices<TAfter>> | ComposedKit<TKits>;
-export function storyKit(input: LooseDefinition | Composition<KitList>): unknown {
-	const definition = "extends" in input ? compose(input.name, input.extends) : input;
+export function storyKit(definition: LooseDefinition): unknown {
 	return {
-		[kitDefinition]: definition,
 		it: storyIt(definition),
 		trait: (stage: string, line: string, apply: EffectHook<[engine: unknown], AnyEffect, void>) =>
 			trait(stage, line, (engine: unknown) => hooked(() => apply(engine))),

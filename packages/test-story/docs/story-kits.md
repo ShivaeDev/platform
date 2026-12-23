@@ -112,20 +112,6 @@ Keep a host per story when the story starts, stops or configures it, or when it 
 
 A library has an engine too: its own services. `create` or a trait opens the real ones, each verb calls one thing from the public API, and a fake stands only where the package talks to the outside. The [backfill kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/test-support/migrationStory.ts) in `test-sql` is an example.
 
-## Join two kits
-
-When one story crosses two features that have their own kits, join the kits:
-
-```ts
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { bakery } from "./bakery.ts";
-import { mill } from "./mill.ts";
-
-export const village = storyKit({ extends: [mill, bakery], name: "village" });
-```
-
-A story of `village` takes traits from both and receives the verbs of both. The engines start from left to right, then the stages run in the same order. Engine fields, verb names and stage names must be different in every kit; a double name does not compile, and the error says which one it is. Each kit's `runUntil` still steps its own engine.
-
 ## An engine that moves in steps
 
 A simulation does nothing until somebody moves it. Its `run` hook says how, and a verb calls `story.runUntil(condition, { maxSteps })`:
