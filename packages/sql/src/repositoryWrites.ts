@@ -80,7 +80,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 		return idColumns.length === 1 && isKey(input)
 			? removeByKey(input)
 			: Effect.flatMap(Effect.flatMap(filterRecord(input), restrictingFilter), (filter) =>
-					Effect.flatMap(where(filter, true, true), (clause) =>
+					Effect.flatMap(where(filter), (clause) =>
 						sql`delete from ${sql(tableName)} where ${clause} returning ${changes.returning()}`.pipe(Effect.tap(changes.record), Effect.asVoid),
 					),
 				);

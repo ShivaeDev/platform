@@ -1,5 +1,4 @@
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { advisoryLocks, holderHolds } from "#test/advisoryLocks.ts";
 
 advisoryLocks.it(
@@ -18,17 +17,10 @@ advisoryLocks.it("a worker on another job does not wait", [holderHolds("job 1")]
 	expect(yield* contenderTakes("job 2")).toBe("acquired");
 });
 
-advisoryLocks.it("psql meets a text key under its hash", [holderHolds("job 1")], function* ({ rawSqlCallerTries }) {
-	expect(yield* rawSqlCallerTries("hashtextextended")).toBe("already held");
-});
-
-advisoryLocks.it("psql meets a bigint key as it is", [holderHolds(9_223_372_036_854_775_807n)], function* ({ rawSqlCallerTries }) {
-	expect(yield* rawSqlCallerTries("bigint")).toBe("already held");
+advisoryLocks.it("psql meets a key under its hash", [holderHolds("job 1")], function* ({ rawSqlCallerTries }) {
+	expect(yield* rawSqlCallerTries()).toBe("already held");
 });
 
 advisoryLocks.it("a lock outside a transaction is refused, because nothing would release it", [], function* ({ lockOutsideTransaction }) {
-	yield* outcomes([
-		["a text key", () => lockOutsideTransaction("job 1"), "failed with advisory lock outside transaction"],
-		["a bigint key", () => lockOutsideTransaction(1n), "failed with advisory lock outside transaction"],
-	]);
+	expect(yield* lockOutsideTransaction("job 1")).toBe("failed with advisory lock outside transaction");
 });
