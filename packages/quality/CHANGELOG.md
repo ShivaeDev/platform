@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.112.1 - 2026-12-23
+
+### Changed
+
+- the finding about SQL rows that are typed but not checked now says to read them with `readSql(Row)`.
+
+### Fixed
+
+- `files/named-after-export` accepts a hook's file that repeats its folder, such as `client/useClient.ts`.
+
 ## 0.112.0 - 2026-12-23
 
 ### Changed

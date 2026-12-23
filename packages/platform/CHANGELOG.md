@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.84.0 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.42.1 to 0.43.0.
+- Update `@shivaedev/contract` from 0.75.3 to 0.76.0.
+- Update `@shivaedev/email` from 0.15.3 to 0.15.4.
+- Update `@shivaedev/identity` from 0.64.3 to 0.65.0.
+- Update `@shivaedev/jobs` from 0.62.3 to 0.62.4.
+- Update `@shivaedev/mcp` from 0.19.5 to 0.19.6.
+- Update `@shivaedev/native` from 0.15.6 to 0.15.7.
+- Update `@shivaedev/push` from 0.2.6 to 0.2.7.
+- Update `@shivaedev/react` from 0.86.3 to 0.87.0.
+- Update `@shivaedev/server` from 0.67.3 to 0.67.4.
+- Update `@shivaedev/sql` from 0.68.3 to 0.69.0.
+- Update `@shivaedev/webhooks` from 0.17.3 to 0.17.4.
+
+### Breaking
+
+- `@shivaedev/sql`: `readSql` takes the schema of one row first and gives back decoded rows, so it can also fail with a `SchemaError`. The form without a schema is gone. It is now the way to read rows with SQL of your own, also in place of `SqlSchema.findAll`, `findOne` and `findOneOption`. It takes the `SqlClient` itself: a read through a client `withoutTransforms()` provides that client, as in ``readSql(Row)`…`.pipe(Effect.provideService(SqlClient.SqlClient, sql))``.
+  - Before: ``const rows = yield* Schema.decodeUnknownEffect(Schema.Array(Row))(yield* readSql`select …`)``
+  - After: ``const rows = yield* readSql(Row)`select …` ``
+  - Before: ``const rows = yield* SqlSchema.findAll({ execute: () => sql`select …`, Request: Schema.Void, Result: Row })(undefined)``
+  - After: ``const rows = yield* readSql(Row)`select …` ``
+- `@shivaedev/react`: `auth` is gone from the route context. A component asks for it instead of taking it as a prop:
+
+  ```tsx
+  // before
+  component: () => <ForgotPassword auth={root.useRouteContext().auth} />
+  // after
+  component: ForgotPassword
+  // in ForgotPassword
+  const request = useCreate(useAuth().requestPasswordReset, { initialValues: { email: "" } });
+  ```
+- `@shivaedev/react`: `sessionRouter` takes no `auth` any more. A screen that calls `useAuth()` needs `SessionApp` around it.
+- `@shivaedev/react`: `useSignOut()` takes nothing. It signs out with the `auth` that your app gives to `SessionApp`:
+
+  ```tsx
+  // before
+  const signOut = useSignOut(auth.signOut);
+  // after
+  const signOut = useSignOut();
+  ```
+- `@shivaedev/react`: a component asks for its client instead of taking it as a prop:
+
+  ```tsx
+  // before
+  function NoteList({ client }: { readonly client: ContractClient<typeof Notes> }) {
+  	const notes = useQuery(client.list.query());
+
+  // after
+  function NoteList() {
+  	const notes = useQuery(useClient(Notes).list.query());
+  ```
+
+  `clientModule` still hands its clients to loaders and `warm`. Replace `forSubject(client, id)` in a component with `<ActingFor subject={id}>` around it. The object that a `ConnectionProvider` gets needs `clientFor`, which every client from `makeClient` and `clientApp` has.
+- `@shivaedev/admin`: `UsersView` and `JobsView` take no `api` and get their client themselves. Render them inside the app without props; `UsersViewProps`, `JobsViewProps` and `JobsViewClient` are gone, and `AdminJob` comes from `@shivaedev/admin/client/AdminJob.ts`.
+- `@shivaedev/contract`: a `SubjectDeclaration` that you write by hand says with `delegated` whether its caller may name another account. `selfSubject` and `delegatedSubject` from `@shivaedev/identity` say it already.
+
 ## 0.83.3 - 2026-12-23
 
 ### Changed

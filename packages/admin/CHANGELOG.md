@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43.0 - 2026-12-23
+
+### Changed
+
+- the sessions page signs out with the `auth` that your app gives to `SessionApp`, no longer with the one in the route context.
+
+### Breaking
+
+- `UsersView` and `JobsView` take no `api` and get their client themselves. Render them inside the app without props; `UsersViewProps`, `JobsViewProps` and `JobsViewClient` are gone, and `AdminJob` comes from `@shivaedev/admin/client/AdminJob.ts`.
+
 ## 0.42.1 - 2026-12-23
 
 ### Changed
