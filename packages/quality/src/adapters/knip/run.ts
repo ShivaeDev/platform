@@ -41,6 +41,7 @@ export const runKnip = Effect.fn("Knip.runKnip")(function* (inputs: RuleInputs) 
 	const checked = new Set([
 		...inputs.files,
 		...declared,
+		"pnpm-workspace.yaml",
 		...Object.keys(configuration.workspaces).map((directory) => posix.join(directory, "package.json")),
 	]);
 	const findings = yield* Effect.scoped(

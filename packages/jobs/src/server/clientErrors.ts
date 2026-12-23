@@ -11,7 +11,7 @@ Reflect.set(globalThis, key, observers);
 
 export function logClientError(error: Error): Effect.Effect<void> {
 	const message = { event: "pg_boss_error", message: redactText(error.message, isSensitiveKey) };
-	return Reflect.get(error, "code") === "57P01" ? Effect.logDebug(message) : Effect.logError(message);
+	return Effect.logError(message);
 }
 
 export function observeClientErrors(client: PgBossClient, listener: Listener): void {

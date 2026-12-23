@@ -1,4 +1,4 @@
-import { Cause, Effect, Option, Predicate, Queue } from "effect";
+import { Cause, Effect, Exit, Option, Predicate, Queue, Schedule } from "effect";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 
@@ -13,30 +13,33 @@ export function shownAsFailed<E>(failure: Option.Option<Cause.Cause<E>>, retry: 
 	return !retry || Option.exists(error, (value) => !Predicate.isTagged(value, "RpcClientError"));
 }
 
-export function liveRetry<E, R>(
-	attempt: Effect.Effect<void, E, R>,
-	ended: (failure: Option.Option<Cause.Cause<E>>, retry: boolean) => void,
-	{ resume }: { readonly resume?: Queue.Queue<void> } = {},
-) {
-	const next = Effect.matchCause(attempt, {
-		onFailure: (failure) => {
-			const retry = retriesLive(failure);
-			ended(Option.some(failure), retry);
-			return retry;
-		},
-		onSuccess: () => {
-			ended(Option.none(), true);
-			return true;
-		},
+interface LiveRetryOptions<E, R> {
+	readonly attempt: Effect.Effect<void, E, R>;
+	readonly ended: (failure: Option.Option<Cause.Cause<E>>, retry: boolean) => void;
+	readonly reopened: Effect.Effect<void, E, R>;
+	readonly resume: Queue.Queue<void>;
+	readonly wasLive: () => boolean;
+}
+
+export function liveRetry<E, R>({ attempt, ended, reopened, resume, wasLive }: LiveRetryOptions<E, R>) {
+	const start = Schedule.toStepWithSleep(backoff("1 second", "30 seconds"));
+	const run = Effect.gen(function* () {
+		let wait = yield* start;
+		while (true) {
+			const failure = Exit.getCause(yield* Effect.exit(attempt));
+			const retry = Option.isNone(failure) || retriesLive(failure.value);
+			if (wasLive()) {
+				wait = yield* start;
+			}
+			ended(failure, retry);
+			if (!retry) {
+				return;
+			}
+			yield* Effect.raceFirst(wait(undefined), reopened);
+		}
 	});
-	const run = Effect.repeat(next, {
-		schedule: backoff("1 second", "30 seconds"),
-		while: (retry) => retry,
-	}).pipe(Effect.asVoid);
-	return resume === undefined
-		? run
-		: Effect.suspend(() => Effect.raceFirst(Effect.as(run, false), Effect.as(Queue.take(resume), true))).pipe(
-				Effect.repeat({ while: (restarted) => restarted }),
-				Effect.asVoid,
-			);
+	return Effect.raceFirst(Effect.as(run, false), Effect.as(Queue.take(resume), true)).pipe(
+		Effect.repeat({ while: (restarted) => restarted }),
+		Effect.asVoid,
+	);
 }
