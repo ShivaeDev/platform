@@ -15,7 +15,7 @@ const rejected = { _tag: "DeliveryRejected", message: JSON.stringify({ payload: 
 database.it(
 	"a worker receives a job's real secrets, which its details, listings, stored failure, logs and log annotations mask",
 	queued,
-	function* ({ handled, job, listed, listedOutputs, logContext, logged, storedOutput, untilDeadLettered }) {
+	function* ({ handled, job, listed, listedOutputs, logContext, logged, loggedWith, storedOutput, untilDeadLettered }) {
 		yield* untilDeadLettered(Mail, 1);
 
 		expect(receivedValues(yield* handled(Mail))).toStrictEqual([{ links: [LINK], note: "private note", token: payload.token }]);
@@ -26,6 +26,7 @@ database.it(
 			["listed failure", () => listedOutputs("app", "failed", Mail), [rejected]],
 			["log annotations", () => logContext("mail attempted"), expect.objectContaining({ annotations: { component: "mail", token: "<redacted>" } })],
 			["logs", () => logged("app"), expect.arrayContaining([{ level: "Info", message: masked }])],
+			["logs with a secret", () => loggedWith([LINK, "private note", payload.token]), []],
 			["stored failure", () => storedOutput("confirmation"), rejected],
 		]);
 	},
@@ -44,13 +45,14 @@ database.it(
 		]),
 		enqueued(Remote, {}, { as: "remote call" }),
 	],
-	function* ({ logged, runScheduleNow, storedOutput, untilJob }) {
+	function* ({ logged, loggedWith, runScheduleNow, storedOutput, untilJob }) {
 		yield* untilJob("remote call", "failed");
 		yield* runScheduleNow("app", Nightly, "nightly run");
 		yield* untilJob("nightly run", "failed");
 
 		yield* outcomes([
 			["logs", () => logged("app"), expect.arrayContaining([{ level: "Error", message: "nightly failed: password=<redacted>" }])],
+			["logs with a secret", () => loggedWith(["password@", "private", "scheduled-secret"]), []],
 			["stored failure", () => storedOutput("remote call"), { _tag: "RemoteHttpError", message: "HTTP 503: POST api.example.com/orders" }],
 		]);
 	},

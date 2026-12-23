@@ -40,13 +40,7 @@ export const startWorker = Effect.fn("AppStory.startWorker")(
 			),
 		);
 		return {
-			// A crashed job would otherwise look like a job that nobody enqueued.
-			finishesJobs: Effect.fn("AppStory.finishesJobs")(function* () {
-				const crashed = yield* jobs.runUntilIdle();
-				if (crashed.length > 0) {
-					return yield* Effect.die(new Error(crashed.map(({ failure, queue }) => `A job in ${queue} failed: ${failure}`).join("\n")));
-				}
-			}),
+			finishesJobs: () => jobs.runUntilIdle(),
 		};
 	},
 	Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),

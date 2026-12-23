@@ -79,13 +79,13 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requestServices`   | services that are built for each call because they need to know who is calling                                                                                                 |
-| `ports`             | services from outside that a test may want to replace                                                                                                                          |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                                                       |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                                                          |
-| `group`, `handlers` | [operations that you serve by hand](https://github.com/ShivaeDev/platform/tree/main/packages/contract#operations-declared-without-run), such as a stream, in place of `module` |
+| Field               | What it brings                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `requestServices`   | services that are built for each call because they need to know who is calling                        |
+| `ports`             | services from outside that a test may want to replace                                                 |
+| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
+| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
+| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -118,7 +118,7 @@ The `sessions` that `web` returns are the app's sign-in, and the server asks the
 | any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie. |
 | somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.           |
 
-You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth), and the calls, the sign-in and your own routes all follow that list:
+You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md), and the calls, the sign-in and your own routes all follow that list:
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, {

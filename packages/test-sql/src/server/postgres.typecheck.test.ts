@@ -57,7 +57,7 @@ const requiredLoader = makePostgresTestLayer({
 expectTypeOf<Layer.Services<typeof requiredLoader>>().toEqualTypeOf<Missing>();
 expectTypeOf<Layer.Error<typeof requiredLoader>>().toEqualTypeOf<SqlError | "loader refused" | Migrator.MigrationError | Schema.SchemaError>();
 
-const initialized = makePostgresTestLayer({ initialize: Effect.service(Missing), url: options.url });
+const initialized = makePostgresTestLayer({ initialize: () => Effect.service(Missing), url: options.url });
 expectTypeOf<Layer.Services<typeof initialized>>().toEqualTypeOf<Missing>();
 expectTypeOf<Layer.Success<typeof initialized>>().toEqualTypeOf<PostgresTestServices | PostgresTestDatabase>();
 const initializedLoader = makePostgresTestLayer({
@@ -81,7 +81,7 @@ expectTypeOf<Layer.Error<typeof initializedLoader>>().toEqualTypeOf<
 >();
 
 // @ts-expect-error Choose an initializer or migrations, not both.
-makePostgresTestLayer({ ...options, initialize: Effect.void });
+makePostgresTestLayer({ ...options, initialize: () => Effect.void });
 // @ts-expect-error A preparation strategy is required.
 makePostgresTestLayer({ url: options.url });
 

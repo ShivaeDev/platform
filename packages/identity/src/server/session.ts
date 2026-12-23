@@ -29,8 +29,18 @@ export const resolveSession = Effect.fn("Identity.resolveSession")(function* (he
 	const request = yield* sessionRequest(headers, rpc);
 	return yield* lookupSession(request.headers);
 });
-function identified(id: string) {
-	return Effect.andThen(Effect.annotateCurrentSpan("user.id", id), Effect.succeed(id));
+export const requireSession = Effect.fnUntraced(function* (headers: Headers.Headers, rpc: string) {
+	const session = yield* resolveSession(headers, rpc);
+	return Option.isSome(session) ? session.value : yield* unauthorized();
+});
+// Every guard runs what it lets through as its caller, so an operator who looks for a person finds all their calls.
+export function asCaller(id: string) {
+	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+		Effect.andThen(Effect.annotateCurrentSpan("user.id", id), effect).pipe(
+			Effect.provideService(Identity, { id }),
+			Effect.provideService(CurrentViewer, Option.some({ id })),
+			Effect.annotateLogs({ userId: id }),
+		);
 }
 export function authenticatedLayer() {
 	return Layer.effect(
@@ -40,17 +50,8 @@ export function authenticatedLayer() {
 			(policy) =>
 				(effect, { headers, rpc }) =>
 					Effect.gen(function* () {
-						const session = yield* resolveSession(headers, rpc._tag);
-						if (Option.isNone(session)) {
-							return yield* unauthorized();
-						}
-						const id = yield* identified(session.value.user.id);
-						return yield* effect.pipe(
-							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
-							Effect.provideService(Identity, { id }),
-							Effect.provideService(CurrentViewer, Option.some({ id })),
-							Effect.annotateLogs({ userId: id }),
-						);
+						const { id } = (yield* requireSession(headers, rpc._tag)).user;
+						return yield* effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)), asCaller(id));
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
 	);
@@ -68,12 +69,11 @@ export function maybeAuthenticatedLayer() {
 							const invocation = effect.pipe(Effect.provideService(CurrentViewer, Option.none()));
 							return yield* Effect.provideService(invocation, OptionalIdentity, Option.none());
 						}
-						const id = yield* identified(session.value.user.id);
+						const { id } = session.value.user;
 						return yield* effect.pipe(
 							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(OptionalIdentity, Option.some({ id })),
-							Effect.provideService(CurrentViewer, Option.some({ id })),
-							Effect.annotateLogs({ userId: id }),
+							asCaller(id),
 						);
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
@@ -85,18 +85,9 @@ export interface UserSessionShape extends SessionShape {
 export function withSessionUser(headers: Headers.Headers, operation: string) {
 	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		Effect.gen(function* () {
-			const session = yield* resolveSession(headers, operation);
-			if (Option.isNone(session)) {
-				return yield* unauthorized();
-			}
-			const user = yield* decodeSessionUser(session.value.user);
-			const id = yield* identified(session.value.user.id);
-			return yield* effect.pipe(
-				Effect.provideService(Identity, { id }),
-				Effect.provideService(CurrentViewer, Option.some({ id })),
-				Effect.provideService(SessionUser, user),
-				Effect.annotateLogs({ userId: id }),
-			);
+			const session = yield* requireSession(headers, operation);
+			const user = yield* decodeSessionUser(session.user);
+			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id));
 		});
 }
 export function authenticatedUserLayer() {
@@ -126,20 +117,13 @@ export function authenticatedUserWithProviderAccountsLayer() {
 			(policy) =>
 				(effect, { headers, rpc }) =>
 					Effect.gen(function* () {
-						const session = yield* resolveSession(headers, rpc._tag);
-						if (Option.isNone(session)) {
-							return yield* unauthorized();
-						}
-						const { providerAccounts, ...user } = yield* providerAccountsUser(session.value.user);
-						const { id } = user;
-						yield* identified(id);
+						const session = yield* requireSession(headers, rpc._tag);
+						const { providerAccounts, ...user } = yield* providerAccountsUser(session.user);
 						return yield* effect.pipe(
-							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
-							Effect.provideService(Identity, { id }),
-							Effect.provideService(CurrentViewer, Option.some({ id })),
+							recheckEachUpdate(rpc, user.id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(SessionUser, user),
 							Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
-							Effect.annotateLogs({ userId: id }),
+							asCaller(user.id),
 						);
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
