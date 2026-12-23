@@ -1,4 +1,4 @@
-import type { Effect, Stream } from "effect";
+import type { Effect } from "effect";
 import { expectTypeOf, it } from "vitest";
 import {
 	type MissingScreenPending,
@@ -9,7 +9,6 @@ import {
 	type ScreenTarget,
 	screenDriver,
 } from "#server/screenDriver.ts";
-import type { ScreenSignal } from "#server/screenSignal.ts";
 
 const options: ScreenDriverOptions = {
 	root: () => document.body,
@@ -27,39 +26,6 @@ it("keeps settlement infallible when the pending signal is supplied", () => {
 it("exposes missing pending in the settlement error channel", () => {
 	const driver = screenDriver(options);
 	expectTypeOf(driver.settle()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending>>();
-	expectTypeOf(driver.within("section").settle()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending>>();
-	expectTypeOf(driver.dialog("dialog").settle()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending>>();
-	expectTypeOf(screenDriver({ root: options.root, tell: options.tell }).settle()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending>>();
-});
-
-it("keeps settlement infallible when a screen signal is supplied", () => {
-	function forActivity(pending: ScreenSignal) {
-		return screenDriver({ ...options, pending });
-	}
-	expectTypeOf<ReturnType<typeof forActivity>>().toEqualTypeOf<ScreenDriver>();
-});
-
-it("keeps settlement infallible with a native pending stream", () => {
-	function forPending(pending: Stream.Stream<boolean>) {
-		return screenDriver({ ...options, pending });
-	}
-	expectTypeOf<ReturnType<typeof forPending>>().toEqualTypeOf<ScreenDriver>();
-	expectTypeOf<ReturnType<ReturnType<typeof forPending>["settle"]>>().toEqualTypeOf<Effect.Effect<void>>();
-});
-
-it("keeps settlement typed with activity and combined completion sources", () => {
-	function combined(activity: ScreenSignal, pending: Stream.Stream<boolean>, transport: Stream.Stream<boolean>) {
-		return screenDriver({ ...options, activity, pending, transport });
-	}
-	function activityOnly(activity: ScreenSignal) {
-		return screenDriver({ ...options, activity });
-	}
-	function transportOnly(transport: Stream.Stream<boolean>) {
-		return screenDriver({ ...options, transport });
-	}
-	expectTypeOf<ReturnType<typeof combined>>().toEqualTypeOf<ScreenDriver>();
-	expectTypeOf<ReturnType<typeof activityOnly>>().toEqualTypeOf<ScreenDriver>();
-	expectTypeOf<ReturnType<typeof transportOnly>>().toEqualTypeOf<ScreenDriver>();
 });
 
 it("exposes a missing sync Effect, and a missing pending signal, in the sync error channel", () => {

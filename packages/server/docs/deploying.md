@@ -44,7 +44,7 @@ Run `migrateApp(app)` as a step of the deployment, before the new release starts
 
 ## Jobs and releases
 
-During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. Elsewhere set it yourself, to the same id for the migration, the web server and the worker. Then the old release takes no new job once the new one has migrated, and the new one starts when the old one's jobs are done. `deployUpdate` in an open tab learns of the new release from it too.
+During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. Elsewhere set it yourself, to the same id for the migration, the web server and the worker. Then the old release takes no new job once the new one has migrated, and the new one starts when the old one's jobs are done.
 
 Without it nobody waits, and both releases take jobs while both run. **A worker with an id that the migration did not have waits for good.** Its log says `Workers wait for database release`.
 

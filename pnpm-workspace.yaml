@@ -15,8 +15,10 @@ overrides:
   # the catalog version so the Effect packages share one release.
   "@effect/platform-node-shared": "catalog:"
   # The storage plugin still asks for Capacitor 8 and works with 9, so this keeps one copy of Capacitor.
+  "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
   "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
   "@aparajita/capacitor-secure-storage>@capacitor/core": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/ios": "catalog:"
 
 catalog:
   "@aparajita/capacitor-secure-storage": 8.0.1

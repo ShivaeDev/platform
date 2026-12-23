@@ -33,9 +33,9 @@ Above about 8 KB, stop and ask what only a few readers need. Move that to `docs/
 
 The same fact before and after:
 
-> Setup refuses a running release other than 18.6 with `PostgresVersionMismatch` from `@shivaedev/local-postgres/server/PostgresVersionMismatch.ts`. The error carries `_tag: "PostgresVersionMismatch"`, `expectedVersion` and `observedVersion`. A running PostgreSQL 17 service is refused without losing its existing rows; upgrading it while preserving its data is your job.
+> Setup refuses a running major version other than 18 with `PostgresVersionMismatch` from `@shivaedev/local-postgres/server/PostgresVersionMismatch.ts`. The error carries `_tag: "PostgresVersionMismatch"`, `expectedVersion` and `observedVersion`. A running PostgreSQL 17 service is refused without losing its existing rows; upgrading it while preserving its data is your job.
 
-> **Another version of PostgreSQL on that port is refused, never upgraded.** Your data stays as it is, and moving it to 18.6 is up to you.
+> **An older or newer major version on that port is refused, never upgraded.** Your data stays as it is, and moving it to PostgreSQL 18 is up to you. Any 18.x is fine.
 
 ## Check it
 

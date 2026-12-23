@@ -2,7 +2,7 @@
 
 At the end of this page a notes app runs on your machine, with accounts, a database, a background worker and lists that update by themselves, and you have changed it.
 
-You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18.6 on port 55432](../../packages/local-postgres/README.md#what-the-machine-needs).
+You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18 on port 55432](../../packages/local-postgres/README.md#what-the-machine-needs).
 
 ## Make it
 

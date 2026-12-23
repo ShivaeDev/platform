@@ -16,7 +16,7 @@ export const declarationDriftInput = Effect.fn("Release.declarationDriftInput")(
 	const path = yield* Path.Path;
 	const catalogs = new Map(
 		scanCatalog(yield* fs.readFileString(path.join(root, "pnpm-workspace.yaml")))
-			.entries.filter((entry) => entry.section === "catalog")
+			.filter((entry) => entry.section === "catalog")
 			.map((entry) => [`${entry.catalog}\n${entry.name}`, entry.value]),
 	);
 	const versions = new Map(packages.map(({ manifest }) => [manifest.name, manifest.version]));

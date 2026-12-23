@@ -25,7 +25,12 @@ export interface Subject<TEngine> {
 	readonly engine: TEngine;
 	readonly inspect: ((engine: TEngine) => unknown) | undefined;
 	readonly name: string;
-	readonly snapshot?: { readonly value: unknown } | { readonly threw: unknown };
+}
+
+export interface TakenSubject {
+	readonly inspect: unknown;
+	readonly name: string;
+	readonly snapshot: { readonly value: unknown } | { readonly threw: unknown };
 }
 
 export function narrateCreation(name: string, context: FailureContext) {

@@ -40,8 +40,8 @@ const button: CSSProperties = {
 };
 
 // Inline styles, because an app's stylesheet does not read this package's classes.
-export function FailureScreen({ heading, message, retry, retrying }: Omit<FailureLayout, "error">): ReactNode {
-	const action =
+export function FailureScreen({ action, heading, message, retry, retrying }: Omit<FailureLayout, "error">): ReactNode {
+	const again =
 		retry === undefined
 			? undefined
 			: createElement(
@@ -52,13 +52,13 @@ export function FailureScreen({ heading, message, retry, retrying }: Omit<Failur
 						style: { ...button, cursor: retrying ? "default" : "pointer", opacity: retrying ? 0.6 : 1 },
 						type: "button",
 					},
-					"Retry",
+					action,
 				);
 	return createElement(
 		"div",
 		{ style: page },
 		heading === undefined ? null : createElement("h1", { style: title }, heading),
-		createElement("p", { role: "alert", style: text }, message, action && " ", action),
+		createElement("p", { role: "alert", style: text }, message, again && " ", again),
 	);
 }
 

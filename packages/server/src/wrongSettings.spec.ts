@@ -26,6 +26,16 @@ deployedApp.it("the line says what a setting of the host or of the app needs", [
 		["a size with its unit", () => refusalWith({ DATABASE_URL, "MAX_BODY_SIZE": "10MB" }), "WrongSetting: MAX_BODY_SIZE needs a finite number"],
 		["a port that no computer has", () => refusalWith({ DATABASE_URL, "PORT": "99999" }), "WrongSetting: PORT needs a value between 0 and 65535"],
 		[
+			"a collector without http://",
+			() => refusalWith({ DATABASE_URL, "OTEL_EXPORTER_OTLP_ENDPOINT": "localhost:4318" }),
+			"WrongSetting: OTEL_EXPORTER_OTLP_ENDPOINT needs an http or https URL",
+		],
+		[
+			"a protocol that the host does not speak",
+			() => refusalWith({ DATABASE_URL, "OTEL_EXPORTER_OTLP_ENDPOINT": COLLECTOR, "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc" }),
+			'WrongSetting: OTEL_EXPORTER_OTLP_PROTOCOL needs "http/protobuf" | "http/json"',
+		],
+		[
 			"one unreadable header among the collector's",
 			() => refusalWith({ DATABASE_URL, "OTEL_EXPORTER_OTLP_ENDPOINT": COLLECTOR, "OTEL_EXPORTER_OTLP_HEADERS": "team=notes,key=%ZZ" }),
 			"WrongSetting: OTEL_EXPORTER_OTLP_HEADERS is not accepted",
