@@ -97,6 +97,18 @@ jobs:
       - run: pnpm db:setup
       - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
         run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - name: Measure both choices on this runner
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          order="1 0 0 1"; if [ $((SHARD % 2)) = 0 ]; then order="0 1 1 0"; fi
+          for vitest in $order; do
+            rm -rf .ci/vite .ci/coverage node_modules/.vite
+            start=$(date +%s%N)
+            choice=""; if [ $vitest = 1 ]; then choice="--vitest-choice"; fi
+            pnpm test --workspace --ci-shard --shard=$SHARD/6 --coverage $RELATED_TESTS $choice > measured.log 2>&1 && code=0 || code=$?
+            echo "MEASURED vitest=$vitest ms=$((($(date +%s%N) - start) / 1000000)) exit=$code $(grep -E 'Test Files' measured.log | tr -s ' ')"
+          done
       - name: Test workspace shard
         run: >-
           pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage $RELATED_TESTS
