@@ -91,21 +91,16 @@ reconnects: () => {
 
 ## Wait for a signal
 
-`until` from `@shivaedev/test-story/server/until.ts` reads a stream up to the first value that matches and returns it. `collectUntil` keeps every value until the whole list matches:
+`until` from `@shivaedev/test-story/server/until.ts` reads a stream up to the first value that matches and returns it:
 
 ```ts
 import { SubscriptionRef } from "effect";
-import { collectUntil, until } from "@shivaedev/test-story/server/until.ts";
+import { until } from "@shivaedev/test-story/server/until.ts";
 
 const ready = yield* until(
 	SubscriptionRef.changes(status),
 	(value) => value === "ready",
 	{ name: "worker ready" },
-);
-const deliveries = yield* collectUntil(
-	deliveryStream,
-	(values) => values.some((delivery) => delivery.id === requestedId),
-	{ name: "requested delivery", timeout: "2 seconds" },
 );
 ```
 

@@ -6,8 +6,8 @@ import {
 	isVariableDeclaration,
 	type Node,
 	type ObjectLiteralExpression,
-} from "@typescript/native/ast";
-import { type Checker, SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
+} from "typescript/ast";
+import { type Checker, SymbolFlags, type Type, TypeFlags } from "typescript/sync";
 import { copiedCode } from "#copiedCode.ts";
 import type { Failure, OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";

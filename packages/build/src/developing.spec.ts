@@ -1,0 +1,112 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { developmentApp } from "#test/developmentApp.ts";
+import { LIST, LISTED } from "#test/developmentFiles.ts";
+
+const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
+const FAILED = 1;
+const MIGRATIONS = "src/modules/notes/server/migrations";
+
+developmentApp.it(
+	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, and Ctrl-C ends them and Vite",
+	[],
+	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, runningHosts, start }) {
+		yield* start({ worker: true });
+
+		yield* outcomes([
+			["one host", () => hostStarts(), HOST],
+			["the other host", () => hostStarts(), HOST],
+			["running", () => runningHosts(), ["server", "worker"]],
+			["compiled code", () => compiledCodeFolders(), ["server: node-compile-cache", "worker: node-compile-cache"]],
+			["Vite answers", () => devServerAnswers(), true],
+		]);
+
+		yield* developerStops();
+		yield* outcomes([
+			["running", () => runningHosts(), []],
+			["Vite answers", () => devServerAnswers(), false],
+		]);
+	},
+);
+
+developmentApp.it(
+	"an operation and a migration saved together restart the server once, on the migrated database and the new client, and a migration that fails keeps it running",
+	[],
+	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		yield* saves({
+			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly starred?: boolean;"),
+			[`${MIGRATIONS}/0002_starred.ts`]: "export default undefined;\n",
+		});
+		const migrated = { ...HOST, client: "with starred", database: "prepared: 0001_notes.ts,0002_starred.ts" };
+		expect(yield* hostStarts()).toStrictEqual(migrated);
+
+		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "broken\n" });
+		yield* untilPrinted("The migration 0003_colour.ts is broken");
+		yield* untilPrinted("src/server/migrate.ts failed, so the app was not restarted");
+		yield* outcomes([
+			["running", () => runningHosts(), ["server"]],
+			["starts", () => serverStarts(), 2],
+			["trusted proxies", () => trustedProxies(), ["server: none", "server: none"]],
+		]);
+
+		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "export default undefined;\n" });
+		yield* outcomes([
+			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
+			["starts", () => serverStarts(), 3],
+		]);
+	},
+);
+
+developmentApp.it("a page opened before the server listens waits for it", [], function* ({ opensPage, start }) {
+	yield* start({ worker: false });
+
+	expect(yield* opensPage()).toStrictEqual({ serverListens: true });
+});
+
+developmentApp.it(
+	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
+	[],
+	function* ({ hostStarts, start, trustedProxies }) {
+		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: false });
+		yield* hostStarts();
+
+		expect(yield* trustedProxies()).toStrictEqual(["server: 127.0.0.1"]);
+	},
+);
+
+developmentApp.it(
+	"a server that ends on a mistake starts again with the save that repairs it",
+	[],
+	function* ({ hostStarts, saves, start, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		yield* saves({ "src/server/greeting.ts": "export const greeting = ;\n" });
+		yield* untilPrinted("src/server/server.ts ended with exit code 1");
+		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
+
+		expect(yield* hostStarts()).toStrictEqual({ ...HOST, greeting: "good morning" });
+	},
+);
+
+developmentApp.it("a development runner that is killed leaves no host behind", [], function* ({ everyHostEnds, hostStarts, runnerIsKilled, start }) {
+	yield* start({ worker: true });
+	yield* hostStarts();
+	yield* hostStarts();
+
+	yield* runnerIsKilled();
+	expect(yield* everyHostEnds()).toBe(true);
+});
+
+developmentApp.it(
+	"a dev server whose port is taken ends the development runner, and no host stays",
+	[],
+	function* ({ portIsTaken, runningHosts, untilPrinted }) {
+		expect(yield* portIsTaken()).toBe(FAILED);
+		yield* untilPrinted("is already in use");
+		expect(yield* runningHosts()).toStrictEqual([]);
+	},
+);

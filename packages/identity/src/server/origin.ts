@@ -13,29 +13,17 @@ export interface OriginPolicy {
 	readonly trustedOrigins?: readonly string[];
 	(request: OriginRequest): boolean;
 }
-export function originRequest(
-	headers: Headers.Headers,
-	rpc: string,
-	remoteAddress: Option.Option<string> = Option.none(),
-	trustedProxy?: string,
-): OriginRequest {
-	return {
-		headers,
-		origin: Headers.get(headers, "origin"),
-		remoteAddress,
-		rpc,
-		trustedProxy,
-	};
-}
 
 export const transportOriginRequest = Effect.fn("Identity.transportOriginRequest")(function* (headers: Headers.Headers, rpc: string) {
 	const transport = yield* transportHeaders(headers);
 	const request = yield* Effect.serviceOption(HttpServerRequest.HttpServerRequest);
 	const { trustedProxy } = yield* HostClientAddress;
-	return originRequest(
-		transport,
+	const origin: OriginRequest = {
+		headers: transport,
+		origin: Headers.get(transport, "origin"),
+		remoteAddress: Option.flatMap(request, (value) => value.remoteAddress),
 		rpc,
-		Option.flatMap(request, (value) => value.remoteAddress),
 		trustedProxy,
-	);
+	};
+	return origin;
 });

@@ -54,13 +54,13 @@ const refused = [
 		because: "the browser declares no queue the server has",
 		jobs: [Orders],
 		options: { queueNames: [] },
-		says: "queue declaration mismatch: missing [], unexpected [orders]",
+		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add "orders" to the queue names in makePgBoss("@test/Jobs", […]): a job with this name is in the jobs of its layer.',
 	},
 	{
 		because: "the browser declares a schedule the server lacks",
 		jobs: [Orders],
 		options: { queueNames: ["cleanup", "orders"] },
-		says: "queue declaration mismatch: missing [cleanup], unexpected []",
+		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add the job "cleanup" to the jobs of its layer, or take the name out of the queue names in makePgBoss("@test/Jobs", […]).',
 	},
 	{
 		because: "a current queue is to be retired",

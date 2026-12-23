@@ -117,6 +117,11 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 				tell(`${write} renames the document ${name} from version ${version}`);
 				return saved(documents[write]({ id: 1, lockVersion: version, name }));
 			}),
+		renameDocumentAsRead: (name: string) =>
+			Effect.suspend(() => {
+				tell(`the document is read, and the whole row is updated with the name ${name}`);
+				return saved(Effect.flatMap(documents.findById(1), (read) => documents.update({ ...read, name })));
+			}),
 		renameDocumentOnly: (version: number, name: string) =>
 			Effect.suspend(() => {
 				tell(`only the name of the document is updated to ${name} from version ${version}`);

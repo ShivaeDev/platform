@@ -14,7 +14,7 @@ import {
 } from "#test/fixtures.ts";
 import { rerunStory } from "#test/rerunStory.ts";
 
-const DEVELOPER = { "NODE_COMPILE_CACHE": "compiled", "NODE_ENV": "production", "TEST": "false", "VITEST": "false" };
+const DEVELOPER = { "NODE_ENV": "production", "TEST": "false", "VITEST": "false" };
 
 rerunStory.it(
 	"a failure that no rerun repairs fails the run after the last rerun and keeps its message in the report, beside a recovery",

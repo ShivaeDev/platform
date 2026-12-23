@@ -1,5 +1,5 @@
-import type { SourceFile } from "@typescript/native/ast";
-import { type Checker, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import type { SourceFile } from "typescript/ast";
+import { type Checker, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import type { DeclaredClass } from "#facts.ts";
 import { sameMembers } from "#sameMembers.ts";
 

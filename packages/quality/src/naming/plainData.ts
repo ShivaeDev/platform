@@ -25,7 +25,7 @@ import {
 	type SourceFile,
 	SyntaxKind,
 	type TypeNode,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { isExported } from "#compiler/nodes.ts";
 
 const CONSTANT_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;

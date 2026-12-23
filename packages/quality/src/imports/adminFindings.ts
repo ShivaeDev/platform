@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import type { ImportGraph } from "#imports/graph.ts";
 import { namedImports } from "#imports/named.ts";

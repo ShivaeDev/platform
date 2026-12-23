@@ -1,19 +1,11 @@
 import * as Effect from "effect/Effect";
+import { consoleLine } from "#server/adapters/consoleLine.ts";
 import { recordConsoleLog } from "#server/recordConsoleLog.ts";
 
 const LINE = "Unhandled error in atom finalizer";
 
 function logged(args: readonly unknown[]): boolean {
 	return args.some((arg) => typeof arg === "string" && arg.includes(LINE));
-}
-
-function shown(args: readonly unknown[]): string {
-	return args
-		.filter((arg) => typeof arg === "string")
-		.join(" ")
-		.split("\n")
-		.slice(0, 12)
-		.join("\n");
 }
 
 function checked(lines: readonly (readonly unknown[])[]) {
@@ -24,7 +16,7 @@ function checked(lines: readonly (readonly unknown[])[]) {
 		new Error(
 			[
 				`The story logged "${LINE}" ${lines.length === 1 ? "once" : `${lines.length} times`}; the first:`,
-				shown(lines[0] ?? []),
+				consoleLine(lines[0] ?? []),
 				"help: an atom's finalizer failed, most often by reading an atom after its registry was disposed. Fix the atom that owns the finalizer.",
 			].join("\n"),
 		),

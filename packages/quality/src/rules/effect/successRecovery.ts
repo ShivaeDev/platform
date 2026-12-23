@@ -8,8 +8,8 @@ import {
 	isParenthesizedExpression,
 	isVariableDeclaration,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { effectName } from "#rules/effect/failureOperations.ts";

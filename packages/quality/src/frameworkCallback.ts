@@ -1,13 +1,5 @@
-import {
-	type Expression,
-	isArrowFunction,
-	isCallExpression,
-	isFunctionExpression,
-	isIdentifier,
-	type Node,
-	type SourceFile,
-} from "@typescript/native/ast";
-import type { Checker, Signature } from "@typescript/native/sync";
+import { type Expression, isArrowFunction, isCallExpression, isFunctionExpression, isIdentifier, type Node, type SourceFile } from "typescript/ast";
+import type { Checker, Signature } from "typescript/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
 import { contextualCallbackType } from "#contextualCallbackType.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";

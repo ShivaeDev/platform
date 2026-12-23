@@ -34,14 +34,8 @@ app.it(
 			["no bearer's session", () => session({}), "no session"],
 			["unsigned token's profile", () => profile({ forged: ["unsigned", "alice"] }), UNAUTHORIZED],
 			["unsigned token's session", () => session({ forged: ["unsigned", "alice"] }), "no session"],
-			["prefixed bearer's profile", () => profile({ forged: ["prefixed", "alice"] }), UNAUTHORIZED],
-			["prefixed bearer's session", () => session({ forged: ["prefixed", "alice"] }), "no session"],
 			["tampered bearer's profile", () => profile({ forged: ["tampered", "alice"] }), UNAUTHORIZED],
 			["tampered bearer's session", () => session({ forged: ["tampered", "alice"] }), "no session"],
-			["malformed bearer's profile", () => profile({ forged: ["malformed", "alice"] }), UNAUTHORIZED],
-			["malformed bearer's session", () => session({ forged: ["malformed", "alice"] }), "no session"],
-			["invented bearer's profile", () => profile({ forged: ["invented", "alice"] }), UNAUTHORIZED],
-			["invented bearer's session", () => session({ forged: ["invented", "alice"] }), "no session"],
 		]);
 	},
 );

@@ -1,6 +1,6 @@
-import typeScript from "@typescript/native/package.json" with { type: "json" };
 import { Effect, FileSystem, Option, Path } from "effect";
 import { Digest } from "effect/crypto";
+import typeScript from "typescript/package.json" with { type: "json" };
 import { readIfPresent } from "#files.ts";
 import packageInfo from "#package.json" with { type: "json" };
 

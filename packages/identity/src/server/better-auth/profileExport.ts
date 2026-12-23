@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
-import { getAuthTables } from "better-auth/db";
 import { Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { authTable } from "#server/better-auth/tables.ts";
 
 const Timestamps = { createdAt: Schema.DateTimeUtcFromDate, updatedAt: Schema.DateTimeUtcFromDate };
 const User = Schema.Struct({
@@ -24,16 +24,12 @@ const Session = Schema.Struct({
 
 // Selects each field it exports, so passwords and provider or session tokens stay out of a person's export.
 export function profileExport(options: Omit<BetterAuthOptions, "database">, schema: string) {
-	const models = getAuthTables(options);
 	return Effect.fn("Identity.profileExport")(function* (userId: string) {
 		const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 		function select(model: string, fields: readonly string[], owner: string, id: string) {
-			const table = models[model];
-			function column(name: string) {
-				return table?.fields[name]?.fieldName ?? name;
-			}
+			const { column, table } = authTable(options, model);
 			const columns = sql.csv(fields.map((name) => sql`${sql(column(name))} as ${sql(name)}`));
-			return sql`select ${columns} from ${sql(`${schema}.${table?.modelName ?? model}`)} where ${sql(column(owner))} = ${id} order by id`;
+			return sql`select ${columns} from ${sql(`${schema}.${table}`)} where ${sql(column(owner))} = ${id} order by id`;
 		}
 		const users = yield* SqlSchema.findAll({
 			execute: (id) => select("user", Object.keys(User.fields), "id", id),

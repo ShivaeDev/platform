@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
+import { combinations } from "#combinations.ts";
 import { type FindManyFilter, makeFilter } from "#repositoryFilter.ts";
 
 // Only equality and in lists name groups; a not-null test or a range leaves the partition to the ranked read.
@@ -24,20 +25,18 @@ export const pinnedGroups = Effect.fnUntraced(function* (model: Model.Any, parti
 	}
 	const { fieldAt } = yield* makeFilter(model);
 	const fields = yield* Effect.forEach(partitionBy, fieldAt);
-	let groups: readonly (readonly unknown[])[] = [[]];
-	const pinned = new Set<string | symbol>();
+	const columns: (readonly unknown[])[] = [];
 	for (const [index, key] of partitionBy.entries()) {
 		const values = pins(fields[index], input[key]);
 		if (values === undefined) {
 			return undefined;
 		}
-		groups = groups.flatMap((group) => values.map((entry) => [...group, entry]));
-		pinned.add(key);
+		columns.push(values);
 	}
 	const remaining: FindManyFilter<Model.Any> = Object.fromEntries(
-		Reflect.ownKeys(input).flatMap((key) => (pinned.has(key) ? [] : [[key, input[key]]])),
+		Reflect.ownKeys(input).flatMap((key) => (partitionBy.some((column) => column === key) ? [] : [[key, input[key]]])),
 	);
-	const groupsEncoded: readonly (readonly unknown[])[] = yield* Effect.forEach(groups, (group) =>
+	const groupsEncoded: readonly (readonly unknown[])[] = yield* Effect.forEach(combinations(columns), (group) =>
 		Schema.encodeUnknownEffect(Schema.Tuple(fields))(group),
 	);
 	return { groups: groupsEncoded, remaining };
