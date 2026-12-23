@@ -1,9 +1,13 @@
 ---
 "@shivaedev/server": patch
-"@shivaedev/test-sql": patch
+"@shivaedev/test-sql": minor
 "@shivaedev/test-story": patch
 "@shivaedev/vitest-rerun": patch
 ---
+
+### Breaking
+
+- `@shivaedev/test-sql`: `connectionLimitHint` is now `connectionHint`, because it explains more than the connection limit. Import it from `@shivaedev/test-sql/server/connectionHint.ts`.
 
 ### Changed
 
