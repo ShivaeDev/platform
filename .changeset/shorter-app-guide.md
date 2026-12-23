@@ -1,0 +1,8 @@
+---
+"@shivaedev/create-app": patch
+---
+
+### Changed
+
+- the `AGENTS.md` of a new app is a third shorter: it leaves out what `pnpm lint` reports anyway and what the README says. It now says that a command needs `invalidates` only for a write that no repository sees.
+- `create-app update` gives an existing app the shorter `AGENTS.md`. Sections and sentences of your own stay. If you changed a paragraph that is now shorter or gone, Git shows a conflict in this one file, and you choose.
