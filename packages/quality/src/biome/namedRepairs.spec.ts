@@ -3,6 +3,10 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 
 const FILES = {
+	"src/cwd.ts": [
+		"export const cwd = process.cwd();",
+		"use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config",
+	],
 	"src/page.css": ["div { appearance: base-select; }", "under browserslist in its package.json"],
 	"src/parse.ts": ["export const parseURL = (text: string) => text;", "Spell an acronym as a word"],
 	"src/prices.test.ts": ['import { it } from "vitest";\nit.skip("adds", () => {});', "through postgresTestUrl(name)"],
@@ -10,6 +14,7 @@ const FILES = {
 } as const;
 
 const SUBJECTS = new Set([
+	"lint/correctness/noProcessGlobal",
 	"lint/style/noExportedImports",
 	"lint/style/useNamingConvention",
 	"lint/suspicious/noSkippedTests",
