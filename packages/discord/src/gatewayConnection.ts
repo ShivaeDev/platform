@@ -1,4 +1,4 @@
-import { Effect, FiberSet, Redacted, Ref, Schema } from "effect";
+import { Effect, FiberSet, Queue, Redacted, Ref, Schema } from "effect";
 import { Socket } from "effect/socket";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
@@ -15,10 +15,7 @@ import {
 	reconnect,
 } from "#gatewayProtocol.ts";
 
-export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function* (
-	session: GatewaySession,
-	dispatch: (event: GatewayDispatch) => Effect.Effect<void>,
-) {
+export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function* (session: GatewaySession, events: Queue.Enqueue<GatewayDispatch>) {
 	const socket = yield* Socket.Socket;
 	const token = yield* DiscordToken;
 	const { intents } = yield* DiscordConfig;
@@ -59,7 +56,7 @@ export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function
 			session.established = true;
 		}
 		if (frame.t !== undefined && frame.t !== null && frame.s !== undefined && frame.s !== null) {
-			yield* dispatch({ data: frame.d, sequence: frame.s, type: frame.t });
+			yield* Queue.offer(events, { data: frame.d, sequence: frame.s, type: frame.t });
 		}
 	});
 	const handle = Effect.fnUntraced(function* (raw: string | Uint8Array) {

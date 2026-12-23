@@ -246,4 +246,4 @@ A story runs your real workers on its own database with [`makePgBossTesting`](ht
 pnpm add @shivaedev/jobs @effect/sql-pg effect
 ```
 
-It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client, and read `sslmode` in their own way: see [database connection security](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security).
+It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client. When they reach the database over the internet, end `DATABASE_URL` with `?sslmode=verify-full`, which means the same to both: encrypted, with the server's certificate checked. The other values do not.
