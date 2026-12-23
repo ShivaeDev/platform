@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/site` from 0.0.0 to 0.1.0.
+
 ## 0.85.1 - 2026-12-23
 
 ### Changed
