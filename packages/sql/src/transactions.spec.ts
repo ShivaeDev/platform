@@ -31,7 +31,7 @@ transactions.it(
 transactions.it(
 	"a transaction that does not commit stores nothing and wakes nobody",
 	[watching("orders")],
-	function* ({ announce, announced, inTransaction, interruptAfter, orders, rejects, saveOrder, writeNoteForMissingOrder }) {
+	function* ({ announce, announced, inTransaction, interruptAfter, interruptWhileWaiting, orders, rejects, saveOrder, writeNoteForMissingOrder }) {
 		function* save() {
 			yield* saveOrder(1);
 			yield* announce({ orders: [1] });
@@ -48,6 +48,7 @@ transactions.it(
 				"failed with rejected",
 			],
 			["its caller stops waiting", () => interruptAfter(save), "interrupted"],
+			["its caller stops waiting for a free connection", () => interruptWhileWaiting(save), "interrupted"],
 			[
 				"PostgreSQL refuses a statement",
 				() =>

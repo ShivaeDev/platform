@@ -1,11 +1,12 @@
 import { basename, isAbsolute, relative } from "node:path";
 import { Effect } from "effect";
 import { inNonEffectFolder } from "#config/nonEffectFolders.ts";
-import type { ActiveLevel, Violation } from "#engine/violation.ts";
+import type { Violation } from "#engine/violation.ts";
 import { SetupFailure } from "#failure.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { ManifestFailure } from "#manifestInventory.ts";
+import { messageOf } from "#messageOf.ts";
 import type { Finding, Need, RuleCheck, RuleInputs, RuleServices } from "#rule.ts";
 
 export interface ActiveRule {
@@ -16,13 +17,8 @@ export interface ActiveRule {
 	readonly family: boolean;
 	readonly half?: "deep";
 	readonly id: string;
-	readonly level: ActiveLevel;
 	readonly needs?: Need;
 	readonly registrable?: boolean;
-}
-
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
 }
 
 // Registry and baseline entries match on the path, so every finding names its file the same way.
@@ -50,7 +46,6 @@ function violationOf(rule: ActiveRule, root: string, finding: Finding, exception
 		...finding,
 		...(rule.half === "deep" ? { deep: true } : {}),
 		file: repositoryPath(root, finding.file),
-		level: rule.level,
 		message: finding.message + exceptionHint(rule, finding, repositoryPath(root, finding.file), exceptionFile),
 		rule: rule.family && finding.subject !== undefined ? `${rule.id}/${finding.subject}` : rule.id,
 	};
@@ -62,7 +57,6 @@ function expectedFailure(rule: ActiveRule, root: string, cause: unknown): readon
 		return [
 			{
 				file: repositoryPath(root, cause.path),
-				level: rule.level,
 				message: cause.message,
 				rule: manifest ? "manifests/valid" : rule.id,
 			},

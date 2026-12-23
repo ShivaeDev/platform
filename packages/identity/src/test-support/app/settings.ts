@@ -27,7 +27,7 @@ export interface AppSettings {
 	options: Pick<
 		DeclaredOptions,
 		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
-	> & { readonly session?: { readonly updateAge: number } };
+	> & { readonly session?: { readonly updateAge?: number } };
 	roles: typeof Roles | undefined;
 	siblingOrigins: readonly string[] | undefined;
 	user: (user: SessionShape["user"]) => SessionShape["user"];

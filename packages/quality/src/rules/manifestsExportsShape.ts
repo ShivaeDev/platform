@@ -1,13 +1,12 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { workspacePackages } from "#imports/workspace.ts";
+import { SOURCE_EXTENSIONS } from "#inventory/sourceExtensions.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { exportImportFindings } from "#rules/exportImportFindings.ts";
 
 const PATTERN = "./*.ts";
-
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 
 function isMap(value: unknown): value is Readonly<Record<string, unknown>> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -38,7 +37,7 @@ function standardPattern(key: string, value: unknown, sourceOnly = false): boole
 
 function exactAsset(key: string, value: unknown): boolean {
 	const extension = posix.extname(key);
-	return key.startsWith("./") && !key.includes("*") && value === key && extension !== "" && !CODE_EXTENSIONS.has(extension);
+	return key.startsWith("./") && !key.includes("*") && value === key && extension !== "" && !SOURCE_EXTENSIONS.includes(extension);
 }
 
 function finding(file: string, subject: string, reason: string, isPrivate: boolean): Finding {

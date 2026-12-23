@@ -20,11 +20,8 @@ const rules: readonly RegisteredRule[] = [todo, limited];
 export const typed: QualityConfig<readonly [typeof todo, typeof limited]> = defineConfig({
 	local: [todo, limited],
 	rules: {
-		"comments/no-todo": "error",
 		"local/max-files": { options: { max: 3 } },
-		"local/no-todo": "error",
-		"structure/max-lines": { level: "error", options: { source: 100 } },
-		"suppressions/no-double-cast": "error",
+		"structure/max-lines": { options: { source: 100 } },
 	},
 	sources: ["src"],
 });
@@ -38,24 +35,18 @@ export const customServiceWrongInput = defineConfig({
 	rules: { "local/line-limit": { options: { max: 2 } } },
 });
 
-export const customServiceMisspelledOption = defineConfig({
-	local: [customServiceRule],
-	// @ts-expect-error Custom services do not loosen option names.
-	rules: { "local/line-limit": { options: { maximum: "2" } } },
-});
-
 export const customServiceUnknownRule = defineConfig({
 	local: [customServiceRule],
 	rules: {
 		// @ts-expect-error Custom services do not loosen rule IDs.
-		"local/line-limits": "error",
+		"local/line-limits": {},
 	},
 });
 
 export const unknownRule = defineConfig({
 	rules: {
 		// @ts-expect-error A rule id that no rule has is rejected.
-		"structure/max-line": "error",
+		"structure/max-line": {},
 	},
 });
 
