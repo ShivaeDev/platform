@@ -75,6 +75,12 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 				return [...new Set(only.map((path) => /^src\/modules\/[^/]+\//u.exec(path)?.[0] ?? path))];
 			}),
 		guidanceLink: () => Effect.sync(() => readlinkSync(at("CLAUDE.md"))),
+		guideImportsMissing: () =>
+			Effect.sync(() => {
+				const guide = readFileSync(new URL("../../../../docs/framework/add-a-feature.md", import.meta.url), "utf8");
+				const imports = [...guide.matchAll(/"#(?<path>(?:client|server|test-support)\/[^"]+)"/gu)].map(({ groups }) => `src/${groups?.path}`);
+				return imports.length === 0 ? "the guide imports nothing" : imports.filter((path) => !existsSync(at(path)));
+			}),
 		modesOtherThan644: () =>
 			Effect.sync(() =>
 				Object.fromEntries(
