@@ -52,7 +52,7 @@ export const Greeting = defineModule({ middleware: AuthenticatedUser, name: "gre
 
 An app from create-app has all of this already.
 
-1. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. On your own computer you can leave `PUBLIC_URL` out.
+1. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. With `pnpm dev` you can leave `PUBLIC_URL` out.
 
 2. **Create the tables.** Write `auth: AppAuth` in your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app). This compares your database with it and prints a migration for what is missing. Save that among your numbered migrations, read it and run it:
 
