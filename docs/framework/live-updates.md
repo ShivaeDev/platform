@@ -89,7 +89,7 @@ Declared keys win. A query that declares `reads` or `readsCollections` listens e
 
 The browser keeps no keys: every query reruns on the server and receives its new result over its subscription, so the keys a host records are all a query needs.
 
-Session-scoped contracts use these same keys. `keyScope: "session"` runs a contract's operations in the session's registry and adds no server key prefix. Repository writes from workers reach matching subscriptions without an authenticated write context. Shared dependencies can cause reruns for several accounts; model buckets narrow that fan-out.
+Repository writes from workers reach matching subscriptions without an authenticated write context. Shared dependencies can cause reruns for several accounts; model buckets narrow that fan-out.
 
 ## Push current results from the socket process
 
