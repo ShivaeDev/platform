@@ -157,6 +157,7 @@ export const developmentApp = storyKit({
 			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
 			untilPrinted: printed,
+			warnings: () => Effect.sync(() => state.lines.flatMap((line) => line.split(" WARN (")[1]?.replace(/^[^)]*\):\s*/u, "") ?? [])),
 		};
 	},
 });

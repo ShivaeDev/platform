@@ -26,7 +26,7 @@ export function installedOn(system: PhoneSystem) {
 ```
 
 - `app` is the application's `defineNativeApp` declaration, and `host` the address where the story's host listens. The page has the origin of the installed app and follows the browser's rules for it, so an answer that the host does not share with the app is refused here as well.
-- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), which leaves its scope to the caller and gives back React's root. It runs once for every page that the phone loads, and each of them gets a container and a client of its own.
+- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), which leaves its scope to the caller and gives back React's root. It runs once for every page that the phone loads, and each of them gets a `#root` and a client of its own.
 - `client` is [the app's client, watched](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#settle-a-screen-of-the-whole-app). Leave it out for screens that talk to no server.
 
 The page ends with the story. `opens()` fails with `NativeFailed` as the entry does. A story about a phone that is locked or silent when the app starts sets that up between `installedPhone` and `opens()`.
@@ -115,7 +115,7 @@ engine.phone = yield* installedPhone({
 	app: nativeApp,
 	client: () => connectionActivity(clientModules()),
 	host: host.url,
-	start: (container, client) => startPhone(container, client, updates.app),
+	start: (client) => startPhone(client, updates.app),
 	system,
 	updates,
 });

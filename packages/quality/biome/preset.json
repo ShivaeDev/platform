@@ -276,7 +276,7 @@
 				"useImportExtensions": "error",
 				"useInlineScriptId": "error",
 				"useIsNan": "error",
-				"useJsonImportAttributes": { "fix": "none", "level": "error" },
+				"useJsonImportAttributes": "error",
 				"useJsxKeyInIterable": {
 					"level": "error",
 					"options": {

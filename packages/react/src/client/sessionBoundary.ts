@@ -2,8 +2,8 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Effect, type Layer } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, type ReactNode, useCallback, useContext, useState } from "react";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { createElement, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
@@ -29,16 +29,23 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly signOut?: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | undefined;
 	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
 }
+interface SharedRecheck {
+	readonly answer: Effect.Effect<unknown, unknown>;
+	readonly ask: () => void;
+}
 // Every caller shares a check already in flight, so a burst of refused queries asks the auth owner once.
-function useSharedRecheck(recheck: SessionBoundaryProps<unknown, unknown>["recheck"]): () => void {
+function useSharedRecheck(recheck: SessionBoundaryProps<unknown, unknown>["recheck"]): SharedRecheck {
 	const registry = useContext(RegistryContext);
 	const latest = useLatestCallback(() => (Effect.isEffect(recheck) ? recheck : Effect.sync(recheck)));
 	const [task] = useState(() => Atom.fn(() => Effect.suspend(latest)));
 	useAtomValue(task);
-	return useCallback(() => {
-		if (!registry.get(task).waiting) {
-			registry.set(task, undefined);
+	return useMemo(() => {
+		function ask() {
+			if (!registry.get(task).waiting) {
+				registry.set(task, undefined);
+			}
 		}
+		return { answer: Effect.andThen(Effect.sync(ask), AtomRegistry.getResult(registry, task, { suspendOnWaiting: true })), ask };
 	}, [registry, task]);
 }
 export function useSessionRecheck(): () => void {
@@ -62,7 +69,7 @@ export function SessionBoundary<TSession, TClient>({
 	const registry = useContext(RegistryContext);
 	const id = session === undefined ? undefined : identify(session);
 	const drafts = useDraftOwner(persist, id, pending);
-	const shared = useSharedRecheck(recheck);
+	const { answer, ask } = useSharedRecheck(recheck);
 	useStoredQueryWipes(persist, id, pending);
 	const wipeDevice = useDeviceWipe(persist);
 	const { drop } = drafts;
@@ -73,14 +80,14 @@ export function SessionBoundary<TSession, TClient>({
 	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
 	const shownSignedOut = session === undefined || keepSignedOut ? (signedOut ?? null) : null;
 	if (session === undefined) {
-		return createElement(RecheckContext.Provider, { value: shared }, null, shownSignedOut);
+		return createElement(RecheckContext.Provider, { value: ask }, null, shownSignedOut);
 	}
 	const generation = createElement(SessionGeneration<TSession, TClient>, {
 		children,
 		connect,
 		identity: id,
 		persist,
-		recheck: shared,
+		recheck: answer,
 		session,
 		warm,
 	});
@@ -93,9 +100,9 @@ export function SessionBoundary<TSession, TClient>({
 			createElement(
 				SessionHandoff,
 				{ key: id, navigate, redirectTo },
-				signOut === undefined ? generation : createElement(SessionSignOut, { action: signOut, recheck: shared, wipe }, generation),
+				signOut === undefined ? generation : createElement(SessionSignOut, { action: signOut, recheck: ask, wipe }, generation),
 			),
 		),
 	);
-	return createElement(RecheckContext.Provider, { value: shared }, signedIn, shownSignedOut);
+	return createElement(RecheckContext.Provider, { value: ask }, signedIn, shownSignedOut);
 }

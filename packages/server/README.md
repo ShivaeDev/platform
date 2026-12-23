@@ -31,7 +31,7 @@ import { AppAuth } from "./AppAuth.ts";
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
 	return {
-		assets: { root: "dist", spa: true },
+		assets: { root: "dist" },
 		routes,
 		sessions: Layer.succeed(SessionPolicy, sessions),
 	} satisfies WebOptions;
@@ -104,7 +104,16 @@ export const app = {
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. Leave it out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. The host also serves the admin area's Jobs and Sessions pages, and the Users page when your sign-in has roles. Leave `auth` out if your app has no Better Auth.
+
+`auth` is a plain value, so a secret from the settings goes in where you mount the sign-in:
+
+```ts
+const options = { ...AppAuth.options, socialProviders: { github: { clientId, clientSecret } } };
+const { routes, sessions } = yield* betterAuthMount({ ...AppAuth, options });
+```
+
+Keep your table names and the Better Auth plugins that add columns to the user in `AppAuth` itself, because the pages read them there.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 
@@ -138,10 +147,10 @@ The app answers only the machine it runs on, until you put a proxy before it. [D
 Name the folder that `vite build` writes in what `web` returns:
 
 ```ts
-assets: { root: "dist", spa: true },
+assets: { root: "dist" },
 ```
 
-With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
+An address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
@@ -211,7 +220,7 @@ A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. T
 
 ## Show changes as they happen
 
-An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains what is announced and what is not.
+An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Live updates](https://github.com/ShivaeDev/platform/blob/main/packages/contract/docs/live-updates.md) says what a change costs and what to do when a list stays old.
 
 This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. **With a pooler in transaction mode, such as PgBouncer, the app starts, but no page ever hears of a change and nothing reports it.** When the connection is lost, the server listens again within seconds and lets every open page read again.
 
@@ -260,7 +269,7 @@ modules: appModules([notes, tasks], {
 
 Wording belongs there and nowhere else. A `BoundaryWording` that you provide beside the handlers is not read.
 
-To hear of errors in people's browsers, mount [`useBrowserErrors`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#errors) in your client. The server logs each one, with the id of the person if they are signed in. [`browserTracing`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) adds what the browser did to the trace. Both also work on pages that need no sign-in.
+[A client started with `startClient`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md) sends the errors in people's browsers. The server logs each one, with the id of the person if they are signed in. It also adds what the browser did to the trace. Both work on pages that need no sign-in as well.
 
 ## Keep secrets out of the logs
 
@@ -293,6 +302,8 @@ import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
 
 NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
 ```
+
+To start with an empty database, stop `pnpm dev` and run `pnpm db:setup --fresh`. **It deletes the data in your local database without asking.** The test database stays, and a database on another machine is refused.
 
 To open the app on your phone, start it at your computer's address in your home network:
 

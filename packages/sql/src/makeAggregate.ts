@@ -51,7 +51,7 @@ export function makeAggregate(
 							: Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([key], new SchemaIssue.UnexpectedKey(Result.ast, key)))),
 					(key) => ordering.get(key) ?? sql`${sql(key)}`,
 				).pipe(Effect.provideService(SqlClient.SqlClient, sql));
-				const predicate = yield* where(query.where, true, true);
+				const predicate = yield* where(query.where);
 				const order = yield* clauses.orderClause(query.orderBy);
 				const limit = yield* clauses.limitClause(query.limit);
 				yield* options.recordRead(query.where);

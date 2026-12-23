@@ -27,19 +27,28 @@ export const workspaceArchives = Effect.fn("Packed.workspaceArchives")(function*
 	return packages;
 });
 
+const workspaceConcurrency = Effect.gen(function* () {
+	const concurrency = yield* Config.Int("CI_WORKSPACE_CONCURRENCY").pipe(Config.withDefault(1));
+	yield* requireThat(concurrency > 0, "CI_WORKSPACE_CONCURRENCY must be positive");
+	return concurrency;
+});
+
 export const prepareArchives = Effect.fn("Packed.prepareArchives")(function* (packages: readonly Package[], archives: string) {
 	const fs = yield* FileSystem.FileSystem;
 	yield* fs.makeDirectory(archives, { recursive: true });
-	const concurrency = yield* Config.Int("CI_WORKSPACE_CONCURRENCY").pipe(Config.withDefault(1));
-	yield* requireThat(concurrency > 0, "CI_WORKSPACE_CONCURRENCY must be positive");
-	yield* Effect.forEach(packages, packArchive, { concurrency, discard: true });
+	yield* Effect.forEach(packages, packArchive, { concurrency: yield* workspaceConcurrency, discard: true });
 	const inventory = yield* Effect.forEach(packages, (pkg) => Effect.map(fs.readFile(pkg.tarball), (bytes) => ({ bytes, pkg })));
-	const largestFirst = inventory.toSorted((left, right) => right.bytes.byteLength - left.bytes.byteLength);
-	yield* Effect.forEach(largestFirst, ({ pkg }) => checkPackedArchive(pkg), { concurrency, discard: true });
 	yield* writeJson(join(archives, "manifest.json"), {
 		packages: inventory.map(({ bytes, pkg }) => ({ name: pkg.manifest.name, sha256: sha256(bytes), version: pkg.manifest.version })),
 		sha: yield* Config.String("GITHUB_SHA").pipe(Config.withDefault("local")),
 	});
+});
+
+export const checkArchives = Effect.fn("Packed.checkArchives")(function* (packages: readonly Package[]) {
+	const fs = yield* FileSystem.FileSystem;
+	const sized = yield* Effect.forEach(packages, (pkg) => Effect.map(fs.stat(pkg.tarball), ({ size }) => ({ pkg, size: Number(size) })));
+	const largestFirst = sized.toSorted((left, right) => right.size - left.size);
+	yield* Effect.forEach(largestFirst, ({ pkg }) => checkPackedArchive(pkg), { concurrency: yield* workspaceConcurrency, discard: true });
 });
 
 export const verifyArchives = Effect.fn("Packed.verifyArchives")(function* (packages: readonly Package[], archives: string) {

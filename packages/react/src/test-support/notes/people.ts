@@ -104,7 +104,7 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		),
 	);
 	return {
-		doubts: (person: Person | undefined) => {
+		doubts: (person: Person) => {
 			doubted = person;
 		},
 		endsSessions,

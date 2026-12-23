@@ -31,8 +31,6 @@ export const localConsumerWorkspace = Effect.fn("ConsumerStory.localConsumerWork
 			"packages: [packages/*]",
 			"offline: true",
 			`pnpmfile: ${JSON.stringify(pnpmfile)}`,
-			"overrides:",
-			'  effect: "catalog:"',
 			`storeDir: ${JSON.stringify(store)}`,
 			"catalog:",
 			...Object.entries(catalog).map(([name, version]) => `  ${JSON.stringify(name)}: ${JSON.stringify(version)}`),
