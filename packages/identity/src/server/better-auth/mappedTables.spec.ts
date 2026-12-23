@@ -43,7 +43,11 @@ mappedApp.it(
 	function* ({ sweeps, timePasses }) {
 		yield* outcomes([
 			["while they last", () => sweeps(), { announced: [], removed: 0 }],
-			["an hour later", () => timePasses("1 hour").pipe(Effect.andThen(sweeps())), { announced: ["identity.sessions"], removed: 2 }],
+			[
+				"an hour later",
+				() => timePasses("1 hour").pipe(Effect.andThen(sweeps())),
+				{ announced: ["identity.sessions", "identity.sessions:*"], removed: 2 },
+			],
 		]);
 	},
 );

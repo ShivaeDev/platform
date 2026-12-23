@@ -33,7 +33,11 @@ app.it(
 			["alice's laptop", () => profile({ cookie: "alice" }), REFUSED],
 			["alice's phone", () => profile({ cookie: "alice's phone" }), REFUSED],
 			["bob", () => profile({ cookie: "bob" }), "bob's profile"],
-			["announced keys", announcedKeys, ["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions"]],
+			[
+				"announced keys",
+				announcedKeys,
+				["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions", "identity.sessions:*"],
+			],
 		]);
 	},
 );
