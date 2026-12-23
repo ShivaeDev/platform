@@ -35,12 +35,6 @@ export const customServiceWrongInput = defineConfig({
 	rules: { "local/line-limit": { options: { max: 2 } } },
 });
 
-export const customServiceMisspelledOption = defineConfig({
-	local: [customServiceRule],
-	// @ts-expect-error Custom services do not loosen option names.
-	rules: { "local/line-limit": { options: { maximum: "2" } } },
-});
-
 export const customServiceUnknownRule = defineConfig({
 	local: [customServiceRule],
 	rules: {

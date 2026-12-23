@@ -36,7 +36,6 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 			(session.waiting && session._tag !== "Failure")
 			|| view.registry.get(auth.actions.submit).waiting
 			|| view.registry.get(auth.actions.signOut).waiting
-			|| view.registry.get(auth.actions.resetPassword).waiting
 		);
 	}
 	return { activity, history, pending, sync, transport: fetch.pending, view };

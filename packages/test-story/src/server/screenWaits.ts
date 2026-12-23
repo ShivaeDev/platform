@@ -113,7 +113,6 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			return withLive(
 				Effect.sync(() => tell("wait for the screen's pending work")).pipe(
 					Effect.andThen(waitForScreen({ ...options, act, pending, root }, Effect.void)),
-					Effect.tap(() => Effect.sync(() => tell("the screen has no pending work"))),
 					Effect.timeoutOrElse({ duration: limit, orElse: () => Effect.die(unsettled(limit)) }),
 				),
 			);

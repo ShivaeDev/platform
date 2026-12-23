@@ -141,7 +141,7 @@ Name the folder that `vite build` writes in what `web` returns:
 assets: { root: "dist", spa: true },
 ```
 
-With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files that carry a hash in their name. Another site cannot show your pages in a frame.
+With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 

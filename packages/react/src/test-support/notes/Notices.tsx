@@ -24,14 +24,3 @@ export function Notices({ children, className, parts, runtime }: NoticesProps) {
 		</NoticeHost>
 	);
 }
-
-export function ShellNotices({ children, className, parts, runtime }: NoticesProps) {
-	if (!parts.own.has("notice host in the shell")) {
-		return children;
-	}
-	return (
-		<Notices className={className} parts={parts} runtime={runtime}>
-			{children}
-		</Notices>
-	);
-}
