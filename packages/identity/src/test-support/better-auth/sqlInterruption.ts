@@ -1,6 +1,7 @@
-import { Deferred, Effect, Fiber } from "effect";
+import { Effect, Fiber } from "effect";
 import { SqlClient } from "effect/sql";
 import { vi } from "vitest";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migratedApp, testDatabase } from "#test/app/database.ts";
@@ -72,16 +73,6 @@ export const aliceSignedIn = authSql.trait("session", "alice holds a minted sess
 	engine.headers = (yield* engine.host.mint()).headers;
 });
 
-export const lockedSessions = authSql.trait("lock", "another transaction locks the session table", function* ({ sql }) {
-	const ready = yield* Deferred.make<void>();
-	yield* sql
-		.withTransaction(
-			Effect.gen(function* () {
-				yield* sql`lock table ${sql("session")} in access exclusive mode`;
-				yield* Deferred.succeed(ready, undefined);
-				yield* Effect.never;
-			}),
-		)
-		.pipe(Effect.forkScoped);
-	yield* Deferred.await(ready);
-});
+export const lockedSessions = authSql.trait("lock", "another transaction locks the session table", ({ sql }) =>
+	heldLock(sql`lock table ${sql("session")} in access exclusive mode`),
+);
