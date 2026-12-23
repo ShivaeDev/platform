@@ -4,8 +4,9 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
+import { AssignRoles } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
-import { assignerRoles, guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
+import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
 import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 import { tables } from "#server/better-auth/tables.ts";
 import { heldReactivity } from "#server/heldReactivity.ts";
@@ -36,7 +37,7 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 		if (target.value.role === role) {
 			return false;
 		}
-		const assigners = assignerRoles(auth.roles);
+		const assigners = auth.roles.holders(AssignRoles);
 		if (!assigners.includes(role)) {
 			yield* guardLastAssigner(auth.options, assigners, userId, target.value.role);
 		}

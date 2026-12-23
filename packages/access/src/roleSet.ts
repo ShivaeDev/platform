@@ -50,4 +50,4 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	};
 }
 
-export type RoleSet = Pick<AccessPolicy<string>, "resolve">;
+export type RoleSet = Pick<AccessPolicy<string>, "holders" | "resolve">;

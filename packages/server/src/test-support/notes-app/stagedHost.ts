@@ -1,7 +1,6 @@
 import { Config, Context, Effect, Layer, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appModules } from "#appModules.ts";
 import { type Members, type Modules, notesModule, sessions } from "#test/notes-app/host.ts";
 import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
@@ -55,7 +54,7 @@ export function stagedHost({ ledger, members, modules }: Notes, migration: "appl
 				routes: HttpRouter.use((router) =>
 					Effect.andThen(step("routes built"), router.add("GET", "/about", HttpServerResponse.text("Notes for everybody"))),
 				),
-				sessions: Layer.succeed(SessionPolicy, sessions(members)),
+				sessions: sessions(members),
 			};
 		});
 		return webHost(

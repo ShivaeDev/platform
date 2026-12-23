@@ -14,7 +14,7 @@ const app = {
   database: {},
   modules: appModules([{ group: Api, handlers: Api.toLayer({ ping: () => Effect.succeed("pong") }), migrations, name: "ping" }]),
 }
-const sessions = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } })
+const sessions: SessionPolicy["Service"] = { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } }
 const host = webHost(app, Effect.succeed({ sessions }))
 const database = appDatabase({ postgresSettings: {}, migrations })
 if (!Layer.isLayer(host) || !Layer.isLayer(database) || !Effect.isEffect(migrateApp(app)) || typeof LiveServer.key !== "string") {

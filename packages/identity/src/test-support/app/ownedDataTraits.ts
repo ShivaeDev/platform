@@ -175,7 +175,7 @@ export function pendingCodes(...names: string[]) {
 
 export function givesProjectsToBob(ending?: Effect.Effect<void, HandOverRefused>) {
 	return configured(`the app gives a leaving person's projects to bob${ending === undefined ? "" : ", and that fails at its end"}`, (settings) => {
-		settings.handOver = projectsGoToBob(ending);
+		settings.handOvers = projectsGoToBob(ending);
 	});
 }
 
