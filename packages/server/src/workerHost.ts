@@ -4,6 +4,7 @@ import { announcedRelease } from "#appRelease.ts";
 import { describedDatabase } from "#describedDatabase.ts";
 import type { ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
+import { errorLines } from "#errorLines.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
 import { hostPreflight } from "#hostPreflight.ts";
@@ -27,5 +28,8 @@ export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, 
 				return (yield* describedServices(app, modules, "worker")).pipe(Layer.provideMerge(yield* describedDatabase(app, modules, "worker", release)));
 			}),
 		),
-	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
+	).pipe(
+		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
+		Layer.provide(Layer.mergeAll(errorLines(app), hostCrypto, hostModels())),
+	);
 }

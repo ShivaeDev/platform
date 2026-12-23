@@ -17,10 +17,22 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 			: (yield* Effect.promise(() => import("@shivaedev/jobs/server/service.ts"))).pgBossLayer({ ...app.jobs, max: app.jobs.maxConnections });
 	const jobs = Layer.mergeAll(Layer.empty, client).pipe(Layer.provideMerge(replacements));
 	const services = Layer.mergeAll(Layer.empty, modules?.services ?? Layer.empty).pipe(Layer.provideMerge(jobs), Layer.merge(replacements));
-	return app.jobs?.runIn === process
-		? Layer.mergeAll(sweep ?? Layer.empty, modules?.workers ?? Layer.empty).pipe(
-				Layer.provide(Layer.mergeAll(Layer.empty, app.jobs.services ?? Layer.empty, replacements)),
-				Layer.provideMerge(services),
-			)
-		: services;
+	const errors = yield* errorsOf(app);
+	const running =
+		app.jobs?.runIn === process
+			? Layer.mergeAll(sweep ?? Layer.empty, errors.mail, modules?.workers ?? Layer.empty).pipe(
+					Layer.provide(Layer.mergeAll(Layer.empty, app.jobs.services ?? Layer.empty, replacements)),
+					Layer.provideMerge(services),
+				)
+			: services;
+	// Below the services, so what they log while they stop is still written before the pool closes.
+	return Layer.provideMerge(running, errors.writer);
+});
+
+const errorsOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
+	if (auth?.roles === undefined) {
+		return { mail: Layer.empty, writer: Layer.empty };
+	}
+	const [{ errorMail }, { errorWriter }] = yield* Effect.promise(() => Promise.all([import("#errorMail.ts"), import("#errorWriter.ts")]));
+	return { mail: errorMail({ ...auth, roles: auth.roles }), writer: errorWriter };
 });

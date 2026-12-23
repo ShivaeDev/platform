@@ -8,17 +8,18 @@ const MODES = { migrate: "migrate", web: "check", worker: "wait" } as const sati
 const NO_MIGRATIONS: DescribedModules["migrations"] = { loader: Effect.succeed([]) };
 
 export const describedDatabase = Effect.fnUntraced(function* (
-	{ database: { migrationsTable, settings, ...pool }, jobs }: AppDescription,
+	{ auth, database: { migrationsTable, settings, ...pool }, jobs }: AppDescription,
 	modules: DescribedModules | undefined,
 	process: keyof typeof MODES,
 	release: string | undefined,
 ) {
 	const { components = [], loader } = modules?.migrations ?? NO_MIGRATIONS;
 	const tables = jobs === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/jobs/server/schema.ts"))).pgBossSchema(jobs)];
+	const errors = auth?.roles === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/admin/server/appErrorsTable.ts"))).appErrorsTable];
 	return appDatabase({
 		config: clientOptions({ ...pool, applicationName: process }),
 		migrations: {
-			components: [...tables, ...components],
+			components: [...tables, ...errors, ...components],
 			loader,
 			mode: MODES[process],
 			...(migrationsTable === undefined ? {} : { table: migrationsTable }),

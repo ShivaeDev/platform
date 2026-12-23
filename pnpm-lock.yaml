@@ -556,6 +556,9 @@ importers:
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@shivaedev/sql':
+        specifier: workspace:*
+        version: link:../sql
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'
@@ -575,9 +578,6 @@ importers:
       '@shivaedev/server':
         specifier: workspace:*
         version: link:../server
-      '@shivaedev/sql':
-        specifier: workspace:*
-        version: link:../sql
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
@@ -2029,6 +2029,9 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
+      '@shivaedev/email':
+        specifier: workspace:*
+        version: link:../email
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
