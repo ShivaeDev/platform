@@ -1,6 +1,6 @@
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useAction } from "#client/resultState.ts";
-import { useClient } from "#client/useClient.ts";
-import { Notes } from "#test/notes/Notes.ts";
+import type { Notes } from "#test/notes/Notes.ts";
 
 interface DeletionOptions {
 	readonly concurrent?: boolean;
@@ -9,8 +9,7 @@ interface DeletionOptions {
 	readonly onSuccess?: () => void;
 }
 
-export function useDeletion(options: DeletionOptions) {
-	const notes = useClient(Notes);
+export function useDeletion(notes: ContractClient<typeof Notes>, options: DeletionOptions) {
 	return useAction(notes.remove, {
 		...options,
 		notices: {

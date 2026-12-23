@@ -51,7 +51,6 @@ export function personVerbs(world: World, person: Person) {
 					Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event(event)))),
 				),
 			),
-		diaryShownFor: (client: Person) => Effect.sync(() => [...new Set(world.parts.shown.get(client))]),
 		disabledButtons: () => sees((_, container) => [...container.querySelectorAll("button:disabled")].map((button) => button.textContent)),
 		dismisses: (message: string) =>
 			Effect.flatMap(tab, ({ driver, noticesIn }) => {

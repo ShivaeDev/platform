@@ -23,8 +23,6 @@ const DEFAULT_TOOL_OWNED: readonly string[] = ["*.d.ts", "*.d.mts", "*.d.cts"];
 
 const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
-const HOOK = /^use[A-Z]/u;
-
 const SHEBANG = "#!";
 
 const SHAPES =
@@ -90,8 +88,7 @@ function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout): readon
 	}
 	const root = moduleRoot(file.path);
 	const admin = root === undefined ? undefined : /^(?:client|server)\/(?<path>admin\/.+)$/u.exec(file.path.slice(root.length + 1))?.groups?.path;
-	const folder =
-		HOOK.test(stem) || exportsConvention(tree) ? undefined : repeatedFolder(stem, admin === undefined ? folders : posix.dirname(admin).split("/"));
+	const folder = exportsConvention(tree) ? undefined : repeatedFolder(stem, admin === undefined ? folders : posix.dirname(admin).split("/"));
 	const messages = [
 		nameFinding(tree, stem, folders),
 		folder === undefined ? undefined : `"${stem}" repeats its folder "${folder}". The folder is the prefix: items/listItems.ts is items/list.ts.`,
@@ -120,6 +117,6 @@ export const namedAfterExport = defineRule({
 			return [...(yield* compiler.sourceTrees(named))].flatMap(([file, tree]) => findingsOf(file, tree, layout));
 		}),
 	description:
-		"A file is named after its main runtime export, ignoring private constants and plain-data constants beside it, with its folders as the prefix, including in test-support; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. A hook's file may repeat its folder, because a hook's name starts with use: client/useClient.ts exports useClient. defineService declarations use service.ts; programmatic bundler entries and tool configs keep their role names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Rename the file or the export; nothing renames them for you.",
+		"A file is named after its main runtime export, ignoring private constants and plain-data constants beside it, with its folders as the prefix, including in test-support; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. defineService declarations use service.ts; programmatic bundler entries and tool configs keep their role names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Rename the file or the export; nothing renames them for you.",
 	id: "files/named-after-export",
 });

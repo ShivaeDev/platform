@@ -15,7 +15,6 @@ import type { AppParts } from "#test/notes/appParts.ts";
 import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
-import { diaryModule } from "#test/notes/diaryModule.tsx";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
@@ -69,7 +68,7 @@ const openTab = Effect.fnUntraced(function* (
 	const runtime = factory(Layer.empty);
 	const auth = browserAuth(fetch, runtime);
 	const marketed = parts.own.has("marketing pages");
-	const modules = [accountModule(auth, parts), notesModule(parts), diaryModule(parts), ...(marketed ? [marketingModule] : [])];
+	const modules = [accountModule(auth, parts), notesModule(parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ auth, noticeCorner, parts, runtime });

@@ -12,12 +12,12 @@ export const workspacesScreen = adminScreen(
 		path: "/admin/workspaces",
 		title: "Workspaces",
 	},
-	() => ({
-		component: WorkspaceList,
+	(client) => ({
+		component: () => <WorkspaceList client={client} />,
 		detail: {
 			component: () => {
 				const { workspaceId } = useParams({ from: "/_admin/admin/workspaces/$workspaceId" });
-				return <Workspace id={workspaceId} />;
+				return <Workspace client={client} id={workspaceId} />;
 			},
 		},
 	}),

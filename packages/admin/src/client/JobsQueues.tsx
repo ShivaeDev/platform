@@ -2,12 +2,14 @@ import { Option } from "effect";
 import { useState } from "react";
 import type { QueryState } from "@shivaedev/react/client/resultState.ts";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
+import type { JobsViewClient } from "#client/jobsTypes.ts";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 import type { JobsHealth } from "#jobs/schemas.ts";
 
 interface JobsQueuesProps {
+	readonly api: JobsViewClient;
 	readonly health: QueryState<typeof JobsHealth.Type, unknown>;
 	readonly queues: readonly RegisteredQueue[];
 }
@@ -17,7 +19,7 @@ function failures(health: JobsQueuesProps["health"], queue: string): string {
 	return failed === 0 ? "" : ` (${failed} failed)`;
 }
 
-export function JobsQueues({ health, queues }: JobsQueuesProps) {
+export function JobsQueues({ api, health, queues }: JobsQueuesProps) {
 	const [selected, select] = useState<string>();
 	const queue = queues.find((candidate) => candidate.name === selected) ?? queues[0];
 	if (queue === undefined) {
@@ -40,8 +42,8 @@ export function JobsQueues({ health, queues }: JobsQueuesProps) {
 					))}
 				</select>
 			</label>
-			<RunScheduleControl key={`run-${name}`} queue={queue} />
-			<JobsQueueView key={name} queue={name} subject={subject} />
+			<RunScheduleControl api={api} key={`run-${name}`} queue={queue} />
+			<JobsQueueView api={api} key={name} queue={name} subject={subject} />
 		</div>
 	);
 }

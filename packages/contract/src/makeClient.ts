@@ -10,7 +10,6 @@ import type { ClientOptions } from "#ClientOptions.ts";
 import type { ActiveClient } from "#clientActivity.ts";
 import { clientOperations } from "#clientOperations.ts";
 import type { Contract, Declared } from "#contract.ts";
-import { forSubject } from "#forSubject.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 import { rpcClient } from "#rpcClient.ts";
 
@@ -34,10 +33,6 @@ export type ContractClient<TContract> =
 
 export type ContractClients<TContracts extends Contracts> = { readonly [TKey in keyof TContracts]: ContractClient<TContracts[TKey]> };
 
-// Finds the binding of a contract that the client was made from. A subject binds it to that account where the contract lets its
-// caller act for another one, and changes nothing for a contract that only ever works on the caller's own data.
-export type ClientFor = <TContract extends ClientContract>(contract: TContract, subject?: string) => ContractClient<TContract> | undefined;
-
 type ContractRpcs<TContracts extends Contracts> = { [TKey in keyof TContracts]: RpcGroup.Rpcs<TContracts[TKey]> }[keyof TContracts];
 
 export type MadeClient<TContracts extends Contracts> = Layer.Layer<ContractsClient> &
@@ -49,7 +44,6 @@ export type MadeClient<TContracts extends Contracts> = Layer.Layer<ContractsClie
 			never,
 			Scope.Scope | Rpc.MiddlewareClient<ContractRpcs<TContracts>>
 		>;
-		readonly clientFor: ClientFor;
 		readonly runtime: Atom.AtomRuntime<ContractsClient>;
 		readonly sync: Effect.Effect<void, RpcClientError, ContractsClient>;
 	};
@@ -67,14 +61,5 @@ export function makeClient(contracts: Contracts, options: ClientOptions = {}): L
 		const operations = clientOperations(connection.Client, activity, automatic);
 		return { api: [key, bindOperations(declaration, operations, automatic.subscription)] as const, sync: operations.sync };
 	});
-	const byContract = new Map(list.map((contract, index) => [contract, bound[index]?.api[1]]));
-	return Object.assign(connection, {
-		api: Object.fromEntries(bound.map((binding) => binding.api)),
-		clientFor: (contract: ClientContract, subject?: string) => {
-			const client = byContract.get(contract);
-			const delegated = contract.declaration.subject?.delegated === true;
-			return client !== undefined && subject !== undefined && delegated ? forSubject(client, subject) : client;
-		},
-		sync: bound[0]?.sync,
-	});
+	return Object.assign(connection, { api: Object.fromEntries(bound.map((binding) => binding.api)), sync: bound[0]?.sync });
 }

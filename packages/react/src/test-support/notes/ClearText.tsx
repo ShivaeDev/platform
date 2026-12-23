@@ -1,10 +1,15 @@
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useAction } from "#client/resultState.ts";
-import { useClient } from "#client/useClient.ts";
-import { Notes } from "#test/notes/Notes.ts";
+import type { Notes } from "#test/notes/Notes.ts";
 import type { Note } from "#test/notes/Store.ts";
 
-export function ClearText({ note: { id, title, version } }: { readonly note: Note }) {
-	const clear = useAction(useClient(Notes).save, {
+interface ClearTextProps {
+	readonly note: Note;
+	readonly notes: ContractClient<typeof Notes>;
+}
+
+export function ClearText({ note: { id, title, version }, notes }: ClearTextProps) {
+	const clear = useAction(notes.save, {
 		failures: {
 			NoteLocked: ({ message }, { title: name }) => ({ message: `${name} still has its text. ${message}` }),
 			NoteSyncing: "silent",
