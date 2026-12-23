@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Clock, ConfigProvider, Context, Effect, Exit, Fiber, Layer, Option, Scope } from "effect";
+import { Clock, Context, Effect, Exit, Fiber, Layer, Option, Scope } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -23,7 +23,6 @@ export interface WorkerEngine {
 	readonly cleanupClock: WatchedClock;
 	clone: string;
 	readonly cloneScope: Scope.Closeable;
-	environment: Readonly<Record<string, string>>;
 	exitedWorkersDatabase: string;
 	readonly host: string;
 	options: PostgresTestOptions<unknown>;
@@ -46,7 +45,6 @@ const create = Effect.gen(function* () {
 		cleanupClock,
 		clone: "",
 		cloneScope: yield* ownedScope,
-		environment: {},
 		exitedWorkersDatabase: "",
 		host: (yield* processOwner).host,
 		options: itemsDatabase,
@@ -66,17 +64,9 @@ export function databasesOf(engine: WorkerEngine) {
 	);
 }
 
-export const diskSettings = Effect.fnUntraced(function* ({ admin }: WorkerEngine) {
-	const rows = yield* admin<{ setting: string }>`
-		select name || '=' || setting as setting from pg_settings
-		where name in ('fsync', 'full_page_writes', 'synchronous_commit') order by name`;
-	return rows.map(({ setting }) => setting);
-});
-
 export const startWorker = Effect.fnUntraced(function* (engine: WorkerEngine) {
 	engine.services = yield* Layer.buildWithScope(makePostgresTestLayer(engine.options), engine.workerScope).pipe(
 		Effect.provideService(CleanupClock, engine.cleanupClock),
-		Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(engine.environment)),
 	);
 });
 
@@ -134,10 +124,6 @@ export const worker = storyKit({
 			databasesSeenByFixtures: () => {
 				story.tell("the story reads how many databases the worker had while its fixtures ran");
 				return Effect.sync(() => engine.seenByFixtures);
-			},
-			diskSettingsOnceApplied: () => {
-				story.tell("the server applies its new settings");
-				return observeUntil(diskSettings(engine), (settings) => !settings.includes("=on"), "the server to stop waiting for the disk");
 			},
 			exitedWorkersDatabase: () => {
 				story.tell("the story checks whether the exited worker's database exists");

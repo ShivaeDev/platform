@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { vitestRunner } from "#test/vitestRunner.ts";
 
 vitestRunner.it(
-	"what a rollback test, its harness and its finalizer write is gone for the next test, while an isolated block commits elsewhere",
+	"what a rollback test, its helper and its finalizer write is gone for the next test, while an isolated block commits elsewhere",
 	[],
 	function* ({ endings, itemsSeen, runConsumer }) {
 		yield* runConsumer();
@@ -12,7 +12,7 @@ vitestRunner.it(
 			[
 				"items seen while writing, by another connection to the isolated block, and afterwards",
 				() => itemsSeen(),
-				[["body", "harness"], ["committed"], ["seed", "harness"]],
+				[["body", "helper"], ["committed"], ["seed", "helper"]],
 			],
 		]);
 	},

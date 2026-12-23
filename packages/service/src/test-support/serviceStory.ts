@@ -1,4 +1,4 @@
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Scope } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { CallerNumber, counterService, Greeting, type Recorder } from "#test/serviceFixtures.ts";
 
@@ -6,18 +6,12 @@ function ending(exit: Exit.Exit<unknown, unknown>): unknown {
 	if (Exit.isSuccess(exit)) {
 		return exit.value;
 	}
-	return Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : `${exit.cause.reasons[0]?._tag}: ${Cause.prettyErrors(exit.cause)[0]?.message}`;
+	return `${exit.cause.reasons[0]?._tag}: ${Cause.prettyErrors(exit.cause)[0]?.message}`;
 }
 
 export const serviceStory = storyKit({
 	*create() {
-		const recorder: Recorder = {
-			initialization: "succeeds",
-			initializerAcquired: yield* Deferred.make<void>(),
-			initializerRuns: 0,
-			released: [],
-			resourceHeld: yield* Deferred.make<void>(),
-		};
+		const recorder: Recorder = { initializerRuns: 0, released: [] };
 		const counter = counterService(recorder);
 		const layerScope = yield* Scope.fork(yield* Effect.scope);
 		const live = counter.layer.pipe(Layer.provide(Layer.succeed(Greeting, "from the Layer")));
@@ -28,14 +22,10 @@ export const serviceStory = storyKit({
 			recorder,
 		};
 	},
-	inspect: ({ recorder: { initialization, initializerRuns, released } }) => ({ initialization, initializerRuns, released }),
+	inspect: ({ recorder }) => recorder,
 	name: "defined service",
-	stages: ["initializer"],
+	stages: [],
 	verbs: ({ build, callerScope, layerScope, recorder }, story) => ({
-		build: () => {
-			story.tell("the owner builds the service's Layer");
-			return Effect.map(Effect.exit(build), ending);
-		},
 		call: (method: "count" | "crash" | "fail") => {
 			story.tell(`the caller calls ${method}`);
 			return Effect.flatMap(build, (service) => Effect.map(Effect.exit(service[method]()), ending));
@@ -53,25 +43,6 @@ export const serviceStory = storyKit({
 			return Effect.flatMap(build, (service) => service.greet()).pipe(Effect.provideService(Greeting, greeting));
 		},
 		initializerRuns: () => Effect.sync(() => recorder.initializerRuns),
-		interruptBuild: () => {
-			story.tell("the owner interrupts the Layer's build while the initializer holds its resource");
-			return Effect.gen(function* () {
-				const building = yield* Effect.forkScoped(build);
-				yield* Deferred.await(recorder.initializerAcquired);
-				yield* Fiber.interrupt(building);
-				return ending(yield* Fiber.await(building));
-			});
-		},
-		interruptCall: () => {
-			story.tell("the caller interrupts a call that holds a resource");
-			return Effect.gen(function* () {
-				const service = yield* build;
-				const call = yield* Effect.forkScoped(Effect.scoped(service.hold()));
-				yield* Deferred.await(recorder.resourceHeld);
-				yield* Fiber.interrupt(call);
-				return ending(yield* Fiber.await(call));
-			});
-		},
 		openResource: () => {
 			story.tell("the caller opens a resource in its own scope");
 			return Effect.flatMap(build, (service) => Scope.provide(service.open(), callerScope));
@@ -83,15 +54,3 @@ export const serviceStory = storyKit({
 		},
 	}),
 });
-
-export function initializationFails() {
-	return serviceStory.trait("initializer", "the initializer acquires its resource and then fails", ({ recorder }) => {
-		recorder.initialization = "fails";
-	});
-}
-
-export function initializationWaits() {
-	return serviceStory.trait("initializer", "the initializer acquires its resource and then waits", ({ recorder }) => {
-		recorder.initialization = "waits";
-	});
-}
