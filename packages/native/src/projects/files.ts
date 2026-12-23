@@ -52,9 +52,14 @@ function extensionsOf(parts: readonly ProjectPart[]): readonly AppExtension[] {
 
 function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
 	const entitlements = entitlementsOf(parts);
+	const inExtensions: PlistDict = Object.assign({}, ...parts.map(({ ios }) => ios?.extensionInfo));
 	const launchImage = { images: [{ filename: "mark.png", idiom: "universal" }], info: { author: "xcode", version: 1 } };
 	return {
-		...Object.assign({}, ...parts.map(({ ios }) => ios?.files), ...extensionsOf(parts).map((extension) => extensionFiles(app.name, extension))),
+		...Object.assign(
+			{},
+			...parts.map(({ ios }) => ios?.files),
+			...extensionsOf(parts).map((extension) => extensionFiles(app.name, extension, inExtensions)),
+		),
 		...(Object.keys(entitlements).length === 0 ? {} : { "App/App/App.entitlements": plist(entitlements) }),
 		"App/App/App.swift": APP_SWIFT,
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),

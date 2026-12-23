@@ -1,7 +1,11 @@
 import type { AppExtension } from "#projects/Part.ts";
-import { plist } from "#projects/plist.ts";
+import { type PlistDict, plist } from "#projects/plist.ts";
 
-export function extensionFiles(app: string, { entitlements, name, point, principal }: AppExtension): Readonly<Record<string, string>> {
+export function extensionFiles(
+	app: string,
+	{ entitlements, name, point, principal }: AppExtension,
+	info: PlistDict,
+): Readonly<Record<string, string>> {
 	return {
 		[`App/${name}/${name}.entitlements`]: plist(entitlements),
 		[`App/${name}/Info.plist`]: plist({
@@ -18,6 +22,7 @@ export function extensionFiles(app: string, { entitlements, name, point, princip
 				"NSExtensionPointIdentifier": point,
 				...(principal === undefined ? {} : { "NSExtensionPrincipalClass": `$(PRODUCT_MODULE_NAME).${principal}` }),
 			},
+			...info,
 		}),
 	};
 }

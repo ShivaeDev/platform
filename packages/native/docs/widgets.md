@@ -40,6 +40,8 @@ The app runs on iOS 16.4, so put what needs a later one, such as a button in a w
 
 ## Share data with the app
 
-The widgets and the app share the app's Keychain and nothing else. A plugin of your own can put there what the widgets show, and the widgets can read it, change it and call your host with the saved login. Give an item the accessibility `kSecAttrAccessibleAfterFirstUnlock` or its `ThisDeviceOnly` form, or a widget cannot read it while the phone is locked.
+The widgets and the app share the app's Keychain and nothing else. A plugin of your own can put there what the widgets show, and the widgets can read it and change it. Give an item the accessibility `kSecAttrAccessibleAfterFirstUnlock` or its `ThisDeviceOnly` form, or a widget cannot read it while the phone is locked.
+
+A widget can call your host as the person who is signed in. The saved login is the generic password with the account `capacitor-storage_<id>.session:<origin>`, and its value is the token as a JSON string. It can be read only while the phone is unlocked, so keep what the widget showed last for the time in between.
 
 When the app has something new, its plugin asks for a drawing with `WidgetCenter.shared.reloadAllTimelines()`.

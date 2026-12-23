@@ -70,6 +70,8 @@ export interface ProjectPart {
 		readonly edits?: Readonly<Record<string, readonly TemplateEdit[]>>;
 		readonly entitlements?: PlistDict;
 		readonly extension?: AppExtension;
+		// For the properties of every extension of the app, whichever part brings it.
+		readonly extensionInfo?: PlistDict;
 		readonly files?: Files;
 		readonly info?: PlistDict;
 		readonly pagePlugins?: readonly string[];
