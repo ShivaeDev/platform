@@ -123,9 +123,7 @@ yield* books.delete(momo.id);
 yield* books.delete({ note: "lost" });
 ```
 
-With `columns` the update writes only these columns, and `updatedAt`. Without it you give the whole row. `insertMany` saves all rows or none, however long the list.
-
-**A whole row that you read before brings its old `updatedAt` along.** `books.update({ ...momo, pages: 320 })` keeps that date, because a date you give is a date you want. Name the `columns`, or leave `updatedAt` out of the row.
+With `columns` the update writes only these columns. Without it you give the whole row. Every update sets `updatedAt` to now; to store another time, name it in `columns`. `insertMany` saves all rows or none, however long the list.
 
 | The row is not there                 | What happens                                             |
 | ------------------------------------ | -------------------------------------------------------- |
@@ -174,7 +172,7 @@ An import that runs again, or a button pressed twice, meets rows that exist. `co
 
 ```ts
 const added = yield* books.insertOrIgnore(book);
-const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "pages", "updatedAt"] });
+const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "pages"] });
 ```
 
 | The book               | is new                           | exists                                               |
@@ -183,7 +181,7 @@ const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "
 | `insertOrIgnore(book)` | saved, `Option.some(row)`        | stays as it is, `Option.none()`                      |
 | `upsert(book, …)`      | saved, `{ row, inserted: true }` | gets the `updateColumns`, `{ row, inserted: false }` |
 
-**An upsert changes `updatedAt` only when you list it,** as above. For many rows there are `insertManyOrIgnore` and `upsertMany`.
+For many rows there are `insertManyOrIgnore` and `upsertMany`.
 
 When messages can arrive in the wrong order, let an older one lose:
 
@@ -191,7 +189,7 @@ When messages can arrive in the wrong order, let an older one lose:
 yield* books.upsert(book, { updateColumns: ["pages", "updatedAt"], updateWhere: { updatedAt: { lt: { excluded: "updatedAt" } } } });
 ```
 
-`excluded` is the row that comes in; its `updatedAt` has to be the time from the message. When the stored one is kept, you get `Option.none()`.
+`excluded` is the row that comes in; its `updatedAt` has to be the time from the message, and it is stored because it is listed. When the stored one is kept, you get `Option.none()`.
 
 ## Stop two people from overwriting each other
 
