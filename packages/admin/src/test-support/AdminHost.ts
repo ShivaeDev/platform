@@ -1,7 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
-import { ConfigProvider, Context, Effect, Layer, Logger, Redacted, Ref } from "effect";
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
+import { Context, Effect, Layer, Ref } from "effect";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
@@ -13,9 +12,8 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
-import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
+import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { Jobs } from "#Jobs.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
@@ -71,33 +69,13 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAut
 	auth: AppAuth<TOptions>,
 	queues: Layer.Layer<RegisteredQueues> = jobsPageUnused,
 ) {
-	const database = yield* PostgresTestDatabase;
 	const tasks = yield* Ref.make<readonly string[]>([]);
-	const recorder = yield* logRecorder;
 	const app = officeApp(auth, tasks, queues);
-	const environment = Layer.merge(
-		Logger.layer([recorder.logger]),
-		ConfigProvider.layer(
-			ConfigProvider.fromEnv({
-				env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, "DATABASE_URL": Redacted.value(database.url), "HOST": "127.0.0.1", "PORT": "0" },
-			}),
-		),
-	);
-	yield* migrateApp(app).pipe(Effect.provide(environment));
-	const services = yield* Layer.build(
-		webHost(
-			app,
-			Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
-				routes: Layer.merge(routes, documents),
-				sessions: Layer.succeed(SessionPolicy, sessions),
-			})),
-		),
-	).pipe(Effect.provide(environment));
-	const { address } = Context.get(services, HttpServer.HttpServer);
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("The admin host must listen on TCP");
-	}
-	const url = `http://127.0.0.1:${address.port}`;
+	const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
+		routes: Layer.merge(routes, documents),
+		sessions: Layer.succeed(SessionPolicy, sessions),
+	}));
+	const { baseUrl: url, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));
 	const signedIn = yield* storyAuth(auth, { origin: url });
 	const { internalAdapter: accounts } = yield* Effect.promise(() => signedIn.$context);
 	// The user list is ordered by id, so each person's id is their name. A story's clock starts at 1970 while Better Auth reads the wall clock, so no session may end by time.
@@ -113,7 +91,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAut
 		Bob: join("Bob", TEAM.Bob),
 		Otto: join("Otto", TEAM.Otto),
 	});
-	return { accounts, join, logs: recorder.logs, tasks, team, url };
+	return { accounts, join, logs, tasks, team, url };
 });
 
 export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;

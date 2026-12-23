@@ -1,13 +1,11 @@
-import { ConfigProvider, Context, Effect, ErrorReporter, Layer, Option, Redacted } from "effect";
-import { HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
+import { Effect, ErrorReporter, Layer, Option } from "effect";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
-import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { Board, boardHandlers } from "#test/notes/Board.ts";
@@ -66,7 +64,6 @@ export const openHost = Effect.fnUntraced(function* (app: {
 	spans: SpanRecorder;
 	trouble: TroubleState;
 }) {
-	const database = yield* PostgresTestDatabase;
 	const services = Layer.mergeAll(Layer.succeed(Roster, rosterOf(app.directory)), Layer.succeed(Readings, app.readings), heldCatchUps(app.readings));
 	const modules = appModules(
 		[
@@ -80,13 +77,10 @@ export const openHost = Effect.fnUntraced(function* (app: {
 		},
 	);
 	const notesApp = { database: {}, modules };
-	const environment = ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(database.url), "PORT": "0" } });
-	const host = yield* Effect.andThen(
-		migrateApp(notesApp),
-		Layer.build(webHost(notesApp, Effect.succeed({ sessions: Layer.succeed(SessionPolicy, sessions(app.signedIn)) }))),
-	).pipe(Effect.provide(ConfigProvider.layer(environment)), Effect.provide(Layer.mergeAll(app.logs.layer, app.spans.layer, reportsTo(app.reports))));
-	const { address } = Context.get(host, HttpServer.HttpServer);
-	return NetAddress.isInetAddress(address) ? `http://127.0.0.1:${address.port}` : yield* Effect.die("Expected a TCP listener");
+	const web = Effect.succeed({ sessions: Layer.succeed(SessionPolicy, sessions(app.signedIn)) });
+	const host = Layer.unwrap(Effect.as(migrateApp(notesApp), webHost(notesApp, web)));
+	const { baseUrl } = yield* startedHost(Layer.provide(host, [app.logs.layer, app.spans.layer, reportsTo(app.reports)]));
+	return baseUrl;
 });
 
 export const startWithoutPolicies = Effect.scoped(Layer.build(appHost({ config: { port: 0 }, ...forgottenPolicies, policy: "loopback" })));

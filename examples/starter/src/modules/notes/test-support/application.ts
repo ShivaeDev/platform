@@ -2,7 +2,6 @@ import { DateTime, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -20,7 +19,7 @@ export const app = storyKit({
 		yield* routeOutbound({ "jsonplaceholder.typicode.com": sourceApi.url });
 		const mail = yield* inbox();
 		const host = yield* startHost();
-		const visitor = yield* notesRequests(yield* httpVisitor(host.baseUrl));
+		const visitor = yield* notesRequests(yield* host.visitor());
 		return { host, mail, people: new Map([["visitor", visitor]]), sourceApi };
 	},
 	inspect: ({ host, people }) => ({ baseUrl: host.baseUrl, people: [...people.keys()] }),

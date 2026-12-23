@@ -77,7 +77,7 @@ export const app = storyKit({
 		});
 		yield* routeOutbound({ "jsonplaceholder.typicode.com": sourceApi.url });
 		const host = yield* startHost();
-		const visitor = yield* notesRequests(yield* httpVisitor(host.baseUrl));
+		const visitor = yield* notesRequests(yield* host.visitor());
 		return { host, people: new Map([["visitor", visitor]]), sourceApi };
 	},
 	name: "app",

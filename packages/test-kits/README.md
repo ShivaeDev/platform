@@ -20,6 +20,7 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 | Your story has                                                                   | Read                                                                                                    |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                |
+| The app itself, on your machine or behind a proxy                                | [The running app](#the-running-app)                                                                     |
 | Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
 | The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
 | A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
@@ -34,6 +35,27 @@ A package that is no app takes its database from [`@shivaedev/test-sql`](https:/
 ## The app's database
 
 `appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. Spread the result into a story kit. The [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows it, and what to do when a story starts on an empty database.
+
+## The running app
+
+`startedHost` starts your app as [`webHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) composes it, on the story's database and a free port. It stops with the story:
+
+```ts
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
+
+const host = yield* startedHost(webHost(app, web));
+const alice = yield* host.visitor();
+```
+
+`visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
+
+The database, the port and the secret of the sign-in are set. Add the settings of your app in `env`, and give `undefined` to take one away. This app runs behind a proxy at `https://app.example`, and does not start, because it does not know whom to trust:
+
+```ts
+yield* startedHost(webHost(app, web), { behindProxy: true, env: { TRUSTED_PROXY: undefined } });
+```
+
+`host.baseUrl` is where a request goes, and `host.origin` is the address that people see. Without a proxy they are the same.
 
 ## Email delivery
 
