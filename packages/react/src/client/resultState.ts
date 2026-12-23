@@ -3,15 +3,14 @@ import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { type ActionOptions, type OperationActionOptions, useActionSource } from "#client/actionCompletion.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
-import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
 import { usePermissionFailure } from "#client/usePermissionFailure.ts";
+import { useRecheckOnUnauthorized } from "#client/useRecheckOnUnauthorized.ts";
 import { useRefreshFailures } from "#client/useRefreshFailures.ts";
-import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export interface ResultState<A, E> {
 	readonly cause: Option.Option<Cause.Cause<E>>;
@@ -28,14 +27,6 @@ function state<A, E>(result: AsyncResult.AsyncResult<A, E>, data: Option.Option<
 		refreshing: result.waiting && Option.isSome(data),
 		result,
 	};
-}
-function useRecheckOnUnauthorized<A, E>(result: AsyncResult.AsyncResult<A, E>): void {
-	const recheck = useSessionRecheck();
-	useEffect(() => {
-		if (AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), firstUnauthorized)) {
-			recheck();
-		}
-	}, [recheck, result]);
 }
 export interface QueryState<A, E> extends ResultState<A, E> {
 	readonly denied: boolean;

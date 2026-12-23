@@ -5,7 +5,7 @@ import type { Notice } from "#client/notices.ts";
 import type { NoticeEntry } from "#noticeEntry.ts";
 import type { noticeStore } from "#noticeStore.ts";
 
-function Entry({ entry, render }: { readonly entry: NoticeEntry<ReactNode>; readonly render: (notice: Notice) => ReactNode }) {
+function Entry({ entry, render }: { readonly entry: NoticeEntry; readonly render: (notice: Notice) => ReactNode }) {
 	const result = useAtomValue(entry.status);
 	return render({
 		action: entry.action === undefined ? undefined : { ...entry.action, pending: result.waiting, result },
@@ -21,7 +21,7 @@ function neverChanges() {
 interface NoticeCornerProps {
 	readonly className: string | undefined;
 	readonly render: (notice: Notice) => ReactNode;
-	readonly store: ReturnType<typeof noticeStore<ReactNode>>;
+	readonly store: ReturnType<typeof noticeStore>;
 }
 // It is there before the first notice, because a sheet that opens hides the rest of the page from screen readers, but no live region.
 export function NoticeCorner({ className, render, store }: NoticeCornerProps) {
