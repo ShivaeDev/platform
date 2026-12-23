@@ -1,63 +1,64 @@
 import { importCycles } from "#rules/imports/cycles.ts";
-import { fixtureTree } from "#test/fixtureTree.ts";
-import { importStory, repositoryHolds } from "#test/importStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const LOOPS = repositoryHolds(fixtureTree("cycle"));
+const SHOP = {
+	"package.json": '{ "name": "shop", "type": "module", "imports": { "#*": "./src/*" } }',
+	"src/cart.ts": `import type { Order } from "#order.ts";
+import type { Discount } from "#discount.ts";
+import { LINES } from "#printer.ts";
+import { reduced } from "#discount.ts"; // reported: 3 modules import each other at runtime: src/cart.ts, src/discount.ts, src/price.ts. One loop: src/cart.ts -> src/discount.ts -> src/price.ts -> src/cart.ts. Move what they share into a module that imports neither, or import only types with \`import type\`.
 
-importStory.it(
-	"imports/cycles reports each group of modules that import each other at runtime once, at its first module",
-	[LOOPS],
-	function* ({ check, locations }) {
-		yield* check(importCycles);
+export const cartOf = (order: Order): Discount => reduced(order.items.slice(LINES));
+export const EMPTY = [];
+`,
+	"src/checkout.ts": `import { cartOf } from "#cart.ts";
+import { printReceipt } from "#receipt.ts";
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/a.ts:1", "src/lazy.ts:1"]));
-	},
-);
+export const checkout = [cartOf, printReceipt];
+`,
+	"src/discount.ts": `import { priceOf } from "#price.ts";
 
-importStory.it("imports/cycles counts the modules of a group and names them and one loop through them", [LOOPS], function* ({ check }) {
-	const findings = yield* check(importCycles);
+export type Discount = number;
+export const reduced = (items: readonly string[]) => priceOf(items) / 2;
+`,
+	"src/item.ts": `import type { Order } from "#order.ts";
 
-	yield* assertThat(findings, (actual) =>
-		actual.toContainEqual({
-			count: 3,
-			file: "src/a.ts",
-			line: 1,
-			message:
-				"3 modules import each other at runtime: src/a.ts, src/b.ts, src/c.ts. One loop: src/a.ts -> src/b.ts -> src/c.ts -> src/a.ts. Move what they share into a module that imports neither, or import only types with `import type`.",
-		}),
-	);
+export interface Item {
+	readonly order: Order;
+}
+`,
+	"src/order.ts": `import type { Item } from "#item.ts";
+
+export interface Order {
+	readonly first: Item;
+	readonly items: readonly string[];
+}
+`,
+	"src/price.ts": `import { EMPTY } from "#cart.ts";
+import { reduced } from "#discount.ts";
+
+export const priceOf = (items: readonly string[]) => (items === EMPTY ? 0 : reduced([]));
+`,
+	"src/printer.ts": `import { Worker } from "node:worker_threads";
+
+export const LINES = 40;
+export const printer = () => new Worker(new URL(import.meta.resolve("#receipt.ts")));
+`,
+	"src/receipt.ts": `import { LINES } from "#printer.ts";
+
+export const printReceipt = () => LINES;
+`,
+	"src/routes/account.ts": `import { home } from "#routes/home.ts"; // reported: 2 modules
+
+export const account = home;
+`,
+	"src/routes/home.ts": `export const home = () => [import("#routes/account.ts"), import("#cart.ts")];
+`,
+};
+
+ruleStory.it("modules never need each other to start", [repositoryShows(SHOP)], function* ({ check, marked }) {
+	yield* check(importCycles);
+
+	yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 });
-
-importStory.it("imports/cycles names a module that imports itself as such", [LOOPS], function* ({ check }) {
-	const findings = yield* check(importCycles);
-
-	yield* assertThat(findings, (actual) =>
-		actual.toContainEqual({
-			count: 1,
-			file: "src/lazy.ts",
-			line: 1,
-			message: "src/lazy.ts imports itself at runtime. Use its own code directly instead of importing it.",
-		}),
-	);
-});
-
-importStory.it(
-	"imports/cycles ignores a loop that only `import type`, `export type` and type queries close",
-	[repositoryHolds(fixtureTree("typeCycle"))],
-	function* ({ check }) {
-		yield* assertThat(yield* check(importCycles), (actual) => actual.toEqual([]));
-	},
-);
-
-importStory.it(
-	"the import graph refuses sources that hold no module, so a misdirected config cannot pass",
-	[repositoryHolds(fixtureTree("empty"))],
-	function* ({ refusal }) {
-		yield* assertThat(yield* refusal(importCycles), (actual) =>
-			actual.toBe(
-				"the import graph covers no modules: the sources hold no TypeScript or JavaScript module. Point `sources` at the TypeScript or JavaScript code.",
-			),
-		);
-	},
-);

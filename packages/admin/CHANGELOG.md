@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.40.0 - 2026-12-23
+
+### Added
+
+- `tailwind.css` holds the `--color-*` names of the ready admin pages and of stock shadcn components, the variants `dark`, `data-horizontal` and `data-vertical`, and the `@source` of the ready pages.
+
+### Fixed
+
+- Somebody whose session ended and who opens a bookmark under `/admin` now gets the sign-in page and then the page of the bookmark, instead of an empty page.
+
+### Breaking
+
+- An address under `/admin` now gets the app's page with 200 like every other address of the app, and the browser shows sign-in, "not found" or the page. `adminDocuments`, the `documents` of `adminPages` and the type `AdminDocuments` are gone. The server still refuses every request of a page to a caller without the page's permission. Delete tests that expect 401, 403 or 404 for a page under `/admin`.
+- the Jobs page shows a queue under its own name, written in words: `send-reminder` is "Send reminder". Stories that read the old labels there take the new text.
+- An admin page is a module and a screen. `adminPage`, `serveAdminPage` and the types `AdminPage` and `ServedAdminPage` are gone, and so is the page file. Name the permission on the module with `middleware: permissionMiddleware(ReadStatistics)`, list the module itself in the registration, as in `admin: [Statistics]`, and move the address and the title into the screen: `adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, (client) => ({ component }))`, where `Statistics` is the generated contract. The fields of `route` are now fields of the page itself, `detail` included. A module that asks for no permission is refused by TypeScript and stops the start of the server.
+- `UsersPage`, `JobsPage` and `SessionsPage` hold `contract`, `path` and `title`. Their classes `UsersPermission` and `JobsPermission` are gone; use the permissions `ReadUsers` and `ReadJobs`.
+
 ## 0.39.0 - 2026-12-22
 
 ### Added

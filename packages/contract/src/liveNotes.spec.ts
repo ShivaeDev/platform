@@ -6,7 +6,7 @@ notesApp.it(
 	"each of alice's open views is read again by the changes that concern it and by no other",
 	[wrote("alice", "Buy milk"), wrote("bob", "Pack", { list: "trip" }), joined("alice", "trip"), isAdmin("alice")],
 	function* ({ alice, bob }) {
-		yield* alice.opens("alice's notes", "my notes", "note 1", "alice's day 2", "the wall", "every note", "my lists", "the trip by SQL");
+		yield* alice.opens("alice's notes", "my notes", "note 1", "the wall", "every note", "my lists", "the trip by SQL");
 		const everybodys = ["the wall", "every note"];
 		const hers = ["alice's notes", "alice's own notes"];
 		const trip = ["alice's lists", "trip by SQL"];
@@ -16,12 +16,11 @@ notesApp.it(
 			["bob writes on the trip", () => alice.rereadsAfter(bob.writes("Tickets", { list: "trip" })), [...everybodys, ...trip]],
 			["bob changes alice's note", () => alice.rereadsAfter(bob.edits(1, "Buy oat milk")), [...hers, "note 1", ...everybodys]],
 			["bob changes another", () => alice.rereadsAfter(bob.edits(3, "Call dad")), everybodys],
-			["alice writes for day 1", () => alice.rereadsAfter(alice.writes("Water the plants")), [...hers, ...everybodys]],
-			["alice writes for day 2", () => alice.rereadsAfter(alice.writes("Clean up", { day: 2 })), [...hers, "alice's day 2", ...everybodys]],
+			["alice writes a note", () => alice.rereadsAfter(alice.writes("Clean up", { day: 2 })), [...hers, ...everybodys]],
 			["bob discards the garden list", () => alice.rereadsAfter(bob.discards("garden")), []],
 			["bob discards the trip", () => alice.rereadsAfter(bob.discards("trip")), trip],
 			["bob clears day 3", () => alice.rereadsAfter(bob.clears(3)), []],
-			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...hers, "note 1", "alice's day 2", ...everybodys, ...trip]],
+			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...hers, "note 1", ...everybodys, ...trip]],
 		]);
 	},
 );
@@ -65,6 +64,24 @@ notesApp.it(
 		yield* alice.writes("Sun cream", { list: "trip" });
 
 		yield* outcomes([["her lists", () => alice.sees("my lists"), "Pack, Tickets, Sun cream"]]);
+	},
+);
+
+notesApp.it(
+	"a view alice closes is not read for her again and its trouble is gone with it, while her other view goes on",
+	[wrote("alice", "Buy milk")],
+	function* ({ alice, bob, theServer }) {
+		yield* theServer.listsFail("are being moved");
+		yield* alice.opens("my notes", "note 1", "my lists");
+		const before = yield* alice.liveUpdates();
+		yield* alice.closesView("my lists");
+		yield* alice.closesView("note 1");
+
+		yield* outcomes([
+			["read again for bob's change", () => alice.rereadsAfter(bob.edits(1, "Buy oat milk")), ["alice's own notes"]],
+			["her notes", () => alice.sees("my notes"), "Buy oat milk"],
+			["her live updates before and after", () => Effect.map(alice.liveUpdates(), (after) => [before, after]), ["failed", "live"]],
+		]);
 	},
 );
 

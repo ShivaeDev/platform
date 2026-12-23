@@ -1,13 +1,11 @@
 import { Data, Effect, Order, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
-import { isBucketSchema } from "@shivaedev/changes/keys.ts";
 import type { IdColumn } from "#versionedRepository.ts";
 
 export interface RepositoryCollection {
 	readonly bucket: Readonly<Record<string, unknown>>;
 	readonly name: string;
-	readonly tuples?: Readonly<Record<string, readonly [string, string, ...string[]]>>;
 }
 
 export type RepositoryTable =
@@ -36,15 +34,11 @@ export class BucketRegistrationError extends Data.TaggedError("BucketRegistratio
 	readonly modelFields: readonly string[];
 	readonly collectionFields: readonly string[];
 	readonly invalidFields: readonly string[];
-	readonly invalidTupleColumns: readonly string[];
 }> {
 	override get message() {
 		const registration = `Bucket registration for ${this.tableName}`;
 		if (this.invalidFields.length > 0) {
 			return `${registration}: fields ${JSON.stringify(this.invalidFields)} must decode to strings, numbers or absent values`;
-		}
-		if (this.invalidTupleColumns.length > 0) {
-			return `${registration}: tuple columns ${JSON.stringify(this.invalidTupleColumns)} must be model fields that decode to strings, numbers or absent values`;
 		}
 		if (this.collectionName === undefined) {
 			return `${registration}: model bucket fields ${JSON.stringify(this.modelFields)} need the repository's collection option in place of tableName: a collection named "${this.tableName}" with exactly those bucket fields`;
@@ -93,20 +87,10 @@ export const validateRepositoryCollection = Effect.fnUntraced(function* (
 		.filter(({ supported }) => !supported)
 		.map(({ field }) => field)
 		.sort(Order.String);
-	const tuples = options.collection?.tuples ?? {};
-	const invalidTupleColumns = Object.entries(tuples).flatMap(([tuple, columns]) =>
-		columns.flatMap((column) => {
-			const schema = fields[column];
-			return schema !== undefined && isBucketSchema(schema) ? [] : [`${tuple}.${column}`];
-		}),
-	);
 	const modelFields = buckets.map(({ field }) => field).sort(Order.String);
-	const collectionFields = Object.keys(options.collection?.bucket ?? {})
-		.filter((field) => !Object.hasOwn(tuples, field))
-		.sort(Order.String);
+	const collectionFields = Object.keys(options.collection?.bucket ?? {}).sort(Order.String);
 	if (
 		invalidFields.length === 0
-		&& invalidTupleColumns.length === 0
 		&& ((options.collection === undefined && modelFields.length === 0)
 			|| (options.collection !== undefined
 				&& modelFields.length === collectionFields.length
@@ -119,7 +103,6 @@ export const validateRepositoryCollection = Effect.fnUntraced(function* (
 			collectionFields,
 			collectionName: options.collection?.name,
 			invalidFields,
-			invalidTupleColumns,
 			modelFields,
 			tableName: options.tableName,
 		}),

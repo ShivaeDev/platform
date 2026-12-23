@@ -1,4 +1,4 @@
-import { Cache, Clock, DateTime, Effect, Option, Redacted, Schema } from "effect";
+import { Cache, Clock, DateTime, Effect, Redacted, Schema } from "effect";
 import { Jwk, Jwt } from "effect/jose";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
 import { apnsConnections } from "#server/adapters/apnsConnections.ts";
@@ -38,11 +38,7 @@ export const apnsTransport = Effect.fnUntraced(function* ({ key, keyId, teamId, 
 	const connections = yield* apnsConnections;
 	const hosts = yield* ApnsHosts;
 	function expire(refused: Redacted.Redacted<string>) {
-		return Cache.getOption(providerTokens, undefined).pipe(
-			Effect.flatMap((cached) =>
-				Option.isSome(cached) && Redacted.value(cached.value) === Redacted.value(refused) ? Cache.invalidate(providerTokens, undefined) : Effect.void,
-			),
-		);
+		return Effect.asVoid(Cache.invalidateWhen(providerTokens, undefined, (token) => token === refused));
 	}
 	return Effect.fn("PushTransport.apns")(function* ({ collapseId, device, expiresAt, placeholder, sealed }: PushDelivery) {
 		const providerToken = yield* Cache.get(providerTokens, undefined);

@@ -1,4 +1,4 @@
-import { Effect, Queue, Ref, Stream } from "effect";
+import { Effect, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
 import { LiveDispatcher } from "#LiveDispatcher.ts";
@@ -11,7 +11,7 @@ export const openLiveHints = Effect.fn("LiveServer.openLiveHints")(function* (
 	syncClient?: string,
 ) {
 	const reactivity = yield* Reactivity.Reactivity;
-	const { openStreams, resyncKey, syncClients } = state;
+	const { resyncKey, syncClients } = state;
 	const { dispatcher } = yield* LiveDispatcher;
 	const { offer, queue } = yield* liveHintQueue;
 	const pending = new Map<string, Key>();
@@ -70,14 +70,13 @@ export const openLiveHints = Effect.fn("LiveServer.openLiveHints")(function* (
 			}
 		});
 	}
-	yield* Ref.update(openStreams, (count) => count + 1);
 	yield* Effect.addFinalizer(() =>
 		Effect.sync(() => {
 			active = false;
 			for (const stop of [...cancelKeys, ...cancel]) {
 				stop();
 			}
-		}).pipe(Effect.andThen(Ref.update(openStreams, (count) => count - 1))),
+		}),
 	);
 	yield* Queue.offer(queue, { _tag: "Resync" });
 	return { replaceKeys, stream: Stream.fromQueue(queue) };

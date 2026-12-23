@@ -20,7 +20,7 @@ export interface AppDatabaseOptions<R = never, E = never> {
 }
 
 export interface DatabaseConfig extends PostgresOptions {
-	readonly changes?: Partial<Omit<PostgresChangesOptions, "client" | "connectionSetting" | "resync" | "synced">>;
+	readonly changes?: Partial<Pick<PostgresChangesOptions, "channel">>;
 	readonly clock?: Clock.Clock;
 	readonly databaseUrl?: Redacted.Redacted<string> | undefined;
 }
@@ -52,10 +52,8 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 			const name = yield* Config.String("APP_NAME").pipe(Config.withDefault(new URL(Redacted.value(url)).pathname));
 			const channel = changes?.channel ?? (yield* defaultChangesChannel(name));
 			return postgresChanges({
-				...changes,
 				channel,
 				client,
-				connectionSetting: options.config?.databaseUrl === undefined ? "DATABASE_URL" : "config.databaseUrl",
 				resync: hints.resync(),
 				synced: hints.synced,
 			}).pipe(Layer.provide(clock));

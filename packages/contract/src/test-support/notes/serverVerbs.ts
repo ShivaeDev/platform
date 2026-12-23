@@ -43,12 +43,9 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 					line.includes(word),
 				),
 			),
-		hearsDatabaseNewsAgain: () => {
+		hearsDatabaseNewsAgain: <A, E, R>(arrival: Effect.Effect<A, E, R>) => {
 			tell("the server is told about saved changes again");
-			return timePasses(
-				app.pages,
-				app.logs.untilLogged(({ message }) => String(message).includes("listener recovered"), { name: "the recovered listener" }),
-			);
+			return timePasses(app.pages, arrival);
 		},
 		holds: (what: "catchUps" | "replies") => {
 			tell(`the server holds its ${what === "replies" ? "answer to each saved change" : "word that a catch-up is over"}`);

@@ -1,53 +1,61 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { appRunning, mailApp, mailboxFull, mailFailedEarlier, postOfficeClosed, reportStuck, websiteRunning } from "#test/mailApp.ts";
 
 mailApp.it(
-	"running until idle delivers Ada's mail on its retry and returns that Bob's failed for good, but not that Cleo's failed before",
+	"running until idle delivers Ada's mail on its retry and fails with Bob's, which failed for good, but not with Cleo's, which failed before",
 	[mailboxFull("Ada", 1), mailboxFull("Bob", 2), mailboxFull("Cleo", 2), appRunning("the story's clock"), mailFailedEarlier("Cleo")],
-	function* ({ failed, inbox, sendMail, untilIdle }) {
-		expect(yield* failed()).toStrictEqual([{ failure: "Cleo's mailbox is full", queue: "mail", state: "failed" }]);
-
+	function* ({ inbox, sendMail, untilIdle }) {
 		yield* sendMail("Ada");
 		yield* sendMail("Bob");
-		yield* untilIdle();
+		const crashed = yield* Effect.flip(untilIdle());
 
 		yield* outcomes([
 			["inbox", () => inbox(), ["Ada"]],
-			["failed", () => failed(), [{ failure: "Bob's mailbox is full", queue: "mail", state: "failed" }]],
+			["the failure", crashed.message, "A job in mail failed for good: Bob's mailbox is full"],
 		]);
 	},
 );
 
 mailApp.it(
-	"running until idle returns and tells that Ada's mail failed and waits for its retry, so an empty inbox has its reason",
+	"running until idle fails once with the mail that waits for its retry and tells it, so an empty inbox has its reason",
 	[mailboxFull("Ada", 1), appRunning("the story's clock", "after their delay")],
-	function* ({ failed, inbox, sendMail, timePasses, told, untilIdle }) {
+	function* ({ inbox, sendMail, told, untilIdle }) {
 		yield* sendMail("Ada");
-		yield* untilIdle();
+		const crashed = yield* Effect.flip(untilIdle());
 
 		yield* outcomes([
 			["inbox", () => inbox(), []],
-			["failed", () => failed(), [{ failure: "Ada's mailbox is full", queue: "mail", state: "retry" }]],
+			["the failure", crashed.message, "A job in mail failed and waits for its retry: Ada's mailbox is full"],
 			["the story's last line", () => told(), "a job in mail failed and waits for its retry: Ada's mailbox is full"],
 		]);
-
 		yield* untilIdle();
-		expect(yield* failed()).toStrictEqual([]);
+	},
+);
 
-		yield* timePasses("3 minutes");
-		expect(yield* inbox()).toStrictEqual(["Ada"]);
+mailApp.it(
+	"when Ada's mail fails before three minutes pass, they still pass: the wait fails with it, and the retry has delivered it",
+	[mailboxFull("Ada", 1), appRunning("the story's clock", "after their delay")],
+	function* ({ inbox, sendMail, timePasses }) {
+		yield* sendMail("Ada");
+		const crashed = yield* Effect.flip(timePasses("3 minutes"));
+
+		yield* outcomes([
+			["inbox", () => inbox(), ["Ada"]],
+			["the failure", crashed.message, "A job in mail failed and waits for its retry: Ada's mailbox is full"],
+		]);
 	},
 );
 
 mailApp.it(
 	"mail that the worker itself puts off until tomorrow is no failure when it runs until idle",
 	[postOfficeClosed("Ada"), appRunning("the story's clock")],
-	function* ({ failed, inbox, sendMail, timePasses, untilIdle }) {
+	function* ({ inbox, sendMail, timePasses, untilIdle }) {
 		yield* sendMail("Ada");
 		yield* untilIdle();
 
-		expect(yield* failed()).toStrictEqual([]);
+		expect(yield* inbox()).toStrictEqual([]);
 
 		yield* timePasses("1 day");
 		expect(yield* inbox()).toStrictEqual(["Ada"]);

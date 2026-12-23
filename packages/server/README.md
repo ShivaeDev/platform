@@ -79,13 +79,13 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requestServices`   | services that are built for each call because they need to know who is calling                                                                                                 |
-| `ports`             | services from outside that a test may want to replace                                                                                                                          |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                                                       |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                                                          |
-| `group`, `handlers` | [operations that you serve by hand](https://github.com/ShivaeDev/platform/tree/main/packages/contract#operations-declared-without-run), such as a stream, in place of `module` |
+| Field               | What it brings                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `requestServices`   | services that are built for each call because they need to know who is calling                        |
+| `ports`             | services from outside that a test may want to replace                                                 |
+| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
+| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
+| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -95,6 +95,7 @@ Say in the description where the jobs run:
 
 ```ts
 export const app = {
+	auth: AppAuth,
 	database: {},
 	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
 	modules: appModules([notes]),
@@ -102,6 +103,8 @@ export const app = {
 ```
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. Leave it out if your app has no Better Auth.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 
@@ -210,7 +213,7 @@ A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. T
 
 An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains what is announced and what is not.
 
-This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. With a transaction pooler the app does not start.
+This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. **With a pooler in transaction mode, such as PgBouncer, the app starts, but no page ever hears of a change and nothing reports it.** When the connection is lost, the server listens again within seconds and lets every open page read again.
 
 ## When somebody leaves in the middle
 
