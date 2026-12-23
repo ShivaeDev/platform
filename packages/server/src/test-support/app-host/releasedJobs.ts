@@ -1,4 +1,4 @@
-import { type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Option, Schema, Scope } from "effect";
+import { type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Option, Redacted, Schema, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
@@ -15,6 +15,7 @@ import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
+import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }) });
@@ -40,13 +41,14 @@ interface RunningHost {
 }
 
 interface State {
-	readonly database: Effect.Success<typeof PostgresTestDatabase>;
+	readonly database: Effect.Success<ReturnType<typeof disconnectProxy>>;
 	readonly hosts: Map<string, RunningHost>;
 	readonly jobs: Map<string, Job>;
 	readonly lifecycle: string[];
 }
 
 interface HostOptions {
+	readonly checksEvery?: Duration.Input;
 	readonly mode?: "check" | "migrate";
 	readonly runsJobs?: boolean;
 }
@@ -66,7 +68,7 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 	const client = Layer.unwrap(
 		Effect.gen(function* () {
 			const factory = yield* JobsClientFactory;
-			return pgBossLayer({ connectionString: state.database.url }).pipe(
+			return pgBossLayer({ connectionString: Redacted.make(state.database.url) }).pipe(
 				Layer.provide(
 					Layer.succeed(JobsClientFactory, (settings) => {
 						const created = factory(settings);
@@ -86,12 +88,12 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 			Layer.provide(client),
 			Layer.provideMerge(
 				appDatabase({
-					config: { databaseUrl: state.database.url },
+					config: { databaseUrl: Redacted.make(state.database.url) },
 					migrations: {
 						components: [pgBossSchema()],
 						loader: migrationLoader("host_items"),
 						mode: options.mode ?? "migrate",
-						pollInterval: RELEASE_CHECK,
+						pollInterval: options.checksEvery ?? RELEASE_CHECK,
 						release,
 					},
 					postgresSettings: {},
@@ -165,6 +167,10 @@ function hostOf(state: State, release: string) {
 	return host;
 }
 
+function untilLine(host: RunningHost, start: string, name: string) {
+	return host.logs.untilLogged((log) => lineOf(log).startsWith(start), { name, timeout: "10 seconds" }).pipe(Effect.orDie);
+}
+
 const enqueue = Effect.fnUntraced(function* (state: State, release: string, id: string, held: boolean) {
 	const job: Job = {
 		finished: yield* Deferred.make<string>(),
@@ -179,14 +185,29 @@ const enqueue = Effect.fnUntraced(function* (state: State, release: string, id: 
 export const releasedJobs = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
-	*create(): Effect.fn.Return<State, never, PostgresTestDatabase> {
-		return { database: yield* PostgresTestDatabase, hosts: new Map(), jobs: new Map(), lifecycle: [] };
+	*create(): Effect.fn.Return<State, never, PostgresTestDatabase | Scope.Scope> {
+		const { url } = yield* PostgresTestDatabase;
+		return { database: yield* disconnectProxy(Redacted.value(url)), hosts: new Map(), jobs: new Map(), lifecycle: [] };
 	},
 	layer: postgres,
 	name: "jobs in the application host",
 	runIf: testDatabase,
 	stages: ["hosts"],
 	verbs: (state, story) => ({
+		databaseGoesAway: (release: string) => {
+			story.tell(`the database goes away and stays away until the ${release} host stops its workers`);
+			return Effect.suspend(() => {
+				state.database.setReachable(false);
+				return untilLine(hostOf(state, release), "Workers paused", `the ${release} host stops its workers`);
+			});
+		},
+		databaseIsBack: (release: string) => {
+			story.tell(`the database is back, and the ${release} host starts its workers again`);
+			return Effect.suspend(() => {
+				state.database.setReachable(true);
+				return untilLine(hostOf(state, release), "Workers resumed", `the ${release} host starts its workers again`);
+			});
+		},
 		heldJobFinishes: (id: string) => {
 			story.tell(`${id} is let go and finishes`);
 			return Effect.gen(function* () {
@@ -258,9 +279,10 @@ export const releasedJobs = storyKit({
 		readinessOnceTakingJobs: (release: string) =>
 			Effect.suspend(() => {
 				const host = hostOf(state, release);
-				return host.logs
-					.untilLogged((log) => lineOf(log) === "Worker ready to take jobs", { name: `the ${release} host takes jobs`, timeout: "10 seconds" })
-					.pipe(Effect.orDie, Effect.andThen(Effect.sync(() => linesOf(host, "Worker "))));
+				return Effect.andThen(
+					untilLine(host, "Worker ready to take jobs", `the ${release} host takes jobs`),
+					Effect.sync(() => linesOf(host, "Worker ")),
+				);
 			}),
 		releaseCheckCompletes: (release: string) =>
 			Effect.suspend(() => {
@@ -283,12 +305,10 @@ export const releasedJobs = storyKit({
 		releaseLinesOnceHeld: (release: string) =>
 			Effect.suspend(() => {
 				const host = hostOf(state, release);
-				return host.logs
-					.untilLogged((log) => lineOf(log).startsWith("Workers wait for database release"), {
-						name: `the ${release} host says its workers wait`,
-						timeout: "10 seconds",
-					})
-					.pipe(Effect.orDie, Effect.andThen(Effect.sync(() => linesOf(host, "Workers"))));
+				return Effect.andThen(
+					untilLine(host, "Workers wait for database release", `the ${release} host says its workers wait`),
+					Effect.sync(() => linesOf(host, "Workers")),
+				);
 			}),
 		workingQueues: (release: string) =>
 			Effect.sync(() => [...new Set((hostOf(state, release).client()?.getWipData?.() ?? []).map((worker) => worker.name))]),
