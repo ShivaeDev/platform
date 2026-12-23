@@ -14,6 +14,13 @@ function controlOf(engine: DatabaseEngine) {
 export function releaseVerbs(engine: DatabaseEngine, tell: Tell) {
 	let handingOver: Fiber.Fiber<void, unknown> | undefined;
 	return {
+		handOver: () =>
+			Effect.sync(() => {
+				if (handingOver === undefined) {
+					return "never asked for";
+				}
+				return handingOver.pollUnsafe() === undefined ? "waiting" : "done";
+			}),
 		handOverRelease: () => {
 			tell("another deployment asks for the database release");
 			return Effect.map(Effect.forkScoped(Effect.suspend(() => controlOf(engine).setActive(false))), (fiber) => {
