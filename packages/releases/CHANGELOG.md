@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1 - 2026-12-23
+
+### Changed
+
+- `releases check` lets a release with a recorded base leave a changeset pending from before that base, as long as the changeset is unchanged on main and names no package the release publishes.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added
