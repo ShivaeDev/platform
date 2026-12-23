@@ -55,19 +55,18 @@ const googleAppId = Effect.fn("ReleaseStory.googleAppId")(function* ({ made, roo
 	return { "google_app_id": made.googleAppId ?? found?.client_info.mobilesdk_app_id ?? "" };
 });
 
-const xcodeExtension = Effect.fn("ReleaseStory.xcodeExtension")(function* (world: World, call: ToolCall, app: string) {
-	const { extension } = world.made;
-	const text = yield* textOf(world.root, "ios/App/Push/Info.plist");
-	if (text === undefined) {
-		return;
-	}
+const xcodeExtensions = Effect.fn("ReleaseStory.xcodeExtensions")(function* (world: World, call: ToolCall, app: string) {
 	const project = yield* projectText(world, "ios/App/App.xcodeproj/project.pbxproj");
-	const [, id = ""] = [...new Set(attributes(project, /PRODUCT_BUNDLE_IDENTIFIER = (?<value>[^;]+);/gu))];
-	const filled = text
-		.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", id)
-		.replace("$(MARKETING_VERSION)", argument(call, "MARKETING_VERSION"))
-		.replace("$(CURRENT_PROJECT_VERSION)", argument(call, "CURRENT_PROJECT_VERSION"));
-	yield* writeFiles(`${app}/PlugIns/Push.appex`, { "Info.plist": JSON.stringify({ ...plistEntries(filled), ...extension?.properties }) });
+	for (const name of attributes(project, /path = (?<value>\w+)\.appex;/gu)) {
+		const [settings = ""] = attributes(project, new RegExp(`INFOPLIST_FILE = ${name}/(?<value>[^}]+)`, "gu"));
+		const [id = ""] = attributes(settings, /PRODUCT_BUNDLE_IDENTIFIER = (?<value>[^;]+);/gu);
+		const filled = ((yield* textOf(world.root, `ios/App/${name}/Info.plist`)) ?? "")
+			.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", id)
+			.replace("$(MARKETING_VERSION)", argument(call, "MARKETING_VERSION"))
+			.replace("$(CURRENT_PROJECT_VERSION)", argument(call, "CURRENT_PROJECT_VERSION"));
+		const properties = name === "Push" ? world.made.extension?.properties : {};
+		yield* writeFiles(`${app}/PlugIns/${name}.appex`, { "Info.plist": JSON.stringify({ ...plistEntries(filled), ...properties }) });
+	}
 });
 
 // Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, its verified links and
@@ -124,7 +123,7 @@ export const xcodeArchive = Effect.fn("ReleaseStory.xcodeArchive")(function* (wo
 		...(made.explanations ?? []),
 	];
 	const app = `${argument(call, "-archivePath")}/Products/Applications/App.app`;
-	yield* xcodeExtension(world, call, app);
+	yield* xcodeExtensions(world, call, app);
 	yield* writeFiles(app, {
 		"capacitor.config.json": yield* bundledConfig(world, "ios/App/App/capacitor.config.json"),
 		"Info.plist": JSON.stringify({
@@ -159,8 +158,10 @@ export const exportedApp = Effect.fn("ReleaseStory.exportedApp")(function* (worl
 	}
 	const team = /<key>teamID<\/key>\s*<string>(?<team>[^<]+)</u.exec(options)?.groups?.team;
 	const { extension, signature: changed } = world.made;
-	const inside = path.join(app, "PlugIns/Push.appex");
-	for (const [bundle, change] of [[app, changed], ...((yield* fs.exists(inside)) ? [[inside, extension?.signature] as const] : [])] as const) {
+	const plugIns = path.join(app, "PlugIns");
+	const inside = (yield* fs.exists(plugIns)) ? yield* fs.readDirectory(plugIns) : [];
+	const extensions = inside.map((name) => [path.join(plugIns, name), name === "Push.appex" ? extension?.signature : {}] as const);
+	for (const [bundle, change] of [[app, changed], ...extensions] as const) {
 		const carried = JSON.parse(yield* fs.readFileString(path.join(bundle, SIGNATURE)));
 		const signature = { ...carried, "com.apple.developer.team-identifier": team, ...change };
 		yield* writeFiles(bundle, { [SIGNATURE]: JSON.stringify(signature) });

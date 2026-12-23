@@ -63,9 +63,9 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
-	"the declared links and the app's scheme open the app on both phones, and an iPhone gets what the app's own plugins need",
+	"the declared links and the app's scheme open the app on both phones, and an iPhone gets what the app's own plugins and widgets need",
 	[
-		declared("has the id com.Example.Notes, links, its app scheme, a light background and what its own plugins need on iOS", {
+		declared("has the id com.Example.Notes, links, its app scheme, a light background and what its own plugins and widgets need on iOS", {
 			appScheme: true,
 			association: { ...notes.association, links: ["/join/*", "/reset-password"] },
 			background: "#f6f8fa",
@@ -103,7 +103,16 @@ phoneProjects.it(
 						["com.apple.developer.healthkit", true],
 						["com.apple.developer.healthkit.access", []],
 						["com.apple.developer.healthkit.background-delivery", true],
+						["keychain-access-groups", ["$(AppIdentifierPrefix)com.Example.Notes"]],
 					],
+					extensions: {
+						Widgets: {
+							code: "native/widgets",
+							id: "com.Example.Notes.widgets",
+							keychain: ["$(AppIdentifierPrefix)com.Example.Notes"],
+							runs: "com.apple.widgetkit-extension",
+						},
+					},
 					purposes: Object.entries(notes.ios.purposes),
 					schemes: ["com.example.notes"],
 					statusBarText: "dark",
