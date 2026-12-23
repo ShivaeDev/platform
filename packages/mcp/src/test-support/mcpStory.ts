@@ -171,14 +171,14 @@ function appStory(address: Address) {
 			documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
 			errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
 			file: () => Effect.sync(() => engine.desk.file.state),
+			// The story's clock stands still while people connect, so the clients come by device and not by age.
 			listsClients: Effect.fnUntraced(function* (person: Member) {
 				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
 				const devices = new Map([...engine.signedIn].map(([device, { clientId }]) => [clientId, device]));
-				return (yield* rpc("identity.connectedClients.list", undefined)).map(({ clientId, name, scopes }) => ({
-					device: devices.get(clientId),
-					name,
-					scopes: scopes.toSorted(),
-				}));
+				const clients = yield* rpc("identity.connectedClients.list", undefined);
+				return clients
+					.map(({ clientId, name, scopes }) => ({ device: devices.get(clientId), name, scopes: scopes.toSorted() }))
+					.toSorted((a, b) => String(a.device).localeCompare(String(b.device)));
 			}),
 			narrows: (person: Member, scopes: string[]) => {
 				story.tell(`${person} leaves Claude only ${scopes.join(" ")}`);
