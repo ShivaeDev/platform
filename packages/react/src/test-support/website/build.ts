@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { ClientModule } from "#client/module.ts";
@@ -7,7 +6,7 @@ import { prerenderPages } from "#client/prerender.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { websiteVariants } from "#test/website/variants.tsx";
 
-const auth = { signOut: Atom.make(AsyncResult.initial<unknown, unknown>()) };
+const auth = { signOut: Atom.fn<void>()(() => Effect.void) };
 
 // What somebody who reads the page's source finds in it, without the tags.
 function copyOf(body: string): string {

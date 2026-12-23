@@ -15,7 +15,7 @@ export default defineConfig({
 			"rules": ["imports/manifest"],
 		},
 		{
-			"files": ["packages/identity/src/server/better-auth/sessionAdministration.ts", "packages/identity/src/server/better-auth/testDatabase.ts"],
+			"files": ["packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],
 		},

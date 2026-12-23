@@ -28,7 +28,7 @@ import { orders } from "#orders.ts";
 export const place = Effect.fn("Orders.place")(function* (order: Order, several: boolean) {
 	const reactivity = yield* Reactivity.Reactivity;
 	yield* invalidateOnCommit(["orders"]); // reported: Import its owner's declaration
-	yield* invalidateOnCommit({ orders: [order.id] }); // reported
+	yield* reactivity.invalidate({ orders: [order.id] }); // reported
 	yield* invalidateOnCommit([
 		...invalidationKeys([{ _tag: "Bucket", collection: orders.name, field: "owner", value: order.owner }]), // reported
 		...(several ? orders.list : ["order"]), // reported
@@ -40,8 +40,8 @@ export const place = Effect.fn("Orders.place")(function* (order: Order, several:
 	yield* reactivity.invalidate([recordKey("orders", order.id)]); // reported
 
 	yield* invalidateOnCommit([orders.list, orders.item("alice"), orders.bucket.owner("alice")]);
-	yield* invalidateOnCommit({ [orders.name]: ["alice"] });
-	yield* invalidateOnCommit({ ...order.changes });
+	yield* reactivity.invalidate({ [orders.name]: ["alice"] });
+	yield* reactivity.invalidate({ ...order.changes });
 	yield* invalidateOnCommit(invalidationKeys([orders.item(order.id)]), { publication: "local" });
 	yield* reactivity.invalidate([recordKey(orders.name, "alice"), { topic: "orders" }]);
 });
