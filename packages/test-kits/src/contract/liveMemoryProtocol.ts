@@ -1,8 +1,8 @@
 import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
+import type { LiveGroup } from "@shivaedev/contract/LiveGroup.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
-import type { LiveGroup } from "@shivaedev/contract/liveGroup.ts";
 import { servedGroup } from "@shivaedev/server/servedGroup.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
 import { type LiveChannel, onChannel } from "#contract/adapters/onChannel.ts";

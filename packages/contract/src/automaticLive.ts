@@ -1,6 +1,5 @@
 import { Effect, Stream } from "effect";
 import type { Headers } from "effect/http";
-import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
@@ -12,7 +11,7 @@ import type { ActivityTracker } from "#clientActivities.ts";
 import { connectionReopened } from "#connectionReadiness.ts";
 import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
-import { querySignals, shareQuerySignals } from "#querySignals.ts";
+import { makeQuerySignals, recordQuerySignals } from "#querySignals.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
 import { resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
@@ -36,15 +35,14 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		get.mount(service.runtime);
 		return get(status);
 	}).pipe(Atom.setIdleTTL(0));
-	function query<A, E>(
-		atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+	function query<A>(
 		reference: QueryReference,
 		equivalent: (left: A, right: A) => boolean,
 		decode: (value: unknown) => A,
 		headers: Headers.Input | undefined,
 	) {
 		const ready = Atom.make(false);
-		const signals = querySignals(atom);
+		const signals = makeQuerySignals();
 		const delivery = queryDelivery(decode, signals);
 		const source = delivery.atom;
 		const anchors = new WeakMap<object, StreamAnchor>();
@@ -71,7 +69,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 				),
 			),
 		});
-		const result = automaticQuery({
+		const result = automaticQuery<A, unknown>({
 			anchor,
 			clientStatuses: activity.statuses,
 			equivalent,
@@ -82,7 +80,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 			subscription,
 			subscriptionVersion: delivery.updates,
 		});
-		shareQuerySignals(result, atom, subscription.status);
+		recordQuerySignals(result, signals, subscription.status);
 		return result;
 	}
 	return { query, subscription: { connection, identity: socketIdentity, status } };

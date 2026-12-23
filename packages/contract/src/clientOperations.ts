@@ -1,5 +1,5 @@
 import { Effect, Schema, Stream } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
+import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
@@ -48,30 +48,20 @@ export function clientOperations(
 	});
 
 	function boundQuery(tag: string, query: QueryShape) {
-		const cached = new WeakMap<ReturnType<typeof ordinaryClient.query>, ReturnType<typeof ordinaryClient.query>>();
 		const stored = storedForm(tag, query);
+		const atoms = Atom.family(({ payload, subject }: { readonly payload: unknown; readonly subject: string | undefined }) => {
+			const result = automatic.query(
+				{ payload, query: query.name },
+				Schema.toEquivalence(query.success),
+				Schema.decodeUnknownSync(Schema.toType(query.success)),
+				withSubject(undefined, subject),
+			);
+			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result), stored(payload, subject));
+			rememberRequest(tracked, { name: tag, payload, subject });
+			return tracked;
+		});
 		return {
-			query: (payload: unknown, { subject }: RunOptions = {}) => {
-				const headers = withSubject(undefined, subject);
-				const atom = ordinaryClient.query(tag, payload, { headers, timeToLive: 0 });
-				const existing = cached.get(atom);
-				if (existing !== undefined) {
-					return existing;
-				}
-				const reference = { payload, query: query.name };
-				const result = automatic.query(
-					atom,
-					reference,
-					Schema.toEquivalence(query.success),
-					Schema.decodeUnknownSync(Schema.toType(query.success)),
-					headers,
-				);
-				const watched = activity.watch(result);
-				const tracked = retainQuery(ordinaryClient.runtime, watched, stored(payload, subject));
-				rememberRequest(tracked, { name: tag, payload, subject });
-				cached.set(atom, tracked);
-				return tracked;
-			},
+			query: (payload: unknown, { subject }: RunOptions = {}) => atoms({ payload, subject }),
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
 				ordinaryClient.use((client) => client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })),
 			runtime: ordinaryClient.runtime,
