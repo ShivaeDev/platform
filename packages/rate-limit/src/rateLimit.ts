@@ -10,7 +10,6 @@ export interface RateLimitOptions {
 
 const Attempt = Schema.Struct({ expiresAt: Schema.Number, first: Schema.Boolean, refused: Schema.Boolean });
 
-// Joins the caller's transaction, so it is only for a count that may go when what it counted goes, such as a mail that is queued there.
 export const countAttempt = Effect.fn("RateLimit.countAttempt")(function* ({ key, per, window }: RateLimitOptions) {
 	const windowMillis = Duration.toMillis(window);
 	if (!Number.isSafeInteger(per) || per < 1 || !Number.isFinite(windowMillis) || windowMillis <= 0) {
@@ -41,7 +40,7 @@ export const countAttempt = Effect.fn("RateLimit.countAttempt")(function* ({ key
 
 export const rateLimit = Effect.fn("RateLimit.rateLimit")(function* (options: RateLimitOptions) {
 	const sql = yield* SqlClient.SqlClient;
-	// A rollback would take the count with it, so a failed attempt would be free. A second connection from inside could wait for ever on a full pool.
+	// A rollback would take the count with it, so a failed attempt would be free. Only what rolls back with its count, such as a queued mail, calls countAttempt.
 	if (Option.isSome(yield* Effect.serviceOption(sql.transactionService))) {
 		return yield* Effect.die(new Error(`Call rateLimit before the transaction starts, or a rollback forgets the attempt on ${options.key}`));
 	}
