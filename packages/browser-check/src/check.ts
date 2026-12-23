@@ -10,12 +10,17 @@ export interface CheckOptions {
 }
 
 function httpUrl(value: string, flag: string, base?: URL) {
-	return Effect.try({
-		catch: () =>
-			new BrowserCheckError({
-				message: `Invalid ${flag}: expected ${base === undefined ? "an absolute HTTP(S) URL" : "an HTTP(S) URL or page path"}.`,
-			}),
-		try: () => new URL(value, base),
+	function invalid() {
+		return new BrowserCheckError({
+			message: `Invalid ${flag}: expected ${base === undefined ? "an absolute HTTP(S) URL" : "an HTTP(S) URL or page path"}.`,
+		});
+	}
+	return Effect.gen(function* () {
+		const url = yield* Effect.try({ catch: invalid, try: () => new URL(value, base) });
+		if (url.protocol !== "http:" && url.protocol !== "https:") {
+			return yield* invalid();
+		}
+		return url;
 	});
 }
 

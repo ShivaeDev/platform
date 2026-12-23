@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { aliceCredentialsSet, browser } from "#test/browser.ts";
 
@@ -40,3 +41,13 @@ browser.it("text that only the hidden menu holds fails the check, and its page g
 		["screenshots", () => screenshots(), []],
 	]);
 });
+
+browser.it(
+	"an address typed without http is refused before a browser opens, with what the check expects",
+	[],
+	function* ({ checksAddress, outcome }) {
+		yield* checksAddress("localhost:3000");
+
+		expect(yield* outcome()).toBe("failed: Invalid --url: expected an absolute HTTP(S) URL.");
+	},
+);
