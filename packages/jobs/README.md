@@ -123,7 +123,7 @@ const RefreshAccount = defineQueue({
 
 With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state.
 
-None of them promises an order. A job that waits for its retry lets the next one pass.
+None of them promises an order. With `stately` and `singleton`, a job that waits for its retry lets the next one pass.
 
 With `stately`, a job that passes this way has **one try only** and counts as failed after it. The older job keeps its tries, and because it reads the current state, it makes up for the newer one.
 
@@ -186,7 +186,7 @@ const mailJobs = jobModule(Jobs.layer, {
 });
 ```
 
-What you set under `queue` can change with a release and applies to jobs enqueued from then on. A setting you delete from the code keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
+What you set under `queue` can change with a release and applies to jobs enqueued from then on. When you delete a setting from the code, `retryLimit` and `retryBackoff` go back to their defaults, and every other one keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
 
 A payload that changes shape meets jobs stored by the last release. Add new fields as optional, or use a new queue name.
 

@@ -18,7 +18,7 @@ const Confirmation = defineEmailQueue(
 			to,
 			subject: "Confirm your account",
 			text: `Confirm your account: ${Redacted.value(url)}`,
-			html: `<p>Confirm your account</p>`,
+			html: `<p><a href="${Redacted.value(url)}">Confirm your account</a></p>`,
 		}),
 	{ name: "confirmation-email" },
 );
@@ -101,7 +101,7 @@ Each auth message becomes one job, addressed to the new address for `ConfirmNewA
 
 A failed attempt's log line and the job's failure name Resend's HTTP status and error type, such as `Resend could not deliver the email: 422 validation_error`. Resend's own message can quote the recipient, so it stays redacted.
 
-When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out once the setting is fixed.
+When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out when the setting is fixed before the retries end. After that the job has failed, and you run it again on the Jobs page.
 
 ### Read email in stories
 
