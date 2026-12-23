@@ -14,13 +14,9 @@ export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) 
 		env: {
 			"BETTER_AUTH_SECRET": ctx.shared.BETTER_AUTH_SECRET,
 			"DATABASE_URL": database.env.DATABASE_URL,
-			"HOST": "0.0.0.0",
 			"PUBLIC_URL": ctx.shared.PUBLIC_URL,
 		},
-		healthcheck: "/health",
-		healthcheckTimeout: 120,
 		start: "pnpm start",
-		tracing: { autoInstrumentation: false, enabled: true },
 	});
 	const worker = workerService("worker", {
 		build: { buildCommand: "pnpm build", builder: "RAILPACK" },
@@ -30,7 +26,6 @@ export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) 
 			"RESEND_API_KEY": ctx.shared.RESEND_API_KEY,
 		},
 		start: "pnpm worker",
-		tracing: { autoInstrumentation: false, enabled: true },
 	});
 	return project(ctx.projectName ?? "app", { resources: [...resources, web, worker] });
 });

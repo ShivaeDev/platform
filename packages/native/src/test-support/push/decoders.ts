@@ -39,7 +39,7 @@ const DECODERS = {
 	},
 	swift: {
 		compile: ["swiftc", "-o", "open", "PushSeal.swift", "main.swift"],
-		file: "ios/App/Push/PushSeal.swift",
+		file: "ios/App/Push/Code/PushSeal.swift",
 		main: { "main.swift": SWIFT_MAIN },
 		run: ["./open"],
 	},

@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
 
@@ -21,7 +22,7 @@ email.it(
 		for (const [status, type] of REFUSED_FOR_GOOD) {
 			yield* resendAnswers(status, type);
 			sent.push({ failure: `${FAILED}: ${status} ${type}`, id: yield* enqueue("Confirm", LINK), status });
-			yield* untilIdle();
+			yield* answered(untilIdle());
 		}
 		yield* timePasses("1 hour");
 
@@ -57,11 +58,11 @@ email.it(
 		for (const [status, type, failure] of PUT_RIGHT_LATER) {
 			yield* resendAnswers(status, type);
 			sent.push({ failure, id: yield* enqueue("Confirm", LINK), status });
-			yield* untilIdle();
+			yield* answered(untilIdle());
 		}
 		yield* resendDropsTheConnection();
 		const dropped = yield* enqueue("Confirm", LINK);
-		yield* untilIdle();
+		yield* answered(untilIdle());
 		yield* timePasses("1 minute");
 
 		yield* outcomes(sent.map(({ failure, id, status }) => [failure, () => resendStatuses(id), [status, 200]] as const));

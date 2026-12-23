@@ -25,23 +25,9 @@ const queuedJob = [
 ];
 
 schemaKit.it(
-	"installing the schema again keeps the jobs already queued, and they run",
-	queuedJob,
-	function* ({ answered, attempts, installSchema, start, untilJob }) {
-		yield* installSchema();
-		expect(yield* answered()).toBe("done");
-
-		yield* start("app", [worker(Orders, "succeeds")]);
-		yield* untilJob("order 42", "completed");
-
-		expect(yield* attempts(Orders)).toStrictEqual(["order 42"]);
-	},
-);
-
-schemaKit.it(
-	"a schema from an older pg-boss is reported as not ready until migration upgrades it, and the jobs queued before then run",
+	"a schema from an older pg-boss is reported as not ready until migration upgrades it, and the jobs queued before then run, also after another installation",
 	[...queuedJob, rolledBackTo("pgboss", OLDER_VERSION)],
-	function* ({ answered, attempts, checkSchema, indexes, migrateSchema, start, untilJob }) {
+	function* ({ answered, attempts, checkSchema, indexes, installSchema, migrateSchema, start, untilJob }) {
 		yield* checkSchema();
 		expect(yield* answered()).toStrictEqual(
 			expect.stringContaining(`installed version ${OLDER_VERSION}, required version ${pgBossPackage.pgboss.schema}`),
@@ -53,6 +39,9 @@ schemaKit.it(
 			["check", () => answered(), "done"],
 			["indexes", () => indexes("pgboss", "_i1[3-7]$"), Array.from({ length: 5 }, () => ({ valid: true }))],
 		]);
+
+		yield* installSchema();
+		expect(yield* answered()).toBe("done");
 
 		yield* start("app", [worker(Orders, "succeeds")]);
 		yield* untilJob("order 42", "completed");

@@ -53,6 +53,32 @@ export const PAGE = `<!doctype html>
 </html>
 `;
 
+const WIDGETS = `import SwiftUI
+import WidgetKit
+
+struct Newest: TimelineEntry {
+    let date: Date
+}
+
+struct Newests: TimelineProvider {
+    func placeholder(in context: Context) -> Newest { Newest(date: .now) }
+
+    func getSnapshot(in context: Context, completion: @escaping (Newest) -> Void) { completion(Newest(date: .now)) }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Newest>) -> Void) {
+        completion(Timeline(entries: [Newest(date: .now)], policy: .never))
+    }
+}
+
+@main
+struct NotesWidgets: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "newest", provider: Newests()) { entry in Text(entry.date, style: .time) }
+            .configurationDisplayName("Newest note")
+    }
+}
+`;
+
 export function declarationOf(app: NativeApp): string {
 	return `import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";\n\nexport const nativeApp = defineNativeApp(${JSON.stringify(app, undefined, "\t")});\n`;
 }
@@ -111,6 +137,7 @@ export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (r
 		"index.html": PAGE,
 		"native/icon.png": png({ alpha: false }),
 		"native/mark.png": png({ alpha: true }),
+		"native/widgets/NotesWidgets.swift": WIDGETS,
 		"src/main.ts": 'document.documentElement.lang = "en";\n',
 		"src/nativeApp.ts": declarationOf(app),
 	});

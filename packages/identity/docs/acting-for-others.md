@@ -1,0 +1,73 @@
+# Acting for another person
+
+For an app in which a coach works with a client's diary, or a parent with a child's account. The one who is signed in stays the caller, and the other one's data is what the operations work on.
+
+## Say who may do it
+
+Declare the rule once, in a file that the browser may load too. `service` names the service that answers for it, and `deny` makes what a refused caller receives:
+
+```ts
+import { Schema } from "effect";
+import { delegatedSubject } from "@shivaedev/identity/subject.ts";
+
+export class NotYourClient extends Schema.TaggedError<NotYourClient>()("NotYourClient", { client: Schema.String }) {}
+
+export const actsAsCoach = delegatedSubject({
+	service: "app/CoachDelegation",
+	refusal: NotYourClient,
+	deny: (client) => new NotYourClient({ client }),
+});
+```
+
+Give it to every module that it covers, in place of `selfSubject`. Their operations do not change, because `(yield* Subject).id` is now the client:
+
+```ts
+export const Training = defineModule({ name: "training", operations: [Plan, SavePlan], subject: actsAsCoach, wire: trainingWire });
+```
+
+The answer is your own service with one method, `allows`:
+
+```ts
+// src/server/coach-delegation/allows.ts
+import { Effect, Option } from "effect";
+import { SqlClient } from "effect/sql";
+import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
+import type { DelegationRequest } from "@shivaedev/identity/subject.ts";
+
+export const allows = Effect.fn("CoachDelegation.allows")(function* ({ kind, subject }: DelegationRequest) {
+	const coach = yield* CurrentViewer;
+	if (Option.isNone(coach) || kind === "write") {
+		return false;
+	}
+	const sql = yield* SqlClient.SqlClient;
+	const assigned = yield* sql`select 1 from coach_assignments where coach = ${coach.value.id} and client = ${subject}`.pipe(Effect.orDie);
+	return assigned.length > 0;
+});
+```
+
+```ts
+// src/server/coach-delegation/service.ts
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { allows } from "#server/coach-delegation/allows.ts";
+
+export const CoachDelegation = defineService({
+	id: "app/CoachDelegation",
+	initialize: Effect.void,
+	methods: () => ({ allows }),
+	requires: [SqlClient.SqlClient],
+});
+```
+
+Put `CoachDelegation.layer` into the `services` of a module's registration. An app without it does not compile.
+
+This rule lets a coach read an assigned client's data and change none of it. `kind` is `"write"` for a command and `"read"` for everything else; `module` and `operation` say which call it is, for a rule that differs between them.
+
+## Open the other person's data
+
+The browser asks for a client of that person, and everything it reads and saves is theirs. See [whose account a request acts on](https://github.com/ShivaeDev/platform/tree/main/packages/contract#act-for-somebody-else).
+
+- **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
+- **`SessionUser` stays the coach,** so a row can say who wrote it.
+- **When the coach is no longer allowed,** the next request is refused, and an open screen gets no more changes. It keeps what it showed until then.

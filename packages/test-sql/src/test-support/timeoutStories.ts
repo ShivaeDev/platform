@@ -6,7 +6,7 @@ timeoutApp.it(
 	function* ({ hang }) {
 		yield* hang();
 	},
-	5000,
+	2000,
 );
 
 timeoutApp.it("starts after the hanging story", [], function* ({ previousStory }, context) {
