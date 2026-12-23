@@ -175,16 +175,6 @@ const ImportBook = defineQueue({
 
 `localConcurrency` is how many batches run side by side in one process, one unless you set it.
 
-The handler's second argument knows how much time is left, for a request that must not outlast the job:
-
-```ts
-export const importBook = ImportBook.handle(({ bookId }, job) =>
-	Effect.gen(function* () {
-		yield* download(bookId).pipe(Effect.timeout(yield* job.remainingBudget));
-	}),
-);
-```
-
 ## Rename, remove or change a queue
 
 Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:

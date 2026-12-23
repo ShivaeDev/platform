@@ -1,13 +1,10 @@
 import { Effect, Path } from "effect";
-import type { AssetOptions } from "#AssetOptions.ts";
 
 const documentHeaders = { "content-security-policy": "frame-ancestors 'none'", "x-frame-options": "DENY" };
 
-export const assetHeaders = Effect.fnUntraced(function* (options: AssetOptions, file: string) {
+export const assetHeaders = Effect.fnUntraced(function* (file: string) {
 	const path = yield* Path.Path;
-	const extension = path.extname(file).slice(1).toLowerCase();
-	const contentType = options.mimeTypes?.[extension] ?? (extension === "html" || extension === "htm" ? "text/html" : "");
-	const document = contentType.split(";")[0]?.trim().toLowerCase() === "text/html";
+	const document = [".htm", ".html"].includes(path.extname(file).toLowerCase());
 	// A public file may be called icon-maskable-192.png, so only what the bundler wrote counts.
 	const bundled = path.basename(path.dirname(file)) === "assets";
 	const fingerprinted = bundled && /[.-](?:[a-f0-9]{8,}|(?=[A-Za-z0-9_-]*[A-Z0-9])[A-Za-z0-9_-]{8,})\.[^.]+$/u.test(path.basename(file));

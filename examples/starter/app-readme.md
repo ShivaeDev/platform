@@ -31,7 +31,7 @@ pnpm dev
 
 Setup installs dependencies and Quality's pre-commit hook when this app has its own Git repository. Installing runs `pnpm generate`, which writes `src/generated` from the app's defined modules; that folder stays out of Git, and `pnpm dev`, `pnpm lint`, the tests and `pnpm build` generate again first. Development first prepares the development and test databases, then starts the server, worker and Vite. Open `http://127.0.0.1:5173`, create an account and add a note.
 
-The git-ignored `.env.local` contains local database URLs and an authentication secret. On a new checkout, copy `.env.example` to `.env.local` and replace `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32`. Have PostgreSQL 18 on loopback port 55432 or Docker available; `pnpm db:setup` prepares both databases without starting development.
+The git-ignored `.env.local` contains local database URLs and an authentication secret. On a new checkout, copy `.env.example` to `.env.local` and replace `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32`. Have PostgreSQL 18 on loopback port 55432 or Docker available; `pnpm db:setup` prepares both databases without starting development. To begin again with an empty development database, stop `pnpm dev` and run `pnpm db:setup --fresh`: it deletes the data there and leaves the test database alone.
 
 ```sh
 pnpm test

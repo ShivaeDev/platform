@@ -17,6 +17,12 @@ export const resumeSocket = Effect.gen(function* () {
 			const context = yield* Effect.context();
 			const parser = serialization.makeUnsafe();
 			const failed = yield* Deferred.make<never, Socket.SocketError>();
+			connection.dropsWith(
+				Effect.andThen(
+					connection.close,
+					Deferred.fail(failed, new Socket.SocketError({ reason: new Socket.SocketReadError({ cause: "The session changed" }) })),
+				),
+			);
 			let pending: Deferred.Deferred<void> | undefined;
 			const probe = Effect.suspend(() => {
 				if (pending !== undefined) {

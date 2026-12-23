@@ -8,7 +8,7 @@ function originalOf(original: Redacted.Redacted<unknown>): string {
 
 export function failureOf(error: unknown): string {
 	if (error instanceof PgBossNotFoundError) {
-		return `${error.operation} refused: ${error.message}`;
+		return `refused: ${error.message}`;
 	}
 	if (error instanceof PgBossError) {
 		return `${error.operation}${error.queue === undefined ? "" : ` ${error.queue}`} failed with ${originalOf(error.original)}`;

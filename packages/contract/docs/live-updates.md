@@ -37,4 +37,4 @@ An update can be missed only while a server is not listening. When it listens ag
 
 ## What it needs
 
-PostgreSQL carries the changes, over one connection that every server keeps for listening. A pooler in transaction mode cannot do that. The [framework guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/live-updates.md) describes the machinery and the sizes of the pool.
+PostgreSQL carries the changes, over one connection that every server keeps for listening. A pooler in transaction mode cannot do that. [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md) says how many connections an app opens, and [How live updates work](./how-live-updates-work.md) describes the machinery.

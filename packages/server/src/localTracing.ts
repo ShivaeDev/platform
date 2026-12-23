@@ -8,7 +8,6 @@ import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export interface LocalTracingOptions {
 	readonly clock?: Clock.Clock;
-	readonly indexedAttributes?: readonly string[];
 	readonly path?: string;
 }
 
@@ -33,7 +32,7 @@ function whileBusy<A, E, R>(effect: Effect.Effect<A, E, R>) {
 	return Effect.retry(effect, { schedule: busyStoreWait, while: (error) => error instanceof TraceStoreBusy });
 }
 
-export function localTracing({ clock = Clock.Clock.defaultValue(), path: chosen, indexedAttributes = [] }: LocalTracingOptions = {}) {
+export function localTracing({ clock = Clock.Clock.defaultValue(), path: chosen }: LocalTracingOptions = {}) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const policy = yield* RedactionPolicy;
@@ -41,7 +40,7 @@ export function localTracing({ clock = Clock.Clock.defaultValue(), path: chosen,
 			const startedAtMillis = yield* Clock.currentTimeMillis;
 			const path = yield* storePath(chosen);
 			const database = yield* Effect.acquireRelease(
-				whileBusy(localTraceDatabase(path, RETAINED_RUNS, indexedAttributes, startedAtMillis)).pipe(Effect.provideService(Clock.Clock, clock)),
+				whileBusy(localTraceDatabase(path, RETAINED_RUNS, startedAtMillis)).pipe(Effect.provideService(Clock.Clock, clock)),
 				(db) => db.close,
 			);
 			let pending: LocalTraceRow[] = [];

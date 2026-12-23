@@ -12,7 +12,7 @@ const ownerSeed = accountRoleSeed(AppAuth, Owner.name, Config.schema(ProviderAcc
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails, roleSeed: ownerSeed });
 	return {
-		assets: { root: "dist", spa: true },
+		assets: { root: "dist" },
 		routes,
 		sessions: Layer.succeed(SessionPolicy, sessions),
 	} satisfies WebOptions;

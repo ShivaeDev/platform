@@ -1,4 +1,4 @@
-import { Clock, type DateTime, Duration, Effect, Schema } from "effect";
+import { type DateTime, type Effect, Schema } from "effect";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
 import type { ScheduleOptions } from "#server/enqueueOptions.ts";
 import type { WorkerJob } from "#server/job.ts";
@@ -16,11 +16,9 @@ export interface JobPayloadSchema extends Schema.Top {
 }
 
 export interface JobContext {
-	readonly deferralCount: number;
 	readonly expireInSeconds: number;
 	readonly id: string;
 	readonly name: string;
-	readonly remainingBudget: Effect.Effect<Duration.Duration>;
 	readonly retryCount: number;
 	readonly signal: AbortSignal;
 }
@@ -122,13 +120,11 @@ export function defineQueue<const TName extends string, const TPayload extends J
 	return Object.freeze(definition);
 }
 
-export function jobContext(job: WorkerJob<unknown>, deadline: number, deferralCount = 0): JobContext {
+export function jobContext(job: WorkerJob<unknown>): JobContext {
 	return {
-		deferralCount,
 		expireInSeconds: job.expireInSeconds,
 		id: job.id,
 		name: job.name,
-		remainingBudget: Effect.map(Clock.currentTimeMillis, (now) => Duration.millis(Math.max(0, deadline - now))),
 		retryCount: job.retryCount,
 		signal: job.signal,
 	};

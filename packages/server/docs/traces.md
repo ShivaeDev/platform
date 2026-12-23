@@ -24,14 +24,13 @@ sqlite3 $DB "SELECT name, CAST(data ->> 'durationNanos' AS INTEGER) / 1000000 AS
 sqlite3 $DB "SELECT trace_id, data FROM logs ORDER BY at_millis DESC LIMIT 20"
 ```
 
-To find the trace of one order, name the attribute before you start the app, and look for its value:
+To find the trace of one order, look for the attribute in the spans that carry it:
 
 ```sh
-PLATFORM_TRACE_INDEXED_ATTRIBUTES=orderId pnpm dev
-sqlite3 $DB "SELECT span_id FROM span_attributes WHERE key = 'orderId' AND value = 'order-42'"
+sqlite3 $DB "SELECT DISTINCT trace_id FROM spans WHERE data ->> '$.attributes.orderId' = 'order-42'"
 ```
 
-`PLATFORM_TRACE_STORE` names another file. If a viewer keeps the file locked for more than a second, the app goes on and logs that it dropped some spans.
+If a viewer keeps the file locked for more than a second, the app goes on and logs that it dropped some spans.
 
 ## On Railway
 

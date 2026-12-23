@@ -5,13 +5,13 @@ import { localTraceHost, nodeEnvironment } from "#test/localTraceHost.ts";
 import { localTraces, runs } from "#test/localTraces.ts";
 
 localTraceHost.it(
-	"in development, a request's span, its log and its indexed attributes are in the store under node_modules, with secrets covered",
+	"in development, a request's span and its log are in the store under node_modules, with secrets covered",
 	[nodeEnvironment("development")],
 	function* ({ close, request, storedTraces }) {
 		yield* request("/checkout");
 		yield* close();
 
-		const { attributes, logs, spans } = yield* storedTraces();
+		const { logs, spans } = yield* storedTraces();
 		const checkout = spans.find((row) => row.name === "checkout");
 		expect(checkout?.data).toContain("order-42");
 		expect(logs).toContainEqual({
@@ -19,11 +19,7 @@ localTraceHost.it(
 			"span_id": checkout?.span_id,
 			"trace_id": checkout?.trace_id,
 		});
-		expect(attributes).toStrictEqual([
-			{ key: "orderId", value: "order-42" },
-			{ key: "privateField", value: "<redacted>" },
-		]);
-		expect(JSON.stringify({ attributes, logs, spans })).not.toContain("hidden-");
+		expect(JSON.stringify({ logs, spans })).not.toContain("hidden-");
 	},
 );
 

@@ -102,16 +102,11 @@ database.it(
 		stoppedAfterwards("first"),
 		claimTimedOut("job"),
 	],
-	function* ({ handlerCounts, start, untilJob }) {
+	function* ({ retryCounts, start, untilJob }) {
 		yield* start("second", [deferring]);
 		yield* untilJob("job", "completed");
 
-		expect(yield* handlerCounts(Limited)).toStrictEqual([
-			...Array.from({ length: 10 }, (_, deferralCount) => ({ deferralCount, retryCount: 0 })),
-			{ deferralCount: 10, retryCount: 1 },
-			{ deferralCount: 10, retryCount: 2 },
-			{ deferralCount: 10, retryCount: 3 },
-		]);
+		expect(yield* retryCounts(Limited)).toStrictEqual([...Array.from({ length: 10 }, () => 0), 1, 2, 3]);
 	},
 );
 
