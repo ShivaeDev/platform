@@ -1,13 +1,12 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { Cause, Option } from "effect";
+import { type Cause, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useContext, useEffect } from "react";
-import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { type Decoded, FieldFailure, type Fields, Invalid } from "@shivaedev/form/shape.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
-import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
+import { useRecheckOnUnauthorized } from "#client/useRecheckOnUnauthorized.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";
 import type { Submission } from "#submission.ts";
 
@@ -29,14 +28,9 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 	const form = current?.form;
 	const registry = useContext(RegistryContext);
 	const succeeded = useWhileShown(onSuccess);
-	const recheck = useSessionRecheck();
 	const result: AsyncResult.AsyncResult<A, E | TRuntimeError | FieldFailure | Invalid> = useAtomValue(form?.submit ?? idle);
 	const dirty = useAtomValue(form?.dirty ?? clean);
-	useEffect(() => {
-		if (AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), isUnauthorized)) {
-			recheck();
-		}
-	}, [recheck, result]);
+	useRecheckOnUnauthorized(result);
 	// It runs after the form has taken the answer, so a screen that closes here leaves no draft of what is saved.
 	useEffect(
 		() =>

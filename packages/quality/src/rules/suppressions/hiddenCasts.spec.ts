@@ -1,168 +1,126 @@
 import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
 import { nativeCastTypes } from "#test/nativeCastTypes.ts";
-import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository(nativeCastTypes);
+const HIDDEN = `import { Context } from "effect";
 
-for (const [shape, content, repair] of [
-	["annotated JSON.parse", 'const value: { id: string } = JSON.parse("{}");', "Schema.decodeUnknownEffect"],
-	["parenthesized JSON.parse", 'const value: string = (JSON.parse("{}"));', "Schema.decodeUnknownEffect"],
-	["unannotated Reflect.get", 'const value = Reflect.get({}, "id");', "Predicate.hasProperty"],
-	["annotated Reflect.get", 'const value: string = Reflect.get({}, "id");', "Predicate.hasProperty"],
-	["SQL row generic", "const rows = sql<{ id: string }>`select id from items`;", "SqlSchema.findAll"],
-	["SQL named row generic", "const rows = sql<Row>`select id from items`;", "declared row schema"],
-	[
-		"identity overload",
-		"function hold(value: Holder): Holder;\nfunction hold(value: unknown): unknown { return value; }",
-		"declared overload return type",
-	],
-	["unsafe Context retagging", "const services = Context.makeUnsafe<Handler>(context.mapUnsafe);", "declared Context service type"],
-	["unsafe Context retagging around an expression", "const services = Context.makeUnsafe<Handler>((getContext()).mapUnsafe);", "Context.add"],
-	[
-		"aliased Context retagging",
-		'import { Context as Services } from "effect"; const services = Services.makeUnsafe<Handler>(context.mapUnsafe);',
-		"Context.add",
-	],
-] as const) {
-	ruleCases.it(`suppressions/no-double-cast reports ${shape} and names its repair`, [repository.module(content)], function* ({ check }) {
-		const findings = yield* check(noDoubleCast);
+declare const context: Context.Context<Handler>;
+declare const order: { readonly lines: Set<string> };
+const value: string = JSON.parse("{}");
+const field = Reflect.get({}, "id");
+const rows = sql<Row>\`select id\`;
+function hold(held: Item): Item;
+function hold(held: unknown): unknown { return held; }
+const services = Context.makeUnsafe<Service>(context.mapUnsafe);
+Object.assign(order, { lines: new Set() });
+`;
 
-		yield* assertThat(findings, (actual, expect) =>
-			actual.toEqual([{ file: "src/value.ts", line: shape === "identity overload" ? 2 : 1, message: expect.stringContaining(repair) }]),
-		);
-	});
+const SHOP = {
+	"src/adapters/legacy.ts": HIDDEN,
+	"src/decoding.ts": `import type { SqlClient } from "effect/sql";
+
+declare const query: SqlClient.SqlClient;
+declare function html<T>(strings: TemplateStringsArray): T;
+export function decoding() {
+	const order: { id: string } = JSON.parse("{}"); // reported: Assigns JSON.parse directly to { id: string }. Keep the result unknown and use Schema.decodeUnknownEffect
+	const grouped: string = (JSON.parse("{}")); // reported: to string
+	const field = Reflect.get({}, "id"); // reported: Read the property after Predicate.hasProperty
+	const typed: string = Reflect.get({}, "id"); // reported: Reflect.get
+	const rows = sql<{ id: string }>\`select id from items\`; // reported: Use SqlSchema.findAll or SqlSchema.findOne with the declared row schema
+	const renamed = query<{ id: string }>\`select id from items\`; // reported: Use SqlSchema.findAll
+	const json: unknown = JSON.parse("{}");
+	const reflected: unknown = Reflect.get({}, "id");
+	const item: Item = Schema.decodeUnknownSync(Item)(JSON.parse("{}"));
+	const read = Schema.decodeUnknownSync(Item)(Reflect.get({}, "id"));
+	const untyped = sql\`select id from items\`;
+	const page = html<string>\`hello\`;
 }
+`,
+	"src/errors.ts": `import { ErrorReporter, Predicate } from "effect";
 
-ruleCases.it(
-	"suppressions/no-double-cast reports a renamed native SQL client and names its row decoder",
-	[
-		repository.has({
-			content:
-				'import type { SqlClient } from "effect/sql"; declare const query: SqlClient.SqlClient; const rows = query<{ id: string }>`select id from items`;',
-			path: "src/value.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(noDoubleCast);
+declare function track(error: Error): void;
+export const copy = Object.assign(new Error("copy"), { cause: 1 }, { ...(ErrorReporter.isIgnored(new Error("x")) ? { [ErrorReporter.ignore]: true } : {}) });
+export const defect = Object.assign(new Error("defect"), { [ErrorReporter.severity]: "Error", [ErrorReporter.attributes]: { userId: "u1" } });
+const ignored = new Error("ignored");
+Object.defineProperty(ignored, ErrorReporter.ignore, { value: true });
+Object.defineProperty(ignored, ErrorReporter.severity, { value: "Error" });
+track(ignored);
 
-		yield* assertThat(findings, (actual, expect) =>
-			actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("SqlSchema.findAll") }]),
-		);
-	},
-);
+export const reportable = (value: unknown) => Object.assign(Predicate.isObject(value) ? value : new Error(String(value)), { [ErrorReporter.severity]: "Error" }); // reported
+export const supplied = (error: Error) => Object.assign(error, { [ErrorReporter.ignore]: true }); // reported
+const shared = new Error("shared");
+track(shared);
+Object.defineProperty(shared, ErrorReporter.ignore, { value: true }); // reported
+const held = new Error("held");
+const holder = { held };
+Object.defineProperty(held, ErrorReporter.ignore, { value: true }); // reported
+let reassignable = new Error("first");
+Object.defineProperty(reassignable, ErrorReporter.ignore, { value: true }); // reported
+const deferred = new Error("deferred");
+export const mark = () => Object.defineProperty(deferred, ErrorReporter.ignore, { value: true }); // reported
+`,
+	"src/overloads.ts": `export {};
 
-for (const [shape, content] of [
-	[
-		"Object.assign over a readonly RPC field",
-		'import type { Rpc } from "effect/rpc"; declare const rpc: Rpc.AnyWithProps; Object.assign(rpc, { middlewares: new Set() });',
-	],
-	[
-		"Object.assign over a mapped readonly field",
-		"declare const rpc: Readonly<{ middlewares: Set<string> }>; Object.assign(rpc, { middlewares: new Set() });",
-	],
-	["direct readonly write", "declare const rpc: { readonly middlewares: Set<string> }; rpc.middlewares = new Set();"],
-	["element readonly write", 'declare const rpc: { readonly middlewares: Set<string> }; rpc["middlewares"] = new Set();'],
-	["computed readonly write", 'declare const rpc: { readonly middlewares: Set<string> }; const key = "middlewares"; rpc[key] = new Set();'],
-	[
-		"a constructor mutating another readonly object",
-		"class Wrapper { constructor(rpc: { readonly middlewares: Set<string> }) { Object.assign(rpc, { middlewares: new Set() }); } }",
-	],
-	["reflected readonly write", 'declare const rpc: { readonly middlewares: Set<string> }; Reflect.set(rpc, "middlewares", new Set());'],
-	[
-		"defined readonly write",
-		'declare const rpc: { readonly middlewares: Set<string> }; Object.defineProperty(rpc, "middlewares", { value: new Set() });',
-	],
-	["increment of a readonly field", "declare const value: { readonly version: number }; value.version++;"],
-	["deletion of a readonly field", "declare const value: { readonly version: number }; delete value.version;"],
-	["Scope state assignment", 'import type { Scope } from "effect"; declare const scope: Scope.Scope; scope.state = { _tag: "Empty" };'],
-	[
-		"Scope state Object.assign",
-		'import type { Scope } from "effect"; declare const scope: Scope.Scope; Object.assign(scope, { state: { _tag: "Empty" } });',
-	],
-	[
-		"Object.assign with a named source",
-		"declare const rpc: { readonly middlewares: Set<string> }; const update = { middlewares: new Set() }; Object.assign(rpc, update);",
-	],
-] as const) {
-	ruleCases.it(
-		`suppressions/no-double-cast reports ${shape} and names the declared type repair`,
-		[repository.module(content)],
-		function* ({ check }) {
-			const findings = yield* check(noDoubleCast);
+function hold(value: Holder): Holder;
+function hold(value: unknown): unknown { return value; } // reported: Give the implementation the declared overload return type Holder
+function keep(value: Holder): Holder;
+function keep(value: Holder): Holder { return value; }
+function parse(value: string): Item;
+function parse(value: unknown): unknown { return decode(value); }
+`,
+	"src/services.ts": `import { Context, Context as Services } from "effect";
 
-			yield* assertThat(findings, (actual, expect) =>
-				actual.toEqual([{ file: "src/value.ts", line: 1, message: expect.stringContaining("preserve the declared readonly type") }]),
-			);
-		},
-	);
+const direct = Context.makeUnsafe<Handler>(context.mapUnsafe); // reported: Preserve its declared Context service type and use Context.add
+const called = Context.makeUnsafe<Handler>((getContext()).mapUnsafe); // reported: Context.add
+const renamed = Services.makeUnsafe<Handler>(context.mapUnsafe); // reported: Context.add
+const fresh = Context.makeUnsafe<Service>(new Map());
+`,
+	"src/test-support/orders.ts": HIDDEN,
+	"src/writes.ts": `import type { Scope } from "effect";
+import type { Rpc } from "effect/rpc";
+
+interface Order { readonly lines: Set<string>; readonly version: number }
+export function writes(rpc: Rpc.AnyWithProps, order: Order, mapped: Readonly<{ paid: boolean }>, scope: Scope.Scope) {
+	Object.assign(rpc, { middlewares: new Set() }); // reported: Writes middlewares on AnyWithProps. Use the native constructor or copy API and preserve the declared readonly type
+	Object.assign(mapped, { paid: true }); // reported: Writes paid
+	order.lines = new Set(); // reported: Writes lines on Order.
+	order["lines"] = new Set(); // reported: Writes lines
+	const key = "lines";
+	order[key] = new Set(); // reported: Writes lines
+	Reflect.set(order, "lines", new Set()); // reported: Writes lines
+	Object.defineProperty(order, "lines", { value: new Set() }); // reported: Writes lines
+	order.version++; // reported: Writes version
+	delete order.version; // reported: Writes version
+	scope.state = { _tag: "Empty" }; // reported: use Scope.close for Scope state
+	Object.assign(scope, { state: { _tag: "Empty" } }); // reported: Writes state
+	const named = Object.assign(order, { description: "tea" });
+	const draft = { version: 1 };
+	draft.version++;
+	Object.assign(draft, { version: 2 });
+	const door = { state: "Open" };
+	door.state = "Closed";
 }
-
-for (const [shape, content] of [
-	["unknown JSON", 'const value: unknown = JSON.parse("{}");'],
-	["unknown reflection", 'const value: unknown = Reflect.get({}, "id");'],
-	["decoded JSON", 'const value: Item = Schema.decodeUnknownSync(Item)(JSON.parse("{}"));'],
-	["decoded reflection", 'const value = Schema.decodeUnknownSync(Item)(Reflect.get({}, "id"));'],
-	["untyped SQL", "const rows = sql`select id from items`;"],
-	["another generic tag", "declare function html<T>(strings: TemplateStringsArray): T; const rendered = html<string>`hello`;"],
-	["checked overload implementation", "function hold(value: Holder): Holder;\nfunction hold(value: Holder): Holder { return value; }"],
-	["non-identity overload", "function parse(value: string): Item;\nfunction parse(value: unknown): unknown { return decode(value); }"],
-	["new Context", "const context = Context.makeUnsafe<Service>(new Map());"],
-	["mutable write", "const value = { version: 1 }; value.version++; Object.assign(value, { version: 2 });"],
-	["declared extension", 'declare const value: { readonly id: string }; const extended = Object.assign(value, { description: "item" });'],
-	["plain state", 'const scope = { state: "Open" }; scope.state = "Closed";'],
-	["readonly initialization", "class Item { readonly id: string; constructor(id: string) { this.id = id; } }"],
-	["readonly assign initialization", "class Item { readonly id!: string; constructor(id: string) { Object.assign(this, { id }); } }"],
-	[
-		"readonly descriptor initialization",
-		'class Item { readonly id!: string; constructor(id: string) { Object.defineProperty(this, "id", { value: id }); } }',
-	],
-] as const) {
-	ruleCases.it(`suppressions/no-double-cast accepts ${shape}`, [repository.module(content)], function* ({ check }) {
-		yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
-	});
+class Item {
+	readonly id: string;
+	readonly name!: string;
+	readonly price!: number;
+	constructor(id: string, order: Order) {
+		this.id = id;
+		Object.assign(this, { name: "tea" });
+		Object.defineProperty(this, "price", { value: 1 });
+		Object.assign(order, { lines: new Set() }); // reported: Writes lines
+	}
 }
+`,
+};
 
-for (const folder of ["adapters", "test-support"]) {
-	ruleCases.it(
-		`suppressions/no-double-cast leaves hidden casts in ${folder} to its boundary`,
-		[
-			repository.module(
-				'const value: string = JSON.parse("{}"); const field = Reflect.get({}, "id"); const rows = sql<Row>`select id`; function hold(value: Item): Item; function hold(value: unknown): unknown { return value; } const context = Context.makeUnsafe<Service>(previous.mapUnsafe); declare const rpc: { readonly middlewares: Set<string> }; Object.assign(rpc, { middlewares: new Set() });',
-				`src/${folder}/value.ts`,
-			),
-		],
-		function* ({ check }) {
-			yield* assertThat(yield* check(noDoubleCast), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-const NEAR_MISSES = [
-	'export const reportable = (value: unknown) => Object.assign(Predicate.isObject(value) ? value : new Error(String(value)), { [ErrorReporter.severity]: "Error" });',
-	"export function supplied(error: Error) { return Object.assign(error, { [ErrorReporter.ignore]: true }); }",
-	'const shared = new Error("shared"); track(shared); Object.defineProperty(shared, ErrorReporter.ignore, { value: true });',
-	'const held = new Error("held"); const holder = { held }; Object.defineProperty(held, ErrorReporter.ignore, { value: true });',
-	'let reassignable = new Error("first"); Object.defineProperty(reassignable, ErrorReporter.ignore, { value: true });',
-	'const deferred = new Error("deferred"); export const mark = () => Object.defineProperty(deferred, ErrorReporter.ignore, { value: true });',
-];
-
-const HEADER = ['import { ErrorReporter, Predicate } from "effect";', "declare function track(error: Error): void;"];
-
-const FRESH = [
-	'export const copy = Object.assign(new Error("copy"), { cause: 1 }, { ...(ErrorReporter.isIgnored(new Error("x")) ? { [ErrorReporter.ignore]: true } : {}) });',
-	'export const defect = Object.assign(new Error("defect"), { [ErrorReporter.severity]: "Error", [ErrorReporter.attributes]: { userId: "u1" } });',
-	'const ignored = new Error("ignored"); Object.defineProperty(ignored, ErrorReporter.ignore, { value: true }); Object.defineProperty(ignored, ErrorReporter.severity, { value: "Error" }); track(ignored);',
-];
-
-ruleCases.it(
-	"suppressions/no-double-cast accepts annotations on a just-built error and reports them on an object others can already hold",
-	[repository.has({ content: [...HEADER, ...FRESH, ...NEAR_MISSES].join("\n"), path: "src/errors.ts" })],
-	function* ({ check, locations }) {
+ruleStory.it(
+	"JSON, an SQL row, a Context or a readonly field that takes a type nobody checked is reported with its repair, except in adapters/ and test-support/",
+	[nativeCastTypes, repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(noDoubleCast);
 
-		yield* assertThat(yield* locations(), (actual) =>
-			actual.toEqual(NEAR_MISSES.map((_, index) => `src/errors.ts:${HEADER.length + FRESH.length + index + 1}`)),
-		);
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

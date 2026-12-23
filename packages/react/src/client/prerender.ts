@@ -38,7 +38,7 @@ function headElement(meta: Meta, index: number): ReactElement | undefined {
 }
 
 function routerAt(app: ClientApp, routing: PrerenderRouting, history: RouterHistory) {
-	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make()).router;
+	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make());
 }
 
 function attributeOf(meta: Meta, name: string): unknown {

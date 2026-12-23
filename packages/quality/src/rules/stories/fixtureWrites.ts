@@ -1,4 +1,4 @@
-import { isCallExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
+import { isCallExpression, type Node, type SourceFile as Tree } from "typescript/ast";
 import { importBindings } from "#rules/stories/importBindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyRegistry } from "#exceptions/registry.ts";
-import { levels, violation } from "#test/violations.ts";
+import { knownRules, violation } from "#test/violations.ts";
 
-const known = levels({ "biome/override": "error", "pragmas/ts-expect-error": "error" });
+const known = knownRules(["biome/override", "pragmas/ts-expect-error"]);
 const REASON = "Compile-time proof that the types reject the value.";
 const pragma = violation({ file: "test/a.typecheck.ts", rule: "pragmas/ts-expect-error" });
 const ENTRY = { file: pragma.file, reason: REASON, rule: pragma.rule };
@@ -43,7 +43,7 @@ describe("the registry", () => {
 	});
 
 	it("keeps a violation of a rule that takes no exceptions and reports the entry for it", () => {
-		const checked = applyRegistry([pragma], [ENTRY], levels({ [pragma.rule]: "error" }, { unregistrable: [pragma.rule] }));
+		const checked = applyRegistry([pragma], [ENTRY], knownRules([pragma.rule], { unregistrable: [pragma.rule] }));
 
 		expect(checked).toStrictEqual({
 			kept: [pragma],

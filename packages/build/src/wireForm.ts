@@ -1,4 +1,4 @@
-import { ElementFlags, SymbolFlags, type TupleTypeReference, type Type, TypeFlags } from "@typescript/native/sync";
+import { ElementFlags, SymbolFlags, type TupleTypeReference, type Type, TypeFlags } from "typescript/sync";
 import { exportedForm, isBranded } from "#brandForm.ts";
 import type { Primitive, WireForm } from "#facts.ts";
 import { classForm, objectForm } from "#objectForm.ts";

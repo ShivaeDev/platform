@@ -45,7 +45,8 @@ export function failureOf(error: unknown): string {
 		return `${sqlReasonOf(error)}${sqlState(error.reason.cause)}`;
 	}
 	if (Schema.isSchemaError(error)) {
-		return "a schema error";
+		const [, path] = /\n\s+at \["?(?<path>[^\n]+?)"?\]$/mu.exec(error.message) ?? [];
+		return path === undefined ? `a schema error: ${error.message}` : `a schema error at ${path.replaceAll(/"?\]\["?/gu, ".")}`;
 	}
 	if (error instanceof Migrator.MigrationError) {
 		return `${MIGRATION_KINDS[error.kind]}: ${error.message}`;

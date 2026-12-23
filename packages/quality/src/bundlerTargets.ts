@@ -12,7 +12,7 @@ import {
 	type ObjectLiteralExpression,
 	type SignatureDeclaration,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { buildEntryPaths } from "#buildEntryPaths.ts";
 import { type BuildBindings, buildEntryValue, buildOption } from "#buildEntryValue.ts";
 import { buildArguments, buildHelper } from "#buildHelper.ts";

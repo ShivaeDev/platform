@@ -2,13 +2,12 @@ import type { Cause } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { ReactNode } from "react";
 import { type NewerPage, newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { newerPageWords } from "#client/newerPageWords.ts";
 import type { noticeStore } from "#noticeStore.ts";
 
 // Tells the person of a newer page once, and says so when it could not be taken.
-export function noticeNewerPage(store: ReturnType<typeof noticeStore<ReactNode>>, registry: AtomRegistry.AtomRegistry): () => void {
+export function noticeNewerPage(store: ReturnType<typeof noticeStore>, registry: AtomRegistry.AtomRegistry): () => void {
 	let dismiss: (() => void) | undefined;
 	let shown: NewerPage | undefined;
 	let told: Cause.Cause<unknown> | undefined;

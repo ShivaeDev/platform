@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyBaseline, unsplitEntries } from "#baseline/compare.ts";
-import { levels, violation } from "#test/violations.ts";
+import { knownRules, violation } from "#test/violations.ts";
 
 describe("applyBaseline", () => {
 	it("knows the rules a family reports under its own name and no rule that merely shares its prefix", () => {
-		const family = levels({ tool: "error" }, { families: ["tool"] });
+		const family = knownRules(["tool"], { families: ["tool"] });
 		const checked = applyBaseline(
 			[violation({ file: "src/a.ts", rule: "tool/lint/eqeq" })],
 			[
@@ -22,7 +22,7 @@ describe("applyBaseline", () => {
 	});
 
 	it("judges a split entry on a fast run by the share it recorded for the fast half", () => {
-		const fast = levels({ "local/split": "error" }, { skippedHalves: ["local/split"], split: ["local/split"] });
+		const fast = knownRules(["local/split"], { skippedHalves: ["local/split"], split: ["local/split"] });
 		const found = violation({ file: "src/a.ts", rule: "local/split" });
 		const exact = { count: 3, deep: 2, file: "src/a.ts", rule: "local/split" };
 		const fewer = { count: 3, deep: 1, file: "src/b.ts", rule: "local/split" };
@@ -44,7 +44,7 @@ describe("applyBaseline", () => {
 	});
 
 	it("judges a split entry on a full run by its total", () => {
-		const full = levels({ "local/split": "error" }, { split: ["local/split"] });
+		const full = knownRules(["local/split"], { split: ["local/split"] });
 		const found = violation({ file: "src/a.ts", rule: "local/split" });
 		const checked = applyBaseline([found, found], [{ count: 3, deep: 3, file: "src/a.ts", rule: "local/split" }], full);
 		expect({ loose: checked.loose.map(({ problem }) => problem), regressions: checked.regressions }).toStrictEqual({
@@ -59,8 +59,8 @@ describe("applyBaseline", () => {
 			{ count: 1, deep: 0, file: "src/b.ts", rule: "local/split" },
 			{ count: 1, file: "src/c.ts", rule: "local/todo" },
 		];
-		const full = levels({ "local/split": "error", "local/todo": "error" }, { split: ["local/split"] });
-		const fast = levels({ "local/split": "error", "local/todo": "error" }, { skippedHalves: ["local/split"], split: ["local/split"] });
+		const full = knownRules(["local/split", "local/todo"], { split: ["local/split"] });
+		const fast = knownRules(["local/split", "local/todo"], { skippedHalves: ["local/split"], split: ["local/split"] });
 		expect([unsplitEntries(entries, full).map(({ entry }) => entry.file), unsplitEntries(entries, fast)]).toStrictEqual([["src/a.ts"], []]);
 	});
 });
