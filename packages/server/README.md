@@ -104,7 +104,16 @@ export const app = {
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. Leave it out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. The host also serves the admin area's Jobs and Sessions pages, and the Users page when your sign-in has roles. Leave `auth` out if your app has no Better Auth.
+
+`auth` is a plain value, so a secret from the settings goes in where you mount the sign-in:
+
+```ts
+const options = { ...AppAuth.options, socialProviders: { github: { clientId, clientSecret } } };
+const { routes, sessions } = yield* betterAuthMount({ ...AppAuth, options });
+```
+
+Keep your table names and the Better Auth plugins that add columns to the user in `AppAuth` itself, because the pages read them there.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 

@@ -3,19 +3,16 @@
 Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages for users, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
 
 ```tsx
-// on the server
-import { Users } from "@shivaedev/admin/Users.ts";
-import type { AppModule } from "@shivaedev/server/AppModule.ts";
-
-export const users = { admin: [Users] } satisfies AppModule;
-
-// in the browser
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
-import { usersScreen } from "@shivaedev/admin/client/usersScreen.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
 import { AdminShell } from "#client/admin/Shell.tsx";
+import { adminScreens } from "#generated/client/adminScreens.ts";
+import { modules } from "#generated/client/modules.ts";
 
-export const adminModule = adminApp({ screens: [usersScreen], shell: AdminShell });
+export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens, shell: AdminShell })]);
 ```
+
+`adminScreens` are your own pages, which `pnpm generate` finds. The three ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names `auth`.
 
 An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all three ready pages. Make yourself its first owner, then open `/admin`:
 
@@ -157,6 +154,19 @@ export const SendInvoice = defineQueue({
 Operators see the whole payload of a job. Fields that hold a secret, by their name or because their Schema is `Redacted`, are masked.
 
 A queue or schedule is on the page when its feature lists it under `queues` in the server registration. A schedule has a **Run now** button there, which leaves its timetable alone.
+
+## Show a ready page your way
+
+Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is:
+
+```tsx
+import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
+import { UsersPage } from "@shivaedev/admin/users/Page.ts";
+
+export const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <OurUsers client={client} /> }));
+```
+
+Any other two pages with the same address are refused when the app starts.
 
 ## Link to the area from the app
 
