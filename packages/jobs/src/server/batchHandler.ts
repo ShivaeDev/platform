@@ -3,7 +3,7 @@ import { batchClockOffset, databaseNow } from "#server/adapters/batchClockOffset
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { settleAttempt, settling } from "#server/adapters/settleAttempt.ts";
 import { deadlineLogged, failureLogged } from "#server/attemptLog.ts";
-import { deadlineOf, validateDeadline } from "#server/deadlineOf.ts";
+import { deadlineOf } from "#server/deadlineOf.ts";
 import type { PgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { settleBound, waitForBatchExpiry } from "#server/waitForBatchExpiry.ts";
@@ -50,7 +50,7 @@ export function batchHandler<R>(
 	client: PgBossClient,
 	name: string,
 	schema: string,
-	run: (job: WorkerJob<unknown>, deadline: number) => Effect.Effect<unknown, unknown, R>,
+	run: (job: WorkerJob<unknown>) => Effect.Effect<unknown, unknown, R>,
 ) {
 	const settle = settling(client, schema);
 	// pg-boss aborts every signal of a batch when its own batch timeout fires, which can come before this handler's deadline timer.
@@ -76,7 +76,6 @@ export function batchHandler<R>(
 		return yield* waited;
 	});
 	const handle = Effect.fnUntraced(function* (job: WorkerJob<unknown>, offset: number) {
-		yield* validateDeadline(job);
 		if (job.signal.aborted) {
 			return "interrupted";
 		}
@@ -86,7 +85,7 @@ export function batchHandler<R>(
 			yield* deadlineLogged(name, job);
 			return "expired";
 		}
-		const exit = yield* run(job, deadline).pipe(
+		const exit = yield* run(job).pipe(
 			Effect.raceFirst(interruptAt(deadline)),
 			Effect.raceFirst(Effect.andThen(aborted(job.signal), Effect.interrupt)),
 			Effect.exit,
@@ -115,9 +114,6 @@ export function batchHandler<R>(
 	return (jobs: readonly WorkerJob<unknown>[]) =>
 		Effect.gen(function* () {
 			const offset = yield* batchClockOffset(client, schema, name);
-			for (const job of jobs) {
-				yield* validateDeadline(job);
-			}
 			yield* handleAll(jobs, offset, Math.max(...jobs.map((job) => deadlineOf(job) + offset)));
 		});
 }

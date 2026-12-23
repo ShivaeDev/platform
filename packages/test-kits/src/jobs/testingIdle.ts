@@ -1,12 +1,12 @@
-import { type Context, Duration, Effect, Option, Schema } from "effect";
+import { Duration, Effect, Option, Schema } from "effect";
 import { deferralOf } from "@shivaedev/jobs/server/deferral.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
+import { withLive } from "@shivaedev/test/withLive.ts";
 import { StoryTell } from "@shivaedev/test-story/server/StoryTell.ts";
 import { type FailedJob, JobsCrashed } from "#jobs/Crashed.ts";
 import { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 
 export interface WorkerSignals {
-	readonly changes: Effect.Success<ReturnType<Context.Service.Shape<typeof PgBossInspection>["changes"]>>;
 	readonly wakeWorkers: () => void;
 }
 
@@ -56,16 +56,15 @@ const newFailures = Effect.fnUntraced(function* (queues: readonly string[], repo
 	return found;
 });
 
-const idle = Effect.fnUntraced(function* ({ changes, wakeWorkers }: WorkerSignals, queues: readonly string[]) {
+const idle = Effect.fnUntraced(function* ({ wakeWorkers }: WorkerSignals, queues: readonly string[]) {
 	const inspection = yield* PgBossInspection;
 	while (true) {
-		const revision = yield* changes.revision;
 		if (!(yield* inspection.busy(queues.map((name) => ({ name }))))) {
 			return;
 		}
 		// A retry without delay is due at once but notifies no worker, and on a test clock no worker polls.
 		wakeWorkers();
-		yield* changes.waitForChange(revision);
+		yield* withLive(Effect.sleep("20 millis"));
 	}
 });
 

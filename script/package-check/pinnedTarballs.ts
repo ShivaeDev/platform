@@ -37,6 +37,7 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 		workspace === undefined
 			? new Map<string, string>()
 			: yield* planReasons(yield* computePlan(workspace.packages, workspace.changesets, []), workspace.packages);
+	const matchesNpm = followsPlan ? "nothing pending releases it and its declarations match npm" : "its version and declarations match npm";
 	const drifted: string[] = [];
 	const choices = yield* Effect.forEach(
 		Object.keys(pins).sort(Order.String),
@@ -66,11 +67,10 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 				drifted.push(name);
 				return choice(name, version, changes.join("; "), pkg.tarball);
 			}
-			return choice(
-				name,
-				version,
-				followsPlan ? "nothing pending releases it and its declarations match npm" : "its version and declarations match npm",
-			);
+			if (!published.settled) {
+				return choice(name, version, "it changed on npm less than ten minutes ago, and not every npm server may have it yet", pkg.tarball);
+			}
+			return choice(name, version, matchesNpm);
 		}),
 		{ concurrency: 4 },
 	);

@@ -2,12 +2,12 @@ import { Context, Data, Deferred, Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
-import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
 import { startHost } from "#test/AdminHost.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
@@ -68,7 +68,7 @@ export const jobsEngine = Effect.gen(function* () {
 	// Finalizers run in reverse, so this releases a held delivery before the jobs Layer drains its workers.
 	yield* Effect.addFinalizer(() => Deferred.succeed(heldMail.released, undefined));
 	const jobs = Context.get(context, Jobs);
-	const host = yield* startHost(appAuth, pgBossQueues(Jobs, ...queues).pipe(Layer.provide(Layer.succeedContext(context))));
+	const host = yield* startHost(appAuth, { client: Layer.succeed(PgBoss, Context.get(context, PgBoss)), queues });
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
 	const freshBrowser = httpVisitor(proxy.url, { baseUrl: host.url });
@@ -76,6 +76,13 @@ export const jobsEngine = Effect.gen(function* () {
 		const browser = yield* freshBrowser;
 		yield* browser.seedCookies(host.team[person].cookies);
 		return browser;
+	});
+	const onClient = Effect.fnUntraced(function* (request: (client: ReturnType<typeof testing.clientFactory>) => Promise<unknown>) {
+		const { client } = boss;
+		if (client === undefined) {
+			return yield* Effect.die(new Error("The jobs client has not started"));
+		}
+		yield* Effect.promise(() => request(client));
 	});
 	function olderAppSends(queue: string, data: object) {
 		return Effect.promise(async () => {
@@ -110,6 +117,7 @@ export const jobsEngine = Effect.gen(function* () {
 			restore: Effect.sync(proxy.online),
 		},
 		olderAppSends,
+		onClient,
 		open,
 		scheduledRuns,
 		stopJobs: Scope.close(workers, Exit.void),

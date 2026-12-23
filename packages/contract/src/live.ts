@@ -21,6 +21,7 @@ export interface LiveStatus<E> {
 	readonly resuming: boolean;
 }
 export interface LiveOptions<E, R> {
+	readonly renewed: Effect.Effect<void, E, R>;
 	readonly reopened: Effect.Effect<void, E, R>;
 	readonly resume: Atom.Atom<unknown>;
 	readonly stream: Stream.Stream<SubscriptionEvent, E, R>;
@@ -102,6 +103,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 							rereading: false,
 							resuming: false,
 						}),
+					renewed: options.renewed,
 					reopened: options.reopened,
 					resume: resumed,
 					wasLive: () => Option.exists(readHeld(get, status), (current) => current.connection === "live"),

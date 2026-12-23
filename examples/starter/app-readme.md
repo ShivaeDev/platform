@@ -31,7 +31,7 @@ pnpm dev
 
 Setup installs dependencies and Quality's pre-commit hook when this app has its own Git repository. Installing runs `pnpm generate`, which writes `src/generated` from the app's defined modules; that folder stays out of Git, and `pnpm dev`, `pnpm lint`, the tests and `pnpm build` generate again first. Development first prepares the development and test databases, then starts the server, worker and Vite. Open `http://127.0.0.1:5173`, create an account and add a note.
 
-The git-ignored `.env.local` contains local database URLs and an authentication secret. On a new checkout, copy `.env.example` to `.env.local` and replace `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32`. Have PostgreSQL 18 on loopback port 55432 or Docker available; `pnpm db:setup` prepares both databases without starting development.
+The git-ignored `.env.local` contains local database URLs and an authentication secret. On a new checkout, copy `.env.example` to `.env.local` and replace `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32`. Have PostgreSQL 18 on loopback port 55432 or Docker available; `pnpm db:setup` prepares both databases without starting development. To begin again with an empty development database, stop `pnpm dev` and run `pnpm db:setup --fresh`: it deletes the data there and leaves the test database alone.
 
 ```sh
 pnpm test
@@ -91,7 +91,7 @@ Railway works out of the box: `.railway/railway.ts` supplies `TRUSTED_PROXY=100.
 
 ## Administer the app
 
-Open `/admin` or `/admin/jobs` on the app host (port 3000 locally, or through Vite on port 5173) for health, queue counts, paginated failed and dead-lettered jobs, and job detail. These app-owned views register native contracts with [`@shivaedev/admin`](https://github.com/ShivaeDev/platform/tree/main/packages/admin) and use the existing `/rpc` transport and session-owned atoms. Vite serves the React routes and proxies their RPC calls to the app host. An owner can also retry a failed job there; the admin role reads the page and lacks `jobs.retry`. `/admin/notes` is an example app page with note statistics across all users. The pages require `jobs.read` and `notes.statistics.read`; client routes use the same grants, and a viewer without them sees the not-found page.
+Open `/admin` or `/admin/jobs` on the app host (port 3000 locally, or through Vite on port 5173) for health, queue counts, paginated failed and dead-lettered jobs, and job detail. They are ready pages of [`@shivaedev/admin`](https://github.com/ShivaeDev/platform/tree/main/packages/admin) and use the existing `/rpc` transport and session-owned atoms. Vite serves the React routes and proxies their RPC calls to the app host. An owner can also retry a failed job there; the admin role reads the page and lacks `jobs.retry`. `/admin/notes` is an example app page with note statistics across all users. The pages require `jobs.read` and `notes.statistics.read`; client routes use the same grants, and a viewer without them sees the not-found page.
 
 After `pnpm migrate`, create an owner:
 

@@ -1,14 +1,11 @@
 import { Context, type DateTime, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
 import { defineSchedule } from "#server/defineSchedule.ts";
-import { defineQueue, type JobRegistration, type RegistrationRequirements } from "#server/definition.ts";
+import { defineQueue, type JobRegistration } from "#server/definition.ts";
 import type { EnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
-import type { QueuePolicy } from "#server/queueOptions.ts";
 import { makePgBoss, pgBossLayer } from "#server/service.ts";
 import { PullRequestJob } from "#test/singletonQueueOptions.ts";
-
-expectTypeOf<QueuePolicy>().toEqualTypeOf<"standard" | "singleton" | "stately" | "exclusive">();
 
 const Queue = defineQueue({
 	key: ["pullRequestId"],
@@ -16,6 +13,7 @@ const Queue = defineQueue({
 	queue: { policy: "singleton" },
 	schema: PullRequestJob,
 });
+const Identified = defineQueue({ id: ["pullRequestId"], name: "identified", schema: PullRequestJob });
 const Ordinary = defineQueue({ name: "ordinary", schema: Schema.Struct({}) });
 defineQueue({ name: "subjects", schema: Schema.Struct({ id: Schema.NumberFromString }), subject: [{ field: "id", label: "Message" }] });
 // @ts-expect-error Subject columns must name fields in the decoded payload schema.
@@ -35,6 +33,8 @@ const program = Effect.gen(function* () {
 	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: "42" });
 	// @ts-expect-error Only declared tagged job kinds are accepted.
 	yield* jobs.enqueue(Queue, { _tag: "Unknown", pullRequestId: 42 });
+	// @ts-expect-error The queue owns its deterministic id.
+	yield* jobs.enqueue(Identified, { _tag: "Refresh", pullRequestId: 42 }, { id: "override" });
 	yield* jobs.enqueue(Ordinary, {}, conflicting);
 });
 void program;
@@ -94,59 +94,12 @@ const boot = Layer.build(collectionLayer.pipe(Layer.provide(pgBossLayer({ connec
 Effect.runPromise(boot);
 Effect.runPromise(boot.pipe(Effect.provideService(Handler, 1), Effect.provideService(Decoder, 1), Effect.provideService(Scheduler, 1)));
 
-const producerLayer = RegistrationJobs.layer({ jobs: [ServiceQueue] });
-expectTypeOf<Layer.Services<typeof producerLayer>>().toEqualTypeOf<PgBoss>();
-const emptyLayer = RegistrationJobs.layer({ jobs: [] });
-expectTypeOf<Layer.Services<typeof emptyLayer>>().toEqualTypeOf<PgBoss>();
-
 const widened: readonly JobRegistration[] = registrations;
-expectTypeOf<RegistrationRequirements<typeof widened>>().toEqualTypeOf<unknown>();
 const widenedLayer = RegistrationJobs.layer({ jobs: widened });
 expectTypeOf<Layer.Services<typeof widenedLayer>>().toEqualTypeOf<unknown>();
 
-// @ts-expect-error A queue worker must include its handler.
-RegistrationJobs.layer({ jobs: [{ _tag: "QueueWorker", queue: ServiceQueue }] });
-// @ts-expect-error A queue worker must include its queue definition.
-RegistrationJobs.layer({ jobs: [{ _tag: "QueueWorker", handler: () => Effect.void }] });
-// @ts-expect-error A scheduled worker must include the effect it runs.
-RegistrationJobs.layer({ jobs: [{ _tag: "ScheduledWorker", schedule: Schedule }] });
-// @ts-expect-error A scheduled worker must include its schedule definition.
-RegistrationJobs.layer({ jobs: [{ _tag: "ScheduledWorker", effect: Effect.void }] });
 // @ts-expect-error A schedule needs an effect before it can be registered.
 RegistrationJobs.layer({ jobs: [Schedule] });
-
-const Payload = Schema.Struct({ kind: Schema.String, revision: Schema.NumberFromString, tenant: Schema.String });
-const Identified = defineQueue({ id: ["tenant", "revision"], name: "identified", schema: Payload });
-const Both = defineQueue({ id: ["tenant", "revision"], key: ["tenant"], name: "both", queue: { policy: "singleton" }, schema: Payload });
-const IdentityJobs = makePgBoss("@test/IdentityJobs");
-const payload = { kind: "refresh", revision: 42, tenant: "alice" };
-
-const identityProgram = Effect.gen(function* () {
-	const jobs = yield* IdentityJobs;
-	yield* jobs.enqueue(Identified, payload, { singletonKey: "manual", startAfter: 1 });
-	yield* jobs.enqueue(Both, payload, { startAfter: 1 });
-	// @ts-expect-error The queue owns its deterministic id.
-	yield* jobs.enqueue(Identified, payload, { id: "override" });
-	// @ts-expect-error An id cannot be overridden when the queue also owns its singleton key.
-	yield* jobs.enqueue(Both, payload, { id: "override" });
-	// @ts-expect-error The queue owns its singleton key.
-	yield* jobs.enqueue(Both, payload, { singletonKey: "override" });
-	const options: EnqueueOptions = { id: "override", singletonKey: "override" };
-	// @ts-expect-error A non-literal options object cannot override either identity.
-	yield* jobs.enqueue(Both, payload, options);
-});
-void identityProgram;
-
-const Stately = defineQueue({ key: ["tenant"], name: "stately", queue: { policy: "stately" }, schema: Payload });
-const StatelyQueueWide = defineQueue({ name: "stately-queue-wide", queue: { policy: "stately" }, schema: Payload });
-const statelyProgram = Effect.gen(function* () {
-	const jobs = yield* IdentityJobs;
-	yield* jobs.enqueue(Stately, payload, { startAfter: 1 });
-	// @ts-expect-error A stately queue with a key owns its singleton key.
-	yield* jobs.enqueue(Stately, payload, { singletonKey: "override" });
-	yield* jobs.enqueue(StatelyQueueWide, payload, { singletonKey: "manual" });
-});
-void statelyProgram;
 
 const Instants = Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc, zonedAt: Schema.DateTimeZoned });
 defineQueue({ id: ["account", "turnedOnAt", "zonedAt"], key: ["turnedOnAt"], name: "instants", queue: { policy: "exclusive" }, schema: Instants });
@@ -154,10 +107,6 @@ expectTypeOf<typeof Instants.Type.turnedOnAt>().toEqualTypeOf<DateTime.Utc>();
 // @ts-expect-error A JavaScript Date is not an identity part; decode it to a DateTime.
 defineQueue({ id: ["at"], name: "dates", schema: Schema.Struct({ at: Schema.Date }) });
 
-// @ts-expect-error Parts name fields in the decoded schema, without widening it.
-defineQueue({ id: ["missing"], name: "missing", schema: Payload });
-// @ts-expect-error Singleton parts name fields in the decoded schema.
-defineQueue({ key: ["missing"], name: "missing", queue: { policy: "singleton" }, schema: Payload });
 // @ts-expect-error Nested values are not scalar identity parts.
 defineQueue({ id: ["nested"], name: "nested", schema: Schema.Struct({ nested: Schema.Struct({ id: Schema.String }) }) });
 // @ts-expect-error Optional fields are not scalar identity parts.

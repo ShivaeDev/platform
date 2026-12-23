@@ -14,9 +14,7 @@ const decodeManifest = Schema.decodeUnknownSync(
 	),
 );
 const Pins = Schema.Record(Schema.String, Schema.String);
-const decodeWorkspace = Schema.decodeUnknownSync(
-	Schema.Struct({ catalog: Pins, catalogs: Schema.Struct({ framework: Schema.NullOr(Pins) }), overrides: Pins }),
-);
+const decodeWorkspace = Schema.decodeUnknownSync(Schema.Struct({ catalog: Pins, catalogs: Schema.Struct({ framework: Schema.NullOr(Pins) }) }));
 const decodeRecord = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)));
 
 function lines(text: string) {
@@ -71,9 +69,9 @@ export function appReadouts(target: () => string) {
 		uncommittedChanges: () => Effect.suspend(() => gitLines(target(), ["status", "--porcelain"])),
 		unusedPins: () =>
 			Effect.sync(() => {
-				const { catalog, catalogs, overrides } = workspace();
+				const { catalog, catalogs } = workspace();
 				const { dependencies, devDependencies } = decodeManifest(read("package.json"));
-				const used = new Set(Object.entries({ ...overrides, ...dependencies, ...devDependencies }).map(([name, version]) => `${name} ${version}`));
+				const used = new Set(Object.entries({ ...dependencies, ...devDependencies }).map(([name, version]) => `${name} ${version}`));
 				return [
 					...Object.keys(catalog).filter((name) => !used.has(`${name} catalog:`)),
 					...Object.keys(catalogs.framework ?? {}).filter((name) => !used.has(`${name} catalog:framework`)),

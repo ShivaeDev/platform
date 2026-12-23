@@ -78,7 +78,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 			}
 		},
 		connections: () => ({
-			listeners: phone.listeners.size + tab.listeners.size,
+			listening: phone.listeners.size + tab.listeners.size > 0,
 			open: sockets.filter(({ readyState }) => readyState === NodeWs.WebSocket.OPEN).length,
 			opened: sockets.length,
 		}),

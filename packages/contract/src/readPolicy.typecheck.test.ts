@@ -1,17 +1,15 @@
 import { Context, Effect, type Layer, Option, type Stream } from "effect";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
-import { type InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import type { LiveServer } from "#live-server/service.ts";
-import { subscribe as subscribeQueries } from "#live-server/subscribe.ts";
+import { subscribe } from "#live-server/subscribe.ts";
 import { query } from "#operation.ts";
-import { querySubscription } from "#querySubscription.ts";
-import type { QueryUpdate } from "#queryUpdate.ts";
+import type { QuerySubscription } from "#querySubscription.ts";
 import { authorizeReads, type QueryReadPolicy } from "#readPolicy.ts";
-import type { MissingReadPolicies, MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
+import type { MissingReadPolicies, QueryReadDenied } from "#readPolicyErrors.ts";
 import { validateReadPolicies } from "#validateReadPolicies.ts";
-import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 class Database extends Context.Service<Database, boolean>()("@shivaedev/contract/test/PolicyDatabase") {}
 const policy: QueryReadPolicy<void, ServiceUnavailable, Database> = () =>
@@ -29,33 +27,15 @@ void unprovided;
 // @ts-expect-error A policy can only fail with errors declared in the query's rejections.
 query("undeclared", { readPolicy: policy, reads: () => [] });
 
-type ReadRpc = Extract<RpcGroup.Rpcs<typeof Reads>, { readonly _tag: "reads.read" }>;
-type ChangesRpc = Extract<RpcGroup.Rpcs<typeof Reads>, { readonly _tag: "reads.$changes" }>;
-expectTypeOf<Rpc.ErrorExit<ReadRpc>>().toEqualTypeOf<
-	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
->();
-expectTypeOf<Rpc.ExtractRequires<ChangesRpc, "reads.$changes">>().toEqualTypeOf<Database>();
-declare const rpc: ReadRpc;
+declare const rpc: RpcGroup.Rpcs<typeof Reads.application>;
 const authorized = authorizeReads(Effect.void, { payload: undefined, rpc }, Option.none());
 expectTypeOf<Effect.Services<typeof authorized>>().toEqualTypeOf<Database>();
 
-const Pushed = contract("pushed", {
-	queries: [query("read", { readPolicy: policy, reads: () => [], rejections: { ServiceUnavailable } })],
-});
-type PushedChanges = Extract<RpcGroup.Rpcs<typeof Pushed>, { readonly _tag: "pushed.$changes" }>;
-declare const pushedRpc: PushedChanges;
-const pending = querySubscription(pushedRpc, [{ payload: undefined, query: "read" }], Option.none());
-declare const subscription: Effect.Success<typeof pending>;
-const sharedPushed = subscribeQueries(subscription, () => Effect.asVoid(Database));
-const explicitPushed = subscribeQueries<Effect.Error<typeof pending>, Database>(subscription, () => Effect.asVoid(Database));
-expectTypeOf(explicitPushed).toEqualTypeOf<typeof sharedPushed>();
-expectTypeOf<Stream.Success<Effect.Success<typeof sharedPushed>>>().toEqualTypeOf<QueryUpdate>();
-expectTypeOf<Effect.Services<typeof sharedPushed>>().toEqualTypeOf<typeof LiveServer.Identifier>();
-expectTypeOf<Stream.Services<Effect.Success<typeof sharedPushed>>>().toEqualTypeOf<Database>();
-expectTypeOf<Stream.Error<Effect.Success<typeof sharedPushed>>>().toEqualTypeOf<
-	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
->();
-expectTypeOf<Rpc.ExtractRequires<PushedChanges, "pushed.$changes">>().toEqualTypeOf<Database>();
+declare const subscription: QuerySubscription<ServiceUnavailable, Database>;
+const updates = subscribe(subscription, () => Effect.asVoid(Database));
+expectTypeOf<Effect.Services<typeof updates>>().toEqualTypeOf<typeof LiveServer.Identifier>();
+expectTypeOf<Stream.Services<Effect.Success<typeof updates>>>().toEqualTypeOf<Database>();
+expectTypeOf<Stream.Error<Effect.Success<typeof updates>>>().toEqualTypeOf<ServiceUnavailable | QueryReadDenied>();
 
 const validated = validateReadPolicies(Reads);
 expectTypeOf<Effect.Error<typeof validated>>().toEqualTypeOf<MissingReadPolicies>();

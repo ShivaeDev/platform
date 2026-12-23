@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 
@@ -7,6 +8,7 @@ export function FailureScreen({ heading, message, parts }: FailureLayout & { rea
 		<main>
 			<h1>{heading ?? "The app"} is having a bad day</h1>
 			<p role="alert">{message}</p>
+			<Link to="/">Start again</Link>
 		</main>
 	);
 }

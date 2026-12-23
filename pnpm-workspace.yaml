@@ -11,9 +11,6 @@ publicHoistPattern: [ "@shivaedev/*" ]
 ignoreWorkspaceCycles: true
 
 overrides:
-  # `@effect/platform-node` asks for `^` its shared layer; keep that layer on
-  # the catalog version so the Effect packages share one release.
-  "@effect/platform-node-shared": "catalog:"
   # The storage plugin still asks for Capacitor 8 and works with 9, so this keeps one copy of Capacitor.
   "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
   "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
@@ -94,5 +91,3 @@ blockExoticSubdeps: true
 strictDepBuilds: true
 allowBuilds:
   esbuild: true
-patchedDependencies:
-  happy-dom@21.0.4: patches/happy-dom@21.0.4.patch
