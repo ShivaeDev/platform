@@ -50,29 +50,21 @@ pnpm add @better-auth/oauth-provider
 
 It has to be the same version as your `better-auth`, or TypeScript finds errors all over your sign-in. When they differ, write the version of `better-auth` for both in `pnpm-workspace.yaml` and run `pnpm install`.
 
-1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint, and `loginPage` is the sign-in page you have:
+1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint:
 
    ```ts
    import { jwt } from "better-auth/plugins";
-   import { mcpProvider } from "@shivaedev/mcp/adapters/betterAuth.ts";
+   import { mcpProvider } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
    import { AppAuth } from "#server/AppAuth.ts";
 
    export function mcpAuth(resource: string) {
-   	const signIn = mcpProvider({
-   		resource,
-   		loginPage: "/sign-in",
-   		consentPage: "/consent",
-   		scopes: ["mcp", "offline_access"],
-   		allowDynamicClientRegistration: true,
-   		allowUnauthenticatedClientRegistration: true,
-   	});
-   	return { ...AppAuth, options: { ...AppAuth.options, plugins: [jwt(), signIn] } };
+   	return { ...AppAuth, options: { ...AppAuth.options, plugins: [jwt(), mcpProvider({ resource })] } };
    }
 
    export const DeclaredAuth = mcpAuth("https://app.example.com/mcp");
    ```
 
-   The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list. `DeclaredAuth` is for step 2, where only the tables matter and any address will do.
+   A client that you have never heard of can introduce itself, and people sign in on your page at `/sign-in`. If `AppAuth` has plugins already, keep them in the list. `DeclaredAuth` is for step 2, where only the tables matter and any address will do.
 
 2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later). For that, write `auth: DeclaredAuth` in your app's description. An app from create-app checks these tables in a story: write `personalData(DeclaredAuth)` in `src/test-support/accountData.ts` too.
 
@@ -80,7 +72,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    ```ts
    import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-   import { betterAuthMcp } from "@shivaedev/mcp/adapters/betterAuth.ts";
+   import { betterAuthMcp } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
 
    const { origin } = yield* publicOrigin;
    const resource = `${origin}/mcp`;
@@ -90,52 +82,17 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    Then return `Layer.mergeAll(mounted.routes, mcp.routes)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `mounted.sessions` as its `sessions`, as before.
 
-4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them. The call goes in a file of its own, `src/client/adapters/answerConsent.ts`:
+4. Add the page that asks the person to your client modules, with the name of your app:
 
    ```ts
-   import { oauthProviderClient } from "@better-auth/oauth-provider/client";
-   import { createAuthClient } from "better-auth/react";
-   import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+   import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
 
-   const client = createAuthClient({ plugins: [oauthProviderClient()] });
-
-   export const answerConsent = authCall((answer: { readonly accept: boolean }, signal) => client.oauth2.consent(answer, { signal }));
+   export const appModules = [...modules, consentPage({ app: "Notes" })] as const;
    ```
 
-   The page uses it:
+   After the sign-in it asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow.
 
-   ```tsx
-   import { authAction } from "@shivaedev/react/client/authAction.ts";
-   import { useAction } from "@shivaedev/react/client/resultState.ts";
-   import { answerConsent } from "#client/adapters/answerConsent.ts";
-
-   const consent = authAction(answerConsent);
-
-   export function ConsentPage() {
-   	const answer = useAction(consent);
-   	const redirect = URL.parse(new URLSearchParams(window.location.search).get("redirect_uri") ?? "");
-   	// The address of a program on the person's computer can be a scheme of its own without a host.
-   	const client = redirect?.host || redirect?.protocol;
-   	if (client === undefined) {
-   		return <p>This link is not complete. Connect again from your client.</p>;
-   	}
-   	return (
-   		<main>
-   			<h1>Let {client} use your notes?</h1>
-   			<button disabled={answer.pending} onClick={() => answer.dispatch({ accept: true })} type="button">
-   				Allow
-   			</button>
-   			<button disabled={answer.pending} onClick={() => answer.dispatch({ accept: false })} type="button">
-   				Not now
-   			</button>
-   		</main>
-   	);
-   }
-   ```
-
-   Either answer takes the person back to their client. Your sign-in page needs `oauthProviderClient()` in its auth client too. It leads people who had to sign in first on to this page.
-
-   The page asks with the address that the answer goes to, because every client chooses its name itself. To show that name too, `client.oauth2.publicClient({ query: { client_id } })` gives it.
+   Your sign-in page needs nothing for this when it uses [`accountClient`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). **Leave `oauthProviderClient()` out of your auth client.** It also sends a request that has expired, and then the right password is refused.
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 

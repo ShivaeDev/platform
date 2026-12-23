@@ -3,7 +3,7 @@ import { McpServer } from "effect/ai";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
-import type { Audience } from "#routes.ts";
+import type { Audience } from "#server/routes.ts";
 
 type Claims = Map<string, string>;
 

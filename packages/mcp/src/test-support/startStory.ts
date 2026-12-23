@@ -4,7 +4,7 @@ import { HttpRouter } from "effect/http";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
-import { mcpRoutes } from "#routes.ts";
+import { mcpRoutes } from "#server/routes.ts";
 import { Answer } from "#test/Answer.ts";
 import { Outage } from "#test/Outage.ts";
 import { Access } from "#test/tools.ts";

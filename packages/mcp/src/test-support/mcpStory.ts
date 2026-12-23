@@ -1,25 +1,20 @@
 import { DateTime, Deferred, type Duration, Effect, Fiber, Predicate, Queue } from "effect";
 import type { McpClient } from "effect/ai";
-import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts";
-import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
-import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type AccountChange, changeAccount } from "#test/accountChanges.ts";
+import { type AccountChange, changeAccount, givePassword } from "#test/accountChanges.ts";
 import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#test/badToken.ts";
 import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import { type Address, type Outage, startHost } from "#test/McpHost.ts";
 import { callTool, connect, listTools, whoami } from "#test/mcpClient.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { refreshClient } from "#test/refreshClient.ts";
 import { type ClientKind, type SignedInClient, signInClient } from "#test/signInClient.ts";
 import type { Member } from "#test/team.ts";
 import { Roles } from "#test/tools.ts";
-
-const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const postgres = makePostgresTestLayer({ migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" }, url: testDatabase.url });
 
 const OLD_PASSWORD = "the-old-password";
 
@@ -85,10 +80,8 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 });
 
 const changesPassword = Effect.fnUntraced(function* (engine: Engine, person: Member, typed: string) {
-	const { cookie, id } = engine.team[person];
-	const { internalAdapter, password } = yield* Effect.promise(() => engine.auth.$context);
-	const stored = yield* Effect.promise(() => password.hash(OLD_PASSWORD));
-	yield* Effect.promise(() => internalAdapter.createAccount({ accountId: id, password: stored, providerId: "credential", userId: id }));
+	const { cookie } = engine.team[person];
+	yield* givePassword(engine, person, OLD_PASSWORD);
 	return yield* Effect.tryPromise(() =>
 		engine.auth.api.changePassword({ body: { currentPassword: typed, newPassword: "a-new-password" }, headers: new Headers({ cookie }) }),
 	).pipe(

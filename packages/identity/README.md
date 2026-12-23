@@ -80,6 +80,14 @@ An app from create-app has all of this already.
 
 For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
+In an app that [lets AI clients in](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), somebody may come to the sign-in page from their program. `signIn` and `signUp` of the account client lead them on to its question by themselves. A sign-in with a username does the same when its input goes through `continuedSignIn` from `@shivaedev/identity/client/adapters/continuedSignIn.ts`:
+
+```ts
+const signInByName = authCall((input: { readonly username: string; readonly password: string }, signal) =>
+	client.signIn.username(continuedSignIn(input), { signal }),
+);
+```
+
 Sessions that have expired stay in the table until something removes them. With `auth` in the description the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
 
 ## Ask who is calling

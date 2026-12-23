@@ -3,6 +3,7 @@ import * as Atom from "effect/reactivity/Atom";
 import type { AuthFailure } from "#client/AuthFailure.ts";
 import { accountRefusal, type RefusedFields } from "#client/accountRefusal.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
+import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
 
@@ -12,11 +13,11 @@ export interface AccountRoutes {
 	readonly requestPasswordReset: Route<{ email: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
-	readonly signIn: { readonly email: Route<{ "callbackURL"?: string; email: string; password: string }> };
+	readonly signIn: { readonly email: Route<{ "callbackURL"?: string; email: string; "oauth_query"?: string; password: string }> };
 	readonly signOut: Route<Record<never, never>>;
 	readonly signUp: {
 		readonly email: Route<
-			{ "callbackURL"?: string; email: string; name: string; password: string },
+			{ "callbackURL"?: string; email: string; name: string; "oauth_query"?: string; password: string },
 			{ readonly token?: string | null | undefined } | null
 		>;
 	};
@@ -46,7 +47,7 @@ export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
 		"signUp",
 		{ ...nextPage, email: Schema.String, name: Schema.String, password: Password },
-		authCall(({ password, ...input }, signal) => client.signUp.email({ ...input, password: Redacted.value(password) }, { signal })),
+		authCall(({ password, ...input }, signal) => client.signUp.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal })),
 		{ email: "email", newPassword: "password" },
 	);
 	return {
@@ -99,7 +100,9 @@ export function accountClient(client: AccountRoutes) {
 		signIn: accountCommand(
 			"signIn",
 			{ ...nextPage, email: Schema.String, password: Password },
-			authCall(({ password, ...input }, signal) => client.signIn.email({ ...input, password: Redacted.value(password) }, { signal })),
+			authCall(({ password, ...input }, signal) =>
+				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
+			),
 			{ email: "email" },
 		),
 		signOut: accountCommand(

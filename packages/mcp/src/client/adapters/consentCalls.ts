@@ -1,0 +1,57 @@
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
+import { createAuthClient } from "better-auth/client";
+import { Effect, Option, Predicate } from "effect";
+import * as Atom from "effect/reactivity/Atom";
+import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
+import { accountRefusal } from "@shivaedev/identity/client/accountRefusal.ts";
+import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+import { authAction } from "@shivaedev/react/client/authAction.ts";
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
+
+export interface ConsentRequest {
+	readonly answersTo: string;
+	readonly name: string | undefined;
+	readonly staysConnected: boolean;
+}
+
+const REFUSED = new Set<unknown>([400, 401, 404]);
+
+function refusesRequest({ cause }: AuthFailure) {
+	return Predicate.hasProperty(cause, "status") && REFUSED.has(cause.status);
+}
+
+export function consentCalls() {
+	const client = createAuthClient({ "baseURL": hostOrigin(), plugins: [oauthProviderClient()] });
+	const program = authCall((query: string, signal) =>
+		client.oauth2.publicClientPrelogin({ "client_id": new URLSearchParams(query).get("client_id") ?? "", "oauth_query": query }, { signal }),
+	);
+	const consent = authCall((answer: { readonly accept: boolean; readonly "oauth_query": string }, signal) =>
+		client.oauth2.consent(answer, { signal }),
+	);
+	return {
+		answer: authAction((answer: Parameters<typeof consent>[0]) => Effect.mapError(consent(answer), accountRefusal({}))),
+		// The server checks the signature over the whole query first, so what the page shows is what the program asked for.
+		request: Atom.family((query: string) =>
+			Atom.make(
+				program(query).pipe(
+					Effect.map((found) => readRequest(query, found?.client_name)),
+					Effect.catchIf(refusesRequest, () => Effect.succeedNone),
+					Effect.mapError(accountRefusal({})),
+				),
+			),
+		),
+	};
+}
+
+function readRequest(query: string, name: string | undefined): Option.Option<ConsentRequest> {
+	const request = new URLSearchParams(query);
+	const address = Option.fromNullishOr(URL.parse(request.get("redirect_uri") ?? ""));
+	return Option.map(address, ({ host, protocol }) => ({
+		// Behind a scheme of its own a program can write any host, such as evil://claude.ai, so only the scheme says where the answer goes.
+		answersTo: protocol === "https:" || protocol === "http:" ? host : protocol,
+		name,
+		staysConnected: (request.get("scope") ?? "").split(" ").includes("offline_access"),
+	}));
+}
+
+export type ConsentCalls = ReturnType<typeof consentCalls>;
