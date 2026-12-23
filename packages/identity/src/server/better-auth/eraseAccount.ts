@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { invalidateOnCommit } from "@shivaedev/sql/transact.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
 import { accountData } from "#server/better-auth/accountData.ts";
@@ -17,5 +16,5 @@ export const eraseAccount = Effect.fn("Identity.eraseAccount")(function* (user: 
 		.eraseOwnedRows(user.id)
 		.pipe(Effect.catchTags({ OwnedModelsUncollected: Effect.die, OwnedTableCycle: Effect.die, UncoveredUserColumns: Effect.die }));
 	yield* deleteUserRows(auth.options, user);
-	yield* invalidateOnCommit(invalidationKeys([userKeys.item(user.id), roleKeys.item(user.id), sessionKeys.list]));
+	yield* invalidateOnCommit([userKeys.item(user.id), roleKeys.item(user.id), sessionKeys.list]);
 });

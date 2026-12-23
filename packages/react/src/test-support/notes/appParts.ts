@@ -15,8 +15,6 @@ export interface AppParts {
 		| "marketing pages"
 		| "note count in the menu"
 		| "notebooks in the menu"
-		| "remembered session"
-		| "stored notes"
 		| "warm list"
 	>;
 	theme?: Theme;

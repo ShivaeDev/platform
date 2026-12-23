@@ -2,7 +2,6 @@ import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { remembered } from "#test/notes/browserAuth.ts";
 import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
@@ -61,6 +60,7 @@ export function personVerbs(world: World, person: Person) {
 					? Effect.die(new Error(`No notice says "${message}"`))
 					: Effect.andThen(driver.within(card).click({ name: "Dismiss", role: "button" }), Effect.suspend(driver.settle));
 			}),
+		draftsOnTheDevice: () => Effect.sync(() => Object.keys(globalThis.localStorage).filter((key) => key.startsWith("@shivaedev/form/"))),
 		editor: () =>
 			sees((driver, container) => ({
 				status: container.querySelector("[aria-live=polite]")?.textContent,
@@ -82,11 +82,13 @@ export function personVerbs(world: World, person: Person) {
 		goesForward: () => moves(1),
 		holdsDown: (name: string) => pointer(name, "pointerdown"),
 		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
+		lastUsedAnOlderApp: () => Effect.flatMap(browser, (open) => open.olderSession),
 		letsGoOf: (name: string, how: "pointercancel" | "pointerleave" | "pointerup") => pointer(name, how),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
 		look: () => Effect.sync(pageLook),
+		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
 		newNote: () =>
 			sees((driver, container) => ({
@@ -133,7 +135,7 @@ export function personVerbs(world: World, person: Person) {
 		reconnects: () => Effect.flatMap(tab, ({ reconnects }) => reconnects),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
-		remembered: () => Effect.sync(remembered),
+		remembered: () => Effect.flatMap(browser, (open) => open.remembered),
 		sentPage: () => Effect.map(tab, ({ sent }) => sent?.readout()),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
@@ -148,7 +150,6 @@ export function personVerbs(world: World, person: Person) {
 				),
 			),
 		storageStalls: () => Effect.flatMap(browser, (open) => open.storageStalls),
-		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switches: (name: string) => acts((driver) => driver.click({ name, role: "switch" })),
 		switchesInFull: () =>
 			sees((_, container) =>

@@ -46,7 +46,13 @@ function shellOf({ container }: Rendered) {
 
 const visit = Effect.fnUntraced(function* (person: Person, path: string, area: boolean) {
 	const app = clientApp(area ? [homeModule, adminModule] : [homeModule], { url: "memory://admin-area" });
-	const session = person === "the visitor" ? null : { user: { id: person, permissions: Access.grants(TEAM[person]) } };
+	const session =
+		person === "the visitor"
+			? null
+			: {
+					session: { expiresAt: new Date(8.64e15), id: `${person}'s session` },
+					user: { email: `${person}@team.example`, emailVerified: true, id: person, name: person, permissions: Access.grants(TEAM[person]) },
+				};
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const signOut = Atom.fn<void>()(() => Effect.void);
 	const view = yield* render(

@@ -5,7 +5,6 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useEffect, useMemo, useState } from "react";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
-import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { registerSessionRecheck } from "#sessionRecheck.ts";
@@ -53,8 +52,8 @@ function renew({ client, registry }: Owned<unknown>) {
 interface SessionGenerationProps<TSession, TClient> {
 	readonly children: (client: TClient) => ReactNode;
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
+	readonly device: Layer.Layer<never>;
 	readonly identity: string | undefined;
-	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly recheck: Effect.Effect<unknown, unknown>;
 	readonly session: TSession;
 	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
@@ -65,7 +64,7 @@ export function SessionGeneration<TSession, TClient>({
 	recheck,
 	children,
 	identity,
-	persist,
+	device,
 	warm,
 }: SessionGenerationProps<TSession, TClient>): ReactNode {
 	const [connection] = useState(() => ({ connect, session }));
@@ -101,7 +100,7 @@ export function SessionGeneration<TSession, TClient>({
 			});
 		};
 	}, [identity, owned, connection]);
-	const ready = useStoredQueries(owned.registry, persist, identity);
+	const ready = useStoredQueries(owned.registry, device, identity);
 	useEffect(() => {
 		const releases = ready ? warm?.(owned.client).map((query) => owned.registry.mount(query)) : undefined;
 		return () => {

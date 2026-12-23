@@ -3,7 +3,7 @@ import type { Auth } from "#client/adapters/auth.ts";
 import { clientModules } from "#client/modules.ts";
 import { routing } from "#client/routing.tsx";
 
-type AppProps = { readonly auth: Auth } & Partial<Pick<SessionAppProps, "app">> & Pick<SessionAppProps, "history" | "persist">;
+type AppProps = { readonly auth: Auth } & Partial<Pick<SessionAppProps, "app">> & Pick<SessionAppProps, "history">;
 
 const checking = (
 	<p className="p-8" role="status">
@@ -12,6 +12,6 @@ const checking = (
 );
 
 // The session check waits inside SessionApp, so a marketing page, prerendered or not, shows while the check runs.
-export function App({ app = clientModules, auth, history, persist }: AppProps) {
-	return <SessionApp {...routing} app={app} auth={auth.actions} checking={checking} history={history} persist={persist} session={auth.session} />;
+export function App({ app = clientModules, auth, history }: AppProps) {
+	return <SessionApp {...routing} app={app} auth={auth.actions} checking={checking} history={history} session={auth.session} />;
 }
