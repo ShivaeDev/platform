@@ -37,6 +37,9 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	function grants(name: TName): readonly Permission[] {
 		return grantsByName.get(name) ?? [];
 	}
+	function holders(permission: Permission): readonly TName[] {
+		return Role.literals.filter((name) => hasPermission(grants(name), permission));
+	}
 	function canAccess(user: User<TName> | null | undefined, permission: OwnPermission, ownerId: string): boolean {
 		return (
 			user !== null
@@ -54,6 +57,7 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	return {
 		canAccess,
 		grants,
+		holders,
 		Role,
 		resolve,
 	};
