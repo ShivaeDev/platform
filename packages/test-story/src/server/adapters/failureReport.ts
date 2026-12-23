@@ -3,7 +3,7 @@ import process from "node:process";
 import * as CommandLine from "effect/process/CommandLine";
 import * as Result from "effect/Result";
 import { locate } from "#server/adapters/callSite.ts";
-import { engineSnapshot } from "#server/adapters/engineSnapshot.ts";
+import { engineSnapshot } from "#server/engineSnapshot.ts";
 import type { Narration, TakenSubject } from "#server/narration.ts";
 import { describeValue } from "#server/render.ts";
 import { explained, WIDTH, wrap } from "#server/wrap.ts";
