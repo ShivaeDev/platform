@@ -32,14 +32,6 @@ export const emailedLinks = storyKit({
 		});
 		return {
 			...screen,
-			asksForPasswordReset: Effect.fn("EmailedLinks.asksForPasswordReset")(function* () {
-				story.tell("alice asks for a password reset email");
-				yield* engine.visitor.request("/api/auth/request-password-reset", {
-					body: JSON.stringify({ email: "alice@app.test" }),
-					headers: { "content-type": "application/json" },
-					method: "POST",
-				});
-			}),
 			opensEmailedLink: Effect.fn("EmailedLinks.opensEmailedLink")(function* () {
 				story.tell("the link in the email is opened");
 				yield* engine.worker.finishesJobs();

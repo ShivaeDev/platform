@@ -1,135 +1,119 @@
-import { RegistryContext } from "@effect/atom-react";
-import { Option } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
-import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
-import type { AuthFailureCode } from "@shivaedev/identity/client/AuthFailureCode.ts";
-import { type ResultState, useAction } from "@shivaedev/react/client/resultState.ts";
+import { Link } from "@tanstack/react-router";
+import { Redacted } from "effect";
+import { type ReactNode, useState } from "react";
+import { useField } from "@shivaedev/form/react.ts";
+import { useCreate } from "@shivaedev/react/client/create.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import { Input } from "#client/ui/input.tsx";
 
 export type LoginMode = "sign-in" | "sign-up";
 
-export function LoginScreen({
-	auth,
-	initialMode = "sign-in",
-	onAuthenticated,
-	returnTo = "/",
-}: {
+interface LoginProps {
 	readonly auth: AuthActions;
-	readonly initialMode?: LoginMode;
 	readonly onAuthenticated: () => void;
 	readonly returnTo?: string | undefined;
-}) {
-	const id = useId();
-	const registry = useContext(RegistryContext);
+}
+
+interface LoginFormProps extends LoginProps {
+	readonly onSwitch: (typedEmail: string) => void;
+	readonly typedEmail: string;
+}
+
+export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & { readonly initialMode?: LoginMode }) {
 	const [mode, setMode] = useState<LoginMode>(initialMode);
-	const [credentials, setCredentials] = useState({ email: "", name: "", password: "" });
-	const action = useAction(auth.submit);
-	const submittedRef = useRef(false);
-	const authenticated = useEffectEvent(onAuthenticated);
-	useEffect(() => {
-		if (submittedRef.current && AsyncResult.isSuccess(action.result) && !action.pending) {
-			submittedRef.current = false;
-			authenticated();
-		}
-	}, [action.result, action.pending]);
-	const submitLabel = mode === "sign-in" ? "Sign in" : "Create account";
-	const buttonLabel = action.pending ? "Please wait…" : submitLabel;
+	const [typedEmail, setTypedEmail] = useState("");
+	const Form = mode === "sign-in" ? SignIn : SignUp;
+	return (
+		<Form
+			{...props}
+			onSwitch={(email) => {
+				setTypedEmail(email);
+				setMode(mode === "sign-in" ? "sign-up" : "sign-in");
+			}}
+			typedEmail={typedEmail}
+		/>
+	);
+}
+
+function SignIn({ auth, onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
+	const signIn = useCreate(auth.signIn, { initialValues: { email: typedEmail, password: Redacted.make("") }, onSuccess: onAuthenticated });
+	const email = useField(signIn.form, "email");
+	const password = useField(signIn.form, "password");
+	return (
+		<LoginLayout
+			onSwitch={() => onSwitch(email.value)}
+			save={signIn.save}
+			saving={signIn.saving}
+			submitLabel="Sign in"
+			switchLabel="Create an account"
+			title="Sign in"
+		>
+			<TextField autoComplete="email" field={email} label="Email" required type="email" />
+			<TextField autoComplete="current-password" field={password} label="Password" required type="password" />
+			<Link className="inline-block text-sm underline" to="/forgot-password">
+				Forgot your password?
+			</Link>
+		</LoginLayout>
+	);
+}
+
+function SignUp({ auth, onAuthenticated, onSwitch, returnTo = "/", typedEmail }: LoginFormProps) {
+	const signUp = useCreate(auth.signUp, {
+		fixed: { "callbackURL": returnTo },
+		initialValues: { email: typedEmail, name: "", password: Redacted.make("") },
+		onSuccess: onAuthenticated,
+	});
+	const name = useField(signUp.form, "name");
+	const email = useField(signUp.form, "email");
+	const password = useField(signUp.form, "password");
+	return (
+		<LoginLayout
+			onSwitch={() => onSwitch(email.value)}
+			save={signUp.save}
+			saving={signUp.saving}
+			submitLabel="Create account"
+			switchLabel="Use an existing account"
+			title="Create an account"
+		>
+			<TextField autoComplete="name" field={name} label="Name" required />
+			<TextField autoComplete="email" field={email} label="Email" required type="email" />
+			<TextField autoComplete="new-password" field={password} label="Password" required type="password" />
+		</LoginLayout>
+	);
+}
+
+interface LoginLayoutProps {
+	readonly children: ReactNode;
+	readonly onSwitch: () => void;
+	readonly save: () => void;
+	readonly saving: boolean;
+	readonly submitLabel: string;
+	readonly switchLabel: string;
+	readonly title: string;
+}
+
+function LoginLayout({ children, onSwitch, save, saving, submitLabel, switchLabel, title }: LoginLayoutProps) {
+	const buttonLabel = saving ? "Please wait…" : submitLabel;
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
-			<h1 className="text-3xl font-semibold">{mode === "sign-in" ? "Sign in" : "Create an account"}</h1>
+			<h1 className="text-3xl font-semibold">{title}</h1>
 			<p className="text-muted-foreground">Sign in to your app.</p>
 			<form
 				className="space-y-4"
 				onSubmit={(event) => {
 					event.preventDefault();
-					submittedRef.current = true;
-					action.dispatch({ credentials: { ...credentials, "callbackURL": returnTo }, mode });
+					save();
 				}}
 			>
-				<NameField mode={mode} name={credentials.name} onChange={(name) => setCredentials({ ...credentials, name })} />
-				<div className="space-y-2">
-					<label htmlFor={`${id}-email`}>Email</label>
-					<Input
-						autoComplete="email"
-						id={`${id}-email`}
-						onChange={(event) => setCredentials({ ...credentials, email: event.target.value })}
-						required
-						type="email"
-						value={credentials.email}
-					/>
-				</div>
-				<div className="space-y-2">
-					<label htmlFor={`${id}-password`}>Password</label>
-					<Input
-						autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-						id={`${id}-password`}
-						minLength={8}
-						onChange={(event) => setCredentials({ ...credentials, password: event.target.value })}
-						required
-						type="password"
-						value={credentials.password}
-					/>
-				</div>
-				<LoginFailure action={action} />
-				<Button disabled={action.pending} type="submit">
+				{children}
+				<Button disabled={saving} type="submit">
 					{buttonLabel}
 				</Button>
 			</form>
-			<Button
-				disabled={action.pending}
-				onClick={() => {
-					submittedRef.current = false;
-					setMode(mode === "sign-in" ? "sign-up" : "sign-in");
-					registry.set(auth.submit, Atom.Reset);
-				}}
-				variant="outline"
-			>
-				{mode === "sign-in" ? "Create an account" : "Use an existing account"}
+			<Button disabled={saving} onClick={onSwitch} variant="outline">
+				{switchLabel}
 			</Button>
 		</main>
 	);
-}
-
-function NameField({ mode, name, onChange }: { readonly mode: LoginMode; readonly name: string; readonly onChange: (name: string) => void }) {
-	const id = useId();
-	if (mode === "sign-in") {
-		return null;
-	}
-	return (
-		<div className="space-y-2">
-			<label htmlFor={id}>Name</label>
-			<Input autoComplete="name" id={id} onChange={(event) => onChange(event.target.value)} required value={name} />
-		</div>
-	);
-}
-
-function LoginFailure({ action }: { readonly action: ResultState<unknown, AuthFailure> }) {
-	const failure = AsyncResult.error(action.result);
-	if (action.pending || Option.isNone(failure)) {
-		return null;
-	}
-	return (
-		<p className="text-destructive" role="alert">
-			{authenticationMessage(failure.value.code)}
-		</p>
-	);
-}
-
-function authenticationMessage(code: AuthFailureCode) {
-	switch (code) {
-		case "INVALID_EMAIL_OR_PASSWORD":
-		case "INVALID_PASSWORD":
-			return "Invalid email or password";
-		case "USER_ALREADY_EXISTS":
-		case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-			return "Email is already registered";
-		case "UNKNOWN":
-			return "Could not reach authentication. Try again.";
-		default:
-			return "Authentication failed. Try again.";
-	}
 }

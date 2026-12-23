@@ -1,11 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { Option, Redacted } from "effect";
-import { useId } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import { Input } from "#client/ui/input.tsx";
 
 interface ResetPasswordProps {
 	readonly auth: AuthActions;
@@ -22,15 +21,27 @@ export function ResetPassword({ auth, token }: ResetPasswordProps) {
 }
 
 function NewPassword({ auth, token }: ResetPasswordProps) {
-	const id = useId();
-	const errorId = useId();
-	const reset = useCreate(auth.resetPassword, { fixed: { token }, initialValues: { newPassword: Redacted.make("") } });
+	const reset = useCreate(auth.resetPassword, {
+		failures: { PreconditionFailed: "silent" },
+		fixed: { token },
+		initialValues: { newPassword: Redacted.make("") },
+	});
 	const newPassword = useField(reset.form, "newPassword");
 	if (Option.isSome(reset.created)) {
 		return (
 			<p role="status">
-				Password changed. <a href="/sign-in">Sign in</a>
+				Password changed. <Link to="/sign-in">Sign in</Link>
 			</p>
+		);
+	}
+	if (token === "" || Option.exists(reset.failure, ({ _tag }) => _tag === "PreconditionFailed")) {
+		return (
+			<div className="space-y-4">
+				<p role="alert">This link has expired, was already used or is incomplete.</p>
+				<Link className="inline-block text-sm underline" to="/forgot-password">
+					Send a new link
+				</Link>
+			</div>
 		);
 	}
 	return (
@@ -41,19 +52,7 @@ function NewPassword({ auth, token }: ResetPasswordProps) {
 				reset.save();
 			}}
 		>
-			<label htmlFor={id}>New password</label>
-			<Input
-				aria-describedby={newPassword.error ? errorId : undefined}
-				aria-invalid={Boolean(newPassword.error)}
-				autoComplete="new-password"
-				id={id}
-				onBlur={newPassword.onBlur}
-				onChange={(event) => newPassword.onChange(event.target.value)}
-				required
-				type="password"
-				value={newPassword.value}
-			/>
-			<FieldError error={newPassword.error} id={errorId} />
+			<TextField autoComplete="new-password" field={newPassword} label="New password" required type="password" />
 			<Button disabled={reset.saving} type="submit">
 				{reset.saving ? "Please wait…" : "Change password"}
 			</Button>

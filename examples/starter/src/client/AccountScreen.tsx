@@ -1,14 +1,12 @@
-import { Option, Redacted } from "effect";
-import { useEffect, useEffectEvent, useId } from "react";
+import { Redacted } from "effect";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { Account } from "@shivaedev/identity/generated/Account.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
-import { Input } from "#client/ui/input.tsx";
 
 export function AccountScreen({ client, onDeleted }: { readonly client: ContractClient<typeof Account>; readonly onDeleted: () => void }) {
 	return (
@@ -33,18 +31,10 @@ export function AccountScreen({ client, onDeleted }: { readonly client: Contract
 }
 
 function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<typeof Account>; readonly onDeleted: () => void }) {
-	const passwordId = useId();
-	const errorId = useId();
-	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") } });
+	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") }, onSuccess: onDeleted });
 	const password = useField(deletion.form, "password");
-	const deleted = useEffectEvent(onDeleted);
-	useEffect(() => {
-		if (Option.isSome(deletion.created)) {
-			deleted();
-		}
-	}, [deletion.created]);
 	return (
-		<Dialog>
+		<Dialog onOpenChange={deletion.revert}>
 			<DialogTrigger render={<Button variant="destructive" />}>Delete account</DialogTrigger>
 			<DialogContent>
 				<form
@@ -58,20 +48,7 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 						<DialogTitle>Delete your account?</DialogTitle>
 						<DialogDescription>Enter your password to confirm. This cannot be undone.</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-2">
-						<label htmlFor={passwordId}>Password</label>
-						<Input
-							aria-describedby={password.error ? errorId : undefined}
-							aria-invalid={Boolean(password.error)}
-							autoComplete="current-password"
-							id={passwordId}
-							onBlur={password.onBlur}
-							onChange={(event) => password.onChange(event.target.value)}
-							type="password"
-							value={password.value}
-						/>
-					</div>
-					<FieldError error={password.error} id={errorId} />
+					<TextField autoComplete="current-password" field={password} label="Password" type="password" />
 					<DialogFooter>
 						<Button disabled={deletion.saving} type="submit" variant="destructive">
 							{deletion.saving ? "Deleting…" : "Delete my account"}
