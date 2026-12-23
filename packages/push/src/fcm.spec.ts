@@ -1,5 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { googleErrors } from "#test/googleErrors.ts";
@@ -100,7 +101,7 @@ push.it(
 			yield* googleAnswers(phone, answer);
 		}
 		yield* send("alice", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		yield* outcomes(GOOGLE_ANSWERS.map(([phone, , delivery]) => [phone, () => deliveryTo(phone), delivery] as const));
 
 		yield* timePasses("59 seconds");
@@ -115,10 +116,10 @@ push.it(
 		yield* register("bob", "bob's phone", { platform: "android" });
 		yield* googleAnswers("bob's phone", { body: { error: { status: "UNAUTHENTICATED" } }, status: 401 });
 		yield* send("bob", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		const signedOut = yield* deliveryTo("bob's phone");
 		yield* googleRefusesTheNextGrant();
-		yield* timePasses("1 minute");
+		yield* answered(timePasses("1 minute"));
 		const grantRefused = yield* deliveryTo("bob's phone");
 		yield* timePasses("1 minute");
 
