@@ -86,6 +86,15 @@ developmentApp.it(
 	},
 );
 
+developmentApp.it("a development runner that is killed leaves no host behind", [], function* ({ everyHostEnds, hostStarts, runnerIsKilled, start }) {
+	yield* start({ worker: true });
+	yield* hostStarts();
+	yield* hostStarts();
+
+	yield* runnerIsKilled();
+	expect(yield* everyHostEnds()).toBe(true);
+});
+
 developmentApp.it(
 	"a dev server whose port is taken ends the development runner, and no host stays",
 	[],

@@ -2,7 +2,8 @@ import { createServer } from "node:http";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Queue, Schema, Stream } from "effect";
+import { Effect, Fiber, FileSystem, Option, Queue, Schema, Stream } from "effect";
+import { TestClock } from "effect/testing";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -37,7 +38,7 @@ export const developmentApp = storyKit({
 	*create() {
 		const root = yield* emptyProject();
 		yield* writeFiles(root, DEVELOPMENT_FILES);
-		const runner: { child?: Runner } = {};
+		const runner: { child?: Runner; output?: Fiber.Fiber<unknown, unknown> } = {};
 		const started: (typeof Started.Type)[] = [];
 		const ready = yield* Queue.unbounded<typeof Started.Type>();
 		const printed = yield* Queue.unbounded<string>();
@@ -58,7 +59,7 @@ export const developmentApp = storyKit({
 				extendEnv: true,
 			});
 			state.runner.child = child;
-			yield* Stream.merge(child.stdout, child.stderr).pipe(
+			state.runner.output = yield* Stream.merge(child.stdout, child.stderr).pipe(
 				Stream.runForEach((line) =>
 					Effect.gen(function* () {
 						if (!line.startsWith(READY)) {
@@ -108,6 +109,11 @@ export const developmentApp = storyKit({
 					),
 				);
 			}),
+			// The hosts print to the output of the runner, so it ends with the last of them.
+			everyHostEnds: Effect.fn("DevelopmentStory.everyHostEnds")(function* () {
+				const { output } = state.runner;
+				return output !== undefined && Option.isSome(yield* TestClock.withLive(Effect.timeoutOption(Fiber.await(output), "10 seconds")));
+			}),
 			hostStarts: Effect.fn("DevelopmentStory.hostStarts")(function* () {
 				const { client, database, greeting, label } = yield* Queue.take(state.ready);
 				return { client, database, greeting, label };
@@ -117,6 +123,10 @@ export const developmentApp = storyKit({
 				const taken = yield* loopbackServer(createServer());
 				const child = yield* run(true, { "WEB_PORT": new URL(taken).port });
 				return yield* child.exitCode;
+			}),
+			runnerIsKilled: Effect.fn("DevelopmentStory.runnerIsKilled")(function* () {
+				story.tell("the development runner is killed");
+				yield* state.runner.child?.kill("SIGKILL") ?? Effect.void;
 			}),
 			runningHosts: () => running,
 			saves: (files: Readonly<Record<string, string>>) => {
