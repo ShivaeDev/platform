@@ -40,7 +40,7 @@ const REFUSED = [
 	{ line: 'class Busy extends Schema.TaggedError<Busy>()("Conflict", {}) {}', message: SHARED_TAG, path: "src/server/adapters/busy.ts" },
 	{ line: 'class Lost extends Data.TaggedError("NotFound") {}', message: SHARED_TAG, path: "packages/server/src/lost.ts" },
 	{ line: 'export const Notes = contract("notes", { middleware: [Session], queries: [ListNotes] });', message: OLD_FORM, path: "src/notes.ts" },
-	{ line: 'export const page = adminPage({ contract: contract("stats", { commands: [Reset] }) });', message: OLD_FORM, path: "src/stats.ts" },
+	{ line: 'export const page = page({ contract: contract("stats", { commands: [Reset] }) });', message: OLD_FORM, path: "src/stats.ts" },
 	{ line: "export function Page() { const Row = () => <li />; return <Row />; }", message: MODULE_LEVEL, path: "src/Page.tsx" },
 	{ line: "export function useRows() { const useRow = () => 1; return useRow; }", message: MODULE_LEVEL, path: "src/useRows.ts" },
 ];

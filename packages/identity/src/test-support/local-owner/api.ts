@@ -8,11 +8,10 @@ import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
 import { permissionMiddleware } from "#permissionMiddleware.ts";
 
-const Manage = permission("app.manage");
+export const Manage = permission("app.manage");
 const Read = permission("app.read");
 export const Access = roleSet(role("owner", [Read, Manage]), role("reader", [Read]));
 export const owner = { email: "owner@example.test", id: "local-owner", name: "Owner", role: "owner" };
-export class OwnerOnly extends permissionMiddleware<OwnerOnly>()("@shivaedev/identity/test/OwnerOnly", Manage) {}
 
 const Reads = contract("local", {
 	queries: [
@@ -26,7 +25,7 @@ const Reads = contract("local", {
 }).middleware(AuthenticatedUser);
 const Commands = contract("owner", {
 	commands: [command("manage", { invalidates: () => [], success: Schema.String })],
-}).middleware(OwnerOnly);
+}).middleware(permissionMiddleware(Manage));
 export const Api = Reads.merge(Commands);
 export function handlers(audit: string[]) {
 	return Layer.merge(

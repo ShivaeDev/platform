@@ -7,11 +7,11 @@ import type { JobState } from "@shivaedev/jobs/server/job.ts";
 import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { Jobs } from "#Jobs.ts";
-import { JobsPage } from "#jobs/Page.ts";
+import type { JobsPage } from "#jobs/Page.ts";
 import type { JobsRow } from "#jobs/Row.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
+import { adminPages } from "#server/adminPages.ts";
 import type { RegisteredQueues } from "#server/RegisteredQueues.ts";
-import { serveAdminPage } from "#server/serveAdminPage.ts";
 
 class DecodePayload extends Context.Service<DecodePayload, string>()("@shivaedev/admin/test/DecodePayload") {}
 class EncodePayload extends Context.Service<EncodePayload, string>()("@shivaedev/admin/test/EncodePayload") {}
@@ -35,7 +35,7 @@ expectTypeOf<Layer.Services<ReturnType<typeof pgBossQueues<readonly [{ readonly 
 	"test/AdminJobs" | PgBoss
 >();
 
-const registration = serveAdminPage(JobsPage, Jobs);
+const registration = adminPages(Jobs);
 expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();
 expectTypeOf<Layer.Error<typeof registration.handlers>>().toEqualTypeOf<never>();
 type JobRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: "admin.jobs.job" }>;
@@ -55,10 +55,3 @@ expectTypeOf<CountsQuery["success"]["Type"]>().toEqualTypeOf<{
 
 type RetryRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: "admin.jobs.retry" }>;
 expectTypeOf<RetryRpc["payloadSchema"]["Type"]>().toEqualTypeOf<{ readonly id: string; readonly queue: string }>();
-
-const application = Jobs.application.omit("admin.jobs.retry");
-const pageWithoutRetry = { ...JobsPage, contract: { ...JobsPage.contract, application } };
-// @ts-expect-error A module that lacks an operation of the page cannot serve it.
-serveAdminPage(JobsPage, { ...Jobs, application });
-// @ts-expect-error A module with one operation more would widen the page.
-serveAdminPage(pageWithoutRetry, Jobs);
