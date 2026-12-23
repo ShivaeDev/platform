@@ -21,7 +21,7 @@ export const localConsumerWorkspace = Effect.fn("ConsumerStory.localConsumerWork
 	yield* fs.writeFileString(
 		pnpmfile,
 		`module.exports = { hooks: { readPackage(pkg) {
-  if (pkg.name === "packed-consumer") pkg.dependencies.effect = ${JSON.stringify(`file:${effectDirectory}`)};
+  if (pkg.name.startsWith("probe")) pkg.dependencies.effect = ${JSON.stringify(`file:${effectDirectory}`)};
   return pkg;
 } } };\n`,
 	);

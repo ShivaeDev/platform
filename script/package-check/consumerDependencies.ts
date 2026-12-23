@@ -18,9 +18,8 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 		Object.assign(dependencies, peers(entry, omitOptionalPeers, entry === pkg));
 		Object.assign(dependencies, fixtureDependencies(entry, imports));
 	}
-	const tarballs = Object.fromEntries([...closure.values()].map((entry) => [entry.manifest.name, entry.tarball]));
-	for (const [name, tarball] of Object.entries(tarballs)) {
-		dependencies[name] = `file:${tarball}`;
+	for (const { manifest, tarball } of closure.values()) {
+		dependencies[manifest.name] = `file:${tarball}`;
 	}
 	for (const name of imports) {
 		yield* requireThat(
@@ -28,7 +27,7 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 			`${pkg.manifest.name}: fixture import ${name} is not declared`,
 		);
 	}
-	return { dependencies, tarballs };
+	return dependencies;
 });
 
 function workspaceClosure(pkg: Package, packages: readonly Package[], imports: ReadonlySet<string>, omitOptionalPeers: boolean) {

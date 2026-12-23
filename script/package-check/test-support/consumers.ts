@@ -1,6 +1,7 @@
 import { join } from "node:path";
+import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem, Layer, Schema } from "effect";
+import { Effect, FileSystem, Layer } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { packArchive } from "#package-check/archive.ts";
@@ -9,11 +10,6 @@ import { checkConsumers } from "#package-check/consumers.ts";
 import { writeJson } from "#package-check/io.ts";
 import { decodeManifest } from "#package-check/model.ts";
 import { localConsumerWorkspace } from "#package-check/test-support/localConsumerWorkspace.ts";
-
-const decodeObservations = Schema.decodeUnknownEffect(
-	Schema.fromJsonString(Schema.Array(Schema.Struct({ directories: Schema.Number, stage: Schema.String }))),
-	{ onExcessProperty: "error" },
-);
 
 export const consumers = storyKit({
 	after: {
@@ -41,12 +37,8 @@ export const consumers = storyKit({
 		yield* writeJson(join(root, "script/package-check/bin-cases.json"), {
 			"packed-probe": { args: [], expectedFiles: {}, files: {}, output: "bin passed" },
 		});
-		yield* writeJson(join(root, "script/package-check/consumer-cases.json"), {
-			probe: [{ entries: [], fixtures: ["scenario.ts.txt"], run: ["scenario.ts"] }],
-		});
-		yield* writeJson(join(root, "observations.json"), []);
-		const writesAtCleanup: string[] = [];
-		return { fileSystem: fs, root, temporary, writesAtCleanup };
+		yield* writeJson(join(root, "script/package-check/consumer-cases.json"), {});
+		return { root, temporary };
 	},
 	layer: Layer.provideMerge(Compiler.layer, NodeServices.layer),
 	name: "packed consumer lifetime",
@@ -55,37 +47,36 @@ export const consumers = storyKit({
 		check: Effect.fn("ConsumerStory.check")(function* () {
 			const { root, temporary } = engine;
 			return yield* checkConsumers(root, yield* workspaceArchives(root, root), temporary).pipe(
-				Effect.provideService(FileSystem.FileSystem, engine.fileSystem),
 				Effect.match({ onFailure: String, onSuccess: () => undefined }),
 			);
 		}),
-		observations: Effect.fn("ConsumerStory.observations")(function* () {
-			return yield* decodeObservations(yield* (yield* FileSystem.FileSystem).readFileString(join(engine.root, "observations.json")));
-		}),
 		remaining: () => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readDirectory(engine.temporary)),
-		writesAtCleanup: () => Effect.sync(() => engine.writesAtCleanup),
 	}),
 });
 
-export const failingScenario = consumers.trait(
+export const failingScenario = consumers.trait("workspace", "the last check of the minimal consumer fails", function* ({ root }) {
+	const fs = yield* FileSystem.FileSystem;
+	yield* fs.writeFileString(join(root, "packages/probe/cli.js"), '#!/usr/bin/env node\nconsole.log("bin passed");\n');
+	yield* writeJson(join(root, "script/package-check/consumer-cases.json"), {
+		probe: [{ entries: [], fixtures: ["scenario.ts.txt"], run: ["scenario.ts"] }],
+	});
+	yield* fs.writeFileString(join(root, "script/package-check/fixtures/probe/scenario.ts.txt"), 'throw new Error("scenario defect");\n');
+});
+
+export const missingDependency = consumers.trait("workspace", "the package depends on a version that nobody published", function* ({ root }) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = join(root, "packages/probe/package.json");
+	const manifest = decodeManifest(yield* fs.readFileString(path));
+	yield* writeJson(path, { ...manifest, dependencies: { "@shivaedev/never-published": "1.0.0" } });
+});
+
+export const packingGitConsumer = consumers.trait(
 	"workspace",
-	"each check records how many installs it sees, and the last one, the scenario, fails",
-	function* ({ root, temporary }) {
+	"the consumer's commit makes Git want to pack in the background",
+	function* ({ root }) {
 		const fs = yield* FileSystem.FileSystem;
-		for (const [stage, path] of [
-			["consumer", "script/package-check/fixtures/probe/runtime-probe.ts.txt"],
-			["bin", "packages/probe/cli.js"],
-			["scenario", "script/package-check/fixtures/probe/scenario.ts.txt"],
-		] as const) {
-			const source = `import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-const trace = ${JSON.stringify(join(root, "observations.json"))};
-const observations = JSON.parse(readFileSync(trace, "utf8"));
-observations.push({ stage: ${JSON.stringify(stage)}, directories: readdirSync(${JSON.stringify(temporary)}).length });
-writeFileSync(trace, JSON.stringify(observations));
-${stage === "scenario" ? 'throw new Error("scenario defect");' : 'console.log("bin passed");'}
-`;
-			yield* fs.writeFileString(join(root, path), stage === "bin" ? `#!/usr/bin/env node\n${source}` : source);
-		}
+		const source = yield* fs.readFileString(join(process.cwd(), "script/package-check/test-support/gitConsumerBin.ts.txt"));
+		yield* fs.writeFileString(join(root, "packages/probe/cli.js"), source);
 	},
 );
 
