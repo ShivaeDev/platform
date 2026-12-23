@@ -25,7 +25,7 @@ application.it(
 		yield* createApp("Anna's apps/my-app");
 
 		yield* outcomes([
-			["closing message", () => closingMessage(), `Created Anna's apps/my-app.\n\nNext steps:\n  cd 'Anna'"'"'s apps/my-app'\n  pnpm dev`],
+			["closing message", () => closingMessage(), `Created Anna's apps/my-app.\n\nNext steps:\n  cd 'Anna'\\''s apps/my-app'\n  pnpm dev`],
 			["the printed cd leads to", () => printedCdLeadsTo(), "Anna's apps/my-app"],
 			["commits", () => commits(), ["Create App <create-app@localhost>: Initialize a generated app"]],
 			["uncommitted changes", () => uncommittedChanges(), []],
@@ -93,9 +93,9 @@ application.it(
 );
 
 application.it(
-	"a minimal app is the full app without the notes module and its dependency, records that it is minimal, has its own secret, and has no repository after --no-git",
+	"a minimal app is the full app without the notes module and its dependency, records that it is minimal, has its own secret and no unused code, and has no repository after --no-git",
 	[fullAppToCompare],
-	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
+	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord, unusedCode }) {
 		yield* outcomes([["notes dependency", () => dependsOn("@tanstack/react-table"), true]]);
 
 		yield* createApp("my-app", "--minimal", "--no-git");
@@ -107,6 +107,7 @@ application.it(
 			["notes dependency", () => dependsOn("@tanstack/react-table"), false],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app" }],
 			[".git", () => exists(".git"), false],
+			["unused code", () => unusedCode(), []],
 		]);
 	},
 );

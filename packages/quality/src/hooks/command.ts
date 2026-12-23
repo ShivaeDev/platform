@@ -12,7 +12,6 @@ export interface HookCommand {
 }
 
 const BIN = "node_modules/.bin/quality";
-const SAFE = /^[\w@%+=:,./-]+$/u;
 
 // A quality run from a file in the repository, such as its own source, is run the same way by the hook; an installed one through its bin.
 export function hookCommand(root: string, launch: Launch, config: string | undefined): HookCommand {
@@ -27,8 +26,4 @@ export function hookCommand(root: string, launch: Launch, config: string | undef
 
 export function commandWords(command: HookCommand): readonly string[] {
 	return [...command.runner, command.launcher, ...command.args];
-}
-
-export function shellWords(words: readonly string[]): string {
-	return words.map((word) => (SAFE.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`)).join(" ");
 }

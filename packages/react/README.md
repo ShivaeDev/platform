@@ -271,6 +271,8 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 
 `failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"` or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
 
+The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
+
 ## A page and its address
 
 A module says which pages it has. The routes are TanStack Router's own:

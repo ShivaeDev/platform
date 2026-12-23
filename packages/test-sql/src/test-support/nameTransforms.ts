@@ -21,7 +21,6 @@ const databaseLayer = makePostgresTestLayer(
 						yield* sql`create table named_rows (id integer primary key, run_id text not null)`;
 					}),
 				}),
-				lockTimeout: "5 seconds" as const,
 			},
 			url: adminUrl,
 		},

@@ -24,7 +24,7 @@ import { xcodeEdits } from "#projects/push/xcode/edits.ts";
 
 const SERVICE_POINT = "com.apple.usernotifications.service";
 
-const DELEGATE = "        // Override point for customization after application launch.\n";
+const LAUNCHED = "        return true\n";
 
 function extensionFiles(app: NativeApp): Readonly<Record<string, string>> {
 	return {
@@ -88,7 +88,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 		ios: {
 			edits: {
 				"App/App.xcodeproj/project.pbxproj": xcodeEdits(app.id),
-				"App/App/AppDelegate.swift": [{ anchor: DELEGATE, count: 1, replacement: "        PushCenter.shared.start()\n" }],
+				"App/App/AppDelegate.swift": [{ anchor: LAUNCHED, count: 1, replacement: `        PushCenter.shared.start()\n${LAUNCHED}` }],
 			},
 			entitlements: {
 				"aps-environment": "$(APS_ENVIRONMENT)",

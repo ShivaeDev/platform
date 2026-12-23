@@ -11,25 +11,26 @@ function failureWords({ kind, message }: UnexpectedFailure) {
 
 interface NoticesProps {
 	readonly children: ReactNode;
+	readonly className: string;
 	readonly parts: AppParts;
 	readonly runtime: SessionRuntime;
 }
 
-export function Notices({ children, parts, runtime }: NoticesProps) {
+export function Notices({ children, className, parts, runtime }: NoticesProps) {
 	breaks(parts, "notice host");
 	return (
-		<NoticeHost failure={failureWords} render={NoticeCard} runtime={runtime}>
+		<NoticeHost className={className} failure={failureWords} render={NoticeCard} runtime={runtime}>
 			{children}
 		</NoticeHost>
 	);
 }
 
-export function ShellNotices({ children, parts, runtime }: NoticesProps) {
+export function ShellNotices({ children, className, parts, runtime }: NoticesProps) {
 	if (!parts.own.has("notice host in the shell")) {
 		return children;
 	}
 	return (
-		<Notices parts={parts} runtime={runtime}>
+		<Notices className={className} parts={parts} runtime={runtime}>
 			{children}
 		</Notices>
 	);
