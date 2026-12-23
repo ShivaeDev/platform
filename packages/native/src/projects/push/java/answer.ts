@@ -113,7 +113,7 @@ public class PushAnswer extends BroadcastReceiver {
             if (status == HttpURLConnection.HTTP_OK) {
                 PushNotices.replace(context, message, text.getString("title"), text.getString("body"));
             } else if (status == HttpURLConnection.HTTP_NO_CONTENT || status == HttpURLConnection.HTTP_GONE) {
-                PushNotices.remove(context, message);
+                PushNotices.remove(context, message.id);
             }
         }
     }

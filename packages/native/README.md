@@ -74,7 +74,7 @@ const start = Effect.gen(function* () {
 	if (import.meta.env.MODE === "native") {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
 		return yield* startPhone(container).pipe(
-			Effect.catchTag("NativeStartFailed", () => Effect.sync(() => showStartFailed(container))),
+			Effect.catchTag("NativeFailed", () => Effect.sync(() => showStartFailed(container))),
 			Effect.andThen(Effect.never),
 			Effect.scoped,
 		);

@@ -68,7 +68,7 @@ import { nativeApp } from "./nativeApp.ts";
 import { showNotes } from "./notes.ts";
 
 export const startPhone = startNative(nativeApp, () => showNotes("Notes on a phone")${started}).pipe(
-	Effect.catchTag("NativeStartFailed", ({ message }) => Effect.sync(() => document.body.append(message))),
+	Effect.catchTag("NativeFailed", ({ message }) => Effect.sync(() => document.body.append(message))),
 	Effect.andThen(Effect.never),
 	Effect.scoped,
 );
