@@ -12,7 +12,7 @@ import { modules } from "#generated/client/modules.ts";
 export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens, shell: AdminShell })]);
 ```
 
-`adminScreens` are your own pages, which `pnpm generate` finds. The three ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names `auth`.
+`adminScreens` are your own pages, which `pnpm generate` finds. The three ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
 
 An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all three ready pages. Make yourself its first owner, then open `/admin`:
 

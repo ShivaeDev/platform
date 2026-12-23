@@ -32,7 +32,7 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 }
 
 const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
-	yield* engine.jobs.refreshQueueStats();
+	yield* engine.onClient((client) => client.supervise());
 	const { protocol } = yield* engine.visit(person);
 	const { session, user } = engine.team[person];
 	engine.open.page = yield* openAdminPage(
@@ -214,8 +214,8 @@ export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran 
 	}
 });
 
-export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the schedule of the nightly cleanup", ({ jobs }) =>
-	jobs.unschedule(ScheduledWorker),
+export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the schedule of the nightly cleanup", ({ onClient }) =>
+	onClient((client) => client.unschedule(ScheduledWorker.name, ScheduledWorker.scheduleOptions.key)),
 );
 
 function olderAppFails(name: string, what: string, output: object) {

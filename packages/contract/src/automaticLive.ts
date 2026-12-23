@@ -8,7 +8,7 @@ import { changesClient } from "#adapters/erasedClient.ts";
 import { aggregateLiveStatus } from "#aggregateLiveStatus.ts";
 import { automaticQuery } from "#automaticQuery.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
-import { connectionReopened } from "#connectionReadiness.ts";
+import { connectionRenewed, connectionReopened, renewConnection } from "#connectionReadiness.ts";
 import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
@@ -21,6 +21,7 @@ export interface LiveBound {
 	readonly [LiveConnection]: {
 		readonly connection: Atom.Atom<unknown>;
 		readonly identity?: Atom.Writable<string | undefined>;
+		readonly renewal: Atom.AtomResultFn<void, unknown, unknown>;
 		readonly status: Atom.Atom<LiveStatus<unknown>>;
 	};
 }
@@ -34,6 +35,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		get.mount(service.runtime);
 		return get(status);
 	}).pipe(Atom.setIdleTTL(0));
+	const renewal = service.runtime.fn<void>()(() => service.use(renewConnection));
 	function query<A>(
 		reference: QueryReference,
 		equivalent: (left: A, right: A) => boolean,
@@ -54,6 +56,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 			return made;
 		}
 		const subscription = live(service.runtime, {
+			renewed: service.use(connectionRenewed),
 			reopened: service.use(connectionReopened),
 			resume: signal,
 			stream: Stream.unwrap(
@@ -79,5 +82,5 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		});
 		return { result, status: subscription.status };
 	}
-	return { query, subscription: { connection, identity: socketIdentity, status } };
+	return { query, subscription: { connection, identity: socketIdentity, renewal, status } };
 }

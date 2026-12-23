@@ -1,4 +1,5 @@
 import type { JobRegistration, QueueDefinition, QueueWorker, ScheduledWorker } from "#server/definition.ts";
+import { queueOf } from "#server/queueOf.ts";
 import type { PgBossDefinition, PgBossLayerOptions } from "#server/service.ts";
 
 export function jobModule<TIdentifier extends string, const TJobs extends readonly JobRegistration[]>(
@@ -21,10 +22,5 @@ type ModuleQueue<TJob extends JobRegistration> = TJob extends QueueDefinition
 
 function moduleQueues<const TJobs extends readonly JobRegistration[]>(jobs: TJobs): ModuleQueue<TJobs[number]>[];
 function moduleQueues(jobs: readonly JobRegistration[]) {
-	return jobs.map((job) => {
-		if (job._tag === "QueueDefinition") {
-			return job;
-		}
-		return job._tag === "QueueWorker" ? job.queue : job.schedule;
-	});
+	return jobs.map(queueOf);
 }

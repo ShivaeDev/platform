@@ -2,7 +2,7 @@
 
 An app made with `pnpm create @shivaedev/app` has all of this. You can copy the files from the [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src), whose paths are used here.
 
-1. Name your sign-in and your jobs in the [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). The host then serves the Jobs, Users and Sessions pages:
+1. Name your sign-in, which needs [roles](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles), and your jobs in the [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). The host then serves the Jobs, Users and Sessions pages:
 
    ```ts
    export const app = {
@@ -13,7 +13,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    } satisfies AppDescription;
    ```
 
-   The Jobs page shows every queue and schedule that a registration lists under `queues`. The Users page is there when `AppAuth` has roles.
+   The Jobs page shows every queue and schedule that a registration lists under `queues`.
 
 2. The Users page can delete people, and the host needs to know how. [`server/account/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/account/registration.ts) tells it. `module: Account` also lets people delete their own account; leave that line out if they may not:
 

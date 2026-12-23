@@ -11,6 +11,6 @@ export interface AutomaticQueryOptions<A, E> {
 	readonly ready: Atom.Writable<boolean>;
 	readonly source: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
 	readonly statuses: Atom.Writable<ReadonlyMap<object, LiveStatus<unknown>>>;
-	readonly subscription: LiveBound[typeof LiveConnection];
+	readonly subscription: Omit<LiveBound[typeof LiveConnection], "renewal">;
 	readonly subscriptionVersion: Atom.Atom<number>;
 }

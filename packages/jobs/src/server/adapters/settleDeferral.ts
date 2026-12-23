@@ -47,7 +47,7 @@ async function settle(db: ClientDatabase, schema: string, job: JobAttempt, at: s
 			)
 		)
 		SELECT EXISTS (SELECT 1 FROM claimed) AS claimed, EXISTS (SELECT 1 FROM deferred) AS deferred`,
-		[job.name, job.id, job.retryCount, at, reason, Reflect.get(job, "startedOn"), MAX_DEFERRALS],
+		[job.name, job.id, job.retryCount, at, reason, job.startedOn, MAX_DEFERRALS],
 	);
 	return Schema.decodeUnknownSync(Settlement)(rows[0]);
 }
