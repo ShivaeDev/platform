@@ -3,9 +3,9 @@ import { APIError } from "better-auth/api";
 import { Effect, Exit } from "effect";
 import { authRefusals } from "#authRefusal.ts";
 import { beforeSession } from "#server/better-auth/adapters/beforeSession.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import type { PolicyRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
-import type { PolicyStorage, SignInGate } from "#server/better-auth/adapters/signInGate.ts";
-import { fromStorage } from "#server/providerFailure.ts";
+import type { PolicyStorage, SignInGate } from "#server/better-auth/signInGate.ts";
 
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
 

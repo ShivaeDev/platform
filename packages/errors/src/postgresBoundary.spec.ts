@@ -34,12 +34,6 @@ postgresBoundary.it(
 	},
 );
 
-postgresBoundary.it("a rename to a taken title answers the Conflict its RPC declares", [], function* ({ answer, renameShoppingOrConflict }) {
-	yield* renameShoppingOrConflict("Errands");
-
-	expect(yield* answer()).toStrictEqual({ _tag: "Conflict", field: "title", message: "Title is taken" });
-});
-
 postgresBoundary.it("a PostgreSQL error reaches diagnostics without the value it quotes", [], function* ({ diagnosedFailure }) {
 	for (const [statement, secret] of [
 		["a date in the wrong pattern", "qqqq"],

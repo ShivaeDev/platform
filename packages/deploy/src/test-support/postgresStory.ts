@@ -72,8 +72,9 @@ export const postgres = storyKit({
 		function define() {
 			return databaseService("Postgres", {
 				limits: { cpu: 1, memoryBytes: 536_870_912 },
+				region: "europe-west4",
 				volume: {
-					...volume("postgres-volume", { alerts: { usage: { "90": {} } }, allowOnlineResize: true, region: "europe-west4", "sizeMB": 5000 }),
+					...volume("postgres-volume", { alerts: { usage: { "90": {} } }, "sizeMB": 5000 }),
 					backupSchedules: ["DAILY"],
 				},
 			}).pipe(Effect.provide(ghcr));

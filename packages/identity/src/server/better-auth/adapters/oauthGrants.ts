@@ -1,8 +1,9 @@
 import type { AuthContext } from "better-auth";
 import { Clock, Effect, Layer, Option, Schema } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { OauthGrant, OauthGrants } from "#server/oauthGrants.ts";
-import { fromStorage, providerFailure } from "#server/providerFailure.ts";
+import { providerFailure } from "#server/providerFailure.ts";
 
 export interface GrantStorage {
 	readonly adapter: {

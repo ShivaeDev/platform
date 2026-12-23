@@ -1,7 +1,7 @@
 import { type Config, Effect } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { ProviderAccountValue } from "#identity.ts";
-import { fromStorage } from "#server/providerFailure.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 
 export interface SignInPolicy {
 	readonly accounts: Config.Config<readonly ProviderAccountValue[]>;

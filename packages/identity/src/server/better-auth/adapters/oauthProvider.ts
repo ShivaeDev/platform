@@ -7,7 +7,7 @@ import {
 } from "@better-auth/oauth-provider";
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { fromStorage } from "#server/providerFailure.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 
 export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & { readonly resource: string };
 

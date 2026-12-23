@@ -1,6 +1,6 @@
 import type { AuthContext } from "better-auth";
 import { Effect, Layer, Redacted } from "effect";
-import { fromStorage } from "#server/providerFailure.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { type PasswordUser, UserProvisioning } from "#server/UserProvisioning.ts";
 
 export function betterAuthUserProvisioning(auth: {

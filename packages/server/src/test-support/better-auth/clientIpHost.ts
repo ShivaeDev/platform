@@ -13,13 +13,12 @@ import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (env: Record<string, string>, proxyPeer?: string) {
 	const pool = yield* betterAuthDatabase();
 	const options = {
-		database: pool,
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, storage: "database" },
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => {
-		await (await getMigrations(options)).runMigrations();
+		await (await getMigrations({ ...options, database: pool })).runMigrations();
 	});
 	const context = yield* Effect.gen(function* () {
 		const mounted = yield* betterAuthMount({ options }).pipe(Effect.provide(memoryStore));

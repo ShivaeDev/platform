@@ -1,6 +1,6 @@
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { Effect } from "effect";
-import { fromStorage } from "#server/providerFailure.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 
 export const acquireAuth = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(options: TOptions) {
 	const auth = betterAuth({

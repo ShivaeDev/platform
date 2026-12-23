@@ -57,20 +57,17 @@ export function ${pascal}Screen({ client }: ScreenProps): ReactElement {
 
 export function resourceScreenKit({ name }: ResourceNames) {
 	return `import { DateTime, Effect } from "effect";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const screen = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/${name}" }),
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	layer: postgres,
 	name: "${name} screen",
-	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => uiScreenVerbs(engine, story.tell),
 });

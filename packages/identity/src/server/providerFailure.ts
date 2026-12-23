@@ -11,7 +11,3 @@ export function providerFailure(cause: unknown) {
 		Effect.fail(new AuthUnavailable({ message: "Authentication is temporarily unavailable" })),
 	);
 }
-
-export function fromStorage<A>(read: () => Promise<A>) {
-	return Effect.tryPromise(read).pipe(Effect.catch((error) => providerFailure(error.cause)));
-}

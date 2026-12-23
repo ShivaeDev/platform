@@ -5,6 +5,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
 import { announce } from "#adapters/announce.ts";
+import { reportHiddenFailure } from "#adapters/reportHiddenFailure.ts";
 import { runEffectTest } from "#adapters/runEffectTest.ts";
 import { effectOf } from "#effectOf.ts";
 import type {
@@ -72,10 +73,13 @@ export function makeEffectIt<THarness, TTestLayer extends AnyTestLayer>(
 		clock: EffectClock,
 	) {
 		const context = task.context;
-		const ready = Effect.gen(function* () {
-			const harness = yield* options.makeHarness(context);
-			return yield* effectOf(body)(harness, context);
-		});
+		const ready = reportHiddenFailure(
+			Effect.gen(function* () {
+				const harness = yield* options.makeHarness(context);
+				return yield* effectOf(body)(harness, context);
+			}),
+			context,
+		);
 		const wrapped = options.around?.(ready) ?? ready;
 		return runEffectTest(
 			Effect.flatMap(__effectTestContext, (services) => wrapped.pipe(Effect.provide(services), Effect.asVoid)),

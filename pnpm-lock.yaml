@@ -1304,9 +1304,6 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -2271,6 +2268,9 @@ importers:
 
   packages/test-kits:
     dependencies:
+      '@shivaedev/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes

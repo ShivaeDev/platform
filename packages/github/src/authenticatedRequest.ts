@@ -8,6 +8,7 @@ import { manualRedirects } from "#manualRedirects.ts";
 import { failRateLimited, type RateLimits } from "#rateLimits.ts";
 import { checkStatus, isUnauthorized, isUnchanged } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
+import { transportFailure, unanswered } from "#transportFailure.ts";
 
 export function authenticatedRequest(rates: RateLimits) {
 	return Effect.fnUntraced(function* (input: HttpClientRequest.HttpClientRequest, mode?: "manual" | "revalidate") {
@@ -24,8 +25,11 @@ export function authenticatedRequest(rates: RateLimits) {
 		function send(current: Option.Option<Redacted.Redacted<string>>) {
 			const sent = client.execute(withCredential(input, current));
 			return (mode === "manual" ? manualRedirects(sent) : sent).pipe(
-				Effect.mapError((cause) => new GitHubTransportError({ path }, { cause })),
-				Effect.timeoutOrElse({ duration: DEFAULT_EXCHANGE_BUDGET, orElse: () => Effect.fail(new GitHubTransportError({ path })) }),
+				Effect.mapError((error) => transportFailure(path, error)),
+				Effect.timeoutOrElse({
+					duration: DEFAULT_EXCHANGE_BUDGET,
+					orElse: () => Effect.fail(new GitHubTransportError({ path }, { cause: unanswered() })),
+				}),
 			);
 		}
 		const credential = yield* accessToken;
@@ -39,7 +43,7 @@ export function authenticatedRequest(rates: RateLimits) {
 		if (!((mode === "revalidate" && isUnchanged(response)) || (mode === "manual" && response.status === HttpStatus.fromLiteral("Found")))) {
 			yield* checkStatus(response, observedResource, rates.failures.get(observedResource) ?? 0).pipe(
 				Effect.onError(() => Effect.scoped(Stream.toPull(response.stream))),
-				Effect.catchTag("HttpClientError", (cause) => Effect.fail(new GitHubTransportError({ path }, { cause }))),
+				Effect.catchTag("HttpClientError", (error) => Effect.fail(transportFailure(path, error))),
 				Effect.catchTag("GitHubRateLimited", (error) => {
 					rates.blocked.set(error.resource, error);
 					rates.failures.set(error.resource, (rates.failures.get(error.resource) ?? 0) + 1);

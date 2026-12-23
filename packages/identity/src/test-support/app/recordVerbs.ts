@@ -49,7 +49,6 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 						.map(([secret]) => `${secret} in ${output}`),
 				);
 			}),
-		credentialOf: (name: string) => Effect.sync(() => account(name).credential),
 		diagnosticMentions: (text: string) =>
 			Effect.sync(() =>
 				Object.entries(outputs())
