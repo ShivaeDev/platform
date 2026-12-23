@@ -205,7 +205,8 @@ jobs:
   verify:
     if: always()
     needs: [ lint, typecheck, tests, consumers, published-starter ]
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    # GitHub hands out this small machine about three seconds sooner, and every run ends with this job.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Require every CI job to succeed

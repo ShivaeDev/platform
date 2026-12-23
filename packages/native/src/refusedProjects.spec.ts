@@ -76,6 +76,18 @@ phoneProjects.it("sync says what the stores or a phone would not take in an icon
 });
 
 phoneProjects.it(
+	"sync writes no iPhone project while the folder of the widgets holds no Swift file, and Android's needs none",
+	[declared("names native/widgets as the folder of its widgets", { ios: { widgets: "native/widgets" } })],
+	function* ({ removes, syncs }) {
+		yield* removes("native/widgets");
+		yield* outcomes([
+			["iPhone", () => syncs("ios"), expect.stringContaining("native/widgets holds no Swift file")],
+			["Android", () => syncs("android"), ["android/: written"]],
+		]);
+	},
+);
+
+phoneProjects.it(
 	"sync gives the one command that adds the packages an app needs, in its catalog if it has one, or removes the plugins it does not",
 	[withoutPackage("@capacitor/app"), withoutPackage("@capacitor/cli")],
 	function* ({ declares, declaresAlone, keepsVersionsInCatalog, syncs }) {

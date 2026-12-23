@@ -29,7 +29,7 @@ export const postgresTestContext = Effect.fnUntraced(function* <E = never, R = n
 				if (initialize === undefined) {
 					yield* migratePostgres(options.migrations).pipe(Effect.provideContext(services));
 				} else {
-					yield* runLoader(initialize, template.url).pipe(Effect.provideContext(services));
+					yield* initialize(template.url).pipe(Effect.provideContext(services));
 				}
 				if (options.fixtures !== undefined) {
 					yield* runLoader(options.fixtures, template.url).pipe(Effect.provideContext(services));

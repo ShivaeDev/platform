@@ -1,8 +1,7 @@
 import { Result, Schema } from "effect";
 import { CollectedData } from "#CollectedData.ts";
+import { IosSettings } from "#IosSettings.ts";
 import { isJavaWord } from "#isJavaWord.ts";
-import { isPurposeName } from "#isPurposeName.ts";
-import { keysOf } from "#keysOf.ts";
 import { PUSH_ENTITLEMENTS, Push } from "#Push.ts";
 
 // Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
@@ -69,25 +68,6 @@ const UpdateKey = Schema.String.check(
 	}),
 );
 
-const PurposeText = Schema.String.check(
-	Schema.isPattern(/^\S(?:.*\S)?$/u, { expected: "the sentence iOS shows the person: one line without a space at either end" }),
-);
-
-const Purposes = keysOf(PurposeText, (key) =>
-	isPurposeName(key) ? undefined : "Expected the name of a purpose string, such as NSCameraUsageDescription",
-);
-
-const ASSOCIATED_DOMAINS = "com.apple.developer.associated-domains";
-
-const Entitlements = keysOf(Schema.Union([Schema.Boolean, Schema.String, Schema.Array(Schema.String)]), (key) => {
-	if (key === ASSOCIATED_DOMAINS) {
-		return `Expected an entitlement that the declaration does not write itself; ${ASSOCIATED_DOMAINS} comes from association`;
-	}
-	return /^[a-z][\da-z-]*(?:\.[\da-z-]+)*$/iu.test(key)
-		? undefined
-		: "Expected the name of an entitlement, words joined by dots, such as com.apple.developer.healthkit";
-});
-
 const StoreBuild = Schema.Int.check(Schema.isGreaterThan(0, { expected: "the number of a store build, from 1" }));
 
 const Updates = Schema.Struct({ minimumBuild: Schema.Struct({ android: StoreBuild, ios: StoreBuild }), publicKey: UpdateKey });
@@ -113,17 +93,20 @@ export const NativeApp = Schema.Struct({
 	collects: Schema.Array(CollectedData),
 	icon: Png,
 	id: AppId,
-	ios: Schema.optionalKey(Schema.Struct({ entitlements: Schema.optionalKey(Entitlements), purposes: Schema.optionalKey(Purposes) })),
+	ios: Schema.optionalKey(IosSettings),
 	mark: Png,
 	name: AppName,
 	origin: HttpsOrigin,
 	parts: Schema.optionalKey(Parts),
 }).check(
 	Schema.makeFilter(({ ios, parts }) =>
-		(parts?.push === undefined ? [] : PUSH_ENTITLEMENTS)
-			.filter((name) => ios?.entitlements?.[name] !== undefined)
-			.map((name) => ({
-				issue: `Expected an entitlement that the declaration does not write itself; ${name} comes from parts.push`,
+		[
+			...(parts?.push === undefined ? [] : PUSH_ENTITLEMENTS.map((name) => ({ from: "parts.push", name }))),
+			...(ios?.widgets === undefined || parts?.push !== undefined ? [] : [{ from: "ios.widgets", name: "keychain-access-groups" }]),
+		]
+			.filter(({ name }) => ios?.entitlements?.[name] !== undefined)
+			.map(({ from, name }) => ({
+				issue: `Expected an entitlement that the declaration does not write itself; ${name} comes from ${from}`,
 				path: ["ios", "entitlements", name],
 			})),
 	),

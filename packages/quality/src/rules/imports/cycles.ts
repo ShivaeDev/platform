@@ -1,6 +1,6 @@
 import { Effect } from "effect";
+import { cyclicComponents } from "#imports/cyclicComponents.ts";
 import { type ImportEdge, importGraph } from "#imports/graph.ts";
-import { importLoops } from "#imports/loops.ts";
 import { shortestPath } from "#imports/shortestPath.ts";
 import { defineRule } from "#rule.ts";
 
@@ -18,7 +18,7 @@ export const importCycles = defineRule({
 	check: Effect.fn("Imports.check")(function* (inputs) {
 		const { edges } = yield* importGraph(inputs);
 		const imports = runtimeImports(edges);
-		return importLoops(imports).map((group) => {
+		return cyclicComponents(imports).map((group) => {
 			const [first = ""] = group;
 			const loop =
 				shortestPath(

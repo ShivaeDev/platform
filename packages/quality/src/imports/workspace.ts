@@ -23,9 +23,9 @@ function npmPatterns(manifest: PackageManifest | undefined): readonly string[] {
 	return "packages" in workspaces ? workspaces.packages : workspaces;
 }
 
-// `./packages/*` and `packages/*/` name the same folders as `packages/*`; matchesGlob compares them as written.
-function folderPattern(pattern: string): string {
-	return posix.join(pattern, ".");
+// Joining also makes `./packages/*` and `packages/*/` the same as `packages/*`; matchesGlob compares patterns as written.
+function manifestPattern(pattern: string): string {
+	return posix.join(pattern, MANIFEST);
 }
 
 const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
@@ -34,19 +34,23 @@ const memberOf = Effect.fn("Imports.memberOf")(function* (inputs: Reader) {
 		...(pnpm === undefined ? [] : yield* Effect.fromResult(pnpmWorkspaceList(pnpm, "packages"))),
 		...npmPatterns(yield* readPackageManifest(inputs.readText, MANIFEST)),
 	];
-	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(folderPattern);
-	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => folderPattern(pattern.slice(NEGATION.length)));
-	return (directory: string) =>
-		included.some((pattern) => posix.matchesGlob(directory, pattern)) && !excluded.some((pattern) => posix.matchesGlob(directory, pattern));
+	const included = patterns.filter((pattern) => !pattern.startsWith(NEGATION)).map(manifestPattern);
+	const excluded = patterns.filter((pattern) => pattern.startsWith(NEGATION)).map((pattern) => manifestPattern(pattern.slice(NEGATION.length)));
+	return (manifest: string) => {
+		function matches(pattern: string): boolean {
+			return posix.matchesGlob(manifest, pattern);
+		}
+		return included.some(matches) && !excluded.some(matches);
+	};
 });
 
 export const workspacePackages = Effect.fn("Imports.workspacePackages")(function* (inputs: Reader) {
 	const member = yield* memberOf(inputs);
 	const manifests = manifestFiles(inputs);
 	const directories = manifests
-		.filter((file) => posix.basename(file) === MANIFEST)
-		.map((manifest) => posix.dirname(manifest))
-		.filter(member);
+		.filter((file) => posix.basename(file) === MANIFEST && file !== MANIFEST)
+		.filter(member)
+		.map((manifest) => posix.dirname(manifest));
 	const named = yield* Effect.forEach(
 		directories,
 		(directory) =>

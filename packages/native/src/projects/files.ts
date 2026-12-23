@@ -6,19 +6,22 @@ import { androidManifest } from "#projects/androidManifest.ts";
 import { androidResources } from "#projects/androidResources.ts";
 import { appBuildGradle } from "#projects/appBuildGradle.ts";
 import { developmentPart } from "#projects/developmentPart.ts";
+import { extensionFiles } from "#projects/extensionFiles.ts";
 import { infoPlist } from "#projects/infoPlist.ts";
 import { LAUNCH_IMAGE, launchScreen } from "#projects/launchScreen.ts";
 import { mainActivity } from "#projects/mainActivity.ts";
-import type { ProjectPart } from "#projects/Part.ts";
+import type { AppExtension, ProjectPart } from "#projects/Part.ts";
 import { pageViewController } from "#projects/pageViewController.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
+import { requireWidgets } from "#projects/requireWidgets.ts";
 import { supplied } from "#projects/supplied.ts";
 import { APP_SWIFT, SCENE_DELEGATE_SWIFT } from "#projects/swift.ts";
 import { editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
+import { extensionEdits } from "#projects/xcode/extensionEdits.ts";
 import type { SyncedApp } from "#SyncedApp.ts";
 
 const CATALOG = "App/App/Assets.xcassets";
@@ -43,11 +46,20 @@ function entitlementsOf(parts: readonly ProjectPart[]): PlistDict {
 	return Object.assign({}, ...parts.map(({ ios }) => ios?.entitlements));
 }
 
+function extensionsOf(parts: readonly ProjectPart[]): readonly AppExtension[] {
+	return parts.flatMap(({ ios }) => ios?.extension ?? []);
+}
+
 function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
 	const entitlements = entitlementsOf(parts);
+	const inExtensions: PlistDict = Object.assign({}, ...parts.map(({ ios }) => ios?.extensionInfo));
 	const launchImage = { images: [{ filename: "mark.png", idiom: "universal" }], info: { author: "xcode", version: 1 } };
 	return {
-		...Object.assign({}, ...parts.map(({ ios }) => ios?.files)),
+		...Object.assign(
+			{},
+			...parts.map(({ ios }) => ios?.files),
+			...extensionsOf(parts).map((extension) => extensionFiles(app.name, extension, inExtensions)),
+		),
 		...(Object.keys(entitlements).length === 0 ? {} : { "App/App/App.entitlements": plist(entitlements) }),
 		"App/App/App.swift": APP_SWIFT,
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),
@@ -67,6 +79,7 @@ function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart
 		? []
 		: [
 				["App/App.xcodeproj/project.pbxproj", xcodeProjectEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0)],
+				["App/App.xcodeproj/project.pbxproj", extensionEdits(extensionsOf(parts))],
 				...parts.flatMap(({ ios }) => Object.entries(ios?.edits ?? {})),
 			];
 }
@@ -80,6 +93,7 @@ export const projectFiles = Effect.fn("Native.projectFiles")(function* (
 	capacitor: Installed,
 ) {
 	const parts = [...partsOf(app, host), ...(host === undefined ? [] : [developmentPart(host)])];
+	yield* platform === "ios" ? requireWidgets(root, app) : Effect.void;
 	const files = yield* readTemplate(platform, capacitor);
 	const encoder = new TextEncoder();
 	for (const [file, edits] of editsOf(platform, app, parts)) {

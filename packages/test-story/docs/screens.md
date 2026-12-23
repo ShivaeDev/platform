@@ -80,7 +80,7 @@ yield* seedCookies(cookies);
 
 Call `domFetch` first, so that both use the same address, and use `http://localhost:<port>` for it: happy-dom sends secure cookies to `localhost` but not to `127.0.0.1`.
 
-A story about signing in goes the real way. For a provider such as GitHub, the page only sets its location; `yield* domNavigate()` from `@shivaedev/test-story/server/adapters/domNavigate.ts` then loads that address, follows the redirects and keeps the cookies. The [social sign-in kit](https://github.com/ShivaeDev/platform/blob/main/packages/identity/src/test-support/better-auth/socialApp.ts) of `identity` shows it with a fake GitHub.
+A story about signing in goes the real way. For a provider such as GitHub, the page only sets its location; `yield* domNavigate()` from `@shivaedev/test-story/server/adapters/domNavigate.ts` then loads that address, follows the redirects and keeps the cookies.
 
 ## A second device or person
 
