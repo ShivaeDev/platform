@@ -79,13 +79,14 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `requestServices`   | services that are built for each call because they need to know who is calling                        |
-| `ports`             | services from outside that a test may want to replace                                                 |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
-| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
+| Field                 | What it brings                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestServices`     | services that are built for each call because they need to know who is calling                                                                  |
+| `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts` |
+| `ports`               | services from outside that a test may want to replace                                                                                           |
+| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                        |
+| `queues`, `workers`   | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                           |
+| `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                         |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
