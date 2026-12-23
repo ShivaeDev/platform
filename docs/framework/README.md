@@ -100,6 +100,6 @@ Platform does not decide who may see what, what your texts say, how your screens
 
 ## More about one topic
 
-- Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [reading several tables](./cross-table-reads.md), [settings with defaults](./entity-settings.md).
-- Requests: [a request and its caller](./request-context.md), [Better Auth](./auth-boundary.md), [native RPC](./native-rpc.md).
-- Screens: [live updates](../../packages/contract/docs/live-updates.md), [how they work](../../packages/contract/docs/how-live-updates-work.md), [editing](./editing.md), [the life of a session](../../packages/react/docs/how-a-session-lives.md).
+- Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [SQL of your own](../../packages/sql/README.md#write-the-sql-yourself).
+- Requests: [who is calling](../../packages/identity/README.md#ask-who-is-calling), [other origins](../../packages/identity/docs/other-origins.md), [without Better Auth or without the app host](../../packages/identity/docs/own-host.md).
+- Screens: [editing a record](../../packages/react/README.md#edit-a-record), [live updates](../../packages/contract/docs/live-updates.md), [how they work](../../packages/contract/docs/how-live-updates-work.md), [the life of a session](../../packages/react/docs/how-a-session-lives.md).
