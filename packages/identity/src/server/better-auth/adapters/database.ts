@@ -58,8 +58,7 @@ export const betterAuthDatabase = Effect.fn("Identity.betterAuthDatabase")(funct
 				}
 				const nested = control?.(text);
 				const signal = text === "begin" || text === "commit" || text === "rollback" ? undefined : authCallSignal.getStore();
-				// Effect starts a query before it reads an aborted signal, and a shutdown may have released this connection since the cancellation.
-				const statement = signal?.aborted === true ? Effect.interrupt : connection.executeRaw(text, parameters);
+				const statement = connection.executeRaw(text, parameters);
 				return (
 					nested === undefined ? runQuery(statement, { signal }).then(databaseResult) : nested.then(() => ({ command: text, rowCount: 0, rows: [] }))
 				).then(Schema.decodeUnknownSync(Result));
