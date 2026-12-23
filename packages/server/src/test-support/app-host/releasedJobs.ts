@@ -16,7 +16,6 @@ import {
 	startHost,
 	Work,
 } from "#test/app-host/startReleased.ts";
-import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 // pg-boss and the host log a line as several arguments, which a reader sees joined by spaces.
@@ -63,26 +62,32 @@ const enqueue = Effect.fnUntraced(function* (state: State, release: string, id: 
 export const releasedJobs = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
-	*create(): Effect.fn.Return<State, never, PostgresTestDatabase | Scope.Scope> {
+	*create(): Effect.fn.Return<State, never, PostgresTestDatabase> {
 		const { url } = yield* PostgresTestDatabase;
-		return { database: yield* disconnectProxy(Redacted.value(url)), hosts: new Map(), jobs: new Map(), lifecycle: [] };
+		return { databaseUrl: Redacted.value(url), hosts: new Map(), jobs: new Map(), lifecycle: [] };
 	},
 	layer: postgres,
 	name: "jobs in the application host",
 	runIf: testDatabase,
 	stages: ["hosts"],
 	verbs: (state, story) => ({
+		connectionBreaksAtNextStart: (release: string) => {
+			story.tell(`the ${release} host loses its connection to the database once, when it starts its workers`);
+			return Effect.sync(() => {
+				hostOf(state, release).connection.breaksAtNextStart = true;
+			});
+		},
 		databaseGoesAway: (release: string) => {
 			story.tell(`the database goes away and stays away until the ${release} host stops its workers`);
 			return Effect.suspend(() => {
-				state.database.setReachable(false);
+				hostOf(state, release).connection.setReachable(false);
 				return untilLine(hostOf(state, release), "Workers paused", `the ${release} host stops its workers`);
 			});
 		},
 		databaseIsBack: (release: string) => {
 			story.tell(`the database is back, and the ${release} host starts its workers again`);
 			return Effect.suspend(() => {
-				state.database.setReachable(true);
+				hostOf(state, release).connection.setReachable(true);
 				return untilLine(hostOf(state, release), "Workers resumed", `the ${release} host starts its workers again`);
 			});
 		},

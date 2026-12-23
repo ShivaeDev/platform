@@ -12,7 +12,7 @@ import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import type { disconnectProxy } from "#test/disconnectProxy.ts";
+import { disconnectProxy } from "#test/disconnectProxy.ts";
 
 export const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }) });
 export const HostJobs = makePgBoss("@shivaedev/server/test/HostJobs");
@@ -24,8 +24,13 @@ export interface Job {
 	readonly started: Deferred.Deferred<string>;
 }
 
+interface Connection extends Effect.Success<ReturnType<typeof disconnectProxy>> {
+	breaksAtNextStart: boolean;
+}
+
 export interface RunningHost {
 	readonly client: () => PgBossClient | undefined;
+	readonly connection: Connection;
 	readonly context: Context.Context<Layer.Success<ReturnType<typeof hostLayer>>>;
 	disposal?: Fiber.Fiber<void>;
 	readonly drains: Deferred.Deferred<void>;
@@ -37,7 +42,7 @@ export interface RunningHost {
 }
 
 export interface State {
-	readonly database: Effect.Success<ReturnType<typeof disconnectProxy>>;
+	readonly databaseUrl: string;
 	readonly hosts: Map<string, RunningHost>;
 	readonly jobs: Map<string, Job>;
 	readonly lifecycle: string[];
@@ -49,7 +54,7 @@ export interface HostOptions {
 	readonly runsJobs?: boolean;
 }
 
-function hostLayer(state: State, release: string, options: HostOptions, onClient: (client: PgBossClient) => void, drains: Deferred.Deferred<void>) {
+function hostLayer(state: State, release: string, url: string, options: HostOptions, onClient: (client: PgBossClient) => PgBossClient) {
 	const handler = Work.handle(({ id }) =>
 		Effect.gen(function* () {
 			const job = jobOf(state, id);
@@ -64,14 +69,8 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 	const client = Layer.unwrap(
 		Effect.gen(function* () {
 			const factory = yield* JobsClientFactory;
-			return pgBossLayer({ connectionString: Redacted.make(state.database.url) }).pipe(
-				Layer.provide(
-					Layer.succeed(JobsClientFactory, (settings) => {
-						const created = factory(settings);
-						onClient(observeDrains(created, drains));
-						return created;
-					}),
-				),
+			return pgBossLayer({ connectionString: Redacted.make(url) }).pipe(
+				Layer.provide(Layer.succeed(JobsClientFactory, (settings) => onClient(factory(settings)))),
 			);
 		}),
 	);
@@ -84,7 +83,7 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 			Layer.provide(client),
 			Layer.provideMerge(
 				appDatabase({
-					config: { databaseUrl: Redacted.make(state.database.url) },
+					config: { databaseUrl: Redacted.make(url) },
 					migrations: {
 						components: [pgBossSchema()],
 						loader: migrationLoader("host_items"),
@@ -112,6 +111,23 @@ function observeDrains(client: PgBossClient, drains: Deferred.Deferred<void>) {
 	return client;
 }
 
+// The workers of a release start with their queues, so the first queue that a host asks for is the moment at which its start can lose the database.
+function breakConnection(client: PgBossClient, connection: Connection) {
+	const createQueue = client.createQueue.bind(client);
+	Object.defineProperty(client, "createQueue", {
+		configurable: true,
+		value: (...args: Parameters<PgBossClient["createQueue"]>) => {
+			if (!connection.breaksAtNextStart) {
+				return createQueue(...args);
+			}
+			connection.breaksAtNextStart = false;
+			connection.setReachable(false);
+			return createQueue(...args).finally(() => connection.setReachable(true));
+		},
+	});
+	return client;
+}
+
 export function jobOf(state: State, id: string) {
 	const job = state.jobs.get(id);
 	if (job === undefined) {
@@ -121,27 +137,23 @@ export function jobOf(state: State, id: string) {
 }
 
 export const startHost = Effect.fnUntraced(function* (state: State, release: string, options: HostOptions) {
+	const connection = { ...(yield* disconnectProxy(state.databaseUrl)), breaksAtNextStart: false };
 	const scope = yield* Scope.fork(yield* Scope.Scope);
 	const logs = yield* logRecorder;
 	const drains = yield* Deferred.make<void>();
 	const time = yield* hostTime();
 	let client: PgBossClient | undefined;
 	const context = yield* Layer.buildWithScope(
-		hostLayer(
-			state,
-			release,
-			options,
-			(created) => {
-				client = created;
-			},
-			drains,
-		).pipe(Layer.provide([time.layer, logs.layer])),
+		hostLayer(state, release, connection.url, options, (created) => {
+			client = breakConnection(observeDrains(created, drains), connection);
+			return client;
+		}).pipe(Layer.provide([time.layer, logs.layer])),
 		scope,
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die(new Error("The host must listen on TCP"));
 	}
-	const host: RunningHost = { client: () => client, context, drains, logs, scope, time, url: `http://127.0.0.1:${server.address.port}` };
+	const host: RunningHost = { client: () => client, connection, context, drains, logs, scope, time, url: `http://127.0.0.1:${server.address.port}` };
 	state.hosts.set(release, host);
 });
