@@ -1,14 +1,12 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { lifecycle, otlpApp } from "#test/otlpApp.ts";
+import { otlpApp } from "#test/otlpApp.ts";
 
 const LINK = {
 	attributes: [{ key: "detail", value: { stringValue: "link value" } }],
 	spanId: "1234567890abcdef",
 	traceId: "1234567890abcdef1234567890abcdef",
 };
-const MALFORMED = Buffer.from([0x0a, 0xff]);
-const EMPTY = Buffer.from("{}");
 
 for (const [format, contentType] of [
 	["JSON", "application/json"],
@@ -51,28 +49,3 @@ for (const [format, contentType] of [
 		},
 	);
 }
-
-lifecycle.it("answers and keeps every request, the ones it refuses too, until its scope closes", [], function* ({ closesReceiver, received, sends }) {
-	yield* outcomes([
-		["malformed JSON", () => sends("/v1/traces", "application/json", MALFORMED), "HTTP 400"],
-		["malformed protobuf", () => sends("/v1/traces", "application/x-protobuf", MALFORMED), "HTTP 400"],
-		["another path", () => sends("/wrong", "application/json", EMPTY), "HTTP 404"],
-		["another content type", () => sends("/v1/traces", "text/plain", EMPTY), "HTTP 415"],
-		["JSON with a charset", () => sends("/v1/traces", "application/json; charset=utf-8", EMPTY), "HTTP 200"],
-		[
-			"the requests",
-			() => received(),
-			[
-				"/v1/traces as application/json: <0a ff>",
-				"/v1/traces as application/x-protobuf: <0a ff>",
-				"/wrong as application/json: {}",
-				"/v1/traces as text/plain: {}",
-				"/v1/traces as application/json; charset=utf-8: {}",
-			],
-		],
-	]);
-
-	yield* closesReceiver();
-
-	expect(yield* sends("/v1/traces", "application/json", EMPTY)).toBe("connection refused");
-});

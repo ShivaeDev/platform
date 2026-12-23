@@ -130,7 +130,7 @@ import { ReadJobs, ReadUsers, RetryJobs } from "@shivaedev/admin/permissions.ts"
 export const Support = role("support", [ReadUsers, ReadJobs, RetryJobs]);
 ```
 
-`AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. People delete their own account in their account settings, not here.
+`AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. When no role has `AssignRoles`, the same protects the last person who has `DeleteUsers` from being deleted. People delete their own account in their account settings, not here.
 
 The Users page shows roles by their key. To show other names, put `RoleNamesContext` around it:
 

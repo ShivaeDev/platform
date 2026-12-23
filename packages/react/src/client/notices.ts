@@ -3,12 +3,15 @@ import { Effect, Layer } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { createElement, Fragment, type ReactNode, useContext, useInsertionEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { newerPageNow, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { closeInactiveNotice } from "#client/adapters/closeInactiveNotice.ts";
 import { refuseNestedNoticeHost } from "#client/adapters/refuseNestedNoticeHost.ts";
 import { type FailureHost, FailureHostContext } from "#client/FailureHostContext.ts";
 import { landingNotice } from "#client/landingNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
 import { NoticeCorner } from "#client/NoticeCorner.ts";
+import { newerPageWords } from "#client/newerPageWords.ts";
+import { noticeNewerPage } from "#client/noticeNewerPage.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
 import type { NoticeClock, NoticeKind } from "#noticeEntry.ts";
 import { noticeStore, publishNotice } from "#noticeStore.ts";
@@ -85,6 +88,9 @@ export function NoticeHost({
 				if (descriptor === "silent") {
 					return undefined;
 				}
+				if (unexpected.kind === "outdated") {
+					return store.publish(descriptor, "failure", { atom: takeNewerPage, label: newerPageWords[newerPageNow()?.by ?? "reload"].action });
+				}
 				const action = retry === undefined ? undefined : { label: "Retry", run: Effect.sync(retry) };
 				return publishNotice(store, retryRuntime, { ...descriptor, action }, "failure");
 			},
@@ -99,7 +105,11 @@ export function NoticeHost({
 			registry.set(landingNotice, undefined);
 			store.publish(landing, "success");
 		}
-		return () => closeInactiveNotice(store);
+		const stop = noticeNewerPage(store, registry);
+		return () => {
+			stop();
+			closeInactiveNotice(store);
+		};
 	}, [registry, store]);
 	return createElement(
 		NoticeContext.Provider,

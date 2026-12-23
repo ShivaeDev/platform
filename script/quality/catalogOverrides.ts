@@ -16,7 +16,7 @@ export const catalogOverrides = defineRule({
 					message: `"${key}" is not read by pnpm, so its pins would silently do nothing. Put overrides in pnpm-workspace.yaml as "catalog:" entries.`,
 				})),
 			),
-			...workspace.entries
+			...workspace
 				.filter(({ section, value }) => section === "overrides" && !value.startsWith("catalog:"))
 				.map(({ line, name, value }) => ({
 					file: "pnpm-workspace.yaml",

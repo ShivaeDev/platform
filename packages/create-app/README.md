@@ -52,7 +52,7 @@ Published framework pins live in the generated workspace’s `framework` catalog
 
 Run `pnpm run setup` after cloning the generated repository to install dependencies and the hook for that checkout. Run `pnpm ready` for the full local gate: lint, typecheck, build and tests, using the same script as CI.
 
-`pnpm dev` first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18.6 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
+`pnpm dev` first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
 
 After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 

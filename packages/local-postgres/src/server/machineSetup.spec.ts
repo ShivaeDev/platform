@@ -6,8 +6,8 @@ const LOCAL = "postgresql://postgres:postgres@127.0.0.1:55432/example_dev";
 const REMOTE = "postgresql://postgres:postgres@example.com:55432/example_test";
 
 machine.it(
-	"setup accepts a native PostgreSQL 18.6 on a machine without Docker",
-	[nativeServer("18.6 (Debian 18.6-1.pgdg13+2)"), dockerNotInstalled],
+	"setup accepts a native PostgreSQL 18 of any minor version on a machine without Docker",
+	[nativeServer("18.2 (Debian 18.2-1.pgdg13+1)"), dockerNotInstalled],
 	function* ({ outcome, start }) {
 		yield* start();
 
@@ -22,7 +22,7 @@ machine.it(
 		yield* start();
 
 		yield* outcomes([
-			["setup", () => outcome(), "refused PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1), expected 18.6"],
+			["setup", () => outcome(), "refused PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1), expected 18"],
 			["Docker changes", () => dockerChanges(), []],
 		]);
 	},
@@ -52,14 +52,14 @@ machine.it(
 );
 
 machine.it(
-	"setup asks for an explicit upgrade of a container with an older image and leaves the container and its volume untouched",
-	[stoppedContainer({ image: "postgres:17-alpine", refusals: 0 })],
+	"setup refuses a shared container with PostgreSQL 17 and does nothing to it beyond starting it",
+	[stoppedContainer({ refusals: 0, version: "17.12" })],
 	function* ({ dockerChanges, outcome, start }) {
 		yield* start();
 
 		yield* outcomes([
-			["Docker changes", () => dockerChanges(), []],
-			["setup", () => outcome(), "failed: The shared PostgreSQL container uses a different image. Preserve its volume and upgrade it explicitly."],
+			["Docker changes", () => dockerChanges(), ["docker start development-postgres"]],
+			["setup", () => outcome(), "refused PostgreSQL 17.12, expected 18"],
 		]);
 	},
 );
