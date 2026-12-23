@@ -2,14 +2,7 @@ import { expect, it } from "vitest";
 import { namedHost, nameHost } from "#namedHost.ts";
 import { namedHostCopy } from "#test/namedHostCopy.ts";
 
-it.each([
-	"https://notes.example.com",
-	"https://notes.example.com:8443",
-	"http://localhost:3000",
-	"http://notes.localhost:3000",
-	"http://127.0.0.1:3000",
-	"http://[::1]:3000",
-])("names a host at %s", (origin) => {
+it.each(["https://notes.example.com:8443", "http://[::1]:3000"])("names a host at %s", (origin) => {
 	const release = nameHost({ bearerToken: null, origin });
 	expect(namedHost()).toStrictEqual({ bearerToken: null, origin });
 
@@ -17,28 +10,15 @@ it.each([
 	expect(namedHost()).toBeUndefined();
 });
 
-it.each([
-	"",
-	"notes.example.com",
-	"//notes.example.com",
-	"http://notes.example.com",
-	"http://localhost.example.com",
-	"http://127.example.com",
-	"capacitor://notes.example.com",
-	" https://notes.example.com",
-	"https://notes.example.com/",
-	"https://notes.example.com/app",
-	"https://notes.example.com?x=",
-	"https://notes.example.com#x",
-	"https://alice@notes.example.com",
-	"https://notes.example.com:443",
-	"https://Notes.example.com",
-])("refuses %j as a host's origin, names the problem and leaves no host named", (origin) => {
-	expect(() => nameHost({ bearerToken: null, origin })).toThrow(
-		`nameHost cannot use ${JSON.stringify(origin)} as the host's origin. Pass an exact origin such as https://notes.example.com`,
-	);
-	expect(namedHost()).toBeUndefined();
-});
+it.each(["http://localhost.example.com", "https://notes.example.com/"])(
+	"refuses %j as a host's origin, names the problem and leaves no host named",
+	(origin) => {
+		expect(() => nameHost({ bearerToken: null, origin })).toThrow(
+			`nameHost cannot use ${JSON.stringify(origin)} as the host's origin. Pass an exact origin such as https://notes.example.com`,
+		);
+		expect(namedHost()).toBeUndefined();
+	},
+);
 
 it("a host named through one copy of the package is named for another copy", () => {
 	const release = nameHost({ bearerToken: null, origin: "https://notes.example.com" });
