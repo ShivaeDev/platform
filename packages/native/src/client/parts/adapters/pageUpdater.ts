@@ -1,23 +1,15 @@
 import type { BundleInfo } from "@capgo/capacitor-updater";
 import { Effect, Schema } from "effect";
-import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
+import { answer, call } from "#client/adapters/phoneCalls.ts";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { UpdatePlugins } from "#client/parts/UpdatePlugins.ts";
 import { archivePath, FEED_PATH, Feed, type PageRelease } from "#feed/PageRelease.ts";
 import { PAGE_META, pageVersion, versionText } from "#feed/PageVersion.ts";
 
-const ANSWER_LIMIT = "10 seconds";
 const DOWNLOAD_LIMIT = "10 minutes";
 
 const decodeFeed = Schema.decodeUnknownEffect(Feed);
-
-function call<A>(message: string, run: () => Promise<A>) {
-	return Effect.tryPromise({ catch: (cause) => new PageUpdateFailed({ cause, message }), try: run });
-}
-
-function answer<A>(message: string, run: () => Promise<A>, duration: "10 minutes" | "10 seconds" = ANSWER_LIMIT) {
-	return call(message, run).pipe(Effect.timeoutOrElse({ duration, orElse: () => Effect.fail(new PageUpdateFailed({ message })) }));
-}
 
 export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 	const { platform } = yield* PhonePlugins;
@@ -36,7 +28,7 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			const message = `The host answered ${response.status} and no update feed`;
 			const { release } = yield* Effect.flatMap(
 				answer(message, () => response.json()),
-				(body) => Effect.mapError(decodeFeed(body), (cause) => new PageUpdateFailed({ cause, message })),
+				(body) => Effect.mapError(decodeFeed(body), (cause) => new NativeFailed({ cause, message })),
 			);
 			return release;
 		}),

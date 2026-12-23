@@ -5,7 +5,6 @@ import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
-import { errorBody } from "#errorBody.ts";
 import { isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
@@ -23,23 +22,22 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
-function statusFailure(error: RemoteStatusError, source: string, decodeError: (excerpt: string) => Option.Option<unknown>) {
-	const { bodyExcerpt } = error;
-	const decoded = bodyExcerpt === undefined ? Option.none() : decodeError(bodyExcerpt);
+function statusFailure(error: RemoteStatusError, source: string) {
+	const { bodyExcerpt, errorBody, status } = error;
 	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
 	return new ApiClientError({
 		reason: "status",
 		source,
-		status: error.status,
+		status,
 		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
-		...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
+		...(errorBody === undefined ? {} : { errorBody }),
 		...(retryAfter === undefined ? {} : { retryAfter }),
 	});
 }
 
-function exchangeFailure(error: unknown, source: string, decodeError: (excerpt: string) => Option.Option<unknown>): ApiClientError {
+function exchangeFailure(error: unknown, source: string): ApiClientError {
 	if (isRemoteStatusError(error)) {
-		return statusFailure(error, source, decodeError);
+		return statusFailure(error, source);
 	}
 	let reason: ApiClientError["reason"] = "transport";
 	if (error instanceof ResponseBodyTooLarge) {
@@ -71,9 +69,11 @@ const CACHE_CAPACITY = 256;
 export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TError = never>(
 	options: ApiClientOptions<TSchema, TError>,
 ): Effect.fn.Return<ApiClient<TSchema["Type"], TSchema["DecodingServices"], TError>, never, HttpClient.HttpClient | TSchema["DecodingServices"]> {
-	const client = filterStatus(yield* HttpClient.HttpClient);
+	const client = filterStatus(yield* HttpClient.HttpClient, { errorSchema: options.errorSchema });
 	const breaker = yield* Effect.serviceOption(CircuitBreaker.CircuitBreaker);
-	const errorBodies = errorBody(options.errorSchema);
+	function typed(error: ApiClientError): error is ApiClientFailure<TError> {
+		return error.errorBody === undefined || (options.errorSchema !== undefined && Schema.is(options.errorSchema)(error.errorBody));
+	}
 	function decoded(response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) {
 		return Effect.flatMap(response, (answered) => readBoundedJson(answered, options.bodyLimit, options.schema));
 	}
@@ -86,7 +86,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 			return yield* client.execute(request);
 		}).pipe(
 			answer,
-			Effect.mapError((error) => exchangeFailure(error, options.source, errorBodies.decode)),
+			Effect.mapError((error) => exchangeFailure(error, options.source)),
 			Effect.timeoutOrElse({
 				duration: options.timeout ?? DEFAULT_EXCHANGE_BUDGET,
 				orElse: () => Effect.fail(new ApiClientError({ reason: "timeout", source: options.source })),
@@ -99,7 +99,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 					breaker.value.execute({ classify: exchangeOutcome, key: options.source }),
 					Effect.catchTag("CircuitBreakerError", () => Effect.fail(new ApiClientError({ reason: "circuit-open", source: options.source }))),
 				);
-		return guarded.pipe(Effect.catch((error) => (errorBodies.typed(error) ? Effect.fail(error) : Effect.die(error))));
+		return guarded.pipe(Effect.catch((error) => (typed(error) ? Effect.fail(error) : Effect.die(error))));
 	}
 	function fetch(request: HttpClientRequest.HttpClientRequest) {
 		return exchange(request, (response) => absentWhenNotFound(decoded(response)));

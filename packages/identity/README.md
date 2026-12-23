@@ -98,7 +98,7 @@ An app from create-app has all of this already.
 
 For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social`. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
-Sessions that have ended stay in the table until something removes them. Run `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` in a daily [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs).
+Sessions that have expired stay in the table until something removes them. Write `auth: AppAuth` in your app's description, and the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
 
 ## Ask who is calling
 

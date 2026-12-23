@@ -22,7 +22,7 @@ export const unsafeRejected = [
 		name: "a bare call inside Effect.gen",
 	},
 	{
-		code: 'import { Effect } from "effect";\nimport { Reactivity } from "effect/unstable/reactivity";\nexport const watch = Effect.gen(function* () {\n\tconst reactivity = yield* Reactivity.Reactivity;\n\treactivity.registerUnsafe(["orders"], () => undefined);\n});\n',
+		code: 'import { Effect } from "effect";\nimport { Reactivity } from "effect/reactivity";\nexport const watch = Effect.gen(function* () {\n\tconst reactivity = yield* Reactivity.Reactivity;\n\treactivity.registerUnsafe(["orders"], () => undefined);\n});\n',
 		message: `reactivity.registerUnsafe runs ${ACTS} ${YIELD_IT}`,
 		name: "a bare member call on a service value",
 	},
@@ -74,11 +74,11 @@ export const unsafeAccepted = [
 		name: "…Unsafe functions imported from the repository and from another library",
 	},
 	{
-		code: 'import type { RpcSerialization } from "effect/unstable/rpc";\nexport const wrapped = (wire: RpcSerialization.RpcSerialization["Service"]) => ({\n\tmakeUnsafe: () => wire.makeUnsafe(),\n});\n',
+		code: 'import type { RpcSerialization } from "effect/rpc";\nexport const wrapped = (wire: RpcSerialization.RpcSerialization["Service"]) => ({\n\tmakeUnsafe: () => wire.makeUnsafe(),\n});\n',
 		name: "a call inside the body of a member that implements an …Unsafe member",
 	},
 	{
-		code: 'import type { RpcSerialization } from "effect/unstable/rpc";\nexport class Wrapped {\n\tconstructor(readonly wire: RpcSerialization.RpcSerialization["Service"]) {}\n\tmakeUnsafe() {\n\t\treturn this.wire.makeUnsafe();\n\t}\n}\n',
+		code: 'import type { RpcSerialization } from "effect/rpc";\nexport class Wrapped {\n\tconstructor(readonly wire: RpcSerialization.RpcSerialization["Service"]) {}\n\tmakeUnsafe() {\n\t\treturn this.wire.makeUnsafe();\n\t}\n}\n',
 		name: "a call inside a class method that implements an …Unsafe member",
 	},
 	{

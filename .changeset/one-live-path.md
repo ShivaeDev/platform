@@ -1,0 +1,16 @@
+---
+"@shivaedev/contract": minor
+"@shivaedev/test-kits": patch
+---
+
+### Breaking
+
+- `@shivaedev/contract`: a bound query's options take only `subject`. `headers` and `serializationKey` are gone; put what the server needs into the query's payload.
+- `@shivaedev/contract`: live updates can no longer be paused. A `LiveStatus` has no `needsResync` and no `pending`, `LiveBound` carries no `paused`, and a status built by hand drops both fields.
+- `@shivaedev/contract`: `makeLiveServer` and `LiveServer.stream` are gone. Provide `liveServerLayer` and call `subscribe` from `@shivaedev/contract/live-server/subscribe.ts` for query results, or `LiveServer.register` for the plain hints.
+- `@shivaedev/contract`: a `ClientActivityState` has no `liveHints`; no reader of the state used it.
+- `@shivaedev/contract`: `validateLiveGroup` is gone. The type `LiveGroup` refuses a contract that is served without its `$changes` stream.
+
+### Changed
+
+- `@shivaedev/test-kits`: the in-memory protocol refuses a contract without its `$changes` stream only at compile time.
