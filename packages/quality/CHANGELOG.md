@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.112.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/skills` from 0.11.1 to 0.12.0.
+
 ## 0.112.1 - 2026-12-23
 
 ### Changed
