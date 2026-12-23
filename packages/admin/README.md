@@ -10,11 +10,11 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 export const users = { admin: [Users] } satisfies AppModule;
 
 // in the browser
-import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
-import { UsersView } from "@shivaedev/admin/client/UsersView.ts";
-import { UsersPage } from "@shivaedev/admin/users/Page.ts";
+import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
+import { usersScreen } from "@shivaedev/admin/client/usersScreen.ts";
+import { AdminShell } from "#client/admin/Shell.tsx";
 
-export const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <UsersView api={client} /> }));
+export const adminModule = adminApp({ screens: [usersScreen], shell: AdminShell });
 ```
 
 An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all three ready pages. Make yourself its first owner, then open `/admin`:
@@ -128,14 +128,12 @@ export const Support = role("support", [ReadUsers, ReadJobs, RetryJobs]);
 
 `AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. People delete their own account in their account settings, not here.
 
-The Users page shows roles by their key. To show other names, put `RoleNamesContext` around it:
+The Users page shows roles by their key. To show other names, put `RoleNamesContext` around the pages in your admin shell:
 
 ```tsx
 import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";
 
-<RoleNamesContext.Provider value={{ support: "Support team", user: "Member" }}>
-	<UsersView api={client} />
-</RoleNamesContext.Provider>;
+<RoleNamesContext.Provider value={{ support: "Support team", user: "Member" }}>{children}</RoleNamesContext.Provider>;
 ```
 
 ## Make the Jobs page easy to read

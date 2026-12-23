@@ -2,7 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { ConfigProvider, Context, Effect, Layer, Logger, Redacted, Ref } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { Migrator } from "effect/sql";
+import { Migrator, type SqlClient } from "effect/sql";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AuthDeclaration, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -17,6 +17,8 @@ import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { Jobs } from "#Jobs.ts";
+import type { JobsEntry } from "#jobs/entry.ts";
+import type { AppQueues } from "#server/AppQueues.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
@@ -35,11 +37,12 @@ const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
-function officeApp<TOptions extends BetterAuthOptions>(
-	auth: AppAuth<TOptions>,
-	tasks: Ref.Ref<readonly string[]>,
-	queues: Layer.Layer<RegisteredQueues>,
-) {
+interface JobsPageParts {
+	readonly layer: Layer.Layer<RegisteredQueues, Layer.Error<typeof RegisteredQueues.layer>, AppQueues | SqlClient.SqlClient>;
+	readonly queues: readonly JobsEntry[];
+}
+
+function officeApp<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>, { layer, queues }: JobsPageParts) {
 	return {
 		database: {},
 		modules: appModules([
@@ -47,22 +50,23 @@ function officeApp<TOptions extends BetterAuthOptions>(
 				admin: [Tasks, Handover, Users, Sessions, Jobs],
 				migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 				name: "office",
-				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, queues),
+				queues,
+				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, layer),
 			},
 		]),
 	};
 }
 
-const jobsPageUnused = Layer.mock(RegisteredQueues, {});
+const jobsPageUnused: JobsPageParts = { layer: Layer.mock(RegisteredQueues, {}), queues: [] };
 
 export const startHost = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
 	auth: AppAuth<TOptions>,
-	queues: Layer.Layer<RegisteredQueues> = jobsPageUnused,
+	jobsPage: JobsPageParts = jobsPageUnused,
 ) {
 	const database = yield* PostgresTestDatabase;
 	const tasks = yield* Ref.make<readonly string[]>([]);
 	const recorder = yield* logRecorder;
-	const app = officeApp(auth, tasks, queues);
+	const app = officeApp(auth, tasks, jobsPage);
 	const environment = Layer.merge(
 		Logger.layer([recorder.logger]),
 		ConfigProvider.layer(

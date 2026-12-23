@@ -5,35 +5,27 @@ import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
 import type { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 import type { JobState } from "@shivaedev/jobs/server/job.ts";
 import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { Jobs } from "#Jobs.ts";
+import type { JobsEntry } from "#jobs/entry.ts";
 import type { JobsPage } from "#jobs/Page.ts";
 import type { JobsRow } from "#jobs/Row.ts";
-import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
+import type { AppQueues } from "#server/AppQueues.ts";
 import { adminPages } from "#server/adminPages.ts";
 import type { RegisteredQueues } from "#server/RegisteredQueues.ts";
 
 class DecodePayload extends Context.Service<DecodePayload, string>()("@shivaedev/admin/test/DecodePayload") {}
-class EncodePayload extends Context.Service<EncodePayload, string>()("@shivaedev/admin/test/EncodePayload") {}
-const Payload = Schema.Struct({
+const Decoded = Schema.Struct({
 	id: Schema.String.pipe(
 		Schema.decodeTo(Schema.String, {
 			decode: SchemaGetter.checkEffect(() => Effect.as(DecodePayload, true)),
-			encode: SchemaGetter.checkEffect(() => Effect.as(EncodePayload, true)),
+			encode: SchemaGetter.passthrough(),
 		}),
 	),
 });
-const PgBossJobs = makePgBoss("test/AdminJobs");
-const queues = pgBossQueues(
-	PgBossJobs,
-	{ name: "mail", schema: Payload },
-	{ name: "sync", schema: Schema.Struct({ count: Schema.NumberFromString }) },
-);
-expectTypeOf<Layer.Services<typeof queues>>().toEqualTypeOf<"test/AdminJobs" | PgBoss | DecodePayload>();
-expectTypeOf<Layer.Error<typeof queues>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<ReturnType<typeof pgBossQueues<readonly [{ readonly name: "scheduled" }], "test/AdminJobs">>>>().toEqualTypeOf<
-	"test/AdminJobs" | PgBoss
->();
+expectTypeOf<{ readonly name: "sync"; readonly schema: Schema.Struct<{ readonly count: Schema.NumberFromString }> }>().toExtend<JobsEntry>();
+// The page reads the payloads of every queue, and nothing could give it a service that only one queue's schema needs.
+expectTypeOf<{ readonly name: "mail"; readonly schema: typeof Decoded }>().not.toExtend<JobsEntry>();
+expectTypeOf<Layer.Services<typeof RegisteredQueues.layer>>().toEqualTypeOf<AppQueues | PgBoss>();
 
 const registration = adminPages(Jobs);
 expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();

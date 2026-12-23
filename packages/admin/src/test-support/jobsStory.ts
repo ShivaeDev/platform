@@ -40,8 +40,7 @@ const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Membe
 		{
 			protocol,
 			roleNames: {},
-			session: { user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
-			sessionId: session.id,
+			session: { session: { id: session.id }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
 			signOut: Effect.void,
 			tell: () => undefined,
 		},
