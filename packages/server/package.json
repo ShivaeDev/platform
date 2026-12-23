@@ -87,6 +87,7 @@
 		"@effect/sql-pg": "catalog:",
 		"@effect/vitest": "catalog:",
 		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/jobs": "workspace:*",
 		"better-auth": "catalog:",
 		"effect": "catalog:"
 	},
@@ -101,6 +102,9 @@
 			"optional": true
 		},
 		"@shivaedev/admin": {
+			"optional": true
+		},
+		"@shivaedev/jobs": {
 			"optional": true
 		},
 		"better-auth": {

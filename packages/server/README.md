@@ -95,6 +95,7 @@ Say in the description where the jobs run:
 
 ```ts
 export const app = {
+	auth: AppAuth,
 	database: {},
 	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
 	modules: appModules([notes]),
@@ -102,6 +103,8 @@ export const app = {
 ```
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Expired sessions**. Leave it out if your app has no Better Auth.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 

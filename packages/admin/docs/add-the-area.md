@@ -27,7 +27,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    }
    ```
 
-   The Jobs page shows the `queues` that you pass here. [`server/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/registration.ts) collects them from every feature, so nobody has to remember this list.
+   The Jobs page shows the `queues` that you pass here. [`server/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/registration.ts) collects them from every feature, so nobody has to remember this list. The daily removal of expired sessions is there without a line, once your [description names `auth`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs).
 
 2. Give the web server the list of users, which the Users page reads, in what its [`web` Effect](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) returns:
 
