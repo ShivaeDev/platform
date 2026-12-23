@@ -9,7 +9,7 @@ import { transact } from "#transact.ts";
 
 interface Holder {
 	readonly fiber: Fiber.Fiber<void, unknown>;
-	readonly key: bigint | string;
+	readonly key: string;
 	readonly release: Deferred.Deferred<void>;
 }
 
@@ -19,15 +19,11 @@ interface LockEngine {
 	readonly sql: SqlClient.SqlClient;
 }
 
-function keyWords(key: bigint | string) {
-	return typeof key === "string" ? `"${key}"` : `${key}n`;
-}
-
 function backendPid(sql: SqlClient.SqlClient) {
 	return Effect.map(sql<{ readonly pid: number }>`select pg_backend_pid() as pid`, ([row]) => row?.pid ?? -1);
 }
 
-function contenderTransaction(sql: SqlClient.SqlClient, key: bigint | string, started: Deferred.Deferred<number>) {
+function contenderTransaction(sql: SqlClient.SqlClient, key: string, started: Deferred.Deferred<number>) {
 	return transact(
 		Effect.andThen(
 			Effect.flatMap(backendPid(sql), (pid) => Deferred.succeed(started, pid)),
@@ -68,9 +64,9 @@ export const advisoryLocks = storyKit({
 					const exit = yield* Fiber.await(contender);
 					return Exit.isSuccess(exit) ? "acquired" : outcomeOf(exit);
 				}),
-			contenderTakes: (key: bigint | string) =>
+			contenderTakes: (key: string) =>
 				Effect.gen(function* () {
-					story.tell(`a contender's transaction takes the advisory lock on ${keyWords(key)}`);
+					story.tell(`a contender's transaction takes the advisory lock on "${key}"`);
 					const started = yield* Deferred.make<number>();
 					const fiber = yield* Effect.forkScoped(contenderTransaction(sql, key, started));
 					engine.contender = fiber;
@@ -84,24 +80,16 @@ export const advisoryLocks = storyKit({
 					yield* Deferred.succeed(holder.release, undefined);
 					yield* Fiber.join(holder.fiber);
 				}),
-			lockOutsideTransaction: (key: bigint | string) =>
+			lockOutsideTransaction: (key: string) =>
 				Effect.suspend(() => {
-					story.tell(`a caller takes the advisory lock on ${keyWords(key)} outside any transaction`);
+					story.tell(`a caller takes the advisory lock on "${key}" outside any transaction`);
 					return Effect.map(Effect.exit(advisoryXactLock(key)), outcomeOf);
 				}),
-			rawSqlCallerTries: (expression: "bigint" | "hashtextextended") =>
+			rawSqlCallerTries: () =>
 				Effect.gen(function* () {
 					const holder = yield* holderOf(engine);
-					const key = String(holder.key);
-					story.tell(
-						expression === "bigint"
-							? `a raw SQL caller tries pg_try_advisory_xact_lock('${key}'::bigint)`
-							: `a raw SQL caller tries pg_try_advisory_xact_lock(hashtextextended('${key}', 0))`,
-					);
-					const tried =
-						expression === "bigint"
-							? sql<{ readonly acquired: boolean }>`select pg_try_advisory_xact_lock(${key}::bigint) as acquired`
-							: sql<{ readonly acquired: boolean }>`select pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) as acquired`;
+					story.tell(`a raw SQL caller tries pg_try_advisory_xact_lock(hashtextextended('${holder.key}', 0))`);
+					const tried = sql<{ readonly acquired: boolean }>`select pg_try_advisory_xact_lock(hashtextextended(${holder.key}, 0)) as acquired`;
 					const [row] = yield* sql.withTransaction(tried).pipe(Effect.orDie);
 					return row?.acquired === true ? "acquired" : "already held";
 				}),
@@ -109,8 +97,8 @@ export const advisoryLocks = storyKit({
 	},
 });
 
-export function holderHolds(key: bigint | string) {
-	return advisoryLocks.trait("holder", `a holder's transaction takes the advisory lock on ${keyWords(key)} and stays open`, (engine) =>
+export function holderHolds(key: string) {
+	return advisoryLocks.trait("holder", `a holder's transaction takes the advisory lock on "${key}" and stays open`, (engine) =>
 		Effect.gen(function* () {
 			const entered = yield* Deferred.make<void>();
 			const release = yield* Deferred.make<void>();
