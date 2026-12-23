@@ -4,20 +4,13 @@ import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
-import { CurrentViewer } from "#readPolicy.ts";
+import { caller } from "#test/notes/caller.ts";
 import { listsReachable, reading } from "#test/notes/Readings.ts";
 import { Roster } from "#test/notes/Roster.ts";
 import { membershipRepository, memberships, noteRepository, notes } from "#test/notes/tables.ts";
 
 const byId = { orderBy: { direction: "asc", field: "id" } } as const;
 const decodeTexts = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ text: Schema.String })));
-
-export const caller = Effect.flatMap(CurrentViewer, (viewer) =>
-	Option.match(viewer, {
-		onNone: () => Effect.fail(new Unauthorized({ message: "Sign in first" })),
-		onSome: ({ id }) => Effect.succeed(id),
-	}),
-);
 
 function texts(rows: readonly { readonly text: string }[]) {
 	return rows.map(({ text }) => text).join(", ");

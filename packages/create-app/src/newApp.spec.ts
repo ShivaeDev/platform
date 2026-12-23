@@ -69,6 +69,7 @@ application.it(
 		modesOtherThan644,
 		packageName,
 		starterManifestFields,
+		unusedPins,
 	}) {
 		const databases = {
 			"DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:55432/my_app_dev",
@@ -80,6 +81,7 @@ application.it(
 		yield* outcomes([
 			["name in package.json", () => packageName(), "my-app"],
 			["package.json fields", () => manifestFields(), yield* starterManifestFields()],
+			["pins nothing refers to", () => unusedPins(), []],
 			["README title", () => fileLines("README.md", 1), ["# my-app"]],
 			["CLAUDE.md links to", () => guidanceLink(), "AGENTS.md"],
 			["databases in .env.local", () => databaseUrls(".env.local"), databases],
@@ -93,9 +95,9 @@ application.it(
 );
 
 application.it(
-	"a minimal app is the full app without the notes module and its dependency, records that it is minimal, has its own secret, and has no repository after --no-git",
+	"a minimal app is the full app without the notes module, its dependency and that dependency's pin, records that it is minimal, has its own secret and no unused code or pin, and has no repository after --no-git",
 	[fullAppToCompare],
-	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
+	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord, unusedCode }) {
 		yield* outcomes([["notes dependency", () => dependsOn("@tanstack/react-table"), true]]);
 
 		yield* createApp("my-app", "--minimal", "--no-git");
@@ -103,10 +105,11 @@ application.it(
 		yield* outcomes([
 			["only in the full app", () => filesOnlyIn("full/my-app"), ["src/modules/notes/"]],
 			["only in the minimal app", () => filesMissingFrom("full/my-app"), []],
-			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "package.json"]],
+			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "package.json", "pnpm-workspace.yaml"]],
 			["notes dependency", () => dependsOn("@tanstack/react-table"), false],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app" }],
 			[".git", () => exists(".git"), false],
+			["unused code", () => unusedCode(), []],
 		]);
 	},
 );

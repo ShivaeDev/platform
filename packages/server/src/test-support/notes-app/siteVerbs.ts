@@ -34,19 +34,18 @@ export function siteVerbs(host: HostState, upload: Upload, tell: (line: string) 
 			}),
 		);
 	}
-	const askedUntil = Effect.fnUntraced(function* (deadline: "1 second" | "2 seconds", path: string, asked: Asked) {
+	const asksWhileDatabaseStalls = Effect.fnUntraced(function* (path: string, asked: Asked) {
 		// An earlier answer started the same timer, and a watch of its own hears only the one that starts now.
 		yield* watchedClock;
 		const answer = yield* told(path, asked).pipe(Effect.forkScoped);
-		yield* untilTimer(deadline);
+		yield* untilTimer("2 seconds");
 		// What the host does after its deadline runs on real time, and nobody waits for that longer than two seconds.
-		const given = yield* passes(deadline, TestClock.withLive(Effect.timeoutOption(Fiber.join(answer), "2 seconds")));
+		const given = yield* passes("2 seconds", TestClock.withLive(Effect.timeoutOption(Fiber.join(answer), "2 seconds")));
 		return Option.getOrElse(given, () => "no answer");
 	}, Effect.scoped);
 	return {
 		asksFor: told,
-		asksWhileDatabaseStalls: (path: string, asked: Asked) => askedUntil("2 seconds", path, asked),
-		asksWhileSessionsStall: (path: string, asked: Asked) => askedUntil("1 second", path, asked),
+		asksWhileDatabaseStalls,
 		callsTogether: called,
 		leavesDuringUpload: () =>
 			Effect.gen(function* () {

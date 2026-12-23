@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { Effect, Layer, Option, Ref, Schema } from "effect";
+import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcTest } from "effect/rpc";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { ReadJobs } from "@shivaedev/admin/permissions.ts";
 import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
+import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
@@ -44,7 +46,7 @@ await Effect.runPromise(Effect.gen(function* () {
     })) },
     roles: roleSet(role("viewer", []), role("operator", [ReadJobs])),
   });
-  const client = yield* RpcTest.makeClient(registration.group).pipe(Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers)).pipe(Layer.provide(sessions))));
+  const client = yield* RpcTest.makeClient(registration.group).pipe(Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers)).pipe(Layer.provide(Layer.merge(sessions, liveServerLayer.pipe(Layer.provide(Reactivity.layer)))))));
   const refused = yield* client["admin.packed.viewer"]().pipe(Effect.flip);
   assert.equal(refused._tag, "Forbidden");
 

@@ -5,7 +5,6 @@ import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export interface DefineScheduleOptions<TName extends string> {
 	readonly cron: string;
-	readonly label?: string;
 	readonly name: TName;
 	readonly queue?: QueueOptions;
 	readonly schedule?: ScheduleOptions;
@@ -15,7 +14,6 @@ export interface DefineScheduleOptions<TName extends string> {
 export function defineSchedule<const TName extends string>(options: DefineScheduleOptions<TName>): ScheduleDefinition<TName> {
 	const definition: ScheduleDefinition<TName> = {
 		_tag: "ScheduleDefinition",
-		...(options.label === undefined ? {} : { label: options.label }),
 		cron: options.cron,
 		name: options.name,
 		queueOptions: Object.freeze({ ...options.queue }),
