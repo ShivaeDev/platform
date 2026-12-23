@@ -444,7 +444,12 @@
 				"useConsistentUnicodeBom": "error",
 				"useControlLabel": "error",
 				"useDisposables": { "fix": "none", "level": "error" },
-				"useEarlyContinue": "error",
+				"useEarlyContinue": {
+					"level": "error",
+					"options": {
+						"maximumStatements": 2
+					}
+				},
 				"useElseIf": "error",
 				"useExhaustiveSwitchCases": {
 					"fix": "none",

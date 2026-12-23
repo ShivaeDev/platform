@@ -8,12 +8,11 @@ export const checkEffectCopies = Effect.fn("Packed.checkEffectCopies")(function*
 	const store = join(consumer, "node_modules/.pnpm");
 	const copies = new Map<string, string[]>();
 	for (const directory of yield* fs.readDirectory(store)) {
-		if (!(directory.startsWith("effect@") || directory.startsWith("@effect+"))) {
-			continue;
-		}
-		for (const { name, version, real } of yield* effectCopies(join(store, directory), directory.startsWith("effect@"))) {
-			yield* requireThat(version === catalog[name], `${name}: resolved ${version}, catalog requires ${catalog[name]}`);
-			copies.set(name, [...new Set([...(copies.get(name) ?? []), real])]);
+		if (directory.startsWith("effect@") || directory.startsWith("@effect+")) {
+			for (const { name, version, real } of yield* effectCopies(join(store, directory), directory.startsWith("effect@"))) {
+				yield* requireThat(version === catalog[name], `${name}: resolved ${version}, catalog requires ${catalog[name]}`);
+				copies.set(name, [...new Set([...(copies.get(name) ?? []), real])]);
+			}
 		}
 	}
 	yield* requireThat(copies.has("effect"), "Consumer did not install Effect");
