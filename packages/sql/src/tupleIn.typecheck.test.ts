@@ -20,13 +20,11 @@ const program = Effect.gen(function* () {
 	const found = runs.findMany({ select: ["id"], where });
 	expectTypeOf<Effect.Success<typeof found>>().toEqualTypeOf<Array<{ readonly id: number }>>();
 	expectTypeOf<Effect.Services<typeof found>>().toEqualTypeOf<Encoding>();
-	const selected = runs.select({ select: ["attempt"], where });
-	expectTypeOf<Effect.Services<typeof selected.statement>>().toEqualTypeOf<Encoding>();
 	const deleted = runs.delete(where);
 	expectTypeOf<Effect.Success<typeof deleted>>().toEqualTypeOf<void>();
 	expectTypeOf<Effect.Services<typeof deleted>>().toEqualTypeOf<Encoding>();
 	runs.findMany({ where: tupleIn(Run, ["id", "runId", "attempt"], [[1, "one", 2]], { "attempt": "text", "id": "int4", "runId": "text" }) });
-	runs.select({ where: tupleIn(Run, ["runId", "attempt"], [], { "attempt": "text", "runId": "text" }) });
+	runs.findMany({ where: tupleIn(Run, ["runId", "attempt"], [], { "attempt": "text", "runId": "text" }) });
 	// @ts-expect-error Every selected column needs its PostgreSQL type.
 	tupleIn(Run, ["runId", "attempt"], [["one", 1]], { runId: "text" });
 	// @ts-expect-error Column types use PostgreSQL scalar equality codecs.
