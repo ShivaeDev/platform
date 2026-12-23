@@ -72,6 +72,8 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 	const driver = screenDriver({
 		act: reactAct,
 		activity: tracked.activity,
+		// The sign-out is an HTTP request, which the RPC activity does not see.
+		pending: () => registry.get(signOut).waiting,
 		root: container,
 		sync: tracked.sync,
 		tell: browser.tell,

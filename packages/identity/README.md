@@ -1027,7 +1027,7 @@ Run the auth schema migration before the app migration. Use `ON DELETE CASCADE` 
 
 ### Export and erase a person's data
 
-Identity learns which rows belong to a person from the owner marks on the application's sql models: each model whose field is marked with `owner` from `@shivaedev/sql/owner.ts` and that has a repository is reported to the host, as the [sql README](https://github.com/ShivaeDev/platform/tree/main/packages/sql#the-field-that-names-a-rows-owner) describes. There is no registration per domain. Build the account data once from the application's auth declaration:
+Identity learns which rows belong to a person from the owner marks on the application's sql models: each model whose field is marked with `owner` from `@shivaedev/sql/owner.ts` and that has a repository is reported to the host, as the [sql README](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md#say-whose-row-it-is) describes. There is no registration per domain. Build the account data once from the application's auth declaration:
 
 ```ts
 import { accountData } from "@shivaedev/identity/server/better-auth/accountData.ts";

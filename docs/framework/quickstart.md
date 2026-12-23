@@ -19,7 +19,7 @@ The starter uses strict application checking with `skipLibCheck: true`, matching
 
 ## Coverage reports
 
-The starter's single `CI` job runs `pnpm ready --coverage`; locally, `pnpm ready` runs the same checks without the coverage flag. `quality ci --coverage` runs the test script once with V8 coverage, including when tests fail. The starter's test script runs [`vitest-rerun`](../../packages/vitest-rerun/README.md), which reruns failed tests in a fresh process, merges the coverage of every attempt into the git-ignored `coverage/` folder and writes its test reports to the git-ignored `test-results/` folder. No application coverage dependency or configuration is needed.
+The starter's single `CI` job runs `pnpm ready --coverage`; locally, `pnpm ready` runs the same checks without the coverage flag. `quality ci --coverage` runs the test script once with V8 coverage, including when tests fail. The starter's test script runs [`vitest-rerun`](../../packages/vitest-rerun/README.md), which in CI reruns failed tests in a fresh process, merges the coverage of every attempt into the git-ignored `coverage/` folder and writes its test reports to the git-ignored `test-results/` folder. No application coverage dependency or configuration is needed.
 
 CI uploads a `coverage-tests` artifact for 14 days, including after test failures. The upload names several paths, so the artifact is rooted at their common folder, the app's root, and each file keeps its folder:
 
@@ -59,7 +59,7 @@ Each module owns its pages and serves them. The module of the notes statistics p
 
 ## Add a job
 
-Declare the queue with `defineQueue` in the module's `server/jobs.ts`, as `src/modules/notes/server/jobs.ts` does. Its `label` and `subject` columns are what an operator reads on the Jobs page. The module's server registration supplies a producer Layer that registers the queue definitions without starting a consumer, as `server/producer.ts` does. Use `jobModule` from `@shivaedev/jobs/server/jobModule.ts` in the module's `server/worker.ts` to contribute `queues` and `workers` fields to its server registration. The module's registration joins the generated server module list by its folder; the application's description holds that list, and both processes start from the description.
+Declare the queue with `defineQueue` in the module's `server/jobs.ts`, as `src/modules/notes/server/jobs.ts` does. Its name, written in words, and its `subject` columns are what an operator reads on the Jobs page. The module's server registration supplies a producer Layer that registers the queue definitions without starting a consumer, as `server/producer.ts` does. Use `jobModule` from `@shivaedev/jobs/server/jobModule.ts` in the module's `server/worker.ts` to contribute `queues` and `workers` fields to its server registration. The module's registration joins the generated server module list by its folder; the application's description holds that list, and both processes start from the description.
 
 Call `jobs.enqueue(queue, payload)` inside the command's `transact` alongside the repository write, as the notes `create` operation does in `server/Create.ts`. An enqueue failure rolls back the note write, so a saved note always has its word-count work queued.
 

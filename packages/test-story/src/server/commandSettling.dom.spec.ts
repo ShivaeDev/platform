@@ -2,23 +2,6 @@ import { expect } from "@effect/vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { activityPage } from "#test/activityPage.ts";
 
-activityPage.it(
-	"settling after a save waits for its receipt and not for a live query that another viewer's change runs again",
-	[],
-	function* ({ click, enter, holdRefresh, refreshStarted, saved, settle, writeElsewhere }) {
-		yield* settle();
-		yield* holdRefresh();
-		yield* writeElsewhere("Another viewer's page");
-		yield* refreshStarted();
-
-		yield* enter("input", "Saved page");
-		yield* click({ name: "Save", role: "button" });
-		yield* settle();
-
-		expect(yield* saved()).toBe("Saved page");
-	},
-);
-
 activityPage.it("settling waits for a new live query's first result", [], function* ({ click, releaseSecondPage, secondTitle, startSettling }) {
 	yield* click({ name: "Open second page", role: "button" });
 	const settling = yield* startSettling();

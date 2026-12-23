@@ -36,7 +36,7 @@ app.it(
 );
 ```
 
-- **Order.** Records written in a row share one timestamp. A story about their order moves the clock between the writes, and the query needs a [unique last column to sort by](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#newest-rows-per-group-distinct-on-and-grouped-aggregates).
+- **Order.** Records written in a row share one timestamp. A story about their order moves the clock between the writes, and the query needs a [unique last column to sort by](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#the-newest-few-of-each-group).
 - **Where the clock reaches.** Hosts, workers and screens that `create` or a trait opens run on it. The kit's `layer` does not, because its services outlive the story. A native HTTP handler needs the Effect context from when it was made, as with `HttpEffect.toWebHandlerWith(context)`.
 - **Libraries that read the wall clock**, such as Better Auth or JOSE, ignore it. Wrap the work in `withControlledDate(effect)` from `@shivaedev/test-story/server/adapters/withControlledDate.ts`, and `Date` follows the story's clock too.
 - **Long jumps sign people out.** `signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` mints a new session for the same account.

@@ -26,12 +26,12 @@ const jobs = Context.get(context, Jobs);
 
 ## The work ran
 
-After the story's act, `runUntilIdle()` lets the workers run until no job is left that is due, retries included, and returns the jobs that failed for good on the way. Then read what the app shows. Name queues to wait for those alone, for a story that holds a job in another queue:
+After the story's act, `runUntilIdle()` lets the workers run until no job is left that is due, retries included, and returns the jobs whose last attempt failed since the wait before: `state` is `"failed"` for good, or `"retry"` while the job waits for its next attempt. It also tells them in the story, so a failed story shows why nothing arrived. Then read what the app shows. Name queues to wait for those alone, for a story that holds a job in another queue:
 
 ```ts
 yield* jobs.enqueue(SendEmail, { userId: 42 });
 const failed = yield* testing.runUntilIdle();
-// [] or [{ queue: "send-email", id: "<id>", failure: "smtp down" }]
+// [] or [{ queue: "send-email", id: "<id>", failure: "smtp down", state: "retry" }]
 yield* testing.runUntilIdle([SendEmail]);
 ```
 

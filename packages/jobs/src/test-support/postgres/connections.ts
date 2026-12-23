@@ -1,27 +1,11 @@
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import { PgBoss } from "pg-boss";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
-import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { runningIn } from "#test/postgres/engine.ts";
 import { clientErrorLines } from "#test/postgres/readouts.ts";
-
-const Backend = Schema.Tuple([Schema.Struct({ pid: Schema.Number })]);
-
-function databaseOf(engine: DatabaseEngine, name: string): ClientDatabase {
-	const db = runningIn(engine, name).client.getDb?.();
-	if (db === undefined) {
-		throw new Error(`${name}'s client exposes no database`);
-	}
-	return db;
-}
-
-async function pidOf(db: ClientDatabase) {
-	const { rows } = await db.executeSql("select pg_backend_pid() as pid");
-	return Schema.decodeUnknownSync(Backend)(rows)[0].pid;
-}
 
 export function connectionVerbs(engine: DatabaseEngine, tell: (line: string) => void) {
 	let unlock: Effect.Effect<unknown, unknown> = Effect.void;
@@ -35,13 +19,6 @@ export function connectionVerbs(engine: DatabaseEngine, tell: (line: string) => 
 					client.emit("error", new Error(message));
 				}
 			});
-		},
-		connectionDrops: (name: string) => {
-			tell(`PostgreSQL terminates a connection ${name} holds`);
-			return Effect.flatMap(
-				Effect.promise(() => pidOf(databaseOf(engine, name))),
-				(pid) => engine.sql`select pg_terminate_backend(${pid})`,
-			);
 		},
 		lockTable: (table: "job" | "version") => {
 			tell(`a second connection locks the ${table} table`);
