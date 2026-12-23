@@ -19,17 +19,19 @@ const FIXTURES = {
 	"apps/imported/package.json": '{ "name": "imported", "private": true }',
 	"apps/imported/src/fixture.ts": PRODUCTION,
 	"apps/indirect/package.json": '{ "name": "indirect", "private": true }',
-	"apps/indirect/src/cycle.ts": 'import "../../shippedHarness/src/harness.ts";\n',
+	"apps/indirect/src/cycle.ts": 'import "../../releasedHarness/src/harness.ts";\n',
 	"apps/indirect/src/fixture.ts": PRODUCTION,
 	"apps/installed/package.json": '{ "name": "installed", "private": true, "bin": "./src/fixture.ts" }',
 	"apps/installed/src/fixture.ts": PRODUCTION,
 	"apps/published/package.json": '{ "name": "published" }',
 	"apps/published/src/fixture.ts": PRODUCTION,
+	"apps/releasedHarness/package.json": '{ "name": "releasedHarness", "private": true }',
+	"apps/releasedHarness/src/harness.ts": 'import "../../indirect/src/fixture.ts";\n',
 	"apps/rootStarted/package.json": '{ "name": "rootStarted", "private": true }',
 	"apps/rootStarted/src/fixture.ts": PRODUCTION,
 	"apps/server/package.json": '{ "name": "server" }',
 	"apps/server/src/app.ts": `import "../../imported/src/fixture.ts";
-import "../../shippedHarness/src/harness.ts";
+import "../../releasedHarness/src/harness.ts";
 export type { Fixture } from "../../typed/src/fixture.ts";
 import "./test-support/shop.ts"; // reported: Imports test code through "./test-support/shop.ts".
 `,
@@ -38,8 +40,8 @@ import "../../harness/src/harness.ts";
 import "../../imported/src/fixture.ts";
 import "../../installed/src/fixture.ts";
 import "../../published/src/fixture.ts";
+import "../../releasedHarness/src/harness.ts";
 import "../../rootStarted/src/fixture.ts";
-import "../../shippedHarness/src/harness.ts";
 import "../../started/src/fixture.ts";
 import "../../startedBuild/src/fixture.ts";
 import "../../testScript/src/fixture.ts";
@@ -47,8 +49,6 @@ import "../../typed/src/fixture.ts";
 import "./test-support/shop.ts";
 `,
 	"apps/server/src/test-support/shop.ts": "export const shop = 1;\n",
-	"apps/shippedHarness/package.json": '{ "name": "shippedHarness", "private": true }',
-	"apps/shippedHarness/src/harness.ts": 'import "../../indirect/src/fixture.ts";\n',
 	"apps/started/package.json": '{ "name": "started", "private": true, "scripts": { "start": "node ./src/fixture.ts" } }',
 	"apps/started/src/fixture.ts": PRODUCTION,
 	"apps/startedBuild/package.json": '{ "name": "startedBuild", "private": true, "scripts": { "start": "node ./dist/fixture.js" } }',
