@@ -19,7 +19,7 @@ export default [
 					"packages/identity/src/PermissionSession.ts",
 				),
 				browserCode,
-				packages("access", "contract", "errors", "form", "types"),
+				packages("access", "contract", "errors", "form"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
 		)
@@ -49,7 +49,7 @@ export default [
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/PermissionSession.ts",
 				),
-				packages("access", "contract", "errors", "form", "types"),
+				packages("access", "contract", "errors", "form"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
 		)

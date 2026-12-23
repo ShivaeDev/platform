@@ -1,24 +1,21 @@
 import { RegistryProvider } from "@effect/atom-react";
+import { Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { createElement, type ReactNode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { browserTracing } from "#client/adapters/browserTracing.ts";
 
-// One layer for the page: a second start, as after a phone's failed one, shares it instead of sending every trace twice.
-const tracing = browserTracing();
-
-function pageRoot(): HTMLElement {
-	const found = document.getElementById("root");
-	if (found !== null) {
-		return found;
-	}
-	const added = document.createElement("div");
-	added.id = "root";
-	return document.body.appendChild(added);
+interface StartClientOptions {
+	readonly serviceName?: string;
 }
 
-export function startClient(app: ReactNode): Root {
-	const container = pageRoot();
+let serviceName: string | undefined;
+// One layer for the page: a second start, as after a phone's failed one, shares it instead of tracing twice.
+const tracing = Layer.suspend(() => browserTracing({ serviceName }));
+
+export function startClient(app: ReactNode, options: StartClientOptions = {}): Root {
+	const container = document.getElementById("root") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "root" }));
+	serviceName = options.serviceName;
 	Atom.runtime.addGlobalLayer(tracing);
 	const started = createElement(RegistryProvider, null, app);
 	// The build wrote this page's markup into the root, so React attaches to it instead of replacing it.

@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import type { SessionRuntime } from "#client/authSession.ts";
-import type { deployUpdate } from "#client/deployUpdate.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";
 import { ListFailure, ListLoading } from "#test/notes/listLook.tsx";
-import { NewVersion } from "#test/notes/NewVersion.tsx";
 import { NotFound } from "#test/notes/NotFound.tsx";
 import { Notices, ShellNotices } from "#test/notes/Notices.tsx";
 import { Shell } from "#test/notes/Shell.tsx";
@@ -16,10 +14,9 @@ interface RoutingProps {
 	readonly noticeCorner: string;
 	readonly parts: AppParts;
 	readonly runtime: SessionRuntime;
-	readonly update: ReturnType<typeof deployUpdate> | undefined;
 }
 
-export function routing({ auth: { signOut }, noticeCorner, parts, runtime, update }: RoutingProps) {
+export function routing({ auth: { signOut }, noticeCorner, parts, runtime }: RoutingProps) {
 	return {
 		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
 		notFound: NotFound,
@@ -32,7 +29,6 @@ export function routing({ auth: { signOut }, noticeCorner, parts, runtime, updat
 		shell: ({ children }: { readonly children: ReactNode }) => (
 			<ShellNotices className={noticeCorner} parts={parts} runtime={runtime}>
 				<Shell parts={parts} signOut={signOut}>
-					<NewVersion update={update} />
 					{children}
 				</Shell>
 			</ShellNotices>

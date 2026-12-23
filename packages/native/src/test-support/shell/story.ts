@@ -100,10 +100,6 @@ export const nativeShell = storyKit({
 				return yield* Fiber.join(starting);
 			}),
 			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closes: () => {
-				story.tell("the phone ends the app");
-				return phoneOf(shell).closes();
-			},
 			closesAndReopens: (link?: string) => {
 				story.tell(`the phone ends the app, and ${link === undefined ? "the person opens it again" : `the link ${link} opens it again`}`);
 				return phoneOf(shell).closesAndReopens(link);

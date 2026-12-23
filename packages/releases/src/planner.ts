@@ -107,19 +107,20 @@ export const computePlan = Effect.fn("Releases.computePlan")(function* (
 	}
 	const breakingDependencies = raiseShells(packages, changesets, bumps);
 	const releases: Release[] = [];
-	for (const [name, bump] of [...bumps].sort(([left], [right]) => left.localeCompare(right))) {
-		const pkg = packages.find((candidate) => candidate.manifest.name === name);
-		if (pkg === undefined) {
-			return yield* new ReleaseError({ message: `Package ${name} disappeared while planning.` });
+	for (const { directory, manifest } of packages.toSorted((left, right) => left.manifest.name.localeCompare(right.manifest.name))) {
+		const { name, version } = manifest;
+		const bump = bumps.get(name);
+		if (bump === undefined) {
+			continue;
 		}
 		const forwarded = breakingDependencies.get(name);
 		releases.push({
 			...(forwarded === undefined ? {} : { breakingDependencies: forwarded }),
 			bump,
-			directory: pkg.directory,
-			from: pkg.manifest.version,
+			directory,
+			from: version,
 			name,
-			to: yield* nextVersion(name, pkg.manifest.version, bump),
+			to: yield* nextVersion(name, version, bump),
 		});
 	}
 	return { changesets: [...sources].sort((left, right) => left.name.localeCompare(right.name)), releases } satisfies ReleasePlan;

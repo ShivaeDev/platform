@@ -2,7 +2,6 @@ import { Cause, Context, Deferred, Effect, Queue, Schema, Scope, Stream, Subscri
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { collection, type Key } from "@shivaedev/changes/keys.ts";
-import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { Reconciler } from "#Reconciler.ts";
 import { run } from "#run.ts";
 
@@ -14,17 +13,16 @@ export interface Task {
 }
 class WorkerName extends Context.Service<WorkerName, string>()("@shivaedev/reconciler/test/WorkerName") {}
 export interface Worker {
+	broken: boolean;
 	readonly entered: Queue.Queue<void>;
-	failure: "defect" | "typed" | undefined;
 	gate: Deferred.Deferred<void> | undefined;
-	readonly handle: Reconciler<SqlError | string>;
+	readonly handle: Reconciler<SqlError>;
 	readonly passes: string[][];
 	readonly readEntered: Queue.Queue<void>;
 	readGate: Deferred.Deferred<void> | undefined;
 	readonly reads: Task[][];
 	readonly scope: Scope.Closeable;
 	readonly settled: Queue.Queue<void>;
-	readonly spans: () => Effect.Effect<string[]>;
 }
 
 export const makeEngine = Effect.gen(function* () {
@@ -42,7 +40,6 @@ export const open = Effect.fnUntraced(function* (
 	const readEntered = yield* Queue.unbounded<void>();
 	const passes: string[][] = [];
 	const reads: Task[][] = [];
-	const { names: spans, tracer } = yield* spanRecorder;
 	const gate = options.blocked ? yield* Deferred.make<void>() : undefined;
 	const readGate = options.readBlocked ? yield* Deferred.make<void>() : undefined;
 	const scope = yield* Scope.fork(yield* Effect.scope);
@@ -56,11 +53,8 @@ export const open = Effect.fnUntraced(function* (
 				if (worker.gate !== undefined) {
 					yield* Deferred.await(worker.gate);
 				}
-				if (worker.failure === "defect") {
+				if (worker.broken) {
 					return yield* Effect.die(new Error(`${workerName} broke`));
-				}
-				if (worker.failure === "typed") {
-					return yield* Effect.fail(`${workerName} refused`);
 				}
 			}),
 		due: (rows) => {
@@ -78,8 +72,8 @@ export const open = Effect.fnUntraced(function* (
 			}
 			return rows;
 		}),
-	}).pipe(Effect.provideService(WorkerName, name), Scope.provide(scope), Effect.withTracer(tracer));
-	worker = { entered, failure: undefined, gate, handle, passes, readEntered, readGate, reads, scope, settled, spans };
+	}).pipe(Effect.provideService(WorkerName, name), Scope.provide(scope));
+	worker = { broken: false, entered, gate, handle, passes, readEntered, readGate, reads, scope, settled };
 	engine.workers.set(name, worker);
 	yield* SubscriptionRef.changes(handle.state).pipe(
 		Stream.runForEach((state) => (state.status === "waiting" ? Queue.offer(settled, undefined).pipe(Effect.asVoid) : Effect.void)),

@@ -6,6 +6,7 @@ import { namedHost } from "@shivaedev/contract/namedHost.ts";
 
 export interface BrowserTracingOptions {
 	readonly fetch?: typeof globalThis.fetch;
+	readonly serviceName?: string | undefined;
 }
 
 const MAX_BATCH_SIZE = 32;
@@ -58,7 +59,7 @@ export function browserTracing(options: BrowserTracingOptions = {}) {
 	const tracer = Layer.suspend(() =>
 		OtlpTracer.layer({
 			maxBatchSize: MAX_BATCH_SIZE,
-			resource: { serviceName: "browser" },
+			resource: { serviceName: options.serviceName ?? "browser" },
 			url: new URL(BROWSER_TRACES_PATH, namedHost()?.origin ?? window.location.href).href,
 		}),
 	);

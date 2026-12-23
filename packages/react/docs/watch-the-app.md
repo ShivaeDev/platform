@@ -10,6 +10,12 @@ An app without `SessionApp` calls `useBrowserErrors()` from `@shivaedev/react/cl
 
 ## Traces
 
-A trace shows what a click caused: the command, the queries and the SQL behind them. Every save of a form, every command of `useAction` and `usePendingCommand`, and every action of a notice starts a trace of its own, under the service name `browser`.
+A trace shows what a click caused: the command, the queries and the SQL behind them. Every save of a form, every command of `useAction` and `usePendingCommand`, and every action of a notice starts a trace of its own.
 
 The page sends the traces to [your server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), which passes them on to your collector. When the page's server does not take traces, because it is not Platform's, the page logs one warning and stops sending.
+
+In the traces the page is called `browser`. Give it a name of your own where several apps share one collector:
+
+```tsx
+startClient(<App />, { serviceName: "notes-web" });
+```

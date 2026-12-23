@@ -5,17 +5,13 @@ const RESOURCE_FOLDER =
 
 const RESOURCE_FILE = /^[a-z][a-z0-9_]*(?:\.9)?\.[a-z0-9]+$/u;
 
-const CODE = /\.[cm]?[jt]sx?$/u;
-
 function sourceSetOf(file: string, inventory: ReadonlySet<string>) {
 	const match = /^(?<module>.*\/)?src\/(?<sourceSet>[^/]+)\/(?<relative>.*)$/u.exec(file);
 	if (match?.groups === undefined) {
 		return undefined;
 	}
 	const { module = "", sourceSet = "", relative = "" } = match.groups;
-	return inventory.has(`${module}src/main/AndroidManifest.xml`) || inventory.has(`${module}src/${sourceSet}/AndroidManifest.xml`)
-		? { folder: `${module}src/${sourceSet}`, name: sourceSet, relative }
-		: undefined;
+	return inventory.has(`${module}src/main/AndroidManifest.xml`) ? { folder: `${module}src/${sourceSet}`, relative } : undefined;
 }
 
 export function androidResources(files: readonly string[]) {
@@ -27,17 +23,13 @@ export function androidResources(files: readonly string[]) {
 		if (sourceSet === undefined) {
 			continue;
 		}
-		if (/^[a-z][a-zA-Z0-9]*$/u.test(sourceSet.name) && /^(?:java\/|kotlin\/|res\/|AndroidManifest\.xml$)/u.test(sourceSet.relative)) {
-			folders.add(sourceSet.folder);
-		}
-		const [res, directory, name, ...nested] = sourceSet.relative.split("/");
+		folders.add(sourceSet.folder);
+		const [res, directory] = sourceSet.relative.split("/");
 		if (res !== "res" || directory === undefined || !RESOURCE_FOLDER.test(directory)) {
 			continue;
 		}
 		folders.add(`${sourceSet.folder}/res/${directory}`);
-		if (name !== undefined && nested.length === 0 && !CODE.test(name)) {
-			resources.add(file);
-		}
+		resources.add(file);
 	}
 	return {
 		folders,

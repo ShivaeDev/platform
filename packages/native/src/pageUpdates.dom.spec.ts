@@ -18,7 +18,7 @@ pageUpdates.it(
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* outcomes([
-			["offer", () => offer(), "The new version is ready"],
+			["offer", () => offer(), "A new version is ready."],
 			["running", () => running(), "the installed page"],
 		]);
 
@@ -54,20 +54,17 @@ pageUpdates.it(
 pageUpdates.it(
 	"an update waits while the host has not answered a removal",
 	[installed()],
-	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes }) {
+	function* ({ canRestart, click, offer, publishes, removesNote, restarts, resumes }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		const { hostAnswers } = yield* removesNote();
-		expect(yield* offer()).toBe("The new version waits until your change is saved");
-
-		yield* click("Restart");
 		yield* outcomes([
-			["problem", () => problem(), "That did not work"],
-			["restarts", () => restarts(), []],
+			["offer", () => offer(), "A new version is ready."],
+			["Restart can be pressed", () => canRestart(), false],
 		]);
 
 		yield* hostAnswers();
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* canRestart()).toBe(true);
 		yield* click("Restart");
 		expect(yield* restarts()).toStrictEqual(["the second page"]);
 	},
@@ -80,7 +77,7 @@ pageUpdates.it(
 		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
 		yield* resumes();
 		yield* outcomes([
-			["offer", () => offer(), "This app is too old"],
+			["offer", () => offer(), "A new version is in the store."],
 			["holds", () => holds(), []],
 		]);
 
@@ -90,7 +87,7 @@ pageUpdates.it(
 		yield* installsStoreBuild(4, "the page of build 4");
 		yield* publishes("the next page for new native code", { minimumBuild: PLENTY });
 		yield* closesAndReopens();
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* offer()).toBe("A new version is ready.");
 	},
 );
 
@@ -102,7 +99,7 @@ pageUpdates.it(
 		yield* resumes();
 		yield* closesAndReopens();
 		yield* outcomes([
-			["offer", () => offer(), "This app is too old"],
+			["offer", () => offer(), "A new version is in the store."],
 			["running", () => running(), "the installed page"],
 			["holds", () => holds(), []],
 		]);
@@ -159,7 +156,7 @@ pageUpdates.it(
 	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
 		const second = yield* publishes("the second page");
 		yield* resumes();
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* offer()).toBe("A new version is ready.");
 		yield* second.withdrawn;
 		yield* resumes();
 		yield* outcomes([

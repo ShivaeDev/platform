@@ -1,11 +1,11 @@
-import { Cause, Option } from "effect";
+import { Option } from "effect";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { AuthSession } from "#client/authSession.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
-import { useFailureWording } from "#client/useFailureWording.ts";
+import { useFailureLayout } from "#client/useFailureLayout.ts";
 
 export interface SessionCheck {
 	readonly answered: RegisteredSession | null | undefined;
@@ -19,10 +19,10 @@ export function useSessionCheck(
 	loadFailure: ComponentType<FailureLayout> = FailureScreen,
 ): SessionCheck {
 	const { cause, data, refresh } = useQuery(session.atom);
-	const word = useFailureWording();
+	const layoutOf = useFailureLayout();
 	if (Option.isSome(data) || Option.isNone(cause)) {
 		return { answered: Option.getOrUndefined(data), waiting: checking };
 	}
-	const failure = { error: Cause.squash(cause.value), message: word(cause.value), retry: refresh, retrying: false };
+	const failure = layoutOf({ cause: cause.value, retry: refresh, retrying: false });
 	return { answered: undefined, waiting: createElement(loadFailure, failure) };
 }

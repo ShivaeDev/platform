@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ConfigProvider, Effect } from "effect";
 import { TestConsole } from "effect/testing";
-import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
+import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { setupDatabases } from "#setupDatabases.ts";
@@ -17,7 +17,7 @@ export const databaseSetup = storyKit({
 			"DATABASE_URL": `${LOCAL_SERVER}/local_${unique}`,
 			"TEST_DATABASE_URL": `${LOCAL_SERVER}/specs_${unique}`,
 		};
-		return Effect.succeed({ env, postgres: localPostgres({}), unique });
+		return Effect.succeed({ env, unique });
 	},
 	layer: NodeServices.layer,
 	name: "database setup",
@@ -25,7 +25,7 @@ export const databaseSetup = storyKit({
 	verbs: (state, story) => {
 		const cleanup = Effect.gen(function* () {
 			for (const value of Object.values(state.env)) {
-				yield* state.postgres.sql(`${LOCAL_SERVER}/postgres`, `DROP DATABASE IF EXISTS "${new URL(value).pathname.slice(1)}"`);
+				yield* sql(`${LOCAL_SERVER}/postgres`, `DROP DATABASE IF EXISTS "${new URL(value).pathname.slice(1)}"`);
 			}
 		});
 		const prepare = Effect.acquireRelease(
@@ -35,7 +35,7 @@ export const databaseSetup = storyKit({
 		return {
 			connectedDatabases: () =>
 				Effect.forEach(Object.entries(state.env), ([setting, url]) =>
-					Effect.map(state.postgres.sql(url, "SELECT current_database()"), (name) => [setting, name.replace(state.unique, "<unique>")]),
+					Effect.map(sql(url, "SELECT current_database()"), (name) => [setting, name.replace(state.unique, "<unique>")]),
 				).pipe(Effect.map(Object.fromEntries)),
 			prepareDatabases: () => {
 				story.tell("the application prepares the databases named in DATABASE_URL and TEST_DATABASE_URL");

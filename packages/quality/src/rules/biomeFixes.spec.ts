@@ -16,6 +16,11 @@ const INDEX_OF = {
 	path: "src/contains.ts",
 };
 
+const CARD = {
+	content: "const Card = () => (\n\t<div>\n\t\t<b>card</b>\n\t</div>\n);\n\nexport { Card };\n",
+	path: "src/Card.tsx",
+};
+
 const TWO_ROUNDS = { content: 'export function isA(text: string): boolean {\n\treturn text.indexOf("a") == 0;\n}\n', path: "src/is-a.ts" };
 
 repositoryStory.it(
@@ -85,6 +90,17 @@ repositoryStory.it(
 			["later date", () => reads("src/later.ts"), LATER_VISIT.content],
 			["indexOf", () => reads("src/contains.ts"), INDEX_OF.content],
 		]);
+	},
+	CLI_TIMEOUT,
+);
+
+repositoryStory.it(
+	"quality fix keeps the markup that a component written as an arrow function returns",
+	[qualityInstalled(), repositoryHas(CARD)],
+	function* ({ reads, runs }) {
+		yield* runs("fix");
+
+		yield* assertThat(yield* reads("src/Card.tsx"), (actual) => actual.toBe(CARD.content));
 	},
 	CLI_TIMEOUT,
 );

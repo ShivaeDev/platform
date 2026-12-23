@@ -19,7 +19,6 @@ export interface AppParts {
 		| "remembered session"
 		| "stored notes"
 		| "warm list"
-		| "word of a new version"
 	>;
 	theme?: Theme;
 }

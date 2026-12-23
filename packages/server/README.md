@@ -145,7 +145,7 @@ With `spa`, an address that is no file opens the app, so a link to `/notes/42` w
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
-To tell people with an open tab that there is a new release, use `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts`. It works when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
+People with an open tab [learn of a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) by themselves.
 
 If people also type `example.com` for `www.example.com`, list it, and they are led to the same page at `PUBLIC_URL`:
 
@@ -311,15 +311,16 @@ A tool that runs only beside its user, with no database or no sign-in, is descri
 
 ## Test it
 
-A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) and calls it as a person would. Give it your description and `replacements` for what it must not reach, and its settings through Effect's `ConfigProvider`:
+A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) and calls it as a person would. Give `startedHost` your app, with `replacements` for what it must not reach:
 
 ```ts
-const settings = ConfigProvider.fromEnv({ env: { DATABASE_URL: databaseUrl, PORT: "0" } });
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-export const host = webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web).pipe(Layer.provide(ConfigProvider.layer(settings)));
+const host = yield* startedHost(webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web));
+const visitor = yield* host.visitor();
 ```
 
-`PORT: "0"` takes any free port. The [starter's kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/host.ts) is one to copy.
+[test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) shows how to change its settings and how to put it behind a proxy.
 
 ## Install
 

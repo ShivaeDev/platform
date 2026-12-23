@@ -10,11 +10,13 @@ import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
 import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolverLayer.ts";
+import type { AssetOptions } from "#AssetOptions.ts";
 import { boundedRpcRequest } from "#boundedRpcRequest.ts";
 import { boundedRpcSocket } from "#boundedRpcSocket.ts";
 import type { HostSessions } from "#hostOptions.ts";
 import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
 import type { hostTransport } from "#hostTransport.ts";
+import { pageScript } from "#pageScript.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
 import type { RequestRequirements } from "#requestServices.ts";
 import { rpcRequestTracing } from "#rpcRequestTracing.ts";
@@ -27,7 +29,7 @@ type BuiltRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TReque
 	typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>
 >;
 type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never> = {
-	readonly config?: { readonly buildVersion?: string };
+	readonly assets?: AssetOptions;
 	readonly group: RpcGroup.RpcGroup<TRpcs>;
 	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
 	readonly requestServices?: Layer.Layer<TRequestServices, never, TRequestRequirements>;
@@ -78,6 +80,7 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements,
 			? rpcRequestTracing(sensitive)
 			: Layer.mergeAll(authenticatedLayer(), maybeAuthenticatedLayer(), rpcRequestTracing(sensitive)),
 	);
+	const script = options.assets === undefined ? Effect.succeed(undefined) : pageScript(options.assets);
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			yield* validateReadPolicies(options.group);
@@ -127,7 +130,8 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements,
 			);
 		}),
 	).pipe(
-		Layer.provide(Layer.merge(middleware, servedHandlers(options.group, options.handlers, options.config?.buildVersion))),
+		Layer.provide(middleware),
+		Layer.provide(Layer.unwrap(Effect.map(script, (served) => servedHandlers(options.group, options.handlers, served)))),
 		Layer.provide(RpcSerialization.layerNdjson),
 	);
 }
