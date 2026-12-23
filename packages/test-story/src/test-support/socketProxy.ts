@@ -23,17 +23,17 @@ export const socketProxy = storyKit({
 			Stream.runForEach((hint) => Queue.offer(hints, hint)),
 			Effect.forkScoped,
 		);
-		const initialHint = yield* Queue.take(hints);
-		const initialResult = yield* client["page.get"]({ id: 1 });
+		yield* Queue.take(hints);
+		yield* client["page.get"]({ id: 1 });
 		yield* transport.opened;
 		yield* Queue.clear(transport.sent);
 		const pending: { read?: Fiber.Fiber<string, unknown>; reconnect?: Promise<void>; reconnected: boolean } = { reconnected: false };
-		return { client, hints, initialHint, initialResult, pending, proxy, transport, writer };
+		return { client, hints, pending, proxy, transport, writer };
 	},
 	inspect: ({ pending, transport }) => ({ reconnected: pending.reconnected, sockets: transport.addresses() }),
 	name: "WebSocket forwarding proxy",
 	stages: [],
-	verbs: ({ client, hints, initialHint, initialResult, pending, proxy, transport, writer }, story) => ({
+	verbs: ({ client, hints, pending, proxy, transport, writer }, story) => ({
 		clientCloses: () => transport.closed,
 		clientOpens: () => transport.opened,
 		disconnect: () =>
@@ -49,15 +49,12 @@ export const socketProxy = storyKit({
 			story.tell("the proxy holds traffic in both directions");
 			return Effect.sync(proxy.hold);
 		},
-		initialHint: () => initialHint,
-		initialResult: () => initialResult,
 		nextHint: () => Queue.take(hints),
 		online: () => {
 			story.tell("the proxy restores traffic");
 			return Effect.sync(proxy.online);
 		},
 		queuedHints: () => Queue.clear(hints),
-		read: () => client["page.get"]({ id: 1 }),
 		readElsewhere: () => writer["page.get"]({ id: 1 }),
 		readPending: () => pending.read?.pollUnsafe() === undefined,
 		readResult: () => {

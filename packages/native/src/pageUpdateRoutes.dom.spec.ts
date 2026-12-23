@@ -17,7 +17,7 @@ for (const system of ["Android", "iOS"] as const) {
 
 			yield* click("Restart");
 			yield* outcomes([
-				["problem", () => problem(), "That did not work"],
+				["problem", () => problem(), "That did not work. Try again later."],
 				["running", () => running(), "the installed page"],
 				["route", () => route(), NOTICED_ON],
 			]);

@@ -6,8 +6,10 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { inHost } from "#test/app/accountDataVerbs.ts";
 import type { Callers } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
@@ -100,6 +102,11 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			const profiles = yield* host.profilesOf(names.map(idOf));
 			return profiles.map((profile) => ({ ...profile, id: named(profile.id) }));
 		}),
+		removes: (name: string) => {
+			tell(`${name} is deleted from the people list`);
+			const deletion = directory.deleteUser(idOf(name)).pipe(Effect.provideService(AccountDeletion, host.deletion));
+			return inHost(host, answered(Effect.as(deletion, "deleted")));
+		},
 		renames: (name: string, to: string, image: string) => {
 			tell(`${name} changes the name to ${to} and the image to ${image}`);
 			return authRequest(host, "update-user", { cookie: account(name).cookie, origin: host.baseUrl }, { image, name: to });

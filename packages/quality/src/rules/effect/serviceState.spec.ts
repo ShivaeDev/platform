@@ -1,169 +1,290 @@
-import { expect } from "@effect/vitest";
 import { serviceModel } from "#rules/effect/serviceModel.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
-import { lookupCacheFiles, ownedServiceFiles } from "#test/ownedServiceFiles.ts";
-import { ruleCases } from "#test/ruleCases.ts";
-import { builtClient, modelFiles, serviceResolves } from "#test/serviceModelFiles.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { serviceResolves } from "#test/serviceModelFiles.ts";
+import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository(effectResolves(), serviceResolves());
+const SHOP = {
+	"src/borrowed.ts": `import { Cache, Effect, Ref, Scope } from "effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as SqlClient from "effect/sql/SqlClient";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { buildClient } from "./buildClient.ts";
+import { Subject as CallerWithClient } from "./callerWithClient.ts";
+import { Ledger, OptionalSettings, Prefix, Settings, Store, type StoreShape } from "./services.ts";
 
-for (const [name, initialize] of [
-	["a service key used directly as the initializer", "Store"],
-	["a repository", "Effect.gen(function* () { return yield* Store; })"],
-	["a ref that can retain dependencies after initialization", "Ref.make<StoreShape | undefined>(undefined)"],
-	["a dependency hidden in a ref", "Effect.gen(function* () { return yield* Ref.make(yield* Store); })"],
-	["a nested dependency bundle", "Effect.gen(function* () { return { nested: { store: yield* Store } }; })"],
-	["SqlClient", "Effect.gen(function* () { return yield* SqlClient.SqlClient; })"],
-	["an HTTP client", "Effect.gen(function* () { return yield* HttpClient.HttpClient; })"],
-	["optional configuration", "Effect.map(OptionalSettings, (settings) => settings)"],
-	["a scalar config service", "Effect.gen(function* () { return yield* Prefix; })"],
-	["configuration", "Effect.gen(function* () { return yield* Settings; })"],
-	["a pure closure over config", "Effect.gen(function* () { const settings = yield* Settings; return { endpoint: () => settings.endpoint }; })"],
-	[
-		"a closure over a service without a declared shape",
-		"Effect.gen(function* () { const ledger = yield* Ledger; return { read: () => ledger.read() }; })",
-	],
-	["a closure over a repository", "Effect.gen(function* () { const store = yield* Store; return { read: () => store.read() }; })"],
-] as const) {
-	ruleCases.it(`service model rejects initializer state containing ${name}`, [repository.has(...modelFiles(initialize))], function* ({ check }) {
-		const findings = yield* check(serviceModel);
+const methods = () => ({});
+const acquire = Effect.fnUntraced(function* () {
+	return yield* Store;
+});
 
-		expect(findings).toStrictEqual([
-			expect.objectContaining({
-				file: "src/inventory/service.ts",
-				message: expect.stringContaining("Initializer state carries a dependency. Declare it in requires and yield it in each operation."),
-			}),
-		]);
-	});
-}
+export const Key = defineService({
+	id: "shop/Key",
+	initialize: Store, // reported: Initializer state carries a dependency. Declare it in requires and yield it in each operation.
+	methods,
+	requires: [Store],
+});
+export const Repository = defineService({
+	id: "shop/Repository",
+	initialize: Effect.gen(function* () { // reported
+		return yield* Store;
+	}),
+	methods,
+	requires: [Store],
+});
+export const LaterStore = defineService({
+	id: "shop/LaterStore",
+	initialize: Ref.make<StoreShape | undefined>(undefined), // reported
+	methods,
+	requires: [],
+});
+export const StoreInRef = defineService({
+	id: "shop/StoreInRef",
+	initialize: Effect.gen(function* () { // reported
+		return yield* Ref.make(yield* Store);
+	}),
+	methods,
+	requires: [Store],
+});
+export const Bundle = defineService({
+	id: "shop/Bundle",
+	initialize: Effect.gen(function* () { // reported
+		return { nested: { store: yield* Store } };
+	}),
+	methods,
+	requires: [Store],
+});
+export const Database = defineService({
+	id: "shop/Database",
+	initialize: Effect.gen(function* () { // reported
+		return yield* SqlClient.SqlClient;
+	}),
+	methods,
+	requires: [SqlClient.SqlClient],
+});
+export const Http = defineService({
+	id: "shop/Http",
+	initialize: Effect.gen(function* () { // reported
+		return yield* HttpClient.HttpClient;
+	}),
+	methods,
+	requires: [HttpClient.HttpClient],
+});
+export const Optional = defineService({
+	id: "shop/Optional",
+	initialize: Effect.map(OptionalSettings, (settings) => settings), // reported
+	methods,
+	requires: [OptionalSettings],
+});
+export const Scalar = defineService({
+	id: "shop/Scalar",
+	initialize: Effect.gen(function* () { // reported
+		return yield* Prefix;
+	}),
+	methods,
+	requires: [Prefix],
+});
+export const Configured = defineService({
+	id: "shop/Configured",
+	initialize: Effect.gen(function* () { // reported
+		return yield* Settings;
+	}),
+	methods,
+	requires: [Settings],
+});
+export const Endpoint = defineService({
+	id: "shop/Endpoint",
+	initialize: Effect.gen(function* () { // reported
+		const settings = yield* Settings;
+		return { endpoint: () => settings.endpoint };
+	}),
+	methods,
+	requires: [Settings],
+});
+export const StoreReader = defineService({
+	id: "shop/StoreReader",
+	initialize: Effect.gen(function* () { // reported
+		const store = yield* Store;
+		return { read: () => store.read() };
+	}),
+	methods,
+	requires: [Store],
+});
+export const LedgerReader = defineService({
+	id: "shop/LedgerReader",
+	initialize: Effect.gen(function* () { // reported
+		const ledger = yield* Ledger;
+		return { read: () => ledger.read() };
+	}),
+	methods,
+	requires: [Ledger],
+});
+export const Factory = defineService({
+	id: "shop/Factory",
+	initialize: acquire(), // reported
+	methods,
+	requires: [Store],
+});
+export const CallerClient = defineService({
+	id: "shop/CallerClient",
+	initialize: Effect.gen(function* () { // reported
+		return yield* CallerWithClient;
+	}),
+	methods,
+	requires: [CallerWithClient],
+});
+export const Client = defineService({
+	id: "shop/Client",
+	initialize: buildClient, // reported
+	methods,
+	requires: [SqlClient.SqlClient],
+});
+export const Attachments = defineService({
+	id: "shop/Attachments",
+	initialize: Effect.gen(function* () { // reported
+		const scope = yield* Scope.Scope;
+		const admission = yield* Ref.make(true);
+		const store = yield* Store;
+		return { admit: () => Ref.get(admission), attachments: new Map<string, Scope.Closeable>(), read: () => store.read(), scope };
+	}),
+	methods,
+	requires: [Store],
+});
+export const Accounts = defineService({
+	id: "shop/Accounts",
+	initialize: Effect.gen(function* () { // reported
+		const store = yield* Store;
+		const accounts = yield* Cache.make({ capacity: 16, lookup: (_key: string) => store.read(), requireServicesAt: "lookup" });
+		return { accounts };
+	}),
+	methods,
+	requires: [Store],
+});
+`,
+	"src/buildClient.ts": `import { Effect } from "effect";
+import * as SqlClient from "effect/sql/SqlClient";
 
-for (const [name, initialize] of [
-	["a ref", "Ref.make(0)"],
-	["a closure over an owned ref", "Effect.gen(function* () { const count = yield* Ref.make(0); return { read: () => Ref.get(count) }; })"],
-	["an owned scope", "Scope.make()"],
-	["the Layer's scope", "Effect.gen(function* () { return yield* Scope.Scope; })"],
-	[
-		"an acquired handle with an Effect finalizer",
-		"Effect.acquireRelease(Effect.sync(() => ({ close: () => Effect.void })), (handle) => handle.close())",
-	],
-	["an aliased caller", "Effect.gen(function* () { const ActingUser = Subject; return { caller: yield* ActingUser }; })"],
-	["the per-request caller", "Effect.gen(function* () { return { caller: yield* Subject }; })"],
-	["a lock", "Semaphore.make(1)"],
-	["a cached operation", "Effect.gen(function* () { return { today: yield* Effect.cached(load()) }; })"],
-	[
-		"a cache and captured caller data",
-		"Effect.gen(function* () { const caller = yield* Subject; return { cache: new Map<string, string>(), callerId: caller.id, count: yield* Ref.make(0) }; })",
-	],
-] as const) {
-	ruleCases.it(`service model accepts owned lifetime state with ${name}`, [repository.has(...modelFiles(initialize))], function* ({ check }) {
-		const findings = yield* check(serviceModel);
+export const buildClient = Effect.gen(function* () {
+	const sql = yield* SqlClient.SqlClient;
+	return { read: () => sql\`select 1\` };
+});
+`,
+	"src/callerWithClient.ts": `import { Context } from "effect";
+import type { StoreShape } from "./services.ts";
 
-		expect(findings).toStrictEqual([]);
-	});
-}
+export class Subject extends Context.Service<Subject, { readonly client: StoreShape }>()("shop/CallerWithClient") {}
+`,
+	"src/owned.ts": `import { Cache, Deferred, Effect, Exit, Ref, Scope, Semaphore } from "effect";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { Store, Subject } from "./services.ts";
 
-ruleCases.it(
-	"service model rejects a service returned by a named initializer factory",
-	[
-		repository.has(
-			...modelFiles("acquire()").map((file) => ({
-				...file,
-				content: file.content.replace(
-					"export const initialize",
-					"const acquire = Effect.fnUntraced(function* () { return yield* Store; });\nexport const initialize",
-				),
-			})),
-		),
-	],
-	function* ({ check }) {
-		expect(yield* check(serviceModel)).toStrictEqual([
-			expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") }),
-		]);
+const methods = () => ({});
+const load = Effect.fn("Shop.load")(function* () {
+	return yield* (yield* Store).read();
+});
+
+export const Count = defineService({ id: "shop/Count", initialize: Ref.make(0), methods, requires: [] });
+export const Lock = defineService({ id: "shop/Lock", initialize: Semaphore.make(1), methods, requires: [] });
+export const OwnScope = defineService({ id: "shop/OwnScope", initialize: Scope.make(), methods, requires: [] });
+export const LayerScope = defineService({
+	id: "shop/LayerScope",
+	initialize: Effect.gen(function* () {
+		return yield* Scope.Scope;
+	}),
+	methods,
+	requires: [],
+});
+export const Counter = defineService({
+	id: "shop/Counter",
+	initialize: Effect.gen(function* () {
+		const count = yield* Ref.make(0);
+		return { read: () => Ref.get(count) };
+	}),
+	methods,
+	requires: [],
+});
+export const Handle = defineService({
+	id: "shop/Handle",
+	initialize: Effect.acquireRelease(Effect.sync(() => ({ close: () => Effect.void })), (handle) => handle.close()),
+	methods,
+	requires: [],
+});
+export const Caller = defineService({
+	id: "shop/Caller",
+	initialize: Effect.gen(function* () {
+		return { caller: yield* Subject };
+	}),
+	methods,
+	requires: [Subject],
+});
+export const AliasedCaller = defineService({
+	id: "shop/AliasedCaller",
+	initialize: Effect.gen(function* () {
+		const ActingUser = Subject;
+		return { caller: yield* ActingUser };
+	}),
+	methods,
+	requires: [Subject],
+});
+export const CallerCache = defineService({
+	id: "shop/CallerCache",
+	initialize: Effect.gen(function* () {
+		const caller = yield* Subject;
+		return { cache: new Map<string, string>(), callerId: caller.id, count: yield* Ref.make(0) };
+	}),
+	methods,
+	requires: [Subject],
+});
+export const Today = defineService({
+	id: "shop/Today",
+	initialize: Effect.gen(function* () {
+		return { today: yield* Effect.cached(load()) };
+	}),
+	methods,
+	requires: [Store],
+});
+export const Accounts = defineService({
+	id: "shop/Accounts",
+	initialize: Effect.gen(function* () {
+		const accounts = yield* Cache.make({ capacity: 16, lookup: (_key: string) => load(), requireServicesAt: "lookup" });
+		return { accounts };
+	}),
+	methods,
+	requires: [Store],
+});
+export const Attachments = defineService({
+	id: "shop/Attachments",
+	initialize: Effect.gen(function* () {
+		const scope = yield* Scope.make();
+		const layerScope = yield* Scope.Scope;
+		const attachments = new Map<string, Scope.Closeable>();
+		const pending = new Map<string, Deferred.Deferred<void>>();
+		const admission = yield* Ref.make(true);
+		const handle = yield* Effect.acquireRelease(Effect.sync(() => ({ close: () => {} })), (opened) => Effect.sync(() => opened.close()));
+		return { admit: () => Ref.get(admission), attachments, close: () => Scope.close(scope, Exit.void), handle, layerScope, pending, scope };
+	}),
+	methods,
+	requires: [],
+});
+`,
+	"src/services.ts": `import { Context, Effect } from "effect";
+
+export interface StoreShape { readonly read: () => Effect.Effect<string> }
+export class Store extends Context.Service<Store, StoreShape>()("shop/Store") {}
+export class Ledger extends Context.Service<Ledger, Pick<StoreShape, "read">>()("shop/Ledger") {}
+export class Settings extends Context.Service<Settings, { readonly endpoint: string }>()("shop/Settings") {}
+export class OptionalSettings extends Context.Service<OptionalSettings, { readonly endpoint?: string }>()("shop/OptionalSettings") {}
+export class Prefix extends Context.Service<Prefix, string>()("shop/Prefix") {}
+export class Subject extends Context.Service<Subject, { readonly id: string }>()("shop/Subject") {}
+`,
+};
+
+ruleStory.it(
+	"effect/service-model reports every initializer that keeps a service, its configuration or a closure over one, and accepts state the service owns and the caller's data",
+	[effectResolves(), serviceResolves(), repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(serviceModel);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
-
-ruleCases.it(
-	"service model rejects a callable dependency hidden inside caller state",
-	[
-		repository.has(
-			...modelFiles("Effect.gen(function* () { return yield* Subject; })").map((file) => ({
-				...file,
-				content: file.content.replace("Subject, { readonly id: string }", "Subject, { readonly client: StoreShape }"),
-			})),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(serviceModel);
-
-		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
-	},
-);
-
-ruleCases.it(
-	"service model rejects client capabilities built from SqlClient in another module",
-	[
-		repository.has(
-			builtClient,
-			...modelFiles("buildClient").map((file) =>
-				file.path.endsWith("initialize.ts") ? { ...file, content: `import { buildClient } from "./buildClient.ts";\n${file.content}` } : file,
-			),
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(serviceModel);
-
-		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
-	},
-);
-
-for (const captured of [false, true]) {
-	ruleCases.it(
-		`service model ${captured ? "rejects an environment dependency beside" : "accepts"} owned scopes, acquired handles, maps and Ref closures`,
-		[repository.has(...ownedServiceFiles(captured))],
-		function* ({ check }) {
-			const findings = yield* check(serviceModel);
-
-			expect(findings).toStrictEqual(
-				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
-			);
-		},
-	);
-}
-
-for (const captured of [false, true]) {
-	ruleCases.it(
-		`service model ${captured ? "rejects an injected service beside" : "accepts"} its Layer scope and private Ref closures`,
-		[
-			repository.has(
-				...ownedServiceFiles(captured).map((file) => ({
-					...file,
-					content: file.content
-						.replace("yield* Scope.make()", "yield* Scope.Scope")
-						.replace(
-							"requires: [Store, Settings, OptionalSettings, Prefix, Subject, SqlClient.SqlClient, HttpClient.HttpClient]",
-							captured ? "requires: [Store]" : "requires: []",
-						),
-				})),
-			),
-		],
-		function* ({ check }) {
-			expect(yield* check(serviceModel)).toStrictEqual(
-				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
-			);
-		},
-	);
-}
-
-for (const captured of [false, true]) {
-	ruleCases.it(
-		`service model ${captured ? "rejects a cache lookup over a service yielded at setup" : "accepts a cache whose lookup yields its services per lookup"}`,
-		[repository.has(...lookupCacheFiles(captured))],
-		function* ({ check }) {
-			const findings = yield* check(serviceModel);
-
-			expect(findings).toStrictEqual(
-				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
-			);
-		},
-	);
-}

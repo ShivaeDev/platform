@@ -1,7 +1,6 @@
 import { posix } from "node:path";
 import { Effect, Order, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
-import { routeFiles } from "#inventory/routeFiles.ts";
 import { nativeNames } from "#naming/nativeNames.ts";
 import { packageLayout } from "#naming/packageLayout.ts";
 import { KEBAB, PASCAL, sameWord } from "#naming/words.ts";
@@ -26,7 +25,7 @@ function foldersIn(files: readonly string[]): readonly string[] {
 }
 
 function stemsIn(files: readonly string[]): ReadonlySet<string> {
-	return new Set(files.filter((file) => CODE.test(file)).map((file) => `${posix.dirname(file)}/${posix.basename(file).replace(CODE, "")}`));
+	return new Set(files.map((file) => `${posix.dirname(file)}/${posix.basename(file).replace(CODE, "")}`));
 }
 
 function isModule(folder: string, stems: ReadonlySet<string>): boolean {
@@ -85,14 +84,13 @@ function messageFor(folder: string, context: Context): string | undefined {
 }
 
 export const folderNames = defineRule({
-	check: ({ files, options, readText, root }) =>
+	check: ({ files, options, readText }) =>
 		Effect.gen(function* () {
 			const layout = yield* packageLayout({ files, readText });
-			const routes = yield* routeFiles(root);
 			const context: Context = {
 				content: gitignoreGlobs(globPatterns(options.content)),
 				names: layout.names,
-				owned: new Set([...nativeNames(files).folders, ...routes.folders]),
+				owned: nativeNames(files).folders,
 				stems: stemsIn(files),
 			};
 			return foldersIn(files).flatMap((folder): readonly Finding[] => {
@@ -101,7 +99,7 @@ export const folderNames = defineRule({
 			});
 		}),
 	description:
-		"Folders cannot be named internal. A trailing run of a package's folder path joined with hyphens matches its unscoped name, with each segment singular or plural. A module folder is named after its main file, a content folder in snake_case and every other folder in kebab-case. TanStack Router configuration owns route folder names. This rule's content option in quality.config.ts lists the content.",
+		"Folders cannot be named internal. A trailing run of a package's folder path joined with hyphens matches its unscoped name, with each segment singular or plural. A module folder is named after its main file, a content folder in snake_case and every other folder in kebab-case. This rule's content option in quality.config.ts lists the content.",
 	id: "files/folder-names",
 	options: Schema.toStandardSchemaV1(FolderNamesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
 	validate: validateGlobs,
