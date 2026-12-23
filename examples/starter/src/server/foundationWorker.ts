@@ -6,7 +6,6 @@ import { AppAuth } from "#server/AppAuth.ts";
 
 const SweepExpiredSessions = defineSchedule({
 	cron: "0 0 * * *",
-	label: "Expired sessions",
 	name: "sweep-expired-auth-sessions",
 	schedule: { tz: "UTC" },
 });
