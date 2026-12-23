@@ -2,9 +2,9 @@ import { useLocation } from "@tanstack/react-router";
 import { Option } from "effect";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import type { ConsentCalls, ConsentRequest } from "#adapters/consentCalls.ts";
-import { ConsentMessage } from "#ConsentMessage.tsx";
-import { ConsentQuestion } from "#ConsentQuestion.tsx";
+import type { ConsentCalls, ConsentRequest } from "#client/adapters/consentCalls.ts";
+import { ConsentMessage } from "#client/ConsentMessage.tsx";
+import { ConsentQuestion } from "#client/ConsentQuestion.tsx";
 
 export interface ConsentViewProps {
 	readonly app: string;

@@ -1,8 +1,8 @@
 import { createRoute } from "@tanstack/react-router";
 import { createElement } from "react";
 import { type ClientModule, clientModule, type RootRoute } from "@shivaedev/react/client/module.ts";
-import { consentCalls } from "#adapters/consentCalls.ts";
-import { ConsentView } from "#ConsentView.tsx";
+import { consentCalls } from "#client/adapters/consentCalls.ts";
+import { ConsentView } from "#client/ConsentView.tsx";
 
 export interface ConsentPageOptions {
 	readonly app: string;

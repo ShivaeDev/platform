@@ -5,7 +5,7 @@ import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type AccountChange, changeAccount } from "#test/accountChanges.ts";
+import { type AccountChange, changeAccount, givePassword } from "#test/accountChanges.ts";
 import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#test/badToken.ts";
 import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import { type Address, type Outage, startHost } from "#test/McpHost.ts";
@@ -80,10 +80,8 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 });
 
 const changesPassword = Effect.fnUntraced(function* (engine: Engine, person: Member, typed: string) {
-	const { cookie, id } = engine.team[person];
-	const { internalAdapter, password } = yield* Effect.promise(() => engine.auth.$context);
-	const stored = yield* Effect.promise(() => password.hash(OLD_PASSWORD));
-	yield* Effect.promise(() => internalAdapter.createAccount({ accountId: id, password: stored, providerId: "credential", userId: id }));
+	const { cookie } = engine.team[person];
+	yield* givePassword(engine, person, OLD_PASSWORD);
 	return yield* Effect.tryPromise(() =>
 		engine.auth.api.changePassword({ body: { currentPassword: typed, newPassword: "a-new-password" }, headers: new Headers({ cookie }) }),
 	).pipe(

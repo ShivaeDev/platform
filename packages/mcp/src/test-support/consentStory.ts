@@ -4,11 +4,13 @@ import { vi } from "vitest";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { givePassword } from "#test/accountChanges.ts";
 import { startHost } from "#test/McpHost.ts";
 import { connect, listTools } from "#test/mcpClient.ts";
 import { openConsentPage } from "#test/openConsentPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
-import { type ClientKind, consentAddress, startSignIn } from "#test/signInClient.ts";
+import { type ClientKind, pageFor, startSignIn } from "#test/signInClient.ts";
+import { signInOnPage } from "#test/signInOnPage.ts";
 
 const CHANGES = {
 	"another address for her answer": (address: URL) => address.searchParams.set("redirect_uri", "https://elsewhere.test/callback"),
@@ -16,6 +18,8 @@ const CHANGES = {
 		address.search = "";
 	},
 };
+
+const PASSWORD = "the-password-of-ada";
 
 const start = Effect.fnUntraced(function* () {
 	const state: {
@@ -39,9 +43,15 @@ export const consentStory = storyKit({
 		asks: Effect.fnUntraced(function* (kind: ClientKind = {}) {
 			story.tell(`a program asks to use the app as Ada: ${JSON.stringify(kind)}`);
 			const { authorization, finish } = yield* startSignIn(host, kind);
-			state.address = yield* consentAddress(host, "Ada", authorization);
+			state.address = yield* pageFor(host, authorization, "Ada");
 			state.finish = finish;
 		}),
+		connectsSignedOut: Effect.fnUntraced(function* (stays: Duration.Input) {
+			story.tell("a program asks while Ada is signed out, and she signs in on the page she comes to");
+			const { authorization } = yield* startSignIn(host);
+			return yield* signInOnPage(host, authorization, PASSWORD, stays);
+		}),
+		hasPassword: () => givePassword(host, "Ada", PASSWORD),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`Ada opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);

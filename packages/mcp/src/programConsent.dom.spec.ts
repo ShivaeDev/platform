@@ -54,3 +54,15 @@ consentStory.it(
 		]);
 	},
 );
+
+consentStory.it(
+	"Ada, who is signed out, comes to the question after her sign-in, and after eleven minutes on that page she is simply signed in",
+	[],
+	function* ({ connectsSignedOut, hasPassword }) {
+		yield* hasPassword();
+		yield* outcomes([
+			["at once", () => connectsSignedOut("1 second"), "signed in, on to /consent"],
+			["after eleven minutes", () => connectsSignedOut("11 minutes"), "signed in on /sign-in"],
+		]);
+	},
+);

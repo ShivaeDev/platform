@@ -5,10 +5,10 @@ import { McpClient, McpProtocol, McpSchema, McpServer, Tool, Toolkit } from "eff
 import { FetchHttpClient, HttpRouter } from "effect/http";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
+import { mcpRoutes } from "@shivaedev/mcp/server/routes.ts";
 
 const require = createRequire(import.meta.url);
-for (const context of [require, createRequire(require.resolve("@shivaedev/mcp/routes.ts")), createRequire(require.resolve("@shivaedev/identity/server/SessionPolicy.ts"))]) {
+for (const context of [require, createRequire(require.resolve("@shivaedev/mcp/server/routes.ts")), createRequire(require.resolve("@shivaedev/identity/server/SessionPolicy.ts"))]) {
   for (const peer of ["better-auth", "@better-auth/oauth-provider", "react", "@tanstack/react-router", "@effect/atom-react", "@shivaedev/react"]) {
     assert.throws(() => context.resolve(peer), { code: "MODULE_NOT_FOUND" });
   }

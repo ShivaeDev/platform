@@ -106,17 +106,14 @@ const register = Effect.fnUntraced(function* (
 	return answer;
 });
 
-export const consentAddress = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
-	const asked = yield* ask(Next, authorization.href, { headers: { accept: "application/json", cookie: host.team[person].cookie } });
-	const page = new URL(asked.answer.url, host.baseUrl);
-	if (page.pathname !== "/consent") {
-		return yield* Effect.die(`${person} was led to ${page.pathname} instead of the consent page`);
-	}
-	return page;
+export const pageFor = Effect.fnUntraced(function* (host: McpHost, authorization: URL, person?: Member) {
+	const cookie = person === undefined ? {} : { cookie: host.team[person].cookie };
+	const asked = yield* ask(Next, authorization.href, { headers: { accept: "application/json", ...cookie } });
+	return new URL(asked.answer.url, host.baseUrl);
 });
 
 const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
-	const page = yield* consentAddress(host, person, authorization);
+	const page = yield* pageFor(host, authorization, person);
 	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
 		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
 		headers: { "content-type": "application/json", cookie: host.team[person].cookie, origin: host.pageOrigin },

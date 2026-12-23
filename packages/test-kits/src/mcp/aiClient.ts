@@ -1,8 +1,8 @@
 import { Cause, Effect, ErrorReporter, Layer, Logger, LogLevel, Predicate, type Scope } from "effect";
 import { McpProtocol, type McpSchema, McpServer, McpTest } from "effect/ai";
 import { Identity, SessionUser, type SessionUserValue } from "@shivaedev/identity/identity.ts";
-import { audienceTools } from "@shivaedev/mcp/audienceTools.ts";
-import type { Audience } from "@shivaedev/mcp/routes.ts";
+import { audienceTools } from "@shivaedev/mcp/server/audienceTools.ts";
+import type { Audience } from "@shivaedev/mcp/server/routes.ts";
 
 export type ToolAnswer = { readonly answer: unknown } | { readonly cause?: string; readonly refused: string };
 

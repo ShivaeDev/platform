@@ -1,5 +1,5 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
-import { admin, jwt, username } from "better-auth/plugins";
+import { admin, username } from "better-auth/plugins";
 import { Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
@@ -8,7 +8,6 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
-import { betterAuthOauthProvider } from "#server/better-auth/adapters/oauthProvider.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { quickPasswords } from "#test/quickPasswords.ts";
@@ -30,23 +29,6 @@ export const appOptions = {
 } satisfies BetterAuthOptions;
 
 export const ownHashingOptions = { ...appOptions, emailAndPassword: { enabled: true } } satisfies BetterAuthOptions;
-
-export const programOptions = {
-	...appOptions,
-	"baseURL": "http://127.0.0.1",
-	plugins: [
-		...appOptions.plugins,
-		jwt(),
-		betterAuthOauthProvider({
-			allowDynamicClientRegistration: true,
-			allowUnauthenticatedClientRegistration: true,
-			consentPage: "/consent",
-			loginPage: "/sign-in",
-			resource: "https://app.example.test/mcp",
-			scopes: ["mcp"],
-		}),
-	],
-} satisfies BetterAuthOptions;
 
 export type AppOptions = DeclaredOptions & { readonly plugins: BetterAuthPlugin[] };
 
@@ -90,5 +72,4 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 
 export const migratedApp = appDatabase(appOptions);
 export const singleConnection = appDatabase(ownHashingOptions, 1);
-export const programDatabase = appDatabase(programOptions);
 export const mappedDatabase = appDatabase(mappedOptions);

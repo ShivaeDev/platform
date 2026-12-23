@@ -12,7 +12,7 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { consentPage } from "#consentPage.ts";
+import { consentPage } from "#client/consentPage.ts";
 import type { McpHost } from "#test/McpHost.ts";
 import type { Member } from "#test/team.ts";
 

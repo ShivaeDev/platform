@@ -24,7 +24,7 @@
 	],
 	"mcp": [
 		{
-			"entries": ["./routes.ts"],
+			"entries": ["./server/routes.ts"],
 			"fixtures": ["core.ts.txt"],
 			"run": ["core.ts"]
 		}

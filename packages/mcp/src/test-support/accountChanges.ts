@@ -18,3 +18,10 @@ export const changeAccount = Effect.fnUntraced(function* ({ auth, team }: McpHos
 			return yield* Effect.promise(() => auth.api.removeUser({ body: { userId }, headers })).pipe(Effect.asVoid);
 	}
 });
+
+export const givePassword = Effect.fnUntraced(function* ({ auth, team }: McpHost, person: Member, typed: string) {
+	const { id } = team[person];
+	const { internalAdapter, password } = yield* Effect.promise(() => auth.$context);
+	const stored = yield* Effect.promise(() => password.hash(typed));
+	yield* Effect.promise(() => internalAdapter.createAccount({ accountId: id, password: stored, providerId: "credential", userId: id }));
+});

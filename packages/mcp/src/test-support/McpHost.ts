@@ -17,7 +17,7 @@ import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
+import { betterAuthMcp, mcpProvider } from "#server/adapters/betterAuth.ts";
 import { BrowserApi, browserHandlers } from "#test/browserRpc.ts";
 import { openDesk } from "#test/Desk.ts";
 import { type Member, TEAM } from "#test/team.ts";

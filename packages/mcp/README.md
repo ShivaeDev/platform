@@ -54,7 +54,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    ```ts
    import { jwt } from "better-auth/plugins";
-   import { mcpProvider } from "@shivaedev/mcp/adapters/betterAuth.ts";
+   import { mcpProvider } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
    import { AppAuth } from "#server/AppAuth.ts";
 
    export function mcpAuth(resource: string) {
@@ -72,7 +72,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    ```ts
    import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-   import { betterAuthMcp } from "@shivaedev/mcp/adapters/betterAuth.ts";
+   import { betterAuthMcp } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
 
    const { origin } = yield* publicOrigin;
    const resource = `${origin}/mcp`;
@@ -85,7 +85,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 4. Add the page that asks the person to your client modules, with the name of your app:
 
    ```ts
-   import { consentPage } from "@shivaedev/mcp/consentPage.ts";
+   import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
 
    export const appModules = [...modules, consentPage({ app: "Notes" })] as const;
    ```

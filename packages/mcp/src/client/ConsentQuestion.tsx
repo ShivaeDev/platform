@@ -3,10 +3,10 @@ import { Cause, Option, Schema } from "effect";
 import type { CSSProperties, ReactNode } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import type { SessionRouteContext } from "@shivaedev/react/client/sessionRoot.ts";
-import type { ConsentRequest } from "#adapters/consentCalls.ts";
-import { ConsentHeading, ConsentMessage } from "#ConsentMessage.tsx";
-import { ConsentPowers } from "#ConsentPowers.tsx";
-import type { ConsentViewProps } from "#ConsentView.tsx";
+import type { ConsentRequest } from "#client/adapters/consentCalls.ts";
+import { ConsentHeading, ConsentMessage } from "#client/ConsentMessage.tsx";
+import { ConsentPowers } from "#client/ConsentPowers.tsx";
+import type { ConsentViewProps } from "#client/ConsentView.tsx";
 
 // An app compiles Tailwind classes from its own files and the ready admin pages only, so this page carries its style itself.
 const button: CSSProperties = {

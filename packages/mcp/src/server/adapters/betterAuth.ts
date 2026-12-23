@@ -13,7 +13,7 @@ import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
-import { type McpOptions, mcpRoutes } from "#routes.ts";
+import { type McpOptions, mcpRoutes } from "#server/routes.ts";
 
 // A program that nobody knows yet introduces itself, its person signs in and answers on `consentPage`, and it stays connected.
 export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "resource" | "schema">): ReturnType<typeof betterAuthOauthProvider> {

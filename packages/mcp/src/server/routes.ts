@@ -7,7 +7,7 @@ import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
-import { audienceTools } from "#audienceTools.ts";
+import { audienceTools } from "#server/audienceTools.ts";
 
 export interface Audience<E = never, R = never> {
 	readonly permission?: Permission;
