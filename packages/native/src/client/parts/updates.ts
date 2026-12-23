@@ -1,9 +1,9 @@
 import { Effect, Queue } from "effect";
 import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
+import { findNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
-import { offerPageUpdates } from "#client/pageUpdate.ts";
 import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
@@ -56,8 +56,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 	const drawn = yield* pageBeforeDrawing;
 	const report = yield* failureReports(updater);
 	const phone = yield* PhonePlugins;
-	let next: Effect.Effect<void, PageUpdateFailed> = Effect.void;
-	const show = yield* offerPageUpdates(Effect.suspend(() => next));
+	yield* Effect.addFinalizer(() => Effect.sync(() => findNewerPage(undefined)));
 	const offer = Effect.gen(function* () {
 		const token = yield* updater.askHost;
 		return token === null
@@ -87,17 +86,16 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
 		yield* Effect.forEach(useless, updater.discard, { discard: true });
 		if (!fits) {
-			next = updater.openStore;
-			return show(newer ? "tooOld" : "none");
+			return findNewerPage(newer ? { by: "store", take: updater.openStore, version: release.archive } : undefined);
 		}
 		if (page === undefined) {
-			show("downloading");
+			findNewerPage(undefined);
 		}
-		const ready = page ?? (yield* updater.download(release).pipe(Effect.onError(() => Effect.sync(() => show("none")))));
+		const ready = page ?? (yield* updater.download(release));
 		yield* offeredPage.write({ archive: release.archive, version: versionText({ builtAt: release.iat, page: release.page }) });
 		// The screen's action runs it, which knows no phone.
-		next = restartInto(updater, ready).pipe(Effect.provideService(PhonePlugins, phone), Effect.tapError(report));
-		return show("ready");
+		const take = restartInto(updater, ready).pipe(Effect.provideService(PhonePlugins, phone), Effect.tapError(report));
+		return findNewerPage({ by: "restart", take, version: release.archive });
 	}).pipe(Effect.catchTag("PageUpdateFailed", report));
 
 	yield* drawn;

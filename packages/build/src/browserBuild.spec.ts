@@ -7,7 +7,7 @@ const NOTES = "src/generated/modules/notes/notes.ts";
 const ENTRY = "src/client/index.html → src/client/main.ts";
 
 project.it(
-	"vite build generates the notes client before it bundles a page that uses it, deployUpdate, a stream-only contract, a workspace package and a dependency's browser and module entries",
+	"vite build generates the notes client before it bundles a page that uses it, clientApp, a stream-only contract, a workspace package and a dependency's browser and module entries",
 	[notesApplication(), browserPage()],
 	function* ({ builds, bundledDependencyEntries, generatedFile }) {
 		expect(yield* generatedFile(NOTES)).toBe("missing");

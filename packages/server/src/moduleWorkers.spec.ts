@@ -20,11 +20,11 @@ moduleWorkers.it(
 	"whoever looks after the app sees which process holds a database connection, where its jobs run, and that a release without a commit cannot hand over",
 	[releasedWithoutCommit],
 	function* ({ connectedProcesses, startMessages }) {
-		const warning = expect.stringContaining("Warn: RAILWAY_GIT_COMMIT_SHA is not set, so open pages do not learn of this release");
+		const warning = expect.stringContaining("Warn: RAILWAY_GIT_COMMIT_SHA is not set, so the workers of this release do not wait");
 
 		yield* outcomes([
 			["processes with a connection", () => connectedProcesses(), ["web", "worker"]],
-			["web", () => startMessages("web"), expect.arrayContaining([warning, "Info: The jobs of this app run in its worker, not in this process"])],
+			["web", () => startMessages("web"), expect.arrayContaining(["Info: The jobs of this app run in its worker, not in this process"])],
 			["worker", () => startMessages("worker"), expect.arrayContaining([warning])],
 		]);
 	},

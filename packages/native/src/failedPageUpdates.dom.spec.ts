@@ -104,7 +104,7 @@ pageUpdates.it(
 		yield* resumes();
 
 		yield* outcomes([
-			["offer", () => offer(), "The new version is ready"],
+			["offer", () => offer(), "A new version is ready."],
 			["holds", () => holds(), ["the second page, pending"]],
 		]);
 	},
@@ -156,7 +156,7 @@ pageUpdates.it(
 		yield* resumes();
 		yield* goesOffline(true);
 		yield* resumes();
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* offer()).toBe("A new version is ready.");
 
 		yield* goesOffline(false);
 		yield* publishes("the third page");
