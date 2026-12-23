@@ -7,7 +7,7 @@ import { useCallback, useContext, useEffect, useMemo } from "react";
 import { landingNotice } from "#client/landingNotice.ts";
 import type { RegisteredAuth } from "#client/module.ts";
 import type { FailureNotice } from "#client/notices.ts";
-import { type ActionState, useAction } from "#client/resultState.ts";
+import { type ResultState, useAction } from "#client/resultState.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useAuth } from "#client/useAuth.ts";
 
@@ -44,7 +44,8 @@ export function useLeaveSession(): Leaving {
 	);
 }
 
-type SignOutState = RegisteredAuth["signOut"] extends Atom.AtomResultFn<void, infer A, infer E> ? ActionState<void, A, E> : never;
+type SignOutState =
+	RegisteredAuth["signOut"] extends Atom.AtomResultFn<void, infer A, infer E> ? ResultState<A, E> & { readonly dispatch: () => void } : never;
 
 export function useSignOut(): SignOutState {
 	const action = useAuth().signOut;

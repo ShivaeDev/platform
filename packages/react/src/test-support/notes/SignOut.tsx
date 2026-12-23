@@ -12,7 +12,7 @@ export function SignOut() {
 	const signOut = useSignOut();
 	return (
 		<>
-			<button aria-disabled={signOut.pending} onClick={() => signOut.dispatch()} type="button">
+			<button aria-disabled={signOut.pending} onClick={signOut.dispatch} type="button">
 				Sign out
 			</button>
 			<output aria-label="Sign-out">{outcome(signOut)}</output>
