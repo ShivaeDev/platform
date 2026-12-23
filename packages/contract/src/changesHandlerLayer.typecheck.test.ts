@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
-import type { Rpc } from "effect/rpc";
+import { type Rpc, RpcMiddleware } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { changesHandlerLayer } from "#changesHandlerLayer.ts";
@@ -16,6 +16,7 @@ class Reader extends Context.Service<Reader, bigint>()("@shivaedev/contract/test
 class Startup extends Context.Service<Startup, string>()("@shivaedev/contract/test/ChangesStartup") {}
 class Unavailable extends Schema.TaggedError<Unavailable>()("Unavailable", {}) {}
 class Other extends Schema.TaggedError<Other>()("Other", {}) {}
+class Guard extends RpcMiddleware.Service<Guard, { provides: Reader }>()("@shivaedev/contract/test/ChangesGuard") {}
 const Api = contract("custom", {
 	queries: [
 		query("read", {
@@ -62,5 +63,19 @@ const initialized = changesHandlerLayer(Api, () =>
 );
 expectTypeOf<Layer.Error<typeof initialized>>().toEqualTypeOf<Unavailable>();
 expectTypeOf<Layer.Services<typeof initialized>>().toEqualTypeOf<Database | Reader | Startup>();
+const guarded = changesHandlerLayer(
+	Api.middleware(Guard),
+	() => () => Stream.fromEffect(Reader).pipe(Stream.as({ _tag: "Unchanged", queryIndex: 0 })),
+);
+expectTypeOf<Layer.Services<typeof guarded>>().toEqualTypeOf<Database>();
 // @ts-expect-error A custom stream can fail only with the contract's declared failures.
 changesHandlerLayer(Api, () => () => Stream.fail(new Other()));
+
+const Plain = contract("plain", {
+	queries: [query("read", { readPolicy: () => Effect.succeed(true), reads: () => [] })],
+});
+const partialMiddleware = changesHandlerLayer(
+	Api.middleware(Guard).merge(Plain),
+	() => () => Stream.fromEffect(Reader).pipe(Stream.as({ _tag: "Unchanged", queryIndex: 0 })),
+);
+expectTypeOf<Layer.Services<typeof partialMiddleware>>().toEqualTypeOf<Database | Reader>();

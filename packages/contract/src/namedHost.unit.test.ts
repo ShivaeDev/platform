@@ -2,15 +2,18 @@ import { expect, it } from "vitest";
 import { namedHost, nameHost } from "#namedHost.ts";
 import { namedHostCopy } from "#test/namedHostCopy.ts";
 
-it.each(["https://notes.example.com:8443", "http://[::1]:3000"])("names a host at %s", (origin) => {
-	const release = nameHost({ bearerToken: null, origin });
-	expect(namedHost()).toStrictEqual({ bearerToken: null, origin });
+it.each(["https://notes.example.com:8443", "http://notes.localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"])(
+	"names a host at %s",
+	(origin) => {
+		const release = nameHost({ bearerToken: null, origin });
+		expect(namedHost()).toStrictEqual({ bearerToken: null, origin });
 
-	release();
-	expect(namedHost()).toBeUndefined();
-});
+		release();
+		expect(namedHost()).toBeUndefined();
+	},
+);
 
-it.each(["http://localhost.example.com", "https://notes.example.com/"])(
+it.each(["http://localhost.example.com", "http://127.example.com", "https://notes.example.com/"])(
 	"refuses %j as a host's origin, names the problem and leaves no host named",
 	(origin) => {
 		expect(() => nameHost({ bearerToken: null, origin })).toThrow(
