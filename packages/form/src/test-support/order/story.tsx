@@ -13,8 +13,6 @@ import { Order, type TypedOrder } from "#test/order/Order.ts";
 import { type OrderForm, Screen } from "#test/order/Screen.tsx";
 import { hold, orderServer, type Refusal } from "#test/order/server.ts";
 
-const THIS_ORDER = "order";
-
 const saved: TypedOrder = {
 	again: Redacted.make(""),
 	boxes: { least: "10", most: "20" },
@@ -40,12 +38,12 @@ interface Engine extends ReturnType<typeof orderServer> {
 	takesServerSpelling: boolean;
 }
 
-function newForm(engine: Engine, session: DraftSession, key = THIS_ORDER): OrderForm {
+function newForm(engine: Engine, session: DraftSession): OrderForm {
 	return form(Order, {
 		initialValues: engine.opensWith,
 		onSubmit: engine.save,
 		runtime: Atom.runtime(engine.names),
-		...(engine.keepsDrafts ? { persistedDraft: { key, session: engine.nobodySignedIn ? undefined : session } } : {}),
+		...(engine.keepsDrafts ? { persistedDraft: { key: "order", session: engine.nobodySignedIn ? undefined : session } } : {}),
 		...(engine.takesServerSpelling ? { savedValues: (stored: TypedOrder) => stored } : {}),
 	});
 }
@@ -182,12 +180,6 @@ const kit = storyKit({
 				tell(`the server sends the order with ${JSON.stringify(changes)}`);
 				return act(Effect.sync(() => openPage(engine).order.receive({ ...saved, ...changes })));
 			},
-			signsInAs: (person: string) =>
-				Effect.sync(() => {
-					tell(`${person} signs in on the same browser`);
-					engine.session = signIn(engine, person);
-					engine.session.sweep();
-				}),
 			signsOut: () => {
 				tell("sign out");
 				return act(Effect.sync(() => engine.session.drop()));
@@ -204,9 +196,9 @@ const kit = storyKit({
 			storedDraft: () => Effect.sync(engine.browser.stored),
 			storedOrders: () => Effect.sync(() => server.stored.map(({ again: _again, password: _password, photo: _photo, ...stored }) => stored)),
 			types: (label: string, text: string) => driver.enter({ label }, text),
-			typesInAnotherForm: (person: string, name: string, key = THIS_ORDER) => {
-				tell(`${person} types the name ${name} in another form, for ${key === THIS_ORDER ? "the same order" : key}`);
-				return typesElsewhere(newForm(engine, person === engine.session.id ? engine.session : signIn(engine, person), key), name);
+			typesInAnotherForm: (person: string, name: string) => {
+				tell(`${person} types the name ${name} in another form for the same order`);
+				return typesElsewhere(newForm(engine, person === engine.session.id ? engine.session : signIn(engine, person)), name);
 			},
 			typesInAnotherWindow: (name: string) => {
 				tell(`type the name ${name} in another window, which this one has not heard of yet`);

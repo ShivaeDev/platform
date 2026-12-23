@@ -7,8 +7,6 @@ export const testDatabase = postgresTestUrl("PLATFORM_TEST_SQL_TEST_DATABASE_URL
 
 export const adminUrl = testDatabase.url;
 
-export const ITEMS_KEY = "items";
-
 export const itemsDatabase = {
 	fixtures: Effect.flatMap(SqlClient.SqlClient, (sql) => sql`insert into items values (1, 'seed')`),
 	migrations: {
