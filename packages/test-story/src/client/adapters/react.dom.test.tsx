@@ -1,7 +1,7 @@
 import { outcomes } from "#server/outcomes.ts";
-import { testing } from "#test/reactRendering.ts";
+import { reactRendering } from "#test/reactRendering.ts";
 
-testing.it("a closed screen leaves the page and releases its own atoms once", [], function* ({ closesFirst, page, resources }) {
+reactRendering.it("a closed screen leaves the page and releases its own atoms once", [], function* ({ closesFirst, page, resources }) {
 	yield* closesFirst();
 	yield* closesFirst();
 

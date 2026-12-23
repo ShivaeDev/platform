@@ -8,7 +8,7 @@ function Probe({ label, value }: { readonly label: string; readonly value: Atom.
 	return createElement("output", null, label, useAtomValue(value));
 }
 
-export const testing = storyKit({
+export const reactRendering = storyKit({
 	clock: "test",
 	*create() {
 		const resources = { acquired: 0, released: 0 };
