@@ -26,7 +26,7 @@ export function payloadOf(data: unknown): unknown {
 }
 
 export function traceJob<A, E, R>(effect: Effect.Effect<A, E, R>, job: WorkerJob<unknown>, queue: string) {
-	return Effect.withSpan(effect, queue, {
+	return Effect.withSpan(Effect.annotateLogs(effect, { "job.id": job.id, "job.queue": queue }), queue, {
 		attributes: {
 			"job.attempt": job.retryCount + 1,
 			"job.id": job.id,

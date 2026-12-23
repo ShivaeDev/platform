@@ -98,7 +98,11 @@ database.it(
 		yield* untilJob("job 42", "completed");
 
 		yield* outcomes([
-			["log line", () => logContext("Handled the job"), { annotations: { region: "eu" }, span: "the Payment.capture span" }],
+			[
+				"log line",
+				() => logContext("Handled the job"),
+				{ annotations: { "job.id": expect.any(String), "job.queue": "traced", region: "eu" }, span: "the Payment.capture span" },
+			],
 			[
 				"spans",
 				() => spans(),

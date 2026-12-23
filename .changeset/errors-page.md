@@ -3,6 +3,7 @@
 "@shivaedev/server": minor
 "@shivaedev/email": minor
 "@shivaedev/identity": patch
+"@shivaedev/jobs": patch
 ---
 
 ### Added
@@ -15,3 +16,4 @@
 
 - `@shivaedev/admin`: `/admin` opens on Errors, instead of Jobs, for everybody whose role has `errors.read`.
 - `@shivaedev/identity`: The log line `RPC defect` carries the redacted cause. The annotation `rpc.defect` is gone; read the cause of the line instead.
+- `@shivaedev/jobs`: Every line that a job's own code logs carries `job.queue` and `job.id`.
