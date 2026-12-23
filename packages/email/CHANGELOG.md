@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 - 2026-12-23
+
+### Added
+
+- `emailSender` from `@shivaedev/email/server/emailSender.ts` is the sender of the app's mails, `EMAIL_FROM` with its default for development.
+
 ## 0.15.4 - 2026-12-23
 
 ### Changed

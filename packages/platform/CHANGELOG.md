@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.85.0 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.43.0 to 0.44.0.
+- Update `@shivaedev/email` from 0.15.4 to 0.16.0.
+- Update `@shivaedev/identity` from 0.65.0 to 0.66.0.
+- Update `@shivaedev/jobs` from 0.62.4 to 0.62.5.
+- Update `@shivaedev/mcp` from 0.19.6 to 0.20.0.
+- Update `@shivaedev/native` from 0.15.7 to 0.15.8.
+- Update `@shivaedev/push` from 0.2.7 to 0.2.8.
+- Update `@shivaedev/react` from 0.87.0 to 0.88.0.
+- Update `@shivaedev/server` from 0.67.4 to 0.68.0.
+- Update `@shivaedev/sql` from 0.69.0 to 0.70.0.
+- Update `@shivaedev/webhooks` from 0.17.4 to 0.17.5.
+
+### Breaking
+
+- `@shivaedev/sql`: `advisoryXactLock` outside a transaction ends with a defect that says to run it inside `transact()`, and the error `AdvisoryLockOutsideTransaction` is gone. Before, a command that took the lock did not pass `pnpm generate`. Delete a `catchTag("AdvisoryLockOutsideTransaction", …)` around it.
+- `@shivaedev/mcp`: `mcpProvider` takes only `resource` and `schema`. Delete `loginPage`, `consentPage`, `scopes`, `allowDynamicClientRegistration` and `allowUnauthenticatedClientRegistration`; they are fixed now, with the sign-in page at `/sign-in` and the question at `/consent`. Delete your own consent page with `answerConsent.ts`, and `oauthProviderClient()` in your auth client, and add `consentPage({ app: "Notes" })` to your client modules.
+- `@shivaedev/mcp`: Import `mcpProvider` and `betterAuthMcp` from `@shivaedev/mcp/server/adapters/betterAuth.ts` instead of `@shivaedev/mcp/adapters/betterAuth.ts`, and `mcpRoutes` and the type `Audience` from `@shivaedev/mcp/server/routes.ts` instead of `@shivaedev/mcp/routes.ts`. `audienceTools.ts` moved to `@shivaedev/mcp/server/audienceTools.ts` too.
+- `@shivaedev/identity`: `/api/auth/oauth2/public-client` answers 404. Delete a call of `client.oauth2.publicClient` and use `consentPage` of `@shivaedev/mcp`, which shows the program's name.
+- `@shivaedev/react`: `SessionBoundary` is only a part of `SessionApp` now and takes what `SessionApp` gives it: `identify`, a plain function as `recheck` and a client of your own are gone, and so is the type `SessionBoundaryProps`. An app opens `SessionApp`. A test that rendered `SessionBoundary` renders `SessionApp` with its app, auth and session. `useSessionRecheck()` stays where it is.
+
 ## 0.84.0 - 2026-12-23
 
 ### Changed

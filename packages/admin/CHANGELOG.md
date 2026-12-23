@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.44.0 - 2026-12-23
+
+### Added
+
+- An Errors page at `/admin/errors` lists what fails in the app, with how often, when first and last, and the latest reason. Give `ReadErrors` from `@shivaedev/admin/permissions.ts` to the roles that may see it. **Repaired** takes an error off the page.
+
+### Changed
+
+- `/admin` opens on Errors, instead of Jobs, for everybody whose role has `errors.read`.
+
 ## 0.43.0 - 2026-12-23
 
 ### Changed

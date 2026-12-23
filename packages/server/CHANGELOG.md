@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.68.0 - 2026-12-23
+
+### Added
+
+- An app whose `auth` has roles records every line logged at Error or above in the table `app_errors`. Run your migrate step once with the new version; it creates the table, and the web server does not start without it. Five minutes after a new error, everybody whose role has `ReadErrors` gets one mail about it, when `jobs.services` has the `Mailer` of `@shivaedev/email`.
+
+### Fixed
+
+- a call whose answer does not fit its schema, such as an invalid date, is logged as `RPC defect` with the operation and the field, never the value. Before, the person saw a failed page and the log said nothing.
+
 ## 0.67.4 - 2026-12-23
 
 ### Changed

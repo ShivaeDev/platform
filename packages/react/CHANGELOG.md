@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.88.0 - 2026-12-23
+
+### Fixed
+
+- `useCreate` and `useEditor` no longer ask for a `fixed` value when a form leaves out a key that is optional in the command's payload, such as `callbackURL` when somebody signs up.
+- `onClick={signOut.dispatch}` type-checks again with the state of `useSignOut()`.
+
+### Breaking
+
+- `SessionBoundary` is only a part of `SessionApp` now and takes what `SessionApp` gives it: `identify`, a plain function as `recheck` and a client of your own are gone, and so is the type `SessionBoundaryProps`. An app opens `SessionApp`. A test that rendered `SessionBoundary` renders `SessionApp` with its app, auth and session. `useSessionRecheck()` stays where it is.
+
 ## 0.87.0 - 2026-12-23
 
 ### Added
