@@ -1,6 +1,6 @@
 import { Hash, Schema, SchemaAST } from "effect";
-import type { SingleColumnBucketKey, SingleColumnItemKey } from "#compositeKeys.ts";
-import { Composite, type CompositeBucketKey, CompositeId, type CompositeItemKey, codecMark, isCompositeId } from "#compositeKeys.ts";
+import type { SingleColumnItemKey } from "#compositeKeys.ts";
+import { Composite, CompositeId, type CompositeItemKey, codecMark, isCompositeId } from "#compositeKeys.ts";
 
 export type Identity = string | number;
 
@@ -69,49 +69,29 @@ export const Key = Schema.Union([
 ]);
 
 type BucketFields = Readonly<Record<string, Schema.Top & { readonly Type: Identity }>>;
-type BucketTuples = Readonly<Record<string, readonly [string, string, ...string[]]>>;
-type TupleValues<TFields extends BucketFields, TColumns extends readonly string[]> = {
-	readonly [TColumn in TColumns[number]]: TColumn extends keyof TFields ? TFields[TColumn]["Type"] : Identity;
-};
-export interface Collection<
-	TName extends string,
-	TId extends Identity,
-	TFields extends BucketFields = Record<never, never>,
-	TTuples extends BucketTuples = Record<never, never>,
-> {
-	readonly bucket: { readonly [TField in keyof TFields]: (value: TFields[TField]["Type"]) => SingleColumnBucketKey<TName> } & {
-		readonly [TTuple in keyof TTuples]: (values: TupleValues<TFields, TTuples[TTuple]>) => CompositeBucketKey<TName>;
-	};
+export interface Collection<TName extends string, TId extends Identity, TFields extends BucketFields = Record<never, never>> {
+	readonly bucket: { readonly [TField in keyof TFields]: (value: TFields[TField]["Type"]) => BucketKey<TName> };
 	readonly item: {
 		(id: string extends TId ? CompositeId : never): CompositeItemKey<TName>;
 		(id: TId): [TId] extends [number] ? SingleColumnItemKey<TName> : ItemKey<TName>;
 	};
 	readonly list: ListKey<TName>;
 	readonly name: TName;
-	readonly tuples: TTuples;
 }
 
 export function collection<
 	const TName extends string,
 	TId extends Schema.Top & { readonly Type: Identity },
 	const TFields extends BucketFields = Record<never, never>,
-	const TTuples extends BucketTuples & { readonly [TField in keyof TFields]?: never } = Record<never, never>,
->(name: TName, _id: TId, fields?: TFields, tuples?: TTuples): Collection<TName, TId["Type"], TFields, TTuples>;
-export function collection(name: string, id: Schema.Top, fields: BucketFields = {}, tuples: BucketTuples = {}) {
-	function bucket(field: string, value: Identity): BucketKey {
-		return { _tag: "Bucket", collection: name, field, value };
-	}
+>(name: TName, _id: TId, fields?: TFields): Collection<TName, TId["Type"], TFields>;
+export function collection(name: string, id: Schema.Top, fields: BucketFields = {}) {
 	return {
-		bucket: Object.fromEntries([
-			...Object.keys(fields).map((field) => [field, (value: Identity) => ({ ...bucket(field, value), ...codecMark(fields[field]) })]),
-			...Object.entries(tuples).map(([field, columns]) => [
+		bucket: Object.fromEntries(
+			Object.entries(fields).map(([field, schema]) => [
 				field,
-				(values: Readonly<Record<string, Identity>>): CompositeBucketKey => ({
-					...bucket(field, compositeId(columns.map((column) => String(values[column])))),
-					[Composite]: true,
-				}),
+				(value: Identity): BucketKey => ({ _tag: "Bucket", collection: name, field, value, ...codecMark(schema) }),
 			]),
-		]),
+		),
 		item: (value: Identity): ItemKey | CompositeItemKey => ({
 			_tag: "Item",
 			collection: name,
@@ -120,7 +100,6 @@ export function collection(name: string, id: Schema.Top, fields: BucketFields = 
 		}),
 		list: { _tag: "List", collection: name },
 		name,
-		tuples,
 	};
 }
 

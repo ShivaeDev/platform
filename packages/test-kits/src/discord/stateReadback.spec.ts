@@ -4,30 +4,19 @@ import { defectLine } from "#test/discord/defectLine.ts";
 import { directoryStory, storyGuild } from "#test/discord/directoryStory.ts";
 import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
 
-messageStory.it("a channel's messages read back oldest first with what the bot posted", [chatHistory], function* ({ messagesIn, send }) {
-	yield* send({ embeds: [{ title: "Release" }] });
-
-	expect(yield* messagesIn("111")).toMatchObject([
-		{ content: "one" },
-		{ content: "two" },
-		{ content: "three" },
-		{ content: "four" },
-		{ content: "five" },
-		{ author: { username: "story-bot" }, embeds: [{ title: "Release" }] },
-	]);
-});
-
 messageStory.it(
-	"messages read back earlier keep what they said when the bot edits one",
+	"a channel's messages read back oldest first with what the bot posted, and an earlier reading keeps it when the bot edits",
 	[chatHistory],
 	function* ({ editMessage, messagesIn, send }) {
-		yield* send({ content: "draft" });
+		yield* send({ content: "draft", embeds: [{ title: "Release" }] });
 		const before = yield* messagesIn("111");
 
 		yield* editMessage("draft", { content: "final" });
 
-		expect(before.at(-1)).toMatchObject({ content: "draft" });
-		expect((yield* messagesIn("111")).at(-1)).toMatchObject({ content: "final" });
+		const earlier = [{ content: "one" }, { content: "two" }, { content: "three" }, { content: "four" }, { content: "five" }];
+		const posted = { author: { username: "story-bot" }, embeds: [{ title: "Release" }] };
+		expect(before).toMatchObject([...earlier, { ...posted, content: "draft" }]);
+		expect(yield* messagesIn("111")).toMatchObject([...earlier, { ...posted, content: "final" }]);
 	},
 );
 

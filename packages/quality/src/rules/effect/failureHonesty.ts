@@ -8,7 +8,7 @@ import { failureFindings } from "#rules/effect/failureFindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
 function handlesFailures(file: SourceFile): boolean {
-	return /\b(?:catch|catchAll|catchCause|catchAllCause|retry|forever|option|orElseSucceed)\b/u.test(file.text);
+	return /\b(?:catch|catchCause|retry|forever|option|orElseSucceed)\b/u.test(file.text);
 }
 
 // A pipe inside another reports the operation both contain once.

@@ -1,23 +1,13 @@
 import { Effect, Queue, Schema } from "effect";
 import { PushRegistration } from "@shivaedev/push/wire.ts";
-import { registerListener } from "#client/adapters/phoneCalls.ts";
+import { answer, call, registerListener } from "#client/adapters/phoneCalls.ts";
+import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
-import { PushFailed } from "#client/PushFailed.ts";
 import { type KeptPush, PushPlugins } from "#client/parts/PushPlugins.ts";
-
-const ANSWER_LIMIT = "10 seconds";
 
 const decodeRegistration = Schema.decodeUnknownEffect(PushRegistration);
 
-function call<A>(message: string, run: () => Promise<A>) {
-	return Effect.tryPromise({ catch: (cause) => new PushFailed({ cause, message }), try: run });
-}
-
-function answer<A>(message: string, run: () => Promise<A>) {
-	return call(message, run).pipe(Effect.timeoutOrElse({ duration: ANSWER_LIMIT, orElse: () => Effect.fail(new PushFailed({ message })) }));
-}
-
-export type TokenNews = { readonly token: string } | { readonly failed: PushFailed };
+export type TokenNews = { readonly token: string } | { readonly failed: NativeFailed };
 
 export const phonePush = Effect.gen(function* () {
 	const { platform } = yield* PhonePlugins;
@@ -39,11 +29,11 @@ export const phonePush = Effect.gen(function* () {
 				notifications.addListener(
 					"registrationError",
 					({ error }) =>
-						void Queue.offerUnsafe(news, { failed: new PushFailed({ message: `The phone got no address for notifications: ${error}` }) }),
+						void Queue.offerUnsafe(news, { failed: new NativeFailed({ message: `The phone got no address for notifications: ${error}` }) }),
 				),
 			);
 			return news;
-		}).pipe(Effect.mapError((cause) => new PushFailed({ cause, message: "The phone does not say its address for notifications" }))),
+		}).pipe(Effect.mapError((cause) => new NativeFailed({ cause, message: "The phone does not say its address for notifications" }))),
 		permission: Effect.map(
 			answer("The phone did not say whether the app may send notifications", () => notifications.checkPermissions()),
 			({ receive }) => receive,
@@ -52,7 +42,7 @@ export const phonePush = Effect.gen(function* () {
 		register: answer("The phone did not ask for an address for notifications", () => notifications.register()),
 		registration: ({ apns, key }: KeptPush, token: string) =>
 			decodeRegistration({ key, platform: system, token, ...(system === "ios" ? { apns } : {}) }).pipe(
-				Effect.mapError((cause) => new PushFailed({ cause, message: "The phone gave no usable address for notifications" })),
+				Effect.mapError((cause) => new NativeFailed({ cause, message: "The phone gave no usable address for notifications" })),
 			),
 	};
 });

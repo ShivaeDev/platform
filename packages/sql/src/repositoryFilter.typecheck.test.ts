@@ -46,30 +46,30 @@ const program = Effect.gen(function* () {
 	});
 	expectTypeOf<Effect.Services<typeof read>>().toEqualTypeOf<FilterEncoding>();
 	expectTypeOf<Effect.Success<typeof read>>().toEqualTypeOf<Array<{ readonly id: number }>>();
-	const select = plain.select({ where: { kind: { gt: "A", lt: "Z" }, note: { like: "%" }, utc: { gte: DateTime.makeUnsafe(0) } } });
-	expectTypeOf<Effect.Services<typeof select.statement>>().toEqualTypeOf<FilterEncoding>();
+	const ranged = plain.findMany({ where: { kind: { gt: "A", lt: "Z" }, note: { like: "%" }, utc: { gte: DateTime.makeUnsafe(0) } } });
+	expectTypeOf<Effect.Services<typeof ranged>>().toEqualTypeOf<FilterEncoding>();
 	// @ts-expect-error Range operands use decoded numbers.
 	plain.findMany({ where: { value: { gt: "1" } } });
 	// @ts-expect-error Timestamp bounds use Date values.
-	plain.select({ where: { at: { gte: "2026-10-25T00:00:00Z" } } });
+	plain.findMany({ where: { at: { gte: "2026-10-25T00:00:00Z" } } });
 	// @ts-expect-error UTC bounds use DateTime.Utc values.
 	plain.findMany({ where: { utc: { lt: new Date("2026-10-25T00:00:00Z") } } });
 	// @ts-expect-error Boolean fields have no range operators.
 	plain.findMany({ where: { active: { gt: true } } });
 	// @ts-expect-error Array fields have no range operators.
-	plain.select({ where: { values: { lt: [1] } } });
+	plain.findMany({ where: { values: { lt: [1] } } });
 	// @ts-expect-error LIKE is only available on text fields.
 	plain.findMany({ where: { value: { like: "1%" } } });
 	// @ts-expect-error LIKE patterns must be text.
-	plain.select({ where: { kind: { like: 1 } } });
+	plain.findMany({ where: { kind: { like: 1 } } });
 	// @ts-expect-error Null is an equality filter, not a range bound.
 	plain.findMany({ where: { note: { lte: null } } });
 	// @ts-expect-error Range filters name model fields.
-	plain.select({ where: { missing: { gt: 1 } } });
+	plain.findMany({ where: { missing: { gt: 1 } } });
 	const noted = plain.findMany({ select: ["id"], where: { kind: "x", note: { not: null } } });
 	expectTypeOf<Effect.Success<typeof noted>>().toEqualTypeOf<Array<{ readonly id: number }>>();
 	plain.count({ where: { note: { not: null } } });
-	plain.select({ where: { note: { not: null } } });
+	plain.findMany({ where: { note: { not: null } } });
 	// @ts-expect-error Only a field whose type admits null takes a not-null filter.
 	plain.findMany({ where: { kind: { not: null } } });
 	// @ts-expect-error A not filter takes null alone.
@@ -79,7 +79,7 @@ const program = Effect.gen(function* () {
 	// @ts-expect-error An in list stands alone, without a range beside it.
 	plain.count({ where: { value: { gt: 1, in: [1, 2] } } });
 	// @ts-expect-error A not-null filter stands alone, without a pattern beside it.
-	plain.select({ where: { note: { like: "x%", not: null } } });
+	plain.findMany({ where: { note: { like: "x%", not: null } } });
 	const listedRange = { gt: 1, in: [1, 2] };
 	// @ts-expect-error A list that carries a range is refused outside an object literal too.
 	plain.findMany({ where: { value: listedRange } });
@@ -165,12 +165,12 @@ const serverOnlyFilters = Effect.gen(function* () {
 	credentials.findMany({ where: { digest } });
 	credentials.findMany({ where: { digest: { in: [digest] } } });
 	credentials.count({ where: { digest } });
-	credentials.select({ where: { digest: { in: [digest] } } });
+	credentials.findMany({ where: { digest: { in: [digest] } } });
 	credentials.delete({ digest: { in: [digest] } });
 	// @ts-expect-error A server-only field takes no gt bound, even a Redacted one.
 	credentials.findMany({ where: { digest: { gt: digest } } });
 	// @ts-expect-error A server-only field takes no gte bound.
-	credentials.select({ where: { digest: { gte: digest } } });
+	credentials.findMany({ where: { digest: { gte: digest } } });
 	// @ts-expect-error A server-only field takes no lt bound.
 	credentials.count({ where: { digest: { lt: digest } } });
 	// @ts-expect-error A server-only field takes no lte bound.
@@ -178,7 +178,7 @@ const serverOnlyFilters = Effect.gen(function* () {
 	// @ts-expect-error A server-only field takes no bound of its plain stored value either.
 	credentials.findMany({ where: { digest: { gt: "digest-a" } } });
 	// @ts-expect-error A server-only field takes no LIKE pattern.
-	credentials.select({ where: { digest: { like: "digest-%" } } });
+	credentials.findMany({ where: { digest: { like: "digest-%" } } });
 	// @ts-expect-error Equality takes the Redacted value, not the plain stored value.
 	credentials.findMany({ where: { digest: "digest-a" } });
 	// @ts-expect-error In lists take Redacted values, not plain stored values.

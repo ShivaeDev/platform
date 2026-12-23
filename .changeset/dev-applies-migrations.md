@@ -1,7 +1,6 @@
 ---
 "@shivaedev/build": minor
 "@shivaedev/identity": patch
-"@shivaedev/quality": patch
 "@shivaedev/server": minor
 ---
 
@@ -12,7 +11,6 @@
 ### Fixed
 
 - `@shivaedev/identity`: `defineSeed` runs in a new app without `PUBLIC_URL`. It writes only to a local database, so it is always a development process.
-- `@shivaedev/quality`: `imports/manifest` accepts a development dependency in a file that only the `dev` script starts, such as `src/server/dev.ts`.
 
 ### Breaking
 

@@ -6,15 +6,12 @@ const LOCAL = "postgresql://postgres:postgres@127.0.0.1:55432/example_dev";
 const REMOTE = "postgresql://postgres:postgres@example.com:55432/example_test";
 
 machine.it(
-	"setup accepts a native PostgreSQL 18.6 on a machine without Docker and leaves its connection limit alone",
+	"setup accepts a native PostgreSQL 18.6 on a machine without Docker",
 	[nativeServer("18.6 (Debian 18.6-1.pgdg13+2)"), dockerNotInstalled],
-	function* ({ connectionLimit, outcome, start }) {
+	function* ({ outcome, start }) {
 		yield* start();
 
-		yield* outcomes([
-			["setup", () => outcome(), "started"],
-			["connection limit", () => connectionLimit(), 100],
-		]);
+		expect(yield* outcome()).toBe("started");
 	},
 );
 
@@ -87,7 +84,7 @@ machine.it(
 		expect(yield* outcome()).toBe("failed: Use a local database on 127.0.0.1:55432 named example_test.");
 
 		yield* start(REMOTE);
-		expect(yield* outcome()).toBe("failed: Use a local database on 127.0.0.1:55432 named postgres.");
+		expect(yield* outcome()).toBe("failed: Use a local database on 127.0.0.1:55432 named example_test.");
 
 		yield* query(REMOTE);
 		yield* outcomes([

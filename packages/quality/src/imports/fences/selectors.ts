@@ -9,11 +9,11 @@ export function packages(...names: readonly string[]): Target {
 }
 
 export function folders(...paths: readonly string[]): Target {
-	return target({ kind: "folders", paths });
+	return target({ kind: "folders", names: paths });
 }
 
 export function files(...paths: readonly string[]): Target {
-	return target({ kind: "files", paths });
+	return target({ kind: "files", names: paths });
 }
 
 export function modules(...names: readonly string[]): Target {
