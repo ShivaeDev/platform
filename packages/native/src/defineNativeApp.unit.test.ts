@@ -136,6 +136,19 @@ describe("defineNativeApp", () => {
 		).toThrow(/comes from association[\s\S]*at \["ios"\]\["entitlements"\]\["com\.apple\.developer\.associated-domains"\]/u);
 	});
 
+	it.each(["", "/widgets", "../widgets", "native/widgets/", 'native/"widgets"', "native/my widgets"])(
+		"refuses the folder of widgets %j and names the field",
+		(widgets) => {
+			expect(() => defineNativeApp({ ...notes.app, ios: { widgets } })).toThrow(/Expected the path of a folder[\s\S]*at \["ios"\]\["widgets"\]/u);
+		},
+	);
+
+	it("refuses the Keychain's groups as an entitlement beside the widgets, which write them", () => {
+		const ios = { entitlements: { "keychain-access-groups": ["group"] }, widgets: "native/widgets" };
+
+		expect(() => defineNativeApp({ ...notes.app, ios })).toThrow(/keychain-access-groups comes from ios\.widgets/u);
+	});
+
 	it("refuses a key under ios that it does not know", () => {
 		const misspelled = { ...notes.ios, purpose: notes.ios.purposes };
 

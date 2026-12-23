@@ -5,14 +5,13 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcTest } from "effect/rpc";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { adminPage } from "@shivaedev/admin/page.ts";
-import { JobsPermission, ReadJobs } from "@shivaedev/admin/permissions.ts";
+import { ReadJobs } from "@shivaedev/admin/permissions.ts";
 import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
-import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 
@@ -31,17 +30,12 @@ const Viewer = query("viewer", {
 });
 // A consumer without the generator writes the wire by hand and lets the module stand in for its browser contract.
 const Packed = defineModule({
-  middleware: JobsPermission,
+  middleware: permissionMiddleware(ReadJobs),
   name: "admin.packed",
   operations: [Viewer],
   wire: { viewer: { rejections: {}, success: Schema.String } },
 });
-const page = adminPage({
-  contract: Packed,
-  permission: JobsPermission,
-  route: { path: "/admin/packed", title: "Packed" },
-});
-const registration = adminPages(serveAdminPage(page, Packed));
+const registration = adminPages(Packed);
 
 await Effect.runPromise(Effect.gen(function* () {
   const currentRole = yield* Ref.make("viewer");
