@@ -20,7 +20,7 @@ export function uiScreenVerbs(engine: AppScreen, tell: (line: string) => void) {
 		...driver,
 		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
 		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
-		notices: () => Effect.sync(() => texts("[role=alert] > p", document.body)),
+		notices: () => Effect.sync(() => texts("[role=alert] > p, [role=status] > p", document.body)),
 		route: () => Effect.sync(() => engine.history.location.pathname),
 	};
 }

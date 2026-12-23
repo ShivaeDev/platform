@@ -1,5 +1,6 @@
 import { Cause, Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "#server/answers.ts";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
 import { refusal } from "#test/attempt.ts";
@@ -32,6 +33,20 @@ outcomeTable.it(
 		]);
 	},
 );
+
+outcomeTable.it("stops at a readout that is interrupted", [], function* ({ count, next }) {
+	const stopped = yield* answered(
+		outcomes([
+			["interrupted reading", () => Effect.as(Effect.interrupt, 1), 1],
+			["later reading", () => next(), 1],
+		]),
+	);
+
+	yield* outcomes([
+		["the table", stopped, "interrupted"],
+		["readings taken after it", () => count(), 0],
+	]);
+});
 
 outcomeTable.it(
 	"finds a difference inside a Set, a Map, an error or a value that refers to itself, and a list for an object",
@@ -69,9 +84,9 @@ outcomeTable.it(
 );
 
 storyRunner.it(
-	"shows only the wrong rows, with their labels, at the line of the outcomes call, and stops at a readout that fails",
+	"shows only the wrong rows, with their labels, at the line of the outcomes call, and reads on after a readout that fails",
 	[],
-	function* ({ changedRows, diff, failedAt, message, outcome, run }) {
+	function* ({ cause, changedRows, diff, failedAt, message, run }) {
 		yield* run("outcomeStories");
 
 		yield* outcomes([
@@ -129,9 +144,18 @@ storyRunner.it(
 				expect.stringMatching(/- +"value": 10,\n\+ +"value": 1,/u),
 			],
 			[
-				"a readout that fails before the next row",
-				() => outcome("Outcome Table Story: unavailable readout"),
-				expect.stringMatching(/^the counter is unavailable\n.*the test failed before the story told a line/su),
+				"readouts that fail beside a wrong row",
+				() => message("Outcome Table Story: unavailable readout"),
+				[
+					"counter reading: expected Anything, but the readout failed: ReadoutUnavailable: the counter is unavailable",
+					"wrong reading: expected 3, but got 2",
+					'broken reading: expected "a", but the readout failed: RangeError: Invalid count value: -1',
+				].join("\n"),
+			],
+			[
+				"the error of the first readout that failed",
+				() => cause("Outcome Table Story: unavailable readout"),
+				expect.stringContaining("the counter is unavailable"),
 			],
 		]);
 	},

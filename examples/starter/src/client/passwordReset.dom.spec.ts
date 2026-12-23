@@ -1,7 +1,7 @@
 import { expect } from "vitest";
-import { passwordReset } from "#test-support/passwordReset.ts";
+import { emailedLinks } from "#test-support/emailedLinks.ts";
 
-passwordReset.it(
+emailedLinks.it(
 	"alice sets a new password through the link in her password reset email, reads at the field that her first one is too short, and signs in with the second",
 	[],
 	function* ({ asksForPasswordReset, click, controlTexts, enter, heading, opensEmailedLink, settle, visits }) {

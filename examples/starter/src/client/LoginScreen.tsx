@@ -16,10 +16,12 @@ export function LoginScreen({
 	auth,
 	initialMode = "sign-in",
 	onAuthenticated,
+	returnTo = "/",
 }: {
 	readonly auth: AuthActions;
 	readonly initialMode?: LoginMode;
 	readonly onAuthenticated: () => void;
+	readonly returnTo?: string | undefined;
 }) {
 	const id = useId();
 	const registry = useContext(RegistryContext);
@@ -45,7 +47,7 @@ export function LoginScreen({
 				onSubmit={(event) => {
 					event.preventDefault();
 					submittedRef.current = true;
-					action.dispatch({ credentials, mode });
+					action.dispatch({ credentials: { ...credentials, "callbackURL": returnTo }, mode });
 				}}
 			>
 				<NameField mode={mode} name={credentials.name} onChange={(name) => setCredentials({ ...credentials, name })} />
