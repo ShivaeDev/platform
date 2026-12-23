@@ -8,7 +8,7 @@ function originalOf(original: Redacted.Redacted<unknown>): string {
 
 export function failureOf(error: unknown): string {
 	if (error instanceof PgBossNotFoundError) {
-		return `${error.operation} refused: ${error.message}`;
+		return `refused: ${error.message}`;
 	}
 	if (error instanceof PgBossQueueNamesError) {
 		return `queue declaration mismatch: missing [${error.missing.join(", ")}], unexpected [${error.unexpected.join(", ")}]`;

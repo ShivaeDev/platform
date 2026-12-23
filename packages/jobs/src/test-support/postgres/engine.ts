@@ -4,10 +4,10 @@ import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { registrationName } from "#server/adapters/register.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
+import { queueOf } from "#server/queueOf.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { type Observation, observed } from "#test/postgres/clientObservers.ts";
@@ -102,7 +102,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 		client,
 		inspection: Context.get(built.value, PgBossInspection),
 		jobs: Context.get(built.value, Jobs),
-		queues: registered.map(registrationName),
+		queues: registered.map((registration) => queueOf(registration).name),
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
 		testing,
 	});

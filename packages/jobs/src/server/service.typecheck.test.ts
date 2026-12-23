@@ -1,16 +1,14 @@
-import { type Config, Context, type Duration, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
+import { type Config, Context, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
 import { decodeJob } from "#server/decodeJobs.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
-import { defineQueue, type JobContext } from "#server/definition.ts";
+import { defineQueue } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
 import { makePgBoss, type PgBossDefinition, pgBossLayer } from "#server/service.ts";
 
 class HandlerDependency extends Context.Service<HandlerDependency, number>()("@shivaedev/jobs/test/HandlerDependency") {}
-
-expectTypeOf<JobContext["remainingBudget"]>().toEqualTypeOf<Effect.Effect<Duration.Duration>>();
 
 const Queue = defineQueue({
 	name: "typed",
@@ -53,16 +51,16 @@ const options = { jobs: [] };
 const app = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") });
 const emailLayer = EmailJobs.layer(options).pipe(Layer.provide(app));
 const reportLayer = ReportJobs.layer(options).pipe(Layer.provide(app));
-const refresh = Effect.flatMap(EmailJobs, (jobs) => jobs.refreshQueueStats());
+const retried = Effect.flatMap(EmailJobs, (jobs) => jobs.retry(Queue, "job-id"));
 
 expectTypeOf<Effect.Services<typeof EmailJobs>>().toEqualTypeOf<"@test/EmailJobs">();
 expectTypeOf<Effect.Services<typeof ReportJobs>>().toEqualTypeOf<"@test/ReportJobs">();
 expectTypeOf<Layer.Success<typeof emailLayer>>().toEqualTypeOf<"@test/EmailJobs">();
 expectTypeOf<Layer.Success<typeof reportLayer>>().toEqualTypeOf<"@test/ReportJobs">();
 
-Effect.runPromise(refresh.pipe(Effect.provide(emailLayer)));
+Effect.runPromise(retried.pipe(Effect.provide(emailLayer)));
 // @ts-expect-error A different jobs Layer leaves the email service unprovided.
-Effect.runPromise(refresh.pipe(Effect.provide(reportLayer)));
+Effect.runPromise(retried.pipe(Effect.provide(reportLayer)));
 
 const definition: PgBossDefinition<"@test/EmailJobs"> = EmailJobs;
 void definition;
