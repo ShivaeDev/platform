@@ -2,13 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { notes } from "#test/notes.ts";
 
-function reportOf(app: object): readonly string[] {
-	try {
-		Reflect.apply(defineNativeApp, undefined, [app]);
-		return [];
-	} catch (refusal) {
-		return String(refusal).split("\n");
-	}
+function declaring(app: object) {
+	return () => Reflect.apply(defineNativeApp, undefined, [app]);
 }
 
 describe("defineNativeApp", () => {
@@ -50,59 +45,57 @@ describe("defineNativeApp", () => {
 			},
 		};
 
-		expect(reportOf(wrong)).toMatchInlineSnapshot(`
-			[
-			  "SchemaError(Expected no excess property",
-			  "  at ["asociation"]",
-			  "Expected true",
-			  "  at ["appScheme"]",
-			  "Expected an Apple team id of ten capital letters and digits, such as ABCDE12345",
-			  "  at ["association"]["appleTeam"]",
-			  "Expected a string matching template literal parts",
-			  "  at ["association"]["links"][0]",
-			  "Expected a SHA-256 certificate fingerprint as Play Console shows it: 32 pairs of capital hex digits joined by colons",
-			  "  at ["association"]["playCertificates"][0]",
-			  "Expected a color written as # and six hex digits, such as #0d1117",
-			  "  at ["background"]",
-			  "Expected "AdvertisingData" | "AudioData" | "BrowsingHistory" | "CoarseLocation" | "Contacts" | "CrashData" | "CreditInfo" | "CustomerSupport" | "DeviceID" | "EmailAddress" | "EmailsOrTextMessages" | "EnvironmentScanning" | "Fitness" | "GameplayContent" | "Hands" | "Head" | "Health" | "Name" | "OtherDataTypes" | "OtherDiagnosticData" | "OtherFinancialInfo" | "OtherUsageData" | "OtherUserContactInfo" | "OtherUserContent" | "PaymentInfo" | "PerformanceData" | "PhoneNumber" | "PhotosorVideos" | "PhysicalAddress" | "PreciseLocation" | "ProductInteraction" | "PurchaseHistory" | "SearchHistory" | "SensitiveInfo" | "UserID"",
-			  "  at ["collects"][0]",
-			  "Expected the path of a PNG file from the application's folder, such as native/icon.png",
-			  "  at ["icon"]",
-			  "Expected an app id both stores accept, such as com.example.notes: names of letters and digits joined by dots, each starting with a letter",
-			  "  at ["id"]",
-			  "Expected an entitlement that the declaration does not write itself; com.apple.developer.associated-domains comes from association",
-			  "  at ["ios"]["entitlements"]["com.apple.developer.associated-domains"]",
-			  "Expected the name of an entitlement, words joined by dots, such as com.apple.developer.healthkit",
-			  "  at ["ios"]["entitlements"]["health kit"]",
-			  "Expected the sentence iOS shows the person: one line without a space at either end",
-			  "  at ["ios"]["purposes"]["NSCameraUsageDescription"]",
-			  "Expected the path of a folder from the application's folder, such as native/widgets: letters, digits, - and _",
-			  "  at ["ios"]["widgets"]",
-			  "Expected the path of a PNG file from the application's folder, such as native/icon.png",
-			  "  at ["mark"]",
-			  "Expected the name under the app's icon: one line without a space at either end",
-			  "  at ["name"]",
-			  "Expected an https origin in lower case with nothing after the host but a port other than 443, such as https://notes.example.com",
-			  "  at ["origin"]",
-			  "Expected true",
-			  "  at ["parts"]["haptics"]",
-			  "Expected one to 3 buttons, because Android draws no more",
-			  "  at ["parts"]["push"]["actions"]["none"]",
-			  "Expected the id of a button, such as log: letters, digits, - and _, first a letter",
-			  "  at ["parts"]["push"]["actions"]["usual"][0]["id"]",
-			  "Expected the text on a button: one line without a space at either end",
-			  "  at ["parts"]["push"]["actions"]["usual"][0]["title"]",
-			  "Expected the name of the notification channel that Android shows in its settings: one line without a space at either end",
-			  "  at ["parts"]["push"]["channel"]",
-			  "Expected true",
-			  "  at ["parts"]["storeUpdates"]",
-			  "Expected a color written as # and six hex digits, such as #0d1117",
-			  "  at ["parts"]["tabBar"]["light"]["tint"]",
-			  "Expected the number of a store build, from 1",
-			  "  at ["parts"]["updates"]["minimumBuild"]["android"]",
-			  "Expected the public key that shivaedev-native updates keys printed, in one line",
-			  "  at ["parts"]["updates"]["publicKey"])",
-			]
+		expect(declaring(wrong)).toThrowErrorMatchingInlineSnapshot(`
+			[SchemaError: Expected no excess property
+			  at ["asociation"]
+			Expected true
+			  at ["appScheme"]
+			Expected an Apple team id of ten capital letters and digits, such as ABCDE12345
+			  at ["association"]["appleTeam"]
+			Expected a string matching template literal parts
+			  at ["association"]["links"][0]
+			Expected a SHA-256 certificate fingerprint as Play Console shows it: 32 pairs of capital hex digits joined by colons
+			  at ["association"]["playCertificates"][0]
+			Expected a color written as # and six hex digits, such as #0d1117
+			  at ["background"]
+			Expected "AdvertisingData" | "AudioData" | "BrowsingHistory" | "CoarseLocation" | "Contacts" | "CrashData" | "CreditInfo" | "CustomerSupport" | "DeviceID" | "EmailAddress" | "EmailsOrTextMessages" | "EnvironmentScanning" | "Fitness" | "GameplayContent" | "Hands" | "Head" | "Health" | "Name" | "OtherDataTypes" | "OtherDiagnosticData" | "OtherFinancialInfo" | "OtherUsageData" | "OtherUserContactInfo" | "OtherUserContent" | "PaymentInfo" | "PerformanceData" | "PhoneNumber" | "PhotosorVideos" | "PhysicalAddress" | "PreciseLocation" | "ProductInteraction" | "PurchaseHistory" | "SearchHistory" | "SensitiveInfo" | "UserID"
+			  at ["collects"][0]
+			Expected the path of a PNG file from the application's folder, such as native/icon.png
+			  at ["icon"]
+			Expected an app id both stores accept, such as com.example.notes: names of letters and digits joined by dots, each starting with a letter
+			  at ["id"]
+			Expected an entitlement that the declaration does not write itself; com.apple.developer.associated-domains comes from association
+			  at ["ios"]["entitlements"]["com.apple.developer.associated-domains"]
+			Expected the name of an entitlement, words joined by dots, such as com.apple.developer.healthkit
+			  at ["ios"]["entitlements"]["health kit"]
+			Expected the sentence iOS shows the person: one line without a space at either end
+			  at ["ios"]["purposes"]["NSCameraUsageDescription"]
+			Expected the path of a folder from the application's folder, such as native/widgets: letters, digits, - and _
+			  at ["ios"]["widgets"]
+			Expected the path of a PNG file from the application's folder, such as native/icon.png
+			  at ["mark"]
+			Expected the name under the app's icon: one line without a space at either end
+			  at ["name"]
+			Expected an https origin in lower case with nothing after the host but a port other than 443, such as https://notes.example.com
+			  at ["origin"]
+			Expected true
+			  at ["parts"]["haptics"]
+			Expected one to 3 buttons, because Android draws no more
+			  at ["parts"]["push"]["actions"]["none"]
+			Expected the id of a button, such as log: letters, digits, - and _, first a letter
+			  at ["parts"]["push"]["actions"]["usual"][0]["id"]
+			Expected the text on a button: one line without a space at either end
+			  at ["parts"]["push"]["actions"]["usual"][0]["title"]
+			Expected the name of the notification channel that Android shows in its settings: one line without a space at either end
+			  at ["parts"]["push"]["channel"]
+			Expected true
+			  at ["parts"]["storeUpdates"]
+			Expected a color written as # and six hex digits, such as #0d1117
+			  at ["parts"]["tabBar"]["light"]["tint"]
+			Expected the number of a store build, from 1
+			  at ["parts"]["updates"]["minimumBuild"]["android"]
+			Expected the public key that shivaedev-native updates keys printed, in one line
+			  at ["parts"]["updates"]["publicKey"]]
 		`);
 	});
 
@@ -132,6 +125,6 @@ describe("defineNativeApp", () => {
 			/keychain-access-groups comes from ios\.widgets/u,
 		],
 	])("refuses %s, which only a store or one phone would refuse", (_, change, message) => {
-		expect(reportOf({ ...notes.app, ...change }).join("\n")).toMatch(message);
+		expect(declaring({ ...notes.app, ...change })).toThrow(message);
 	});
 });
