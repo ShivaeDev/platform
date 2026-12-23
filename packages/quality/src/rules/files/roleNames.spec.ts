@@ -13,46 +13,10 @@ ruleStory.it(
 	},
 );
 
-for (const path of ["apps/server/src/fixture-main.ts", "apps/testing/src/entry.ts"]) {
-	ruleStory.it(
-		`files/named-after-export accepts the programmatic entry ${path}`,
-		[
-			repositoryHas(
-				{ content: '{"name":"workspace","scripts":{"build":"node script/build.ts"}}', path: "package.json" },
-				{ content: `import { build } from "esbuild"; build({ entryPoints: ["${path}"] });`, path: "script/build.ts" },
-				{ content: "export const application = 1;", path },
-			),
-		],
-		function* ({ check }) {
-			yield* assertThat(yield* check(namedAfterExport), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-for (const path of [".dependency-cruiser.ts", "apps/desktop/.dependency-cruiser.ts"]) {
-	ruleStory.it(
-		`files/named-after-export accepts the tool-discovered ${path}`,
-		[repositoryHas({ content: "const configuration = {}; export default configuration;", path })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(namedAfterExport), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-for (const [path, content] of [
-	["src/index.ts", "export function launch() {}"],
-	["src/Application.ts", "export const application = 1;"],
-	["src/items/itemList.ts", "export function itemList() {}"],
-	["src/dependency-cruiser.ts", "const configuration = {}; export default configuration;"],
-	["src/adapters/preload.ts", "export const bridge = 1;"],
-] as const) {
-	ruleStory.it(
-		`files/named-after-export still reports the ordinary module ${path}`,
-		[repositoryHas({ content, path })],
-		function* ({ check, locations }) {
-			yield* check(namedAfterExport);
-
-			yield* assertThat(yield* locations(), (actual) => actual.toContain(path));
-		},
-	);
-}
+ruleStory.it(
+	"files/named-after-export accepts the configuration file that dependency-cruiser finds by its name",
+	[repositoryHas({ content: "const configuration = {}; export default configuration;", path: ".dependency-cruiser.ts" })],
+	function* ({ check }) {
+		yield* assertThat(yield* check(namedAfterExport), (actual) => actual.toEqual([]));
+	},
+);

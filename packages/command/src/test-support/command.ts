@@ -118,15 +118,13 @@ export const command = storyKit({
 				yield* Deferred.succeed(engine.running, fiber);
 				yield* Deferred.await(engine.started);
 			}),
-			stopped: Effect.fn("CommandStory.stopped")(function* (options: CommandOptions = {}) {
-				story.tell(
-					`the caller starts a script that records the signal that stops it, then leaves its scope${options.killSignal === undefined ? "" : ` with ${options.killSignal}`}`,
-				);
+			stoppedWith: Effect.fn("CommandStory.stoppedWith")(function* (killSignal: NonNullable<CommandOptions["killSignal"]>) {
+				story.tell(`the caller starts a script that records the signal that stops it, with ${killSignal} for the end, then leaves its scope`);
 				const fs = yield* FileSystem.FileSystem;
 				const path = yield* Path.Path;
 				const record = path.join(yield* fs.makeTempDirectoryScoped({ prefix: "command-story-" }), "signal");
 				const script = `for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { require('fs').writeFileSync(${JSON.stringify(record)}, signal); process.exit(0); }); console.log('ready'); setInterval(() => {}, 60_000);`;
-				yield* Effect.scoped(Effect.flatMap(startCommand(...node(script, []), options), (running) => Stream.runHead(running.stdout)));
+				yield* Effect.scoped(Effect.flatMap(startCommand(...node(script, []), { killSignal }), (running) => Stream.runHead(running.stdout)));
 				return yield* fs.readFileString(record);
 			}),
 			stubborn: Effect.fn("CommandStory.stubborn")(function* (options: CommandOptions) {

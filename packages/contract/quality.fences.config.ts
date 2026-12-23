@@ -26,7 +26,7 @@ export default [
 					"packages/errors/src/taxonomy.ts",
 				),
 				browserCode,
-				packages("types", "service"),
+				packages("service"),
 				modules("effect"),
 			),
 		)

@@ -5,11 +5,11 @@ import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgre
 import { CiFailure } from "#ci/Failure.ts";
 
 // These name the session that holds up a server-wide barrier, such as the one every DROP DATABASE waits on.
-export const POSTGRES_LOG_SETTINGS = ["log_checkpoints", "log_connections", "log_disconnections", "log_lock_waits"] as const;
+const POSTGRES_LOG_SETTINGS = ["log_checkpoints", "log_connections", "log_disconnections", "log_lock_waits"] as const;
 
 const SERVER = `${LOCAL_SERVER}/postgres`;
 
-export const newSessionLogSettings = Effect.fn("Ci.newSessionLogSettings")(function* () {
+const newSessionLogSettings = Effect.fn("Ci.newSessionLogSettings")(function* () {
 	const names = POSTGRES_LOG_SETTINGS.map((name) => `'${name}'`).join(", ");
 	return yield* sql(SERVER, `SELECT string_agg(name || '=' || setting, ' ' ORDER BY name) FROM pg_settings WHERE name IN (${names})`);
 });
@@ -26,7 +26,7 @@ const untilNewSessionsShow = Effect.fn("Ci.untilNewSessionsShow")(function* (val
 	);
 });
 
-export const enablePostgresLogging = Effect.fn("Ci.enablePostgresLogging")(function* () {
+const enablePostgresLogging = Effect.fn("Ci.enablePostgresLogging")(function* () {
 	for (const name of POSTGRES_LOG_SETTINGS) {
 		yield* sql(SERVER, `ALTER SYSTEM SET ${name} = on`);
 	}

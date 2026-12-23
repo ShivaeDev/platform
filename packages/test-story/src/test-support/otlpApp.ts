@@ -1,9 +1,8 @@
-import { Clock, Effect, Exit, Layer, ManagedRuntime, Scope, Tracer } from "effect";
+import { Clock, Effect, Layer, ManagedRuntime, Tracer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { type OtlpSpan, otlpReceiver } from "#server/otlpReceiver.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { bytesInWords } from "#test/bytesInWords.ts";
 
 const exportWork = Effect.gen(function* () {
 	const parent = yield* Effect.currentSpan;
@@ -100,32 +99,3 @@ export function otlpApp(protobuf: boolean) {
 		}),
 	});
 }
-
-export const lifecycle = storyKit({
-	clock: "test",
-	*create() {
-		const scope = yield* Scope.fork(yield* Scope.Scope);
-		const receiver = yield* otlpReceiver().pipe(Effect.provideService(Scope.Scope, scope));
-		return { receiver, scope };
-	},
-	name: "receiver scope",
-	stages: ["ready"],
-	verbs: ({ receiver, scope }, story) => ({
-		closesReceiver: () => {
-			story.tell("the receiver's scope closes");
-			return Scope.close(scope, Exit.void);
-		},
-		received: () =>
-			Effect.sync(() => receiver.requests.map(({ body, headers, path }) => `${path} as ${headers["content-type"]}: ${bytesInWords(body)}`)),
-		sends: (path: string, contentType: string, body: Buffer) =>
-			Effect.promise(() =>
-				fetch(`${receiver.url}${path}`, { body: Uint8Array.from(body), headers: { "content-type": contentType }, method: "POST" }).then(
-					async (response) => {
-						await response.arrayBuffer();
-						return `HTTP ${response.status}`;
-					},
-					() => "connection refused",
-				),
-			),
-	}),
-});

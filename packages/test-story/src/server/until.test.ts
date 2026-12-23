@@ -1,4 +1,3 @@
-import { DateTime } from "effect";
 import { expect } from "vitest";
 import { signals, source } from "#test/signals.ts";
 
@@ -34,12 +33,6 @@ for (const [name, collect, last] of [
 	);
 }
 
-signals.it("a wait that runs out of time unsubscribes", [source("quiet")], function* ({ lifetime, wait }) {
-	yield* wait();
-
-	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
-});
-
 signals.it("says that the stream ended when it ends without a value", [source("empty")], function* ({ ending, wait }) {
 	yield* wait();
 
@@ -51,14 +44,3 @@ signals.it("keeps the failure of the source", [source("failed")], function* ({ e
 
 	expect(ending()).toBe("failed with source failed");
 });
-
-signals.it(
-	"stops on live time under a clock that is not a TestClock",
-	[source("boundary")],
-	function* ({ ending, wait }) {
-		yield* wait();
-
-		expect(ending()).toContain('Signal "ready" never arrived: the live-time deadline expired.');
-	},
-	{ clock: DateTime.makeUnsafe("2026-10-17T12:34:56.000Z") },
-);

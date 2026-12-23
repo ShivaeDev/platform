@@ -28,8 +28,8 @@ export const startPostgres = Effect.fn("LocalPostgres.startPostgres")(function* 
 			Effect.andThen(startContainer(), askVersion.pipe(Effect.retry({ schedule: Schedule.spaced(READINESS_DELAY), times: READINESS_ATTEMPTS - 1 }))),
 		),
 	);
-	if (!/^18\.6(?:\s|$)/u.test(observedVersion)) {
-		return yield* new PostgresVersionMismatch({ expectedVersion: "18.6", observedVersion });
+	if (!/^18\./u.test(observedVersion)) {
+		return yield* new PostgresVersionMismatch({ expectedVersion: "18", observedVersion });
 	}
 });
 

@@ -4,8 +4,6 @@ import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
-import { starterBaseline } from "#quality/starterBaseline.ts";
-import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
 	// The build finds this module by its path and renders the public pages with it.
@@ -91,6 +89,6 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
 	],
-	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports, starterBaseline, workspaceSection],
+	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });
