@@ -18,5 +18,4 @@
 
 ### Fixed
 
-- `@shivaedev/contract`: a query that is open keeps its one subscription when the page renders again.
 - `@shivaedev/test-story`: a screen driver with a `clock` also moves the clock to a timer that starts after its wait has run out of timers.
