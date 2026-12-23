@@ -1,7 +1,6 @@
 import type { RouterHistory } from "@tanstack/react-router";
 import type { Layer } from "effect";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
-import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { ClientApp } from "#client/app.ts";
 import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
@@ -16,7 +15,6 @@ interface AppProps {
 }
 
 export function App({ app, auth, history, persist, routes }: AppProps) {
-	useBrowserErrors();
 	return (
 		<SessionApp
 			{...routes}

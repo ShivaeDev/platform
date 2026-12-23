@@ -35,7 +35,6 @@ export function SignedOutRoutes({
 }): ReactNode {
 	const { router } = start.prepared;
 	useRouteHead(router);
-	// The routes are not open yet, but the app's own screens may link to them.
 	const linkable = { children: checking, router };
 	const waiting = createElement(RouterContextProvider, linkable);
 	if (start.loaded !== undefined) {

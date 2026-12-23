@@ -5,6 +5,7 @@ import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, us
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
+import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { AuthSession } from "#client/authSession.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
@@ -83,6 +84,7 @@ export function SessionApp({
 	session: check,
 	shell,
 }: SessionAppProps): ReactNode {
+	useBrowserErrors();
 	const routing = { auth, home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
 	const { answered, waiting } = useSessionCheck(check, checking, loadFailure);
 	const redirectTo = returnTarget(history);

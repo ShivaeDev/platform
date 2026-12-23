@@ -101,6 +101,14 @@ nativeShell.it(
 );
 
 nativeShell.it(
+	"the traces of alice's session reach the host from the phone",
+	[installed("iOS", { login: "alice" })],
+	function* ({ signsOutWithTraces }) {
+		yield* signsOutWithTraces();
+	},
+);
+
+nativeShell.it(
 	"a phone whose plugin stays silent fails the start after ten seconds, and a later start opens the app with alice's login",
 	[installed("iOS", { login: "alice", opened: false })],
 	function* ({ canStart, canStartDuringSilence, listening, sees, silenceEnds, silences }) {

@@ -29,7 +29,6 @@ export interface PrerenderRouting extends SessionRouting {
 	readonly image?: string | undefined;
 }
 
-// The build never asks who is signed in.
 const UNANSWERED: SessionAppProps["session"] = { atom: Atom.make(AsyncResult.initial<null, unknown>(true)), refresh: Effect.never };
 
 type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;

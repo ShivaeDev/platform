@@ -28,7 +28,7 @@ browserTracesStory.it("what a person did right before they left the page still r
 	yield* endSpan("note saved");
 	yield* hides();
 
-	expect(yield* exported()).toStrictEqual({ keepalive: [true], spans: ["notes-web: note saved"] });
+	expect(yield* exported()).toStrictEqual({ keepalive: [true], spans: ["browser: note saved"] });
 });
 
 browserTracesStory.it(

@@ -6,7 +6,6 @@ import { namedHost } from "@shivaedev/contract/namedHost.ts";
 
 export interface BrowserTracingOptions {
 	readonly fetch?: typeof globalThis.fetch;
-	readonly serviceName?: string;
 }
 
 const MAX_BATCH_SIZE = 32;
@@ -51,11 +50,15 @@ const flushWhenHidden = Layer.effectDiscard(
 	}),
 );
 
+function fetchOfTheMoment(...request: Parameters<typeof globalThis.fetch>) {
+	return globalThis.fetch(...request);
+}
+
 export function browserTracing(options: BrowserTracingOptions = {}) {
 	const tracer = Layer.suspend(() =>
 		OtlpTracer.layer({
 			maxBatchSize: MAX_BATCH_SIZE,
-			resource: { serviceName: options.serviceName ?? "browser" },
+			resource: { serviceName: "browser" },
 			url: new URL(BROWSER_TRACES_PATH, namedHost()?.origin ?? window.location.href).href,
 		}),
 	);
@@ -66,6 +69,6 @@ export function browserTracing(options: BrowserTracingOptions = {}) {
 		Layer.provide(FetchHttpClient.layer),
 		// keepalive lets the export sent while the page hides finish after it unloads; browsers cap keepalive bodies at 64 KiB, hence the small batches.
 		Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { keepalive: true })),
-		Layer.provide(options.fetch === undefined ? Layer.empty : Layer.succeed(FetchHttpClient.Fetch, options.fetch)),
+		Layer.provide(Layer.succeed(FetchHttpClient.Fetch, options.fetch ?? fetchOfTheMoment)),
 	);
 }

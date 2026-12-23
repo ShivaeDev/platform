@@ -54,7 +54,7 @@ export const browserTracesStory = storyKit({
 		);
 		// The export interval never elapses under the test clock, so an export can only come from a flush.
 		const recorder = yield* logRecorder;
-		const context = yield* Layer.build(browserTracing({ fetch: routed, serviceName: "notes-web" }).pipe(Layer.provide(recorder.layer)));
+		const context = yield* Layer.build(browserTracing({ fetch: routed }).pipe(Layer.provide(recorder.layer)));
 		return { context, keepalive, received, recorder, route, server };
 	},
 	inspect: ({ keepalive, server }) => ({ keepalive, requests: server.requests.map(({ path, status }) => ({ path, status })) }),
