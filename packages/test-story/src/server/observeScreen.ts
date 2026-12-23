@@ -7,14 +7,17 @@ export const observeScreen = Effect.fnUntraced(function* (
 	options: { readonly [TKey in "pending" | "activity" | "transport"]?: ScreenDriverOptions[TKey] | undefined },
 	changes: Queue.Queue<void>,
 ) {
-	const sources = [options.pending, options.activity, options.transport];
-	const samples: Effect.Effect<boolean>[] = [];
-	for (const source of sources) {
+	const samples: Effect.Effect<readonly string[]>[] = [];
+	for (const name of ["pending", "activity", "transport"] as const) {
+		const source = options[name];
+		function named(isBusy: Effect.Effect<boolean>) {
+			return Effect.map(isBusy, (busyNow) => (busyNow ? [name] : []));
+		}
 		if (source === undefined) {
 			continue;
 		}
 		if (typeof source === "function") {
-			samples.push(Effect.sync(source));
+			samples.push(named(Effect.sync(source)));
 			continue;
 		}
 		let busy = true;
@@ -28,7 +31,7 @@ export const observeScreen = Effect.fnUntraced(function* (
 			),
 			Effect.forkScoped({ startImmediately: true }),
 		);
-		samples.push("current" in source ? Effect.map(source.current, (state) => state.pending) : Effect.sync(() => busy));
+		samples.push(named("current" in source ? Effect.map(source.current, (state) => state.pending) : Effect.sync(() => busy)));
 	}
-	return Effect.map(Effect.all(samples), (states) => states.some(Boolean));
+	return Effect.map(Effect.all(samples), (names) => names.flat());
 });
