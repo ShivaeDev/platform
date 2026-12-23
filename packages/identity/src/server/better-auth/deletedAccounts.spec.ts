@@ -3,8 +3,8 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
 import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
-import { HandOverRefused } from "#test/app/ProjectHandOver.ts";
 import { livesIn } from "#test/app/preferenceTraits.ts";
+import { HandOverRefused } from "#test/app/projectHandOver.ts";
 import { app, passwordMember, passwordMemberAs, singleConnectionApp } from "#test/app/story.ts";
 
 const INCORRECT = "failed with bad request: The password is incorrect.";
@@ -33,7 +33,11 @@ app.it(
 			["alice's laptop", () => profile({ cookie: "alice" }), REFUSED],
 			["alice's phone", () => profile({ cookie: "alice's phone" }), REFUSED],
 			["bob", () => profile({ cookie: "bob" }), "bob's profile"],
-			["announced keys", announcedKeys, ["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions"]],
+			[
+				"announced keys",
+				announcedKeys,
+				["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions", "identity.sessions:*"],
+			],
 		]);
 	},
 );

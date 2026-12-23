@@ -6,7 +6,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
-import { BROWSER_PAGE, DEPENDENCY_ENTRIES } from "#test/browserPages.ts";
+import { BROWSER_PAGE } from "#test/browserPages.ts";
+import { builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
@@ -72,13 +73,8 @@ export const project = storyKit({
 			story.tell(`the application runs vite build --mode ${mode} with appViteConfig`);
 			return viteBuild(engine.viteRoot, mode);
 		},
-		bundledDependencyEntries: Effect.fn("BuildStory.bundledDependencyEntries")(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			const assets = path.join(engine.root, "dist", "assets");
-			const bundle = yield* Effect.forEach(yield* fs.readDirectory(assets), (file) => fs.readFileString(path.join(assets, file)));
-			return DEPENDENCY_ENTRIES.filter((name) => bundle.some((text) => text.includes(name)));
-		}),
+		builtScriptWith: (text: string) => builtScriptWith(engine.root, text),
+		bundledDependencyEntries: () => bundledDependencyEntries(engine.root),
 		// The build's last step on its own, after vite has written dist/index.html, because this process is no deployment.
 		deploymentWritesPage: Effect.fn("BuildStory.deploymentWritesPage")(function* (image?: string) {
 			const head = image === undefined ? "" : `<meta content="${image}" property="og:image"/>`;

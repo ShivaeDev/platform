@@ -56,7 +56,7 @@ export const moveAll = Effect.fn("Notes.moveAll")(function* (from: number, to: n
 
 Name both sides of a move: the list that lost the note has to refresh too. An item key refreshes the queries on that row and on the whole table, but **not those on its bucket**, so name the bucket as well.
 
-After a bulk change that touches rows you cannot name, `invalidateOnCommit(collectionInvalidationKeys("notes"))` from `keys.ts` refreshes every query on the table.
+After a bulk change that touches rows you cannot name, `invalidateOnCommit([notes.list])` refreshes every query on the table, those on one note or one list included. When you can name the note and its bucket, name them instead: they also refresh the queries on the whole table, and leave every other list alone.
 
 **Keep `transact()` around the write and its announcement.** Without a transaction the announcement goes out at once, but a process that stops between the two has written something nobody hears of. A plain `sql.withTransaction` around it does not help either; `invalidateOnCommit` then stops with an error, because it cannot see that commit.
 
@@ -98,18 +98,7 @@ members.item(compositeId(["list-1", "alice"]));
 
 ## See what was announced in a test
 
-```ts
-import { makeCapture } from "@shivaedev/changes/capture.ts";
-import { ChangeObserver } from "@shivaedev/sql/transact.ts";
-
-const capture = yield* makeCapture<unknown>();
-yield* moveAll(1, 2).pipe(Effect.provide(capture.layer(ChangeObserver)));
-
-const announced = yield* capture.attempted;
-const rolledBack = yield* capture.discarded;
-```
-
-Each is a list with one entry per commit or rollback, holding its keys. For most stories it is better to look at the screen that should have changed.
+[`expectPublished`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md) of `@shivaedev/test-kits` checks which keys a piece of code announced. For most stories it is better to look at the screen that should have changed.
 
 ## Use it without SQL
 

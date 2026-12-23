@@ -1,12 +1,9 @@
 import { ConfigProvider, Effect, Layer, Redacted, type Scope } from "effect";
-import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -36,20 +33,13 @@ export const sessionSweep = storyKit({
 		configured: Effect.fnUntraced(function* ({ runIn, signInHasRoles, testing }) {
 			const { url } = yield* PostgresTestDatabase;
 			const settings = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(url), "PORT": "0" } }));
-			const client = pgBossLayer({ connectionString: url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
-			const app = {
-				auth,
-				database: {},
-				modules: appModules([{ migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({}) }, name: "jobs" }]),
-			} as const satisfies AppDescription;
+			const replacements = Layer.succeed(JobsClientFactory, testing.clientFactory);
+			const app = { auth, database: {}, jobs: { runIn }, replacements } as const satisfies AppDescription;
 			yield* (yield* authTestDatabase).migrate(auth);
 			yield* migrateApp(app).pipe(Effect.provide(settings));
-			const host =
-				runIn === "worker"
-					? workerHost({ ...app, jobs: { client, runIn } })
-					: webHost({ ...app, jobs: { client, runIn } }, Effect.succeed({ policy: "loopback" }));
+			const host = runIn === "worker" ? workerHost({ ...app, jobs: { runIn } }) : webHost(app, Effect.succeed({ policy: "loopback" }));
 			const plain = webHost(
-				{ auth: withoutRoles, database: {}, jobs: { client, runIn: "web" }, modules: ownSessionsPage },
+				{ auth: withoutRoles, database: {}, jobs: { runIn: "web" }, modules: ownSessionsPage, replacements },
 				Effect.succeed({ sessions }),
 			);
 			yield* Layer.build(Layer.provide(signInHasRoles ? host : plain, settings));

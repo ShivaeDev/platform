@@ -31,6 +31,8 @@ export function refusal(error: unknown, jobName: (id: string) => string = (id) =
 			return `${jobName(field(error, "id"))} is not a failed ${field(error, "queue")} job`;
 		case "JobsUnavailable":
 			return `jobs unavailable for ${field(error, "operation")}`;
+		case "InternalServerError":
+			return "internal server error";
 		default:
 			return `untranslated ${String(error._tag)}`;
 	}

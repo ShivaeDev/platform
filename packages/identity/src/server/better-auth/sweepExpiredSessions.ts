@@ -1,7 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import type { AuthSchemaDeclaration } from "#server/better-auth/define.ts";
 import { tables } from "#server/better-auth/tables.ts";
@@ -20,7 +19,7 @@ export const sweepExpiredSessions = Effect.fn("Identity.sweepExpiredSessions")(f
 		) select count(*)::text as removed from expired`;
 		const [result] = yield* Schema.decodeUnknownEffect(SweepResult)(rows);
 		if (result.removed > 0) {
-			yield* invalidateOnCommit(invalidationKeys([sessionKeys.list]));
+			yield* invalidateOnCommit([sessionKeys.list]);
 		}
 		return result.removed;
 	}).pipe(transact(), Effect.provideServiceEffect(Reactivity.Reactivity, heldReactivity));

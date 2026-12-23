@@ -3,9 +3,11 @@ import { Effect, Queue } from "effect";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { settledRounds } from "#adapters/buildPlugin.ts";
 import { BuildFailure } from "#BuildFailure.ts";
+import type { SettledRounds } from "#generateRound.ts";
 
 export interface SavedFile {
 	readonly file: string;
+	readonly isGenerated: boolean;
 	readonly isNew: boolean;
 }
 
@@ -26,10 +28,8 @@ function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<SavedF
 			});
 			const generated = join(server.config.root, "src", "generated", sep);
 			server.watcher.on("all", (event, file) => {
-				// The generator reports what it rewrote itself, before the watcher does.
-				if (!file.startsWith(generated)) {
-					Queue.offerUnsafe(saved, { file, isNew: event === "add" });
-				}
+				// The generator reports what it rewrote. The event only wakes the runner, for a round that began after the runner had asked.
+				Queue.offerUnsafe(saved, { file, isGenerated: file.startsWith(generated), isNew: event === "add" });
 			});
 		},
 		name: "shivaedev:build-hosts",
@@ -38,7 +38,6 @@ function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<SavedF
 
 export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* (pages: Effect.Effect<void>) {
 	const saved = yield* Queue.unbounded<SavedFile>();
-	// A change to the Vite configuration replaces the watcher, and the plugin is configured again with the new one.
 	let current: ViteDevServer | undefined;
 	const plugin = developmentPlugin(pages, saved, (configured) => {
 		current = configured;
@@ -47,11 +46,21 @@ export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* (pag
 		Effect.tryPromise({ catch: failure, try: () => createServer({ plugins: [plugin], server: { warmup: { clientFiles: ["./index.html"] } } }) }),
 		(started) => Effect.promise(() => started.close()),
 	);
+	// A change to the Vite configuration replaces `current` and closes the generator that is asked here, so the next one answers.
+	async function settled(): Promise<SettledRounds | undefined> {
+		const asked = current;
+		return await (asked && settledRounds(asked))?.catch((cause: unknown) => {
+			if (current === asked) {
+				throw cause;
+			}
+			return settled();
+		});
+	}
 	yield* Effect.tryPromise({ catch: failure, try: () => server.listen() });
 	yield* Effect.sync(() => server.printUrls());
 	return {
 		saved,
-		settled: Effect.promise(async () => (current === undefined ? undefined : settledRounds(current))),
+		settled: Effect.promise(settled),
 		watch: (file: string) => {
 			if (!file.startsWith(join(server.config.root, sep))) {
 				current?.watcher.add(file);

@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.67.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.2 to 0.41.3.
+- Update `@shivaedev/changes` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/contract` from 0.75.0 to 0.75.1.
+- Update `@shivaedev/identity` from 0.64.0 to 0.64.1.
+- Update `@shivaedev/jobs` from 0.62.0 to 0.62.1.
+- Update `@shivaedev/sql` from 0.68.0 to 0.68.1.
+
+## 0.67.0 - 2026-12-23
+
+### Added
+
+- `node src/server/main.ts auth-migration` prints the migration that the sign-in needs, from the `auth` of the description. Without a command, `main.ts` lists what the app has.
+
+### Fixed
+
+- when a route of your own crashes, the log has the reason. `Route defect` carries the `requestId` and route of the request's line, with secrets masked. Before, the log had only the status 500.
+- an app without admin pages runs without `@shivaedev/admin`, so the install that the README names is enough.
+- a release that migrates the database and then never starts its worker, or whose worker fails, no longer keeps the jobs of the running release paused. The queues belong to the release whose running worker started last, and not to the one that migrated last. A worker with an id that the migration did not have no longer waits for good, and going back to an older release needs no migration. Run `pnpm migrate` once with this version, as every deployment does: a worker that finds the old table waits and names the missing column.
+
+### Breaking
+
+- the web server deletes accounts by itself, with the sign-in that `web.ts` mounts, so it knows the tables of every plugin that runs. Delete `services: accountDeletion(auth)` from your registration and the import from `@shivaedev/identity/server/better-auth/accountDeletion.ts`, which is gone. `{ module: Account }` is all that lets people delete their own account, and an app that only has the Users page needs no registration for it. A worker has no `AccountDeletion`.
+- an app that hands data over before an account goes names the service in the registration: `services: accountDeletion(auth, { handOver: HouseholdHandOver }).pipe(Layer.provide(HouseholdHandOver.layer))` becomes `accountHandOver: HouseholdHandOver, services: HouseholdHandOver.layer`. Several registrations can each name one, and all of them run in the deletion's transaction.
+- `web` returns the sessions themselves: `sessions: Layer.succeed(SessionPolicy, mounted.sessions)` becomes `sessions: mounted.sessions`. An app that builds its sessions without `betterAuthMount` and lets people delete accounts gives them an `accountDeletion` Layer.
+- **an app that keeps its jobs in its own PostgreSQL schema moves the name to `jobs.schema` in its description, or the jobs that wait at the moment of the update stay behind in the old tables.** Delete `pgBossSchema()` from your registration. The description brings pg-boss's connection and tables itself:
+
+  ```ts
+  // before
+  jobs: { client: pgBossLayer({ max: 4, schema: "club_jobs" }), runIn: "worker" },
+  // after
+  jobs: { maxConnections: 4, runIn: "worker", schema: "club_jobs" },
+  ```
+
+  An app without its own schema name writes only `jobs: { runIn: "worker" }`. The jobs use `DATABASE_URL`, as the app does. A test that gave `client` its own `JobsClientFactory` puts that Layer in `replacements`.
+- one file starts everything. Write `src/server/main.ts`:
+
+  ```ts
+  import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
+  import { Owner } from "#roles/Owner.ts";
+
+  appCommands({
+  	admin: Owner.name,
+  	app: () => import("#server/app.ts"),
+  	seed: () => import("#server/seed.ts"),
+  	web: () => import("#server/web.ts"),
+  });
+  ```
+
+  Leave out `admin` or `seed` if your app has no such thing. Then replace these scripts, whose names stay the same:
+
+  ```json
+  "admin:create": "node src/server/main.ts admin",
+  "db:seed": "node src/server/main.ts seed",
+  "db:setup": "node src/server/main.ts setup",
+  "dev": "shivaedev-build dev",
+  "migrate": "node src/server/main.ts migrate",
+  "start": "node src/server/main.ts start",
+  "worker": "node src/server/main.ts worker",
+  ```
+
+  Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `setupDatabases` now takes the arguments of the command.
+
 ## 0.66.1 - 2026-12-23
 
 ### Changed

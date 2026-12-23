@@ -10,7 +10,7 @@ const fresh = Flag.Boolean("fresh").pipe(
 const setup = Command.make(
 	"db:setup",
 	{ fresh },
-	Effect.fn("Server.setupDatabases")(function* (options) {
+	Effect.fnUntraced(function* (options) {
 		const config = yield* Config.all({
 			"DATABASE_URL": Config.String("DATABASE_URL"),
 			"TEST_DATABASE_URL": Config.String("TEST_DATABASE_URL"),
@@ -26,6 +26,4 @@ const setup = Command.make(
 	}),
 ).pipe(Command.withDescription("Create the databases that DATABASE_URL and TEST_DATABASE_URL name, if they are missing"));
 
-export function setupDatabases() {
-	return Command.run(setup, { version: "" });
-}
+export const setupDatabases = Command.runWith(setup, { version: "" });

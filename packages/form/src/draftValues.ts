@@ -8,6 +8,9 @@ export interface Draft<TValues> {
 	readonly settled: Entries;
 }
 
+// A field that was absent before the edit has the origin undefined.
+export type Origins<TValues> = { readonly [TKey in keyof TValues]?: TValues[TKey] | undefined };
+
 function sameField(left: Entries, right: Entries, name: string): boolean {
 	return Object.hasOwn(left, name) === Object.hasOwn(right, name) && Equal.equals(left[name], right[name]);
 }
@@ -16,8 +19,17 @@ export function untouched({ baseline, current, settled }: Draft<Entries>, name: 
 	return sameField(current, baseline, name) || (Object.hasOwn(settled, name) && sameField(current, settled, name));
 }
 
+export function editedFields(held: Draft<Entries>): readonly string[] {
+	return Object.keys({ ...held.baseline, ...held.current }).filter((name) => !untouched(held, name));
+}
+
 export function changed(held: Draft<Entries>): boolean {
-	return Object.keys({ ...held.baseline, ...held.current }).some((name) => !untouched(held, name));
+	return editedFields(held).length > 0;
+}
+
+export function picked<TValues>(values: Origins<TValues>, names: readonly string[]): Origins<TValues>;
+export function picked(values: Entries, names: readonly string[]): Entries {
+	return Object.fromEntries(names.map((name) => [name, values[name]]));
 }
 
 export function merged<TValues>(held: Draft<TValues>, incoming: TValues): TValues;

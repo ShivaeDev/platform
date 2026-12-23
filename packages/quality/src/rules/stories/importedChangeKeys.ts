@@ -18,7 +18,7 @@ import { nodesWhere, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts"
 const MESSAGE =
 	"Names a change collection or bucket with a literal. Import its owner's declaration and use its name, list, item or bucket key instead.";
 
-const TAKES_KEYS = /(?:invalidateOnCommit|invalidationKeys|readKeys|recordKey|collectionInvalidationKeys|[rR]eactivity\.invalidate(?:Unsafe)?)$/u;
+const TAKES_KEYS = /(?:invalidateOnCommit|invalidationKeys|readKeys|recordKey|[rR]eactivity\.invalidate(?:Unsafe)?)$/u;
 
 // The names in `{ orders: [1] }`, whose keys are collections.
 function recordNames(record: ObjectLiteralExpression): readonly Node[] {

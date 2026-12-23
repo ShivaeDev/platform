@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { developmentApp } from "#test/developmentApp.ts";
-import { LIST, LISTED } from "#test/developmentFiles.ts";
+import { DEVELOPMENT_FILES, LIST, LISTED } from "#test/developmentFiles.ts";
 
 const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
 const FAILED = 1;
@@ -33,32 +33,34 @@ developmentApp.it(
 );
 
 developmentApp.it(
-	"an operation and a migration saved together restart the server once, on the migrated database and the new client, a migration that fails keeps it running until its repair, and only one saved again after it was applied says that the database keeps its first version",
+	"an operation and a migration saved together bring the server onto the migrated database and the new client, a migration that fails keeps it running until its repair, and only one saved again after it was applied says that the database keeps its first version",
 	[],
-	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilPrinted, warnings }) {
+	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilHostStarts, untilPrinted, warnings }) {
 		yield* start({ worker: false });
 		yield* hostStarts();
+		expect(yield* trustedProxies()).toStrictEqual(["server: none"]);
 
 		yield* saves({
 			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly starred?: boolean;"),
 			[`${MIGRATIONS}/0002_starred.ts`]: "export default undefined;\n",
 		});
 		const migrated = { ...HOST, client: "with starred", database: "prepared: 0001_notes.ts,0002_starred.ts" };
-		expect(yield* hostStarts()).toStrictEqual(migrated);
+		// Files saved together can reach the runner one by one, and then the server restarts for each.
+		yield* untilHostStarts(migrated);
+		const starts = yield* serverStarts();
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "broken\n" });
 		yield* untilPrinted("The migration 0003_colour.ts is broken");
-		yield* untilPrinted("src/server/migrate.ts failed, so the app was not restarted");
+		yield* untilPrinted("src/server/main.ts migrate failed, so the app was not restarted");
 		yield* outcomes([
 			["running", () => runningHosts(), ["server"]],
-			["starts", () => serverStarts(), 2],
-			["trusted proxies", () => trustedProxies(), ["server: none", "server: none"]],
+			["starts", () => serverStarts(), starts],
 		]);
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "export default undefined;\n" });
 		yield* outcomes([
 			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
-			["starts", () => serverStarts(), 3],
+			["starts", () => serverStarts(), starts + 1],
 			["warnings", () => warnings(), []],
 		]);
 
@@ -74,7 +76,7 @@ developmentApp.it(
 );
 
 developmentApp.it(
-	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
+	"with a PUBLIC_URL in .env.local that names an address in the network, the app trusts Vite as its proxy, so that a phone can call it",
 	[],
 	function* ({ hostStarts, start, trustedProxies }) {
 		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: false });
@@ -92,7 +94,7 @@ developmentApp.it(
 		yield* hostStarts();
 
 		yield* saves({ "src/server/greeting.ts": "export const greeting = ;\n" });
-		yield* untilPrinted("src/server/server.ts ended with exit code 1");
+		yield* untilPrinted("src/server/main.ts start ended with exit code 1");
 		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
 
 		expect(yield* hostStarts()).toStrictEqual({ ...HOST, greeting: "good morning" });
@@ -115,5 +117,24 @@ developmentApp.it(
 		expect(yield* portIsTaken()).toBe(FAILED);
 		yield* untilPrinted("is already in use");
 		expect(yield* runningHosts()).toStrictEqual([]);
+	},
+);
+
+developmentApp.it(
+	"a Vite configuration saved while an operation is still being generated restarts Vite and the server, which gets the new client",
+	[],
+	function* ({ devServerAnswers, hostStarts, saves, start, untilHostStarts, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		yield* saves({
+			"hold.txt": "",
+			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly starred?: boolean;"),
+		});
+		yield* untilPrinted("The round waits until its generator closes");
+		yield* saves({ "vite.config.ts": `${DEVELOPMENT_FILES["vite.config.ts"]}\n` });
+
+		yield* untilHostStarts({ ...HOST, client: "with starred" });
+		expect(yield* devServerAnswers()).toBe(true);
 	},
 );

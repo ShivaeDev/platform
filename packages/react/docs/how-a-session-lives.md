@@ -26,7 +26,7 @@ If the check still finds the same person, such as after a new password, the serv
 
 ## How long a value stays
 
-A query's value stays for five minutes after the last screen has left it, and a session keeps at most 100 such values; the one left longest ago goes first. The client has one atom per operation, payload and subject, which is the person she acts for. So make the client once per session, never in a render. With `persist`, the same values are kept on the device.
+A query's value stays for five minutes after the last screen has left it, and a session keeps at most 100 such values; the one left longest ago goes first. The client has one atom per operation, payload and subject, which is the person she acts for. So make the client once per session, never in a render. The same values are kept on the device.
 
 These atoms are not safe to share on a server that renders for several people.
 

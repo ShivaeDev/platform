@@ -17,7 +17,7 @@ notesApp.it(
 
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "All changes saved", text: "2 litres, and bread", title: "Buy milk" }],
-			["stored", () => alice.storedInTheBrowser(), []],
+			["stored", () => alice.draftsOnTheDevice(), []],
 			["notices", () => alice.notices(), []],
 		]);
 		yield* alice.presses("Add a line");

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.75.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.17.0 to 0.18.0.
+
+## 0.75.0 - 2026-12-23
+
+### Fixed
+
+- The package brings its `docs` folder, which its README links to.
+
+### Breaking
+
+- `QueryStorageProvider` uses the browser when nothing else is given, and `browserQueryStorage` is no Layer any more. Delete the line that provides it.
+
 ## 0.74.0 - 2026-12-23
 
 ### Added

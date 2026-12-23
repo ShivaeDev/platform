@@ -10,11 +10,6 @@ export default defineConfig({
 	entries: ["examples/starter/src/client/prerender.ts"],
 	exceptions: [
 		{
-			"files": ["examples/starter/src/server/dev.ts"],
-			"reason": "Only the starter's dev script runs this file. A generated app installs build from npm, so the rule accepts the import there.",
-			"rules": ["imports/manifest"],
-		},
-		{
 			"files": ["packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],

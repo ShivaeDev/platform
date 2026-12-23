@@ -22,9 +22,8 @@ What only the web server has, such as the sign-in and the pages, goes into an Ef
 
 ```ts
 // web.ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { AppAuth } from "./AppAuth.ts";
 
@@ -33,32 +32,38 @@ export const web = Effect.gen(function* () {
 	return {
 		assets: { root: "dist" },
 		routes,
-		sessions: Layer.succeed(SessionPolicy, sessions),
+		sessions,
 	} satisfies WebOptions;
 });
 ```
 
-Each process is then a file with one call:
+One more file starts all of it. It is the only one that runs, so this is also where TypeScript says which service, session or job your app lacks:
 
 ```ts
-// server.ts
-import { start } from "@shivaedev/server/adapters/start.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
-import { app } from "./app.ts";
-import { web } from "./web.ts";
+// src/server/main.ts
+import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
 
-start(webHost(app, web));
+appCommands({
+	app: () => import("./app.ts"),
+	web: () => import("./web.ts"),
+});
 ```
 
-| Process   | Its file runs                          | When migrations are missing           |
-| --------- | -------------------------------------- | ------------------------------------- |
-| Migration | `NodeRuntime.runMain(migrateApp(app))` | It applies them and ends.             |
-| Web       | `start(webHost(app, web))`             | It does not start, and names them.    |
-| Worker    | `start(workerHost(app))`               | It waits for them up to five minutes. |
+| `node src/server/main.ts …` | What it does                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate`                   | Applies the migrations and ends.                                                                                                                  |
+| `start`                     | Runs the web server. It does not start while migrations are missing, and names them.                                                              |
+| `worker`                    | Runs the [jobs](#run-your-jobs), and waits up to five minutes for missing migrations.                                                             |
+| `setup`                     | Creates the local databases that `DATABASE_URL` and `TEST_DATABASE_URL` name.                                                                     |
+| `seed`                      | Runs your [seed](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme). Name its file: `seed: () => import("./seed.ts")`.     |
+| `admin`                     | Makes the [first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles). Name the role: `admin: Owner.name`. |
+| `auth-migration`            | Prints a [migration for the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app).                  |
+
+Without a command it lists those your app has. Each reads `.env.local` first, if there is one; a variable that is set already keeps its value.
 
 Run the migration first, with `DATABASE_URL` set to a database that exists. In an app from the starter, that is `pnpm build && pnpm migrate && pnpm start`. The web server then answers on `http://127.0.0.1:3000`, or where `HOST` and `PORT` say. A setting that is missing or wrong stops the start with one line that names it.
 
-If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched.
+If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched. The migration does not read it, so it runs with `DATABASE_URL` alone. For a default of your own, such as the port, add `ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ PORT: "4000" }))` to it.
 
 ## Put your modules in
 
@@ -79,13 +84,15 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `requestServices`   | services that are built for each call because they need to know who is calling                        |
-| `ports`             | services from outside that a test may want to replace                                                 |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
-| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
+| Field                 | What it brings                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestServices`     | services that are built for each call because they need to know who is calling                                                                      |
+| `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts`     |
+| `ports`               | services from outside that a test may want to replace                                                                                               |
+| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
+| `queues`, `workers`   | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                               |
+| `accountHandOver`     | what happens to shared data [before an account is deleted](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/personal-data.md) |
+| `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                             |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -97,12 +104,17 @@ Say in the description where the jobs run:
 export const app = {
 	auth: AppAuth,
 	database: {},
-	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
+	jobs: { runIn: "worker", services: mailerLayer() },
 	modules: appModules([notes]),
 } satisfies AppDescription;
 ```
 
-With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). The host connects to [pg-boss](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) in the app's own database, and your migration step makes and upgrades its tables.
+
+| In `jobs`        | What it decides                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `schema`         | The PostgreSQL schema of the tables, `pgboss` without it. Change it later and the waiting jobs stay in the old one. |
+| `maxConnections` | The most connections each process opens for its jobs, beside those of `database.maxConnections`.                    |
 
 `auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. When your sign-in has roles, the host also serves the admin area's Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
 
@@ -252,7 +264,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
 | a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
 | a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.         |
-| a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
+| a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
 | an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
 
@@ -294,14 +306,7 @@ An operation in which the same name is secret in one place and public in another
 
 ## Develop on your machine
 
-`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, [`runDevelopment`](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop) does that with the files above and one more, which creates the databases that `DATABASE_URL` and `TEST_DATABASE_URL` name:
-
-```ts
-// setup-database.ts
-import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
-
-NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
-```
+`shivaedev-build dev`, which is `pnpm dev` in an app from the starter, [prepares PostgreSQL, migrates and starts everything](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop).
 
 To start with an empty database, stop `pnpm dev` and run `pnpm db:setup --fresh`. **It deletes the data in your local database without asking.** The test database stays, and a database on another machine is refused.
 

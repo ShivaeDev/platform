@@ -8,28 +8,14 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    export const app = {
    	auth: AppAuth,
    	database: {},
-   	jobs: { client: pgBossLayer(), runIn: "worker" },
-   	modules: serverModules,
+   	jobs: { runIn: "worker" },
+   	modules: appModules(modules),
    } satisfies AppDescription;
    ```
 
-   The Jobs page shows every queue and schedule that a registration lists under `queues`.
+   The Jobs page shows every queue and schedule that a registration lists under `queues`. The Users page can delete people. To let them [delete their own account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) as well, register `Account`.
 
-2. The Users page can delete people, and the host needs to know how. [`server/account/registration.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/account/registration.ts) tells it. `module: Account` also lets people delete their own account; leave that line out if they may not:
-
-   ```ts
-   import { Account } from "@shivaedev/identity/Account.ts";
-   import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
-   import type { AppModule } from "@shivaedev/server/AppModule.ts";
-   import { AppAuth } from "#server/AppAuth.ts";
-
-   export const accountRegistration = {
-   	module: Account,
-   	services: accountDeletion(AppAuth),
-   } satisfies AppModule;
-   ```
-
-3. Write the frame around the pages in `client/admin/Shell.tsx`. `pages` holds only what the person may open:
+2. Write the frame around the pages in `client/admin/Shell.tsx`. `pages` holds only what the person may open:
 
    ```tsx
    import { Link } from "@tanstack/react-router";
@@ -54,7 +40,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    }
    ```
 
-4. Add the area to the app in `client/modules.ts`:
+3. Add the area to the app in `client/modules.ts`:
 
    ```ts
    import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
@@ -66,4 +52,4 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
 
    The ready pages come with it. `pnpm generate` writes `adminScreens`, the list of every `adminScreen(...)` that your app exports. The menu is in the order of the addresses.
 
-5. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles) as in `server/admin/create.ts`.
+4. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and [make the first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles).

@@ -4,7 +4,7 @@ import type { PostgresMigrationOptions } from "#migrations.ts";
 import { type PendingPostgresMigrations, pendingPostgresMigrations } from "#pendingPostgresMigrations.ts";
 
 export const assertPostgresMigrations = Effect.fn("Sql.assertPostgresMigrations")(function* <R, E = never>(
-	options: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components" | "release">,
+	options: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components">,
 ) {
 	const pending = yield* pendingPostgresMigrations(options);
 	if (pending.migrations.length > 0 || pending.components.length > 0) {
@@ -19,6 +19,6 @@ export function postgresMigrationError(pending: PendingPostgresMigrations) {
 	];
 	return new Migrator.MigrationError({
 		kind: "BadState",
-		message: `Database migrations are not current: ${details.join("; ")}. Run the deployment migration command.`,
+		message: `Database migrations are not current: ${details.join("; ")}. Run pnpm migrate.`,
 	});
 }

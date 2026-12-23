@@ -117,6 +117,14 @@ The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outs
 | Server values arrive while a save runs          | They are the baseline, and the save does not replace them.                    |
 | `order.revert()`                                | Goes back to the latest baseline and removes an optional field she has added. |
 
+When two people edit the same field, the last save wins, with or without a reload. To refuse a save that would overwrite someone else's change, compare `order.origins.value` with the values the server has now. It holds, for each edited field, the encoded value that the edit grew from, or `undefined` for an optional field that was absent. A newer value from the server does not move it, and it comes back with [the draft after a reload](#what-survives-a-reload):
+
+```ts
+order.change("name", "Copy paper");
+order.receive({ name: "Card", quantity: "300" });
+order.origins.value; // { name: "Paper" }, and the server has "Card"
+```
+
 `receive` takes encoded values, so a number arrives as `String(row.quantity)`. After a save, the input still shows what she typed, such as a name with a space behind it. To show how the server spells it, map the handler's result with `savedValues: (saved) => encodedValues`; fields edited since keep their input.
 
 The `order.validate` atom shows every message and decodes the form without saving, for a preview or the next step of a wizard. It succeeds with the `encoded` and `decoded` values.
@@ -148,8 +156,6 @@ After a reload her edits come back and every other field shows the server's newe
 Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days or damaged. A browser that refuses storage leaves the form working without drafts.
 
 A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a picked photo or a text that does not fit into 256 KiB; the other fields come back.
-
-To keep drafts elsewhere, provide `DraftStorageProvider` from `@shivaedev/form/persistence.ts` with a `DraftStorage`, and merge that Layer into the `persist` of react's `SessionApp` or `SessionBoundary`. `keys` lists the stored keys that begin with a text. `removeItem` and `setItem` may receive the `expected` stored text; they must then compare and write in one step, changing nothing when the stored text is another. In Electron, do this in the process that owns the store. `storage` is called once per form. `subscribe` tells it each change by another form, in this window or elsewhere, in the order it was stored, and leaves out the form's own changes.
 
 ### Secret inputs
 

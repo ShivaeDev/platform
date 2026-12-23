@@ -32,7 +32,7 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 			yield* phase("minimal adoption", checkAdoption(root, app, database));
 		} else {
 			yield* phase("full prerendered hydration", checkHydration(app, database));
-			yield* phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs, database));
+			yield* phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs));
 		}
 		// A deploy image installs without development dependencies, so the generator is absent and prepare must not stop the install.
 		yield* phase(`${variant} production install`, command(app, "pnpm", ["install", "--prod", "--frozen-lockfile"]));

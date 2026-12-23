@@ -4,32 +4,18 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
-import {
-	forgetSession,
-	type RememberedSession,
-	recallSession,
-	rememberSession,
-	type SessionMemory,
-	type VerifiedSession,
-} from "@shivaedev/identity/client/SessionMemory.ts";
+import { type RememberedSession, recallSession, rememberSession, type VerifiedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import { deviceStorage } from "#client/deviceStorage.ts";
 
 export interface AuthSession<A, E> {
 	readonly atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
 	readonly refresh: Effect.Effect<A, E, AtomRegistry.AtomRegistry>;
 }
 
-export interface RememberedAuthSession<E> extends AuthSession<RememberedSession | null, E> {
-	readonly signOut: <A, TError, R>(request: Effect.Effect<A, TError, R>) => Effect.Effect<A, TError, R>;
-}
-
 export type SessionRuntime = Atom.AtomRuntime<never, unknown>;
 
 export interface AuthSessionOptions {
 	readonly runtime?: SessionRuntime | undefined;
-}
-
-export interface RememberedSessionOptions extends AuthSessionOptions {
-	readonly remember: Layer.Layer<SessionMemory>;
 }
 
 const defaultRuntime = Atom.runtime(Layer.empty);
@@ -89,17 +75,8 @@ function retrying<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime
 	);
 }
 
-function session<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): AuthSession<A, E> {
-	const refresh = Effect.gen(function* () {
-		const registry = yield* AtomRegistry.AtomRegistry;
-		registry.refresh(check);
-		return yield* AtomRegistry.getResult(registry, check, { suspendOnWaiting: true });
-	});
-	return { atom, refresh };
-}
-
-function remembering<E>(verified: Atom.Atom<AsyncResult.AsyncResult<RememberedSession | null, E>>, memory: Layer.Layer<SessionMemory>) {
-	const recalled = Atom.make(Effect.provide(recallSession, memory));
+function remembering<E>(verified: Atom.Atom<AsyncResult.AsyncResult<RememberedSession | null, E>>) {
+	const recalled = Atom.make((get) => Effect.provide(recallSession, get(deviceStorage)));
 	return Atom.readable(
 		(get): AsyncResult.AsyncResult<RememberedSession | null, E> => {
 			const remembered = Option.flatten(AsyncResult.value(get(recalled)));
@@ -119,21 +96,15 @@ function remembering<E>(verified: Atom.Atom<AsyncResult.AsyncResult<RememberedSe
 	);
 }
 
-export function authSession<E>(read: Effect.Effect<VerifiedSession | null, E>, options: RememberedSessionOptions): RememberedAuthSession<E>;
-export function authSession<A, E>(read: Effect.Effect<A, E>, options?: AuthSessionOptions): AuthSession<A, E>;
-export function authSession<A extends VerifiedSession | null, E>(
-	read: Effect.Effect<A, E>,
-	options: AuthSessionOptions | RememberedSessionOptions = {},
-): AuthSession<A, E> | RememberedAuthSession<E> {
-	const runtime = options.runtime ?? defaultRuntime;
-	if (!("remember" in options)) {
-		const check = Atom.make(read);
-		return session(check, retrying(check, runtime));
-	}
-	const check = Atom.make(read.pipe(Effect.flatMap(rememberSession), Effect.provide(options.remember)));
-	const forget = Effect.provide(forgetSession, options.remember);
-	return {
-		...session(check, remembering(retrying(check, runtime), options.remember)),
-		signOut: (request) => Effect.tap(request, () => forget),
-	};
+export function authSession<E>(
+	read: Effect.Effect<VerifiedSession | null, E>,
+	{ runtime = defaultRuntime }: AuthSessionOptions = {},
+): AuthSession<RememberedSession | null, E> {
+	const check = Atom.make((get) => read.pipe(Effect.flatMap(rememberSession), Effect.provide(get(deviceStorage))));
+	const refresh = Effect.gen(function* () {
+		const registry = yield* AtomRegistry.AtomRegistry;
+		registry.refresh(check);
+		return yield* AtomRegistry.getResult(registry, check, { suspendOnWaiting: true });
+	});
+	return { atom: remembering(retrying(check, runtime)), refresh };
 }

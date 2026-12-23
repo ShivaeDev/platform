@@ -1,10 +1,10 @@
-import { Effect } from "effect";
-import { makeWorkerRelease } from "@shivaedev/sql/makeWorkerRelease.ts";
+import { Context, Effect, Layer } from "effect";
+import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { database } from "#test/postgres/database.ts";
 
 export function releaseHeld(by: "this deployment" | "another deployment") {
 	return database.trait("database", `${by} holds the database release`, function* (engine) {
-		const release = yield* makeWorkerRelease();
+		const release = Context.get(yield* Layer.build(WorkerRelease.layer), WorkerRelease);
 		yield* release.setActive(by === "this deployment");
 		engine.release = release;
 	});

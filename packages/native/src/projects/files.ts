@@ -18,6 +18,7 @@ import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
 import { requireWidgets } from "#projects/requireWidgets.ts";
+import { SHRINKER_RULES } from "#projects/shrinkerRules.ts";
 import { supplied } from "#projects/supplied.ts";
 import { APP_SWIFT, SCENE_DELEGATE_SWIFT } from "#projects/swift.ts";
 import { editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
@@ -36,6 +37,7 @@ function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectP
 	return {
 		...Object.fromEntries([...resources, ...debug, ...code]),
 		"app/build.gradle": appBuildGradle(app.id, parts),
+		"app/proguard-rules.pro": SHRINKER_RULES,
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
 		[`${folder}/MainActivity.java`]: mainActivity(app.id, parts),
 		"app/src/main/res/drawable-nodpi/app_mark.png": artwork.mark,

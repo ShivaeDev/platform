@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector, moduleWorkers, releasedWithoutCommit, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
+import { collector, jobsIn, moduleWorkers, releasedWithoutCommit, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
 
 moduleWorkers.it(
 	"a publisher the application replaces once is the one its host and both its workers use",
@@ -14,6 +14,19 @@ moduleWorkers.it(
 		yield* complete();
 
 		expect(yield* published()).toStrictEqual(["Replacement: A note", "Replacement: A task"]);
+	},
+);
+
+moduleWorkers.it(
+	"an app that names its own schema has its jobs there and nowhere else",
+	[jobsIn("club_jobs")],
+	function* ({ complete, jobSchemas, publish, published }) {
+		yield* publish("A note");
+		yield* complete();
+		yield* outcomes([
+			["finished jobs", () => published(), ["Published: A note"]],
+			["schemas with jobs", () => jobSchemas(), ["club_jobs"]],
+		]);
 	},
 );
 

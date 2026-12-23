@@ -1,24 +1,20 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
-import type { Scenario } from "#package-check/scenarios.ts";
+import type { Package } from "#package-check/model.ts";
 import { packedWorkspace } from "#packedWorkspace.ts";
 import { withTarballOverrides } from "#withTarballOverrides.ts";
 
-const HOIST = /^publicHoistPattern:.*\n/mu;
+// The consumers replace the workspace's packages. They must work without its source conditions, and resolve their declared dependencies alone.
+const REPLACED = /^(?:nodeOptions|publicHoistPattern|packages):.*\n(?:[ \t]+.*\n)*/gmu;
 
-const HOIST_PIECES = 'publicHoistPattern: ["@shivaedev/*"]\n';
+// With one shared lockfile pnpm would link an optional peer that another consumer installs, so each consumer keeps its own.
+const OWN_INSTALLS = 'packages: ["*"]\nsharedWorkspaceLockfile: false\n';
 
-export const consumerWorkspace = Effect.fn("Packed.consumerWorkspace")(function* (
-	root: string,
-	tarballs: Readonly<Record<string, string>>,
-	shell?: Scenario["shell"],
-) {
+export const consumerWorkspace = Effect.fn("Packed.consumerWorkspace")(function* (root: string, packages: readonly Package[]) {
 	const fs = yield* FileSystem.FileSystem;
-	// Published consumers must work without the workspace's source conditions.
-	let workspace = (yield* fs.readFileString(join(root, "pnpm-workspace.yaml"))).replace(/^nodeOptions:.*\n/mu, "").replace(HOIST, "");
-	// Only an application on the platform shell relies on hoisting; every other consumer resolves its declared dependencies alone.
-	if (shell === "hoisted") {
-		workspace = `${HOIST_PIECES}${workspace}`;
-	}
-	return withTarballOverrides(packedWorkspace(workspace), tarballs);
+	const workspace = (yield* fs.readFileString(join(root, "pnpm-workspace.yaml"))).replace(REPLACED, "");
+	return withTarballOverrides(
+		packedWorkspace(`${OWN_INSTALLS}${workspace}`),
+		Object.fromEntries(packages.map(({ manifest, tarball }) => [manifest.name, tarball])),
+	);
 });

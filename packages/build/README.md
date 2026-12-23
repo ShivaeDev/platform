@@ -42,6 +42,8 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
 
+The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page.
+
 The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the test projects and how to run with fewer workers.
 
 Your stylesheet imports Tailwind and gives the colors their values:
@@ -67,6 +69,7 @@ Then add the scripts and the import path to `package.json`:
 		"#*": "./src/*"
 	},
 	"scripts": {
+		"dev": "shivaedev-build dev",
 		"generate": "shivaedev-build generate",
 		"prepare": "pnpm generate"
 	}
@@ -82,20 +85,9 @@ src/generated/*
 
 ## Develop
 
-One command prepares the databases, migrates them and runs the server, the worker and Vite. Name your files in `src/server/dev.ts`, and start it as your `dev` script with `node --env-file-if-exists=.env.local src/server/dev.ts`:
+`shivaedev-build dev`, your `dev` script, prepares the databases, migrates them and runs Vite, the server and, if the app has one, the worker. It starts them from [`src/server/main.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app).
 
-```ts
-import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
-
-runDevelopment({
-	migrate: "src/server/migrate.ts",
-	server: "src/server/server.ts",
-	setup: "src/server/setup-database.ts",
-	worker: "src/server/worker.ts",
-});
-```
-
-Only `server` is required. Then save, and look at the page:
+Save, and look at the page:
 
 - **A file that the server or the worker loads** restarts both, once, after the client is generated.
 - **A file in a `migrations` folder** is applied first. If the migration fails, its message is in the terminal and the app keeps running as it was. Repair the file and save. A migration that is applied already is not applied again: write a new one, or [start with an empty database](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md#develop-on-your-machine).
@@ -184,14 +176,18 @@ export const notesRegistration = {
 } satisfies AppModule;
 ```
 
-Your app composes the list once, and that file stays as it is when a module joins:
+Your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) composes the list once, and that file stays as it is when a module joins:
 
 ```ts
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { modules } from "#generated/server/modules.ts";
 import { foundation } from "#server/foundation.ts";
 
-export const composed = appModules([foundation(), ...modules]);
+export const app = {
+	database: {},
+	modules: appModules([foundation(), ...modules]),
+} satisfies AppDescription;
 ```
 
 `foundation` stands for what belongs to no module. It is a function that returns its registration, so the list does not find it a second time.

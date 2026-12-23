@@ -20,8 +20,8 @@ export const loggedApplicationRoutes = host.trait(
 					),
 				),
 			),
-			HttpRouter.add("POST", "/refused/:id", HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") })),
-			HttpRouter.add("POST", "/failed/:id", Effect.die("private-defect")),
+			HttpRouter.add("POST", "/refused/:id", Effect.die(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") }))),
+			HttpRouter.add("POST", "/failed/:id", Effect.die(new Error("The ledger is out of balance, password=private-defect"))),
 			HttpRouter.add(
 				"GET",
 				"/slow",

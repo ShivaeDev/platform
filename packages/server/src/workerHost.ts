@@ -11,7 +11,7 @@ import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { redactedHost } from "#redactedHost.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
-type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
+export type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
 
 // A worker serves no RPC group, so its policy holds the built-in rules, sensitiveKeys and the models its repositories declare as they are built.
 export function workerHost<const TApp extends WorkerDescription>(
@@ -24,7 +24,7 @@ export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, 
 			Effect.gen(function* () {
 				const release = yield* announcedRelease;
 				const modules = yield* describedModules(app);
-				return (yield* describedServices(app, modules, "worker")).pipe(Layer.provideMerge(describedDatabase(app, modules, "worker", release)));
+				return (yield* describedServices(app, modules, "worker")).pipe(Layer.provideMerge(yield* describedDatabase(app, modules, "worker", release)));
 			}),
 		),
 	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));

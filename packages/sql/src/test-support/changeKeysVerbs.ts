@@ -1,9 +1,9 @@
 import { Effect, Option, Order, Schema } from "effect";
 import type * as Reactivity from "effect/reactivity/Reactivity";
-import type { Capture } from "@shivaedev/changes/capture.ts";
 import { type BucketKey, type ItemKey, invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { unobserved } from "@shivaedev/changes/observe.ts";
 import { expectPublished } from "@shivaedev/test-kits/sql/testing.ts";
+import type { announcedKeys } from "#test/announcedKeys.ts";
 import type { Body, Step } from "#test/body.ts";
 import type { bucketRows } from "#test/bucketRows.ts";
 import { outcomeOf } from "#test/outcome.ts";
@@ -14,7 +14,7 @@ import { ChangeObserver, invalidateOnCommit, transact } from "#transact.ts";
 type Records = Effect.Success<typeof bucketRows>;
 
 export interface ChangeKeysEngine {
-	readonly capture: Capture<unknown>;
+	readonly announced: ReturnType<typeof announcedKeys>;
 	readonly reactivity: Reactivity.Reactivity;
 	readonly records: Records;
 	readonly woken: string[];
@@ -40,7 +40,7 @@ export function keysIn({ bucket, item }: Records["keys"], words: readonly string
 	});
 }
 
-export function changeKeysVerbs({ capture, records, woken }: ChangeKeysEngine, tell: (line: string) => void) {
+export function changeKeysVerbs({ announced: { keys: published, layer }, records, woken }: ChangeKeysEngine, tell: (line: string) => void) {
 	const { keys, rows, tableName } = records;
 	const writes = recordWrites(records);
 	const wide = wideWrites(records);
@@ -57,17 +57,14 @@ export function changeKeysVerbs({ capture, records, woken }: ChangeKeysEngine, t
 		return [...invalidationKeys(keysIn(keys, words)), ...others];
 	}
 	function observed<A, E, R>(effect: Effect.Effect<A, E, R>) {
-		return Effect.flatMap(ChangeObserver, (observer) => (observer === unobserved ? Effect.provide(effect, capture.layer(ChangeObserver)) : effect));
+		return Effect.flatMap(ChangeObserver, (observer) => (observer === unobserved ? Effect.provide(effect, layer) : effect));
 	}
-	function batches(read: Effect.Effect<readonly (readonly unknown[])[]>) {
-		return Effect.map(read, (found) => found.map((batch) => batch.map(wordOf).toSorted(Order.String)));
-	}
-	const announced = Effect.map(batches(capture.attempted), (found) => found.flat());
+	const announced = Effect.sync(() => published.map(wordOf).toSorted(Order.String));
 	function announcedDuring<A, E, R>(write: Effect.Effect<A, E, R>) {
 		return Effect.gen(function* () {
-			const before = yield* announced;
+			const before = published.length;
 			yield* observed(write);
-			return (yield* announced).slice(before.length);
+			return published.slice(before).map(wordOf).toSorted(Order.String);
 		});
 	}
 	return {
@@ -88,7 +85,6 @@ export function changeKeysVerbs({ capture, records, woken }: ChangeKeysEngine, t
 				const others = words.filter((word) => !word.startsWith("record "));
 				return [`${new Set(words).size - others.length} records`, ...others];
 			}),
-		discarded: () => batches(capture.discarded),
 		expectingPublished: <TStep extends Step, A>(words: readonly string[], body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell(`expectPublished expects ${words.length === 0 ? "no keys" : words.join(", ")}`);
@@ -109,7 +105,6 @@ export function changeKeysVerbs({ capture, records, woken }: ChangeKeysEngine, t
 				tell(`the body announces ${words.join(", ")}`);
 				return invalidateOnCommit(keysOf(words));
 			}),
-		recorded: () => batches(capture.recorded),
 		rejects: () =>
 			Effect.suspend(() => {
 				tell("the body rejects its work");

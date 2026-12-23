@@ -1,8 +1,7 @@
 import { Effect, Layer, Predicate, type Scope } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
-import type { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import { servedHost } from "#appHostHttp.ts";
@@ -24,10 +23,10 @@ import type { WrongSetting } from "#WrongSetting.ts";
 type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<Part<TApp, "auth">>;
 type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
 type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
-type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services">;
+type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
 type RequestLayer<TApp> = LayerPart<ModulesOf<TApp>, "requestServices">;
 type Routes<TWeb> = LayerPart<TWeb, "routes">;
-type Sessions<TWeb> = [LayerPart<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
+type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
 type ServedApp<TApp, TWeb> = ReturnType<
 	typeof servedHost<
 		Rpcs<TApp, TWeb>,
@@ -55,19 +54,11 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 	| RunningServices<RunsJobs<TApp>>
 >;
 
-type DeletesAccounts<TApp> = [Part<Part<TApp, "auth">, "roles">] extends [never]
+type Guarded<TApp, TWeb> = TWeb extends { readonly policy: "loopback" } | { readonly sessions: SessionPolicy["Service"] }
 	? unknown
-	: AccountDeletion extends Layer.Success<LayerPart<ModulesOf<TApp>, "services">>
-		? unknown
-		: { readonly "Auth with roles serves the Users page, so a registration needs services: accountDeletion(auth)": never };
-
-type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
-	? DeletesAccounts<TApp>
 	: [Rpcs<TApp>] extends [never]
 		? unknown
-		: TWeb extends { readonly policy: "loopback" }
-			? unknown
-			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
+		: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown
@@ -91,30 +82,34 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 				}
 				const served = Effect.gen(function* () {
-					const options = yield* web;
-					const pages = yield* pagesFor(app, options, modules);
+					const { sessions, ...options } = yield* web;
+					const pages = sessions === undefined ? undefined : yield* pagesFor(app, modules);
 					const group = joinedGroups(modules?.group, pages?.group);
 					yield* sensitive.serve({ group });
-					return servedHost(webOptions(options, group, modules, pages), sensitive);
+					const signIn = sessions && {
+						services: Layer.merge(options.services ?? Layer.empty, sessions.accountDeletion ?? Layer.empty),
+						sessions: Layer.succeed(SessionPolicy, sessions),
+					};
+					return servedHost(webOptions({ ...options, ...signIn }, group, modules, pages), sensitive);
 				});
 				return Layer.unwrap(served).pipe(
 					Layer.provideMerge(yield* describedServices(app, modules, "web")),
-					Layer.provideMerge(describedDatabase(app, modules, "web", release)),
+					Layer.provideMerge(yield* describedDatabase(app, modules, "web", release)),
 				);
 			}),
 		),
 	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
 }
 
-const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
+const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined) {
 	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth?.roles === undefined || sessions === undefined
+	return auth?.roles === undefined
 		? undefined
 		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages({ ...auth, roles: auth.roles }, modules);
 });
 
 function webOptions(
-	{ maxBodySize, policy, services, sessions, ...web }: WebOptions,
+	{ maxBodySize, policy, services, sessions, ...web }: Omit<WebOptions, "sessions"> & { readonly sessions?: Layer.Layer<SessionPolicy> },
 	group: ReturnType<typeof joinedGroups>,
 	modules: DescribedModules | undefined,
 	pages: Effect.Success<ReturnType<typeof pagesFor>>,

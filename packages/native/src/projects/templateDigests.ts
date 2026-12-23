@@ -6,6 +6,7 @@ export const templateDigests: Readonly<Record<Platform, ReadonlyMap<string, stri
 	android: new Map([
 		["app/build.gradle", "81f524556331c3569ee603d5462ceab44300d2a70a92f3963c174a2c51fd75aa"],
 		["app/build/.npmkeep", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+		["app/proguard-rules.pro", "1cf8c57e8f79c250b0af9c1a5a4edad71a5c348a79ab70243b6bae086c150ad2"],
 		[
 			"app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
 			"ff50b4c110a7434312f9af54171f9e8523b015836f707c9b387b76d4c38a97f8",

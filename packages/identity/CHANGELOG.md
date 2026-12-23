@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.64.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/contract` from 0.75.0 to 0.75.1.
+- Update `@shivaedev/sql` from 0.68.0 to 0.68.1.
+
+## 0.64.0 - 2026-12-23
+
+### Fixed
+
+- `pnpm admin:create` works on a developer's machine without `PUBLIC_URL` and `NODE_ENV`. Anywhere else it still names the setting that is missing.
+
+### Breaking
+
+- `accountDeletion` is gone, because the sessions that `betterAuthMount` returns bring the deletion with them. A server without `webHost` takes the Layer from `mounted.sessions.accountDeletion`.
+- `SessionMemory` uses the browser when nothing else is given, and `browserSessionMemory` is no Layer any more. Delete `Effect.provide(browserSessionMemory)` around `recallSession`, `rememberSession` and `forgetSession`. `forgetSession` also removes the stored answers.
+
 ## 0.63.1 - 2026-12-23
 
 ### Changed

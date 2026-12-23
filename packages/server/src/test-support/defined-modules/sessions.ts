@@ -1,8 +1,8 @@
-import { Effect, Layer, Option } from "effect";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { Effect, Option } from "effect";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { TestRoles } from "#test/permissions.ts";
 
-export const sessions = Layer.succeed(SessionPolicy, {
+export const sessions = {
 	origin: () => true,
 	provider: {
 		get: (headers) =>
@@ -13,4 +13,4 @@ export const sessions = Layer.succeed(SessionPolicy, {
 			),
 	},
 	roles: TestRoles,
-});
+} satisfies SessionPolicy["Service"];

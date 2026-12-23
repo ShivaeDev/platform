@@ -20,6 +20,7 @@ export const BROWSER_PAGE: Readonly<Record<string, string>> = {
 	"index.html": pageLoading("/src/client.ts"),
 	"node_modules/entry-fixture/browser.js": entry("browser"),
 	"node_modules/entry-fixture/default.js": entry("default"),
+	"node_modules/entry-fixture/lazy.js": entry("lazy"),
 	"node_modules/entry-fixture/module.js": entry("module"),
 	// Written as text, because a package's export conditions match in the order they are written and default comes last.
 	"node_modules/entry-fixture/package.json": `{
@@ -27,6 +28,7 @@ export const BROWSER_PAGE: Readonly<Record<string, string>> = {
 	"type": "module",
 	"exports": {
 		".": { "browser": "./browser.js", "default": "./default.js" },
+		"./lazy": "./lazy.js",
 		"./module": { "module": "./module.js", "default": "./default.js" }
 	}
 }
@@ -45,6 +47,7 @@ import { Notes } from "#generated/modules/notes/notes.ts";
 import { Ticks } from "#modules/ticks/contract.ts";
 
 console.log(browserOrDefault, moduleOrDefault, total([1, 2]), clientApp, Notes, Ticks);
+import("entry-fixture/lazy").then(({ entry: lazy }) => console.log(lazy));
 `,
 	"src/modules/ticks/contract.ts": `import { Schema } from "effect";
 import { contract } from "@shivaedev/contract/contract.ts";

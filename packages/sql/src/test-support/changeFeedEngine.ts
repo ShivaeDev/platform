@@ -19,9 +19,7 @@ class FeedRow extends Model.Class<FeedRow>("FeedRow")({
 export const changeFeedEngine = Effect.fnUntraced(function* () {
 	const client = yield* PgClient.PgClient;
 	const ledger = uniqueTable("feed_migrations");
-	yield* Effect.addFinalizer(() =>
-		Effect.forEach([ledger, `${ledger}_release`, `${ledger}_workers`], (name) => client`drop table if exists ${client(name)}`).pipe(Effect.orDie),
-	);
+	yield* Effect.addFinalizer(() => client`drop table if exists ${client(ledger)}`.pipe(Effect.orDie));
 	const tableName = uniqueTable("feed_rows");
 	yield* ownTable(client, tableName, client`id integer primary key, list integer not null`);
 	const keys = collection(tableName, Schema.Number, { list: Schema.Number });

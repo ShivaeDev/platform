@@ -90,7 +90,7 @@ app.it(
 		expect(yield* storedSessions("alice")).toStrictEqual(["expired"]);
 
 		yield* outcomes([
-			["the first sweep", () => sweeps(), { announced: ["identity.sessions"], removed: 1 }],
+			["the first sweep", () => sweeps(), { announced: ["identity.sessions", "identity.sessions:*"], removed: 1 }],
 			["alice's stored sessions", () => storedSessions("alice"), []],
 			["bob's stored sessions", () => storedSessions("bob"), ["valid"]],
 			["bob's profile", () => profile({ bearer: "bob" }), "bob's profile"],

@@ -18,7 +18,7 @@ const Confirmation = defineEmailQueue(
 			to,
 			subject: "Confirm your account",
 			text: `Confirm your account: ${Redacted.value(url)}`,
-			html: `<p>Confirm your account</p>`,
+			html: `<p><a href="${Redacted.value(url)}">Confirm your account</a></p>`,
 		}),
 	{ name: "confirmation-email" },
 );
@@ -41,7 +41,7 @@ Use `Schema.Redacted(Schema.String)` for one-time links and keep them wrapped un
 
 The returned `producerLayer` registers the queue without running a worker or requiring a mailer. `enqueue(message)` reads its `Jobs` service and returns the native optional job id. `queue`, `worker` and `Jobs` remain available for native jobs composition and diagnostics.
 
-Provide `producerLayer` to the web process and `workerLayer` to the worker process. Both read the scoped `PgBoss` client provided by `pgBossLayer` from `@shivaedev/jobs/server/service.ts`. Install the jobs schema through that package's migration path.
+In a module's registration, put `producerLayer` into `services` and `workerLayer` into `workers`. When the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host connects both to pg-boss, and your migration step makes its tables.
 
 ```ts
 import { Layer } from "effect";
@@ -101,7 +101,7 @@ Each auth message becomes one job, addressed to the new address for `ConfirmNewA
 
 A failed attempt's log line and the job's failure name Resend's HTTP status and error type, such as `Resend could not deliver the email: 422 validation_error`. Resend's own message can quote the recipient, so it stays redacted.
 
-When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out once the setting is fixed.
+When Resend answers 400 or 422 with `validation_error`, `missing_required_field` or `invalid_attachment`, the email itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure fails with `MailerError` and keeps its retries: a bad API key, an unverified domain, a server error, a dropped connection, and a 422 about the application's own setup, such as `invalid_from_address`, so held emails go out when the setting is fixed before the retries end. After that the job has failed, and you run it again on the Jobs page.
 
 ### Read email in stories
 

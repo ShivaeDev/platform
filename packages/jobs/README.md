@@ -75,18 +75,7 @@ export const mailRegistration = {
 
 `workers` run in the worker process. `producer` gives the rest of the app `Jobs` to enqueue with, for every queue in the list, and runs none of its handlers. To fill a queue that another worker handles, put the queue itself in the list, `SendWelcome` instead of `sendWelcome`.
 
-Each process needs one connection for all its modules, and the migrations need pg-boss's tables:
-
-```ts
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-
-export const jobsConnection = pgBossLayer();
-
-export const jobsMigrations = { components: [pgBossSchema()] };
-```
-
-The connection goes to `DATABASE_URL` unless you pass a `connectionString`. It never creates or upgrades those tables: only your migrations do, and without the tables the process does not start. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
+The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says where the jobs run, and its host brings the connection and pg-boss's tables. Only your migration step creates or upgrades those tables, and without them no process starts. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
 
 What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose how long your hosting waits for a worker to stop, or run two releases side by side.
 
@@ -123,7 +112,7 @@ const RefreshAccount = defineQueue({
 
 With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state.
 
-None of them promises an order. A job that waits for its retry lets the next one pass.
+None of them promises an order. With `stately` and `singleton`, a job that waits for its retry lets the next one pass.
 
 With `stately`, a job that passes this way has **one try only** and counts as failed after it. The older job keeps its tries, and because it reads the current state, it makes up for the newer one.
 
@@ -186,7 +175,7 @@ const mailJobs = jobModule(Jobs.layer, {
 });
 ```
 
-What you set under `queue` can change with a release and applies to jobs enqueued from then on. A setting you delete from the code keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
+What you set under `queue` can change with a release and applies to jobs enqueued from then on. When you delete a setting from the code, `retryLimit` and `retryBackoff` go back to their defaults, and every other one keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
 
 A payload that changes shape meets jobs stored by the last release. Add new fields as optional, or use a new queue name.
 

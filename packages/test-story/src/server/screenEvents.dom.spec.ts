@@ -4,7 +4,7 @@ import { attempt } from "#test/attempt.ts";
 import { eventScreen, noPending, pendingStream } from "#test/eventScreen.ts";
 
 const UNSETTLED =
-	"died: The screen did not settle within 40ms.\nhelp: Release held requests and check the app's pending signal and renderer act adapter.\nScreen: Loading";
+	"died: The screen did not settle within 40ms.\nStill busy: pending\nhelp: Release held requests and check the app's pending signal and renderer act adapter.\nScreen: Loading";
 
 eventScreen.it(
 	"every wait lasts until a stream reports the pending work done, even when the screen already shows its target",

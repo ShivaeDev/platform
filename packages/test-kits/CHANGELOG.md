@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.50.4 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/native` from 0.15.3 to 0.15.4.
+
+## 0.50.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.2 to 0.41.3.
+- Update `@shivaedev/changes` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/contract` from 0.75.0 to 0.75.1.
+- Update `@shivaedev/email` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/identity` from 0.64.0 to 0.64.1.
+- Update `@shivaedev/jobs` from 0.62.0 to 0.62.1.
+- Update `@shivaedev/mcp` from 0.19.2 to 0.19.3.
+- Update `@shivaedev/native` from 0.15.2 to 0.15.3.
+- Update `@shivaedev/server` from 0.67.0 to 0.67.1.
+- Update `@shivaedev/sql` from 0.68.0 to 0.68.1.
+- Update `@shivaedev/test-sql` from 0.36.0 to 0.36.1.
+- Update `@shivaedev/test-story` from 0.74.2 to 0.74.3.
+- Update `@shivaedev/webhooks` from 0.17.0 to 0.17.1.
+
+## 0.50.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.41.1 to 0.41.2.
+- Update `@shivaedev/changes` from 0.16.0 to 0.17.0.
+- Update `@shivaedev/contract` from 0.74.0 to 0.75.0.
+- Update `@shivaedev/email` from 0.14.1 to 0.15.0.
+- Update `@shivaedev/identity` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/jobs` from 0.61.0 to 0.62.0.
+- Update `@shivaedev/mcp` from 0.19.1 to 0.19.2.
+- Update `@shivaedev/native` from 0.15.1 to 0.15.2.
+- Update `@shivaedev/server` from 0.66.1 to 0.67.0.
+- Update `@shivaedev/sql` from 0.67.0 to 0.68.0.
+- Update `@shivaedev/test-sql` from 0.35.1 to 0.36.0.
+- Update `@shivaedev/test-story` from 0.74.1 to 0.74.2.
+- Update `@shivaedev/webhooks` from 0.16.2 to 0.17.0.
+
 ## 0.50.1 - 2026-12-23
 
 ### Changed

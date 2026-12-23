@@ -5,7 +5,7 @@ import { loggedApplicationRoutes } from "#test/app-host/loggedApplicationRoutes.
 import { host } from "#test/app-host/story.ts";
 
 host.it(
-	"each request to an app's own route is logged once, answered, refused or failed, with how long it took and nothing of the visitor, and a refused preflight is not",
+	"each request to an app's own route is logged once, answered, refused or failed, with how long it took and nothing of the visitor, a refused preflight is not, and only a failure adds its reason",
 	[loggedApplicationRoutes],
 	function* ({ diagnosticLogs, logMentions, preflight, request, requestSlowRoute }) {
 		const secrets = ["authorization", "body", "cookie", "path", "query", "defect"].map((where) => `private-${where}`);
@@ -46,6 +46,8 @@ host.it(
 					{ ...logged, "http.route": "/failed/:id", "http.status": failed },
 				],
 			],
+			["defects", () => diagnosticLogs("Route defect"), [{ "http.method": "POST", "http.route": "/failed/:id", requestId: logged.requestId }]],
+			["reason", () => logMentions("The ledger is out of balance, password=<redacted>"), ["The ledger is out of balance, password=<redacted>"]],
 			["leaked", () => logMentions(...secrets), []],
 		]);
 	},

@@ -12,6 +12,7 @@ type WaitOptions = Required<Pick<ScreenDriverOptions, "act">> & {
 	readonly clock?: ScreenDriverOptions["clock"];
 	readonly pending?: ScreenDriverOptions["pending"];
 	readonly transport?: ScreenDriverOptions["transport"];
+	readonly observed?: (busy: Effect.Effect<readonly string[]>) => void;
 	readonly root: () => HTMLElement;
 };
 
@@ -20,7 +21,8 @@ export const waitForScreen = Effect.fnUntraced(function* <A, E>(options: WaitOpt
 	const supplied = options.pending !== undefined || options.activity !== undefined || options.transport !== undefined;
 	const changes = yield* Queue.sliding<void>(1);
 	yield* screenMutations(root(), changes);
-	const isBusy = yield* observeScreen(options, changes);
+	const busy = yield* observeScreen(options, changes);
+	options.observed?.(busy);
 	if (options.clock !== undefined) {
 		// An answer from the server can start a timer after every earlier one has run, and nothing else tells the waiting screen to move the clock on.
 		yield* options.clock.sleepStarts.pipe(
@@ -32,7 +34,7 @@ export const waitForScreen = Effect.fnUntraced(function* <A, E>(options: WaitOpt
 		if (supplied) {
 			yield* screenAct(act, Effect.void);
 		}
-		if (!(yield* isBusy)) {
+		if ((yield* busy).length === 0) {
 			const result = yield* Effect.result(read);
 			if (Result.isSuccess(result)) {
 				return result.success;

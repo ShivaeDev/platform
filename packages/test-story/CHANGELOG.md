@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.74.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.75.0 to 0.75.1.
+- Update `@shivaedev/test-sql` from 0.36.0 to 0.36.1.
+
+## 0.74.2 - 2026-12-23
+
+### Changed
+
+- When a screen does not settle in time, the failure names what it was still waiting for, as in `Still busy: transport`. The names are those of the driver's `pending`, `activity` and `transport`. `Still busy: nothing` means that the work had finished and the wait missed it.
+
 ## 0.74.1 - 2026-12-23
 
 ### Changed

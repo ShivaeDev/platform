@@ -1,14 +1,13 @@
 import { Cause, Clock, Deferred, type Duration, Effect, Exit, Queue, Scope, SubscriptionRef } from "effect";
 import { TestClock } from "effect/testing";
-import { changes } from "@shivaedev/sql/changes.ts";
-import { transact } from "@shivaedev/sql/transact.ts";
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { type Engine, open, tasks, waitForFailure, workerByName } from "#test/engine.ts";
 
 export function verbs(engine: Engine) {
 	function edit(title: string, rollback = false) {
 		return Effect.gen(function* () {
 			yield* engine.sql`update tasks set title = ${title} where id = 1`;
-			yield* changes({ tasks: [tasks.item(1)] }).record();
+			yield* invalidateOnCommit([tasks.item(1)]);
 			if (rollback) {
 				return yield* Effect.fail("rolled back");
 			}
@@ -23,7 +22,7 @@ export function verbs(engine: Engine) {
 		clearDue: () =>
 			Effect.gen(function* () {
 				yield* engine.sql`update tasks set due = null where id = 1`;
-				yield* changes({ tasks: [tasks.item(1)] }).record();
+				yield* invalidateOnCommit([tasks.item(1)]);
 			}).pipe(transact()),
 		close: (name: string) => Scope.close(workerByName(engine, name).scope, Exit.void),
 		commit: (title: string) => edit(title),
@@ -31,7 +30,7 @@ export function verbs(engine: Engine) {
 			Effect.gen(function* () {
 				const now = yield* Clock.currentTimeMillis;
 				yield* engine.sql`update tasks set due = ${now + millis} where id = 1`;
-				yield* changes({ tasks: [tasks.item(1)] }).record();
+				yield* invalidateOnCommit([tasks.item(1)]);
 			}).pipe(transact()),
 		failed: (name: string) => waitForFailure(workerByName(engine, name)),
 		failure: (name: string) =>

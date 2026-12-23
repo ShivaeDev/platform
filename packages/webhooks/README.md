@@ -39,7 +39,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
    ```ts
    import { webhookReceipts } from "@shivaedev/webhooks/server/webhookReceipts.ts";
 
-   export const components = [pgBossSchema(), webhookReceipts()];
+   export const components = [webhookReceipts()];
    ```
 
 3. Let a worker delete old receipts, or the table grows forever:
@@ -131,12 +131,17 @@ When the sender signs a time as well, refuse a delivery that is more than a few 
 
 A receipt holds the source, the sender's id, the event, the time and the ids of the jobs. The body is not stored and not logged. What you put into a job stays in the database as long as the job does, so pass an id where you can.
 
-To keep the receipts out of your own tables, provide the name of a schema around the whole host. Receipts do not move there by themselves, and without them old deliveries count as new.
+To keep the receipts out of your own tables, name a schema in the registration that lists their table, once for the table and once for the route and the retention. Receipts do not move there by themselves, and without them old deliveries count as new.
 
 ```ts
 import { WebhookReceiptsSchema } from "@shivaedev/webhooks/server/WebhookReceiptsSchema.ts";
 
-export const Main = Host.pipe(Layer.provide(Layer.succeed(WebhookReceiptsSchema, "webhooks")));
+const schema = "webhooks";
+
+export const inbox = {
+	migrations: { components: [webhookReceipts({ schema })], loader: Effect.succeed([]) },
+	services: Layer.succeed(WebhookReceiptsSchema, schema),
+} satisfies AppModule;
 ```
 
 ## Test it

@@ -20,7 +20,6 @@ const SHAPES: Readonly<Record<Platform, TemplateShape>> = {
 		kept: [
 			".gitignore",
 			"app/.gitignore",
-			"app/proguard-rules.pro",
 			"app/src/main/res/xml/file_paths.xml",
 			"build.gradle",
 			"gradle.properties",
