@@ -36,12 +36,13 @@ Two waits are enough for most pages. `settle()` waits until the page has finishe
 ## Run it while you write
 
 ```sh
-pnpm vitest --watch writingNotes
+pnpm db:setup                       # once in a new checkout: makes the test database
+pnpm vitest --watch writingNotes    # runs again within a few seconds after each save
 ```
 
-It stays open and runs the story again within a few seconds after each save. `pnpm test writingNotes` runs it once, as CI does. Vitest does not check types, so run `pnpm typecheck` before you finish.
+`pnpm test writingNotes` runs it as CI does, a failing story twice. Vitest checks no types, so run `pnpm ready` before you finish.
 
-In a new checkout, run `pnpm db:setup` once; it makes the database that `TEST_DATABASE_URL` in `.env.local` names. **Without that variable the stories are skipped, and a skipped story proves nothing;** the line `notes screen skipped: …` says what to set.
+**Without `TEST_DATABASE_URL` in `.env.local` the stories are skipped, and a skipped story proves nothing.** The line `notes screen skipped: …` says so.
 
 ## Read a failure
 
@@ -60,8 +61,7 @@ AssertionError: expected [ 'Buy oat milk: Counting words…' ] to strictly equal
          at src/modules/notes/client/writingNotes.dom.spec.ts:9:30
 
 The notes screen when the test failed:
-{"route":"/",
-"text":"… Added Buy oat milk Saved notes … Buy oat milk Counting words…"}
+{"route":"/","text":"…Saved notesRefreshTitleWordsBuy oat milkCounting words…"}
 ```
 
 Read it from the top: what was expected, what happened until then with a `✗` where it stopped, and what was on the page. A trait has a line of its own that starts with `given`.
@@ -86,57 +86,64 @@ A verb fails when it cannot act, and a readout only reports: `expect` belongs in
 
 ## Say what is already true
 
-A trait changes the app before the story begins. Its first argument is one of the kit's `stages`, the second is the line that a failure shows:
+A trait changes the app before the story begins. Name a stage for it in the kit, such as `stages: ["notes"]`, and write the trait below the kit:
 
 ```ts
+import { Function } from "effect";
+
 export function hasNote(title: string) {
-	return notesScreen.trait("notes", `alice has the note "${title}"`, ({ client }) => client["notes.create"]({ title }));
+	return notesScreen.trait("notes", `alice has the note "${title}"`, ({ phone }) => phone("alice", Function.constVoid).create(title));
 }
 ```
 
-```ts
-notesScreen.it("alice finds the note she wrote yesterday", [hasNote("Buy milk")], function* ({ sync, table }) {
-	yield* sync();
+The first argument is the stage, the second the line that a failure shows, and the third gets what the kit's `create` returned. Here `phone` sends alice's requests to the server without a page.
 
-	expect(table("Saved notes")).toContainEqual(["Buy milk", "Counting words…"]);
-});
+```ts
+notesScreen.it(
+	"alice renames a note she had, and her list shows the new title",
+	[hasNote("Buy milk")],
+	function* ({ click, renamesNote, savedNotes, settle, sync }) {
+		yield* sync();
+
+		yield* renamesNote("Buy milk", "Buy oat milk");
+		yield* click({ name: "Back to notes", role: "link" });
+		yield* settle();
+
+		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: Counting words…"]);
+	},
+);
 ```
 
-Traits may stand in any order; the kit applies them stage by stage. `kit.traits(...)` puts some that always go together under one name.
+This story starts with `sync()` because the page was already open when the trait wrote the note. Traits may stand in any order; the kit applies them in the order of its stages. `kit.traits(...)` puts some that always go together under one name.
 
 ## Start a kit for a new screen
 
-This is a whole kit for a page of an app. Everything from `#test-support/` is in the app already:
+This is a whole kit, for a page of books in an app. Everything from `#test-support/` is in the app already:
 
 ```ts
 import { DateTime, Effect } from "effect";
-import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { Notes } from "#generated/modules/notes/Notes.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
-export const notesScreen = storyKit({
-	name: "notes screen",
+export const booksScreen = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
+	create: () => appScreen({ account: { name: "alice" }, route: "/books" }),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
 	layer: postgres,
+	name: "books screen",
 	runIf: testDatabase,
-	stages: ["notes"],
-	*create() {
-		const page = yield* appScreen({ account: { name: "alice" }, route: "/" });
-		return { client: yield* makeClient({ notes: Notes }, { protocol: page.visitor.protocol }).client, page };
-	},
-	inspect: ({ page }) => ({ route: page.history.location.pathname, text: page.view.container.textContent }),
-	verbs: ({ page }, story) => {
+	stages: [],
+	verbs: (page, story) => {
 		const screen = uiScreenVerbs(page, story.tell);
 		return {
 			...screen,
-			addsNote: Effect.fn("NotesScreen.addsNote")(function* (title: string) {
-				yield* screen.enter({ label: "New note" }, title);
-				yield* screen.click({ name: "Add note", role: "button" });
+			addsBook: Effect.fn("BooksScreen.addsBook")(function* (title: string) {
+				yield* screen.enter({ label: "New book" }, title);
+				yield* screen.click({ name: "Add book", role: "button" });
 				yield* screen.settle();
 			}),
 		};
@@ -144,7 +151,7 @@ export const notesScreen = storyKit({
 });
 ```
 
-Change the name, the route, the module and the verbs. Every story gets a fresh app with a database of its own, and `create` signs alice in without a form. Only a spec may import a kit, because `it` exists as soon as the file is loaded.
+Every story gets a fresh app with a database of its own, and alice is signed in without a form. Only a spec may import a kit, because `it` exists as soon as the file is loaded.
 
 An engine that is no app, such as a simulation or a library, and every other hook of `storyKit` are in [Story kits](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md).
 
@@ -178,14 +185,15 @@ app.it(
 
 ## When a story needs more
 
-| Your story needs                                                              | Read                                                                                                             |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Another way to find, read or wait for something on a page, or a second device | [Screens](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md)                   |
-| Time that passes; the clock stands still until a verb moves it                | [Time and signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md) |
-| An outside service, a request by hand, a connection that drops                | [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md)                         |
-| Log lines or spans                                                            | [Traces and logs](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md)   |
-| A job, an email, a phone, GitHub, Discord or a signed-in person               | [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme)                           |
-| Several people at the same row, or old rows for a migration                   | [test-sql](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#when-a-story-needs-more)            |
+| Your story needs                                                | Read                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Another way to find, read or wait for something on a page       | [Screens](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md)                                             |
+| The same person on a second device, or two people at once       | [A second device or person](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#a-second-device-or-person) |
+| Time that passes; the clock stands still until a verb moves it  | [Time and signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md)                           |
+| An outside service, a request by hand, a connection that drops  | [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md)                                                   |
+| Log lines or spans                                              | [Traces and logs](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md)                             |
+| A job, an email, a phone, GitHub, Discord or a signed-in person | [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme)                                                     |
+| Several people at the same row, or old rows for a migration     | [test-sql](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#when-a-story-needs-more)                                      |
 
 ## Install
 

@@ -32,15 +32,15 @@ expect(screen.text({ name: "Notes", role: "list" })).toBe("Buy milk");
 
 ## Read
 
-| Readout               | What it returns                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `text(target?)`       | The visible text of the target, or of the whole page. Blocks are on their own lines. |
-| `labelledText(label)` | The text of the one element with that label.                                         |
-| `value(field)`        | What stands in a field.                                                              |
-| `fieldError(field)`   | The error that belongs to a field, or `""`.                                          |
-| `selection(field)`    | The chosen value and the options of a select.                                        |
-| `table(name)`         | The visible rows of a table, each as a list of its cells' texts.                     |
-| `accessible(target)`  | The name and role that a screen reader gets.                                         |
+| Readout               | What it returns                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `text(target?)`       | The visible text of the target, or of the whole page. Blocks are on their own lines.                                                   |
+| `labelledText(label)` | The text of the one element with that label.                                                                                           |
+| `value(field)`        | What stands in a field.                                                                                                                |
+| `fieldError(field)`   | The error that belongs to a field, or `""`.                                                                                            |
+| `selection(field)`    | The chosen value and the options of a select.                                                                                          |
+| `table(name)`         | The visible rows of a table with their cells' texts, the header row first. It fails when there is no table, as for many an empty list. |
+| `accessible(target)`  | The name and role that a screen reader gets.                                                                                           |
 
 They return their value at once, so they take no `yield*`. To read one late in a row of `outcomes`, write it as a function: `() => screen.text()`.
 
@@ -84,21 +84,37 @@ A story about signing in goes the real way. For a provider such as GitHub, the p
 
 ## A second device or person
 
-One story can have several pages open at once, each with a driver of its own. In the starter, a verb opens another one with `openApp`, for the same person or for somebody else:
+One story can have several pages open at once, each with a driver of its own. In a kit whose `create` returns `laptop`, as the starter's notes kit does, this verb opens a second one:
 
 ```ts
+import { openApp } from "#test-support/appScreen.tsx";
+
 opensAppOnHerPhone: Effect.fn("NotesScreen.opensAppOnHerPhone")(function* () {
-	story.tell("alice opens the app on her phone");
-	return uiScreenVerbs(yield* openApp({ host: page.host, route: "/", visitor: page.visitor }), story.tell);
+	const phone = yield* openApp({ host: laptop.host, route: "/", visitor: laptop.visitor });
+	return uiScreenVerbs(phone, (line) => story.tell(`on her phone: ${line}`));
 }),
 ```
 
 ```ts
-const phone = yield* opensAppOnHerPhone();
-yield* phone.settle();
+notesScreen.it("a note alice adds on her laptop appears on her phone", [], function* ({ addsNote, opensAppOnHerPhone, settle }) {
+	yield* settle();
+	const phone = yield* opensAppOnHerPhone();
+	yield* phone.settle();
+
+	yield* addsNote("Buy milk");
+	yield* phone.sync();
+
+	expect(phone.table("Saved notes")).toStrictEqual([
+		["Title", "Words"],
+		["Buy milk", "Counting words…"],
+	]);
+});
 ```
 
-Another person gets `visitor: yield* signedInVisitor(page.host, "bob")`. A driver finds every dialog that is open in the document, so open one dialog at a time.
+- The second page has the driver's verbs, not the kit's own such as `addsNote`.
+- Another person gets `visitor: yield* signedInVisitor(laptop.host, "bob")` from `#test-support/signedInVisitor.ts`.
+- A failure shows the page that the kit's `inspect` returns, so usually the first one.
+- A driver finds every dialog that is open in the document, so open one dialog at a time.
 
 ## Errors in the console
 
