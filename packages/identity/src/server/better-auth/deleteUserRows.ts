@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
-import { getAuthTables } from "better-auth/db";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { authTable } from "#server/better-auth/tables.ts";
 
 // Better Auth's session and account tables cascade from the user row, so one delete removes the person's sign-ins with it.
 // Verification rows carry no key to the user, so these are the exact identifiers Better Auth 1.7 writes for one person: the user id
@@ -11,12 +11,12 @@ export const deleteUserRows = Effect.fn("Identity.deleteUserRows")(function* (
 	options: BetterAuthOptions,
 	{ email, id }: { readonly email: string; readonly id: string },
 ) {
-	const { user, verification } = getAuthTables(options);
+	const verification = authTable(options, "verification");
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const identifier = sql(verification?.fields.identifier?.fieldName ?? "identifier");
-	const value = sql(verification?.fields.value?.fieldName ?? "value");
+	const identifier = sql(verification.column("identifier"));
+	const value = sql(verification.column("value"));
 	const codes = ADDRESS_CODES.map((type) => `${type}-otp-${email}`);
-	yield* sql`delete from ${sql(verification?.modelName ?? "verification")} where ${value} = ${id} or ${identifier} in ${sql.in(codes)}
+	yield* sql`delete from ${sql(verification.table)} where ${value} = ${id} or ${identifier} in ${sql.in(codes)}
 		or starts_with(${identifier}, ${`change-email-otp-${id}:`}) or starts_with(${identifier}, ${`2fa-otp-${id}!`})`;
-	yield* sql`delete from ${sql(user?.modelName ?? "user")} where id = ${id}`;
+	yield* sql`delete from ${sql(authTable(options, "user").table)} where id = ${id}`;
 });

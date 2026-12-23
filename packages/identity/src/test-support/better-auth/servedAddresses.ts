@@ -1,10 +1,11 @@
-import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import type { BetterAuthPlugin } from "better-auth";
 import { admin } from "better-auth/plugins";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
@@ -13,7 +14,7 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 
 const ORIGIN = "http://localhost";
 
-interface Offer extends Pick<BetterAuthOptions, "emailAndPassword" | "socialProviders"> {
+interface Offer extends Pick<DeclaredOptions, "emailAndPassword" | "socialProviders"> {
 	readonly plugins?: readonly BetterAuthPlugin[];
 }
 
