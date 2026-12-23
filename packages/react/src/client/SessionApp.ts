@@ -11,6 +11,7 @@ import { returnTarget } from "#client/returnTarget.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
+import { AuthContext } from "#client/useAuth.ts";
 import { useSentPage } from "#client/useSentPage.ts";
 import { useSessionCheck } from "#client/useSessionCheck.ts";
 import { signingOut } from "#signInSearch.ts";
@@ -92,7 +93,7 @@ export function SessionApp({
 			createElement(SignedOutApp, {
 				app,
 				auth,
-				checking: waiting,
+				checking: createElement(AuthContext.Provider, { value: auth }, waiting),
 				history,
 				home,
 				loadFailure,
