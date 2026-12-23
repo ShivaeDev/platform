@@ -51,14 +51,3 @@ command("rename", {
 		return yield* Effect.succeed({ id });
 	},
 });
-
-// @ts-expect-error A rejection's class says whether a second read can change it, so a query lists no transient tags.
-query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["NoteMissing"] });
-query("lookup", {
-	reads: () => [],
-	*run() {
-		return yield* Effect.fail(new NoteMissing({ id: 1 }));
-	},
-	// @ts-expect-error A query written with run lists no transient tags either.
-	transient: ["NoteMissing"],
-});

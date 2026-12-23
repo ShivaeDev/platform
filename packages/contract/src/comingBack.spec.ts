@@ -117,7 +117,7 @@ notesApp.it(
 		yield* outcomes([
 			["her command ends", () => alice.commandFinishes(), "done"],
 			["catch-ups asked", () => theServer.catchUpsAsked(), 2],
-			["her connections", () => alice.connections(), { listeners: 8, open: 1, opened: 1 }],
+			["her connections", () => alice.connections(), { listening: true, open: 1, opened: 1 }],
 		]);
 	},
 );
@@ -128,7 +128,7 @@ notesApp.it(
 	function* ({ alice, bob, theServer }) {
 		yield* alice.opens("the wall");
 		yield* bob.opens("bob's notes");
-		expect(yield* alice.connections()).toStrictEqual({ listeners: 8, open: 1, opened: 1 });
+		expect(yield* alice.connections()).toStrictEqual({ listening: true, open: 1, opened: 1 });
 
 		yield* alice.closes();
 		yield* alice.untilOffline();
@@ -137,7 +137,7 @@ notesApp.it(
 		yield* bob.untilShows("bob's notes", "Two");
 
 		yield* outcomes([
-			["her connections", () => alice.connections(), { listeners: 0, open: 0, opened: 1 }],
+			["her connections", () => alice.connections(), { listening: false, open: 0, opened: 1 }],
 			["read for anybody since", () => Effect.map(theServer.wasRead(), (all) => all.slice(read.length)), ["bob's notes"]],
 		]);
 	},
