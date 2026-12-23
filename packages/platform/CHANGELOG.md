@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/mcp` from 0.20.0 to 0.20.1.
+
 ## 0.85.0 - 2026-12-23
 
 ### Changed
