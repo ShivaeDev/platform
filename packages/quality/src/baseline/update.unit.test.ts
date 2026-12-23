@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { adopt, prune } from "#baseline/update.ts";
-import { levels, violation } from "#test/violations.ts";
+import { knownRules, violation } from "#test/violations.ts";
 
-const known = levels({ "local/new": "error", "structure/max-lines": "error" });
+const known = knownRules(["local/new", "structure/max-lines"]);
 const long = violation({ count: 262, file: "src/big.ts", rule: "structure/max-lines", threshold: 150 });
 
 describe("adopt", () => {
@@ -13,16 +13,12 @@ describe("adopt", () => {
 });
 
 describe("prune", () => {
-	it("keeps the reason when moved debt is lowered", () => {
-		const reason = "The row schema must come from its caller.";
-		const result = prune(
-			[{ count: 2, file: "src/before.ts", reason, rule: "local/new" }],
-			[violation({ file: "src/after.ts", rule: "local/new" })],
-			known,
-			{ moves: new Map([["src/before.ts", "src/after.ts"]]) },
-		);
+	it("carries debt to the file it moved to, and lowers it", () => {
+		const result = prune([{ count: 2, file: "src/before.ts", rule: "local/new" }], [violation({ file: "src/after.ts", rule: "local/new" })], known, {
+			moves: new Map([["src/before.ts", "src/after.ts"]]),
+		});
 
-		expect(result.entries).toStrictEqual([{ count: 1, file: "src/after.ts", reason, rule: "local/new" }]);
+		expect(result.entries).toStrictEqual([{ count: 1, file: "src/after.ts", rule: "local/new" }]);
 	});
 
 	it("never raises an entry for a file that got worse", () => {
@@ -55,7 +51,7 @@ describe("prune", () => {
 });
 
 describe("split entries", () => {
-	const index = levels({ "local/split": "error", "structure/max-lines": "error" }, { split: ["local/split"] });
+	const index = knownRules(["local/split", "structure/max-lines"], { split: ["local/split"] });
 	const syntax = violation({ file: "src/a.ts", rule: "local/split" });
 	const typed = violation({ deep: true, file: "src/a.ts", rule: "local/split" });
 

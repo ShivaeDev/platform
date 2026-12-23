@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
+import * as Stream from "effect/Stream";
 import { screenAct } from "#server/adapters/screenAct.ts";
 import { observeScreen } from "#server/observeScreen.ts";
 import type { ScreenDriverOptions } from "#server/screenDriver.ts";
@@ -20,6 +21,13 @@ export const waitForScreen = Effect.fnUntraced(function* <A, E>(options: WaitOpt
 	const changes = yield* Queue.sliding<void>(1);
 	yield* screenMutations(root(), changes);
 	const isBusy = yield* observeScreen(options, changes);
+	if (options.clock !== undefined) {
+		// An answer from the server can start a timer after every earlier one has run, and nothing else tells the waiting screen to move the clock on.
+		yield* options.clock.sleepStarts.pipe(
+			Stream.runForEach(() => Queue.offer(changes, undefined)),
+			Effect.forkScoped({ startImmediately: true }),
+		);
+	}
 	do {
 		if (supplied) {
 			yield* screenAct(act, Effect.void);

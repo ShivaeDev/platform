@@ -66,9 +66,7 @@ discoveredMigrations.it(
 			[
 				"runs",
 				() => runs(),
-				[
-					"failed with duplicate migrations: Migrations in <directory>/migrations share an id: 0001_create_labels.ts and 0001_seed_labels.ts. Give each migration its own number",
-				],
+				["failed with duplicate migrations: Migrations share a number: 1_create_labels and 1_seed_labels. Give each its own number"],
 			],
 		]);
 	},

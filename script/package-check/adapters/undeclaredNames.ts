@@ -1,5 +1,5 @@
-import { type EntityName, isImportTypeNode, isTypeQueryNode, isTypeReferenceNode, type Node, type SourceFile } from "@typescript/native/ast";
-import type { Program } from "@typescript/native/async";
+import { type EntityName, isImportTypeNode, isTypeQueryNode, isTypeReferenceNode, type Node, type SourceFile } from "typescript/ast";
+import type { Program } from "typescript/async";
 
 function namesIn(node: Node): EntityName[] {
 	const names: EntityName[] = [];

@@ -6,8 +6,8 @@ import {
 	isNewExpression,
 	isPropertyAccessExpression,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { targetAt } from "#compiler/symbols.ts";
 import { isTestSupport } from "#naming/testName.ts";

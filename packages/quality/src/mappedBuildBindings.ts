@@ -1,10 +1,4 @@
-import {
-	type ArrowFunction,
-	type FunctionExpression,
-	isArrayLiteralExpression,
-	isCallExpression,
-	isPropertyAccessExpression,
-} from "@typescript/native/ast";
+import { type ArrowFunction, type FunctionExpression, isArrayLiteralExpression, isCallExpression, isPropertyAccessExpression } from "typescript/ast";
 import { type BuildBindings, buildEntryValue } from "#buildEntryValue.ts";
 import { buildArguments, buildHelper } from "#buildHelper.ts";
 import type { BuildModules } from "#buildModules.ts";

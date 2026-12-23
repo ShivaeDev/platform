@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { customNames, nativeSnakeCaseJson, ownTransformsJson, preservedNames, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
+import { customNames, nativeSnakeCaseJson, preservedNames, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
 
 const noon = new Date("2026-10-01T12:00:00.000Z");
 const later = new Date("2026-10-01T13:00:00.000Z");
@@ -31,7 +31,7 @@ for (const kit of [customNames, preservedNames]) {
 
 const cooked = { "item:cooked_fish": 1, "raw_fish": 2 };
 
-for (const kit of [nativeSnakeCaseJson, ownTransformsJson, snakeCaseJson]) {
+for (const kit of [nativeSnakeCaseJson, snakeCaseJson]) {
 	kit.it("names inside stored JSON are never changed", [], function* ({ insertCounts, insertJsonFragment, readCounts, storedCounts }) {
 		yield* insertCounts(cooked);
 		yield* insertJsonFragment(cooked);

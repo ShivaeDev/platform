@@ -119,6 +119,8 @@ const remove = useAction(client.delete, {
 });
 ```
 
+Once she has pressed it, the action runs to its answer, also when she dismisses the notice. Until then a notice with `expiresIn` stays, and its time starts again with the answer.
+
 ### A switch in a row
 
 A switch has to move when she clicks it and not when the server has answered. `usePendingCommand` shows the wanted value until the list has the new one, and goes back when the command fails:
@@ -250,7 +252,7 @@ const publish = useAction(client.publish, {
 
 A handler gets the error and the input. It returns a notice, `"message"` for the error's own message, or `"silent"` for nothing. In a form it can also return `{ field: "title", message: "…" }`, which puts the message beside that input. You can reword a shared rejection in the same way.
 
-`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure.
+`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. If the call crashes, the server gets a report all the same.
 
 ### Where notices appear
 

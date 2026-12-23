@@ -11,6 +11,7 @@ import type { Person } from "#test/notes/people.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
 import { phoneVerbs } from "#test/notes/phoneVerbs.ts";
 import { serverVerbs } from "#test/notes/serverVerbs.ts";
+import { storageWork } from "#test/notes/storageWork.ts";
 
 export interface World {
 	readonly browserOf: (person: Person) => Effect.Effect<Browser, Error, Scope.Scope>;
@@ -23,10 +24,11 @@ export interface World {
 
 export const openWorld = Effect.fnUntraced(function* (host: Host) {
 	const clock = yield* watchedClock;
+	const stored = yield* storageWork;
 	const parts = appParts();
 	const browsers = new Map<Person, Browser>();
 	function settingOf(person: Person) {
-		return { clock, host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
+		return { clock, host, parts, stored, tell: (line: string) => world.tell(`${person}: ${line}`) };
 	}
 	const world: World = {
 		browserOf: Effect.fnUntraced(function* (person) {

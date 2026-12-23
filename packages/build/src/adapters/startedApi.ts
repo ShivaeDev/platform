@@ -1,7 +1,7 @@
 import { type Dirent, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { type FileSystemEntries, serverFS } from "@typescript/native/fs";
-import { API } from "@typescript/native/sync";
+import { type FileSystemEntries, serverFS } from "typescript/fs";
+import { API } from "typescript/sync";
 
 const FROM_DISK = {
 	directoryExists: serverFS.useOS,

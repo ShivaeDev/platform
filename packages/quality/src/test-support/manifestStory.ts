@@ -1,17 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { readPackageManifest } from "#manifestInventory.ts";
-import { manifestReader } from "#manifestReader.ts";
 import { services } from "#services.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 interface ManifestEngine {
 	answer: CliAnswer | undefined;
-	fileReads: string[];
-	manifests: readonly unknown[];
 	readonly root: string;
 }
 
@@ -29,32 +25,17 @@ function repository(): string {
 export const manifestStory = storyKit({
 	create: () =>
 		Effect.acquireRelease(
-			Effect.sync((): ManifestEngine => ({ answer: undefined, fileReads: [], manifests: [], root: repository() })),
+			Effect.sync((): ManifestEngine => ({ answer: undefined, root: repository() })),
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
-	inspect: ({ answer, fileReads }) => ({ answer, fileReads }),
+	inspect: ({ answer }) => ({ answer }),
 	layer: services,
 	name: "Quality manifest",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
 		...cliVerbs(engine, story.tell),
-		decodedManifests: () => Effect.sync(() => engine.manifests),
-		fileReads: () => Effect.sync(() => engine.fileReads),
 		reads: (path: string) => Effect.sync(() => (existsSync(join(engine.root, path)) ? readFileSync(join(engine.root, path), "utf8") : undefined)),
 		reportLines: (text: string) => Effect.sync(() => (engine.answer?.stdout ?? "").split("\n").filter((line) => line.includes(text))),
-		sharedManifest: () => Effect.sync(() => engine.manifests.length > 1 && engine.manifests.every((manifest) => manifest === engine.manifests[0])),
-		twoRulesReadAtOnce: (path: string) =>
-			Effect.gen(function* () {
-				story.tell(`two rules read ${path} and ./${path} at once`);
-				const reader = yield* manifestReader(engine.root);
-				function readText(file: string) {
-					engine.fileReads.push(file);
-					return reader(file);
-				}
-				engine.manifests = yield* Effect.all([readPackageManifest(readText, path), readPackageManifest(readText, `./${path}`)], {
-					concurrency: "unbounded",
-				});
-			}),
 	}),
 });
 
@@ -66,15 +47,4 @@ export function repositoryHas(...files: readonly SeedFile[]) {
 			writeFileSync(path, file.content);
 		}
 	});
-}
-
-export const manifestIsDirectory = manifestStory.trait("repository", "package.json is a directory", (engine) => {
-	mkdirSync(join(engine.root, "package.json"));
-});
-
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
-
-// Pretty-printed, so each condition block sits on its own line and a finding's line names it.
-export function conditionManifest(path: string, exports: string, imports = "{}"): SeedFile {
-	return { content: `${JSON.stringify(decodeJson(`{ "name": "sample", "imports": ${imports}, "exports": ${exports} }`), null, "\t")}\n`, path };
 }

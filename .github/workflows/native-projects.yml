@@ -7,8 +7,16 @@ on:
       - .github/workflows/native-projects.yml
       - packages/command/src/**
       - packages/native/**
+      - packages/push/src/test-support/sealVector.ts
       - packages/push/src/wire.ts
       - pnpm-workspace.yaml
+      # The builds read no docs, no tests but the last file here, and of the test kit's folders only push.
+      - "!**/*.md"
+      - "!**/*.test.ts"
+      - "!**/*.spec.ts"
+      - "!packages/native/src/test-support/*/**"
+      - packages/native/src/test-support/push/**
+      - packages/native/src/pushDecoders.heavy.spec.ts
 
 permissions:
   contents: read

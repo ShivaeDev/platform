@@ -1,7 +1,7 @@
 import { serviceModel } from "#rules/effect/serviceModel.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { serviceResolves } from "#test/serviceModelFiles.ts";
+import { serviceResolves } from "#test/serviceResolves.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {

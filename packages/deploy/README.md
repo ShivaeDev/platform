@@ -25,6 +25,8 @@ export default defineRailway((ctx, project) =>
 );
 ```
 
+[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) takes an app from the starter through its first deploy, and says what happens on every push after it.
+
 `defineRailway` runs the Effect config when Railway evaluates it and provides Effect's fetch `HttpClient`. `databaseService` returns an Effect that reads the image startup metadata from the registry through the `@shivaedev/http` read client. It fails with `PostgresImageRefused` from `railway/PostgresImageRefused.ts` if the startup chain changed or a registry request fails, including one that has not answered after thirty seconds. It yields `database`, whose `env.DATABASE_URL` web and worker services reference in their own `env`, and `resources`, which holds the database and its volume for the project.
 
 ## Choose the database settings

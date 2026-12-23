@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { restrictingFilter } from "#deleteFilter.ts";
+import { wholeRowValues } from "#generatedOnUpdate.ts";
 import { generatedValues } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
@@ -48,7 +49,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	});
 	const updateVoid = SqlSchema.void({ execute: update, Request: model.update });
 	const inserted = generatedValues(model.insert);
-	const updated = generatedValues(model.update);
+	const updated = wholeRowValues(model);
 	function selected(input: unknown, columns: readonly string[], returning: boolean) {
 		return Effect.gen(function* () {
 			const row = yield* record(input);
