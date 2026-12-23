@@ -24,12 +24,7 @@ function Entries({ label }: { readonly label: string }) {
 function NewEntry() {
 	const create = useCreate(useClient(Diary).write, { failures: { NotYourClient: () => ({ message: REFUSED }) }, initialValues: { title: "" } });
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				create.save();
-			}}
-		>
+		<form onSubmit={create.save}>
 			<TextField label="New entry" {...useField(create.form, "title")} />
 			<button type="submit">Write it down</button>
 		</form>

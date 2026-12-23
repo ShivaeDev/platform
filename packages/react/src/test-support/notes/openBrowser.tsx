@@ -28,6 +28,7 @@ import { screenWork } from "#test/notes/screenWork.ts";
 import { sentPage } from "#test/notes/sentPage.tsx";
 import { startsPage } from "#test/notes/startsPage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
+import { submitsForms } from "#test/notes/submitsForms.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
@@ -83,6 +84,9 @@ const openTab = Effect.fnUntraced(function* (
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
+	submitsForms(view.container, () => {
+		connection.reloads = true;
+	});
 	const driver = screenDriver({
 		act: reactAct,
 		activity: stored.whileBusy(work.activity),

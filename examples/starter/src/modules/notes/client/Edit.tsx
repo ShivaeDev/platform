@@ -30,13 +30,7 @@ export function NoteEdit({
 				Refresh
 			</Button>
 
-			<form
-				className="bg-card space-y-4 rounded-lg border p-5 shadow-sm"
-				onSubmit={(event) => {
-					event.preventDefault();
-					editor.save();
-				}}
-			>
+			<form className="bg-card space-y-4 rounded-lg border p-5 shadow-sm" onSubmit={editor.save}>
 				<TextField field={title} label="Title" />
 				<Button disabled={editor.saving} type="submit">
 					{editor.saving ? "Saving…" : "Save note"}

@@ -19,12 +19,7 @@ export function NotesScreen() {
 	const title = useField(create.form, "title");
 	return (
 		<main>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					create.save();
-				}}
-			>
+			<form onSubmit={create.save}>
 				<label htmlFor={id}>New note</label>
 				<input id={id} onBlur={title.onBlur} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
 				<p role="alert">{title.error}</p>
@@ -150,12 +145,7 @@ function EditNote({ id }: { readonly id: number }) {
 			content={() => {
 				if (editor.form === undefined) return null;
 				return (
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							editor.save();
-						}}
-					>
+					<form onSubmit={editor.save}>
 						<Title form={editor.form} />
 						<button disabled={editor.saving} type="submit">
 							Save
