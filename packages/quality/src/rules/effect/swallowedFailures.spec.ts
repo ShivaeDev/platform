@@ -37,6 +37,13 @@ export const text = E.gen(function* () {
 });
 `,
 	"src/readouts.ts": READOUTS,
+	"src/rows.ts": `import { Effect } from "effect";
+
+export const piped = books.findById("1").pipe(Effect.option); // reported: A failed or unreadable read counts as a missing row
+export const called = Effect.option(books.findById("1")); // reported: A failed or unreadable read counts as a missing row
+export const honest = books.findById("1").pipe(Effect.catchNoSuchElement);
+export const handled = books.findById("1").pipe(Effect.catchTag("SqlError", Effect.die), Effect.option);
+`,
 	"src/test-support/readouts.ts": withoutMarks({ readouts: READOUTS })[0]?.content ?? "",
 	"src/test-support/swallows.ts": `import { Effect } from "effect";
 
@@ -88,7 +95,7 @@ export const otherRetry = other.retry({ while: isConflict });
 };
 
 ruleStory.it(
-	"effect/failure-honesty reports a failure that becomes success, a retry without a pace and a forked loop that dies, and accepts a named reason, a re-failing branch and a test-support readout that tells the caught error",
+	"effect/failure-honesty reports a failure that becomes success, a failed read that counts as a missing row, a retry without a pace and a forked loop that dies, and accepts a named reason, a re-failing branch and a test-support readout that tells the caught error",
 	[repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(failureHonesty);
