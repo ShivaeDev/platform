@@ -73,13 +73,15 @@ export const developmentApp = storyKit({
 					.map(([kind]) => kind)
 					.sort((left, right) => left.localeCompare(right)),
 			),
-		*start(options: { readonly worker?: false } = {}) {
+		*start(options: { readonly publicUrl?: string; readonly worker?: false } = {}) {
 			const entries = options.worker === false ? [] : ["worker.mjs"];
-			story.tell(`the development runner starts an application ${options.worker === false ? "without a worker" : "with a worker"}`);
+			story.tell(
+				`the development runner starts an application ${options.worker === false ? "without a worker" : "with a worker"}${options.publicUrl === undefined ? "" : ` with PUBLIC_URL=${options.publicUrl}`}`,
+			);
 			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs", ...entries], {
 				cwd: state.root,
 				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
-				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root },
+				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "PUBLIC_URL": options.publicUrl, "TMPDIR": state.root },
 				extendEnv: true,
 			});
 			state.runner.child = child;
@@ -94,6 +96,7 @@ export const developmentApp = storyKit({
 			);
 			yield* Deferred.await(started);
 		},
+		trustedProxy: () => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(join(state.root, "server.proxy"))),
 		viteExits: () =>
 			Effect.gen(function* () {
 				story.tell("Vite exits with status 7");
