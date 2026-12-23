@@ -1,5 +1,5 @@
-import { DateTime, Effect } from "effect";
-import { SqlClient } from "effect/sql";
+import { DateTime, Effect, Schema } from "effect";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -26,8 +26,7 @@ export const deletedAccountNotes = storyKit({
 		bobsNotes: engine.bob("bob", story.tell),
 		// Nobody can sign in as alice any more, so only the table can show that her note is gone.
 		storedTitles: Effect.fn("DeletedAccountNotes.storedTitles")(function* () {
-			const sql = yield* SqlClient.SqlClient;
-			const rows = yield* sql<{ readonly title: string }>`select title from notes order by title`;
+			const rows = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from notes order by title`;
 			return rows.map(({ title }) => title);
 		}),
 	}),

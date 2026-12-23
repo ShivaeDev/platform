@@ -1,5 +1,4 @@
 import { Effect, Option, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
@@ -10,7 +9,7 @@ import { Roster } from "#test/notes/Roster.ts";
 import { membershipRepository, memberships, noteRepository, notes } from "#test/notes/tables.ts";
 
 const byId = { orderBy: { direction: "asc", field: "id" } } as const;
-const decodeTexts = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ text: Schema.String })));
+const NoteText = Schema.Struct({ text: Schema.String });
 
 function texts(rows: readonly { readonly text: string }[]) {
 	return rows.map(({ text }) => text).join(", ");
@@ -92,17 +91,16 @@ const Lists = query("lists", {
 const Shared = query("shared", {
 	payload: { list: Schema.String },
 	*run({ list }) {
-		const rows = readSql`
+		const rows = readSql(NoteText)`
 			select n.text from notes n join memberships m on m.list = n.list
 			where n.list = ${notes.bucket.list(list)} and m.person = ${memberships.bucket.person(yield* caller)} order by n.id`;
-		return yield* reading(`${list} by SQL`, Effect.map(Effect.flatMap(rows, decodeTexts), texts));
+		return yield* reading(`${list} by SQL`, Effect.map(rows, texts));
 	},
 });
 
 const Unmarked = query("unmarked", {
 	*run() {
-		const rows = SqlClient.SqlClient.use((sql) => sql`select text from notes order by id`);
-		return yield* reading("unmarked SQL", Effect.map(Effect.flatMap(rows, decodeTexts), texts));
+		return yield* reading("unmarked SQL", Effect.map(readSql(NoteText)`select text from notes order by id`, texts));
 	},
 });
 

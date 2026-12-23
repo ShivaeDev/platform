@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { AssignRoles, DeleteUsers, LastRoleAssigner } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { type AuthTableOptions, tables } from "#server/better-auth/tables.ts";
@@ -23,12 +24,11 @@ export const guardLastAssigner = Effect.fn("Identity.guardLastAssigner")(functio
 	}
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(options);
-	const readHolders = SqlSchema.findAll({
-		execute: () => sql`select id from ${sql(user.table)} where ${sql(user.role)} in ${sql.in(assigners)}`,
-		Request: Schema.Void,
-		Result: Schema.Struct({ id: Schema.String }),
-	});
-	const holders = yield* readHolders(undefined).pipe(Effect.mapError(() => new AuthUnavailable({ message: "Could not access app users" })));
+	const holders = yield* readSql(Schema.Struct({ id: Schema.String }))`
+		select id from ${sql(user.table)} where ${sql(user.role)} in ${sql.in(assigners)}`.pipe(
+		Effect.provideService(SqlClient.SqlClient, sql),
+		Effect.mapError(() => new AuthUnavailable({ message: "Could not access app users" })),
+	);
 	if (holders.length === 1) {
 		return yield* new LastRoleAssigner({ userId });
 	}

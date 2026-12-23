@@ -217,24 +217,23 @@ What happens to her list:
 
 ### A query with SQL of its own
 
-**A query that reads only with the `sql` tag never updates**, because nobody knows what it read. Use `readSql` and mark the value that it filters by:
+**A query that reads only with SQL of its own never updates**, because nobody knows what it read. Mark the value that it filters by:
 
 ```ts
 import { Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
-const decodeLengths = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Number, length: Schema.Number })));
+const Length = Schema.Struct({ id: Schema.Number, length: Schema.Number });
 
 export const Lengths = query("lengths", {
 	*run() {
 		const { id: userId } = yield* SessionUser;
-		const rows = yield* readSql`select id, length(title) as length from notes where user_id = ${notes.bucket.userId(userId)}`;
-		return yield* decodeLengths(rows);
+		return yield* readSql(Length)`select id, length(title) as length from notes where user_id = ${notes.bucket.userId(userId)}`;
 	},
 });
 ```
 
-`notes` is the collection from `model.ts`. The rows of SQL have no type, so decode them. When no parameter fits, for example in a count over a whole table, name what the query reads:
+`notes` is the collection from `model.ts`. `readSql` checks each row against the schema you give it. When no parameter fits, for example in a count over a whole table, name what the query reads:
 
 ```ts
 reads: () => [notes.list],

@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { authTable } from "#server/better-auth/tables.ts";
 
 const Timestamps = { createdAt: Schema.DateTimeUtcFromDate, updatedAt: Schema.DateTimeUtcFromDate };
@@ -26,26 +27,16 @@ const Session = Schema.Struct({
 export function profileExport(options: Omit<BetterAuthOptions, "database">, schema: string) {
 	return Effect.fn("Identity.profileExport")(function* (userId: string) {
 		const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-		function select(model: string, fields: readonly string[], owner: string, id: string) {
+		function read<TFields extends Schema.Struct.Fields>(model: string, row: Schema.Struct<TFields>, owner: string) {
 			const { column, table } = authTable(options, model);
-			const columns = sql.csv(fields.map((name) => sql`${sql(column(name))} as ${sql(name)}`));
-			return sql`select ${columns} from ${sql(`${schema}.${table}`)} where ${sql(column(owner))} = ${id} order by id`;
+			const columns = sql.csv(Object.keys(row.fields).map((name) => sql`${sql(column(name))} as ${sql(name)}`));
+			return readSql(row)`select ${columns} from ${sql(`${schema}.${table}`)} where ${sql(column(owner))} = ${userId} order by id`.pipe(
+				Effect.provideService(SqlClient.SqlClient, sql),
+			);
 		}
-		const users = yield* SqlSchema.findAll({
-			execute: (id) => select("user", Object.keys(User.fields), "id", id),
-			Request: Schema.String,
-			Result: User,
-		})(userId);
-		const accounts = yield* SqlSchema.findAll({
-			execute: (id) => select("account", Object.keys(Account.fields), "userId", id),
-			Request: Schema.String,
-			Result: Account,
-		})(userId);
-		const sessions = yield* SqlSchema.findAll({
-			execute: (id) => select("session", Object.keys(Session.fields), "userId", id),
-			Request: Schema.String,
-			Result: Session,
-		})(userId);
+		const users = yield* read("user", User, "id");
+		const accounts = yield* read("account", Account, "userId");
+		const sessions = yield* read("session", Session, "userId");
 		return { accounts, sessions, users };
 	});
 }
