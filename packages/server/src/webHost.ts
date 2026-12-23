@@ -82,11 +82,15 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 				}
 				const served = Effect.gen(function* () {
-					const options = yield* web;
-					const pages = yield* pagesFor(app, options, modules);
+					const { sessions, ...options } = yield* web;
+					const pages = sessions === undefined ? undefined : yield* pagesFor(app, modules);
 					const group = joinedGroups(modules?.group, pages?.group);
 					yield* sensitive.serve({ group });
-					return servedHost(webOptions(options, group, modules, pages), sensitive);
+					const signIn = sessions && {
+						services: Layer.merge(options.services ?? Layer.empty, sessions.accountDeletion ?? Layer.empty),
+						sessions: Layer.succeed(SessionPolicy, sessions),
+					};
+					return servedHost(webOptions({ ...options, ...signIn }, group, modules, pages), sensitive);
 				});
 				return Layer.unwrap(served).pipe(
 					Layer.provideMerge(yield* describedServices(app, modules, "web")),
@@ -97,15 +101,15 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
 }
 
-const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, { sessions }: WebOptions, modules: DescribedModules | undefined) {
+const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined) {
 	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth?.roles === undefined || sessions === undefined
+	return auth?.roles === undefined
 		? undefined
 		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages({ ...auth, roles: auth.roles }, modules);
 });
 
 function webOptions(
-	{ maxBodySize, policy, services, sessions, ...web }: WebOptions,
+	{ maxBodySize, policy, services, sessions, ...web }: Omit<WebOptions, "sessions"> & { readonly sessions?: Layer.Layer<SessionPolicy> },
 	group: ReturnType<typeof joinedGroups>,
 	modules: DescribedModules | undefined,
 	pages: Effect.Success<ReturnType<typeof pagesFor>>,
@@ -113,7 +117,7 @@ function webOptions(
 	const shared = {
 		...web,
 		config: maxBodySize === undefined ? {} : { maxBodySize },
-		services: Layer.mergeAll(pages?.services ?? Layer.empty, services ?? Layer.empty, sessions?.accountDeletion ?? Layer.empty),
+		services: Layer.mergeAll(pages?.services ?? Layer.empty, services ?? Layer.empty),
 	};
 	const served = {
 		group,
@@ -125,7 +129,7 @@ function webOptions(
 			...shared,
 			...served,
 			handlers: Layer.merge(served.handlers, authenticatedUserLayer()),
-			sessions: Layer.succeed(SessionPolicy, sessions),
+			sessions,
 		};
 	}
 	return policy === undefined ? shared : { ...shared, ...served, policy };

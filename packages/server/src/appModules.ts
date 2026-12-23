@@ -55,7 +55,6 @@ type Migrations<TModules extends readonly AppModule[]> = ModuleField<TModules[nu
 type MigrationRequirements<TModules extends readonly AppModule[]> = Effect.Services<ModuleField<Migrations<TModules>, "loader">>;
 type Components<T> = T extends readonly (infer TComponent extends SchemaComponent<unknown, unknown>)[] ? TComponent : never;
 type ModuleComponents<TModules extends readonly AppModule[]> = Components<ModuleField<Migrations<TModules>, "components">>;
-type HandOvers<TModules extends readonly AppModule[]> = Effect.Services<ModuleField<TModules[number], "accountHandOver">>;
 
 export function appModules<const TModules extends readonly AppModule[]>(
 	modules: TModules &
@@ -81,7 +80,7 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
-			| Exclude<HandOvers<TModules>, Layer.Success<Services<TModules> | Ports<TModules>>>
+			| Exclude<Effect.Services<ModuleField<TModules[number], "accountHandOver">>, Layer.Success<Services<TModules> | Ports<TModules>>>
 			| Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>>
 			| Layer.Services<Ports<TModules>>
 		>;
@@ -117,6 +116,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	const ports = Layer.merge(defaults, (yield* ModuleReplacements).layer);
 	const handOvers = modules.flatMap(({ accountHandOver }) => (accountHandOver === undefined ? [] : [accountHandOver]));
 	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
+	const services = Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports));
 	return {
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
 		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(Layer.provideMerge(wording)),
@@ -128,10 +128,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 		},
 		queues,
 		requestServices: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.requestServices ?? Layer.empty)),
-		services: Layer.effect(AccountHandOvers, Effect.all(handOvers)).pipe(
-			Layer.provideMerge(Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty))),
-			Layer.provideMerge(ports),
-		),
+		services: Layer.effect(AccountHandOvers, Effect.all(handOvers)).pipe(Layer.provideMerge(services)),
 		workers: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.workers ?? Layer.empty)),
 	};
 });

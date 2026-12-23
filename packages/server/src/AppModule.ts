@@ -10,7 +10,6 @@ import type { MigrationOptions } from "#MigrationOptions.ts";
 export type ModuleLayer = Layer.Any & Pipeable.Pipeable;
 
 interface ModuleParts {
-	// The service that gives a leaving person's shared rows to somebody else, inside the transaction that deletes the account.
 	readonly accountHandOver?: Effect.Effect<AccountHandOver, never, unknown>;
 	readonly admin?: readonly AdminModule[];
 	readonly applicationServices?: ApplicationServices<unknown>;

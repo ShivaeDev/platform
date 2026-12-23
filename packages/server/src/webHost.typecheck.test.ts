@@ -74,7 +74,6 @@ const handingOver = webHost(
 	},
 	mounted,
 );
-// A hand-over that no layer provides would leave a leaving person's shared rows to the erase.
 const handOverMissing = webHost({ ...described, modules: appModules([{ accountHandOver: Household, module: Account }]) }, mounted);
 expectTypeOf<Layer.Services<typeof deleting>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof undeletable>>().toEqualTypeOf<AccountDeletion>();

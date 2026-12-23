@@ -42,7 +42,6 @@ interface OfficeJobs {
 	readonly queues: readonly JobsEntry[];
 }
 
-// An app with an MCP endpoint adds plugins where it mounts, because they need its address, and does not name them in its description.
 function mountedAuth<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) {
 	return { ...auth, options: { ...auth.options, plugins: [...(auth.options.plugins ?? []), twoFactor()] } };
 }
