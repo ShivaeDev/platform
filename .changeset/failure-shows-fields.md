@@ -11,7 +11,3 @@
 ### Changed
 
 - `@shivaedev/test-story`: a failed screen story tells each `settle()` with one line instead of two.
-
-### Breaking
-
-- `@shivaedev/create-app`: the screen kit of a generated resource calls `shows()` of the app's `appScreen`. An app made before this version adds it to what `openApp` returns in `src/test-support/appScreen.tsx`: `shows: () => ({ route: history.location.pathname, ...pageState(view.container) })`.

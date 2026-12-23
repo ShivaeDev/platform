@@ -3,6 +3,7 @@ import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { openApp } from "#test-support/appScreen.tsx";
@@ -21,7 +22,7 @@ export const passwordReset = storyKit({
 		const visitor = yield* host.visitor();
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
-	inspect: ({ shows }) => shows(),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "password reset",
 	stages: [],
 	verbs: (engine, story) => {

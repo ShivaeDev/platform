@@ -1,4 +1,5 @@
 import { DateTime, Effect } from "effect";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppScreen, appScreen } from "#test-support/appScreen.tsx";
 import { postgres } from "#test-support/postgres.ts";
@@ -27,7 +28,7 @@ export const accountDeletion = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: accountScreen,
-	inspect: ({ shows }) => shows(),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "account deletion",
 	stages: [],
 	verbs: (engine, story) => accountVerbs(engine, story.tell),

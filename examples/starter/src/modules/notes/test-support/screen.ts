@@ -1,4 +1,5 @@
 import { DateTime, Effect } from "effect";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
@@ -17,7 +18,7 @@ export const notesScreen = storyKit({
 			phone: yield* notesRequests(laptop.visitor),
 		};
 	},
-	inspect: ({ laptop }) => laptop.shows(),
+	inspect: ({ laptop: { history, view } }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "notes screen",
 	stages: [],
 	verbs: ({ bob, laptop, phone }, story) => {

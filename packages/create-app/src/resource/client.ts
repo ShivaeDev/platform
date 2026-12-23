@@ -57,6 +57,7 @@ export function ${pascal}Screen({ client }: ScreenProps): ReactElement {
 
 export function resourceScreenKit({ name }: ResourceNames) {
 	return `import { DateTime, Effect } from "effect";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
 import { postgres } from "#test-support/postgres.ts";
@@ -66,7 +67,7 @@ export const screen = storyKit({
 	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/${name}" }),
-	inspect: ({ shows }) => shows(),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "${name} screen",
 	stages: [],
 	verbs: (engine, story) => uiScreenVerbs(engine, story.tell),

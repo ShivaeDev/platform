@@ -122,6 +122,7 @@ This is a whole kit, for a page of books in an app. Everything from `#test-suppo
 ```ts
 import { DateTime, Effect } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
@@ -131,7 +132,7 @@ export const booksScreen = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
 	create: () => appScreen({ account: { name: "alice" }, route: "/books" }),
-	inspect: ({ shows }) => shows(),
+	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	layer: postgres,
 	name: "books screen",
 	runIf: testDatabase,
