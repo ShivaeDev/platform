@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
+import { stripVTControlCharacters } from "node:util";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Fiber, FileSystem, Option, Queue, Schema, Stream } from "effect";
 import { TestClock } from "effect/testing";
@@ -64,6 +65,7 @@ export const developmentApp = storyKit({
 			});
 			state.runner.child = child;
 			state.runner.output = yield* Stream.merge(child.stdout, child.stderr).pipe(
+				Stream.map(stripVTControlCharacters),
 				Stream.runForEach((line) =>
 					Effect.gen(function* () {
 						if (!line.startsWith(READY)) {
