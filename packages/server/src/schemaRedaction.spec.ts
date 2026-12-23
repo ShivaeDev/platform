@@ -4,7 +4,7 @@ import { collector } from "#test/app-host/collector.ts";
 import { diaryAndBoard, noteBothPrivateAndPublic } from "#test/app-host/fieldScope.ts";
 import { deeplyNested, publicFailures } from "#test/app-host/publicFailures.ts";
 import { refusesOrders } from "#test/app-host/refusesOrders.ts";
-import { crashingMiddleware, schemaDiagnostics } from "#test/app-host/schemaDiagnostics.ts";
+import { crashingMiddleware, schemaDiagnostics, unfitAnswer } from "#test/app-host/schemaDiagnostics.ts";
 import { host, startupFails } from "#test/app-host/story.ts";
 
 const payload = {
@@ -61,6 +61,26 @@ host.it(
 			["log", () => logMentions(message, "hidden-"), [message]],
 			["error report", () => reportMentions(message, "hidden-"), [message]],
 			["trace", () => exportMentions(message, "hidden-"), [message]],
+		]);
+	},
+);
+
+host.it(
+	"an answer that does not fit its schema is logged once with its call and the field, and the values of its unmarked private fields reach no log, error report, trace or client",
+	[collector(), unfitAnswer],
+	function* ({ answerMentions, callRpc, close, diagnosticLog, exportMentions, logMentions, reportMentions, rpcLogs }) {
+		yield* callRpc("exportLink", null);
+
+		yield* close();
+
+		const reason = 'Failed to encode response for RPC "exportLink": Expected a valid Date\n  at ["value"]["expiresAt"]';
+		yield* outcomes([
+			["log", () => rpcLogs("exportLink"), [{ level: "Error", message: "RPC defect" }]],
+			["log's request", () => diagnosticLog("RPC defect"), { requestId: expect.any(String), "rpc.method": "exportLink" }],
+			["what the log says", () => logMentions("Expected a valid Date", "expiresAt", "hidden-"), ["Expected a valid Date", "expiresAt"]],
+			["error report", () => reportMentions(reason, "hidden-"), [reason]],
+			["trace", () => exportMentions('RPC "exportLink"', "hidden-"), ['RPC "exportLink"']],
+			["client", () => answerMentions("Failed to encode response", "hidden-"), ["Failed to encode response"]],
 		]);
 	},
 );
