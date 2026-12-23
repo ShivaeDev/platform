@@ -24,7 +24,7 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 	const interval = Duration.toMillis(pollInterval);
 	const rows = yield* releaseWorkers(release, interval * 5, table);
 	let claimed = false;
-	let renewedAt = 0;
+	let answeredAt = 0;
 	let registered = false;
 	const remove = Effect.suspend(() => (claimed ? rows.remove : Effect.void)).pipe(
 		Effect.andThen(
@@ -33,36 +33,29 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 			}),
 		),
 	);
-	function renewing<A, E, R>(row: Effect.Effect<A, E, R>) {
-		return Effect.flatMap(Clock.currentTimeMillis, (now) =>
-			Effect.tap(row, () =>
-				Effect.sync(() => {
-					renewedAt = now;
-				}),
-			),
-		);
-	}
-	const heartbeat = Effect.suspend(() => (claimed ? renewing(rows.heartbeat) : Effect.void));
+	const heartbeat = Effect.suspend(() => (claimed ? rows.heartbeat : Effect.void));
 	// Another release may start its workers once this process's row is five intervals old, so without the database ours stop before that
 	// and claim the row again when it is back.
 	const stopBeforeExpiry = Effect.gen(function* () {
-		if (claimed && (yield* Clock.currentTimeMillis) - renewedAt > interval * 2) {
+		if (claimed && (yield* Clock.currentTimeMillis) - answeredAt > interval * 2) {
 			yield* gate.setActive(false).pipe(Effect.orDie);
 			claimed = false;
 		}
 	});
 	// A process claims a row only once a worker registers, so a host without workers never holds back another release's takeover.
 	const check = Effect.gen(function* () {
+		const startedAt = yield* Clock.currentTimeMillis;
 		const owner = yield* readPostgresRelease(table);
 		if (owner?.release !== release) {
 			yield* gate.setActive(false).pipe(Effect.orDie);
 			yield* remove;
 		} else if (!claimed && registered) {
-			claimed = yield* renewing(rows.claim);
+			claimed = yield* rows.claim;
 			if (claimed) {
 				yield* gate.setActive(true).pipe(Effect.orDie);
 			}
 		}
+		answeredAt = startedAt;
 		return owner?.release;
 	}).pipe(Effect.tapError(() => stopBeforeExpiry));
 	const poll = Effect.asVoid(check);
