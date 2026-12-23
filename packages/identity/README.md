@@ -52,7 +52,7 @@ export const Greeting = defineModule({ middleware: AuthenticatedUser, name: "gre
 
 An app from create-app has all of this already.
 
-1. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. On your own computer you can leave `PUBLIC_URL` out.
+1. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. With `pnpm dev` you can leave `PUBLIC_URL` out.
 
 2. **Create the tables.** Write `auth: AppAuth` in your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app). This compares your database with it and prints a migration for what is missing. Save that among your numbered migrations, read it and run it:
 
@@ -194,7 +194,7 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-Each command of `accountClient` goes into a form as it is, for example `useCreate(account.changePassword, …)`. Passwords are `Redacted`:
+Each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
 
 | What the person does                 | The command                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -213,7 +213,7 @@ Each command of `accountClient` goes into a form as it is, for example `useCreat
 **A refusal** brings its own sentence, at the field that it is about. To say it in your words, choose them by its `code`:
 
 ```tsx
-const signUp = useCreate(account.signUp, {
+const signUp = useCreate(useAuth().signUp, {
 	failures: { Conflict: ({ code }) => ({ field: "email", message: words[code] ?? "Choose another address." }) },
 	initialValues: { email: "", name: "", password: Redacted.make("") },
 });

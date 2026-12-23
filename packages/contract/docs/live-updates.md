@@ -28,7 +28,7 @@ An update can be missed only while a server is not listening. When it listens ag
 
 | What you see                                             | Look here                                                                                                                                                                      |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| it never updates, and the server logs a warning about it | the query reads with the `sql` tag; [mark what it reads](../README.md#a-query-with-sql-of-its-own)                                                                             |
+| it never updates, and the server logs a warning about it | the query reads with SQL of its own that names no key; [mark what it reads](../README.md#a-query-with-sql-of-its-own)                                                          |
 | it misses one kind of change                             | that write is raw SQL, a trigger or a cascade; [announce it](https://github.com/ShivaeDev/platform/tree/main/packages/changes#announce-a-write-that-a-repository-does-not-see) |
 | it misses changes to one of the tables                   | the query has `reads` and leaves that table out                                                                                                                                |
 | it runs for everybody's changes                          | the column has no `bucket`, or the query does not filter by it                                                                                                                 |

@@ -5,7 +5,6 @@ const genericIdentity = Effect.fn("InvalidGeneric.genericIdentity")(<TValue>(val
 
 defineService({
 	id: "@shivaedev/service/invalid/Generic",
-	initialize: Effect.void,
 	methods: () => ({ genericIdentity }),
 	requires: [],
 });

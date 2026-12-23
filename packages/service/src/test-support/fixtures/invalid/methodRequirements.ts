@@ -7,7 +7,6 @@ class Secret extends Context.Service<Secret, object>()("@shivaedev/service/inval
 
 defineService({
 	id: "@shivaedev/service/invalid/MethodRequirements",
-	initialize: Effect.void,
 	methods: () => ({
 		read: () => Secret,
 		write: () => Effect.all([Declared, Effect.scope, Reactivity, Secret]),

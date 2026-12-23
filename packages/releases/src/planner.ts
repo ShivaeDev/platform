@@ -22,11 +22,10 @@ function raiseShells(packages: readonly WorkspacePackage[], changesets: readonly
 	for (const pkg of packages.filter(isDependencyShell)) {
 		const names = publishedDependencies(pkg.manifest).filter((name) => breaking.has(name));
 		const bump = bumps.get(pkg.manifest.name);
-		if (!(names.length > 0 && bump !== undefined)) {
-			continue;
+		if (names.length > 0 && bump !== undefined) {
+			breakingDependencies.set(pkg.manifest.name, names.toSorted());
+			bumps.set(pkg.manifest.name, rank[bump] < rank.minor ? "minor" : bump);
 		}
-		breakingDependencies.set(pkg.manifest.name, names.toSorted());
-		bumps.set(pkg.manifest.name, rank[bump] < rank.minor ? "minor" : bump);
 	}
 	return breakingDependencies;
 }
@@ -98,11 +97,10 @@ export const computePlan = Effect.fn("Releases.computePlan")(function* (
 	while (changed) {
 		changed = false;
 		for (const { manifest } of packages) {
-			if (!(!(manifest.private || bumps.has(manifest.name)) && publishedDependencies(manifest).some((name) => bumps.has(name)))) {
-				continue;
+			if (!(manifest.private || bumps.has(manifest.name)) && publishedDependencies(manifest).some((name) => bumps.has(name))) {
+				bumps.set(manifest.name, "patch");
+				changed = true;
 			}
-			bumps.set(manifest.name, "patch");
-			changed = true;
 		}
 	}
 	const breakingDependencies = raiseShells(packages, changesets, bumps);

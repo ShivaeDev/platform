@@ -125,6 +125,9 @@ export const developmentApp = storyKit({
 					),
 				);
 			}),
+			endsAgain: Effect.fn("DevelopmentStory.endsAgain")(function* () {
+				return Option.isSome(yield* TestClock.withLive(Effect.timeoutOption(printed("ended with exit code"), "3 seconds")));
+			}),
 			// The hosts print to the output of the runner, so it ends with the last of them.
 			everyHostEnds: Effect.fn("DevelopmentStory.everyHostEnds")(function* () {
 				const { output } = state.runner;

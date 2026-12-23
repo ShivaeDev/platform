@@ -6,7 +6,7 @@ import { hostOptions } from "#test/app-host/story.ts";
 
 export const socketBody = storyKit({
 	...hostOptions(),
-	name: "RPC body limit",
+	name: "RPC messages",
 	verbs: (state, story) => {
 		let connection: { raw: NodeWs.WebSocket; reader: Socket.Reader } | undefined;
 		let closed = false;
@@ -56,6 +56,7 @@ export const socketBody = storyKit({
 						}),
 					}),
 				),
+			socketExtensions: () => Effect.sync(() => connected().raw.extensions),
 		};
 	},
 });

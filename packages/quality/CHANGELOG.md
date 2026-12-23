@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.112.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/skills` from 0.11.1 to 0.12.0.
+
+## 0.112.1 - 2026-12-23
+
+### Changed
+
+- the finding about SQL rows that are typed but not checked now says to read them with `readSql(Row)`.
+
+### Fixed
+
+- `files/named-after-export` accepts a hook's file that repeats its folder, such as `client/useClient.ts`.
+
+## 0.112.0 - 2026-12-23
+
+### Changed
+
+- `quality fix` no longer applies repairs that can change what the code does, such as turning `hash | 0` into `Math.trunc(hash)` or deleting a default value. Those findings now wait for a person.
+- A loop may end with an `if` that holds one or two statements. Only a longer `if` has to become an early `continue`, so `quality fix` no longer turns `if (price < best) { … }` into `if (!(price < best)) { continue; }` to save one level of nesting.
+
+### Fixed
+
+- `quality fix` no longer rewrites `--gap: 0px` to `--gap: 0`, which made every `calc(var(--gap) + 1rem)` invalid, so the browser dropped the whole declaration. The rule behind it, `noZeroLengthUnit`, is off: a zero with its unit is correct everywhere. Run `quality baseline prune` to drop its recorded findings.
+
+### Breaking
+
+- `effect/service-definition-assembly` reports `initialize: Effect.void`. Delete the line.
+
+## 0.111.0 - 2026-12-23
+
+### Added
+
+- `i++` in the head of a `for` loop is allowed. The rule is there to catch a change hidden inside an expression, and the head of a loop hides nothing.
+
+### Changed
+
+- `tsc` keeps its last answers in `node_modules/.cache/typescript` for a project that extends `tsconfig/app.json`, so a repeated typecheck checks only what a change can affect.
+
 ## 0.110.1 - 2026-12-23
 
 ### Changed

@@ -1,9 +1,9 @@
 import { Console, Effect, FileSystem, Path } from "effect";
+import type { BiomeOptions } from "#biome/Options.ts";
 import { biomeReport } from "#biome/report.ts";
 import { changedRanges } from "#cli/changedRanges.ts";
 import { MAX_FIX_ROUNDS } from "#cli/limits.ts";
 import { loadConfig } from "#config/load.ts";
-import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { SetupFailure, setupFailure } from "#failure.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { walk } from "#inventory/walk.ts";
@@ -39,34 +39,21 @@ export interface Settling<TFailure, TRequirements> {
 	readonly snapshot: Effect.Effect<ReadonlyMap<string, string>, TFailure, TRequirements>;
 }
 
-function changedBy(
-	root: string,
-	args: readonly string[],
-	exceptions: readonly ExceptionDeclaration[],
-	nonEffectFolders: readonly string[],
-): Effect.Effect<number, SetupFailure, RuleServices> {
-	return Effect.map(
-		biomeReport(root, args, exceptions, ["."], nonEffectFolders).pipe(Effect.mapError(setupFailure)),
-		(report) => report.summary.changed,
-	);
+function changedBy(root: string, args: readonly string[], options: BiomeOptions): Effect.Effect<number, SetupFailure, RuleServices> {
+	return Effect.map(biomeReport(root, args, ["."], options).pipe(Effect.mapError(setupFailure)), (report) => report.summary.changed);
 }
 
-function biomePasses(
-	root: string,
-	exceptions: readonly ExceptionDeclaration[],
-	nonEffectFolders: readonly string[],
-): readonly Pass<SetupFailure, RuleServices>[] {
+function biomePasses(root: string, options: BiomeOptions): readonly Pass<SetupFailure, RuleServices>[] {
 	return [
 		{
 			label: "with fixes",
 			run: changedBy(
 				root,
 				["check", "--write", "--unsafe", "--skip=assist/source/useSortedKeys", "--skip=lint/suspicious/noDuplicateObjectKeys"],
-				exceptions,
-				nonEffectFolders,
+				options,
 			),
 		},
-		{ label: "with the format pass", run: changedBy(root, ["format", "--write"], exceptions, nonEffectFolders) },
+		{ label: "with the format pass", run: changedBy(root, ["format", "--write"], options) },
 	];
 }
 
@@ -129,8 +116,8 @@ export const settle = Effect.fn("Cli.settle")(function* <TFailure, TRequirements
 
 export const fix = Effect.fn("Cli.fix")(function* (cwd: string, config: string | undefined): Effect.fn.Return<void, SetupFailure, RuleServices> {
 	const loaded = yield* loadConfig(cwd, config);
-	const { root, exceptions, nonEffectFolders } = loaded;
+	const { root } = loaded;
 	const sorted = yield* Effect.mapError(sortManifests(root), setupFailure);
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
-	yield* settle({ passes: biomePasses(root, exceptions, nonEffectFolders), snapshot: snapshotOf(root) });
+	yield* settle({ passes: biomePasses(root, loaded), snapshot: snapshotOf(root) });
 });

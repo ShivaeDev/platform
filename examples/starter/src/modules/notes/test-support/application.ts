@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -10,7 +10,6 @@ import { postgres } from "#test-support/postgres.ts";
 
 export const app = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const sourceApi = yield* fakeHttpService({
 			routes: { post: { path: "/posts/:id", reply: () => ({ body: { title: "A note from outside" } }) } },

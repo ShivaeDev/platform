@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.69.0 - 2026-12-23
+
+### Breaking
+
+- `readSql` takes the schema of one row first and gives back decoded rows, so it can also fail with a `SchemaError`. The form without a schema is gone. It is now the way to read rows with SQL of your own, also in place of `SqlSchema.findAll`, `findOne` and `findOneOption`. It takes the `SqlClient` itself: a read through a client `withoutTransforms()` provides that client, as in ``readSql(Row)`…`.pipe(Effect.provideService(SqlClient.SqlClient, sql))``.
+  - Before: ``const rows = yield* Schema.decodeUnknownEffect(Schema.Array(Row))(yield* readSql`select …`)``
+  - After: ``const rows = yield* readSql(Row)`select …` ``
+  - Before: ``const rows = yield* SqlSchema.findAll({ execute: () => sql`select …`, Request: Schema.Void, Result: Row })(undefined)``
+  - After: ``const rows = yield* readSql(Row)`select …` ``
+
+## 0.68.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/service` from 0.10.2 to 0.11.0.
+
+## 0.68.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.18.0 to 0.18.1.
+
 ## 0.68.1 - 2026-12-23
 
 ### Changed

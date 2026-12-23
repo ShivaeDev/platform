@@ -1,8 +1,9 @@
 import { Context, Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import type { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
 import { type KeysetPage, keysetPage } from "#keysetPage.ts";
+import { readSql } from "#readSql.ts";
 
 class Decoder extends Context.Service<Decoder, string>()("@shivaedev/sql/KeysetDecoder") {}
 const Row = Schema.Struct({ id: Schema.Number, name: Schema.String });
@@ -12,7 +13,6 @@ interface Cursor {
 }
 
 const program = Effect.gen(function* () {
-	const sql = yield* SqlClient.SqlClient;
 	const options = {
 		cursorFor: (row: Row): Cursor => ({ id: row.id }),
 		limit: 2,
@@ -20,14 +20,14 @@ const program = Effect.gen(function* () {
 		read: () =>
 			Effect.gen(function* () {
 				yield* Decoder;
-				return yield* sql`select id, name from notes`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Row))));
+				return yield* readSql(Row)`select id, name from notes`;
 			}),
 		tieBreaker: { column: "id", direction: "asc", value: (cursor: Cursor) => cursor.id },
 	} as const;
 	const page = keysetPage(options);
 	expectTypeOf<Effect.Success<typeof page>>().toEqualTypeOf<KeysetPage<Row, Cursor>>();
 	expectTypeOf<Effect.Error<typeof page>>().toEqualTypeOf<SqlError | Schema.SchemaError>();
-	expectTypeOf<Effect.Services<typeof page>>().toEqualTypeOf<Decoder>();
+	expectTypeOf<Effect.Services<typeof page>>().toEqualTypeOf<Decoder | SqlClient.SqlClient>();
 	// @ts-expect-error A unique tie-breaker is required even without other ordering.
 	keysetPage({ cursorFor: options.cursorFor, limit: 2, orderBy: [], read: options.read });
 	// @ts-expect-error Directions must be ascending or descending.

@@ -1,7 +1,7 @@
 import { Effect, Path, Schema } from "effect";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
+import type { BiomeOptions } from "#biome/Options.ts";
 import { withoutAccepted } from "#biome/withoutAccepted.ts";
-import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { SetupFailure } from "#failure.ts";
 import { ignoredTrackedPaths } from "#inventory/trackedPaths.ts";
 
@@ -35,16 +35,9 @@ function unexplained(run: BiomeRun, report: Report): boolean {
 	return run.code !== 0 && !report.diagnostics.some((diagnostic) => FAILING.has(diagnostic.severity));
 }
 
-const reportFor = Effect.fn("Biome.reportFor")(function* (
-	root: string,
-	args: readonly string[],
-	paths: readonly string[],
-	exceptions: readonly ExceptionDeclaration[],
-	nonEffectFolders: readonly string[],
-	liftAdapters: boolean,
-) {
+const reportFor = Effect.fn("Biome.reportFor")(function* (root: string, args: readonly string[], paths: readonly string[], options: BiomeOptions) {
 	const command = [...args, "--reporter=json", "--max-diagnostics=none", ...paths];
-	const run = yield* runBiome(root, command, exceptions, nonEffectFolders, liftAdapters);
+	const run = yield* runBiome(root, command, options);
 	const report = decodeReport(run.stdout.trim());
 	if (report._tag === "None") {
 		return yield* Effect.fail(failure(command, run, "a report", [run.stdout, run.stderr].join("\n")));
@@ -63,14 +56,12 @@ const reportFor = Effect.fn("Biome.reportFor")(function* (
 export const biomeReport = Effect.fn("Biome.biomeReport")(function* (
 	root: string,
 	args: readonly string[],
-	exceptions: readonly ExceptionDeclaration[] = [],
-	files: readonly string[] = ["."],
-	nonEffectFolders: readonly string[] = [],
-	liftAdapters = false,
+	files: readonly string[],
+	options: BiomeOptions,
 ) {
 	const { relative, sep } = yield* Path.Path;
 
-	const [report, tracked] = yield* Effect.all([reportFor(root, args, files, exceptions, nonEffectFolders, liftAdapters), ignoredTrackedPaths(root)], {
+	const [report, tracked] = yield* Effect.all([reportFor(root, args, files, options), ignoredTrackedPaths(root)], {
 		concurrency: "unbounded",
 	});
 	const paths = tracked
@@ -78,7 +69,7 @@ export const biomeReport = Effect.fn("Biome.biomeReport")(function* (
 		.filter((path) => files.includes(".") || files.includes(path))
 		.filter((path) => !path.split(sep).some((part) => part === ".git" || part === ".worktrees" || part === "node_modules"));
 	const extraArgs = [...args, "--vcs-enabled=false", ...(args.includes("--no-errors-on-unmatched") ? [] : ["--no-errors-on-unmatched"])];
-	const extra = paths.length === 0 ? undefined : yield* reportFor(root, extraArgs, paths, exceptions, nonEffectFolders, liftAdapters);
+	const extra = paths.length === 0 ? undefined : yield* reportFor(root, extraArgs, paths, options);
 	const diagnostics = [...report.diagnostics, ...(extra?.diagnostics ?? [])];
 	const unique = [...new Map(diagnostics.map((diagnostic) => [JSON.stringify(diagnostic), diagnostic])).values()];
 	return {

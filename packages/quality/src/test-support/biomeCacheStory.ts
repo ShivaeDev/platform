@@ -33,11 +33,9 @@ const parallelChecks = Effect.fn("BiomeCache.parallelChecks")(function* (root: s
 	});
 	return yield* Effect.all(
 		["first", "second"].map((name) =>
-			runBiome(
-				root,
-				["check", `src/${name}.ts`],
-				[{ files: [`src/${name}.ts`], reason: "The external format is untyped.", rules: ["biome/lint/suspicious/noExplicitAny"] }],
-			),
+			runBiome(root, ["check", `src/${name}.ts`], {
+				exceptions: [{ files: [`src/${name}.ts`], reason: "The external format is untyped.", rules: ["biome/lint/suspicious/noExplicitAny"] }],
+			}),
 		),
 		{ concurrency: "unbounded" },
 	).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, together));

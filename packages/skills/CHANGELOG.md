@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.0 - 2026-12-23
+
+### Added
+
+- The `visual-pages` skill asks what the page judges and which objections come first, and it has a fresh reader name the answer from a screenshot before the page counts as done.
+- The `visual-pages` skill says how to fit a replay or simulator on one desktop screen, how to stretch a busy stretch of a replay, and which code mistakes break figures.
+
+### Changed
+
+- A decision page leads with the recommendation, gives it most of the space and shows today beside the change on the same data.
+
+## 0.11.1 - 2026-12-23
+
+### Changed
+
+- `worth-it` also helps with the message of a failure: the owner reads the cause and the repair, and the person who can do nothing about it gets the app's ordinary failure.
+
 ## 0.11.0 - 2026-12-23
 
 ### Added

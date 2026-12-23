@@ -12,7 +12,7 @@ import { Notes } from "#test/shell/notes.ts";
 const accountModule = clientModule({}, () => ({
 	routes: (root) => [
 		createRoute({ component: () => <h1>Notes for everyone</h1>, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
-		createRoute({ component: () => <SignIn auth={root.useRouteContext().auth} />, getParentRoute: () => root, path: "/sign-in" }),
+		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" }),
 	],
 }));
 
@@ -26,7 +26,7 @@ const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 		});
 		return [
 			createRoute({
-				component: () => <NotesScreen auth={root.useRouteContext().auth} titles={Option.getOrElse(useQuery(notes.list.query()).data, () => [])} />,
+				component: () => <NotesScreen titles={Option.getOrElse(useQuery(notes.list.query()).data, () => [])} />,
 				getParentRoute: () => root,
 				path: "/",
 				staticData: { signedIn: true },

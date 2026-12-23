@@ -1,16 +1,12 @@
 import { Option } from "effect";
 import { useState } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
+import { useClient } from "#client/useClient.ts";
 import { Checklist } from "#test/notes/Checklist.tsx";
-import type { Notes } from "#test/notes/Notes.ts";
+import { Notes } from "#test/notes/Notes.ts";
 import type { Note } from "#test/notes/Store.ts";
 import { TextField } from "#test/notes/TextField.tsx";
-
-interface NewNoteProps {
-	readonly notes: ContractClient<typeof Notes>;
-}
 
 interface Adding {
 	readonly created: Option.Option<Note>;
@@ -41,23 +37,17 @@ function NotebookPicker({ notebook, onPick }: NotebookPickerProps) {
 	);
 }
 
-export function NewNote({ notes }: NewNoteProps) {
+export function NewNote() {
 	const [notebook, setNotebook] = useState<Note["notebook"]>("Home");
 	const [addedTo, setAddedTo] = useState(notebook);
-	const create = useCreate(notes.add, {
+	const create = useCreate(useClient(Notes).add, {
 		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
 		onSuccess: () => setAddedTo(notebook),
 	});
 	return (
-		<form
-			aria-label="New note"
-			onSubmit={(event) => {
-				event.preventDefault();
-				create.save();
-			}}
-		>
+		<form aria-label="New note" onSubmit={create.save}>
 			<TextField label="New note" {...useField(create.form, "title")} />
 			<NotebookPicker notebook={notebook} onPick={setNotebook} />
 			<Checklist form={create.form} />

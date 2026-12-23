@@ -5,14 +5,13 @@ import {
 	isMethodDeclaration,
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
-	isShorthandPropertyAssignment,
 	isVariableDeclaration,
 	type Node,
 	SyntaxKind,
 } from "typescript/ast";
 import type { Checker, Type, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
-import { propertyOf, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
+import { propertyOf, targetOf, typeOf, valueAt } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
@@ -39,7 +38,7 @@ export function effectApi(checker: Checker, node: Node, name: string): boolean {
 }
 
 function referred(checker: Checker, node: Node): TypeScriptSymbol | undefined {
-	const symbol = isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : symbolAt(checker, node);
+	const symbol = valueAt(checker, node);
 	return symbol === undefined ? undefined : targetOf(checker, symbol);
 }
 

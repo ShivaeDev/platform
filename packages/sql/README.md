@@ -223,39 +223,37 @@ yield* advisoryXactLock("import-books").pipe(Effect.andThen(importBooks), transa
 
 ## Write the SQL yourself
 
-For joins, sums and everything a repository does not do. Values you put in with `${…}` are safe, whoever typed them:
+For joins, sums and everything a repository does not do. `readSql` takes the schema of one row, runs your SQL and gives you the decoded rows. Values you put in with `${…}` are safe, whoever typed them:
 
 ```ts
 import { Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { Book } from "./Book.ts";
 
 const Overdue = Schema.Struct({ title: Book.fields.title, reader: Schema.String, updatedAt: Book.fields.updatedAt });
 
 export const overdue = Effect.fn("Library.overdue")(function* (since: Date) {
-	const sql = yield* SqlClient.SqlClient;
-	const rows = yield* sql`
+	return yield* readSql(Overdue)`
 		select b.title, b.updated_at, l.reader from books b
 		join loans l on l.book_id = b.id
 		where l.lent_at < ${since}`;
-	return yield* Schema.decodeUnknownEffect(Schema.Array(Overdue))(rows);
 });
 ```
 
-Take the fields from the models, as here, so the types stay right when a column changes. **`count(*)` and `sum` of whole numbers come back as a `bigint`, and `avg` and `numeric` as text.** Cast in the SQL, such as `count(*)::int`. With a `left join`, wrap each field of the joined table in `Schema.NullOr(…)`, because the row may have no partner.
+Take the fields from the models, as here, so the types stay right when a column changes. A column that the SQL forgets shows at the first run, as a `SchemaError` that names it, and not in the type check. For a single row, write ``const [row] = yield* readSql(Row)`…` ``. **`count(*)` and `sum` of whole numbers come back as a `bigint`, and `avg` and `numeric` as text.** Cast in the SQL, such as `count(*)::int`. With a `left join`, wrap each field of the joined table in `Schema.NullOr(…)`, because the row may have no partner.
 
-A screen that shows this query does not know what it reads, so it does not refresh by itself. Write it with `readSql`, and put in the key of what you filter by instead of the plain value:
+A screen that shows this query does not know what it reads, so it does not refresh by itself. Put in the key of what you filter by instead of the plain value:
 
 ```ts
-import { readSql } from "@shivaedev/sql/readSql.ts";
+const Title = Schema.Struct({ title: Book.fields.title });
 
-const rows = yield* readSql`
+const rows = yield* readSql(Title)`
 	select b.title from books b
 	join loans l on l.book_id = b.id
 	where l.reader = ${loans.bucket.reader("alice")}`;
 ```
 
-It now runs again whenever a loan of Alice's changes. What such a key is, and how to announce a write that you did in SQL, is in the guide of [`@shivaedev/changes`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#readme). Which repository read listens on what is on the [page about live reads](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/live-reads.md).
+It now runs again whenever a loan of Alice's changes. `readSql` is for reads; a write with SQL of your own uses the `sql` tag. What such a key is, and how to announce a write that you did in SQL, is in the guide of [`@shivaedev/changes`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#readme). Which repository read listens on what is on the [page about live reads](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/live-reads.md).
 
 ## Share a table between services
 

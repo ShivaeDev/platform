@@ -1,15 +1,11 @@
-const ADAPTERS = /(?:^|\/)adapters\//u;
+import { isTestSupport } from "#naming/testName.ts";
 
-const TEST_SUPPORT = /(?:^|\/)test-support\//u;
+const ADAPTERS = /(?:^|\/)adapters\//u;
 
 export function inAdapters(path: string): boolean {
 	return ADAPTERS.test(path);
 }
 
-export function inTestSupport(path: string): boolean {
-	return TEST_SUPPORT.test(path);
-}
-
 export function inAdaptersOrTestSupport(path: string): boolean {
-	return inAdapters(path) || inTestSupport(path);
+	return inAdapters(path) || isTestSupport(path);
 }

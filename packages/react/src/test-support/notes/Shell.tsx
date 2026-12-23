@@ -3,7 +3,6 @@ import { type ReactNode, Suspense } from "react";
 import { can } from "#can.ts";
 import type { ModuleParts } from "#client/module.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
-import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { Connection } from "#test/notes/Connection.tsx";
 import { NoteCount } from "#test/notes/Count.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
@@ -13,7 +12,6 @@ import { ThemePicker } from "#test/notes/ThemePicker.tsx";
 interface ShellProps {
 	readonly children: ReactNode;
 	readonly parts: AppParts;
-	readonly signOut: BrowserAuth["signOut"];
 }
 
 function EverythingLink({ allowed }: { readonly allowed: boolean }) {
@@ -30,7 +28,7 @@ function Theme({ parts: { theme } }: Pick<ShellProps, "parts">) {
 	return <ThemePicker />;
 }
 
-function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
+function Menu({ parts }: Omit<ShellProps, "children">) {
 	const { pathname } = useLocation();
 	breaks(parts, "menu");
 	const opening = useRouterState({ select: ({ isLoading }) => isLoading });
@@ -48,7 +46,7 @@ function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 			<EverythingLink allowed={can(viewer, ReadEverything)} />
 			<Suspense>{extras.map(({ menu }) => menu)}</Suspense>
 			<NoteCount />
-			<SignOut action={signOut} />
+			<SignOut />
 			<Connection />
 			<Theme parts={parts} />
 			<output aria-label="Opening">{opening ? "Opening…" : ""}</output>
@@ -56,10 +54,10 @@ function Menu({ parts, signOut }: Omit<ShellProps, "children">) {
 	);
 }
 
-export function Shell({ children, parts, signOut }: ShellProps) {
+export function Shell({ children, parts }: ShellProps) {
 	return (
 		<>
-			<Menu parts={parts} signOut={signOut} />
+			<Menu parts={parts} />
 			{children}
 		</>
 	);

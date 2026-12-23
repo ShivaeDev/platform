@@ -30,7 +30,10 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 			return rejected(email, "Enter an email address.");
 		case "USER_ALREADY_EXISTS":
 		case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-			return new Conflict({ ...(email === undefined ? {} : { field: email }), message: "An account with this email address already exists." });
+			return new Conflict({
+				...(email === undefined ? {} : { field: email }),
+				message: "An account with this email address already exists. Sign in instead.",
+			});
 		case "EMAIL_NOT_VERIFIED":
 			return new PreconditionFailed({ message: "Confirm your email address first. Use the link in the email that we sent you." });
 		case "EMAIL_ALREADY_VERIFIED":
@@ -45,7 +48,11 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 		case "RATE_LIMITED":
 			return new TooManyRequests({ message: "Too many attempts. Wait a moment and try again." });
 		default:
-			return new AuthUnavailable({ message: "The account could not be reached." });
+			return new AuthUnavailable({
+				message: Predicate.hasProperty(cause, "status")
+					? "That did not work. Try again in a moment."
+					: "The server could not be reached. Check your connection and try again.",
+			});
 	}
 }
 

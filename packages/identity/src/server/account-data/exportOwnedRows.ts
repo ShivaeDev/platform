@@ -1,6 +1,7 @@
 import { Effect, Schema, SchemaAST } from "effect";
 import { SqlClient } from "effect/sql";
 import type { OwnedModel } from "@shivaedev/sql/RepositoryModels.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { ownedTables } from "#server/account-data/ownedTables.ts";
 
 // The host reports models with their types erased; the JSON variant's fields are the ones a client may already
@@ -14,11 +15,10 @@ function exportedSchemas({ model }: OwnedModel) {
 	const fields: Record<string, Schema.Constraint> = {};
 	for (const property of SchemaAST.isObjects(json) ? json.propertySignatures : []) {
 		const field = typeof property.name === "string" ? model.fields[property.name] : undefined;
-		if (!(typeof property.name === "string" && field !== undefined)) {
-			continue;
+		if (typeof property.name === "string" && field !== undefined) {
+			properties.push(property);
+			fields[property.name] = field;
 		}
-		properties.push(property);
-		fields[property.name] = field;
 	}
 	return {
 		columns: Object.keys(fields),
@@ -34,9 +34,8 @@ export const exportOwnedRows = Effect.fn("Identity.exportOwnedRows")(function* (
 		Effect.gen(function* () {
 			const { columns, json, stored } = exportedSchemas(model);
 			const selected = sql.csv(columns.map((column) => sql`${sql(column)}`));
-			const rows = yield* sql`select ${selected} from ${sql(model.table)} where ${sql(model.owner.field)} = ${userId}`;
-			const decoded = yield* Schema.decodeUnknownEffect(Schema.Array(stored))(rows);
-			return { rows: yield* Schema.encodeUnknownEffect(Schema.Array(json))(decoded), table: model.table };
+			const rows = yield* readSql(stored)`select ${selected} from ${sql(model.table)} where ${sql(model.owner.field)} = ${userId}`;
+			return { rows: yield* Schema.encodeUnknownEffect(Schema.Array(json))(rows), table: model.table };
 		}),
 	);
 });

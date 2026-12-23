@@ -27,8 +27,8 @@ export function decoding() {
 	const grouped: string = (JSON.parse("{}")); // reported: to string
 	const field = Reflect.get({}, "id"); // reported: Read the property after Predicate.hasProperty
 	const typed: string = Reflect.get({}, "id"); // reported: Reflect.get
-	const rows = sql<{ id: string }>\`select id from items\`; // reported: Use SqlSchema.findAll or SqlSchema.findOne with the declared row schema
-	const renamed = query<{ id: string }>\`select id from items\`; // reported: Use SqlSchema.findAll
+	const rows = sql<{ id: string }>\`select id from items\`; // reported: Read them with readSql(Row) from @shivaedev/sql/readSql.ts
+	const renamed = query<{ id: string }>\`select id from items\`; // reported: Read them with readSql(Row)
 	const json: unknown = JSON.parse("{}");
 	const reflected: unknown = Reflect.get({}, "id");
 	const item: Item = Schema.decodeUnknownSync(Item)(JSON.parse("{}"));

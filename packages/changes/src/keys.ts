@@ -120,5 +120,5 @@ export function readKeys(keys: readonly Key[]): readonly string[] {
 
 export function invalidationKeys(keys: readonly Key[]): readonly string[] {
 	const everyRead = keys.flatMap((key) => (key._tag === "List" ? [`${key.collection}:*`] : []));
-	return [...new Set([...keys.flatMap((key) => (key._tag === "Item" ? [own(key), key.collection] : [own(key)])), ...everyRead])];
+	return [...new Set([...keys.flatMap((key) => [own(key), key.collection]), ...everyRead])];
 }

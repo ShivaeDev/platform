@@ -47,14 +47,12 @@ export const allows = Effect.fn("CoachDelegation.allows")(function* ({ kind, sub
 
 ```ts
 // src/server/coach-delegation/service.ts
-import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { allows } from "#server/coach-delegation/allows.ts";
 
 export const CoachDelegation = defineService({
 	id: "app/CoachDelegation",
-	initialize: Effect.void,
 	methods: () => ({ allows }),
 	requires: [SqlClient.SqlClient],
 });
@@ -66,7 +64,7 @@ This rule lets a coach read an assigned client's data and change none of it. `ki
 
 ## Open the other person's data
 
-The browser asks for a client of that person, and everything it reads and saves is theirs. See [whose account a request acts on](https://github.com/ShivaeDev/platform/tree/main/packages/contract#act-for-somebody-else).
+Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page. Everything it reads and saves in these modules is then theirs.
 
 - **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.

@@ -4,6 +4,7 @@ import { type Context, Effect, FileSystem, type PlatformError, Schema } from "ef
 import { cacheConfig } from "#biome/cacheConfig.ts";
 import { LIFTED_PLUGINS, liftedPlugin } from "#biome/liftedPlugin.ts";
 import { nonEffectPlugins } from "#biome/nonEffectPlugins.ts";
+import type { BiomeOptions } from "#biome/Options.ts";
 import { Compiler } from "#compiler/service.ts";
 
 const ObjectConfig = Schema.Record(Schema.String, Schema.Unknown);
@@ -21,13 +22,12 @@ function pluginPath(root: string, plugin: string, liftAdapters: boolean) {
 	return liftAdapters && LIFTED_PLUGINS.has(basename(path)) ? liftedPlugin(root, path) : Effect.succeed(path);
 }
 
-const writeConfig = Effect.fn("Biome.writeConfig")(function* (
+export const relocateConfig = Effect.fn("Biome.relocateConfig")(function* (
 	root: string,
 	original: string,
 	config: Readonly<Record<string, unknown>>,
-	paths: Map<string, string>,
-	nonEffectFolders: readonly string[],
-	liftAdapters: boolean,
+	{ liftAdapters = false, nonEffectFolders = [] }: BiomeOptions,
+	paths = new Map<string, string>(),
 ): Effect.fn.Return<string, PlatformError.PlatformError | Schema.SchemaError, Context.Service.Identifier<typeof Compiler> | FileSystem.FileSystem> {
 	const existing = paths.get(original);
 	if (existing !== undefined) {
@@ -39,7 +39,7 @@ const writeConfig = Effect.fn("Biome.writeConfig")(function* (
 	for (const specifier of Array.isArray(config.extends) ? config.extends : []) {
 		const source = specifier.startsWith(".") ? resolve(dirname(original), specifier) : require.resolve(specifier);
 		const inherited = yield* parseConfig(source, yield* fs.readFileString(source));
-		extended.push(yield* writeConfig(root, source, inherited, paths, nonEffectFolders, liftAdapters));
+		extended.push(yield* relocateConfig(root, source, inherited, { liftAdapters, nonEffectFolders }, paths));
 	}
 	const vcs = config.vcs ?? {};
 	const generated = {
@@ -65,13 +65,3 @@ const writeConfig = Effect.fn("Biome.writeConfig")(function* (
 	paths.set(original, path);
 	return path;
 });
-
-export function relocateConfig(
-	root: string,
-	original: string,
-	config: Readonly<Record<string, unknown>>,
-	nonEffectFolders: readonly string[] = [],
-	liftAdapters = false,
-) {
-	return writeConfig(root, original, config, new Map(), nonEffectFolders, liftAdapters);
-}

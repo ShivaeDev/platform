@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.67.4 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.42.1 to 0.43.0.
+- Update `@shivaedev/contract` from 0.75.3 to 0.76.0.
+- Update `@shivaedev/identity` from 0.64.3 to 0.65.0.
+- Update `@shivaedev/jobs` from 0.62.3 to 0.62.4.
+- Update `@shivaedev/sql` from 0.68.3 to 0.69.0.
+
+## 0.67.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.42.0 to 0.42.1.
+- Update `@shivaedev/contract` from 0.75.2 to 0.75.3.
+- Update `@shivaedev/identity` from 0.64.2 to 0.64.3.
+- Update `@shivaedev/jobs` from 0.62.2 to 0.62.3.
+- Update `@shivaedev/sql` from 0.68.2 to 0.68.3.
+
+## 0.67.2 - 2026-12-23
+
+### Changed
+
+- what the app sends over its WebSocket is compressed for every browser that accepts it, so screens with much data load faster on a slow connection. Each open page takes about 0.5 MB more memory on the server.
+
 ## 0.67.1 - 2026-12-23
 
 ### Changed

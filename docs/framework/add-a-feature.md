@@ -147,27 +147,19 @@ The form goes into `client/Create.tsx`:
 
 ```tsx
 import type { ReactElement } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import { FieldError } from "#client/FieldError.tsx";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
-import { Input } from "#client/ui/input.tsx";
-import type { Books } from "#generated/modules/books/Books.ts";
+import { Books } from "#generated/modules/books/Books.ts";
 
-export function BookCreate({ client }: { readonly client: ContractClient<typeof Books> }): ReactElement {
-	const create = useCreate(client.create, { initialValues: { title: "" } });
+export function BookCreate(): ReactElement {
+	const create = useCreate(useClient(Books).create, { initialValues: { title: "" } });
 	const title = useField(create.form, "title");
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				create.save();
-			}}
-		>
-			<label htmlFor="book-title">New book</label>
-			<Input id="book-title" onBlur={title.onBlur} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
-			<FieldError error={title.error} id="book-title-error" />
+		<form onSubmit={create.save}>
+			<TextField field={title} label="New book" />
 			<Button disabled={create.saving} type="submit">
 				Add book
 			</Button>
@@ -182,19 +174,14 @@ The button goes into `client/Finish.tsx`:
 
 ```tsx
 import type { ReactElement } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { Button } from "#client/ui/button.tsx";
-import type { Books } from "#generated/modules/books/Books.ts";
+import { Books } from "#generated/modules/books/Books.ts";
 import type { Item } from "#modules/books/model.ts";
 
-interface BookFinishProps {
-	readonly book: typeof Item.Type;
-	readonly client: ContractClient<typeof Books>;
-}
-
-export function BookFinish({ book, client }: BookFinishProps): ReactElement {
-	const finish = useAction(client.finish);
+export function BookFinish({ book }: { readonly book: typeof Item.Type }): ReactElement {
+	const finish = useAction(useClient(Books).finish);
 	if (book.finished) {
 		return <span>✓</span>;
 	}
@@ -210,19 +197,15 @@ And `client/Screen.tsx` puts both on the page:
 
 ```tsx
 import type { ReactElement } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import type { Books } from "#generated/modules/books/Books.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { Books } from "#generated/modules/books/Books.ts";
 import { BookCreate } from "#modules/books/client/Create.tsx";
 import { BookFinish } from "#modules/books/client/Finish.tsx";
 import type { Item } from "#modules/books/model.ts";
 
-interface ScreenProps {
-	readonly client: ContractClient<typeof Books>;
-}
-
-export function BooksScreen({ client }: ScreenProps): ReactElement {
+export function BooksScreen(): ReactElement {
 	function listOf(books: readonly (typeof Item.Type)[]): ReactElement {
 		if (books.length === 0) {
 			return <p>No books yet.</p>;
@@ -231,7 +214,7 @@ export function BooksScreen({ client }: ScreenProps): ReactElement {
 			<ul aria-label="Books">
 				{books.map((book) => (
 					<li key={book.id}>
-						{book.title} <BookFinish book={book} client={client} />
+						{book.title} <BookFinish book={book} />
 					</li>
 				))}
 			</ul>
@@ -240,8 +223,8 @@ export function BooksScreen({ client }: ScreenProps): ReactElement {
 	return (
 		<main className="space-y-4 p-8">
 			<h1 className="text-3xl font-semibold">Books</h1>
-			<BookCreate client={client} />
-			<QueryView content={listOf} query={useQuery(client.list.query())} />
+			<BookCreate />
+			<QueryView content={listOf} query={useQuery(useClient(Books).list.query())} />
 		</main>
 	);
 }

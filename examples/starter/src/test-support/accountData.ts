@@ -1,4 +1,4 @@
-import { type Context, DateTime, Deferred, Effect, Layer } from "effect";
+import { type Context, Deferred, Effect, Layer } from "effect";
 import { accountData as personalData } from "@shivaedev/identity/server/better-auth/accountData.ts";
 import { assertBetterAuthSchema } from "@shivaedev/identity/server/better-auth/assertSchema.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
@@ -16,7 +16,6 @@ const hostModels = Effect.fn("AccountDataStory.hostModels")(function* () {
 
 export const accountData = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	create: () => ({}),
 	name: "account data",
 	stages: [],

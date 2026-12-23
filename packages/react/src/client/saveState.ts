@@ -17,7 +17,7 @@ export interface SaveState<E> {
 	readonly dirty: boolean;
 	readonly failure: Option.Option<E>;
 	readonly revert: () => void;
-	readonly save: () => void;
+	readonly save: (event?: Pick<Event, "preventDefault">) => void;
 	readonly saving: boolean;
 }
 export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
@@ -56,12 +56,16 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 		[notices],
 	);
 	useFinishedWork(form?.submit, answered);
-	const save = useCallback(() => {
-		if (form === undefined || registry.get(form.submit).waiting) {
-			return;
-		}
-		registry.set(form.submit, undefined);
-	}, [form, registry]);
+	const save = useCallback(
+		(event?: Pick<Event, "preventDefault">) => {
+			event?.preventDefault();
+			if (form === undefined || registry.get(form.submit).waiting) {
+				return;
+			}
+			registry.set(form.submit, undefined);
+		},
+		[form, registry],
+	);
 	const revert = useCallback(() => form?.revert(), [form]);
 	const failure = Option.filter(
 		AsyncResult.error(result),

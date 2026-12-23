@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { SessionRuntime } from "#client/authSession.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
-import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";
 import { ListFailure, ListLoading } from "#test/notes/listLook.tsx";
 import { NotFound } from "#test/notes/NotFound.tsx";
@@ -10,13 +9,12 @@ import { Notices } from "#test/notes/Notices.tsx";
 import { Shell } from "#test/notes/Shell.tsx";
 
 interface RoutingProps {
-	readonly auth: Pick<BrowserAuth, "signOut">;
 	readonly noticeCorner: string;
 	readonly parts: AppParts;
 	readonly runtime: SessionRuntime;
 }
 
-export function routing({ auth: { signOut }, noticeCorner, parts, runtime }: RoutingProps) {
+export function routing({ noticeCorner, parts, runtime }: RoutingProps) {
 	return {
 		loadFailure: parts.own.has("failure screen") ? (layout: FailureLayout) => <FailureScreen {...layout} parts={parts} /> : undefined,
 		notFound: NotFound,
@@ -26,10 +24,6 @@ export function routing({ auth: { signOut }, noticeCorner, parts, runtime }: Rou
 			</Notices>
 		),
 		...(parts.own.has("look for its lists") ? { queryFailure: ListFailure, queryLoading: ListLoading } : {}),
-		shell: ({ children }: { readonly children: ReactNode }) => (
-			<Shell parts={parts} signOut={signOut}>
-				{children}
-			</Shell>
-		),
+		shell: ({ children }: { readonly children: ReactNode }) => <Shell parts={parts}>{children}</Shell>,
 	};
 }

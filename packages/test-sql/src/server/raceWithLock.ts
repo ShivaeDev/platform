@@ -1,5 +1,6 @@
 import { Data, Deferred, type Duration, Effect, Fiber, Ref, Schema } from "effect";
-import { SqlClient, SqlSchema, Statement } from "effect/sql";
+import { SqlClient, Statement } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { observeUntil } from "#server/observeUntil.ts";
 import { withTestTransaction } from "#server/withTestTransaction.ts";
@@ -38,18 +39,13 @@ export function raceWithLock<A, E, R, TLockError, TLockServices>(options: {
 			const started = yield* Deferred.make<void>();
 			const finished = yield* Ref.make<readonly number[]>([]);
 			function waitingCount(marker: string) {
-				const result = SqlSchema.findAll({
-					execute: () =>
-						sql`with recursive blocked(pid) as (
+				const result = readSql(Schema.Struct({ waiting: Schema.Number }))`with recursive blocked(pid) as (
 							select pid from pg_stat_activity where pg_backend_pid() = any(pg_blocking_pids(pid))
 							union
 							select activity.pid from pg_stat_activity activity join blocked on blocked.pid = any(pg_blocking_pids(activity.pid))
 						) select ${everyBlockedSession ? sql`count(*)` : sql`count(distinct split_part(activity.query, ' */', 1))`}::integer as waiting
 						from pg_stat_activity activity join blocked using (pid)
-						where ${everyBlockedSession ? sql`true` : sql`starts_with(activity.query, ${`/* ${marker}`})`}`.withoutTransform,
-					Request: Schema.Void,
-					Result: Schema.Struct({ waiting: Schema.Number }),
-				})(undefined);
+						where ${everyBlockedSession ? sql`true` : sql`starts_with(activity.query, ${`/* ${marker}`})`}`;
 				return sql`select pg_stat_clear_snapshot()`.pipe(
 					Effect.andThen(result),
 					Effect.map(([row]) => row?.waiting ?? 0),
@@ -57,11 +53,7 @@ export function raceWithLock<A, E, R, TLockError, TLockServices>(options: {
 			}
 			const hold = Effect.gen(function* () {
 				yield* options.lock;
-				const [holder] = yield* SqlSchema.findAll({
-					execute: () => sql`select pg_backend_pid() as pid`.withoutTransform,
-					Request: Schema.Void,
-					Result: Schema.Struct({ pid: Schema.Number }),
-				})(undefined);
+				const [holder] = yield* readSql(Schema.Struct({ pid: Schema.Number }))`select pg_backend_pid() as pid`;
 				const race = `raceWithLock ${holder?.pid}.`;
 				yield* Deferred.succeed(ready, race);
 				yield* Deferred.await(started);

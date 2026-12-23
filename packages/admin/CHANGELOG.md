@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.43.0 - 2026-12-23
+
+### Changed
+
+- the sessions page signs out with the `auth` that your app gives to `SessionApp`, no longer with the one in the route context.
+
+### Breaking
+
+- `UsersView` and `JobsView` take no `api` and get their client themselves. Render them inside the app without props; `UsersViewProps`, `JobsViewProps` and `JobsViewClient` are gone, and `AdminJob` comes from `@shivaedev/admin/client/AdminJob.ts`.
+
+## 0.42.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.75.2 to 0.75.3.
+- Update `@shivaedev/identity` from 0.64.2 to 0.64.3.
+- Update `@shivaedev/jobs` from 0.62.2 to 0.62.3.
+- Update `@shivaedev/react` from 0.86.2 to 0.86.3.
+
+## 0.42.0 - 2026-12-23
+
+### Added
+
+- The list of queues on the Jobs page says how many jobs of each queue failed, as in "Send invoice (2 failed)", so nobody opens every queue to find a failure.
+
 ## 0.41.3 - 2026-12-23
 
 ### Changed

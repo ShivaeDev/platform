@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.87.0 - 2026-12-23
+
+### Added
+
+- a form takes `save` from `useCreate` and `useEditor` as it is: `<form onSubmit={create.save}>`. It keeps the browser from loading the page anew, also while a save is running, so the handler with `event.preventDefault()` around it can go. `save()` without an event works as before.
+- `useAuth()` from `@shivaedev/react/client/useAuth.ts` gives a component what your app hands to `SessionApp` as `auth`, such as `signIn` and `signOut`, signed in or not. Its type is the `auth` of your `Register` declaration. Outside the app it throws and says what to do.
+- `useClient(Notes)` from `@shivaedev/react/client/useClient.ts` gives a component the typed client of a contract, so no component is handed one. Outside the app's frame, or for a contract that no client module names, it throws and says what to do.
+- `<ActingFor subject={accountId}>` from `@shivaedev/react/client/ActingFor.ts` makes everything below it read and write for that account, in every contract with a `delegatedSubject`. It starts everything below afresh when the account changes, so a half-typed form is never saved for the next person.
+
+### Breaking
+
+- `auth` is gone from the route context. A component asks for it instead of taking it as a prop:
+
+  ```tsx
+  // before
+  component: () => <ForgotPassword auth={root.useRouteContext().auth} />
+  // after
+  component: ForgotPassword
+  // in ForgotPassword
+  const request = useCreate(useAuth().requestPasswordReset, { initialValues: { email: "" } });
+  ```
+- `sessionRouter` takes no `auth` any more. A screen that calls `useAuth()` needs `SessionApp` around it.
+- `useSignOut()` takes nothing. It signs out with the `auth` that your app gives to `SessionApp`:
+
+  ```tsx
+  // before
+  const signOut = useSignOut(auth.signOut);
+  // after
+  const signOut = useSignOut();
+  ```
+- a component asks for its client instead of taking it as a prop:
+
+  ```tsx
+  // before
+  function NoteList({ client }: { readonly client: ContractClient<typeof Notes> }) {
+  	const notes = useQuery(client.list.query());
+
+  // after
+  function NoteList() {
+  	const notes = useQuery(useClient(Notes).list.query());
+  ```
+
+  `clientModule` still hands its clients to loaders and `warm`. Replace `forSubject(client, id)` in a component with `<ActingFor subject={id}>` around it. The object that a `ConnectionProvider` gets needs `clientFor`, which every client from `makeClient` and `clientApp` has.
+
+## 0.86.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.75.2 to 0.75.3.
+- Update `@shivaedev/identity` from 0.64.2 to 0.64.3.
+
+## 0.86.2 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.75.1 to 0.75.2.
+- Update `@shivaedev/identity` from 0.64.1 to 0.64.2.
+
 ## 0.86.1 - 2026-12-23
 
 ### Changed

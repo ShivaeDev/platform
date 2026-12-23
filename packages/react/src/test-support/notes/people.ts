@@ -1,11 +1,13 @@
 import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { Cookies, type Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { declaredNativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { Coaching } from "#test/notes/Diary.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { AccountCall, StoreFaults } from "#test/notes/storeFaults.ts";
 
-export type Person = "alice" | "bob";
+export type Person = "alice" | "bob" | "dora";
 
 export const INSTALLED_APP = "https://localhost";
 const SESSION = "session";
@@ -18,7 +20,7 @@ interface Session {
 }
 
 function isPerson(name: string): name is Person {
-	return name === "alice" || name === "bob";
+	return name === "alice" || name === "bob" || name === "dora";
 }
 
 function keeps(session: string) {
@@ -29,6 +31,7 @@ function keeps(session: string) {
 export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 	const clock = yield* Clock.Clock;
 	const admins = new Set<Person>();
+	const clients = new Map<string, readonly string[]>();
 	const sessions = new Map<string, Session>();
 	let doubted: Person | undefined;
 	let signIns = 0;
@@ -104,6 +107,16 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		),
 	);
 	return {
+		coaches: (coach: Person, coached: readonly Person[]) => {
+			clients.set(coach, coached);
+		},
+		coaching: Layer.succeed(Coaching, {
+			allows: ({ subject }) =>
+				Effect.map(
+					CurrentViewer,
+					Option.exists(({ id }) => clients.get(id)?.includes(subject) === true),
+				),
+		}),
 		doubts: (person: Person) => {
 			doubted = person;
 		},

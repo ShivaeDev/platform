@@ -6,6 +6,7 @@ import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
 import { DEPENDENCY_FIELDS, dependencyNames, entryPointsOf, isApplication, PLATFORM } from "#manifests/entryPoints.ts";
 import { describeCopies, duplicateCopies } from "#manifests/lockfileCopies.ts";
+import type { PackageManifest } from "#PackageManifest.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
 
 const HOISTED = "@shivaedev/*";
@@ -68,7 +69,7 @@ const duplicateFindings = Effect.fn("Manifests.duplicateFindings")(function* (
 	inputs: Pick<RuleInputs, "readText">,
 	manifestPath: string,
 	directory: string,
-	manifest: unknown,
+	manifest: PackageManifest | undefined,
 	workspace: ReadonlyMap<string, string>,
 ): Effect.fn.Return<readonly Finding[], ManifestReadFailure> {
 	const entryPoints = (yield* entryPointsOf(inputs, directory, manifest, workspace)).filter(({ declared }) => declared);

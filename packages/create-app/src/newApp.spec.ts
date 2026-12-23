@@ -95,6 +95,12 @@ application.it(
 	},
 );
 
+application.it("a new app has every file that the add-a-feature guide imports from it", [], function* ({ createApp, guideImportsMissing }) {
+	yield* createApp("my-app", "--no-git");
+
+	expect(yield* guideImportsMissing()).toStrictEqual([]);
+});
+
 application.it(
 	"a minimal app is the full app without the notes module, its dependency and that dependency's pin, records that it is minimal, has its own secret and no unused code or pin, and has no repository after --no-git",
 	[fullAppToCompare],

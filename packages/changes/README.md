@@ -54,7 +54,7 @@ export const moveAll = Effect.fn("Notes.moveAll")(function* (from: number, to: n
 }, transact());
 ```
 
-Name both sides of a move: the list that lost the note has to refresh too. An item key refreshes the queries on that row and on the whole table, but **not those on its bucket**, so name the bucket as well.
+Name both sides of a move: the list that lost the note has to refresh too. An item key refreshes the queries on that row and on the whole table, and a bucket key those on that bucket and on the whole table. Neither refreshes the other, so **name the bucket beside the row**.
 
 After a bulk change that touches rows you cannot name, `invalidateOnCommit([notes.list])` refreshes every query on the table, those on one note or one list included. When you can name the note and its bucket, name them instead: they also refresh the queries on the whole table, and leave every other list alone.
 
@@ -66,21 +66,21 @@ An announcement says "read this again". It is not stored, and a server that is o
 
 ## Name what a query reads
 
-A query that reads with raw SQL names its keys itself, one line before the statement:
+A query with SQL of its own reads with [`readSql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#write-the-sql-yourself), which listens on every key that stands in the SQL as a value. When no key stands there, name it one line before the statement:
 
 ```ts
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 
-export const titles = Effect.fn("Notes.titles")(function* (listId: number) {
-	const sql = yield* SqlClient.SqlClient;
-	yield* recordRead([notes.bucket.listId(listId)]);
-	return yield* sql`select title from notes where list_id = ${listId}`;
+const Title = Schema.Struct({ title: Schema.String });
+
+export const longTitles = Effect.fn("Notes.longTitles")(function* () {
+	yield* recordRead([notes.list]);
+	return yield* readSql(Title)`select title from notes where length(title) > 80`;
 });
 ```
 
 **Before, not after:** a write between the statement and a later `recordRead` would be missed, and the screen stays old. The same happens in a `REPEATABLE READ` or `SERIALIZABLE` transaction, whose later statements still see the data of the first one; there, give the query its keys in [`reads`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#a-query-with-sql-of-its-own).
-
-When the key stands in the `where` anyway, [`readSql`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#write-the-sql-yourself) does both in one.
 
 A key gives nobody access. Who may read is decided by the query's read policy.
 

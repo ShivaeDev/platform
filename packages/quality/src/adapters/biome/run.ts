@@ -3,6 +3,7 @@ import { relative } from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
+import type { BiomeOptions } from "#biome/Options.ts";
 import { withExceptionConfig } from "#biome/withExceptionConfig.ts";
 import { childStarted } from "#engine/childStarted.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
@@ -19,13 +20,7 @@ export interface BiomeRun {
 
 const BIN = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
 
-export const runBiome = Effect.fn("Biome.runBiome")(function* (
-	root: string,
-	args: readonly string[],
-	exceptions: readonly ExceptionDeclaration[] = [],
-	nonEffectFolders: readonly string[] = [],
-	liftAdapters = false,
-) {
+export const runBiome = Effect.fn("Biome.runBiome")(function* (root: string, args: readonly string[], options: BiomeOptions = {}) {
 	const paths = yield* walk(root);
 	const files = yield* toolOwnedFiles(root, paths);
 	const copies = (yield* skillCopies(paths)).paths.map((file) => posix(relative(root, file)));
@@ -37,18 +32,13 @@ export const runBiome = Effect.fn("Biome.runBiome")(function* (
 		},
 	];
 	return yield* Effect.scoped(
-		withExceptionConfig(
-			root,
-			[...exceptions, ...toolOwned],
-			(configArgs) =>
-				Effect.gen(function* () {
-					const running = yield* startCommand(process.execPath, [BIN, ...args, ...configArgs, "--colors=off"], { cwd: root });
-					yield* childStarted();
-					const { exitCode, stderr, stdout } = yield* running.result;
-					return { code: exitCode, stderr, stdout };
-				}),
-			nonEffectFolders,
-			liftAdapters,
+		withExceptionConfig(root, { ...options, exceptions: [...(options.exceptions ?? []), ...toolOwned] }, (configArgs) =>
+			Effect.gen(function* () {
+				const running = yield* startCommand(process.execPath, [BIN, ...args, ...configArgs, "--colors=off"], { cwd: root });
+				yield* childStarted();
+				const { exitCode, stderr, stdout } = yield* running.result;
+				return { code: exitCode, stderr, stdout };
+			}),
 		),
 	);
 });

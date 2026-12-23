@@ -18,6 +18,7 @@ const NAMED = {
 	"packages/app/script/seed-data.ts": "export function seed() {}",
 	"packages/app/src/available.ts": "export const MAX_ITEMS = 10; export function available() { return MAX_ITEMS; }",
 	"packages/app/src/Card.tsx": "export default memo(function Card() {});",
+	"packages/app/src/client/useClient.ts": "export function useClient() {}",
 	"packages/app/src/env.d.ts": "export interface Bindings {}",
 	"packages/app/src/helpers.ts": "export const MAX_ITEMS = 10; export function list() {} export function count() {}",
 	"packages/app/src/ItemPanel.tsx": "export default function ItemPanel() {}",
