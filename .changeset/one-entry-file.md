@@ -10,7 +10,7 @@
 
 ### Breaking
 
-- `@shivaedev/server` and `@shivaedev/build`: one file starts everything. Write `src/server/main.ts`:
+- `@shivaedev/server`: one file starts everything. Write `src/server/main.ts`:
 
   ```ts
   import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
@@ -36,7 +36,8 @@
   "worker": "node src/server/main.ts worker",
   ```
 
-  Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `runDevelopment` is gone, and `setupDatabases` takes the arguments of the command.
+  Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `setupDatabases` now takes the arguments of the command.
+- `@shivaedev/build`: `shivaedev-build dev` replaces `runDevelopment` and starts `src/server/main.ts`.
 - `@shivaedev/server`: `migrateApp` builds the `preflight` of the description too, so a setting that it requires must also be set where the migration runs. A service that you provided around `webHost` and `migrateApp`, such as `WebhookReceiptsSchema`, goes into `preflight`.
 - `@shivaedev/deploy`: `webService` and `workerService` build with Railpack and `pnpm build`, and start with `pnpm start` and `pnpm worker`. Delete those settings if they are yours too. A service that starts with the command of its Dockerfile now has to name it in `start`.
 

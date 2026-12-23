@@ -62,6 +62,8 @@ A story starts while the page still loads, so its first line is often `yield* se
 - `transport` for requests outside the contract: the `pending` stream of `domFetch` or `domPage` below.
 - `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page.
 
+`settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
+
 A wait ends after 3 seconds of real time, and `find` after 10 while the page says that it is loading or a dialog is open. The driver's `timeoutMs` or the wait's own option changes that.
 
 **A page with a debounce** needs time to pass before it settles. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it to the driver as `clock`. While the page is busy, a wait then moves the story's clock to the next timer.

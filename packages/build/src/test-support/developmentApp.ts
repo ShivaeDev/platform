@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Fiber, FileSystem, Option, Queue, Schema, Stream } from "effect";
@@ -61,12 +61,16 @@ export const developmentApp = storyKit({
 			if (worker) {
 				yield* writeFiles(state.root, { "src/server/app.ts": "export const hasWorker = true;\n" });
 			}
-			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", BUILD, "dev"], {
-				cwd: state.root,
-				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
-				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root, ...env },
-				extendEnv: true,
-			});
+			const child = yield* startCommand(
+				process.execPath,
+				["--conditions=@shivaedev/source", `--import=${pathToFileURL(join(state.root, "holdRound.ts"))}`, BUILD, "dev"],
+				{
+					cwd: state.root,
+					// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
+					env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root, ...env },
+					extendEnv: true,
+				},
+			);
 			state.runner.child = child;
 			state.runner.output = yield* Stream.merge(child.stdout, child.stderr).pipe(
 				Stream.map(stripVTControlCharacters),

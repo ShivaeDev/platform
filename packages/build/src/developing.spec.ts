@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { developmentApp } from "#test/developmentApp.ts";
-import { LIST, LISTED } from "#test/developmentFiles.ts";
+import { DEVELOPMENT_FILES, LIST, LISTED } from "#test/developmentFiles.ts";
 
 const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
 const FAILED = 1;
@@ -115,5 +115,26 @@ developmentApp.it(
 		expect(yield* portIsTaken()).toBe(FAILED);
 		yield* untilPrinted("is already in use");
 		expect(yield* runningHosts()).toStrictEqual([]);
+	},
+);
+
+developmentApp.it(
+	"a Vite configuration saved while an operation is still being generated restarts Vite and the server, which gets the new client",
+	[],
+	function* ({ devServerAnswers, hostStarts, saves, start, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		yield* saves({
+			"hold.txt": "",
+			[LIST]: LISTED.replace("readonly createdAt: Date;", "readonly createdAt: Date;\n\treadonly starred?: boolean;"),
+		});
+		yield* untilPrinted("The round waits until its generator closes");
+		yield* saves({ "vite.config.ts": `${DEVELOPMENT_FILES["vite.config.ts"]}\n` });
+
+		yield* outcomes([
+			["the server", () => hostStarts(), { ...HOST, client: "with starred" }],
+			["Vite answers", () => devServerAnswers(), true],
+		]);
 	},
 );

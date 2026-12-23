@@ -23,6 +23,23 @@ orders.it(
 );
 
 orders.it(
+	"after a reload the form still knows which value each edit grew from, also when someone else's change had reached the open page before",
+	[keepsDrafts],
+	function* ({ fields, origins, reloads, serverSends, types }) {
+		yield* types("Name", "Grace");
+		yield* types("Note", "Ring twice");
+		yield* serverSends({ name: "Mary", note: "Leave it at the door" });
+
+		yield* reloads({ name: "Mary", note: "Leave it at the door" });
+
+		yield* outcomes([
+			["fields", () => fields(), { Name: "Grace", Note: "Ring twice" }],
+			["origins", () => origins(), { name: "Ada", note: undefined }],
+		]);
+	},
+);
+
+orders.it(
 	"what she types while a save is on its way comes back after a reload, and what was saved gives way to the server's newer value",
 	[keepsDrafts],
 	function* ({ fields, reloads, savesAndWaits, serverAnswers, serverSends, types }) {

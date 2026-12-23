@@ -36,6 +36,19 @@ ${kind === "server" ? LISTENS_LATE : ""}`;
 // An application whose database is a file: its migration appends the name of each file in the migrations folder, unless one is broken.
 export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
 	...NOTES_PROJECT,
+	"holdRound.ts": `import fs, { existsSync, renameSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const { rename } = fs;
+fs.rename = (from, to, done) => {
+	if (existsSync("hold.txt")) {
+		renameSync("hold.txt", "held.txt");
+		console.log("The round waits until its generator closes");
+	} else {
+		rename(from, to, done);
+	}
+};
+syncBuiltinESMExports();
+`,
 	"package.json": JSON.stringify({
 		imports: { "#*": "./src/*", "#runtime": { "@shivaedev/source": "./src/selected.ts", default: "./src/unselected.ts" } },
 		name: "fixture-app",
