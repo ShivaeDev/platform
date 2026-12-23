@@ -4,15 +4,13 @@ import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const INVENTORIES = {
-	content: `import { Effect } from "effect";
-import * as Fx from "effect/Effect";
-import { defineService as assemble } from "@shivaedev/service/defineService.ts";
+	content: `import { defineService as assemble } from "@shivaedev/service/defineService.ts";
 import { genericMethod } from "@shivaedev/service/genericMethod.ts";
 import { initialize } from "#initialize.ts";
 import { preserve, read, remember, reset } from "#operations.ts";
 export const Inventory = assemble({ id: "demo/Inventory", initialize, methods: (state) => ({ preserve: genericMethod(preserve), read: read(state), remember: genericMethod(remember(state)), "re-set": reset }), requires: [] });
-export const Stateless = assemble({ id: "demo/Stateless", initialize: Effect.void, methods: () => ({ reset }), requires: [] });
-export const Native = assemble({ id: "demo/Native", initialize: Fx.void, methods: () => { return { reset }; }, requires: [] });
+export const Stateless = assemble({ id: "demo/Stateless", methods: () => ({ reset }), requires: [] });
+export const Block = assemble({ id: "demo/Block", methods: () => { return { reset }; }, requires: [] });
 `,
 	path: "src/inventory/service.ts",
 };
@@ -32,6 +30,7 @@ export const Hidden = defineService(config); // reported
 export const Spread = defineService({ ...config }); // reported
 export const Computed = defineService({ ["initialize"]: initialize }); // reported
 export const LocalInitializer = defineService({ initialize: local }); // reported
+export const EmptyInitializer = defineService({ initialize: Effect.void }); // reported
 export const InlineInitializer = defineService({ initialize: Effect.succeed(0) }); // reported
 export const HiddenOperations = defineService({ methods: () => operations }); // reported
 export const Setup = defineService({ methods: () => { const hidden = 1; return { reset }; } }); // reported

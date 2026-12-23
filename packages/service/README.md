@@ -21,7 +21,6 @@ export const send = Effect.fn("Welcome.send")(function* () {
 The service lists its requirements once and names its operations:
 
 ```ts
-import { Effect } from "effect";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { MailTransport } from "#welcome/MailTransport.ts";
@@ -29,7 +28,6 @@ import { send } from "#welcome/send.ts";
 
 export const Welcome = defineService({
 	id: "app/Welcome",
-	initialize: Effect.void,
 	methods: () => ({ send }),
 	requires: [MailTransport, SessionUser],
 });
@@ -42,7 +40,7 @@ An application operation's `run` calls it with `yield* (yield* Welcome).send()`.
 ### How to think about it
 
 - **`requires`** lists every service that `initialize` and the operations read. The Layer captures them once and binds them: a caller does not provide them again, and one that provides its own value around a call does not replace them.
-- **`initialize`** makes the state the service owns: caches, refs, locks, or a value captured at setup. It never holds a dependency. Use `Effect.void` when there is none. Callers receive only the operations.
+- **`initialize`** makes the state the service owns: caches, refs, locks, or a value captured at setup. It never holds a dependency. Leave it out when there is none. Callers receive only the operations.
 - **The Layer is the lifetime.** Each build runs `initialize` once, and every call on that build shares its state. Built once by the host, the service is global. Built for each request, it may require the caller, such as `SessionUser`, which the host provides for that request.
 - **Resources end with their owner.** What `initialize` acquires is released when the Layer's scope closes, or when the build fails or is interrupted. An operation that acquires a resource keeps `Scope.Scope` in its type, and its caller supplies that scope, for example with `Effect.scoped`.
 - **Failures reach the caller** with the operation's own type, and the service handles the next call. A failure of `initialize` fails the Layer.
@@ -64,7 +62,6 @@ export const greet = Effect.fn("Greetings.greet")(function* (name: string) {
 ```
 
 ```ts
-import { Effect } from "effect";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { greet } from "#greetings/greet.ts";
 import { Prefix } from "#Prefix.ts";
@@ -72,7 +69,6 @@ import { Prefix } from "#Prefix.ts";
 export const Greetings = defineService({
 	id: "app/Greetings",
 	requires: [Prefix],
-	initialize: Effect.void,
 	methods: () => ({ greet }),
 });
 ```

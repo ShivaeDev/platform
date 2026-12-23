@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -13,7 +13,6 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const emailedLinks = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const mail = yield* inbox();
 		const host = yield* startHost();

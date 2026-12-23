@@ -60,6 +60,11 @@
 	},
 	{
 		"includes": ["**"],
+		"reason": "A custom property set to 0px may be read inside calc(), where a zero without its unit makes the whole declaration invalid. The rule reports that correct value, and its fix removes the unit.",
+		"rule": "lint/nursery/noZeroLengthUnit"
+	},
+	{
+		"includes": ["**"],
 		"reason": "An inline style is the right tool for a value computed at run time, such as a position, a transform or a drag offset.",
 		"rule": "lint/style/noInlineStyles"
 	},

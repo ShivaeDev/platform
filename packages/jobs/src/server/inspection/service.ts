@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { activeJobs } from "#server/inspection/activeJobs.ts";
 import { busy } from "#server/inspection/busy.ts";
@@ -13,7 +12,6 @@ import { PgBoss } from "#server/PgBoss.ts";
 
 export const PgBossInspection = defineService({
 	id: "@shivaedev/jobs/PgBossInspection",
-	initialize: Effect.void,
 	methods: () => ({ activeJobs, busy, counts, deadLetteredJobs, failedJobs, getJob, health, schedules, storedJobs }),
 	requires: [PgBoss],
 });

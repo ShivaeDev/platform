@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { capture } from "#server/account-preferences/capture.ts";
 import { get } from "#server/account-preferences/get.ts";
@@ -7,7 +6,6 @@ import { set } from "#server/account-preferences/set.ts";
 
 export const AccountPreferencesStore = defineService({
 	id: "@shivaedev/identity/AccountPreferencesStore",
-	initialize: Effect.void,
 	methods: () => ({ capture, get, set }),
 	requires: [AccountPreferenceRows],
 });

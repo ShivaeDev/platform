@@ -47,14 +47,12 @@ export const allows = Effect.fn("CoachDelegation.allows")(function* ({ kind, sub
 
 ```ts
 // src/server/coach-delegation/service.ts
-import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { allows } from "#server/coach-delegation/allows.ts";
 
 export const CoachDelegation = defineService({
 	id: "app/CoachDelegation",
-	initialize: Effect.void,
 	methods: () => ({ allows }),
 	requires: [SqlClient.SqlClient],
 });

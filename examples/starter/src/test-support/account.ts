@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppScreen, appScreen } from "#test-support/appScreen.tsx";
@@ -26,7 +26,6 @@ export function accountVerbs(engine: AppScreen, tell: (line: string) => void) {
 
 export const account = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	create: accountScreen,
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "account",
