@@ -22,10 +22,10 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 			yield* fs.makeDirectory(path.join(destination, ".."), { recursive: true });
 			yield* fs.copyFile(path.join(source, file), destination);
 		}
-		web =
-			`import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n`
-			+ web.replace("routes: Layer.merge(", `routes: Layer.mergeAll(${name}.routes, `);
+		web = `import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n${web}`;
 	}
+	const samples = features.map((_, index) => `adoption${index}.routes`);
+	web = web.replace("\t\troutes,\n", `\t\troutes: Layer.mergeAll(${["routes", ...samples].join(", ")}),\n`);
 	yield* fs.writeFileString(webPath, web);
 	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));

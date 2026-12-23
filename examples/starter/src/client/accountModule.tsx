@@ -12,7 +12,12 @@ export const accountModule = clientModule({ account: Account }, ({ account }) =>
 	routes: (root) => {
 		const signIn = createRoute({
 			component: (): ReactElement => (
-				<LoginScreen auth={root.useRouteContext().auth} initialMode={signIn.useSearch().mode ?? "sign-in"} onAuthenticated={useSessionRecheck()} />
+				<LoginScreen
+					auth={root.useRouteContext().auth}
+					initialMode={signIn.useSearch().mode ?? "sign-in"}
+					onAuthenticated={useSessionRecheck()}
+					returnTo={signIn.useSearch().returnTo}
+				/>
 			),
 			getParentRoute: () => root,
 			path: "/sign-in",

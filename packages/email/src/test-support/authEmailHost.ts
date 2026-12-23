@@ -21,14 +21,6 @@ import { authEmailQueue } from "#server/authEmailQueue.ts";
 
 export const APP_ORIGIN = "https://app.example.test";
 
-export const appPaths = {
-	AccountAlreadyExists: "/sign-in",
-	ApproveEmailChange: "/email-change/approve",
-	ConfirmAccount: "/auth/confirm",
-	ConfirmNewAddress: "/email-change/confirm",
-	ResetPassword: "/reset-password",
-} as const;
-
 const settings = { "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters", "PUBLIC_URL": APP_ORIGIN };
 
 // appHost's default body limit, which the auth routes need from a server built outside it.
@@ -37,7 +29,7 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">) {
+export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
 	if (!NetAddress.isInetAddress(address)) {
@@ -57,7 +49,7 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	const sql = yield* Layer.build(postgresLayer(database.url, clientOptions({ maxConnections: 2 })));
 	yield* rateLimitWindows.apply.pipe(Effect.provideContext(sql));
 	yield* migrateBetterAuth(Auth).pipe(Effect.provideContext(sql));
-	const AuthEmails = authEmailQueue({ paths: appPaths, ...options });
+	const AuthEmails = authEmailQueue(options);
 	const mail = yield* inbox();
 	const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 	const worker = yield* Layer.build(

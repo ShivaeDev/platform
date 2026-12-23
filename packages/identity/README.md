@@ -96,6 +96,8 @@ An app from create-app has all of this already.
 
    React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
 
+   Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
+
 For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
 Sessions that have expired stay in the table until something removes them. Write `auth: AppAuth` in your app's description, and the framework [removes them every day](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). An app that has no jobs runs `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts` itself.
