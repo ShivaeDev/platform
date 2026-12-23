@@ -25,8 +25,8 @@ export const checkAdoption = Effect.fn("Published.checkAdoption")(function* (roo
 		web = `import { sample as ${name} } from "#adoption/${feature}/sample.ts";\n${web}`;
 	}
 	const samples = features.map((_, index) => `adoption${index}.routes`);
-	web = web.replace("\t\troutes,\n", `\t\troutes: Layer.mergeAll(${["routes", ...samples].join(", ")}),\n`);
-	yield* fs.writeFileString(webPath, web);
+	web = web.replace("\t\troutes,\n", `\t\troutes: AdoptionLayer.mergeAll(${["routes", ...samples].join(", ")}),\n`);
+	yield* fs.writeFileString(webPath, `import { Layer as AdoptionLayer } from "effect";\n${web}`);
 	yield* command(app, "pnpm", ["run", "generate"]);
 	yield* Effect.log(yield* command(app, "pnpm", ["run", "typecheck"]));
 	yield* Effect.log(yield* command(app, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/adoption"]));
