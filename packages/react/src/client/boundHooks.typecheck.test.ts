@@ -1,14 +1,18 @@
-import { Effect, Schema } from "effect";
+import { Data, Effect, type Option, Schema } from "effect";
 import { createElement } from "react";
+import { expectTypeOf } from "vitest";
 import { FieldFailure } from "@shivaedev/form/shape.ts";
 import { useCreate } from "#client/create.ts";
 import { useEditor } from "#client/editor.ts";
 import { QueryView } from "#client/QueryView.ts";
 import { type QueryState, useAction } from "#client/resultState.ts";
-import { api, type SubtitleRejected } from "#test/compiler-fixtures/notes.ts";
+import { api, type Note, type SubtitleRejected } from "#test/compiler-fixtures/notes.ts";
 
 const query = api.get.query({ id: 1 });
 const Draft = Schema.Struct({ title: Schema.Trim });
+
+class NameRejected extends Data.TaggedError("NameRejected")<{ readonly field: "title"; readonly message: string }> {}
+class StaleRejected extends Data.TaggedError("StaleRejected")<{ readonly field: "subtitle"; readonly message: string }> {}
 
 export function useBoundOperations() {
 	const removed = useAction(api.remove, { onSuccess: () => undefined });
@@ -42,7 +46,10 @@ export function useBoundOperations() {
 		fixed: { id: 1 },
 		query,
 	});
-	return { checked, created, custom, edited, loaded, quiet, removed, renamed, retitled, retitling, trimmed, versioned, worded };
+	const renaming = useCreate(api.retitle, { failures: { SubtitleRejected: "message" }, initialValues: { id: 1, title: "" } });
+	expectTypeOf(created.created).toEqualTypeOf<Option.Option<typeof Note.Type>>();
+	expectTypeOf(retitling.query.data).toEqualTypeOf<Option.Option<typeof Note.Type>>();
+	return { checked, created, custom, edited, loaded, quiet, removed, renamed, renaming, retitled, retitling, trimmed, versioned, worded };
 }
 
 export function useIncompleteFailures() {
@@ -54,6 +61,15 @@ export function useIncompleteFailures() {
 	useCreate(api.retitle, { initialValues: { id: 1, title: "" } });
 	// @ts-expect-error An editor must say what SubtitleRejected shows.
 	useEditor(api.retitle, { fixed: { id: 1 }, query });
+}
+
+export function useFieldRejections() {
+	const form = { fields: Draft, initialValues: { title: "" } };
+	const { name, runtime } = api.create;
+	const named = useCreate({ name, run: () => Effect.fail(new NameRejected({ field: "title", message: "Taken" })), runtime }, form);
+	expectTypeOf(named.failure).toEqualTypeOf<Option.Option<NameRejected>>();
+	// @ts-expect-error The form has no field "subtitle" that could show StaleRejected.
+	useCreate({ name, run: () => Effect.fail(new StaleRejected({ field: "subtitle", message: "Old" })), runtime }, form);
 }
 
 export function useIncompleteForms() {
