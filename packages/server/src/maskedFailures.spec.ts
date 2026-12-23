@@ -6,7 +6,6 @@ import { reportedDiagnostics } from "#test/app-host/diagnostics.ts";
 import { maskedFailures } from "#test/app-host/maskedFailures.ts";
 import { sharedDiagnostics } from "#test/app-host/sharedDiagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { taxonomyGuards } from "#test/app-host/taxonomyGuards.ts";
 
 host.it(
 	"a declared failure with sensitive fields reaches the native client as its own class, each field masked with a value its schema accepts",
@@ -79,17 +78,6 @@ host.it(
 		expect(yield* diagnosticSinks("database diagnostics")).toStrictEqual({ log: masked, report: masked, span: masked });
 	},
 );
-
-for (const [kind, expected] of [
-	["instance", "class rejection handled"],
-	["look-alike", "unrecognized failure: Conflict"],
-]) {
-	host.it(`the Conflict guard returns ${expected} for a ${kind}`, [taxonomyGuards], function* ({ request }) {
-		const response = yield* request(`/guard/${kind}`);
-
-		expect(response.body).toBe(expected);
-	});
-}
 
 host.it(
 	"what the host logs at its start and what a route logs and reports reach the exported trace, with passwords and tokens masked",

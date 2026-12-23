@@ -43,21 +43,6 @@ export function isForbidden(value: unknown): value is Forbidden {
 export function isBadRequest(value: unknown): value is BadRequest {
 	return value instanceof BadRequest;
 }
-export function isConflict(value: unknown): value is Conflict {
-	return value instanceof Conflict;
-}
-export function isPreconditionFailed(value: unknown): value is PreconditionFailed {
-	return value instanceof PreconditionFailed;
-}
-export function isTooManyRequests(value: unknown): value is TooManyRequests {
-	return value instanceof TooManyRequests;
-}
-export function isPayloadTooLarge(value: unknown): value is PayloadTooLarge {
-	return value instanceof PayloadTooLarge;
-}
-export function isUnsupportedMediaType(value: unknown): value is UnsupportedMediaType {
-	return value instanceof UnsupportedMediaType;
-}
 export function isAuthUnavailable(value: unknown): value is AuthUnavailable {
 	return value instanceof AuthUnavailable;
 }
@@ -69,25 +54,27 @@ export function isServiceUnavailable(value: unknown): value is ServiceUnavailabl
 }
 
 // A request rejection answers what the person asked for, so its message is for them; a server failure says the service could not answer.
-export type RequestRejection =
-	NotFound | Unauthorized | Forbidden | BadRequest | Conflict | PreconditionFailed | TooManyRequests | PayloadTooLarge | UnsupportedMediaType;
-export type ServerFailure = AuthUnavailable | InternalServerError | ServiceUnavailable;
+const requestRejections = [
+	NotFound,
+	Unauthorized,
+	Forbidden,
+	BadRequest,
+	Conflict,
+	PreconditionFailed,
+	TooManyRequests,
+	PayloadTooLarge,
+	UnsupportedMediaType,
+] as const;
+const serverFailures = [AuthUnavailable, InternalServerError, ServiceUnavailable] as const;
+export type RequestRejection = InstanceType<(typeof requestRejections)[number]>;
+export type ServerFailure = InstanceType<(typeof serverFailures)[number]>;
 
+// Schema.is would also accept an application's own class that has the same tag.
 export function isRequestRejection(value: unknown): value is RequestRejection {
-	return (
-		isNotFound(value)
-		|| isUnauthorized(value)
-		|| isForbidden(value)
-		|| isBadRequest(value)
-		|| isConflict(value)
-		|| isPreconditionFailed(value)
-		|| isTooManyRequests(value)
-		|| isPayloadTooLarge(value)
-		|| isUnsupportedMediaType(value)
-	);
+	return requestRejections.some((rejection) => value instanceof rejection);
 }
 export function isServerFailure(value: unknown): value is ServerFailure {
-	return isAuthUnavailable(value) || isInternalServerError(value) || isServiceUnavailable(value);
+	return serverFailures.some((failure) => value instanceof failure);
 }
 
 // A transient failure says the same request may succeed later without anyone changing it, so a client may ask again on its own.
