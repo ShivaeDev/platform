@@ -89,6 +89,7 @@ notesApp.it(
 		yield* alice.losesConnection();
 		yield* alice.reconnects();
 		yield* theServer.letsGo("catchUps");
+		yield* alice.waitsOut("500 millis");
 		yield* alice.settles();
 
 		yield* theServer.holdsSaves();
