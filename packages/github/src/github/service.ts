@@ -18,8 +18,6 @@ import { listIssues } from "#github/listIssues.ts";
 import { listPullRequestFiles } from "#github/listPullRequestFiles.ts";
 import { observations } from "#github/observations.ts";
 import { read } from "#github/read.ts";
-import { resource } from "#github/resource.ts";
-import { text } from "#github/text.ts";
 import { upsertStickyComment } from "#github/upsertStickyComment.ts";
 import { write } from "#github/write.ts";
 import { initializeGitHub } from "#initializeGitHub.ts";
@@ -44,8 +42,6 @@ export const GitHub = defineService({
 		listPullRequestFiles: genericMethod(listPullRequestFiles(state)),
 		observations: observations(state),
 		read: read(state),
-		resource: resource(state),
-		text: text(state),
 		upsertStickyComment: upsertStickyComment(state),
 		write: write(state),
 	}),

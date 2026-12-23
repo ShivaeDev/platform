@@ -47,10 +47,8 @@ export interface ClientContractDefinition<
 	TCommands extends keyof TWire & string,
 	TMiddleware extends RpcMiddleware.AnyService,
 	TSubject extends SubjectDeclaration | undefined,
-	TScope extends "session" | undefined,
 > {
 	readonly commands?: readonly TCommands[];
-	readonly keyScope?: TScope;
 	readonly middleware?: TMiddleware;
 	readonly name: TName;
 	readonly payloads?: TPayloads;
@@ -72,19 +70,11 @@ export function clientContract<
 	TCommands extends keyof TWire & string = never,
 	TMiddleware extends RpcMiddleware.AnyService = never,
 	const TSubject extends SubjectDeclaration | undefined = undefined,
-	const TScope extends "session" | undefined = undefined,
 >(
-	definition: ClientContractDefinition<TName, TWire, TPayloads, TQueries, TCommands, TMiddleware, TSubject, TScope>,
-): ModuleContract<
-	TName,
-	readonly (ClientQueries<TWire, TPayloads, TQueries> | ClientCommands<TWire, TPayloads, TCommands>)[],
-	TMiddleware,
-	TSubject,
-	TScope
->;
+	definition: ClientContractDefinition<TName, TWire, TPayloads, TQueries, TCommands, TMiddleware, TSubject>,
+): ModuleContract<TName, readonly (ClientQueries<TWire, TPayloads, TQueries> | ClientCommands<TWire, TPayloads, TCommands>)[], TMiddleware, TSubject>;
 export function clientContract(definition: {
 	readonly commands?: readonly string[];
-	readonly keyScope?: "session";
 	readonly middleware?: RpcMiddleware.AnyService;
 	readonly name: string;
 	readonly payloads?: Readonly<Record<string, Schema.Top | Schema.Struct.Fields | undefined>>;
@@ -106,7 +96,6 @@ export function clientContract(definition: {
 	const group = declaredGroup(definition.name, {
 		commands,
 		queries,
-		...(definition.keyScope === undefined ? {} : { keyScope: definition.keyScope }),
 		...(definition.subject === undefined ? {} : { subject: definition.subject }),
 	});
 	return definition.middleware?.key === undefined ? group : group.middleware(definition.middleware);

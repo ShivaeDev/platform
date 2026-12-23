@@ -1,5 +1,4 @@
 import { Context, Effect, type Scope } from "effect";
-import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import type { Store } from "@shivaedev/rate-limit/Store.ts";
@@ -42,7 +41,7 @@ const emailMount = betterAuthMount(
 	},
 );
 
-expectTypeOf<Effect.Services<typeof emailMount>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient | Reactivity.Reactivity>();
+expectTypeOf<Effect.Services<typeof emailMount>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
 
 const invalidFailure: BetterAuthDatabaseHooks = {
 	user: {
