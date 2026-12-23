@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.68.0 - 2026-12-23
+
+### Fixed
+
+- the message about missing migrations names the command to run, `pnpm migrate`.
+
+### Breaking
+
+- `migratePostgres`, `assertPostgresMigrations` and `pendingPostgresMigrations` take no `release` any more, and `postgresRelease.ts` and `makeWorkerRelease.ts` are gone. Delete the option. `release` in the `migrations` of the app host and the worker host stays as it is. A program that calls `coordinateWorkerRelease` without that host adds `workerTable()` from `@shivaedev/sql/workerTable.ts` to the `components` of its `migratePostgres`.
+- `changes` from `@shivaedev/sql/changes.ts` is gone. `invalidateOnCommit` from `@shivaedev/sql/transact.ts` does the same, and takes the keys as one list.
+  - Before: `yield* changes({ notes: [notes.item(id)], lists: [lists.item(listId)] }).record()`
+  - After: `yield* invalidateOnCommit([notes.item(id), lists.item(listId)])`
+  - Before: `yield* changes({ notes: [notes.item(id)] }).record({ publication: "local" })`
+  - After: `yield* invalidateOnCommit([notes.item(id)], { publication: "local" })`
+- a `ChangeObserver` gets the list of published keys, and no event any more.
+  - Before: `Effect.provideService(ChangeObserver, (event) => (event._tag === "Published" ? look(event.changes) : Effect.void))`
+  - After: `Effect.provideService(ChangeObserver, (keys) => look(keys))`
+  - An observer that ignores its argument, such as `() => refresh()`, still compiles, but it is called only when keys are published, and no longer when they are recorded or rolled back.
+
 ## 0.67.0 - 2026-12-23
 
 ### Fixed
