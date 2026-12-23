@@ -1,5 +1,6 @@
 import { Effect, Predicate, Redacted, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import type { Callers } from "#test/app/callers.ts";
@@ -34,11 +35,9 @@ export function deletionVerbs(host: Host, { account, headersOf, named }: Callers
 		tablesNaming: Effect.fnUntraced(function* (name: string) {
 			const sql = yield* SqlClient.SqlClient;
 			const { id } = account(name).user;
-			const tables = yield* SqlSchema.findAll({
-				execute: () => sql`select table_name as name from information_schema.tables where table_schema = current_schema() order by table_name`,
-				Request: Schema.Void,
-				Result: Table,
-			})(undefined);
+			const tables = yield* readSql(
+				Table,
+			)`select table_name as name from information_schema.tables where table_schema = current_schema() order by table_name`;
 			const rows = yield* Effect.forEach(
 				tables,
 				(table) =>

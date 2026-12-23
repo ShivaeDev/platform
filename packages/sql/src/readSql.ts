@@ -1,6 +1,5 @@
 import { Data, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import type { Row } from "effect/sql/SqlConnection";
 import type { SqlError } from "effect/sql/SqlError";
 import { type Composite, type CompositeItemKey, isComposite } from "@shivaedev/changes/compositeKeys.ts";
 import { type BucketKey, type ItemKey, Key, recordKey } from "@shivaedev/changes/keys.ts";
@@ -59,14 +58,16 @@ const readMarked = Effect.fn("Sql.readMarked")(function* (strings: TemplateStrin
 	return yield* sql(strings, ...(yield* Effect.forEach(args, (arg) => (isReadKey(arg) ? storedKeyValue(arg) : Effect.succeed(arg)))));
 });
 
-export function readSql<const TArgs extends readonly unknown[]>(
-	strings: TemplateStringsArray,
-	...args: TArgs & SingleColumn<TArgs>
-): Effect.Effect<readonly Row[], SqlError, SqlClient.SqlClient>;
-export function readSql<const TArgs extends readonly unknown[]>(
-	strings: TemplateStringsArray,
-	...args: TArgs & Refused<TArgs>
-): Effect.Effect<readonly Row[], SqlError | MultiColumnKeyParameter, SqlClient.SqlClient>;
-export function readSql(strings: TemplateStringsArray, ...args: readonly unknown[]) {
-	return readMarked(strings, args);
+export function readSql<TRow extends Schema.Constraint>(row: TRow) {
+	const decode = Schema.decodeUnknownEffect(Schema.Array(row));
+	type Rows<E> = Effect.Effect<readonly TRow["Type"][], SqlError | Schema.SchemaError | E, SqlClient.SqlClient | TRow["DecodingServices"]>;
+	function read<const TArgs extends readonly unknown[]>(strings: TemplateStringsArray, ...args: TArgs & SingleColumn<TArgs>): Rows<never>;
+	function read<const TArgs extends readonly unknown[]>(
+		strings: TemplateStringsArray,
+		...args: TArgs & Refused<TArgs>
+	): Rows<MultiColumnKeyParameter>;
+	function read(strings: TemplateStringsArray, ...args: readonly unknown[]) {
+		return Effect.flatMap(readMarked(strings, args), decode);
+	}
+	return read;
 }

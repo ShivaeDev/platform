@@ -1,7 +1,7 @@
 import { Cause, Option, Predicate } from "effect";
 import { useState } from "react";
 import { type ActionState, useAction } from "#client/resultState.ts";
-import type { BrowserAuth } from "#test/notes/browserAuth.ts";
+import { useAuth } from "#client/useAuth.ts";
 import { TextField } from "#test/notes/TextField.tsx";
 
 function refusal({ cause, pending }: ActionState<string, unknown, unknown>) {
@@ -9,9 +9,9 @@ function refusal({ cause, pending }: ActionState<string, unknown, unknown>) {
 	return Predicate.isError(error) ? error.message : "";
 }
 
-export function SignInPage({ signIn }: { readonly signIn: BrowserAuth["signIn"] }) {
+export function SignInPage() {
 	const [name, setName] = useState("");
-	const action = useAction(signIn);
+	const action = useAction(useAuth().signIn);
 	return (
 		<main>
 			<h1>Sign in</h1>

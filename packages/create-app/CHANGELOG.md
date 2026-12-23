@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.59.8 - 2026-12-23
+
+### Changed
+
+- Generated apps use the latest released starter dependencies.
+
+## 0.59.7 - 2026-12-23
+
+### Changed
+
+- the `AGENTS.md` of a new app is a third shorter: it leaves out what `pnpm lint` reports anyway and what the README says. It shows `useClient` and `useAuth`, with which a component gets its client and the sign-in actions. It now says that a command needs `invalidates` only for a write that no repository sees.
+- `create-app update` gives an existing app the shorter `AGENTS.md`. Sections and sentences of your own stay. If you changed a paragraph that is now shorter or gone, Git shows a conflict in this one file, and you choose.
+- a new resource's screen gets its client with `useClient`.
+
+## 0.59.6 - 2026-12-23
+
+### Changed
+
+- `create-app resource` writes story kits without a `clock` line.
+
 ## 0.59.5 - 2026-12-23
 
 ### Changed

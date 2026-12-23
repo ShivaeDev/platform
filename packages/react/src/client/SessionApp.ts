@@ -11,6 +11,7 @@ import { returnTarget } from "#client/returnTarget.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
+import { AuthContext } from "#client/useAuth.ts";
 import { useSentPage } from "#client/useSentPage.ts";
 import { useSessionCheck } from "#client/useSessionCheck.ts";
 import { signingOut } from "#signInSearch.ts";
@@ -62,10 +63,6 @@ function SignedOutApp(props: SignedOutProps): ReactNode {
 	return moving ? null : createElement(SignedOutRouter, props);
 }
 
-function identify(session: RegisteredSession): string {
-	return session.user.id;
-}
-
 export function SessionApp({
 	app,
 	auth,
@@ -81,7 +78,7 @@ export function SessionApp({
 	shell,
 }: SessionAppProps): ReactNode {
 	useBrowserErrors();
-	const routing = { auth, home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
+	const routing = { home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
 	const redirectTo = returnTarget(history);
 	const { answered, waiting } = useSessionCheck(check, checking, loadFailure, redirectTo !== undefined);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
@@ -91,7 +88,6 @@ export function SessionApp({
 		() =>
 			createElement(SignedOutApp, {
 				app,
-				auth,
 				checking: waiting,
 				history,
 				home,
@@ -103,15 +99,14 @@ export function SessionApp({
 				queryLoading,
 				shell,
 			}),
-		[app, auth, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
+		[app, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
 	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
 	}
-	return createElement(SessionBoundary<RegisteredSession, AppConnection>, {
+	const boundary = createElement(SessionBoundary, {
 		children,
 		connect: app.connect,
-		identify,
 		keepSignedOut: kept,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,
@@ -122,4 +117,5 @@ export function SessionApp({
 		signOut: auth.signOut,
 		warm: app.warm,
 	});
+	return createElement(AuthContext.Provider, { value: auth }, boundary);
 }

@@ -17,9 +17,13 @@ const client = createAuthClient({ baseURL: window.location.origin });
 
 export const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 
-export const account = accountClient(client);
-export const signOut = Atom.fn<void>()(() => account.signOut.run({}));
+const account = accountClient(client);
+
+export const actions = { ...account, signOut: Atom.fn<void>()(() => account.signOut.run({})) };
+export type AuthActions = typeof actions;
 ```
+
+`SessionApp` takes `actions` as its `auth`. Every component below it, signed in or not, gets them with `useAuth()` from `@shivaedev/react/client/useAuth.ts`, so nothing passes them down. Their type is the one that your app [tells TypeScript once](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app).
 
 The next start shows her app at once and checks the session meanwhile. A sign-out removes the session and the stored answers from her browser together. The [identity guide](https://github.com/ShivaeDev/platform/tree/main/packages/identity#start-from-the-last-session) says what stays on her device.
 
@@ -34,19 +38,15 @@ import { Redacted } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 
 function SignIn() {
 	const recheck = useSessionRecheck();
-	const signIn = useCreate(account.signIn, { initialValues: { email: "", password: Redacted.make("") }, onSuccess: recheck });
+	const signIn = useCreate(useAuth().signIn, { initialValues: { email: "", password: Redacted.make("") }, onSuccess: recheck });
 	const email = useField(signIn.form, "email");
 	const password = useField(signIn.form, "password");
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault();
-				signIn.save();
-			}}
-		>
+		<form onSubmit={signIn.save}>
 			<input aria-label="Email" onChange={(event) => email.onChange(event.target.value)} type="email" value={email.value} />
 			<input aria-label="Password" onChange={(event) => password.onChange(event.target.value)} type="password" value={password.value} />
 			<p role="alert">{email.error}</p>
@@ -62,11 +62,12 @@ A wrong password shows as a notice. The identity guide lists [the other account 
 
 ## Sign out
 
-Use `useSignOut(signOut)` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
+Use `useSignOut()` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
 
 A request that ends the session in another way, such as deleting the account, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
 
 ```tsx
+const account = useClient(Account);
 const leaving = useLeaveSession();
 const recheck = useSessionRecheck();
 const remove = useCreate(
@@ -80,25 +81,3 @@ const remove = useCreate(
 ```
 
 Call `recheck` when it has worked, as after a sign-in.
-
-## A screen without SessionApp
-
-An app with a router of its own puts its screens into a `SessionBoundary`. It makes one client for each person and throws away everything of the previous one:
-
-```tsx
-import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
-
-<SessionBoundary
-	connect={() => makeClient({ notes: Notes })}
-	identify={(current) => current.user.id}
-	recheck={session.refresh}
-	session={current}
-	signedOut={<SignInScreen />}
->
-	{(client) => <NotesScreen client={client.api.notes} />}
-</SessionBoundary>;
-```
-
-It takes `signOut` and `warm` as well. Pass `signOut`, so that a sign-out clears her browser even if the app then loses its connection. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself.
-
-A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`.

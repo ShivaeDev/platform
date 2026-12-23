@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect";
 import { type RpcClient, RpcGroup } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import type { DeclaredOptions } from "@shivaedev/identity/server/better-auth/define.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -152,11 +153,10 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					Effect.sync(() => loggedAs(engine, message).map(({ actorId, role, targetId }) => ({ actor: actorId, person: targetId, role }))),
 				names: reads(shownNames),
 				noteOwners: () =>
-					SqlSchema.findAll({
-						execute: () => engine.sql`select user_id as "userId" from notes order by user_id`,
-						Request: Schema.Void,
-						Result: NoteOwner,
-					})(undefined).pipe(Effect.map((rows) => rows.map(({ userId }) => userId))),
+					readSql(NoteOwner)`select user_id as "userId" from notes order by user_id`.pipe(
+						Effect.provideService(SqlClient.SqlClient, engine.sql),
+						Effect.map((rows) => rows.map(({ userId }) => userId)),
+					),
 				opens: (person: Member, page: "sessions" | "users") => {
 					story.tell(`${person} opens the ${page} page`);
 					return opensPage(engine, person, page, story.tell);

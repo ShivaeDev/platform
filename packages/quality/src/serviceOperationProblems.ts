@@ -82,7 +82,7 @@ function operationProblems(
 	const values = expression === undefined ? [member] : operationValues(checker, expression);
 	for (const value of values) {
 		const path = value.getSourceFile().fileName;
-		if (!(path !== file && posix.dirname(path) === posix.dirname(file))) {
+		if (path === file || posix.dirname(path) !== posix.dirname(file)) {
 			continue;
 		}
 		const operations = locations.get(path) ?? new Map<string, Node>();

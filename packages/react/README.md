@@ -4,26 +4,22 @@ Screens that keep what a person sees and types. A list stays on screen while it 
 
 ```tsx
 import { useId } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import type { Notes } from "#generated/modules/notes/Notes.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { Notes } from "#generated/modules/notes/Notes.ts";
 
-export function NotesScreen({ client }: { readonly client: ContractClient<typeof Notes> }) {
+export function NotesScreen() {
+	const client = useClient(Notes);
 	const id = useId();
 	const notes = useQuery(client.list.query());
 	const create = useCreate(client.create, { initialValues: { title: "" } });
 	const title = useField(create.form, "title");
 	return (
 		<main>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					create.save();
-				}}
-			>
+			<form onSubmit={create.save}>
 				<label htmlFor={id}>New note</label>
 				<input id={id} onBlur={title.onBlur} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
 				<p role="alert">{title.error}</p>
@@ -48,9 +44,11 @@ export function NotesScreen({ client }: { readonly client: ContractClient<typeof
 
 This is a whole screen. The list is live: a note that she adds here, or on her phone, appears without a reload. While the list loads she reads "Loading…", and when it cannot load she reads why and gets a Retry button.
 
-An app from create-app has all the setup, so you start with [a screen](#show-data). `client` is the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
+An app from create-app has all the setup, so you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
 
 ## Show data
+
+Every component asks for its own client with `useClient`, so nothing passes one down. It is the same object at every render, and the contract has to be one that a module of the app [names](#a-page-and-its-address). **Use it directly and do not put it into an object of your own,** such as `{ notes: useClient(Notes) }`: that one is new at every render, and whatever depends on it runs again.
 
 `useQuery` reads a query and keeps it up to date. `QueryView` shows the result, as in the screen above.
 
@@ -82,14 +80,8 @@ Give a place a skeleton of its own with `loading={() => <Skeleton />}` on `Query
 ```tsx
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 
-function DeleteNote({
-	client,
-	note,
-}: {
-	readonly client: ContractClient<typeof Notes>;
-	readonly note: { readonly id: number; readonly version: number };
-}) {
-	const remove = useAction(client.delete, {
+function DeleteNote({ note }: { readonly note: { readonly id: number; readonly version: number } }) {
+	const remove = useAction(useClient(Notes).delete, {
 		notices: { onSuccess: () => ({ expiresIn: "5 seconds", message: "Note deleted" }) },
 	});
 	return (
@@ -128,14 +120,8 @@ A switch has to move when she clicks it and not when the server has answered. `u
 ```tsx
 import { usePendingCommand } from "@shivaedev/react/client/pendingCommand.ts";
 
-function Pinned({
-	client,
-	note,
-}: {
-	readonly client: ContractClient<typeof Notes>;
-	readonly note: { readonly id: number; readonly pinned: boolean };
-}) {
-	const pin = usePendingCommand(client.pin, { value: note.pinned, wanted: (input) => input.pinned });
+function Pinned({ note }: { readonly note: { readonly id: number; readonly pinned: boolean } }) {
+	const pin = usePendingCommand(useClient(Notes).pin, { value: note.pinned, wanted: (input) => input.pinned });
 	return (
 		<button aria-pressed={pin.value} disabled={pin.pending} onClick={() => pin.dispatch({ id: note.id, pinned: !pin.value })} type="button">
 			Pinned
@@ -151,19 +137,15 @@ function Pinned({
 ```tsx
 import { useEditor } from "@shivaedev/react/client/editor.ts";
 
-function EditNote({ client, id }: { readonly client: ContractClient<typeof Notes>; readonly id: number }) {
+function EditNote({ id }: { readonly id: number }) {
+	const client = useClient(Notes);
 	const editor = useEditor(client.update, { fixed: { id }, query: client.get.query({ id }) });
 	return (
 		<QueryView
 			content={() => {
 				if (editor.form === undefined) return null;
 				return (
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							editor.save();
-						}}
-					>
+					<form onSubmit={editor.save}>
 						<Title form={editor.form} />
 						<button disabled={editor.saving} type="submit">
 							Save
@@ -187,7 +169,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **The screen shows another record.** The editor starts a new form.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. In an app where she works for other people, a client from [`forSubject`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) keeps what she typed for each of them apart. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
@@ -244,6 +226,23 @@ const create = useCreate(client.addLine, {
 **A form stands for one record.** Put the id of that record into `fixed`, also when `input` makes the payload: a line that she began for one order must not wait in the form of another. `useEditor` takes the record from its query. When the query is an atom of your own, `fixed` names the record, and without it nothing is kept. Values that change under her hands, such as a version, belong in `input`. Creating a record and changing one are two forms, so choose between them outside.
 
 **The save is not one command.** Pass an operation of your own with a `name`, a `run` and the `runtime` of a command, such as `{ ...client.update, name: "notes.publish", run }`. What she typed is kept under that name.
+
+## Work in somebody else's data
+
+A coach opens a client's diary. Put the client's account id around that part of the page:
+
+```tsx
+import { ActingFor } from "@shivaedev/react/client/ActingFor.ts";
+
+<ActingFor subject={clientId}>
+	<Diary />
+	<NewEntry />
+</ActingFor>;
+```
+
+`Diary` and `NewEntry` are the ones from her own page. Below `ActingFor`, `useClient` reads and writes for that person, in every module whose [`subject`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#act-for-somebody-else) is a `delegatedSubject`. The other modules stay hers. When the id changes, everything below starts anew, so what she began to write for one person is never saved for the next. One `ActingFor` inside another wins for its own part.
+
+**What stands elsewhere on the page needs an `ActingFor` of its own,** such as a component in a notice's message or in a module's `overlays`.
 
 ## Say what went wrong
 
@@ -383,7 +382,7 @@ startClient(
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 
-Tell TypeScript about your app once, for typed links and a typed session:
+Tell TypeScript about your app once, for typed links, a typed session and what `useAuth()` returns:
 
 ```ts
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
@@ -483,6 +482,6 @@ It needs Node 24 or later. Import each name from its own file; there is no root 
 
 ## Read more
 
-- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out, delete an account, and a screen without `SessionApp`.
+- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out and delete an account.
 - [Errors and traces from the browser](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md): see on the server what goes wrong in a page.
 - [How a session lives and ends](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/how-a-session-lives.md): for whoever changes this package.

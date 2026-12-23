@@ -1,6 +1,7 @@
 import { type Config, Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { ProviderAccountValue } from "#identity.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
@@ -19,17 +20,17 @@ export const accountRoleSeed = Effect.fn("Identity.accountRoleSeed")(function* <
 	const context = yield* Effect.context<SqlClient.SqlClient>();
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { account: accountTable } = tables(auth.options);
-	const findUsers = SqlSchema.findAll({
-		execute: ({ accountId, providerId, userId }) => sql`
+	function findUsers({ accountId, providerId }: ProviderAccountValue, userId: string | undefined) {
+		return readSql(Schema.Struct({ id: Schema.String }))`
 			select distinct ${sql(accountTable.userId)} as id from ${sql(accountTable.table)}
 			where ${sql(accountTable.providerId)} = ${providerId} and ${sql(accountTable.accountId)} = ${accountId}
-			${userId === undefined ? sql.literal("") : sql`and ${sql(accountTable.userId)} = ${userId}`}`,
-		Request: Schema.Struct({ accountId: Schema.String, providerId: Schema.String, userId: Schema.optional(Schema.String) }),
-		Result: Schema.Struct({ id: Schema.String }),
-	});
+			${userId === undefined ? sql.literal("") : sql`and ${sql(accountTable.userId)} = ${userId}`}`.pipe(
+			Effect.provideService(SqlClient.SqlClient, sql),
+		);
+	}
 	const apply = Effect.fnUntraced(function* (userId?: string) {
 		for (const account of listed) {
-			const users = yield* findUsers({ ...account, userId }).pipe(
+			const users = yield* findUsers(account, userId).pipe(
 				Effect.mapError(() => new AuthUnavailable({ message: "Could not access provider accounts" })),
 			);
 			for (const user of users) {

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.76.0 - 2026-12-23
+
+### Changed
+
+- an app whose contracts have a subject starts faster in the browser, because each contract makes one middleware for its subject instead of one per operation. An app with 142 such operations started about 0.08 s sooner on a slow phone.
+
+### Breaking
+
+- a `SubjectDeclaration` that you write by hand says with `delegated` whether its caller may name another account. `selfSubject` and `delegatedSubject` from `@shivaedev/identity` say it already.
+
+## 0.75.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/service` from 0.10.2 to 0.11.0.
+
 ## 0.75.2 - 2026-12-23
 
 ### Changed

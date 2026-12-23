@@ -1,23 +1,19 @@
 import { useState } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useClock } from "#client/adapters/useClock.ts";
 import { QueryView } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
+import { useClient } from "#client/useClient.ts";
 import { useDebouncedValue } from "#client/useDebouncedValue.ts";
 import { useDelay } from "#client/useDelay.ts";
 import { useNow } from "#client/useNow.ts";
-import type { Notes } from "#test/notes/Notes.ts";
+import { Notes } from "#test/notes/Notes.ts";
 import type { Note } from "#test/notes/Store.ts";
 import { Titles } from "#test/notes/Titles.tsx";
 import { useDeletion } from "#test/notes/useDeletion.ts";
 
-interface FocusProps {
-	readonly notes: ContractClient<typeof Notes>;
-}
-
 const SECOND = 1000;
 
-export function Focus({ notes }: FocusProps) {
+export function Focus() {
 	const now = useNow(SECOND);
 	const clock = useClock();
 	const [started, start] = useState(clock);
@@ -39,19 +35,19 @@ export function Focus({ notes }: FocusProps) {
 					<>
 						<Titles notes={found} />
 						{found.map((note) => (
-							<HoldToDelete key={note.id} note={note} notes={notes} />
+							<HoldToDelete key={note.id} note={note} />
 						))}
 					</>
 				)}
-				query={useQuery(notes.find.query({ text: asked }), { keepPreviousData: true })}
+				query={useQuery(useClient(Notes).find.query({ text: asked }), { keepPreviousData: true })}
 			/>
 		</main>
 	);
 }
 
-export function HoldToDelete({ note, notes }: FocusProps & { readonly note: Note }) {
+export function HoldToDelete({ note }: { readonly note: Note }) {
 	const hold = useDelay("450 millis");
-	const remove = useDeletion(notes, { failures: { NotFound: "silent" } });
+	const remove = useDeletion({ failures: { NotFound: "silent" } });
 	return (
 		<button
 			onPointerCancel={hold.cancel}

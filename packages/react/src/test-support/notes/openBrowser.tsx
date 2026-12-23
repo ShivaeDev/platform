@@ -15,6 +15,7 @@ import type { AppParts } from "#test/notes/appParts.ts";
 import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
+import { diaryModule } from "#test/notes/diaryModule.tsx";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
@@ -27,6 +28,7 @@ import { screenWork } from "#test/notes/screenWork.ts";
 import { sentPage } from "#test/notes/sentPage.tsx";
 import { startsPage } from "#test/notes/startsPage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
+import { submitsForms } from "#test/notes/submitsForms.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
@@ -68,10 +70,10 @@ const openTab = Effect.fnUntraced(function* (
 	const runtime = factory(Layer.empty);
 	const auth = browserAuth(fetch, runtime);
 	const marketed = parts.own.has("marketing pages");
-	const modules = [accountModule(auth, parts), notesModule(parts), ...(marketed ? [marketingModule] : [])];
+	const modules = [accountModule(parts), notesModule(parts), diaryModule(parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
-	const routes = routing({ auth, noticeCorner, parts, runtime });
+	const routes = routing({ noticeCorner, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const device = parts.own.has("drafts behind a slow bridge") ? Layer.merge(kept.layer, bridgedStorage(storage, stored)) : kept.layer;
 	const history = createMemoryHistory({ initialEntries: [path] });
@@ -82,6 +84,9 @@ const openTab = Effect.fnUntraced(function* (
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
+	submitsForms(view.container, () => {
+		connection.reloads = true;
+	});
 	const driver = screenDriver({
 		act: reactAct,
 		activity: stored.whileBusy(work.activity),

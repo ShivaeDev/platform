@@ -38,7 +38,7 @@
 	],
 	"react": [
 		{
-			"entries": ["./client/resultState.ts", "./client/sessionBoundary.ts"],
+			"entries": ["./client/resultState.ts"],
 			"fixtures": ["hooks-types.ts.txt"],
 			"run": []
 		}

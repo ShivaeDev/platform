@@ -2,10 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import type * as Atom from "effect/reactivity/Atom";
 import { createContext, createElement, type ReactNode, useContext } from "react";
 import { type ActiveClient, type ConnectionStatus, clientActivity } from "@shivaedev/contract/clientActivity.ts";
-import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
-import { refuseUnprovidedConnection } from "#client/adapters/refuseUnprovidedConnection.ts";
+import type { ClientFor, ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { refuseOutsideApp } from "#client/adapters/refuseOutsideApp.ts";
 
 export interface ConnectedClient extends ActiveClient {
+	readonly clientFor: ClientFor;
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
 }
 
@@ -16,7 +17,7 @@ export function ConnectionProvider({ children, client }: { readonly children?: R
 }
 
 export function useConnection(): ConnectedClient {
-	return refuseUnprovidedConnection(useContext(ConnectionContext));
+	return refuseOutsideApp(useContext(ConnectionContext));
 }
 
 export function useConnectionStatus(): ConnectionStatus {

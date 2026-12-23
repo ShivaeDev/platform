@@ -1,5 +1,6 @@
 import { Clock, Effect, Option, Random, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { readSql } from "#readSql.ts";
 import { WorkerReleaseClock } from "#WorkerReleaseClock.ts";
 
 export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release: string, staleMillis: number, table = "effect_sql_migrations") {
@@ -30,10 +31,10 @@ export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release
 			Effect.asVoid,
 		),
 		others: Effect.gen(function* () {
-			const rows = yield* sql`select coalesce(began_at > ${beganAt}::timestamptz, false) as newer from ${sql(workers)}
-				where release <> ${release} and heartbeat > ${yield* now} - ${staleMillis} * interval '1 millisecond'`.withoutTransform.pipe(
-				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ newer: Schema.Boolean })))),
-			);
+			const rows = yield* readSql(
+				Schema.Struct({ newer: Schema.Boolean }),
+			)`select coalesce(began_at > ${beganAt}::timestamptz, false) as newer from ${sql(workers)}
+				where release <> ${release} and heartbeat > ${yield* now} - ${staleMillis} * interval '1 millisecond'`;
 			return { any: rows.length > 0, newer: rows.some(({ newer }) => newer) };
 		}),
 		remove: sql`delete from ${sql(workers)} where process_id = ${processId}`.pipe(Effect.asVoid),

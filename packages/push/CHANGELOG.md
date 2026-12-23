@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.7 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/jobs` from 0.62.3 to 0.62.4.
+- Update `@shivaedev/sql` from 0.68.3 to 0.69.0.
+
+## 0.2.6 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/jobs` from 0.62.2 to 0.62.3.
+- Update `@shivaedev/sql` from 0.68.2 to 0.68.3.
+
 ## 0.2.5 - 2026-12-23
 
 ### Changed

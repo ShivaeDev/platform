@@ -1,11 +1,9 @@
 import type { RouterHistory } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ClientApp } from "#client/app.ts";
-import type { RegisteredAuth } from "#client/module.ts";
 import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
 
 export interface SignedOutRouting extends SessionRouting {
-	readonly auth: RegisteredAuth;
 	readonly history: RouterHistory | undefined;
 }
 

@@ -2,26 +2,25 @@ import { Link } from "@tanstack/react-router";
 import { Option, Redacted } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import type { AuthActions } from "#client/adapters/auth.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
 interface ResetPasswordProps {
-	readonly auth: AuthActions;
 	readonly token: string;
 }
 
-export function ResetPassword({ auth, token }: ResetPasswordProps) {
+export function ResetPassword({ token }: ResetPasswordProps) {
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
 			<h1 className="text-3xl font-semibold">Reset password</h1>
-			<NewPassword auth={auth} token={token} />
+			<NewPassword token={token} />
 		</main>
 	);
 }
 
-function NewPassword({ auth, token }: ResetPasswordProps) {
-	const reset = useCreate(auth.resetPassword, {
+function NewPassword({ token }: ResetPasswordProps) {
+	const reset = useCreate(useAuth().resetPassword, {
 		failures: { PreconditionFailed: "silent" },
 		fixed: { token },
 		initialValues: { newPassword: Redacted.make("") },
@@ -45,13 +44,7 @@ function NewPassword({ auth, token }: ResetPasswordProps) {
 		);
 	}
 	return (
-		<form
-			className="space-y-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				reset.save();
-			}}
-		>
+		<form className="space-y-4" onSubmit={reset.save}>
 			<TextField autoComplete="new-password" field={newPassword} label="New password" required type="password" />
 			<Button disabled={reset.saving} type="submit">
 				{reset.saving ? "Please wait…" : "Change password"}

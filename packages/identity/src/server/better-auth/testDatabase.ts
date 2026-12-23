@@ -1,5 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 
 const StoredSession = Schema.Struct({ expiresAt: Schema.DateTimeUtcFromDate, id: Schema.String });
@@ -8,17 +9,9 @@ const SessionOwner = Schema.Struct({ email: Schema.String, id: Schema.String, ip
 const UserRole = Schema.Struct({ email: Schema.String, role: Schema.NullOr(Schema.String) });
 const UserAccount = Schema.Struct({ email: Schema.String, id: Schema.String, name: Schema.String });
 
-function decodedRows<TRow extends Schema.Constraint, E>(Result: TRow, statement: Effect.Effect<readonly unknown[], E>) {
-	return SqlSchema.findAll({ execute: () => statement, Request: Schema.Void, Result })(undefined);
-}
-
 export const authTestDatabase = Effect.gen(function* () {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const readSessions = SqlSchema.findAll({
-		execute: (userId) => sql`select id, "expiresAt" from "session" where "userId" = ${userId} order by id`,
-		Request: Schema.String,
-		Result: StoredSession,
-	});
+	const provideClient = Effect.provideService(SqlClient.SqlClient, sql);
 	return {
 		addPermissionsColumn: sql`alter table "user" add column permissions jsonb`.pipe(Effect.asVoid),
 		deleteSessions: sql`delete from "session"`.pipe(Effect.asVoid),
@@ -35,18 +28,15 @@ export const authTestDatabase = Effect.gen(function* () {
 				yield* sql`update "user" set role = null where id = ${userId}`;
 			}),
 		omitRoleColumn: sql`alter table "user" drop column role`.pipe(Effect.asVoid),
-		roleColumn: decodedRows(
-			RoleColumn,
-			sql`
+		roleColumn: readSql(RoleColumn)`
 			select data_type as type, is_nullable as nullable, column_default as "default"
-			from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'role'`,
-		),
-		sessions: decodedRows(
+			from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'role'`.pipe(provideClient),
+		sessions: readSql(
 			SessionOwner,
-			sql`select s.id, s."userId", s."ipAddress", u.email from "session" s join "user" u on u.id = s."userId" order by u.email, s.id`,
-		),
+		)`select s.id, s."userId", s."ipAddress", u.email from "session" s join "user" u on u.id = s."userId" order by u.email, s.id`.pipe(provideClient),
 		sessionsFor: Effect.fnUntraced(function* (userId: string) {
-			const sessions = yield* readSessions(userId);
+			const sessions = yield* readSql(StoredSession)`
+				select id, "expiresAt" from "session" where "userId" = ${userId} order by id`.pipe(provideClient);
 			const now = yield* DateTime.now;
 			return sessions.map((session) => ({ ...session, expired: DateTime.toEpochMillis(session.expiresAt) <= DateTime.toEpochMillis(now) }));
 		}),
@@ -62,8 +52,8 @@ export const authTestDatabase = Effect.gen(function* () {
 					select id, id, id, 'infinity', now(), now() from "user" where name = 'stranger'`;
 			}),
 		unlinkAccounts: (userId: string) => sql`delete from "account" where "userId" = ${userId}`.pipe(Effect.asVoid),
-		userRoles: decodedRows(UserRole, sql`select email, role from "user" order by email`),
-		users: decodedRows(UserAccount, sql`select id, email, name from "user" order by email`),
-		verifications: decodedRows(Schema.Struct({ identifier: Schema.String }), sql`select identifier from verification`),
+		userRoles: readSql(UserRole)`select email, role from "user" order by email`.pipe(provideClient),
+		users: readSql(UserAccount)`select id, email, name from "user" order by email`.pipe(provideClient),
+		verifications: readSql(Schema.Struct({ identifier: Schema.String }))`select identifier from verification`.pipe(provideClient),
 	};
 });
