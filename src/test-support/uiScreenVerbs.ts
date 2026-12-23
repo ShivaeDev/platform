@@ -1,0 +1,26 @@
+import { Effect } from "effect";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import type { AppScreen } from "#test-support/appScreen.tsx";
+
+export function uiScreenVerbs(engine: AppScreen, tell: (line: string) => void) {
+	const driver = screenDriver({
+		act: reactAct,
+		activity: engine.activity,
+		pending: () => engine.pending(),
+		root: () => engine.view.container,
+		sync: engine.sync,
+		tell,
+		transport: engine.transport,
+	});
+	function texts(selector: string) {
+		return [...engine.view.container.querySelectorAll(selector)].map((node) => node.textContent);
+	}
+	return {
+		...driver,
+		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
+		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
+		notices: () => Effect.sync(() => texts("[role=alert] > p")),
+		route: () => Effect.sync(() => engine.history.location.pathname),
+	};
+}

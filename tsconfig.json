@@ -1,0 +1,7 @@
+{
+	"compilerOptions": {
+		"customConditions": []
+	},
+	"extends": "@shivaedev/quality/tsconfig/app.json",
+	"include": ["src", ".railway", "vite.config.ts", "vitest.config.ts"]
+}

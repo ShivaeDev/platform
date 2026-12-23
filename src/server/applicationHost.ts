@@ -1,0 +1,61 @@
+import { Config, Effect, Layer, type Redacted } from "effect";
+import { accountRoleSeed } from "@shivaedev/identity/server/better-auth/adapters/accountRoleSeed.ts";
+import { ProviderAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { appHost } from "@shivaedev/server/appDatabase.ts";
+import { Owner } from "#roles/Owner.ts";
+import { AppAuth, AuthEmails } from "#server/AppAuth.ts";
+import { authEmailRoutes } from "#server/authEmailRoutes.ts";
+import { databaseOptions } from "#server/databaseOptions.ts";
+import { jobsLayer } from "#server/jobsLayer.ts";
+import { serverModules } from "#server/modules.ts";
+import type { PoolSizes } from "#server/PoolSizes.ts";
+
+const ownerSeed = accountRoleSeed(AppAuth, Owner.name, Config.schema(ProviderAccounts, "AUTH_OWNER_ACCOUNTS").pipe(Config.withDefault([])));
+
+export function applicationHost<R = never, E = never, TRequirements = never>(config?: {
+	readonly poolSizes?: PoolSizes;
+	readonly replacements?: Layer.Layer<R, E, TRequirements>;
+	readonly databaseUrl?: Redacted.Redacted<string>;
+	readonly port?: number;
+}) {
+	return Layer.unwrap(
+		Effect.gen(function* () {
+			const replacements = config?.replacements ?? Layer.empty;
+			const modules = yield* serverModules(replacements);
+			const database = databaseOptions(config?.databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
+			const producers = modules.services;
+			const services = producers.pipe(
+				Layer.provide(jobsLayer(config?.databaseUrl, config?.poolSizes?.jobs)),
+				Layer.provideMerge(replacements),
+				Layer.merge(replacements),
+			);
+			return appHost({
+				...database,
+				application: Effect.gen(function* () {
+					const serviceContext = yield* Layer.build(services);
+					const { routes, sessions } = yield* betterAuthMount(AppAuth, {
+						emails: yield* AuthEmails.emails.pipe(Effect.provideContext(serviceContext)),
+						roleSeed: ownerSeed,
+					}).pipe(Effect.provideContext(serviceContext));
+					return {
+						admin: modules.admin,
+						assets: { root: "dist", spa: true },
+						browserErrors: { includeUserId: true, log: true, requireSession: true },
+						browserTraces: true,
+						config: { ...database.config, ...(config?.port === undefined ? {} : { port: config.port }) },
+						group: modules.group,
+						handlers: Layer.merge(modules.handlers, authenticatedUserLayer()),
+						requestServices: modules.requestServices,
+						routes: Layer.mergeAll(routes, authEmailRoutes),
+						services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
+						sessions: Layer.succeed(SessionPolicy, sessions),
+					};
+				}),
+			});
+		}),
+	);
+}

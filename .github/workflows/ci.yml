@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, claude/garden-ci-minutes-app-ci-trial ]
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # `create-app update` moves this commit together with the framework packages.
+  ci:
+    uses: ShivaeDev/platform/.github/workflows/app-ci.yml@09cb48657be3b9717217d392e35086d3d606881d
+    with:
+      runner: ubuntu-latest

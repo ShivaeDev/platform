@@ -1,0 +1,89 @@
+packages: []
+
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - semver@6.3.1
+
+# Framework releases must be usable together as soon as they publish, and the TypeScript pin may be two days old.
+minimumReleaseAgeExclude: [ "@shivaedev/*", typescript, "@typescript/typescript-*" ]
+
+# Applications depend on @shivaedev/platform alone; hoisting links the pieces it brings so they resolve by their own names.
+publicHoistPattern: [ "@shivaedev/*" ]
+
+overrides:
+  "@effect/platform-node-shared": "catalog:"
+
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+
+catalog:
+  lucide-react: 1.92.0
+  "cn": 0.5.2
+  "@base-ui/react": 1.9.0
+  "@tanstack/react-table": 9.3.1
+  railway: 3.23.1
+  "@effect/atom-react": 4.2.1
+  "@effect/platform-node": 4.2.1
+  "@effect/platform-node-shared": 4.2.1
+  "@effect/sql-pg": 4.2.1
+  "@effect/vitest": 4.2.1
+  "@tailwindcss/vite": 4.3.5
+  "@tanstack/react-router": 1.171.0
+  "@types/node": 24.19.5
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.3.1
+  class-variance-authority: 0.7.1
+  better-auth: 1.7.30
+  effect: 4.2.1
+  happy-dom: 21.0.4
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  typescript: 7.1.2
+  vite: 8.4.4
+  vitest: 5.1.2
+
+catalogs:
+  framework:
+    "@shivaedev/access": "0.8.4"
+    "@shivaedev/admin": "0.39.0"
+    "@shivaedev/browser-check": "0.9.0"
+    "@shivaedev/build": "0.25.0"
+    "@shivaedev/changes": "0.15.1"
+    "@shivaedev/command": "0.4.1"
+    "@shivaedev/contract": "0.72.0"
+    "@shivaedev/deploy": "0.15.3"
+    "@shivaedev/discord": "0.10.0"
+    "@shivaedev/email": "0.13.0"
+    "@shivaedev/environment": "0.2.1"
+    "@shivaedev/errors": "0.23.0"
+    "@shivaedev/events": "0.5.9"
+    "@shivaedev/form": "0.24.0"
+    "@shivaedev/github": "0.30.0"
+    "@shivaedev/heavy-lock": "0.13.3"
+    "@shivaedev/http": "0.21.0"
+    "@shivaedev/identity": "0.61.0"
+    "@shivaedev/jobs": "0.59.0"
+    "@shivaedev/local-postgres": "0.19.1"
+    "@shivaedev/mcp": "0.18.0"
+    "@shivaedev/native": "0.13.0"
+    "@shivaedev/platform": "0.79.0"
+    "@shivaedev/push": "0.2.0"
+    "@shivaedev/quality": "0.107.0"
+    "@shivaedev/rate-limit": "0.9.12"
+    "@shivaedev/react": "0.83.0"
+    "@shivaedev/reconciler": "0.4.2"
+    "@shivaedev/script": "0.4.1"
+    "@shivaedev/server": "0.64.0"
+    "@shivaedev/service": "0.10.2"
+    "@shivaedev/skills": "0.10.10"
+    "@shivaedev/sql": "0.66.0"
+    "@shivaedev/test": "0.22.0"
+    "@shivaedev/test-kits": "0.48.0"
+    "@shivaedev/test-sql": "0.33.0"
+    "@shivaedev/test-story": "0.72.0"
+    "@shivaedev/types": "0.4.0"
+    "@shivaedev/vitest-rerun": "0.19.1"
+    "@shivaedev/webhooks": "0.16.0"

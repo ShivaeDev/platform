@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env.local
+coverage/
+test-results/
+.browser-check/
+src/generated/*
+!src/generated/README.md

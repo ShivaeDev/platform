@@ -1,0 +1,77 @@
+import { Link } from "@tanstack/react-router";
+import { useId } from "react";
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { useField } from "@shivaedev/form/react.ts";
+import type { Form } from "@shivaedev/form/shape.ts";
+import type { LoadedRow } from "@shivaedev/react/client/adapters/queryRoute.ts";
+import { useEditor } from "@shivaedev/react/client/editor.ts";
+import { FieldError } from "#client/FieldError.tsx";
+import { Button } from "#client/ui/button.tsx";
+import { Input } from "#client/ui/input.tsx";
+import type { Notes } from "#generated/modules/notes/Notes.ts";
+import { NoteDelete } from "#modules/notes/client/Delete.tsx";
+import type { NoteEditFields } from "#modules/notes/model.ts";
+
+function Title<A, E, TRuntimeError>({ form }: { readonly form: Form<typeof NoteEditFields.fields, A, E, TRuntimeError> }) {
+	const title = useField(form, "title");
+	const titleId = useId();
+	const errorId = useId();
+	return (
+		<div className="space-y-2">
+			<label className="block text-sm font-medium" htmlFor={titleId}>
+				Title
+			</label>
+			<Input
+				aria-describedby={title.error ? errorId : undefined}
+				aria-invalid={Boolean(title.error)}
+				id={titleId}
+				onBlur={title.onBlur}
+				onChange={(event) => title.onChange(event.target.value)}
+				value={title.value}
+			/>
+			<FieldError error={title.error} id={errorId} />
+		</div>
+	);
+}
+
+export function NoteEdit({
+	client,
+	note,
+	onDeleted,
+}: {
+	readonly client: ContractClient<typeof Notes>;
+	readonly note: LoadedRow<ReturnType<ContractClient<typeof Notes>["get"]["query"]>>;
+	readonly onDeleted: () => void;
+}) {
+	const noteId = note.loaded.id;
+	const editor = useEditor(client.update, { ...note, fixed: { id: noteId } });
+	const currentNote = editor.query.data;
+	return (
+		<main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6">
+			<Link className="underline" to="/">
+				Back to notes
+			</Link>
+			<h1 className="text-3xl font-semibold tracking-tight">Edit note</h1>
+			<Button disabled={editor.query.pending} onClick={editor.query.refresh} variant="outline">
+				Refresh
+			</Button>
+
+			<form
+				className="bg-card space-y-4 rounded-lg border p-5 shadow-sm"
+				onSubmit={(event) => {
+					event.preventDefault();
+					editor.save();
+				}}
+			>
+				<Title form={editor.form} />
+				<Button disabled={editor.saving} type="submit">
+					{editor.saving ? "Saving…" : "Save note"}
+				</Button>
+				<p aria-live="polite" className="text-muted-foreground text-sm">
+					{editor.dirty ? "Unsaved changes" : "All changes saved"}
+				</p>
+			</form>
+			<NoteDelete client={client} note={currentNote} onDeleted={onDeleted} saving={editor.saving} />
+		</main>
+	);
+}
