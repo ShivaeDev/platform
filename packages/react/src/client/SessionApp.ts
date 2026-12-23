@@ -1,8 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
-import type { Layer } from "effect";
 import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useState } from "react";
-import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
@@ -22,7 +20,6 @@ export interface SessionAppProps extends SessionRouting {
 	readonly auth: RegisteredAuth;
 	readonly checking?: ReactNode;
 	readonly history?: RouterHistory | undefined;
-	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly session: AuthSession<RegisteredSession | null, unknown>;
 }
 
@@ -78,7 +75,6 @@ export function SessionApp({
 	loadFailure,
 	notFound,
 	notices,
-	persist,
 	queryFailure,
 	queryLoading,
 	session: check,
@@ -119,7 +115,6 @@ export function SessionApp({
 		keepSignedOut: kept,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,
-		persist,
 		recheck: check.refresh,
 		redirectTo,
 		session: session ?? undefined,

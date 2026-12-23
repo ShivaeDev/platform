@@ -276,7 +276,7 @@ const publish = useAction(client.publish, {
 
 A handler gets the error and the input. It returns a notice, `"message"` for the error's own message, or `"silent"` for nothing. In a form it can also return `{ field: "title", message: "…" }`, which puts the message beside that input. You can reword a shared rejection in the same way.
 
-`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. If the call crashes, the server gets a report all the same.
+`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. Show it where it still stands after the person closes the dialog or sheet that started the call. If the call crashes, the server gets a report all the same.
 
 ### Where notices appear
 
@@ -369,7 +369,6 @@ startClient(
 		home={Home}
 		notFound={NotFound}
 		notices={Notices}
-		persist={deviceStorage}
 		session={auth.session}
 		shell={Shell}
 	/>,
@@ -431,7 +430,7 @@ The app connects again by itself, and reads again what is on screen. A command t
 
 To show it, read `useConnectionStatus()` from `@shivaedev/react/client/useConnectionStatus.ts`. It is `"live"`, `"reconnecting"`, or `"waiting-for-connection"` while a command waits.
 
-**A reload shows the last answers at once** when `SessionApp` has `persist`. They are then kept in her browser: up to 100 answers, which anybody who uses that browser profile can read. Signing out here removes them. Signing out on another device removes them when the app is next online here. Leave `persist` out when that is not acceptable.
+**A reload shows the last answers at once.** They are kept in her browser: up to 100 answers, which anybody who uses that browser profile can read. Signing out here removes them. Signing out on another device removes them when the app is next online here.
 
 **A screen that must open without waiting** has its query in the module's `warm: [notes.list.query()]`. The app keeps these up to date from sign-in to sign-out, so name only the few that she opens all the time.
 

@@ -18,12 +18,12 @@ function waitersOn(sql: SqlClient.SqlClient, key: string, count: number) {
 export function migrationConcurrency(
 	engine: MigrationEngine,
 	tell: (line: string) => void,
-	run: (migrations: readonly Migration[], options: RunOptions, pauseLoader?: boolean) => Effect.Effect<Applied | string, never, SqlClient.SqlClient>,
+	run: (migrations: readonly Migration[], options: RunOptions) => Effect.Effect<Applied | string, never, SqlClient.SqlClient>,
 ) {
 	const { sql, tables } = engine;
-	function startPaused(migrations: readonly Migration[], options: RunOptions, pauseLoader = false) {
+	function startPaused(migrations: readonly Migration[], options: RunOptions) {
 		return Effect.gen(function* () {
-			const fiber = yield* Effect.forkScoped(run(migrations, options, pauseLoader));
+			const fiber = yield* Effect.forkScoped(run(migrations, options));
 			engine.paused = fiber;
 			yield* Effect.raceFirst(
 				Deferred.await(engine.pause.entered),
@@ -115,11 +115,6 @@ export function migrationConcurrency(
 			Effect.suspend(() => {
 				tell("a runner starts and pauses inside its schema component");
 				return startPaused(migrations, { ...options, components: ["paused component"] });
-			}),
-		startRunnerWithPausedLoader: (migrations: readonly Migration[], options: RunOptions) =>
-			Effect.suspend(() => {
-				tell("an older runner starts and pauses while discovering migrations");
-				return startPaused(migrations, options, true);
 			}),
 	};
 }

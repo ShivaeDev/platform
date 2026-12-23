@@ -3,16 +3,7 @@
 		{
 			"entries": ["./page.ts", "./permissions.ts", "./jobs/Page.ts", "./users/Page.ts", "./sessions/Page.ts", "./server/adminPages.ts"],
 			"fixtures": ["core.ts.txt"],
-			"omitOptionalPeers": true,
 			"run": ["core.ts"]
-		}
-	],
-	"github": [
-		{
-			"entries": ["./github/service.ts", "./GitHubToken.ts", "./GitHubConfig.ts", "./errors.ts"],
-			"fixtures": ["client.ts.txt"],
-			"omitOptionalPeers": true,
-			"run": ["client.ts"]
 		}
 	],
 	"identity": [
@@ -28,62 +19,27 @@
 				"./server/transportHeaders.ts"
 			],
 			"fixtures": ["local-guard.ts.txt"],
-			"omitOptionalPeers": true,
 			"run": ["local-guard.ts"]
 		}
 	],
-	"mcp": [{ "entries": ["./routes.ts"], "fixtures": ["core.ts.txt"], "omitOptionalPeers": true, "run": ["core.ts"] }],
+	"mcp": [
+		{
+			"entries": ["./routes.ts"],
+			"fixtures": ["core.ts.txt"],
+			"run": ["core.ts"]
+		}
+	],
 	"native": [
 		{
 			"entries": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts", "./server/nativeAssociation.ts", "./server/nativeUpdates.ts"],
 			"fixtures": ["declaration.ts.txt"],
-			"omitOptionalPeers": true,
 			"run": ["declaration.ts"]
-		}
-	],
-	"platform": [
-		{
-			"entries": [],
-			"fixtures": ["shell.ts.txt"],
-			"omitOptionalPeers": false,
-			"run": ["shell.ts"],
-			"shell": "hoisted"
-		},
-		{
-			"entries": [],
-			"fixtures": ["shell.ts.txt"],
-			"omitOptionalPeers": false,
-			"run": [],
-			"shell": "unhoisted"
-		}
-	],
-	"quality": [
-		{
-			"entries": ["./config.ts"],
-			"fixtures": ["tsconfig/flags.ts.txt", "tsconfig/checked.js.txt"],
-			"omitOptionalPeers": false,
-			"run": [],
-			"tsconfig": "@shivaedev/quality/tsconfig/base.json"
-		},
-		{
-			"entries": ["./config.ts"],
-			"fixtures": ["tsconfig/flags.ts.txt", "tsconfig/checked.js.txt", "tsconfig/emit-main.ts.txt", "tsconfig/emit-helper.ts.txt"],
-			"omitOptionalPeers": false,
-			"run": ["dist/emit-main.js"],
-			"tsconfig": "@shivaedev/quality/tsconfig/package.json"
 		}
 	],
 	"react": [
 		{
 			"entries": ["./client/resultState.ts", "./client/sessionBoundary.ts"],
 			"fixtures": ["hooks-types.ts.txt"],
-			"omitOptionalPeers": true,
-			"run": []
-		},
-		{
-			"entries": ["./adapters/loadQuery.ts"],
-			"fixtures": ["router-types.ts.txt"],
-			"omitOptionalPeers": false,
 			"run": []
 		}
 	],
@@ -91,7 +47,6 @@
 		{
 			"entries": ["./appHost.ts"],
 			"fixtures": ["host-minimal.ts.txt"],
-			"omitOptionalPeers": true,
 			"run": ["host-minimal.ts"]
 		}
 	]

@@ -65,16 +65,25 @@ function generateFiles(): Plugin {
 		}
 		return entry.round;
 	}
+	async function firstRound({ run }: WatchedGeneration) {
+		started ??= generator.run(run);
+		return await started;
+	}
 	const api: GeneratorApi = {
-		settled: async () => (generation === undefined ? undefined : generator.run((await generation).settled)),
+		async settled() {
+			const watched = await generation;
+			if (watched === undefined) {
+				return;
+			}
+			await firstRound(watched);
+			return await generator.run(watched.settled);
+		},
 	};
 	return {
 		api,
 		async buildStart(this: Rollup.PluginContext) {
 			generation ??= generator.run(watchedGeneration(config?.root ?? "."));
-			const { run } = await generation;
-			started ??= generator.run(run);
-			const round = remember(await started);
+			const round = remember(await firstRound(await generation));
 			if (Option.isSome(round.refusal)) {
 				this.error(round.refusal.value);
 			}

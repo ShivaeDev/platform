@@ -3,7 +3,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppModule } from "#AppModule.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
@@ -46,7 +45,6 @@ export const publishingModule = {
 			),
 	}),
 	migrations: {
-		components: [pgBossSchema()],
 		loader: Migrator.fromRecord({ "001_titles": SqlClient.SqlClient.use((sql) => sql`create table published_titles (title text not null)`) }),
 	},
 	name: "publishing",

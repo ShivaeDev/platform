@@ -11,5 +11,5 @@ export interface WebOptions {
 	readonly policy?: "loopback";
 	readonly routes?: Layer.Layer<never, unknown, unknown>;
 	readonly services?: ModuleLayer;
-	readonly sessions?: Layer.Layer<SessionPolicy>;
+	readonly sessions?: SessionPolicy["Service"];
 }

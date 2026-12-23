@@ -55,23 +55,22 @@ migrationRuns.it(
 
 migrationRuns.it(
 	"two migrations that took the same number are told apart before anything runs",
-	[applied(["1_create_orders", "2_add_order_two", "3_add_order_three"], { release: "first" })],
-	function* ({ assertReady, bodiesRun, componentEvents, migrate, recordedRelease }) {
+	[applied(["1_create_orders", "2_add_order_two", "3_add_order_three"])],
+	function* ({ assertReady, bodiesRun, componentEvents, migrate }) {
 		const renumbered = ["1_create_orders", "2_add_printer_paper", "3_add_order_three", "4_add_order_two"] as const;
 
 		yield* outcomes([
 			[
 				"the deploy",
-				() => migrate(renumbered, { components: ["component observer"], release: "second" }),
+				() => migrate(renumbered, { components: ["component observer"] }),
 				'failed with a bad migration state: Migration 2 is recorded as "add_order_two" but loaded as "add_printer_paper"',
 			],
 			["bodies run", () => bodiesRun(), []],
 			["components run", () => componentEvents(), []],
-			["release", () => recordedRelease(), "first"],
 			[
 				"a server that starts",
 				() => assertReady(renumbered),
-				`${NOT_CURRENT}: migration 2 (add_printer_paper); migration 4 (add_order_two). Run the deployment migration command.`,
+				`${NOT_CURRENT}: migration 2 (add_printer_paper); migration 4 (add_order_two). Run pnpm migrate.`,
 			],
 		]);
 	},
@@ -129,22 +128,19 @@ migrationRuns.it(
 	[],
 	function* ({ assertReady, bodiesRun, existingTables, migrate, pendingWork }) {
 		const migrations = ["1_create_orders", "2_add_order_two"] as const;
-		const options = { components: ["order index"], release: "first" } as const;
+		const options = { components: ["order index"] } as const;
 
 		yield* outcomes([
 			[
 				"the check",
 				() => assertReady(migrations, options),
-				`${NOT_CURRENT}: migration 1 (create_orders); migration 2 (add_order_two); component order index: index missing; component database release: Expected release first; recorded none. Run the deployment migration command.`,
+				`${NOT_CURRENT}: migration 1 (create_orders); migration 2 (add_order_two); component order index: index missing. Run pnpm migrate.`,
 			],
 			[
 				"the pending work as data",
 				() => pendingWork(migrations, options),
 				{
-					components: [
-						{ detail: "index missing", name: "order index" },
-						{ detail: "Expected release first; recorded none", name: "database release" },
-					],
+					components: [{ detail: "index missing", name: "order index" }],
 					migrations: [
 						{ id: 1, name: "create_orders" },
 						{ id: 2, name: "add_order_two" },

@@ -4,8 +4,8 @@ import type { SqlError } from "effect/sql/SqlError";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { inHost } from "#test/app/accountDataVerbs.ts";
 import { ownedModels } from "#test/app/ownedModels.ts";
-import { type HandOverRefused, projectsGoToBob } from "#test/app/ProjectHandOver.ts";
 import { emailOf } from "#test/app/people.ts";
+import { type HandOverRefused, projectsGoToBob } from "#test/app/projectHandOver.ts";
 import { type State, started } from "#test/app/state.ts";
 import { app, configured } from "#test/app/story.ts";
 
@@ -175,7 +175,7 @@ export function pendingCodes(...names: string[]) {
 
 export function givesProjectsToBob(ending?: Effect.Effect<void, HandOverRefused>) {
 	return configured(`the app gives a leaving person's projects to bob${ending === undefined ? "" : ", and that fails at its end"}`, (settings) => {
-		settings.handOver = projectsGoToBob(ending);
+		settings.handOvers = projectsGoToBob(ending);
 	});
 }
 

@@ -139,3 +139,11 @@ export const ranCopiedRateLimits = migrationHost.trait(
 export const jobsSchemaMissing = migrationHost.trait("schema", "the host also needs a pg-boss schema, which is missing", (state) => {
 	state.migrations.components.push(pgBossSchema({ schema: `${state.table}_jobs` }));
 });
+
+export const workersOfAnOlderPlatform = migrationHost.trait("schema", "the table of the workers is the one that Platform 0.81 created", (state) =>
+	Effect.flatMap(
+		SqlClient.SqlClient,
+		(sql) =>
+			sql`create table ${sql(`${state.migrations.table}_workers`)} (process_id text primary key, release text not null, heartbeat timestamptz not null)`,
+	),
+);

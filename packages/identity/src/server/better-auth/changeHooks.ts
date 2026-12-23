@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { invalidationKeys, type Key } from "@shivaedev/changes/keys.ts";
+import type { Key } from "@shivaedev/changes/keys.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import { sessionKeys } from "#signedInSessions.ts";
@@ -16,7 +16,7 @@ const announce = Effect.fnUntraced(function* (keys: readonly Key[]) {
 	if (Option.isNone(sql) || Option.isNone(reactivity)) {
 		return;
 	}
-	yield* invalidateOnCommit(invalidationKeys(keys)).pipe(
+	yield* invalidateOnCommit(keys).pipe(
 		transact(),
 		Effect.catch((error) => Effect.logError("Better Auth change announcement failed; open screens stay stale until they resync", error)),
 		Effect.provideService(SqlClient.SqlClient, sql.value),

@@ -1,7 +1,17 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTimeElement } from "#test/browserTime.ts";
-import { adaChoseUsername, everyoneKeepsNotes, hasRole, pageOpen, peopleStory, renamedStory, signedInToo } from "#test/peopleStory.ts";
+import {
+	adaChoseUsername,
+	everyoneKeepsNotes,
+	hasRole,
+	officeHandsOver,
+	pageOpen,
+	peopleStory,
+	renamedStory,
+	signedInToo,
+	usesTwoFactor,
+} from "#test/peopleStory.ts";
 
 const BERLIN = "Europe/Berlin";
 const GUESTS = Array.from({ length: 17 }, (_, index) => `Guest${String(index + 1).padStart(2, "0")}`);
@@ -129,6 +139,32 @@ peopleStory.it(
 
 		yield* clicks("Ada", "Refresh users");
 		expect(yield* names("Ada")).toStrictEqual(["Ada", "Audrey", "Otto"]);
+	},
+);
+
+peopleStory.it(
+	"when Ada deletes Bob, what two modules hand over runs first, so his notes are hers and his desk is cleared, and his row in a table that only the mounted sign-in knows goes too",
+	[everyoneKeepsNotes, officeHandsOver("clears the desk"), usesTwoFactor("Ada", "Bob")],
+	function* ({ clearedDesks, deletesDirectly, noteOwners, twoFactorOwners }) {
+		yield* outcomes([
+			["the two-factor rows before", twoFactorOwners, ["ada", "bob"]],
+			["Ada deletes Bob", () => deletesDirectly("Ada", "Bob"), "deleted"],
+			["the notes", noteOwners, ["ada", "ada", "audrey", "otto"]],
+			["the cleared desks", clearedDesks, ["bob"]],
+			["the two-factor rows", twoFactorOwners, ["ada"]],
+		]);
+	},
+);
+
+peopleStory.it(
+	"when one of the hand-overs fails, Bob keeps his account and the notes that the other had already given away",
+	[everyoneKeepsNotes, officeHandsOver("finds the desk locked")],
+	function* ({ deletesDirectly, noteOwners, readsUsers }) {
+		yield* outcomes([
+			["Ada deletes Bob", () => deletesDirectly("Ada", "Bob"), "internal server error"],
+			["the notes", noteOwners, ["ada", "audrey", "bob", "otto"]],
+			["the users", () => readsUsers("Ada"), ["Ada", "Audrey", "Bob", "Otto"]],
+		]);
 	},
 );
 

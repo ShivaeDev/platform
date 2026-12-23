@@ -3,6 +3,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRef from "effect/reactivity/AtomRef";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { Reactivity } from "effect/reactivity/Reactivity";
+import type { Origins } from "#draftValues.ts";
 import type { FieldPath, ValueAt } from "#fieldPath.ts";
 import type { FieldMessages } from "#messages.ts";
 import type { PersistedDraftConfig } from "#persistence.ts";
@@ -67,6 +68,8 @@ export interface Form<TFields extends Fields, A, E, TRuntimeError> {
 	) => AtomRef.AtomRef<ValueAt<Encoded<TFields>, TPath>>;
 	// Whether the form opened with text that an earlier visit left, until that text is saved or thrown away.
 	readonly fromBefore: Atom.Atom<boolean>;
+	// The value each edited field grew from; a newer value from the server does not move it.
+	readonly origins: AtomRef.ReadonlyRef<Origins<Encoded<TFields>>>;
 	readonly receive: (values: Encoded<TFields>) => void;
 	readonly revert: () => void;
 	readonly schema: Schema.Struct<TFields>;

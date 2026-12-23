@@ -132,6 +132,7 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					story.tell(`${person} sends the request that makes ${name} ${role}`);
 					return asks(engine, person, (rpc) => rpc["admin.users.changeRole"]({ role, userId: name.toLowerCase() }).pipe(Effect.as("changed")));
 				},
+				clearedDesks: () => Effect.sync(() => engine.departures.clearedDesks),
 				clicks: (person: Member, name: string) => clicks(person, name),
 				confirms: (person: Member, what: "delete" | "revoke") => clicks(person, `Confirm ${what}`),
 				databaseMakes: (person: Member, role: Role) => {
@@ -185,6 +186,11 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					yield* posts(yield* engine.browserOf(name), "sign-up/email", { ...credentials(name), name });
 				}),
 				text: reads(({ container }) => container.textContent),
+				twoFactorOwners: () =>
+					Effect.map(
+						Effect.promise(() => engine.adapter.findMany<{ readonly userId: string }>({ model: "twoFactor" })),
+						(rows) => rows.map(({ userId }) => userId).toSorted(),
+					),
 				untilUpToDate: (person: Member) => pageOf(engine, person).driver.sync(),
 			};
 		},
@@ -207,6 +213,28 @@ export function hasRole(person: Member, role: Role) {
 export const everyoneKeepsNotes = peopleStory.trait("people", "everyone in the team keeps a note", ({ sql, team }) =>
 	Effect.forEach(Object.values(team), ({ user }) => sql`insert into notes (title, user_id) values ('a note', ${user.id})`, { discard: true }),
 );
+
+export function officeHandsOver(desk: "clears the desk" | "finds the desk locked") {
+	return peopleStory.trait("people", `for a person who leaves, one module gives the notes to Ada and another ${desk}`, ({ departures }) =>
+		Effect.sync(() => Object.assign(departures, { deskLocked: desk === "finds the desk locked", notesGoTo: "ada" })),
+	);
+}
+
+export function usesTwoFactor(...people: readonly Member[]) {
+	return peopleStory.trait(
+		"people",
+		`${people.join(" and ")} sign in with two factors, which the app adds only where it mounts`,
+		({ adapter, team }) =>
+			Effect.forEach(
+				people,
+				(person) =>
+					Effect.promise(() =>
+						adapter.create({ data: { backupCodes: "codes", secret: "secret", userId: team[person].user.id }, model: "twoFactor" }),
+					),
+				{ discard: true },
+			),
+	);
+}
 
 export const bobSignedInLongAgo = peopleStory.trait("people", "Bob signed in on 1 January and was last here on 2 January", ({ accounts, team }) =>
 	Effect.promise(() =>

@@ -26,6 +26,7 @@ export interface PersistedDraftConfig {
 }
 
 export interface StoredValues<TValues> {
+	// For an edited field this is the value that the edit grew from.
 	readonly baseline: TValues;
 	readonly edited: readonly string[];
 	readonly values: TValues;

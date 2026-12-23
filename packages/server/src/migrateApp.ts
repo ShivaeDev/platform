@@ -20,7 +20,7 @@ export function migrateApp(app: AppDescription): Effect.Effect<void, unknown, un
 	const migrated = redactedHost({ config: { sensitiveKeys: app.sensitiveKeys ?? [] } }, () =>
 		Layer.unwrap(
 			Effect.gen(function* () {
-				return describedDatabase(app, yield* describedModules(app), "migrate", yield* appRelease).pipe(
+				return (yield* describedDatabase(app, yield* describedModules(app), "migrate", yield* appRelease)).pipe(
 					Layer.tap(() => Effect.logInfo("Migrations applied")),
 				);
 			}),

@@ -4,8 +4,7 @@ import { Migrator, SqlClient } from "effect/sql";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
@@ -30,10 +29,10 @@ const letterJobs = jobModule(Letters.layer, {
 
 const app = {
 	database: {},
-	jobs: { client: pgBossLayer(), runIn: "web" },
+	jobs: { runIn: "web" },
 	modules: appModules([
 		{
-			migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters }) },
+			migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters }) },
 			name: "letters",
 			queues: letterJobs.queues,
 			services: letterJobs.producer,

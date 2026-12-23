@@ -22,9 +22,8 @@ What only the web server has, such as the sign-in and the pages, goes into an Ef
 
 ```ts
 // web.ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { AppAuth } from "./AppAuth.ts";
 
@@ -33,7 +32,7 @@ export const web = Effect.gen(function* () {
 	return {
 		assets: { root: "dist" },
 		routes,
-		sessions: Layer.succeed(SessionPolicy, sessions),
+		sessions,
 	} satisfies WebOptions;
 });
 ```
@@ -79,13 +78,15 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `requestServices`   | services that are built for each call because they need to know who is calling                        |
-| `ports`             | services from outside that a test may want to replace                                                 |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
-| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
+| Field                 | What it brings                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestServices`     | services that are built for each call because they need to know who is calling                                                                      |
+| `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts`     |
+| `ports`               | services from outside that a test may want to replace                                                                                               |
+| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
+| `queues`, `workers`   | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                               |
+| `accountHandOver`     | what happens to shared data [before an account is deleted](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/personal-data.md) |
+| `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                             |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -97,12 +98,17 @@ Say in the description where the jobs run:
 export const app = {
 	auth: AppAuth,
 	database: {},
-	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
+	jobs: { runIn: "worker", services: mailerLayer() },
 	modules: appModules([notes]),
 } satisfies AppDescription;
 ```
 
-With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). The host connects to [pg-boss](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) in the app's own database, and your migration step makes and upgrades its tables.
+
+| In `jobs`        | What it decides                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `schema`         | The PostgreSQL schema of the tables, `pgboss` without it. Change it later and the waiting jobs stay in the old one. |
+| `maxConnections` | The most connections each process opens for its jobs, beside those of `database.maxConnections`.                    |
 
 `auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. When your sign-in has roles, the host also serves the admin area's Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
 
@@ -252,7 +258,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
 | a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
 | a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.         |
-| a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
+| a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
 | an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
 

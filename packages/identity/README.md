@@ -15,15 +15,14 @@ The web server mounts it:
 
 ```ts
 // src/server/web.ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
-	return { assets: { root: "dist" }, routes, sessions: Layer.succeed(SessionPolicy, sessions) } satisfies WebOptions;
+	return { assets: { root: "dist" }, routes, sessions } satisfies WebOptions;
 });
 ```
 
@@ -252,10 +251,9 @@ The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";
-import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-export const accountRegistration = { module: Account, services: accountDeletion(AppAuth) } satisfies AppModule;
+export const accountRegistration = { module: Account } satisfies AppModule;
 ```
 
 The browser takes its contract from `@shivaedev/identity/generated/Account.ts`, and React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) runs it. A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
@@ -300,13 +298,13 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it. Say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
 
 ## Start from the last session
 
-Somebody who comes back sees the app at once when you pass `remember: browserSessionMemory` to React's [`authSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#know-who-is-signed-in). The session is checked in the background.
+Somebody who comes back sees the app at once, because React's [`authSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#know-who-is-signed-in) starts from the last session. The session is checked in the background.
 
-The browser keeps the person's id, their permissions and when the session ends, never the login itself. A screen that shows the name or the email address reads it with a query. After a sign-out on another device, this one still opens the app until the check has answered; the server refuses every request meanwhile.
+The browser keeps the person's id, name, email address, whether they confirmed it, their permissions and when the session ends, never the login itself. A screen that shows another field of theirs reads it with a query. After a sign-out on another device, this one still opens the app until the check has answered; the server refuses every request meanwhile.
 
 ## Sign in on the phone
 

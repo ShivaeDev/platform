@@ -7,7 +7,6 @@ import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
@@ -57,7 +56,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 			ManagedRuntime.make(
 				webHost(
 					{ database: {}, modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }]) },
-					Effect.succeed({ routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) }),
+					Effect.succeed({ routes: mounted.routes, sessions: mounted.sessions }),
 				).pipe(
 					Layer.provide(recorder.layer),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(databaseUrl), "PORT": "0" } }))),

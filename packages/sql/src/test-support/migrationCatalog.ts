@@ -1,6 +1,5 @@
 import { Deferred, Effect } from "effect";
 import type { Migrator } from "effect/sql";
-import { readPostgresRelease } from "#postgresRelease.ts";
 import type { SchemaComponent } from "#SchemaComponent.ts";
 import type { MigrationEngine } from "#test/migrationEngine.ts";
 
@@ -18,7 +17,7 @@ export type MigrationName =
 
 export type Migration = `${number}_${MigrationName}`;
 
-export type ComponentName = "failing jobs storage" | "order index" | "release watcher" | "paused component" | "component observer";
+export type ComponentName = "failing jobs storage" | "order index" | "paused component" | "component observer";
 
 function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unknown, unknown>> {
 	const { sql, tables } = engine;
@@ -95,14 +94,6 @@ export function componentOf(engine: MigrationEngine, name: ComponentName): Schem
 				pending: Effect.map(sql<{ readonly name: string | null }>`select to_regclass(${index})::text as name`, ([row]) =>
 					row?.name === null || row === undefined ? "index missing" : undefined,
 				),
-			};
-		case "release watcher":
-			return {
-				apply: Effect.map(readPostgresRelease(tables.ledger), (marker) => {
-					engine.releasesSeenByComponents.push(marker?.release ?? "none");
-				}),
-				name,
-				pending: Effect.succeed(undefined),
 			};
 	}
 }

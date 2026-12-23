@@ -18,6 +18,8 @@ Next steps:
   pnpm dev
 ```
 
+pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm --config.minimum-release-age=0 create @shivaedev/app my-app` takes the newest.
+
 ## Create and run
 
 The package contains a snapshot of the starter made when it is packed, without the files under `src/generated` except that folder's README, since a generated app's first install writes them. Platform dependencies use exact versions from the starter's `published-versions.json`; its self-contained pnpm catalog pins the remaining dependencies. A generated app gets only the pins that its manifest or its overrides refer to.
