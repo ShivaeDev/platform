@@ -118,6 +118,8 @@ type ScreenPath<TScreen> =
 		? TPage["path"] | (TPage extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
 		: never;
 
+type ScreenContract<TScreen extends AdminScreen> = TScreen["page"]["contract"];
+
 type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeof screenRoute<TPath>> : never;
 
 // The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
@@ -126,7 +128,7 @@ export type AdminAreaRoute<TScreens extends readonly AdminScreen[]> =
 
 export function adminApp<const TScreens extends readonly AdminScreen[]>(
 	options: AdminAppOptions & { readonly screens: TScreens },
-): ClientModule<AdminAreaRoute<TScreens>, never>;
+): ClientModule<AdminAreaRoute<TScreens>, never, Readonly<Record<string, ScreenContract<(typeof readyScreens)[number] | TScreens[number]>>>>;
 export function adminApp({ screens: own, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
 	const ready = readyScreens.filter((screen) => !own.some(({ page }) => page === screen.page));
 	const screens = Arr.sortWith([...ready, ...own], ({ page }) => page.path, Order.String);

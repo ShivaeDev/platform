@@ -54,6 +54,10 @@ export function visits(person: Person, path: string) {
 	});
 }
 
+export function coaches(coach: Person, ...clients: readonly Person[]) {
+	return notesApp.trait("server", `${coach} coaches ${clients.join(" and ")}`, ({ host }) => Effect.sync(() => host.people.coaches(coach, clients)));
+}
+
 export function isAdmin(person: Person) {
 	return notesApp.trait("server", `${person} is an admin`, ({ host }) => Effect.sync(() => host.people.makesAdmin(person, true)));
 }

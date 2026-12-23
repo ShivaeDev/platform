@@ -20,6 +20,11 @@ export default defineConfig({
 			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
+			"files": ["packages/react/src/client/useClient.ts"],
+			"reason": "Every app imports this hook by its name, and a hook's name starts with use.",
+			"rules": ["files/named-after-export"],
+		},
+		{
 			"files": ["packages/command/src/runCommand.ts"],
 			"reason": "This is the one runner that every other process start goes through.",
 			"rules": ["biome/lint/style/noRestrictedImports"],

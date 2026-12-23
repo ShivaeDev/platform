@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { appHas, blocksStorage, has, note, opens } from "#test/notes/traits.ts";
+import { appHas, blocksStorage, coaches, has, note, opens } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const bridged = appHas("drafts behind a slow bridge");
@@ -93,18 +93,18 @@ notesApp.it("a save that failed is still there to try again after a reload", [ha
 
 notesApp.it(
 	"what alice began to write for bob is not in the same form for carol or for herself, and is there again for bob",
-	[hasMilk, opens("alice", "/clients/bob")],
+	[coaches("alice", "bob", "carol"), opens("alice", "/clients/bob")],
 	function* ({ alice }) {
-		yield* alice.types("New note", "Run 5 km");
+		yield* alice.types("New entry", "Run 5 km");
 
-		yield* alice.follows("carol");
-		expect(yield* alice.field("New note")).toBe("");
+		yield* alice.presses("Look at carol");
+		expect(yield* alice.field("New entry")).toBe("");
 
-		yield* alice.opensTab("/");
-		expect(yield* alice.field("New note")).toBe("");
+		yield* alice.opensTab("/diary");
+		expect(yield* alice.field("New entry")).toBe("");
 
 		yield* alice.opensTab("/clients/bob");
-		expect(yield* alice.field("New note")).toBe("Run 5 km");
+		expect(yield* alice.field("New entry")).toBe("Run 5 km");
 	},
 );
 

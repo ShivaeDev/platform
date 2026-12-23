@@ -8,6 +8,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { builtPages } from "#test/notes/builtPages.ts";
+import { Diary, Me } from "#test/notes/Diary.ts";
 import type { notesInMemory } from "#test/notes/inMemory.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { people } from "#test/notes/people.ts";
@@ -37,8 +38,12 @@ export const openHost = Effect.fnUntraced(function* <R>(notes: NotesLayer<R>) {
 				appHost({
 					assets: { root: site.root },
 					config: { gracefulShutdownTimeout: "100 millis", maxBodySize: BODY_LIMIT, port: on },
-					group: Notes.omit(...forgets),
-					handlers: moduleHandlers(Notes).pipe(Layer.provide(Layer.succeed(BoundaryWording, wording)), Layer.provideMerge(authenticatedUserLayer())),
+					group: Notes.omit(...forgets).merge(Diary, Me),
+					handlers: Layer.mergeAll(moduleHandlers(Notes), moduleHandlers(Diary), moduleHandlers(Me)).pipe(
+						Layer.provide(Layer.succeed(BoundaryWording, wording)),
+						Layer.provideMerge(authenticatedUserLayer()),
+						Layer.provideMerge(sessions.coaching),
+					),
 					routes: sessions.routes,
 					services: Layer.succeedContext(Context.add(kept, NoteStore, faults.faulty(store))),
 					sessions: sessions.policy,
