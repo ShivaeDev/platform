@@ -26,23 +26,20 @@ const makeNotesRepository = makeRepository(StoredNote, { collection: notes });
 
 A model with `bucket` fields needs `collection`, and the collection names the table: `collection("water_entries", ...)` makes a repository on `water_entries`, and `tableName` is not accepted beside it. Its bucket fields must match the model's. Otherwise building the repository dies with `BucketRegistrationError` before any write, and its message names what to change, as the [registration stories](../../packages/sql/src/bucketRegistration.spec.ts) show.
 
-Repository writes derive record keys and affected old and new bucket keys from the rows SQL returns, inside the write's transaction. Moving a note between owners announces both owners' buckets. A command whose writes go through these repositories declares no `invalidates` and calls no invalidation helper at its write sites. A command declares `invalidates` only for a change that no repository write or recorded `changes` announces, such as a write to a store outside PostgreSQL; the host publishes those keys after the handler returns, and the live queries that read them rerun. The [announcement stories](../../packages/sql/src/announcedWrites.spec.ts) cover inserts, moves and deletes against PostgreSQL.
+Repository writes derive record keys and affected old and new bucket keys from the rows SQL returns, inside the write's transaction. Moving a note between owners announces both owners' buckets. A command whose writes go through these repositories declares no `invalidates` and calls no invalidation helper at its write sites. A command declares `invalidates` only for a change that neither a repository write nor `invalidateOnCommit` announces, such as a write to a store outside PostgreSQL; the host publishes those keys after the handler returns, and the live queries that read them rerun. The [announcement stories](../../packages/sql/src/announcedWrites.spec.ts) cover inserts, moves and deletes against PostgreSQL.
 
 Use `transact` from `@shivaedev/sql/transact.ts` for an enclosing transaction, in request handlers and workers alike. A repository write opens `transact` when called alone and joins an enclosing one. Its pre-commit hook sends PostgreSQL NOTIFY on the writing connection, so rollback discards the notification with the write, as the [commit and rollback stories](../../packages/sql/src/changeFeed.spec.ts) prove. A bare native transaction has no observed commit boundary.
 
 ### Raw SQL writers
 
-Only raw-SQL writers declare write keys manually. Use `changes` from `@shivaedev/sql/changes.ts` to name the affected records and buckets once, then call its `record()` method inside the same `transact` as the SQL write. For a title change scoped to a known owner, using the `notes` collection declared above:
+Only raw-SQL writers declare write keys manually. Pass the affected records and buckets to `invalidateOnCommit` inside the same `transact` as the SQL write. For a title change scoped to a known owner, using the `notes` collection declared above:
 
 ```ts
-import { changes } from "@shivaedev/sql/changes.ts";
-import { transact } from "@shivaedev/sql/transact.ts";
-
-const renamed = changes({ notes: [notes.item(id), notes.bucket.userId(userId)] });
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 
 yield* Effect.gen(function* () {
 	yield* sql`update notes set title = ${title} where id = ${id} and user_id = ${userId}`;
-	yield* renamed.record();
+	yield* invalidateOnCommit([notes.item(id), notes.bucket.userId(userId)]);
 }).pipe(transact());
 ```
 

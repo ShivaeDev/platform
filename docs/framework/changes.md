@@ -14,20 +14,16 @@ After a hosted command's handler returns, the host publishes the keys its `inval
 
 When a command is saved but its declared keys cannot be sent, the command still succeeds and the server logs an error. Open pages show the change when they next read, for example when somebody comes back to the tab.
 
-Use `invalidateOnCommit` inside `transact` for derived keys that neither a repository write nor the command declaration names. Called outside any transaction, it sends the keys to every process at once, as the [change notification stories](../../packages/sql/src/changeFeed.spec.ts) show. Raw SQL writers declare their changes once with `changes` from `@shivaedev/sql/changes.ts`:
+Use `invalidateOnCommit` inside `transact` for derived keys that neither a repository write nor the command declaration names. Called outside any transaction, it sends the keys to every process at once, as the [change notification stories](../../packages/sql/src/changeFeed.spec.ts) show. A raw SQL write names the records and buckets it touches the same way:
 
 ```ts
-const moved = changes({
-  notes: [notes.item(id), notes.bucket.listId(oldList), notes.bucket.listId(newList), notes.bucket.owner(owner)],
-});
-
 yield* Effect.gen(function* () {
   yield* sql`update notes set "listId" = ${newList} where id = ${id}`;
-  yield* moved.record();
+  yield* invalidateOnCommit([notes.item(id), notes.bucket.listId(oldList), notes.bucket.listId(newList), notes.bucket.owner(owner)]);
 }).pipe(transact());
 ```
 
-`moved.record({ publication: "local" })` refreshes local readers after commit without sending NOTIFY. `invalidateOnCommit(keys, { publication: "local" })` supports the same option. Publication defaults to `"shared"`; shared recordings in the same transaction still publish, and a key recorded both ways publishes once. Both kinds disappear on rollback.
+`invalidateOnCommit(keys, { publication: "local" })` refreshes local readers after commit without sending NOTIFY. Publication defaults to `"shared"`; shared recordings in the same transaction still publish, and a key recorded both ways publishes once. Both kinds disappear on rollback.
 
 ## Host and session defaults
 

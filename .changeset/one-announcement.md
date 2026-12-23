@@ -4,4 +4,7 @@
 
 ### Breaking
 
-- `changes` from `@shivaedev/sql/changes.ts` is gone: `invalidateOnCommit` from `@shivaedev/sql/transact.ts` does the same and takes the keys directly. Replace `changes({ notes: [notes.item(id)] }).record()` with `invalidateOnCommit([notes.item(id)])`, and put the keys of several tables into the one list. An option given to `record` becomes the second argument.
+- `@shivaedev/sql`: `changes` from `@shivaedev/sql/changes.ts` is gone. `invalidateOnCommit` from `@shivaedev/sql/transact.ts` does the same and takes the keys as one list:
+  - `changes({ notes: [notes.item(id)] }).record()` becomes `invalidateOnCommit([notes.item(id)])`.
+  - `changes({ notes: [notes.item(id)], lists: [lists.item(listId)] }).record()` becomes `invalidateOnCommit([notes.item(id), lists.item(listId)])`.
+  - `.record({ publication: "local" })` becomes the second argument of `invalidateOnCommit`.
