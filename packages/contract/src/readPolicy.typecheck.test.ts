@@ -5,7 +5,6 @@ import { type InternalServerError, ServiceUnavailable } from "@shivaedev/errors/
 import { contract } from "#contract.ts";
 import type { LiveServer } from "#live-server/service.ts";
 import { subscribe as subscribeQueries } from "#live-server/subscribe.ts";
-import type { makeLiveServer } from "#makeLiveServer.ts";
 import { query } from "#operation.ts";
 import { querySubscription } from "#querySubscription.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
@@ -45,15 +44,8 @@ const Pushed = contract("pushed", {
 });
 type PushedChanges = Extract<RpcGroup.Rpcs<typeof Pushed>, { readonly _tag: "pushed.$changes" }>;
 declare const pushedRpc: PushedChanges;
-declare const live: Effect.Success<typeof makeLiveServer>;
 const pending = querySubscription(pushedRpc, [{ payload: undefined, query: "read" }], Option.none());
 declare const subscription: Effect.Success<typeof pending>;
-const pushed = live.subscribe(subscription, () => Effect.asVoid(Database));
-expectTypeOf<Stream.Services<typeof pushed>>().toEqualTypeOf<Database>();
-expectTypeOf<Stream.Error<typeof pushed>>().toEqualTypeOf<
-	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
->();
-
 const sharedPushed = subscribeQueries(subscription, () => Effect.asVoid(Database));
 const explicitPushed = subscribeQueries<Effect.Error<typeof pending>, Database>(subscription, () => Effect.asVoid(Database));
 expectTypeOf(explicitPushed).toEqualTypeOf<typeof sharedPushed>();

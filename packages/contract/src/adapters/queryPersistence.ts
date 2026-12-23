@@ -1,9 +1,10 @@
 import { Effect, Exit, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { RETAINED_CAPACITY } from "#adapters/retainedQueries.ts";
+import { runtimeTimer } from "#adapters/runtimeTimer.ts";
 import { storageOperation, storageQueue } from "#adapters/storedQueryAccess.ts";
 import type { StoredQuery } from "#QueryStorage.ts";
+import { RETAINED_CAPACITY } from "#retainedQueries.ts";
 import { type StoredForm, storedQueries } from "#storedQueries.ts";
 
 export const STORED_WRITE_WINDOW = "1 second";
@@ -62,16 +63,7 @@ export const queryPersistence = Atom.keepAlive(
 			removed.add(key);
 		}
 		function schedule(runtime: Atom.AtomRuntime<unknown, unknown>) {
-			if (stop !== undefined) {
-				return;
-			}
-			const timer = Atom.make((context) => {
-				const services = context(runtime);
-				if (AsyncResult.isSuccess(services)) {
-					context.addFinalizer(Effect.runCallbackWith(services.value)(Effect.sleep(STORED_WRITE_WINDOW).pipe(Effect.andThen(Effect.sync(flush)))));
-				}
-			}).pipe(Atom.setIdleTTL(0));
-			stop = registry.mount(timer);
+			stop ??= registry.mount(runtimeTimer(runtime, STORED_WRITE_WINDOW, flush));
 		}
 		function evict() {
 			let bytes = [...kept.values()].reduce((total, size) => total + size, 0);

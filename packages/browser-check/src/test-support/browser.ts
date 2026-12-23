@@ -35,12 +35,19 @@ export const browser = storyKit({
 				.filter((line) => line.startsWith(PREFIX))
 				.map((line) => inWords(line.slice(PREFIX.length)));
 		}
+		function runsAt(url: string, args: readonly string[]) {
+			return Effect.map(runCli(root, url, args, run.credentials), (result) => {
+				run.last = result;
+			});
+		}
 		return {
 			checks: (...args: readonly string[]) => {
 				story.tell(`browser-check looks at the running app with ${args.join(" ")}`);
-				return Effect.map(runCli(root, host.url, args, run.credentials), (result) => {
-					run.last = result;
-				});
+				return runsAt(host.url, args);
+			},
+			checksAddress: (url: string) => {
+				story.tell(`browser-check is given the address ${url}`);
+				return runsAt(url, []);
 			},
 			outcome: () =>
 				Effect.map(finished(), (result) => {

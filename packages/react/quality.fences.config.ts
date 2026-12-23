@@ -27,9 +27,9 @@ export default [
 			illegal: ["packages/react/src/client/resultState.ts", external("vitest")],
 			legal: ["packages/react/src/client/resultState.ts", external("effect")],
 		}),
-	fence("react-dom-only-for-the-notice-corner")
-		.because("Browser code needs react-dom only to show notices outside its root; mounting belongs to the app and rendering to the build.")
-		.from(browserCode.except(files("packages/react/src/client/NoticeCorner.ts")))
+	fence("react-dom-only-for-the-page-root-and-the-notice-corner")
+		.because("Browser code needs react-dom only to start the page and to show notices outside its root; rendering belongs to the build.")
+		.from(browserCode.except(files("packages/react/src/client/NoticeCorner.ts", "packages/react/src/client/start.ts")))
 		.mayNotImport(modules("react-dom"))
 		.demonstratedBy({
 			illegal: ["packages/react/src/client/notices.ts", external("react-dom/server")],

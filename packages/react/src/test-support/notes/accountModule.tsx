@@ -12,12 +12,14 @@ import { Written } from "#test/notes/Written.tsx";
 export function accountModule(auth: BrowserAuth, { own }: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }) => ({
 		routes: (root) => [
-			createRoute({
-				component: (): ReactElement => <SignInPage signIn={auth.signIn} />,
-				getParentRoute: () => root,
-				path: "/sign-in",
-				staticData: { signedOut: true },
-			}),
+			...["/sign-in", "/join"].map((path) =>
+				createRoute({
+					component: (): ReactElement => <SignInPage signIn={auth.signIn} />,
+					getParentRoute: () => root,
+					path,
+					staticData: { signedOut: true },
+				}),
+			),
 			createRoute({
 				component: (): ReactElement => (
 					<AccountPage auth={auth}>

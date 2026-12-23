@@ -46,13 +46,6 @@ export interface DatabaseEngine {
 	answered: unknown;
 	clientsCreated: number;
 	readonly clock: WatchedPgBossClock;
-	readonly inspectionWatches: Map<
-		string,
-		{
-			readonly revision: number;
-			readonly signal: { readonly revision: Effect.Effect<number>; readonly waitForChange: (after: number) => Effect.Effect<number> };
-		}
-	>;
 	readonly jobs: Map<string, Labelled>;
 	readonly labels: Map<string, string>;
 	readonly logs: LogRecorder;
@@ -93,7 +86,6 @@ export function databaseEngine(
 		answered: "nothing asked yet",
 		clientsCreated: 0,
 		clock: new WatchedPgBossClock(now, work),
-		inspectionWatches: new Map(),
 		jobs: new Map(),
 		labels,
 		logs,

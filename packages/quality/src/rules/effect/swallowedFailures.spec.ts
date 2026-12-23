@@ -1,107 +1,98 @@
 import { failureHonesty } from "#rules/effect/failureHonesty.ts";
-import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { withoutMarks } from "#testing/annotatedFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository();
+const READOUTS = `import { Effect } from "effect";
 
-const EFFECT_IMPORT = 'import { Effect as E, FileSystem, Schedule } from "effect";';
+declare const work: Effect.Effect<string, Error>;
+const failureOf = (error: unknown) => String(error);
+export const direct = Effect.catch(work, (error) => Effect.succeed(failureOf(error))); // reported: Catch turns
+export const interpolated = work.pipe(Effect.catch((error) => Effect.succeed(\`failed with \${failureOf(error)}\`))); // reported: Catch turns
+export const tagged = work.pipe(Effect.catch((error) => Effect.succeed(error.name === "Unavailable" ? "unavailable" : "refused"))); // reported: Catch turns
+export const wrapped = work.pipe(Effect.catch((error) => (Effect.succeed(failureOf(error))))); // reported: Catch turns
+`;
 
-for (const { name, rejected, accepted, message } of [
-	{
-		accepted:
-			'export const loop = E.forever(work.pipe(E.retry({ times: 3, schedule: spaced }), E.catchTag("Unavailable", reportUnavailable))).pipe(E.forkScoped);',
-		message:
-			"Forked forever loop dies on failure. Catch a named reason within each iteration and wait on backoff(first, maximum) from @shivaedev/errors/backoff.ts before the next one, or expose an explicit unavailable state and supervise termination.",
-		name: "a forked forever loop that dies",
-		rejected: "export const loop = E.forever(work).pipe(E.orDie, E.forkScoped);",
-	},
-	{
-		accepted: 'export const read = work.pipe(E.retry({ while: isConflict, schedule: Schedule.spaced("1 second") }));',
-		message:
-			"Retry has while without times or schedule. Use a Schedule that paces retries. Use backoff(first, maximum) from @shivaedev/errors/backoff.ts without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.",
-		name: "an unpaced conditional retry",
-		rejected: "export const read = work.pipe(E.retry({ while: isConflict }));",
-	},
-	{
-		accepted: 'export const read = work.pipe(E.catchTag("Missing", () => E.succeed(false)));',
-		message:
-			"Catch turns every failure into success. Catch a named reason with catchTag or catchIf and re-fail the rest, or model an explicit unavailable state.",
-		name: "a blanket catch returning success",
-		rejected: "export const read = work.pipe(E.catch(() => E.succeed(false)));",
-	},
-	{
-		accepted:
-			'export const read = E.gen(function* () { const fs = yield* FileSystem.FileSystem; return yield* fs.readFileString("config").pipe(E.catchIf((error) => error.reason._tag === "NotFound", () => E.succeed(undefined))); });',
-		message:
-			"FileSystem failure becomes absence or success. Catch a named reason such as NotFound, re-fail other errors, or return an explicit unavailable state.",
-		name: "a FileSystem failure returning absence",
-		rejected:
-			'export const read = E.gen(function* () { const fs = yield* FileSystem.FileSystem; return yield* fs.readFileString("config").pipe(E.option); });',
-	},
-]) {
-	ruleCases.it(
-		`effect/failure-honesty reports ${name} and accepts its typed alternative`,
-		[repository.has({ content: `${EFFECT_IMPORT}\n${rejected}\n${accepted}`, path: "src/work.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(failureHonesty);
+const SHOP = {
+	"src/adapters/aliases.ts": `import * as E from "effect/Effect";
+import * as FS from "effect/FileSystem";
 
-			yield* assertThat(findings, (actual) => actual.toEqual([{ file: "src/work.ts", line: 2, message }]));
-		},
-	);
-}
+const recover = () => E.succeed([]);
+const retry = E.retry;
+const fallback = E.succeed([]);
+export const loop = E.forkScoped(E.orDie(E.forever(work))); // reported: Forked forever loop
+export const unpaced = work.pipe(retry({ while: isConflict })); // reported: Retry has while
+export const named = E.catch(work, recover); // reported: Catch turns
+export const branches = work.pipe(E.catch((error) => { if (error.flag) return E.succeed(1); return E.succeed(2); })); // reported: Catch turns
+export const either = work.pipe(E.catch((error) => (error.flag ? E.succeed(1) : E.void))); // reported: Catch turns
+export const constant = work.pipe(E.catch(() => fallback)); // reported: Catch turns
+export const size = E.gen(function* () {
+	const fs = yield* FS.FileSystem;
+	const files = fs;
+	return yield* E.option(files.stat("config")); // reported: FileSystem failure
+});
+export const text = E.gen(function* () {
+	const fs = yield* FS.FileSystem;
+	return yield* fs.readFileString("config").pipe(E.orElseSucceed(() => "")); // reported: FileSystem failure
+});
+`,
+	"src/readouts.ts": READOUTS,
+	"src/test-support/readouts.ts": withoutMarks({ readouts: READOUTS })[0]?.content ?? "",
+	"src/test-support/swallows.ts": `import { Effect } from "effect";
 
-ruleCases.it(
-	"effect/failure-honesty follows local aliases, nested calls, catch branches and FileSystem recovery",
-	[
-		repository.has({
-			content: [
-				'import * as E from "effect/Effect";',
-				'import * as FS from "effect/FileSystem";',
-				"const recover = () => E.succeed([]);",
-				"const retry = E.retry;",
-				"export const one = E.forkScoped(E.orDie(E.forever(work)));",
-				"export const two = work.pipe(retry({ while: isConflict }));",
-				"export const three = E.catch(work, recover);",
-				"export const four = work.pipe(E.catch((error) => { if (error.flag) return E.succeed(1); return E.succeed(2); }));",
-				'export const five = E.gen(function* () { const fs = yield* FS.FileSystem; const files = fs; return yield* E.option(files.stat("config")); });',
-				'export const six = E.gen(function* () { const fs = yield* FS.FileSystem; return yield* fs.readFileString("config").pipe(E.orElseSucceed(() => "")); });',
-				"const fallback = E.succeed([]);",
-				"export const seven = work.pipe(E.catch(() => fallback));",
-				"export const eight = work.pipe(E.catch((error) => (error.flag ? E.succeed(1) : E.void)));",
-			].join("\n"),
-			path: "src/adapters/work.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(failureHonesty);
+declare const work: Effect.Effect<string, Error>;
+export const ignores = work.pipe(Effect.catch(() => Effect.succeed("connection failed"))); // reported: Catch turns
+export const unused = work.pipe(Effect.catch((error) => Effect.succeed("unrecognized failure"))); // reported: Catch turns
+export const branch = work.pipe(Effect.catch((error) => (error.name === "A" ? Effect.succeed(error.name) : Effect.succeed("other")))); // reported: Catch turns
+export const cause = work.pipe(Effect.catchCause((failure) => Effect.succeed(String(failure)))); // reported: Catch turns
+const translate = (error: unknown) => Effect.succeed(String(error));
+export const named = work.pipe(Effect.catch(translate)); // reported: Catch turns
+`,
+	"src/work.ts": `import { Effect, FileSystem, Schedule } from "effect";
 
-		yield* assertThat(
-			findings.map(({ line }) => line),
-			(actual) => actual.toEqual([5, 6, 7, 8, 9, 10, 12, 13]),
-		);
-	},
+export const loop = Effect.forever(work).pipe(Effect.orDie, Effect.forkScoped); // reported: Forked forever loop dies on failure. Catch a named reason within each iteration and wait on backoff(first, maximum) from @shivaedev/errors/backoff.ts before the next one, or expose an explicit unavailable state and supervise termination.
+export const supervised = Effect.forever(
+	work.pipe(Effect.retry({ times: 3, schedule: spaced }), Effect.catchTag("Unavailable", reportUnavailable)),
+).pipe(Effect.forkScoped);
+
+export const unpaced = work.pipe(Effect.retry({ while: isConflict })); // reported: Retry has while without times or schedule. Use a Schedule that paces retries. Use backoff(first, maximum) from @shivaedev/errors/backoff.ts without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.
+export const paced = work.pipe(Effect.retry({ while: isConflict, schedule: Schedule.spaced("1 second") }));
+export const counted = work.pipe(Effect.retry({ while: isConflict, times: 3 }));
+
+export const swallowed = work.pipe(Effect.catch(() => Effect.succeed(false))); // reported: Catch turns every failure into success. Catch a named reason with catchTag or catchIf and re-fail the rest, or model an explicit unavailable state.
+export const missing = work.pipe(Effect.catchTag("Missing", () => Effect.succeed(false)));
+export const refails = work.pipe(
+	Effect.catch((error) => (error.reason._tag === "NotFound" ? Effect.succeed(undefined) : Effect.fail(error))),
+);
+export const refailsLater = work.pipe(
+	Effect.catch((error) => {
+		if (error.reason._tag === "NotFound") return Effect.void;
+		return Effect.fail(error);
+	}),
 );
 
-ruleCases.it(
-	"effect/failure-honesty accepts bounded retries, re-failing branches and unrelated APIs",
-	[
-		repository.has({
-			content: [
-				EFFECT_IMPORT,
-				"export const one = work.pipe(E.retry({ while: isConflict, times: 3 }));",
-				'export const two = work.pipe(E.catch((error) => error.reason._tag === "NotFound" ? E.succeed(undefined) : E.fail(error)));',
-				'export const three = work.pipe(E.catch((error) => { if (error.reason._tag === "NotFound") return E.void; return E.fail(error); }));',
-				"export const four = E.option(E.currentSpan);",
-				"const other = { catch: (f) => f(), retry: (x) => x };",
-				"export const five = other.catch(() => E.succeed(false));",
-				"export const six = other.retry({ while: isConflict });",
-			].join("\n"),
-			path: "src/work.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(failureHonesty);
+export const absent = Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	return yield* fs.readFileString("config").pipe(Effect.option); // reported: FileSystem failure becomes absence or success. Catch a named reason such as NotFound, re-fail other errors, or return an explicit unavailable state.
+});
+export const notFound = Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	return yield* fs.readFileString("config").pipe(Effect.catchIf((error) => error.reason._tag === "NotFound", () => Effect.succeed(undefined)));
+});
 
-		yield* assertThat(findings, (actual) => actual.toEqual([]));
+export const span = Effect.option(Effect.currentSpan);
+const other = { catch: (f) => f(), retry: (x) => x };
+export const otherCatch = other.catch(() => Effect.succeed(false));
+export const otherRetry = other.retry({ while: isConflict });
+`,
+};
+
+ruleStory.it(
+	"effect/failure-honesty reports a failure that becomes success, a retry without a pace and a forked loop that dies, and accepts a named reason, a re-failing branch and a test-support readout that tells the caught error",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(failureHonesty);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
