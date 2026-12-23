@@ -234,7 +234,6 @@ Paths start at the root of the repository, and `packages("server")` is the works
 
 - `mayNotImport` looks at direct imports.
 - `mayNotReach` also follows the imports of the imported files. Take it for "this never ends up in the browser".
-- `mayImportOnly("api", "types").of(folders("packages/billing/src"))` leaves only these modules of a folder open.
 
 `files`, `modules` for npm packages, `scopes`, `workspace` and `anything` select too, `anyOf` joins them, and `.except(...)` takes something out: `anything.except(modules("effect"))`.
 
