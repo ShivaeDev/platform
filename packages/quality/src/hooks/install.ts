@@ -1,7 +1,7 @@
 import { Console, Effect, FileSystem, Path } from "effect";
 import { CONFIG_FILE } from "#config/file.ts";
 import { loadConfig } from "#config/load.ts";
-import { SetupFailure } from "#failure.ts";
+import { SetupFailure, setupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { commandWords, hookCommand, type Launch } from "#hooks/command.ts";
 import { globalHooksPath, installForwarding } from "#hooks/forwarding.ts";
@@ -18,13 +18,9 @@ export interface HookInstall {
 	readonly launch: Launch;
 }
 
-function failed(error: { readonly message: string }): SetupFailure {
-	return new SetupFailure({ cause: error, message: error.message });
-}
-
 const realPath = Effect.fnUntraced(function* (path: string) {
 	const fs = yield* FileSystem.FileSystem;
-	return yield* Effect.mapError(fs.realPath(path), failed);
+	return yield* Effect.mapError(fs.realPath(path), setupFailure);
 });
 
 const write = Effect.fnUntraced(function* (file: string, text: string) {
@@ -50,7 +46,7 @@ export const installHook = Effect.fn("Hooks.installHook")(function* (install: Ho
 	const directory = relative(location.toplevel, root);
 	const shim = hookShim(directory, command);
 	const words = shellWords(commandWords(command));
-	const existing = yield* Effect.mapError(readOptionalText(location.file), failed);
+	const existing = yield* Effect.mapError(readOptionalText(location.file), setupFailure);
 	const foreign = existing !== undefined && !isHookShim(existing);
 	if (foreign && !install.force) {
 		const call = `${directory === "" ? "" : `cd ${shellWords([directory])} && `}${words}`;
@@ -67,7 +63,9 @@ export const installHook = Effect.fn("Hooks.installHook")(function* (install: Ho
 		yield* Console.log(`quality: ${done}; each commit runs \`${words}\`.`);
 	}
 	const hooks =
-		(yield* globalHooksPath(config.root)) === "" ? dirname(location.file) : yield* installForwarding(location.file).pipe(Effect.mapError(failed));
+		(yield* globalHooksPath(config.root)) === ""
+			? dirname(location.file)
+			: yield* installForwarding(location.file).pipe(Effect.mapError(setupFailure));
 	yield* gitOrFail(config.root, ["config", "--local", "core.hooksPath", hooks]);
 	yield* Console.log(`quality: set repository-local core.hooksPath to ${hooks}.`);
 	yield* globalHookStatus(location);

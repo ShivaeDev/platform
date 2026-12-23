@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type API, type CompilerOptions, ModuleKind, ModuleResolutionKind } from "@typescript/native/sync";
+import { type API, type CompilerOptions, ModuleKind, ModuleResolutionKind } from "typescript/sync";
 
 const UNCONFIGURED = {
 	customConditions: ["@shivaedev/source"],

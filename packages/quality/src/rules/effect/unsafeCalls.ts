@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isArrowFunction,
@@ -10,9 +11,8 @@ import {
 	isPropertyDeclaration,
 	isStringLiteral,
 	type Node,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
-import { Effect } from "effect";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";

@@ -1,5 +1,5 @@
-import { isAsExpression, isTypeAssertion, type Node, SyntaxKind, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isAsExpression, isTypeAssertion, type Node, SyntaxKind, type SourceFile as Tree } from "typescript/ast";
 import { findingAt } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";

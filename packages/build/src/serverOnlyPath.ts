@@ -1,4 +1,4 @@
-import { type Checker, type Type, TypeFlags } from "@typescript/native/sync";
+import { type Checker, type Type, TypeFlags } from "typescript/sync";
 import { declaredIn, typeArguments } from "#typeReading.ts";
 
 export function isRedacted(type: Type): boolean {

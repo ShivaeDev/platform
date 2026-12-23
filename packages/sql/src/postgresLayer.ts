@@ -13,7 +13,6 @@ export interface PostgresOptions extends SqlNameTransforms {
 	readonly "connectionTTL"?: PgPool.Config["connectionTTL"];
 	readonly idleTimeout?: PgPool.Config["idleTimeout"];
 	readonly maxConnections?: number | undefined;
-	readonly minConnections?: PgPool.Config["minConnections"];
 }
 
 // A package that provides this layer writes its services into its own declarations, where this name stands in for the driver it does not depend on.

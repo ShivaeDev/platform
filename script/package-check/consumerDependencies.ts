@@ -12,8 +12,8 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 	const closure = workspaceClosure(pkg, packages, imports, omitOptionalPeers);
 	const dependencies: Record<string, string> = {
 		"@types/node": "catalog:",
-		"@typescript/native": "catalog:",
 		effect: "catalog:",
+		typescript: "catalog:",
 	};
 	for (const entry of closure.values()) {
 		Object.assign(dependencies, peers(entry, omitOptionalPeers, entry === pkg));

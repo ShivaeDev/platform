@@ -1,5 +1,5 @@
-import { isObjectLiteralExpression } from "@typescript/native/ast";
-import { SymbolFlags, type Type } from "@typescript/native/sync";
+import { isObjectLiteralExpression } from "typescript/ast";
+import { SymbolFlags, type Type } from "typescript/sync";
 import { callerContextData } from "#callerContextData.ts";
 import { declarationsOf, declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";

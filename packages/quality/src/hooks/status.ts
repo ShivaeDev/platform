@@ -1,6 +1,6 @@
 import { Console, Effect, Path } from "effect";
 import { executable } from "#adapters/executable.ts";
-import { GateFailed, SetupFailure } from "#failure.ts";
+import { GateFailed, setupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { forwardingPath, globalHooksPath } from "#hooks/forwarding.ts";
 import { type HookLocation, hookLocation } from "#hooks/location.ts";
@@ -26,7 +26,7 @@ export const hookStatus = Effect.fn("Hooks.hookStatus")(function* (cwd: string) 
 
 	const location = yield* hookLocation(cwd);
 	const path = (yield* gitOrFail(cwd, ["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"])).trim();
-	const text = yield* readOptionalText(path).pipe(Effect.mapError((error) => new SetupFailure({ cause: error, message: error.message })));
+	const text = yield* readOptionalText(path).pipe(Effect.mapError(setupFailure));
 	if (text === undefined || !isHookShim(text) || (yield* executable(path)) === undefined) {
 		yield* Console.error(
 			`quality: the effective hooks path ${dirname(path)} does not run Quality's pre-commit hook.\nhelp: run \`quality hooks install\` to check commits.`,

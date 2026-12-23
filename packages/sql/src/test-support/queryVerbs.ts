@@ -91,10 +91,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 			read(`the invoice lines are aggregated ${described(query)}`, engine.lines.aggregate(query)),
 		aggregateResults: (query: Query<Engine["results"]["aggregate"]>) =>
 			read(`the test results are aggregated ${described(query)}`, engine.results.aggregate(query)),
-		aggregateUnknown: (query: unknown) => {
-			const result: ReturnType<Engine["results"]["aggregate"]> = Reflect.apply(engine.results.aggregate, engine.results, [query]);
-			return read(`aggregate receives unknown input ${described(query)}`, result);
-		},
 		announced: () => Effect.sync(() => engine.announced.map(domainKey)),
 		countResults: (where: FindManyFilter<typeof TestResult>) => read(`the results ${described(where)} are counted`, engine.results.count({ where })),
 		deleteEveryPayment: () => read("every payment is deleted", engine.payments.delete(allRows)),
@@ -111,10 +107,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 			read("the partial rows of a list of pairs are read", engine.partialRows.findMany(query)),
 		findUnknownPayments: (query: unknown) => {
 			const result: ReturnType<Engine["payments"]["findMany"]> = Reflect.apply(engine.payments.findMany, engine.payments, [query]);
-			return read(`findMany receives unknown input ${described(query)}`, result);
-		},
-		findUnknownSamples: (query: unknown) => {
-			const result: ReturnType<Engine["samples"]["findMany"]> = Reflect.apply(engine.samples.findMany, engine.samples, [query]);
 			return read(`findMany receives unknown input ${described(query)}`, result);
 		},
 		latestLines: (query: Query<Engine["lines"]["latestPerGroup"]>) =>

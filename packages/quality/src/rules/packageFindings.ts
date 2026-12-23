@@ -3,6 +3,7 @@ import { programFiles } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { contextCaptureCheck } from "#contextCaptureCheck.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
+import { messageOf } from "#messageOf.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
 import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
@@ -27,10 +28,6 @@ interface Selected {
 	readonly check: PackageCheck;
 	readonly files: readonly SourceFile[];
 	readonly id: CheckId;
-}
-
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
 }
 
 // One program per package serves every check and is dropped before the next package, so memory stays bounded by the largest package.

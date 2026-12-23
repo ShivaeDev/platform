@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type CallExpression,
 	isArrowFunction,
@@ -6,8 +7,7 @@ import {
 	isPropertyAccessExpression,
 	isVariableDeclaration,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { isTestSupport } from "#naming/testName.ts";
