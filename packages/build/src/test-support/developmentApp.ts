@@ -167,6 +167,8 @@ export const developmentApp = storyKit({
 				yield* run(worker, {});
 			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
+			untilHostStarts: (wanted: { readonly client: string; readonly database: string }) =>
+				Effect.repeat(Queue.take(state.ready), { until: ({ client, database }) => client === wanted.client && database === wanted.database }),
 			untilPrinted: printed,
 			warnings: () => Effect.sync(() => state.lines.flatMap((line) => line.split(" WARN (")[1]?.replace(/^[^)]*\):\s*/u, "") ?? [])),
 		};
