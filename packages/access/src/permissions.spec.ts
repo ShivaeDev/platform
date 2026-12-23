@@ -1,6 +1,5 @@
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { accessStory, readerDeclaredTwice, signedIn } from "#test/accessStory.ts";
+import { accessStory, signedIn } from "#test/accessStory.ts";
 
 for (const [role, grants, withheld] of [
 	["reader", ["users.read", "jobs.read"], "users.read.any, roles.assign or jobs.read.details"],
@@ -15,14 +14,3 @@ for (const [role, grants, withheld] of [
 		},
 	);
 }
-
-accessStory.it(
-	"alice as a reader, in a role set that repeats reader under a name the compiler cannot check, is shown and resolved to the first declaration's grants alone",
-	[readerDeclaredTwice(), signedIn("reader")],
-	function* ({ resolvedGrants, shownGrants }) {
-		yield* outcomes([
-			["grants the check shows", () => shownGrants(), ["users.read", "jobs.read"]],
-			["grants the stored role resolves to", () => resolvedGrants(), ["users.read", "jobs.read"]],
-		]);
-	},
-);

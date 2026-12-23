@@ -8,7 +8,7 @@ describe("parseCommand", () => {
 		[["lint", "--fast"], { _tag: "Lint", config: undefined, rules: [], set: "fast" }],
 		[["lint", "--full"], { _tag: "Lint", config: undefined, rules: [], set: "full" }],
 		[["lint", "--rule", "a/b", "--rule", "c/d"], { _tag: "Lint", config: undefined, rules: ["a/b", "c/d"], set: "full" }],
-		[["fix"], { _tag: "Fix", config: undefined, rules: [] }],
+		[["fix"], { _tag: "Fix", config: undefined }],
 		[["baseline", "write"], { _tag: "BaselineWrite", config: undefined, rules: [] }],
 		[["baseline", "write", "--rule", "a/b", "--rule", "c/d"], { _tag: "BaselineWrite", config: undefined, rules: ["a/b", "c/d"] }],
 		[["baseline", "prune"], { _tag: "BaselinePrune", config: undefined }],
@@ -26,7 +26,7 @@ describe("parseCommand", () => {
 
 	it.for([
 		[["lint", "--bogus"], "Unknown option"],
-		[["ci", "--rule", "a/b"], "--rule applies only to baseline write and fix and lint"],
+		[["ci", "--rule", "a/b"], "--rule applies only to baseline write and lint"],
 		[["baseline"], "baseline takes write, prune, tighten, merge or install-driver"],
 		[["baseline", "write", "--staged"], "--staged applies only to baseline tighten"],
 		[["baseline", "write", "now"], "unknown command"],

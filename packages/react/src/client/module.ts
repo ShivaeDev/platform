@@ -52,27 +52,18 @@ export interface ModuleConnection {
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
 }
 
-export interface ModuleExtensions extends Record<never, never> {}
-
-export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> extends ModuleExtensions {
+export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
 	readonly connect: (clientsFor: BindContracts, connection: ModuleConnection) => ModuleParts<TRoute, TShell>;
 	readonly contracts: Contracts;
 }
 
-export function clientModule<
-	const TContracts extends Contracts,
-	TRoute extends AnyRoute = never,
-	TShell extends ShellQuery = never,
-	const TExtensions extends ModuleExtensions = ModuleExtensions,
->(
+export function clientModule<const TContracts extends Contracts, TRoute extends AnyRoute = never, TShell extends ShellQuery = never>(
 	contracts: TContracts,
 	connect: (clients: ContractClients<TContracts>, connection: ModuleConnection) => ModuleParts<TRoute, TShell>,
-	extensions?: TExtensions,
-): ClientModule<TRoute, TShell> & TExtensions;
+): ClientModule<TRoute, TShell>;
 export function clientModule(
 	contracts: Contracts,
 	connect: (clients: ContractClients<Contracts>, connection: ModuleConnection) => ModuleParts,
-	extensions?: ModuleExtensions,
 ): ClientModule {
-	return { ...extensions, connect: (clientsFor, connection) => connect(clientsFor(contracts), connection), contracts };
+	return { connect: (clientsFor, connection) => connect(clientsFor(contracts), connection), contracts };
 }

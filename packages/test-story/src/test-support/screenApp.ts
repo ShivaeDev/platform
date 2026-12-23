@@ -65,7 +65,6 @@ export const screenApp = storyKit({
 			settled: () => settling.finished("settle"),
 			settling: () => settling.progress("settle", "still settling"),
 			startsSettling: () => settling.starts("settle", driver.settle()),
-			withoutPending: screenDriver({ root, tell: story.tell }),
 		};
 	},
 });

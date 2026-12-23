@@ -2,7 +2,11 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { refusedModules, serverWithoutAppModule, storedCredentialsReturned } from "#test/generatorGivens.ts";
 import { notesApplication, project } from "#test/project.ts";
 
-const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
+const LISTS = {
+	admin: "src/generated/client/adminScreens.ts",
+	client: "src/generated/client/modules.ts",
+	server: "src/generated/server/modules.ts",
+} as const;
 const OPERATIONS = "src/modules/refused/operations.ts";
 
 const REFUSALS = {
@@ -127,6 +131,14 @@ const CLIENT_MODULE_MISTAKES = [
 	],
 ] as const;
 
+const ADMIN_SCREEN_MISTAKES = [
+	[
+		"src/modules/labels/server/admin/countScreen.tsx",
+		'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nexport const countScreen = adminScreen(CountPage, () => ({ component: Count }));',
+		"exports countScreen built by adminScreen in server code, which the list of admin screens never imports; move it to the module's client/admin/",
+	],
+] as const;
+
 const INSTEAD = "which never leaves the server; return a public shape without that field, such as an object of the fields the browser needs";
 
 const REDACTED = {
@@ -143,15 +155,19 @@ const REDACTED = {
 } as const;
 
 project.it(
-	"generate names every operation, module, registration and client module it cannot write exactly and what to write instead, and writes nothing for them",
+	"generate names every operation, module, registration, client module and admin screen it cannot write exactly and what to write instead, and writes nothing for them",
 	[refusedModules()],
 	function* ({ generates, writes }) {
-		const mistakes = [...REGISTRATION_MISTAKES, ...CLIENT_MODULE_MISTAKES];
+		const mistakes = [...REGISTRATION_MISTAKES, ...CLIENT_MODULE_MISTAKES, ...ADMIN_SCREEN_MISTAKES];
 		yield* writes(Object.fromEntries(mistakes.map(([file, text]) => [file, `${text}\n`])));
 
 		const { files, problems } = yield* generates();
 		yield* outcomes([
-			["what was written", files, { "src/generated/modules/refused/refused.ts": "refused", [LISTS.client]: "refused", [LISTS.server]: "refused" }],
+			[
+				"what was written",
+				files,
+				{ "src/generated/modules/refused/refused.ts": "refused", [LISTS.admin]: "refused", [LISTS.client]: "refused", [LISTS.server]: "refused" },
+			],
 			...Object.entries(REFUSALS).map(
 				([operation, message]) =>
 					[

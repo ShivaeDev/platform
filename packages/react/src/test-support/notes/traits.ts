@@ -98,13 +98,16 @@ export function appHasBroken(part: Parameters<AppParts["broken"]["add"]>[0]) {
 	return notesApp.trait("server", `the app's ${part} is broken`, ({ parts }) => Effect.sync(() => parts.broken.add(part)));
 }
 
-export function cannotCountFreeSpace(person: Person, message: string) {
-	return notesApp.trait("browser", `${person}'s browser fails to count its free space with ${message}`, () =>
+export function hasBrokenDisk(person: Person, message: string) {
+	function fails() {
+		return Promise.reject(new Error(message));
+	}
+	return notesApp.trait("browser", `${person}'s browser fails with ${message}`, () =>
 		Effect.asVoid(
 			Effect.acquireRelease(
 				Effect.sync(() => {
 					const before = Object.getOwnPropertyDescriptor(navigator, "storage");
-					Object.defineProperty(navigator, "storage", { configurable: true, value: { estimate: () => Promise.reject(new Error(message)) } });
+					Object.defineProperty(navigator, "storage", { configurable: true, value: { estimate: fails, persist: fails } });
 					return before;
 				}),
 				(before) =>

@@ -1,5 +1,4 @@
 import { DateTime, Effect, Exit, Scope } from "effect";
-import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
@@ -12,7 +11,7 @@ export const returningSession = storyKit({
 	*create() {
 		const serving = yield* Scope.fork(yield* Scope.Scope);
 		const host = yield* Scope.provide(startHost(), serving);
-		return { alice: yield* httpVisitor(host.baseUrl), host, serving };
+		return { alice: yield* host.visitor(), host, serving };
 	},
 	inspect: ({ host }) => ({ baseUrl: host.baseUrl }),
 	name: "returning session",

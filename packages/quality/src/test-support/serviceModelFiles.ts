@@ -38,13 +38,3 @@ export const initialize = ${initialize};`,
 		},
 	];
 }
-
-export const builtClient = {
-	content: `import { Effect } from "effect";
-import * as SqlClient from "effect/sql/SqlClient";
-export const buildClient = Effect.gen(function* () {
- const sql = yield* SqlClient.SqlClient;
- return { read: () => sql\`select 1\` };
-});`,
-	path: "src/inventory/buildClient.ts",
-};

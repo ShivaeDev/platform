@@ -1,10 +1,11 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { APP_PAGE } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { servesSite, trustsProxy } from "#test/notes-app/traits.ts";
 
 const alias = { host: "notes.example" };
-const app = { body: "the app", location: undefined, status: 200 };
+const app = { body: APP_PAGE, location: undefined, status: 200 };
 const page = { accept: "text/html" };
 const toNotes = { body: "", location: "https://www.notes.example/notes?tab=open&page=2", status: 308 };
 

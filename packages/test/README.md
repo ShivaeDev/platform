@@ -42,28 +42,24 @@ it.effect.runIf({ configured: process.getuid?.() === 0, requirement: "run it as 
 
 ## Give many tests the same services
 
-`makeEffectIt` makes a tester from a Layer. Each test gets the value of `makeHarness`, and its body can yield the services as well:
+`makeEffectIt` makes a tester from a Layer, and the body yields the Layer's services:
 
 ```ts
 import { expect } from "@effect/vitest";
-import { Context, Effect, Layer } from "effect";
+import { Context, Layer } from "effect";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
 
 class Greeting extends Context.Service<Greeting, string>()("test/Greeting") {}
 
-const { effectApp } = makeEffectIt({
-	layer: Layer.succeed(Greeting, "hello"),
-	makeHarness: () => Effect.map(Greeting, (greeting) => ({ greets: (name: string) => `${greeting} ${name}` })),
-});
+const { effectApp } = makeEffectIt({ layer: Layer.succeed(Greeting, "hello") });
 
-effectApp("greets by name", function* ({ greets }) {
-	expect(greets("Anna")).toBe("hello Anna");
+effectApp("greets", function* () {
 	expect(yield* Greeting).toBe("hello");
 });
 ```
 
-- **The Layer is built once for a test file**, so what a service remembers stays for the next test. The harness is new for each test.
-- `around` wraps the harness and the body of every test, for example in a [transaction that rolls back](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#ordinary-tests-rollback).
+- **The Layer is built once for a test file**, so what a service remembers stays for the next test.
+- `around` wraps the body of every test, for example in a [transaction that rolls back](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#ordinary-tests-rollback).
 - `clock` is `"test"`, `"live"` or a UTC `DateTime` at which the clock then stands. A test can choose its own as the last argument: `{ clock: "live" }`. The Layer is always built in real time.
 
 Call `makeEffectIt` in `test-support/` and import the tester from the tests.

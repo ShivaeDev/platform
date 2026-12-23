@@ -10,12 +10,14 @@ import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
+import { appDatabase } from "#appDatabase.ts";
 import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
+import { migrateApp } from "#migrateApp.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { Readings, readingsModule } from "#test/defined-modules/readings.ts";
-import { coachingModule } from "#test/notes-app/journal.ts";
+import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { UseTools } from "#test/permissions.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
@@ -77,6 +79,25 @@ expectTypeOf<Layer.Services<typeof completeWorker>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof replacedWorker>>().toEqualTypeOf<Input>();
 expectTypeOf<Extract<Layer.Error<typeof replacedWorker>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 expectTypeOf<Extract<Layer.Error<typeof incompleteWorker>, DuplicateModuleQueue>>().toEqualTypeOf<DuplicateModuleQueue>();
+
+const unavailable = Effect.fail(new BuildFailure());
+const failingMigrations = { components: [{ apply: unavailable, name: "storage", pending: unavailable }], loader: Migrator.fromRecord({}) };
+const unmigratable = { database: {}, jobs, modules: appModules([{ migrations: failingMigrations, name: "storage" }]) } as const;
+const failingDatabase = appDatabase({ migrations: failingMigrations, postgresSettings: {} });
+const failingWeb = webHost(unmigratable, Effect.succeed({}));
+const failingWorker = workerHost(unmigratable);
+const failingMigration = migrateApp(unmigratable);
+
+expectTypeOf<Extract<Layer.Error<typeof failingDatabase>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Extract<Layer.Error<typeof failingWeb>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Extract<Layer.Error<typeof failingWorker>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+expectTypeOf<Extract<Effect.Error<typeof failingMigration>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
+
+const coached = webHost({ database: {}, modules: appModules([coachingModule]) }, loopback);
+const coachedWithoutRule = webHost({ database: {}, modules: appModules([coachingWithoutRule]) }, loopback);
+
+expectTypeOf<Layer.Services<typeof coached>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof coachedWithoutRule>>().toEqualTypeOf<"@shivaedev/server/test/notes-app/CoachDelegation">();
 
 const definedModules = appModules([readingsModule]);
 

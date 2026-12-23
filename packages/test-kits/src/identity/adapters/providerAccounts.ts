@@ -32,19 +32,3 @@ export const linkAccount = Effect.fnUntraced(function* (context: LinkContext, us
 		}),
 	);
 });
-
-export const storedProviderAccounts = Effect.fnUntraced(function* (
-	auth: { readonly $context: Promise<Pick<AuthContext, "internalAdapter">> },
-	userId: string,
-) {
-	const { internalAdapter } = yield* Effect.promise(() => auth.$context);
-	const accounts = yield* Effect.promise(() => internalAdapter.findAccounts(userId));
-	return accounts.map(({ providerId, accountId, accessToken, refreshToken, idToken, password }) => ({
-		accountId,
-		hasAccessToken: Boolean(accessToken),
-		hasIdToken: Boolean(idToken),
-		hasPassword: Boolean(password),
-		hasRefreshToken: Boolean(refreshToken),
-		providerId,
-	}));
-});

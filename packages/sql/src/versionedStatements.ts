@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { wholeRowValues } from "#generatedOnUpdate.ts";
 import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
@@ -33,7 +34,8 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 	}
 	const encodeVersion = Schema.encodeEffect(versionSchema);
 	const encodeInsert = encodeGenerated(model.insert);
-	const encodeUpdate = encodeGenerated(model.update);
+	const wholeRow = wholeRowValues(model);
+	const encodeWholeRow = Schema.encodeEffect<Schema.Constraint>(model.update);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const validateVersion = Schema.decodeUnknownEffect(Version);
 	const clause =
@@ -64,7 +66,7 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 		return Effect.gen(function* () {
 			const encoded = yield* record(
 				yield* columns === undefined
-					? encodeUpdate(input)
+					? Effect.flatMap(wholeRow(input), encodeWholeRow)
 					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), ({ Request, values }) =>
 							Schema.encodeEffect(Request)(values),
 						),

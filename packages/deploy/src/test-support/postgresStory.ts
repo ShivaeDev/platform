@@ -1,17 +1,16 @@
-import { Effect, Fiber, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { volume } from "railway/iac";
-import { type FakeHttpHold, type FakeHttpReply, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { type FakeHttpReply, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { passes } from "@shivaedev/test-story/server/watchedClock.ts";
 import { databaseService } from "#railway/databaseService.ts";
 
 const IMAGE = "/v2/railwayapp-templates/postgres-ssl";
 const WRAPPER = ["/usr/bin/tini", "-g", "--", "/usr/local/bin/wrapper.sh"];
 
 interface Registry {
-	cmd?: string[];
-	entrypoint?: string[];
+	cmd?: string[] | undefined;
+	entrypoint?: string[] | undefined;
 	singleManifest?: boolean;
 	status?: number;
 }
@@ -43,7 +42,6 @@ function blob(registry: Registry, digest: string): FakeHttpReply {
 }
 
 export const postgres = storyKit({
-	clock: "test",
 	*create() {
 		const registry: Registry = {};
 		function answer(reply: () => FakeHttpReply) {
@@ -62,13 +60,12 @@ export const postgres = storyKit({
 				HttpClient.mapRequest(client, (request) => HttpClientRequest.setUrl(request, request.url.replace("https://ghcr.io", server.url))),
 			),
 		).pipe(Layer.provide(FetchHttpClient.layer));
-		return { ghcr, registry, server, silence: { hold: Option.none<FakeHttpHold>() } };
+		return { ghcr, registry, server };
 	},
 	inspect: ({ server }) => ({ requests: server.requests.map(({ path, status }) => `${path} ${status}`) }),
 	name: "Postgres definition",
 	stages: ["registry"],
-	verbs: ({ ghcr, server, silence }, story) => {
-		let pending: Fiber.Fiber<string, unknown> | undefined;
+	verbs: ({ ghcr, registry }, story) => {
 		function define() {
 			return databaseService("Postgres", {
 				limits: { cpu: 1, memoryBytes: 536_870_912 },
@@ -79,12 +76,6 @@ export const postgres = storyKit({
 				},
 			}).pipe(Effect.provide(ghcr));
 		}
-		function refusal(effect: ReturnType<typeof define>) {
-			return effect.pipe(
-				Effect.flip,
-				Effect.map(({ message }) => message),
-			);
-		}
 		return {
 			defineDatabase: () => {
 				story.tell("define the database after inspecting the registry image");
@@ -92,41 +83,24 @@ export const postgres = storyKit({
 			},
 			definitionRefused: () => {
 				story.tell("define the database after inspecting the registry image");
-				return refusal(define());
+				return define().pipe(
+					Effect.flip,
+					Effect.map(({ message }) => message),
+				);
 			},
-			registryGoesSilent: () =>
-				Effect.gen(function* () {
-					story.tell("the registry receives the next blob request and never answers it");
-					silence.hold = Option.some(yield* server.hold("blob", { once: true }));
-				}),
-			requestTimeoutPasses: () =>
-				Effect.gen(function* () {
-					if (pending === undefined || Option.isNone(silence.hold)) {
-						return yield* Effect.die("Silence the registry and start a definition before its timeout passes");
-					}
-					yield* silence.hold.value.waiting;
-					story.tell("thirty seconds pass without an answer");
-					return yield* passes("30 seconds", Fiber.join(pending));
-				}),
-			startDefinition: () =>
-				Effect.gen(function* () {
-					pending = yield* refusal(define()).pipe(Effect.forkScoped);
-				}),
+			imageStartsWith: ({ cmd, entrypoint }: Pick<Registry, "cmd" | "entrypoint">) => {
+				story.tell(cmd === undefined ? "the arm64 image gets another entrypoint" : "the image gets another command");
+				return Effect.sync(() => {
+					registry.cmd = cmd;
+					registry.entrypoint = entrypoint;
+				});
+			},
 		};
 	},
 });
 
-export const changedEntrypoint = postgres.trait("registry", "the arm64 image has a different entrypoint", ({ registry }) => {
-	registry.entrypoint = ["/new-entrypoint"];
-});
-export const changedCmd = postgres.trait("registry", "the image has a different command", ({ registry }) => {
-	registry.cmd = ["postgres"];
-});
 export const registryUnavailable = postgres.trait("registry", "the image registry returns HTTP 503", ({ registry }) => {
 	registry.status = 503;
-});
-export const imageMissing = postgres.trait("registry", "the image registry answers HTTP 404", ({ registry }) => {
-	registry.status = 404;
 });
 export const singleManifest = postgres.trait("registry", "the image has a single manifest", ({ registry }) => {
 	registry.singleManifest = true;

@@ -1,133 +1,94 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
-import { usesAt } from "#test/effectPolicyFiles.ts";
-import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { withoutMarks } from "#testing/annotatedFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository();
+const RUNNER = `import { Effect } from "effect";
+export const result = Effect.runSync(work); // reported: effect.Effect.runSync outside an entry point
+`;
 
-for (const marker of [
-	'import * as NodeRuntime from "@effect/platform-node/NodeRuntime"; NodeRuntime.runMain(work);',
-	"runMain(work);",
-	'import { fileURLToPath } from "node:url"; if (fileURLToPath(import.meta.url) === process.argv[1]) { start(); }',
-	"if (import.meta.main) { start(); }",
-]) {
-	ruleCases.it(
-		`effect/boundary accepts a runner in an entry module using ${marker}`,
-		[repository.has({ content: `import { Effect } from "effect";\n${marker}\nexport const result = Effect.runSync(work);`, path: "src/start.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
-
-			yield* assertThat(findings, (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-for (const marker of [
-	'const example = "fileURLToPath(import.meta.url) === process.argv[1]";',
-	"const library = { runMain() {} }; library.runMain(work);",
-]) {
-	ruleCases.it(
-		`effect/boundary still reports a core runner beside ${marker}`,
-		[repository.has({ content: `import { Effect } from "effect";\n${marker}\nexport const result = Effect.runSync(work);`, path: "src/work.ts" })],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
-
-			yield* assertThat(findings, (actual) => actual.toEqual([usesAt("src/work.ts", 3, "effect.Effect.runSync outside an entry point")]));
-		},
-	);
-}
-
-const MODULES = ["src/work.cjs", "src/work.cts", "src/work.mjs", "src/work.mts"];
-
-ruleCases.it(
-	"effect/boundary reports a core runner in .cjs, .cts, .mjs and .mts modules too",
-	[repository.has(...MODULES.map((path) => ({ content: 'import { Effect } from "effect";\nexport const result = Effect.runSync(work);', path })))],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
-
-		yield* assertThat(findings, (actual) => actual.toEqual(MODULES.map((path) => usesAt(path, 2, "effect.Effect.runSync outside an entry point"))));
-	},
-);
-
-ruleCases.it(
-	"effect/boundary follows a repository's imported Promise callback alias",
-	[
-		repository.has(
-			{ content: "export type Load = () => PromiseLike<string>;", path: "src/load.ts" },
-			{ content: 'import type { Load } from "./load.ts";\nexport const read = (load: Load) => load;', path: "src/read.ts" },
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
-
-		yield* assertThat(findings, (actual) => actual.toEqual([usesAt("src/read.ts", 2, "Promise-typed parameter (load)")]));
-	},
-);
-
-ruleCases.it(
-	"effect/boundary still reports throws in a browser entry module",
-	[repository.has({ content: 'import { Effect } from "effect";\nEffect.runSync(work);\nthrow new Error("missing");', path: "src/client/entry.tsx" })],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
-
-		yield* assertThat(findings, (actual) => actual.toEqual([usesAt("src/client/entry.tsx", 3, "throw statement")]));
-	},
-);
-
-const RUNTIMES = [
-	["ManagedRuntime.make(layer)", "effect.ManagedRuntime.make"],
-	["Runtime.makeRunMain(start)", "effect.Runtime.makeRunMain"],
-	...["FiberSet", "FiberMap", "FiberHandle"].flatMap((module) =>
-		["makeRuntime", "makeRuntimePromise", "runtime", "runtimePromise"].map((name) => [`${module}.${name}()`, `effect.${module}.${name}`] as const),
-	),
-	["fiberRuntime()", "effect/FiberSet.makeRuntime"],
-] as const;
-
-const RUNTIME_MODULE = `import { FiberHandle, FiberMap, FiberSet, ManagedRuntime, Runtime } from "effect";
+const RUNTIMES = `import { FiberHandle, FiberMap, FiberSet, ManagedRuntime, Runtime } from "effect";
 import { makeRuntime as fiberRuntime } from "effect/FiberSet";
+
 export const runtimes = [
-${RUNTIMES.map(([call]) => `\t${call},`).join("\n")}
+	ManagedRuntime.make(layer), // reported: effect.ManagedRuntime.make outside an entry point
+	Runtime.makeRunMain(start), // reported: effect.Runtime.makeRunMain outside an entry point
+	FiberSet.makeRuntime(), // reported: effect.FiberSet.makeRuntime outside an entry point
+	FiberSet.makeRuntimePromise(), // reported: effect.FiberSet.makeRuntimePromise outside an entry point
+	FiberSet.runtime(), // reported: effect.FiberSet.runtime outside an entry point
+	FiberSet.runtimePromise(), // reported: effect.FiberSet.runtimePromise outside an entry point
+	FiberMap.makeRuntime(), // reported: effect.FiberMap.makeRuntime outside an entry point
+	FiberMap.makeRuntimePromise(), // reported: effect.FiberMap.makeRuntimePromise outside an entry point
+	FiberMap.runtime(), // reported: effect.FiberMap.runtime outside an entry point
+	FiberMap.runtimePromise(), // reported: effect.FiberMap.runtimePromise outside an entry point
+	FiberHandle.makeRuntime(), // reported: effect.FiberHandle.makeRuntime outside an entry point
+	FiberHandle.makeRuntimePromise(), // reported: effect.FiberHandle.makeRuntimePromise outside an entry point
+	FiberHandle.runtime(), // reported: effect.FiberHandle.runtime outside an entry point
+	FiberHandle.runtimePromise(), // reported: effect.FiberHandle.runtimePromise outside an entry point
+	fiberRuntime(), // reported: effect/FiberSet.makeRuntime outside an entry point
 ];
 `;
 
-ruleCases.it(
-	"effect/boundary reports each runtime constructor, imported or aliased, in core and accepts them under adapters/",
-	[repository.has({ content: RUNTIME_MODULE, path: "src/runtimes.ts" }, { content: RUNTIME_MODULE, path: "src/adapters/runtimes.ts" })],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
+const SHOP = {
+	"src/adapters/runtimes.ts": withoutMarks({ runtimes: RUNTIMES })[0]?.content ?? "",
+	"src/client/entry.tsx": `import { Effect } from "effect";
+Effect.runSync(work);
+throw new Error("missing"); // reported: throw statement
+`,
+	"src/hidden/curried.ts": `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+${RUNNER}export const start = NodeRuntime.runMain({ disableErrorReporting: true }); // reported: @effect/platform-node/NodeRuntime.runMain outside an entry point
+`,
+	"src/hidden/imported.ts": `import { runMain } from "@effect/platform-node/NodeRuntime";
+${RUNNER}export const start = () => runMain(work); // reported: @effect/platform-node/NodeRuntime.runMain outside an entry point
+`,
+	"src/hidden/start.ts": `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+${RUNNER}export function start() {
+	NodeRuntime.runMain(work); // reported: @effect/platform-node/NodeRuntime.runMain outside an entry point
+}
+`,
+	"src/library.ts": `${RUNNER}const library = { runMain() {} };
+library.runMain(work);
+`,
+	"src/load.ts": "export type Load = () => PromiseLike<string>;\n",
+	"src/quoted.ts": `${RUNNER}const example = "fileURLToPath(import.meta.url) === process.argv[1]";\n`,
+	"src/read.ts": `import type { Load } from "./load.ts";
+export const read = (load: Load) => load; // reported: Promise-typed parameter (load)
+`,
+	"src/runtimes.ts": RUNTIMES,
+	"src/started/argv.ts": `import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+	start();
+}
+export const result = Effect.runSync(work);
+`,
+	"src/started/main-module.ts": `import { Effect } from "effect";
+if (import.meta.main) {
+	start();
+}
+export const result = Effect.runSync(work);
+`,
+	"src/started/runMain.ts": `import { Effect } from "effect";
+runMain(work);
+export const result = Effect.runSync(work);
+`,
+	"src/started/runtime.ts": `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Effect } from "effect";
+NodeRuntime.runMain(work);
+export const result = Effect.runSync(work);
+`,
+	"src/work.cjs": RUNNER,
+	"src/work.cts": RUNNER,
+	"src/work.mjs": RUNNER,
+	"src/work.mts": RUNNER,
+};
 
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual(RUNTIMES.map(([, reference], index) => usesAt("src/runtimes.ts", index + 4, `${reference} outside an entry point`))),
-		);
+ruleStory.it(
+	"effect/boundary accepts runners where a program starts, and reports every other runner, runtime constructor and hidden runMain, a Promise callback named in another module and an entry module's throw",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(effectBoundary);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );
-
-for (const [form, helper, line] of [
-	["an exported function", "export function start() {\n\tNodeRuntime.runMain(work);\n}", 5],
-	["an exported curried runMain", "export const start = NodeRuntime.runMain({ disableErrorReporting: true });", 4],
-	[
-		"an exported function calling an imported runMain",
-		'import { runMain } from "@effect/platform-node/NodeRuntime";\nexport const start = () => runMain(work);',
-		5,
-	],
-] as const) {
-	ruleCases.it(
-		`effect/boundary reports a runMain that ${form} hides and the Effect runner beside it`,
-		[
-			repository.has({
-				content: `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\nimport { Effect } from "effect";\nexport const result = Effect.runSync(work);\n${helper}\n`,
-				path: "src/start.ts",
-			}),
-		],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([
-					usesAt("src/start.ts", 3, "effect.Effect.runSync outside an entry point"),
-					usesAt("src/start.ts", line, "@effect/platform-node/NodeRuntime.runMain outside an entry point"),
-				]),
-			);
-		},
-	);
-}

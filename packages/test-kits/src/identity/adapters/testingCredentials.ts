@@ -7,3 +7,14 @@ export const signedSessionToken = Effect.fnUntraced(function* (token: string, se
 	const signature = yield* Effect.promise(() => makeSignature(token, secret));
 	return `${token}.${signature}`;
 });
+
+export function cookieSameSite(value: string | undefined) {
+	switch (value?.toLowerCase()) {
+		case "strict":
+			return "Strict";
+		case "none":
+			return "None";
+		default:
+			return "Lax";
+	}
+}
