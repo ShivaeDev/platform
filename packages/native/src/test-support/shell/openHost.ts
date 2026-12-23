@@ -40,7 +40,6 @@ const notesHandlers = Notes.application.toLayer({
 		}).pipe(Effect.orDie),
 });
 
-// The notes app's host as an application composes it, on the story's own database.
 export const openHost = Effect.fn("NativeStory.openHost")(function* (app: NativeApp) {
 	const { url: databaseUrl } = yield* PostgresTestDatabase;
 	const pool = yield* betterAuthDatabase();
