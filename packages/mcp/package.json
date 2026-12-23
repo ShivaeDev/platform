@@ -122,5 +122,10 @@
 	"publishConfig": {
 		"access": "public",
 		"provenance": true
+	},
+	"companions": {
+		"./server/adapters/betterAuth.ts": [
+			"@better-auth/oauth-provider"
+		]
 	}
 }
