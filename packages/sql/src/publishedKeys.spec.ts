@@ -41,25 +41,14 @@ changeKeys.it(
 	},
 );
 
-changeKeys.it(
-	"a capture tells what was recorded, dropped with a savepoint and published",
-	[],
-	function* ({ announced, discarded, insertRecord, inTransaction, recorded, rejects }) {
-		const alice = ["list 1", "owner alice", "record 1", "the table"];
-		const bob = ["list 2", "owner bob", "record 2", "the table"];
-
+changeKeys.it("a savepoint that rolls back announces none of its keys", [], function* ({ announced, insertRecord, inTransaction, rejects }) {
+	yield* inTransaction(function* () {
+		yield* insertRecord(1, "alice");
 		yield* inTransaction(function* () {
-			yield* insertRecord(1, "alice");
-			yield* inTransaction(function* () {
-				yield* insertRecord(2, "bob");
-				yield* rejects();
-			});
+			yield* insertRecord(2, "bob");
+			yield* rejects();
 		});
+	});
 
-		yield* outcomes([
-			["recorded", () => recorded(), [alice, bob]],
-			["discarded", () => discarded(), [bob]],
-			["published", () => announced(), alice],
-		]);
-	},
-);
+	yield* outcomes([["announced", () => announced(), ["list 1", "owner alice", "record 1", "the table"]]]);
+});

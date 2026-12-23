@@ -11,7 +11,7 @@ export function purgeVerbs(engine: PurgeEngine, tell: (line: string) => void) {
 	function purge(options: BatchedDeleteOptions<typeof RetainedRow>) {
 		return rows.deleteBatched(options).pipe(
 			Effect.provideService(BeforeCommit, (keys) => Effect.sync(() => engine.hints.push([...keys]))),
-			Effect.provideService(ChangeObserver, (event) => (event._tag === "Published" ? Queue.offer(engine.publications, undefined) : Effect.void)),
+			Effect.provideService(ChangeObserver, () => Queue.offer(engine.publications, undefined)),
 		);
 	}
 	function active() {

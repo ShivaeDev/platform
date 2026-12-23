@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { readKeys } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { announcedKeys } from "#test/announcedKeys.ts";
 import { bucketRows } from "#test/bucketRows.ts";
 import { changeKeysVerbs, keysIn } from "#test/changeKeysVerbs.ts";
 import { onPostgres } from "#test/engines.ts";
@@ -13,7 +13,7 @@ export const changeKeys = storyKit({
 		Effect.gen(function* () {
 			const woken: string[] = [];
 			return {
-				capture: yield* makeCapture<unknown>(),
+				announced: announcedKeys(),
 				reactivity: yield* Reactivity.Reactivity,
 				records: yield* bucketRows,
 				woken,
