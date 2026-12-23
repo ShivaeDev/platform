@@ -41,9 +41,7 @@ notesApp.it(
 
 		yield* countsFromNow();
 
-		expect(yield* stagedStarts("home", "missing")).toBe(
-			"Database migrations are not current: migration 3 (staged). Run the deployment migration command.",
-		);
+		expect(yield* stagedStarts("home", "missing")).toBe("Database migrations are not current: migration 3 (staged). Run pnpm migrate.");
 		yield* outcomes([
 			["steps", () => noticed(), ["settings read", "migrations of home checked", "settings closed"]],
 			["services opened", () => openings(), 0],

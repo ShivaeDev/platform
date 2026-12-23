@@ -70,7 +70,7 @@ migrationRuns.it(
 			[
 				"a server that starts",
 				() => assertReady(renumbered),
-				`${NOT_CURRENT}: migration 2 (add_printer_paper); migration 4 (add_order_two). Run the deployment migration command.`,
+				`${NOT_CURRENT}: migration 2 (add_printer_paper); migration 4 (add_order_two). Run pnpm migrate.`,
 			],
 		]);
 	},
@@ -134,7 +134,7 @@ migrationRuns.it(
 			[
 				"the check",
 				() => assertReady(migrations, options),
-				`${NOT_CURRENT}: migration 1 (create_orders); migration 2 (add_order_two); component order index: index missing. Run the deployment migration command.`,
+				`${NOT_CURRENT}: migration 1 (create_orders); migration 2 (add_order_two); component order index: index missing. Run pnpm migrate.`,
 			],
 			[
 				"the pending work as data",

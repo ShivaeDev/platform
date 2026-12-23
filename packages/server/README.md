@@ -264,7 +264,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
 | a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
 | a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.         |
-| a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
+| a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
 | an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
 
