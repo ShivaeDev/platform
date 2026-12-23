@@ -1,6 +1,5 @@
 import { Effect, Path, Schema } from "effect";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
-import { browserDiagnostics } from "#biome/browserDiagnostics.ts";
 import { withoutAccepted } from "#biome/withoutAccepted.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { SetupFailure } from "#failure.ts";
@@ -83,7 +82,7 @@ export const biomeReport = Effect.fn("Biome.biomeReport")(function* (
 	const diagnostics = [...report.diagnostics, ...(extra?.diagnostics ?? [])];
 	const unique = [...new Map(diagnostics.map((diagnostic) => [JSON.stringify(diagnostic), diagnostic])).values()];
 	return {
-		diagnostics: yield* browserDiagnostics(root, yield* withoutAccepted(root, unique)),
+		diagnostics: yield* withoutAccepted(root, unique),
 		summary: { changed: report.summary.changed + (extra?.summary.changed ?? 0) },
 	};
 });

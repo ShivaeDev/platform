@@ -130,6 +130,7 @@ notesApp.it(
 notesApp.it("a page that finds her session over removes what she typed before", [hasMilk, opens("alice", "/")], function* ({ alice, theServer }) {
 	yield* alice.types("New note", "Call the doctor");
 	yield* alice.closesTheTab();
+	expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
 	yield* theServer.endsTheSessionsOf("alice");
 
 	yield* alice.opensTab("/");
@@ -146,6 +147,7 @@ notesApp.it(
 	function* ({ alice, bob }) {
 		yield* alice.types("New note", "Call the doctor");
 		yield* alice.closesTheTab();
+		expect(yield* alice.storedInTheBrowser()).not.toStrictEqual([]);
 
 		yield* bob.opensSignedInOn("alice", "/");
 

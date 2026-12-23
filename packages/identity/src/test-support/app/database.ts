@@ -22,6 +22,8 @@ export const appOptions = {
 	emailAndPassword: { enabled: true, password: quickPasswords },
 	logger: { disabled: true },
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
+	// A story signs in more callers from one address than the default limit lets through.
+	rateLimit: { customRules: { "/**": false } },
 	session: { expiresIn: 3600 },
 	socialProviders: { apple: credentials, github: credentials },
 } satisfies BetterAuthOptions;
@@ -45,9 +47,9 @@ export const mappedOptions = {
 
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
-// Applications build their client with clientOptions, so stored names are snake case beneath camel-case fields.
-// A story about waiting queries holds a lock and two queries open while it watches them.
-function appDatabase(options: AppOptions, maxConnections = 4) {
+const A_LOCK_TWO_WAITING_QUERIES_AND_THEIR_WATCHER = 4;
+
+function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QUERIES_AND_THEIR_WATCHER) {
 	return makePostgresTestLayer({
 		...clientOptions({ url: testDatabase.url }),
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(

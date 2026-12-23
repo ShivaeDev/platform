@@ -2,9 +2,11 @@ import { Effect, Fiber, Result } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { heldLock } from "#server/heldLock.ts";
 import { observeUntil } from "#server/observeUntil.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 import { raceWithLock } from "#server/raceWithLock.ts";
+import { waitForBlockedSessions } from "#server/waitForBlockedSessions.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { attempt, failureOf } from "#test/outcome.ts";
 import { itemsDatabase, testDatabase, writeItem } from "#test/postgres.ts";
@@ -123,6 +125,11 @@ export const races = storyKit({
 					results.filter(Result.isSuccess).map(({ success }) => success),
 				);
 			},
+			holdsMissingTable: () => {
+				story.tell("a story holds a table that does not exist");
+				return attempt(Effect.flatMap(SqlClient.SqlClient, (sql) => heldLock(sql`lock table nothing`)));
+			},
+			itemValue: () => itemValue,
 			race: (writes: Writes) => {
 				story.tell(`alice, bob and charlie race for the last place with ${writes} writes`);
 				return race(writes);
@@ -143,6 +150,13 @@ export const races = storyKit({
 				story.tell("the story counts how many claimed the place and how many found it full");
 				return Effect.sync(() => ({ claimed: engine.claims.length, full: engine.failures.filter((failure) => failure === "full").length }));
 			},
+			savesBehindLock: Effect.fnUntraced(function* (value: string) {
+				story.tell(`the story holds the item, ${value} is saved, and PostgreSQL blocks the save`);
+				const lock = yield* heldLock(lockItem);
+				const save = yield* Effect.forkScoped(writeItem(value));
+				yield* waitForBlockedSessions(lock.pid);
+				return { release: Effect.andThen(lock.release, Fiber.join(save)) };
+			}),
 			waitingAtRelease: () => {
 				story.tell("the story reads how many sessions waited when the holder let go");
 				return Effect.sync(() => engine.waitingAtRelease);

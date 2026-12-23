@@ -44,8 +44,6 @@ After `pnpm migrate`, run `pnpm db:seed` to create `owner@demo.test` and `user@d
 
 For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only the addresses that the options need, so the password addresses close with it.
 
-`AUTH_RATE_LIMIT_ENABLED` is an Effect Config boolean that defaults to `true` in every environment, including tests. Set it to `false` to disable Better Auth rate limiting for this app.
-
 `TRUSTED_PROXY` controls both the host's forwarded authority and Better Auth's client IPs for auth rate limiting. `AUTH_CLIENT_IP_HEADER` is an Effect Config string that defaults to `x-forwarded-for`; set it to another header name to change which header auth reads. Auth accepts that header only from a matching transport peer and passes it to Better Auth's IP address options, with the same trusted proxy addresses and ranges. For the default `X-Forwarded-For`, the proxy must overwrite the header or append the actual client IP. On local loopback hosts without `TRUSTED_PROXY`, auth ignores forwarded IP headers; when rate limiting is enabled, visitors share one rate-limit bucket per path.
 
 Railway works out of the box: the web configuration supplies `TRUSTED_PROXY=100.64.0.0/10` and sets `AUTH_CLIENT_IP_HEADER=x-real-ip` because Railway documents `X-Real-IP` as the client's remote IP. Its `X-Forwarded-For` chain can include edge hops outside the trusted `100.64.0.0/10` range, which Better Auth would select instead of the visitor. Railway does not document whether it replaces a caller-supplied `X-Real-IP`; verify that behavior in your production deployment before relying on visitor isolation.

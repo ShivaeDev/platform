@@ -21,7 +21,7 @@ export interface ImportEdge {
 
 export interface ImportGraph {
 	readonly edges: readonly ImportEdge[];
-	// Imports of the modules git ignores that the sources reach, such as generated output: rules follow them but never report them.
+	// Imports of the modules git ignores that the sources reach, such as generated output: rules follow them but never report them. A type import is erased there: a generated client checks itself against its module with one.
 	readonly ignoredEdges: readonly ImportEdge[];
 	readonly ignoredModules: readonly string[];
 	readonly modules: readonly string[];
@@ -30,11 +30,9 @@ export interface ImportGraph {
 
 const MODULE = /\.[cm]?[jt]sx?$/u;
 
-const NODE_MODULES = /(?:^|\/)node_modules\//u;
-
 function unlisted(listed: ReadonlySet<string>, edges: readonly ImportEdge[]): readonly string[] {
 	const paths = edges.flatMap((edge) => (edge.to.kind === "file" ? [edge.to.path] : []));
-	return [...new Set(paths)].filter((path) => !listed.has(path) && MODULE.test(path) && !NODE_MODULES.test(path) && !path.startsWith("../"));
+	return [...new Set(paths)].filter((path) => !listed.has(path) && MODULE.test(path));
 }
 
 const edgesFrom = Effect.fn("Imports.edgesFrom")(function* (inputs: RuleInputs, files: readonly SourceFile[]) {
@@ -68,7 +66,7 @@ const ignoredReach = Effect.fn("Imports.ignoredReach")(function* (inputs: RuleIn
 		modules.push(...ignored);
 		followed.push(...(yield* edgesFrom(inputs, files.flat())).edges);
 	}
-	return { ignoredEdges: followed, ignoredModules: modules };
+	return { ignoredEdges: followed.filter(({ type }) => !type), ignoredModules: modules };
 });
 
 const build = Effect.fn("Imports.build")(function* (inputs: RuleInputs) {
