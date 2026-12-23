@@ -3,7 +3,7 @@ import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
 import type { FailureChoices } from "#client/failures.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 export type Decision<R = never> =
 	| { readonly _tag: "field"; readonly rejection: FieldRejection<string> }
@@ -37,7 +37,7 @@ function outcome<R>(value: unknown): Decision<R> {
 	return isDescriptor<R>(value) ? { _tag: "notice", descriptor: value } : silent;
 }
 
-function messageOf(error: unknown): string {
+export function messageOf(error: unknown): string {
 	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : "";
 }
 
@@ -54,7 +54,7 @@ export function decide<R>(
 	error: unknown,
 	input: unknown,
 	choices: FailureChoices,
-	field: (error: unknown) => FieldRejection<string> | undefined,
+	field?: (error: unknown) => FieldRejection<string> | undefined,
 ): Decision<R> {
 	if (choices.silent === true) {
 		return silent;
@@ -70,7 +70,7 @@ export function decide<R>(
 	if (Predicate.isFunction(choice)) {
 		return outcome<R>(choice(error, input));
 	}
-	const routed = field(error);
+	const routed = field?.(error);
 	if (routed !== undefined) {
 		return { _tag: "field", rejection: routed };
 	}

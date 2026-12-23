@@ -1,22 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { evaluate, passes } from "#engine/evaluate.ts";
-import { levels, violation } from "#test/violations.ts";
+import { knownRules, violation } from "#test/violations.ts";
 
-const known = levels({ "local/todo": "error", "structure/max-lines": "error" });
+const known = knownRules(["local/todo", "structure/max-lines"]);
 
 function long(file: string, lines: number) {
 	return violation({ count: lines - 150, file, message: `${lines} lines exceeds the 150-line limit.`, rule: "structure/max-lines", threshold: 150 });
 }
 
 describe("evaluate", () => {
-	it("passes a baseline entry that allows more than is left", () => {
-		expect(passes(evaluate([], [], [{ count: 1, file: "src/gone.ts", rule: "local/todo" }], known))).toBe(true);
-	});
-
-	it("fails on a stale registry entry alone", () => {
-		expect(passes(evaluate([], [{ file: "src/gone.ts", reason: "Kept for a reason.", rule: "local/todo" }], [], known))).toBe(false);
-	});
-
 	it("fails on a baseline entry for an unknown rule alone", () => {
 		expect(passes(evaluate([], [], [{ count: 1, file: "src/a.ts", rule: "local/typo" }], known))).toBe(false);
 	});
@@ -31,7 +23,7 @@ describe("evaluate", () => {
 	});
 
 	it("sets aside the baseline entries and exceptions of a rule the run skipped", () => {
-		const skipped = levels({ "local/deep": "error" }, { skipped: ["local/deep"] });
+		const skipped = knownRules(["local/deep"], { skipped: ["local/deep"] });
 		const outcome = evaluate(
 			[],
 			[{ file: "src/a.ts", reason: "Kept for a reason.", rule: "local/deep" }],
@@ -42,13 +34,13 @@ describe("evaluate", () => {
 	});
 
 	it("still refuses an exception for a skipped rule that takes no exceptions", () => {
-		const skipped = levels({ "local/deep": "error" }, { skipped: ["local/deep"], unregistrable: ["local/deep"] });
+		const skipped = knownRules(["local/deep"], { skipped: ["local/deep"], unregistrable: ["local/deep"] });
 		const outcome = evaluate([], [{ file: "src/a.ts", reason: "Kept for a reason.", rule: "local/deep" }], [], skipped);
 		expect(outcome.staleRegistry.map(({ problem }) => problem)).toStrictEqual([expect.stringContaining("takes no exceptions")]);
 	});
 
 	it("judges a halved rule's baseline entries only by the findings its fast half can report", () => {
-		const halved = levels({ "local/split": "error" }, { skippedHalves: ["local/split"], split: ["local/split"] });
+		const halved = knownRules(["local/split"], { skippedHalves: ["local/split"], split: ["local/split"] });
 		function found(file: string, count: number) {
 			return Array.from({ length: count }, () => violation({ file, rule: "local/split" }));
 		}

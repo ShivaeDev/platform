@@ -23,11 +23,19 @@ const FLOATING_EXCEPTION = {
 };
 
 repositoryStory.it(
-	"a fast lint leaves the Biome rules that need its project scanner to the scanner half, and a full lint reports them under the biome rule",
+	"the Biome rules that need its project scanner report only in a full lint, count as an entry's deep share and stale exceptions of theirs wait for a full lint",
 	[qualityInstalled(), repositoryHas(FLOATING_PROMISE)],
-	function* ({ runs }) {
+	function* ({ reads, runs, writes }) {
 		const fast = yield* runs("lint");
 		const full = yield* runs("lint", "--full");
+		yield* runs("baseline", "write");
+		const baseline = yield* reads("quality-baseline.jsonl");
+		const baselined = yield* runs("lint");
+		yield* writes(FLOATING_EXCEPTION);
+		yield* writes(AWAITED_PROMISE);
+		yield* writes({ content: "", path: "quality-baseline.jsonl" });
+		const stale = yield* runs("lint");
+		const fullStale = yield* runs("lint", "--full");
 
 		yield* withMatchers((expect) =>
 			outcomes([
@@ -38,45 +46,15 @@ repositoryStory.it(
 					() => Effect.succeed(full.stdout),
 					expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6"),
 				],
-			]),
-		);
-	},
-	CLI_TIMEOUT,
-);
-
-repositoryStory.it(
-	"quality baseline write records a scanner-half finding as its entry's deep share, which a fast lint sets aside",
-	[qualityInstalled(), repositoryHas(FLOATING_PROMISE)],
-	function* ({ reads, runs }) {
-		yield* runs("baseline", "write");
-		const fast = yield* runs("lint");
-
-		yield* withMatchers((expect) =>
-			outcomes([
 				[
 					"baseline",
-					() => reads("quality-baseline.jsonl"),
+					() => Effect.succeed(baseline),
 					expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1,"deep":1}\n'),
 				],
-				["fast lint", () => Effect.succeed(fast.outcome), "passed"],
-			]),
-		);
-	},
-	CLI_TIMEOUT,
-);
-
-repositoryStory.it(
-	"a fast lint sets an exception for a scanner rule aside, and a full lint names it stale once its finding is gone",
-	[qualityInstalled(), repositoryHas(FLOATING_EXCEPTION, AWAITED_PROMISE)],
-	function* ({ runs }) {
-		const fast = yield* runs("lint");
-		const full = yield* runs("lint", "--full");
-
-		yield* withMatchers((expect) =>
-			outcomes([
-				["fast lint", () => Effect.succeed(fast.outcome), "passed"],
-				["full lint", () => Effect.succeed(full.outcome), "rejected"],
-				["full report", () => Effect.succeed(full.stdout), expect.stringContaining("matches no finding")],
+				["fast lint of a baselined finding", () => Effect.succeed(baselined.outcome), "passed"],
+				["fast lint of a stale exception", () => Effect.succeed(stale.outcome), "passed"],
+				["full lint of a stale exception", () => Effect.succeed(fullStale.outcome), "rejected"],
+				["its report", () => Effect.succeed(fullStale.stdout), expect.stringContaining("matches no finding")],
 			]),
 		);
 	},

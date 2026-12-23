@@ -6,8 +6,8 @@ import {
 	type MethodDeclaration,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker, Type } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Type } from "typescript/sync";
 import { isClassLike, isUnionOrIntersection } from "#compiler/nodes.ts";
 import { propertyOf, typeOf } from "#compiler/symbols.ts";
 

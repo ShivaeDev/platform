@@ -1,5 +1,5 @@
-import { type CallExpression, isCallExpression } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { type CallExpression, isCallExpression } from "typescript/ast";
 import { importGraph } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";

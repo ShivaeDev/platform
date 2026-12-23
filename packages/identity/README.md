@@ -258,6 +258,8 @@ export const accountRegistration = { module: Account, services: accountDeletion(
 
 The browser takes its contract from `@shivaedev/identity/generated/Account.ts`, and React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) runs it. A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
 
+**The AI clients a person connected** are listed and disconnected by another ready module, `ConnectedClients`. [Let people see and disconnect their clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md) shows how to add it.
+
 [A person's data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) shows how to hand over what other people still need, and how to give people a copy of their data. [A person's day](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) keeps their time zone.
 
 ## Point your tables at a person

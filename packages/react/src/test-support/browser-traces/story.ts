@@ -1,9 +1,6 @@
 import { Effect, Layer, Queue } from "effect";
-import { OtlpExporter } from "effect/observability";
-import { TestClock } from "effect/testing";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { browserTracing } from "#client/adapters/browserTracing.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
@@ -27,7 +24,6 @@ export const browserTracesStory = storyKit({
 	clock: "test",
 	*create() {
 		const received = yield* Queue.unbounded<void>();
-		const route = { status: 204 };
 		const server = yield* fakeHttpService({
 			routes: {
 				traces: {
@@ -35,7 +31,7 @@ export const browserTracesStory = storyKit({
 					path: BROWSER_TRACES_PATH,
 					reply: () => {
 						Queue.offerUnsafe(received, undefined);
-						return { status: route.status };
+						return { status: 204 };
 					},
 				},
 			},
@@ -53,14 +49,13 @@ export const browserTracesStory = storyKit({
 			}),
 		);
 		// The export interval never elapses under the test clock, so an export can only come from a flush.
-		const recorder = yield* logRecorder;
-		const context = yield* Layer.build(browserTracing({ fetch: routed, serviceName: "notes-web" }).pipe(Layer.provide(recorder.layer)));
-		return { context, keepalive, received, recorder, route, server };
+		const context = yield* Layer.build(browserTracing({ fetch: routed, serviceName: "notes-web" }));
+		return { context, keepalive, received, server };
 	},
 	inspect: ({ keepalive, server }) => ({ keepalive, requests: server.requests.map(({ path, status }) => ({ path, status })) }),
 	name: "browser tracing",
 	stages: ["built"],
-	verbs: ({ context, keepalive, received, recorder, server }, story) => ({
+	verbs: ({ context, keepalive, received, server }, story) => ({
 		endSpan: (name: string) => {
 			story.tell(`the page ends a ${name} span`);
 			return Effect.provide(Effect.void.pipe(Effect.withSpan(name)), context);
@@ -70,40 +65,10 @@ export const browserTracesStory = storyKit({
 				yield* Queue.take(received);
 				return { keepalive: [...keepalive], spans: server.requests.flatMap(({ body }) => exportedWords(body)) };
 			}),
-		exports: () => Effect.sync(() => server.requests.length),
-		flushes: () => {
-			story.tell("the tracer exports the spans it holds");
-			return Effect.provide(
-				Effect.gen(function* () {
-					yield* (yield* OtlpExporter.Flusher).flush;
-				}),
-				context,
-			);
-		},
 		hides: () =>
 			Effect.sync(() => {
 				story.tell("the page becomes hidden");
 				hidesPage();
 			}),
-		minutesPass: (minutes: number) => {
-			story.tell(`${minutes} minutes pass`);
-			return TestClock.adjust(`${minutes} minutes`);
-		},
-		warnings: () =>
-			Effect.sync(() =>
-				recorder.logs.filter(({ level }) => level === "Warn").flatMap(({ message }) => (Array.isArray(message) ? message : [message])),
-			),
 	}),
-});
-
-export const refusingTraceRoute = browserTracesStory.trait(
-	"built",
-	"the host's browser trace route refuses the page's exports with 403",
-	({ route }) => {
-		route.status = 403;
-	},
-);
-
-export const withoutTraceRoute = browserTracesStory.trait("built", "the host serves no browser trace route", ({ route }) => {
-	route.status = 404;
 });

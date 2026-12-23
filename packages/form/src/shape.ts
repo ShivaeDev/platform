@@ -26,7 +26,6 @@ export class FieldFailure extends Data.TaggedError("FieldFailure")<{
 }> {}
 
 export class Invalid extends Data.TaggedError("Invalid")<{
-	readonly formMessage?: string | undefined;
 	readonly messages: FieldMessages;
 }> {}
 

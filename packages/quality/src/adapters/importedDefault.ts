@@ -1,10 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { Effect } from "effect";
 import { SetupFailure } from "#failure.ts";
-
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
-}
+import { messageOf } from "#messageOf.ts";
 
 export function importedDefault(file: string): Effect.Effect<unknown, SetupFailure> {
 	return Effect.tryPromise({

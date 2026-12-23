@@ -6,7 +6,8 @@ import { permissionGuard } from "#adapters/permissionGuard.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
 const root = createRootRouteWithContext<{ readonly session: () => PermissionSession | null }>()({
-	beforeLoad: ({ context, ...route }) => permissionGuard({ session: context.session, signedOut: signInRedirect("/login") })(route),
+	beforeLoad: ({ context, location, matches }) =>
+		permissionGuard({ location, matches, session: context.session, signedOut: signInRedirect("/login") }),
 });
 const note = createRoute({
 	getParentRoute: () => root,

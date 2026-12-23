@@ -6,7 +6,7 @@ import { readBaseline } from "#engine/baselineFile.ts";
 import { evaluate, type Outcome, passes } from "#engine/evaluate.ts";
 import type { Violation } from "#engine/violation.ts";
 import { registryEntries } from "#exceptions/registryEntries.ts";
-import { SetupFailure } from "#failure.ts";
+import { setupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { withStagedContent } from "#hooks/withStagedContent.ts";
 import { type ReportContext, renderFindings } from "#report/render.ts";
@@ -16,10 +16,6 @@ const BIOME = ["check", "--files-ignore-unknown=true", "--no-errors-on-unmatched
 
 function pathsOf(output: string): readonly string[] {
 	return output.split("\0").filter((path) => path !== "");
-}
-
-function failed(error: { readonly message: string }): SetupFailure {
-	return new SetupFailure({ cause: error, message: error.message });
 }
 
 export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: ResolvedConfig) {
@@ -36,14 +32,13 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 					config.root,
 					edited,
 					biomeReport(config.root, BIOME, [...config.exceptions, ...withoutScanner], staged, config.nonEffectFolders),
-				).pipe(Effect.mapError(failed));
+				).pipe(Effect.mapError(setupFailure));
 	const findings = failingFindings(report.diagnostics);
-	const violations = findings.map((finding): Violation => ({ ...finding, level: "error", rule: `biome/${finding.subject ?? "internal"}` }));
+	const violations = findings.map((finding): Violation => ({ ...finding, rule: `biome/${finding.subject ?? "internal"}` }));
 	const baseline = yield* readBaseline(config);
 	const evaluated = evaluate(violations, registryEntries(config.exceptions), baseline.entries, config);
 	const outcome: Outcome = { ...evaluated, looseBaseline: [], staleBaseline: [], staleRegistry: [], unsplitBaseline: [] };
 	const context: ReportContext = {
-		baseline: config.baseline,
 		checked: staged.length,
 		descriptions: new Map(config.active.map((rule) => [rule.id, rule.description])),
 		exceptions: `${relative(config.root, config.file)} exceptions`,

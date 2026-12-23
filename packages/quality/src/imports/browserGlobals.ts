@@ -1,6 +1,6 @@
-import { type Identifier, isIdentifier, isPropertyAccessExpression, isTypeNode, type Node } from "@typescript/native/ast";
-import { SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { type Identifier, isIdentifier, isPropertyAccessExpression, isTypeNode, type Node } from "typescript/ast";
+import { SymbolFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { SourceFile } from "#rule.ts";

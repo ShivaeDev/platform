@@ -1,5 +1,5 @@
-import { type CallExpression, isObjectLiteralExpression, isSpreadAssignment, type Node } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+import { type CallExpression, isObjectLiteralExpression, isSpreadAssignment, type Node } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { effectName, type FailureOperation, failureOperations, fileSystemCall } from "#rules/effect/failureOperations.ts";
 import { successRecovery, translatesFailure } from "#rules/effect/successRecovery.ts";
 
