@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0 - 2026-12-23
+
+### Changed
+
+- `migrationSteps` and `makePostgresTestLayer` need no `lockTimeout`, so a backfill story passes the `migrations` of the app's modules as they are.
+- A missing test database and a stopped PostgreSQL server are named in the error, with the setup command to run.
+
+### Breaking
+
+- `initialize` of `makePostgresTestLayer` is always a function of the database's URL. Write `initialize: () => effect` where you passed an Effect. An app that starts from an `AppDescription` deletes the option and takes `appTestDatabase(app)`.
+- `connectionLimitHint` is now `connectionHint`, because it explains more than the connection limit. Import it from `@shivaedev/test-sql/server/connectionHint.ts`.
+
 ## 0.33.0 - 2026-12-22
 
 ### Changed

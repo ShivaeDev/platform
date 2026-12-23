@@ -1,6 +1,6 @@
 # Kits for stories
 
-A kit runs the real engine for its stories. Look for an existing kit whose engine can run your story and add a trait or a verb to it; start a new one only for an engine that no kit runs. The [test-story README](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md) explains the API. This page says what goes where and which helper does which job.
+A kit runs the real engine for its stories. Look for an existing kit whose engine can run your story and add a trait or a verb to it; start a new one only for an engine that no kit runs. The [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md) shows how to write one. This page says what goes where.
 
 ## What goes where
 
@@ -14,22 +14,14 @@ When a story needs several packages' harnesses, put them together in one local f
 
 ## Which helper does the job
 
-- **Several checks after one action:** [`outcomes`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#write-a-story), with `atMost` and its siblings for bounds.
-- **A full app on its own database:** [`withIsolatedDatabase`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#real-commits-an-isolated-database). One wrapping transaction cannot hold the writes of the HTTP and worker pools, and `NOTIFY` fires only on a real commit.
-- **A repository on one connection:** [`withTestTransaction`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#ordinary-tests-rollback).
-- **A person who is already signed in:** [a minted session and `seedCookies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#start-signed-in).
-- **An outside HTTP service:** [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
-- **Time that passes:** [the controlled clock](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#let-a-timer-fire). It stands still until a verb advances it, so [records written in a row share a timestamp](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#start-at-a-certain-time).
-- **A signal from the engine:** [`until`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md#wait-for-a-signal), or `untilLogged` from `logRecorder` for a log line.
-- **PostgreSQL's catalog views, which send no signal:** [`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md#wait-for-postgresql-state-that-sends-no-notification), and use it for nothing else.
-- **A screen:** [`screenDriver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md). Name a form control by its label and everything else by role and name, so that the story fails when the name breaks.
-- **A screen that finishes its own work:** `settle()`, with [`activityScreenSignal`](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#client-activity) for contract clients. A fake host has to install the command guard and serve the sync command; [`layerLiveMemoryProtocol`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#serve-a-contract-without-a-socket) does both.
-- **A screen that shows somebody else's write:** `sync()`, with `screenSync` from that same section.
-- **Both in an app that connects inside `SessionApp`:** [`connectionActivity`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#settle-a-screen-of-the-whole-app).
-- **The app on a phone:** [`installedPhone`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md#open-the-app), whose driver waits for all of these.
-- **A slow reply, while everything else arrives:** [`heldReplies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#hold-the-reply-to-a-named-call).
-- **A redirect outside React:** the screen driver's `navigatedAway`.
-- **The spans that a host exports:** [`otlpReceiver`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md#telemetry-that-an-app-exports) and its `flushHost`.
+There is one for most jobs, so look before you write your own. The [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#when-a-story-needs-more) says where to find it for pages, time, HTTP, logs, jobs, emails, phones and databases. These choices decide whether a story proves anything:
+
+- **An app runs on a database of its own**, not inside one transaction that rolls back. The HTTP and worker pools write on other connections, and `NOTIFY` fires only on a real commit.
+- **A control is found by its label and everything else by role and name**, so that the story fails when the name breaks.
+- **`settle()` waits for the person's own action, `sync()` for somebody else's.** Use `sync()` before you claim that nothing changed.
+- **A refusal is read with [`answered`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#check-several-things-after-one-act)**, which names its reason.
+- **An email is read from the inbox**, with a worker that sends instead of logging, as the starter's `startWorker` does.
+- **[`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md#wait-for-postgresql-state-that-sends-no-notification) is for PostgreSQL's catalog views**, which send no signal, and for nothing else.
 
 A story waits for a signal, never for real time. A deadline only makes a broken story fail; reaching it proves nothing, and in particular not that nothing happened. An engine with a clock of its own, such as a simulation, is driven by the kit as well, because advancing Effect's clock does not move it.
 
@@ -52,7 +44,7 @@ It has a cause, and a green second run hides it. Do not raise the time limit and
 From the app's directory:
 
 ```sh
-pnpm run test <file> --maxWorkers=2
+pnpm test <file> --maxWorkers=2
 ```
 
 Leave out `--`: pnpm passes the arguments on as they are. A PostgreSQL story without its database URL is skipped and says so, and a skipped story proves nothing.

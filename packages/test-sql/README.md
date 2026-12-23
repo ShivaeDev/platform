@@ -4,39 +4,26 @@ Stories that run on real PostgreSQL. Your migrations run once for a spec file, e
 
 ## Story kits
 
-Let `makePostgresTestLayer` migrate your app as a deployment does, once, in `test-support/postgres.ts`:
+Give your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) to `appTestDatabase` once, in `test-support/postgres.ts`. It migrates as a deployment does:
 
 ```ts
-import { ConfigProvider, Effect, Redacted } from "effect";
-import { migrateApp } from "@shivaedev/server/migrateApp.ts";
-import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
-import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
-import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { app } from "#server/app.ts";
 
-export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
-
-export const postgres = makePostgresTestLayer({
-	...clientOptions({ url: testDatabase.url }),
-	initialize: (templateUrl) =>
-		migrateApp(app).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(templateUrl) } })))),
-});
+export const postgres = appTestDatabase(app);
 ```
 
-A kit takes it as its `layer`, and `around: withIsolatedDatabase` gives each story a copy of its own:
+Spread it into a kit, and each story gets a copy of its own:
 
 ```ts
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 
 export const shop = storyKit({
+	...postgres,
 	name: "shop",
-	around: withIsolatedDatabase,
-	layer: postgres,
-	runIf: testDatabase,
 	stages: ["items"],
 	create: () => SqlClient.SqlClient,
 	verbs: (sql, story) => ({
@@ -59,7 +46,7 @@ shop.it("a renamed item has its new name", [sells("Bread")], function* ({ items,
 });
 ```
 
-Rows that every story needs and a higher limit of connections are on the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
+`postgres` holds the kit's `around`, `layer` and `runIf`, and each can be used alone, as in the next section. A package that is no app names its migrations itself; the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md) shows how, and how to raise the limit of connections.
 
 `TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. Without the variable, `runIf` skips the stories and says so; in CI they fail instead.
 
@@ -74,7 +61,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const app = storyKit({
 	name: "application",
-	layer: postgres,
+	layer: postgres.layer,
+	runIf: postgres.runIf,
 	create: () => storyDatabase(),
 	stages: ["database", "app", "data"],
 	after: {
@@ -89,7 +77,7 @@ const firstDeployment = app.trait("database", "the app starts before its first d
 });
 ```
 
-Leave out `around: withIsolatedDatabase` here: it would copy a database before the trait can choose.
+Leave out `postgres.around` here: it would copy a database before the trait can choose.
 
 ## Real commits: an isolated database
 
@@ -106,7 +94,7 @@ yield* withIsolatedDatabase(firstMigration, { template: "empty" });
 
 ## Ordinary tests: rollback
 
-A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint.
+A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit, after `...postgres`. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint.
 
 - Nothing commits, so no `NOTIFY` and no published change ever comes.
 - Stories that run at the same time wait for each other when they write the same row or unique key. Give them different keys.

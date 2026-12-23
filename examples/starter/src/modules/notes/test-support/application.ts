@@ -1,18 +1,17 @@
 import { DateTime, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { startHost, startWorker } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const app = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const sourceApi = yield* fakeHttpService({
@@ -25,9 +24,7 @@ export const app = storyKit({
 		return { host, mail, people: new Map([["visitor", visitor]]), sourceApi };
 	},
 	inspect: ({ host, people }) => ({ baseUrl: host.baseUrl, people: [...people.keys()] }),
-	layer: postgres,
 	name: "app",
-	runIf: testDatabase,
 	stages: ["accounts", "source"],
 	verbs: ({ mail, people, sourceApi }, story) => {
 		sourceApi.narrate(story.tell);
