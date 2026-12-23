@@ -2,7 +2,7 @@ import { Context, type Effect } from "effect";
 import type { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import type { LastRoleAssigner } from "#roles.ts";
 import type { AccountDeletion } from "#server/AccountDeletion.ts";
-import type { AccountName, UserList, UserListInput } from "#users.ts";
+import type { UserList, UserListInput } from "#users.ts";
 
 export class UserDirectory extends Context.Service<
 	UserDirectory,
@@ -12,6 +12,6 @@ export class UserDirectory extends Context.Service<
 		readonly roles: () => Effect.Effect<readonly string[]>;
 		readonly assignRole: (userId: string, role: string) => Effect.Effect<boolean, AuthUnavailable | NotFound | LastRoleAssigner>;
 		readonly deleteUser: (userId: string) => Effect.Effect<void, AuthUnavailable | NotFound | LastRoleAssigner, AccountDeletion>;
-		readonly names: (userIds: readonly string[]) => Effect.Effect<readonly (typeof AccountName.Type)[], AuthUnavailable>;
+		readonly names: (userIds: Iterable<string>) => Effect.Effect<ReadonlyMap<string, string>, AuthUnavailable>;
 	}
 >()("@shivaedev/identity/UserDirectory") {}
