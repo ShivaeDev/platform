@@ -1,10 +1,10 @@
-import { enableCompileCache } from "node:module";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
+import { nodeProgram } from "#adapters/nodeProgram.ts";
 
 // The generator runs without Vite, so only this command loads it, and from the cache of compiled code that Node keeps.
 const run = Effect.gen(function* () {
-	yield* Effect.sync(() => enableCompileCache());
+	yield* nodeProgram.cacheCompiledCode;
 	const { developmentHosts } = yield* Effect.promise(() => import("#developmentHosts.ts"));
 	return yield* developmentHosts;
 });

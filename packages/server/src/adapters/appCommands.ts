@@ -46,9 +46,8 @@ function loaded<A>(file: () => Promise<A>) {
 	});
 }
 
-// The signature of appCommands proves that nothing is left open, which a plain description cannot say again.
-function closed(run: Effect.Effect<void, unknown, unknown>): Effect.Effect<void, unknown>;
-function closed(run: Effect.Effect<void, unknown, unknown>): Effect.Effect<void, unknown, unknown> {
+function provenBySignature(run: Effect.Effect<void, unknown, unknown>): Effect.Effect<void, unknown>;
+function provenBySignature(run: Effect.Effect<void, unknown, unknown>): Effect.Effect<void, unknown, unknown> {
 	return run;
 }
 
@@ -63,7 +62,7 @@ export function appCommands({ admin, app, seed, web }: Files<DescribedApp, WebOp
 		web: loaded(web),
 	};
 	const [command, ...args] = process.argv.slice(2);
-	const reported = Effect.tapCause(closed(appCommand(parts, command, args)), (cause) =>
+	const reported = Effect.tapCause(provenBySignature(appCommand(parts, command, args)), (cause) =>
 		Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.logError(cause),
 	);
 	NodeRuntime.runMain(Effect.provideService(reported, Logger.LogToStderr, command === "auth-migration"), {
