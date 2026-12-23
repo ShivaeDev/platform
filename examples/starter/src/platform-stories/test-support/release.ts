@@ -3,7 +3,6 @@ import { SqlClient } from "effect/sql";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Note } from "#modules/notes/model.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -12,7 +11,7 @@ import { startWorkerProcess } from "#platform-stories/test-support/startWorkerPr
 import { app } from "#server/app.ts";
 import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
@@ -31,7 +30,7 @@ const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 const clock = Effect.runSync(DateTime.now);
 
 export const release = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock,
 	*create() {
 		const host = yield* startHost();
@@ -46,9 +45,7 @@ export const release = storyKit({
 		return engine;
 	},
 	inspect: ({ workers }) => ({ workers: [...workers.keys()] }),
-	layer: postgres,
 	name: "release",
-	runIf: testDatabase,
 	stages: ["release"],
 	verbs: (engine, story) => {
 		function workerOf(version: string) {
