@@ -1,10 +1,13 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { Effect, Schema } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { commitsIn } from "#test/appReadouts.ts";
 import type { Engine } from "#test/generate.ts";
+import { linkStarterModules } from "#test/starterModules.ts";
 
 const HOOK_MARK = "Installed by @shivaedev/quality";
 const GateRecord = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ staged: Schema.String })));
@@ -99,6 +102,14 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 					? lines(GateRecord(readFileSync(at(".git/initial-gate.json"), "utf8")).staged)
 					: "the gate never ran",
 			),
+		unusedCode: () =>
+			Effect.gen(function* () {
+				linkStarterModules(target());
+				const quality = fileURLToPath(new URL("../../../quality/src/cli.ts", import.meta.url));
+				const lint = ["--conditions=@shivaedev/source", quality, "lint", "--rule", "code/unused"];
+				const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, lint, { cwd: target() });
+				return exitCode === 0 ? [] : lines(`${stdout}\n${stderr}`);
+			}),
 		workspaceFiles: () =>
 			Effect.sync(() =>
 				Object.fromEntries(

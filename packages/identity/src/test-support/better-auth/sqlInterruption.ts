@@ -1,26 +1,11 @@
-import { Cause, Deferred, Effect, Exit, Fiber, Schema, Scope } from "effect";
-import { SqlClient, SqlError } from "effect/sql";
+import { Deferred, Effect, Fiber } from "effect";
+import { SqlClient } from "effect/sql";
 import { vi } from "vitest";
-import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migratedApp, testDatabase } from "#test/app/database.ts";
-import type { HeldMoment } from "#test/better-auth/heldDatabase.ts";
 import { type AuthCall, sqlInterruptHost } from "#test/better-auth/sqlInterruptHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-
-const isServerError = Schema.is(Schema.Tuple([Schema.String.check(Schema.isIncluding("INTERNAL_SERVER_ERROR")), SqlError.SqlError]));
-
-function callOutcome(exit: Exit.Exit<string, unknown>) {
-	if (Exit.isSuccess(exit)) {
-		return exit.value;
-	}
-	if (Cause.hasInterruptsOnly(exit.cause)) {
-		return "cancelled";
-	}
-	const failure = Cause.squash(exit.cause);
-	return Schema.is(AuthUnavailable)(failure) ? "auth unavailable" : String(failure);
-}
 
 export const authSql = storyKit({
 	around: withIdentityDatabase,
@@ -36,12 +21,10 @@ export const authSql = storyKit({
 					}
 				}),
 		);
-		const hostScope = yield* Scope.fork(yield* Scope.Scope);
 		return {
 			consoleOutput,
 			headers: new Headers(),
-			host: yield* sqlInterruptHost.pipe(Scope.provide(hostScope)),
-			hostScope,
+			host: yield* sqlInterruptHost,
 			pending: new Map<string, Fiber.Fiber<string, unknown>>(),
 			sql,
 		};
@@ -61,46 +44,20 @@ export const authSql = storyKit({
 		const waiting = engine.sql<{ waiting: string }>`select wait_event_type as waiting from pg_stat_activity
 			where datname = current_database() and state = 'active' and wait_event_type = 'Lock'`;
 		return {
-			betterAuthAnswers: () => engine.host.answers("alice"),
-			breakConnection: () => {
-				story.tell("PostgreSQL ends the connection of the waiting auth query");
-				return Effect.asVoid(engine.sql`select pg_terminate_backend(pid) from pg_stat_activity
-					where datname = current_database() and state = 'active' and wait_event_type = 'Lock'`);
-			},
-			callHeld: () => {
-				story.tell("the auth call reaches the held moment");
-				return engine.host.held.reached;
-			},
-			callOutcome: () => Effect.map(Fiber.await(pendingCall("alice")), callOutcome),
 			consoleOutput: () => Effect.sync(() => engine.consoleOutput.flatMap((spy) => spy.mock.calls)),
 			interrupt: (caller = "alice") => {
 				story.tell(`${caller} interrupts the pending auth call`);
 				return Fiber.interrupt(pendingCall(caller)).pipe(Effect.asVoid);
 			},
-			loggedServerErrors: () =>
-				Effect.sync(() =>
-					engine.consoleOutput
-						.flatMap((spy): unknown[] => spy.mock.calls)
-						.filter((call) => isServerError(call))
-						.map(([, { reason }]) => String(reason.cause)),
-				),
 			pendingQueries: (count: number) => {
 				story.tell(`PostgreSQL settles at ${count} auth queries waiting on the table lock`);
 				return observeUntil(waiting, (rows) => rows.length === count, `${count} pending auth queries`, { clock: "test" }).pipe(
 					Effect.map((rows) => rows.map((row) => row.waiting)),
 				);
 			},
-			resumeCall: () => {
-				story.tell("the held auth call continues");
-				return engine.host.held.resume;
-			},
 			settled: (caller?: string) => {
 				story.tell(caller === undefined ? "Better Auth settles every auth call" : `Better Auth settles the auth call of ${caller}`);
 				return engine.host.settled(caller);
-			},
-			shutDown: () => {
-				story.tell("the host shuts down and releases its auth connections");
-				return Scope.close(engine.hostScope, Exit.void);
 			},
 			startCall: (kind: AuthCall, caller = "alice") =>
 				Effect.gen(function* () {
@@ -111,26 +68,20 @@ export const authSql = storyKit({
 	},
 });
 
-export const aliceSignedIn = authSql.trait("session", "alice holds a minted session and linked GitHub account", function* (engine) {
+export const aliceSignedIn = authSql.trait("session", "alice holds a minted session", function* (engine) {
 	engine.headers = (yield* engine.host.mint()).headers;
 });
 
-export function lockedTable(table: "account" | "session") {
-	return authSql.trait("lock", `another transaction locks the ${table} table`, function* (engine) {
-		const ready = yield* Deferred.make<void>();
-		yield* engine.sql
-			.withTransaction(
-				Effect.gen(function* () {
-					yield* engine.sql`lock table ${engine.sql(table)} in access exclusive mode`;
-					yield* Deferred.succeed(ready, undefined);
-					yield* Effect.never;
-				}),
-			)
-			.pipe(Effect.forkScoped);
-		yield* Deferred.await(ready);
-	});
-}
-
-export function callHeldAt(moment: HeldMoment) {
-	return authSql.trait("lock", `the database holds an auth call ${moment}`, ({ host }) => host.held.holdAt(moment));
-}
+export const lockedSessions = authSql.trait("lock", "another transaction locks the session table", function* ({ sql }) {
+	const ready = yield* Deferred.make<void>();
+	yield* sql
+		.withTransaction(
+			Effect.gen(function* () {
+				yield* sql`lock table ${sql("session")} in access exclusive mode`;
+				yield* Deferred.succeed(ready, undefined);
+				yield* Effect.never;
+			}),
+		)
+		.pipe(Effect.forkScoped);
+	yield* Deferred.await(ready);
+});
