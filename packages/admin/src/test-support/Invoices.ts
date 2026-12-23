@@ -4,16 +4,11 @@ import { command } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { invoicesWire } from "#generated/test-support/Invoices.ts";
 
-// The part of the office that breaks: no invoice is ever printed.
-function printed(_customer: string): Effect.Effect<string> {
-	return Effect.die(new Error("the printer is jammed: password=printer-secret"));
-}
-
 const Print = command("print", {
 	invalidates: () => [],
 	payload: { customer: Schema.String },
 	*run({ customer }) {
-		return yield* printed(customer);
+		yield* Effect.logError("Invoice not printed", new Error(`the printer is jammed: password=${customer}`));
 	},
 });
 

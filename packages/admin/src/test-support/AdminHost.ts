@@ -11,6 +11,7 @@ import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
@@ -101,7 +102,12 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		Bob: join("Bob", TEAM.Bob),
 		Otto: join("Otto", TEAM.Otto),
 	});
-	return { accounts, adapter, context, departures, join, logs, tasks, team, url };
+	const visit = Effect.fnUntraced(function* (person: Member, arrives: ReturnType<typeof httpVisitor> = httpVisitor(url)) {
+		const browser = yield* arrives;
+		yield* browser.seedCookies(team[person].cookies);
+		return browser;
+	});
+	return { accounts, adapter, context, departures, join, logs, tasks, team, url, visit };
 });
 
 export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;

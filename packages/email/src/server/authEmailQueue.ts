@@ -1,10 +1,11 @@
-import { Config, Effect, Record, Redacted } from "effect";
+import { Effect, Record, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AuthEmail, BetterAuthEmails } from "@shivaedev/identity/server/better-auth/emails.ts";
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
 import type { Email } from "#Email.ts";
 import { type AuthEmailCopies, type AuthEmailCopy, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
+import { emailSender } from "#server/emailSender.ts";
 
 export interface AuthEmailLayoutParts {
 	readonly action: { readonly href: string; readonly label: string };
@@ -31,13 +32,11 @@ const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	ResetPassword: "/reset-password",
 };
 
-const sender = Config.String("EMAIL_FROM").pipe(Config.withDefault("Accounts <onboarding@resend.dev>"));
-
 export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
 	const queue = defineEmailQueue(
 		authEmailJobs.schema,
-		(message) => Effect.map(sender, (from) => render(from, message, copies, layout)),
+		(message) => Effect.map(emailSender, (from) => render(from, message, copies, layout)),
 		authEmailJobs,
 	);
 	const emails = Effect.gen(function* () {

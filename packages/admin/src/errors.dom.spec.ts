@@ -1,41 +1,45 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { errorsStory, sendsNoMail } from "#test/errorsStory.ts";
+import { errorsStory, withoutMail } from "#test/errorsStory.ts";
 
 const PAGE = "http://127.0.0.1:5173/admin/errors";
 const JAMMED = {
 	happened: "3 times",
 	reason: expect.stringContaining("the printer is jammed: password=<redacted>"),
-	what: "RPC defect in invoices.print",
+	what: "Invoice not printed in invoices.print",
 };
 
 errorsStory.it(
 	"Ada, who owns the app, hears of a failure once by mail, reads how often it happened and why, and hears of it again when it comes back after the repair",
 	[],
-	function* ({ cards, clicks, fiveMinutesPass, mails, opens, prints, text, untilUpToDate }) {
+	function* ({ cards, clicks, timePasses, mails, opens, prints, text, untilUpToDate }) {
 		yield* prints();
 		yield* prints();
 		yield* prints();
-		yield* fiveMinutesPass();
-		yield* fiveMinutesPass();
+		yield* timePasses(4);
+		const early = yield* mails();
+		yield* timePasses(1);
+		yield* timePasses(5);
 		const sent = yield* mails();
 		yield* opens("Ada");
 		yield* outcomes([
 			["the page", () => cards(), [JAMMED]],
+			["mails before five minutes are over", early, []],
 			[
 				"the mails",
 				sent,
 				[{ html: expect.stringContaining(PAGE), subject: "New error in 127.0.0.1:5173", text: expect.stringContaining(PAGE), to: "ada@app.test" }],
 			],
-			["what the mail names", sent[0]?.text, expect.stringContaining("- RPC defect (invoices.print)")],
+			["what the mail names", sent[0]?.text, expect.stringContaining("- Invoice not printed (invoices.print)")],
 			["the reason in the mail", JSON.stringify(sent), expect.not.stringMatching(/jammed|printer|Miller/u)],
 		]);
 
-		yield* clicks("Repaired: RPC defect");
+		yield* clicks("Repaired: Invoice not printed");
 		expect(yield* text()).toContain("No errors.");
 
 		yield* prints();
-		yield* fiveMinutesPass();
+		yield* timePasses(5);
 		yield* untilUpToDate();
 		yield* outcomes([
 			["the page", () => cards(), [{ ...JAMMED, happened: "once" }]],
@@ -44,9 +48,9 @@ errorsStory.it(
 	},
 );
 
-errorsStory.it("an app without a mailer has the page and sends nothing", [sendsNoMail], function* ({ cards, fiveMinutesPass, mails, opens, prints }) {
+withoutMail.it("the owner reads what failed, and nothing is sent", [], function* ({ cards, timePasses, mails, opens, prints }) {
 	yield* prints();
-	yield* fiveMinutesPass();
+	yield* timePasses(5);
 	yield* opens("Ada");
 	yield* outcomes([
 		["the page", () => cards(), [{ ...JAMMED, happened: "once" }]],
@@ -54,9 +58,26 @@ errorsStory.it("an app without a mailer has the page and sends nothing", [sendsN
 	]);
 });
 
-errorsStory.it("whatever a stranger's browser reports is one error", [], function* ({ cards, opens, strangerReports }) {
-	yield* strangerReports("one text");
-	yield* strangerReports("another text");
-	yield* opens("Ada");
-	yield* outcomes([["the page", () => cards(), [{ happened: "2 times", reason: expect.stringContaining("another text"), what: "Browser error" }]]]);
-});
+errorsStory.it(
+	"whatever a stranger's browser reports is one error, and a mail names only what no mail has named before",
+	[],
+	function* ({ cards, mails, opens, prints, strangerReports, timePasses }) {
+		yield* prints();
+		yield* timePasses(5);
+		yield* strangerReports("one text");
+		yield* strangerReports("another text");
+		yield* timePasses(5);
+		yield* opens("Ada");
+		yield* outcomes([
+			[
+				"the page",
+				() => cards(),
+				[
+					{ happened: "2 times", reason: expect.stringContaining("another text"), what: "Browser error" },
+					{ ...JAMMED, happened: "once" },
+				],
+			],
+			["the second mail", () => Effect.map(mails(), ([, second]) => second?.text), expect.not.stringContaining("Invoice")],
+		]);
+	},
+);

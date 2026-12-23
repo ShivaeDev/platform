@@ -1,20 +1,12 @@
-import { Array as Arr, Config, Context, Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { ReadErrors } from "@shivaedev/admin/permissions.ts";
 import { markMailed, unmailedErrors } from "@shivaedev/admin/server/appErrors.ts";
-import type { Mailer } from "@shivaedev/email/server/log-mailer/service.ts";
+import { emailSender } from "@shivaedev/email/server/emailSender.ts";
+import { Mailer } from "@shivaedev/email/server/log-mailer/service.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { permissionHolders } from "@shivaedev/identity/server/better-auth/permissionHolders.ts";
-import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { RoleAuth } from "#AppDescription.ts";
-
-const DELAY_SECONDS = 300;
-export const MailNewErrors = defineQueue({ key: [], name: "mail-new-errors", queue: { policy: "stately" }, schema: Schema.Struct({}) });
-const ErrorJobs = makePgBoss("@shivaedev/server/ErrorJobs");
-
-// Looked up by its key: an app without mail has no email package to load the service from.
-const MAILER = "@shivaedev/email/Mailer";
-const sender = Config.String("EMAIL_FROM").pipe(Config.withDefault("Errors <onboarding@resend.dev>"));
+import { ErrorJobs, MailNewErrors } from "#errorMailQueue.ts";
 
 function escaped(text: string) {
 	return text.replaceAll(/[&<>"]/gu, (character) => `&#${character.charCodeAt(0)};`);
@@ -33,12 +25,12 @@ function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place
 }
 
 const mailNewErrors = Effect.fnUntraced(function* (auth: RoleAuth, jobId: string) {
-	const mailer = yield* Effect.serviceOption(Context.Service<(typeof Mailer)["Service"]>(MAILER));
+	const mailer = yield* Effect.serviceOption(Mailer);
 	const errors = yield* unmailedErrors;
 	if (Option.isNone(mailer) || !Arr.isReadonlyArrayNonEmpty(errors)) {
 		return;
 	}
-	const message = { from: yield* sender, ...news((yield* publicOrigin).origin, errors) };
+	const message = { from: yield* emailSender, ...news((yield* publicOrigin).origin, errors) };
 	const [sent, refused] = yield* Effect.partition(yield* permissionHolders(auth, ReadErrors), ({ email, id }) =>
 		mailer.value.send({ ...message, to: email }, `${jobId}-${id}`),
 	);
@@ -48,11 +40,7 @@ const mailNewErrors = Effect.fnUntraced(function* (auth: RoleAuth, jobId: string
 	}
 	// One refused address must not send the same news to everybody else again.
 	yield* markMailed(errors.map(({ id }) => id));
-	yield* Effect.forEach(refused, (error) => Effect.logError("A mail about new errors was not sent", error));
 });
-
-export const queueErrorMail = Effect.flatMap(ErrorJobs, (jobs) => jobs.enqueue(MailNewErrors, {}, { startAfter: DELAY_SECONDS }));
-export const errorMailQueue = ErrorJobs.layer({ jobs: [MailNewErrors] });
 
 export function errorMail(auth: RoleAuth) {
 	return ErrorJobs.layer({ jobs: [MailNewErrors.handle((_, { id }) => mailNewErrors(auth, id))] });

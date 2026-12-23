@@ -64,11 +64,6 @@ export const jobsEngine = Effect.gen(function* () {
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
 	const freshBrowser = httpVisitor(proxy.url, { baseUrl: host.url });
-	const visit = Effect.fnUntraced(function* (person: Member) {
-		const browser = yield* freshBrowser;
-		yield* browser.seedCookies(host.team[person].cookies);
-		return browser;
-	});
 	const onClient = Effect.fnUntraced(function* (request: (client: ReturnType<typeof testing.clientFactory>) => Promise<unknown>) {
 		const { client } = boss;
 		if (client === undefined) {
@@ -115,7 +110,7 @@ export const jobsEngine = Effect.gen(function* () {
 		stopJobs: onClient((client) => client.stop()),
 		team: host.team,
 		testing,
-		visit,
+		visit: (person: Member) => host.visit(person, freshBrowser),
 	};
 });
 

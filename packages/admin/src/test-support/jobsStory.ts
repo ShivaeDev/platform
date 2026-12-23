@@ -6,16 +6,16 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsPage } from "#jobs/Page.ts";
-import { Access } from "#test/Access.ts";
+import type { Access } from "#test/Access.ts";
 import { answered } from "#test/answers.ts";
 import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
-import { openAdminPage } from "#test/openAdminPage.tsx";
+import { openTeamPage } from "#test/openTeamPage.ts";
 import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
-import { type Member, TEAM } from "#test/team.ts";
+import type { Member } from "#test/team.ts";
 
 const UNKNOWN_JOB = "00000000-0000-0000-0000-000000000001";
 const PAGE = { limit: Schema.Number, queue: Schema.String };
@@ -33,18 +33,7 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 
 const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
 	yield* engine.onClient((client) => client.supervise());
-	const { protocol } = yield* engine.visit(person);
-	const { session, user } = engine.team[person];
-	engine.open.page = yield* openAdminPage(
-		{
-			protocol,
-			roleNames: {},
-			session: { session: { id: session.id }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
-			signOut: Effect.void,
-			tell: () => undefined,
-		},
-		"/admin/jobs",
-	);
+	engine.open.page = yield* openTeamPage(engine, person, "/admin/jobs");
 });
 
 const enqueues = Effect.fnUntraced(function* (engine: JobsEngine, id: number, secrets: Partial<typeof Mail.schema.Type> = {}) {
