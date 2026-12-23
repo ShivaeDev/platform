@@ -27,6 +27,8 @@ yield* transact(writeNote);
 
 An attempt then counts even when the operation fails. Inside a transaction a rollback would forget it, and a wrong password could be tried without end, so there `rateLimit` dies and names the key. The count is one statement that has given its connection back before the operation takes one, so a limited operation never holds two.
 
+`countAttempt`, with the same options, joins an open transaction. Use it only where the rollback also takes back what was counted, such as an email that is queued in that transaction.
+
 `forgetAttempts(key)` drops what was counted for a key, so its next call starts a new window. It may run inside a transaction.
 
 ### Handle a refusal

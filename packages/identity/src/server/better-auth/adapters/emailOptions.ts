@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { forgetAttempts, rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
+import { countAttempt, forgetAttempts } from "@shivaedev/rate-limit/rateLimit.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 
@@ -35,7 +35,7 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		const key = `identity:email:${JSON.stringify([message.user.id, message._tag])}`;
 		return runtime.runHook(
 			() =>
-				rateLimit({
+				countAttempt({
 					key,
 					per: 1,
 					window: windows?.[message._tag] ?? window,
