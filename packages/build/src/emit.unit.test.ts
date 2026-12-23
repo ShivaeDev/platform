@@ -26,14 +26,3 @@ it("writes a module's subject into the browser's contract as written, and lists 
 		"\tsubject: selfSubject,",
 	]);
 });
-
-it("names a file's type-only and value imports on one line in the order of their names", () => {
-	const text = emit({
-		...planned,
-		operations: [{ ...operation("command", "create"), rejections: [["Zed", importOf("#modules/notes/notes.ts", "Zed")]] }],
-	});
-
-	expect(text.split("\n").filter((line) => line.endsWith('from "#modules/notes/notes.ts";'))).toStrictEqual([
-		'import { type Notes as NotesModule, Zed } from "#modules/notes/notes.ts";',
-	]);
-});

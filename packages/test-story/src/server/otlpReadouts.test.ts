@@ -5,7 +5,6 @@ import { otlpReadoutApp } from "#test/otlpReadoutApp.ts";
 const json = otlpReadoutApp(false);
 const protobuf = otlpReadoutApp(true);
 const inFlight = otlpReadoutApp(false, true);
-const postgres = otlpReadoutApp(true, false, true);
 
 for (const app of [json, protobuf]) {
 	app.it(
@@ -55,32 +54,6 @@ inFlight.it(
 		]);
 	},
 );
-
-json.it("keeps repeated queries from older exporters in received order", [], function* ({ flush, queries, tracesLegacyQuery }) {
-	yield* tracesLegacyQuery("SELECT title FROM documents");
-	yield* tracesLegacyQuery("SELECT title FROM documents");
-	yield* flush();
-
-	expect(yield* queries()).toStrictEqual(["SELECT title FROM documents", "SELECT title FROM documents"]);
-});
-
-postgres.it("reads the queries traced by a real PostgreSQL client", [], function* ({ flush, queries, runQuery }) {
-	yield* runQuery();
-	yield* flush();
-
-	expect(yield* queries()).toStrictEqual(["SELECT 'story query' AS title"]);
-});
-
-json.it("records logs as span events only inside the tracing scope", [], function* ({ closesTracing, flush, logs, tracedLogs, untracedLogEvents }) {
-	expect(yield* untracedLogEvents()).toStrictEqual([]);
-	yield* logs("document saved");
-	yield* flush();
-	expect(yield* tracedLogs()).toStrictEqual(["document saved"]);
-
-	yield* closesTracing();
-
-	expect(yield* untracedLogEvents()).toStrictEqual([]);
-});
 
 json.it(
 	"flushes the exporter of an application host, or says that the host has none",

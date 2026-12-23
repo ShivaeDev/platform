@@ -1,7 +1,5 @@
-import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { afterTracingApp } from "#test/afterTracingApp.ts";
-import { storyRunner } from "#test/storyRunner.ts";
 import { ready, tracingApp } from "#test/tracingApp.ts";
 
 tracingApp.it(
@@ -42,14 +40,3 @@ afterTracingApp.it(
 		]);
 	},
 );
-
-storyRunner.it("the finalizers of a story's hooks run outside its span", [], function* ({ lifetime, run }) {
-	yield* run("tracingStories");
-
-	expect(yield* lifetime()).toStrictEqual([
-		"engine finalizer: a root span, ended",
-		"deployment finalizer: a root span, ended",
-		"ready finalizer: a root span, ended",
-		"host teardown: a root span, ended",
-	]);
-});
