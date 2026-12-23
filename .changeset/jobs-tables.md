@@ -5,7 +5,7 @@
 
 ### Breaking
 
-- `@shivaedev/server`: **an app that keeps its jobs in its own PostgreSQL schema moves the name to `jobs.schema` in its description. Without it, the app starts with a new, empty schema and its waiting jobs stay in the old one.** Delete `pgBossSchema()` from your registration. The description brings pg-boss's connection and tables itself:
+- `@shivaedev/server`: **an app that keeps its jobs in its own PostgreSQL schema moves the name to `jobs.schema` in its description, or the jobs that wait at the moment of the update stay behind in the old tables.** Delete `pgBossSchema()` from your registration. The description brings pg-boss's connection and tables itself:
 
   ```ts
   // before
