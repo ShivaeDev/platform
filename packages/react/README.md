@@ -185,7 +185,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **The screen shows another record.** The editor starts a new form.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. In an app where she works for other people, a client from [`forSubject`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) keeps what she typed for each of them apart. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
