@@ -29,7 +29,7 @@ There are no warnings and no switches. You repair a finding. Two exits exist: ol
    quality fix
    ```
 
-   It formats, sorts every `package.json` and applies Biome's fixes, also the ones Biome calls unsafe. Read the diff before you commit.
+   It formats, sorts every `package.json` and applies Biome's fixes, also the ones Biome calls unsafe. A fix that can change what the code does is left to you, and the finding stays. Read the diff before you commit.
 
 A lint on your machine skips the slow checks, and its last line names them. CI runs all of them, so a lint that passes here can fail there. `quality lint --full` runs everything now.
 
