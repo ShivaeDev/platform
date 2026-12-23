@@ -4,10 +4,12 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useContext, useEffect } from "react";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { FieldFailure, type Fields, type Form, Invalid } from "@shivaedev/form/shape.ts";
+import { type Decoded, FieldFailure, type Fields, Invalid } from "@shivaedev/form/shape.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
+import { useWhileShown } from "#client/useWhileShown.ts";
+import type { Submission } from "#submission.ts";
 
 const idle = Atom.make(AsyncResult.initial());
 const clean = Atom.make(false);
@@ -20,10 +22,13 @@ export interface SaveState<E> {
 	readonly saving: boolean;
 }
 export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
-	form: Form<TFields, A, E | FieldFailure, TRuntimeError> | undefined,
+	current: Submission<TFields, A, E, TRuntimeError> | undefined,
+	onSuccess: ((value: A, values: Decoded<TFields>) => void) | undefined,
 	settled?: (result: A) => void,
 ): SaveState<E | TRuntimeError> {
+	const form = current?.form;
 	const registry = useContext(RegistryContext);
+	const succeeded = useWhileShown(onSuccess);
 	const recheck = useSessionRecheck();
 	const result: AsyncResult.AsyncResult<A, E | TRuntimeError | FieldFailure | Invalid> = useAtomValue(form?.submit ?? idle);
 	const dirty = useAtomValue(form?.dirty ?? clean);
@@ -32,15 +37,18 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 			recheck();
 		}
 	}, [recheck, result]);
+	// It runs after the form has taken the answer, so a screen that closes here leaves no draft of what is saved.
 	useEffect(
 		() =>
-			form
-			&& registry.subscribe(form.submit, (next) => {
-				if (AsyncResult.isSuccess(next) && !next.waiting) {
+			current
+			&& registry.subscribe(current.form.submit, (next) => {
+				const sent = current.sent();
+				if (AsyncResult.isSuccess(next) && !next.waiting && sent !== undefined) {
 					settled?.(next.value);
+					succeeded(next.value, sent.values);
 				}
 			}),
-		[form, registry, settled],
+		[current, registry, settled, succeeded],
 	);
 	const notices = useContext(NoticeContext);
 	// A refusal is placed on its field, which nobody sees once the form has left the screen.

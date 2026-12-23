@@ -90,6 +90,7 @@ application.it(
 			["files not readable by all", () => modesOtherThan644(), { ".env.local": "600" }],
 			["files that mention the starter", () => filesMentioning("starter"), []],
 			["files that mention @shivaedev/source", () => filesMentioning("@shivaedev/source"), []],
+			["files that follow Platform's main branch", () => filesMentioning("@main"), []],
 		]);
 	},
 );

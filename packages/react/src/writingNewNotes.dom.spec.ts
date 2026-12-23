@@ -14,7 +14,7 @@ notesApp.it("a new note joins the list under the name the server gave it and lea
 
 	yield* outcomes([
 		["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
-		["new note", () => alice.newNote(), { items: [], status: "Added Call mum", title: "" }],
+		["new note", () => alice.newNote(), { items: [], status: "Added Call mum to Home", title: "" }],
 	]);
 });
 
@@ -31,13 +31,13 @@ for (const [browser, given] of [
 			yield* alice.presses("Add note");
 			yield* alice.types("New note", "Water the plants");
 			yield* theServer.letsGo("add");
-			expect(yield* alice.newNote()).toStrictEqual({ items: [], status: "Added Call mum", title: "Water the plants" });
+			expect(yield* alice.newNote()).toStrictEqual({ items: [], status: "Added Call mum to Home", title: "Water the plants" });
 
 			yield* alice.presses("Add note");
 
 			yield* outcomes([
 				["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home", "Water the plants in Home"]],
-				["new note", () => alice.newNote(), { items: [], status: "Added Water the plants", title: "" }],
+				["new note", () => alice.newNote(), { items: [], status: "Added Water the plants to Home", title: "" }],
 			]);
 		},
 	);
@@ -69,7 +69,10 @@ notesApp.it("a note goes into the notebook she picked last, after she had typed 
 
 	yield* alice.presses("Add note");
 
-	expect(yield* alice.list()).toStrictEqual(["Buy milk in Home", "Send the invoice in Work"]);
+	yield* outcomes([
+		["list", () => alice.list(), ["Buy milk in Home", "Send the invoice in Work"]],
+		["new note", () => alice.newNote(), { items: [], status: "Added Send the invoice to Work", title: "" }],
+	]);
 });
 
 notesApp.it("an unfinished note says what is missing in the app's own words", [listIsOpen], function* ({ alice }) {
