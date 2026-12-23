@@ -11,7 +11,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { errorKeys } from "#errors/keys.ts";
 import { Invoices } from "#generated/test-support/Invoices.ts";
 import { startHost } from "#test/AdminHost.ts";
-import { answered } from "#test/answers.ts";
 import { appAuth } from "#test/appAuth.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
 import { openTeamPage } from "#test/openTeamPage.ts";
@@ -51,9 +50,9 @@ function pageOf({ open: { page } }: Engine) {
 	return page;
 }
 
-const prints = Effect.fnUntraced(function* (engine: Engine) {
+const asks = Effect.fnUntraced(function* (engine: Engine, operation: "due" | "print") {
 	const rpc = yield* (yield* engine.visit("Bob")).rpc(Invoices);
-	return yield* engine.recordedOnce(answered(rpc["invoices.print"]({ customer: "Miller" })));
+	return yield* engine.recordedOnce(Effect.exit<unknown, unknown, never>(rpc[`invoices.${operation}`]({ customer: "Miller" })));
 }, Effect.scoped);
 
 const strangerReports = Effect.fnUntraced(function* (engine: Engine, message: string) {
@@ -86,6 +85,10 @@ function errorsKit(name: string, sendsMail: boolean) {
 		runIf: testDatabase,
 		stages: [],
 		verbs: (engine, story) => ({
+			asksWhenDue: () => {
+				story.tell("Bob asks when an invoice is due, and the answer holds a date that is none");
+				return asks(engine, "due");
+			},
 			cards: () => Effect.sync(() => cards(pageOf(engine))),
 			clicks: (button: string) => Effect.andThen(pageOf(engine).driver.click({ name: button, role: "button" }), pageOf(engine).driver.settle()),
 			mails: () => Effect.map(engine.mail.emails(), (mails) => mails.map(({ html, subject, text, to }) => ({ html, subject, text, to }))),
@@ -95,7 +98,7 @@ function errorsKit(name: string, sendsMail: boolean) {
 			}),
 			prints: () => {
 				story.tell("Bob prints an invoice");
-				return prints(engine);
+				return asks(engine, "print");
 			},
 			strangerReports: (message: string) => {
 				story.tell(`a browser without a session reports ${message}`);

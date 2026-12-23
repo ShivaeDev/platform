@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
-import { command } from "@shivaedev/contract/operation.ts";
+import { command, query } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { invoicesWire } from "#generated/test-support/Invoices.ts";
 
@@ -12,4 +12,12 @@ const Print = command("print", {
 	},
 });
 
-export const Invoices = defineModule({ middleware: AuthenticatedUser, name: "invoices", operations: [Print], wire: invoicesWire });
+const Due = query("due", {
+	payload: { customer: Schema.String },
+	reads: () => [],
+	*run({ customer }) {
+		return yield* Effect.succeed({ customer, on: new Date(Number.NaN) });
+	},
+});
+
+export const Invoices = defineModule({ middleware: AuthenticatedUser, name: "invoices", operations: [Print, Due], wire: invoicesWire });

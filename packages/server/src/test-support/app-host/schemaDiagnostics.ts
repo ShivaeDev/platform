@@ -51,3 +51,17 @@ const guardedHandlers = Layer.merge(
 export const crashingMiddleware = host.trait("configured", "a middleware dies with the address of the database it cannot reach", (state) => {
 	state.build = () => appHost({ config: state.config, group: Guarded, handlers: guardedHandlers, policy: "loopback", services: Layer.empty });
 });
+
+const Exports = RpcGroup.make(Rpc.make("exportLink", { success: Schema.Struct({ expiresAt: Schema.Date, path: Schema.String }) }));
+const exportHandlers = rpcHandlers(Exports, { exportLink: () => Effect.succeed({ expiresAt: new Date(Number.NaN), path: "/exports/hidden-key" }) });
+
+export const unfitAnswer = host.trait(
+	"configured",
+	"a call answers with a private link, which no schema marks as sensitive, and an end date that is not a date",
+	(state) => {
+		state.build = () =>
+			appHost({ config: state.config, group: Exports, handlers: exportHandlers, policy: "loopback", services: Layer.empty }).pipe(
+				Layer.provide(recordedReports(state.reported)),
+			);
+	},
+);

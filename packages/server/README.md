@@ -263,7 +263,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                                           |
 | what fails, and how often           | The [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) of the admin area lists every error that the web server or the worker logs, and a mail tells you of each new one. |
-| a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                                                 |
+| a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed or its answer did not fit its schema, with a `requestId`.                                                                            |
 | a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.                                 |
 | a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                                        |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name.                         |
@@ -300,6 +300,8 @@ A mark on a repository's model holds in the whole app, and one on an operation's
 ```ts
 sensitiveKeys: ["customerReference"],
 ```
+
+An answer is never logged, marked or not, as long as your own code does not put it into an error.
 
 **Names are covered, not sentences.** `Effect.log("Sent to " + address)` shows the address. Log it as a field: `Effect.log("Sent").pipe(Effect.annotateLogs({ deliveryAddress }))`.
 

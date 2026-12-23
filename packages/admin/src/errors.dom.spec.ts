@@ -9,6 +9,7 @@ const JAMMED = {
 	reason: expect.stringContaining("the printer is jammed: password=<redacted>"),
 	what: "invoices.print: Invoice not printed",
 };
+const UNFIT = { happened: "once", reason: expect.stringContaining('["on"]'), what: "invoices.due: RPC defect" };
 
 errorsStory.it(
 	"Ada, who owns the app, hears of a failure once by mail, reads how often it happened and why, and hears of it again when it comes back after the repair",
@@ -48,12 +49,15 @@ errorsStory.it(
 	},
 );
 
-withoutMail.it("the owner reads what failed, and nothing is sent", [], function* ({ cards, timePasses, mails, opens, prints }) {
+withoutMail.it("the owner reads what failed, and nothing is sent", [], function* ({ asksWhenDue, cards, timePasses, mails, opens, prints, text }) {
 	yield* prints();
+	yield* timePasses(5);
+	yield* asksWhenDue();
 	yield* timePasses(5);
 	yield* opens("Ada");
 	yield* outcomes([
-		["the page", () => cards(), [{ ...JAMMED, happened: "once" }]],
+		["the page", () => cards(), [UNFIT, { ...JAMMED, happened: "once" }]],
+		["what the page says", () => text(), expect.not.stringMatching(/Miller|Invalid Date/u)],
 		["mails", () => mails(), []],
 	]);
 });
