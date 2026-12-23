@@ -7,7 +7,7 @@ permissions:
 jobs:
   measure:
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -20,8 +20,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: |
           lscpu | grep -E "Model name|^CPU\(s\)|Thread"; free -g | head -2
-          q() { local s=$(date +%s%N); (cd $1 && THREADS=$3 node --conditions=@shivaedev/source packages/quality/src/cli.ts lint --full $4 > /tmp/out 2>&1); local e=$?; echo "RESULT $2 exit $e $(( ($(date +%s%N) - s) / 1000000 )) ms"; }
-          git worktree add -q ../base origin/main; (cd ../base && pnpm install --frozen-lockfile > /dev/null)
-          sed -i 's/const THREADS = 2;/const THREADS = Number(globalThis.process.env.THREADS);/' packages/quality/src/rules/walkInThreads.ts
-          q . warm 2; tail -5 /tmp/out | cut -c1-300
-          q ../base old -; q . two 2; q . one 1; q ../base old -; q . two 2; q . one 1; q ../base old -; q . two 2; q . one 1
+          q() { local s=$(date +%s%N) e=0; (cd "../$1" && node --conditions=@shivaedev/source packages/quality/src/cli.ts lint --full > /tmp/out 2>&1) || e=$?; echo "RESULT $1 exit $e $(( ($(date +%s%N) - s) / 1000000 )) ms"; }
+          for d in old:origin/main held:origin/main threads:HEAD^ both:HEAD^; do git worktree add -q --detach "../${d%%:*}" "${d#*:}"; (cd "../${d%%:*}" && pnpm install --frozen-lockfile > /dev/null); done
+          python3 .github/held.py ../held; python3 .github/held.py ../both
+          q old; q old; q held; q threads; q both; q old; q held; q threads; q both; q old; q held; q threads; q both; tail -5 /tmp/out | cut -c1-300
