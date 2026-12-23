@@ -14,7 +14,11 @@ deployedApp.it(
 		yield* outcomes([
 			["no command", () => runs(), { exitCode: 1, log: `ERROR (#1): UnknownCommand: Name a command. ${COMMANDS}` }],
 			["a wrong one", () => runs("serve"), { exitCode: 1, log: `ERROR (#1): UnknownCommand: There is no command serve. ${COMMANDS}` }],
-			["one for the jobs", () => runs("worker"), { exitCode: 1, log: `ERROR (#1): UnknownCommand: There is no command worker. ${COMMANDS}` }],
+			[
+				"one that main.ts could name",
+				() => runs("seed"),
+				{ exitCode: 1, log: `ERROR (#1): UnknownCommand: There is no command seed. It appears once main.ts names seed. ${COMMANDS}` },
+			],
 		]);
 	},
 );

@@ -10,7 +10,7 @@ const fresh = Flag.Boolean("fresh").pipe(
 const setup = Command.make(
 	"db:setup",
 	{ fresh },
-	Effect.fn("Server.setupDatabases")(function* (options) {
+	Effect.fnUntraced(function* (options) {
 		const config = yield* Config.all({
 			"DATABASE_URL": Config.String("DATABASE_URL"),
 			"TEST_DATABASE_URL": Config.String("TEST_DATABASE_URL"),

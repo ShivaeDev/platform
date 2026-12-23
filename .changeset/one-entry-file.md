@@ -38,8 +38,8 @@
 
   Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `setupDatabases` now takes the arguments of the command.
 - `@shivaedev/build`: `shivaedev-build dev` replaces `runDevelopment` and starts `src/server/main.ts`.
-- `@shivaedev/webhooks`: `webhookReceipts` takes the schema of the receipts, as `webhookReceipts({ schema })`, and no longer reads `WebhookReceiptsSchema`. Provide that one in the `services` of the same registration, for the route and the retention, and not around the host.
-- `@shivaedev/deploy`: `webService` and `workerService` build with Railpack and `pnpm build`, and start with `pnpm start` and `pnpm worker`. Delete those settings if they are yours too. A service that starts with the command of its Dockerfile now has to name it in `start`.
+- `@shivaedev/webhooks`: a `WebhookReceiptsSchema` that you provide around `webHost` and `migrateApp` no longer reaches the migration, so write `webhookReceipts({ schema })` in the registration that lists the table, and `Layer.succeed(WebhookReceiptsSchema, schema)` in its `services`. Nothing fails if you leave both out: the migration makes a new, empty `webhook_receipts` in the default schema, the route reads that one, and a delivery that the sender repeats runs its jobs a second time. With only one of the two, a new database answers every delivery with 503. An app without a schema of its own changes nothing.
+- `@shivaedev/deploy`: `webService` and `workerService` build with Railpack and `pnpm build`, and start with `pnpm start` and `pnpm worker`. If yours are the same, delete `build` and `start` of both services in `.railway/project.ts`. A service that starts with the command of its Dockerfile now has to name it in `start`.
 
 ### Added
 

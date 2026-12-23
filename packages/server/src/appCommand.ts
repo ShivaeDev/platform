@@ -3,23 +3,24 @@ import { foundWorker } from "@shivaedev/environment/adapters/foundWorker.ts";
 import { localSettings } from "@shivaedev/environment/adapters/localSettings.ts";
 import type { DefinedAuth, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import type { AppDescription } from "#AppDescription.ts";
-import { checkedProcess } from "#adapters/checkedProcess.ts";
-import { loaded } from "#adapters/loaded.ts";
 import { UnknownCommand } from "#UnknownCommand.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import { wrongSetting } from "#WrongSetting.ts";
+import type { WorkerDescription } from "#workerHost.ts";
 
-export interface AppParts {
+export type DescribedApp = AppDescription & { readonly auth?: DefinedAuth | RoleAuthDeclaration<string> };
+
+interface AppParts {
 	readonly admin?: string | undefined;
-	readonly app: Effect.Effect<{ readonly app: AppDescription & { readonly auth?: DefinedAuth | RoleAuthDeclaration<string> } }>;
+	readonly app: Effect.Effect<{ readonly app: DescribedApp }>;
 	readonly seed: Effect.Effect<unknown, unknown> | undefined;
 	readonly web: Effect.Effect<{ readonly web: Effect.Effect<WebOptions, unknown, unknown> }>;
 }
 
 // Each command loads only what it runs, so a migration and a worker start without the web server.
 const setup = Effect.fnUntraced(function* (args: readonly string[]) {
-	const { setupDatabases } = yield* loaded(() => import("#setupDatabases.ts"));
-	const { layer } = yield* loaded(() => import("@effect/platform-node/NodeServices"));
+	const { setupDatabases } = yield* Effect.promise(() => import("#setupDatabases.ts"));
+	const { layer } = yield* Effect.promise(() => import("@effect/platform-node/NodeServices"));
 	return yield* setupDatabases(args).pipe(Effect.provide(layer));
 });
 
@@ -28,29 +29,29 @@ const start = Effect.fnUntraced(function* (app: AppDescription, web: AppParts["w
 		yield* Effect.sync(() => foundWorker.publish(undefined));
 	}
 	const options = yield* web;
-	const { webHost } = yield* loaded(() => import("#webHost.ts"));
-	return yield* Layer.launch(checkedProcess(webHost)(app, options.web));
+	const { webHost } = yield* Effect.promise(() => import("#webHost.ts"));
+	return yield* Layer.launch(webHost(app, options.web));
 });
 
-const worker = Effect.fnUntraced(function* (app: AppDescription) {
-	const { workerHost } = yield* loaded(() => import("#workerHost.ts"));
-	return yield* Layer.launch(checkedProcess(workerHost)(app));
+const worker = Effect.fnUntraced(function* (app: WorkerDescription) {
+	const { workerHost } = yield* Effect.promise(() => import("#workerHost.ts"));
+	return yield* Layer.launch(workerHost(app));
 });
 
 const migrate = Effect.fnUntraced(function* (app: AppDescription) {
-	const { migrateApp } = yield* loaded(() => import("#migrateApp.ts"));
-	yield* checkedProcess(migrateApp)(app);
+	const { migrateApp } = yield* Effect.promise(() => import("#migrateApp.ts"));
+	yield* migrateApp(app);
 });
 
 const admin = Effect.fnUntraced(function* (auth: RoleAuthDeclaration<string>, role: string) {
-	const { provisionAdmin } = yield* loaded(() => import("@shivaedev/identity/server/better-auth/provisionAdmin.ts"));
+	const { provisionAdmin } = yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/provisionAdmin.ts"));
 	const { email } = yield* provisionAdmin(auth, role);
 	yield* Effect.logInfo(`Administrator ready: ${email}`);
 });
 
 const authMigration = Effect.fnUntraced(function* (auth: DefinedAuth | RoleAuthDeclaration<string>) {
-	const { generateBetterAuthMigration } = yield* loaded(() => import("@shivaedev/identity/server/better-auth/migrations/generate.ts"));
-	const { postgresLayer } = yield* loaded(() => import("@shivaedev/sql/postgresLayer.ts"));
+	const { generateBetterAuthMigration } = yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/migrations/generate.ts"));
+	const { postgresLayer } = yield* Effect.promise(() => import("@shivaedev/sql/postgresLayer.ts"));
 	const url = yield* Config.Redacted("DATABASE_URL");
 	yield* Console.log(yield* generateBetterAuthMigration(auth).pipe(Effect.provide(postgresLayer(url)), Effect.scoped));
 });
@@ -61,7 +62,7 @@ const commandsOf = Effect.fnUntraced(function* (parts: AppParts) {
 	const { auth, jobs } = app;
 	return [
 		{ does: "Run the web server", name: "start", run: start(app, web) },
-		...(jobs?.runIn === "worker" ? [{ does: "Run the jobs", name: "worker", run: worker(app) }] : []),
+		...(jobs?.runIn === "worker" ? [{ does: "Run the jobs", name: "worker", run: worker({ ...app, jobs: { ...jobs, runIn: jobs.runIn } }) }] : []),
 		{ does: "Apply the migrations", name: "migrate", run: migrate(app) },
 		{ does: "Create the local databases, with --fresh an empty one", name: "setup", run: Effect.void },
 		...(seed === undefined ? [] : [{ does: "Fill the local database", name: "seed", run: seed }]),
@@ -78,14 +79,15 @@ export const appCommand = Effect.fnUntraced(function* (parts: AppParts, wanted: 
 	yield* localSettings;
 	// The databases are prepared while the development server starts, also for an app that does not load yet.
 	if (wanted === "setup") {
-		return yield* setup(args);
+		return yield* Effect.mapError(setup(args), wrongSetting);
 	}
 	const commands = yield* commandsOf(parts);
 	const command = commands.find(({ name }) => name === wanted);
 	if (command === undefined) {
 		const list = commands.map(({ does, name }) => `  ${name.padEnd(16)}${does}`).join("\n");
+		const named = wanted === "admin" || wanted === "seed" ? ` It appears once main.ts names ${wanted}.` : "";
 		return yield* new UnknownCommand({
-			message: `${wanted === undefined ? "Name a command" : `There is no command ${wanted}`}. This app has:\n${list}`,
+			message: `${wanted === undefined ? "Name a command" : `There is no command ${wanted}`}.${named} This app has:\n${list}`,
 		});
 	}
 	return yield* Effect.mapError(command.run, wrongSetting);

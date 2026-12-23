@@ -9,7 +9,6 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const MAIN = ["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#server/main.ts"))];
-const ADMIN = { "ADMIN_EMAIL": "ada@example.test", "ADMIN_PASSWORD": "story-password-123" };
 const LISTENING = "Listening on ";
 const ORIGIN = "http://127.0.0.1:5173";
 const SignedIn = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
@@ -62,10 +61,6 @@ export const machine = storyKit({
 			return { exitCode: yield* host.exitCode, said };
 		});
 		return {
-			createsAdministrator: () => {
-				story.tell("the developer runs pnpm admin:create with an address and a password");
-				return run("admin", ADMIN);
-			},
 			preparesOtherDatabase: () => {
 				story.tell("the developer sets another DATABASE_URL in the shell and runs pnpm db:setup");
 				return run("setup", { "DATABASE_URL": other });
