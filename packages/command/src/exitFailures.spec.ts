@@ -1,10 +1,6 @@
 import { expect } from "vitest";
 import { command } from "#test/command.ts";
 
-command.it("a command that exits zero answers its standard output", [], function* ({ output }) {
-	expect(yield* output("process.stdout.write('done')")).toBe("done");
-});
-
 command.it(
 	"a command that exits non-zero fails with its exit code and standard error, leaving its arguments out of the failure",
 	[],

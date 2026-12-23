@@ -228,7 +228,7 @@ An installed app takes a newer page from your host, checks its signature and use
 
 Text in a form of `useEditor` or `useCreate` is [there again after the restart](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). Text that you keep without such a form is lost, so use one wherever a person types something to save.
 
-An update waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
+A notice offers the new page as soon as it is on the phone. It waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
 
 **When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
 

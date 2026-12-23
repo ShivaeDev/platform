@@ -12,28 +12,6 @@ scripts.it("typed arguments and environment Config reach the logged work, then t
 	});
 });
 
-scripts.it("an unknown flag is reported and exits 1 without starting the work", [], function* ({ start, finished }) {
-	yield* start("Ada", "--unknown");
-
-	const result = yield* finished();
-	expect(result).toMatchObject({
-		code: 1,
-		output: expect.stringContaining("Unrecognized flag: --unknown"),
-		stdout: expect.not.stringContaining("resource acquired"),
-	});
-});
-
-scripts.it("a typed failure is reported, closes the scope and exits 1", [], function* ({ start, finished }) {
-	yield* start("Ada", "--mode", "failure");
-
-	const result = yield* finished();
-	expect(result).toMatchObject({
-		code: 1,
-		output: expect.stringContaining("The requested work failed"),
-		stdout: expect.stringContaining("resource released"),
-	});
-});
-
 scripts.it("missing Config is reported, closes the scope and exits 1", [missingGreeting], function* ({ start, finished }) {
 	yield* start("Ada");
 

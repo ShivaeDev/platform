@@ -24,6 +24,7 @@ notesApp.it(
 				() => exportedSpanNamesWithPrefixes("Errors.", "Server.", "Sql."),
 				[
 					"Server.hostTransport",
+					"Server.pageScript",
 					"Server.prerenderedPages",
 					"Sql.applyPostgresSettings",
 					"Sql.assertPostgresMigrations",
