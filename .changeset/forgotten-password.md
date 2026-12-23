@@ -9,7 +9,7 @@
 
 ### Changed
 
-- `@shivaedev/create-app`: The sign-in, sign-up and password forms of a new app use the commands of `accountClient` and one `TextField` with label, input and error. A wrong password shows as a notice.
+- `@shivaedev/create-app`: The sign-in, sign-up and password forms of a new app use the commands of `accountClient` and one `TextField` with label, input and error.
 
 ### Fixed
 

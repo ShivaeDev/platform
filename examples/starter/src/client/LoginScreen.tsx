@@ -37,7 +37,11 @@ export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & 
 }
 
 function SignIn({ auth, onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
-	const signIn = useCreate(auth.signIn, { initialValues: { email: typedEmail, password: Redacted.make("") }, onSuccess: onAuthenticated });
+	const signIn = useCreate(auth.signIn, {
+		failures: { BadRequest: ({ field, message }) => ({ field: field === "email" ? "email" : "password", message }) },
+		initialValues: { email: typedEmail, password: Redacted.make("") },
+		onSuccess: onAuthenticated,
+	});
 	const email = useField(signIn.form, "email");
 	const password = useField(signIn.form, "password");
 	return (
