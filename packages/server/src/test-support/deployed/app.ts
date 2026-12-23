@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { deployedHost } from "#test/deployed/host.ts";
 
 const runs = Effect.fnUntraced(function* (args: readonly string[], env: Readonly<Record<string, string>>) {
-	const file = fileURLToPath(new URL("../shipped-app/main.ts", import.meta.url));
+	const file = fileURLToPath(new URL("../shipped/main.ts", import.meta.url));
 	const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", file, ...args], {
 		env,
 		extendEnv: false,
