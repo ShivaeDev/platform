@@ -7,6 +7,7 @@ export function jobModule<TIdentifier extends string, const TJobs extends readon
 	options: PgBossLayerOptions<TJobs>,
 ) {
 	return {
+		producer: layer({ jobs: options.jobs.map(queueOf).filter((queue) => queue._tag === "QueueDefinition") }),
 		queues: moduleQueues(options.jobs),
 		workers: layer(options),
 	};
