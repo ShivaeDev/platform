@@ -1,18 +1,22 @@
 import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
+import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import type { LoadedQueryState } from "@shivaedev/react/client/useLoaderQuery.ts";
 import { ActionFailure } from "#client/ActionFailure.tsx";
 import type { AuthActions } from "#client/adapters/auth.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
+import type { Notes } from "#generated/modules/notes/Notes.ts";
 import { NoteCreate } from "#modules/notes/client/Create.tsx";
 import { NotesTable } from "#modules/notes/client/Table.tsx";
 import type { Note } from "#modules/notes/model.ts";
 
 export function NotesScreen({
+	client,
 	query,
 	signOut,
 }: {
+	readonly client: ContractClient<typeof Notes>;
 	readonly query: LoadedQueryState<(typeof Note.Type)[], unknown>;
 	readonly signOut: AuthActions["signOut"];
 }) {
@@ -33,7 +37,7 @@ export function NotesScreen({
 			<section aria-label="Add a note">
 				<Card>
 					<CardContent>
-						<NoteCreate />
+						<NoteCreate client={client} />
 					</CardContent>
 				</Card>
 			</section>

@@ -34,7 +34,6 @@ export class SubjectResolver extends Context.Service<
 >()("@shivaedev/identity/SubjectResolver") {}
 
 export const selfSubject = {
-	delegated: false,
 	error: IdentityFailures,
 	middleware: Effect.map(SubjectResolver, (resolver) => resolver.self),
 } satisfies SubjectDeclaration;
@@ -55,6 +54,6 @@ export function delegatedSubject<const TService extends string, TRefusal extends
 		}
 		return resolver.delegated(found.value, options.deny);
 	});
-	const declaration = { delegated: true, error: Schema.Union([IdentityFailures, options.refusal]), middleware } satisfies SubjectDeclaration;
+	const declaration = { error: Schema.Union([IdentityFailures, options.refusal]), middleware } satisfies SubjectDeclaration;
 	return { ...declaration, service: options.service };
 }

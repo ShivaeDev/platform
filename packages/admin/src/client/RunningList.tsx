@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { JobCell } from "#client/JobTable.tsx";
+import type { JobsViewClient } from "#client/jobsTypes.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
 import { timeLeftText } from "#client/timeLeftText.ts";
-import { JobsPage } from "#jobs/Page.ts";
 import type { JobsRunning } from "#jobs/Running.ts";
 
-export function RunningList({ queue }: { readonly queue: string }) {
+export function RunningList({ api, queue }: { readonly api: JobsViewClient; readonly queue: string }) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const cursor = cursors.at(-1);
-	const state = useQuery(useClient(JobsPage.contract).running.query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
+	const state = useQuery(api.running.query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
 	return (
 		<JobsQueryPanel state={state}>
 			{(page) => (

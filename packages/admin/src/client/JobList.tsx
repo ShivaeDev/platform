@@ -2,24 +2,23 @@ import { Option } from "effect";
 import { useState } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
-import type { AdminJob } from "#client/AdminJob.ts";
 import { JobDetail, JobRecord } from "#client/JobDetail.tsx";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { type JobListKind, JobTable } from "#client/JobTable.tsx";
-import { JobsPage } from "#jobs/Page.ts";
+import type { AdminJob, JobsViewClient } from "#client/jobsTypes.ts";
 
 export interface QueueJobs {
+	readonly api: JobsViewClient;
 	readonly queue: string;
 	readonly subject?: QueueDisplay["subject"];
 }
 
-export function JobList({ queue, kind, subject }: QueueJobs & { readonly kind: JobListKind }) {
+export function JobList({ api, queue, kind, subject }: QueueJobs & { readonly kind: JobListKind }) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selectedId, select] = useState<string>();
 	const cursor = cursors.at(-1);
-	const state = useQuery(useClient(JobsPage.contract)[kind].query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
+	const state = useQuery(api[kind].query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
 	const selected = Option.flatMap(state.data, (page) => Option.fromUndefinedOr(page.jobs.find((job) => job.id === selectedId)));
 	function changePage(next: readonly string[]) {
 		setCursors(next);
@@ -35,12 +34,13 @@ export function JobList({ queue, kind, subject }: QueueJobs & { readonly kind: J
 					</>
 				)}
 			</JobsQueryPanel>
-			<SelectedJob id={selectedId} job={selected} kind={kind} queue={queue} />
+			<SelectedJob api={api} id={selectedId} job={selected} kind={kind} queue={queue} />
 		</div>
 	);
 }
 
 function SelectedJob({
+	api,
 	id,
 	job,
 	kind,
@@ -51,7 +51,7 @@ function SelectedJob({
 	readonly kind: JobListKind;
 }) {
 	if (kind === "failed" && id !== undefined) {
-		return <JobDetail id={id} key={id} queue={queue} />;
+		return <JobDetail api={api} id={id} key={id} queue={queue} />;
 	}
 	if (Option.isNone(job)) {
 		return null;

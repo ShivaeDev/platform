@@ -64,7 +64,7 @@ This rule lets a coach read an assigned client's data and change none of it. `ki
 
 ## Open the other person's data
 
-Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page. Everything it reads and saves in these modules is then theirs.
+The browser asks for a client of that person, and everything it reads and saves is theirs. See [whose account a request acts on](https://github.com/ShivaeDev/platform/tree/main/packages/contract#act-for-somebody-else).
 
 - **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.
