@@ -106,7 +106,7 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 				...callbacks,
 				fields,
 				initialValues: config.values(row.value),
-				persistedDraft: about === undefined ? undefined : { key: draftKey(operation.name, fields.fields, about), session },
+				persistedDraft: about === undefined ? undefined : { key: draftKey(operation, fields.fields, about), session },
 				runtime,
 				savedValues: config.values,
 			}),
