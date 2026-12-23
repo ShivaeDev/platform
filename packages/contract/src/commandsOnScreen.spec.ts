@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { isAdmin, joined, mayRead, notesApp, wrote } from "#test/notes/story.ts";
 
@@ -27,6 +28,26 @@ notesApp.it(
 			["her page waits for", () => alice.waitingFor(), "nothing"],
 			["bob's screen", () => bob.shown("alice's notes"), ["Buy milk", "Buy milk, Order the cake"]],
 			["read by the two pages, which prepared many more views", () => theServer.wasRead(), Array.from({ length: 4 }, () => "alice's notes")],
+		]);
+	},
+);
+
+notesApp.it(
+	"when the change is on alice's screen before the answer to her command arrives, her command is done with that answer and her page asks for nothing more",
+	[],
+	function* ({ alice, bob, theServer }) {
+		yield* alice.opens("the wall");
+		yield* theServer.holds("catchUps");
+		yield* alice.startsWriting("Order the cake");
+		yield* theServer.untilAnswerWaits();
+		yield* bob.startsWriting("Buy milk");
+		yield* alice.untilShows("the wall", "Order the cake, Buy milk");
+		expect(yield* alice.commandStates()).toStrictEqual(["sent"]);
+		yield* theServer.letsGo("catchUps");
+
+		yield* outcomes([
+			["her command ends", () => alice.commandFinishes(), "done"],
+			["catch-ups her page asked for", () => theServer.catchUpsAsked(), 0],
 		]);
 	},
 );
