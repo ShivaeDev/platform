@@ -62,6 +62,8 @@ jobs:
           printf '#!/bin/sh\necho not-secret\n' > "$RUNNER_TEMP/keychain/security"
           chmod +x "$RUNNER_TEMP/keychain/security"
           PATH="$RUNNER_TEMP/keychain:$PATH" ./gradlew --no-daemon assembleRelease
+          # An app whose WorkManager cannot create its database closes as it opens, and only in a release.
+          grep -F "androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()" app/build/outputs/mapping/release/seeds.txt
       - name: Compile a development build
         working-directory: packages/native/.compile/required
         run: |
