@@ -1,15 +1,14 @@
 import { adapterImports } from "#rules/effect/adapterImports.ts";
 import { effectBoundary } from "#rules/effect/boundary.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const WORKSPACE = { content: '{"name":"@demo/workspace","workspaces":["packages/*"],"devDependencies":{"vitest":"*"}}', path: "package.json" };
+const WORKSPACE = {
+	"package.json": '{ "name": "@demo/workspace", "workspaces": ["packages/*"], "devDependencies": { "vitest": "*" } }',
+	"packages/kit/package.json": '{ "name": "@demo/kit", "devDependencies": { "vitest": "*" }, "peerDependencies": { "vitest": "*" } }',
+};
 
-const KIT = { content: '{"name":"@demo/kit","devDependencies":{"vitest":"*"},"peerDependencies":{"vitest":"*"}}', path: "packages/kit/package.json" };
-
-const TOOL_CONFIG = `import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+const TOOL_CONFIG = `import { defineConfig } from "vitest/config";
 import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
 
 const test = testProjects();
@@ -22,111 +21,80 @@ for (const project of test.projects ?? []) {
 export default defineConfig({ test });
 `;
 
-const CONFIG_LOADER = `export default async function workspace() {
-	const { default: config } = await import("./other.config.ts");
-	if (config === undefined) {
-		throw new Error("expected a config");
-	}
-	return config;
-}
-`;
-
-for (const path of ["vitest.config.ts", "packages/kit/vitest.config.ts"]) {
-	ruleStory.it(
-		`effect/adapter-imports accepts Node and tool imports in the package-root tool config ${path}, which the tool loads from its fixed path`,
-		[repositoryHas(WORKSPACE, KIT, { content: TOOL_CONFIG, path })],
-		function* ({ check }) {
-			yield* assertThat(yield* check(adapterImports), (actual) => actual.toEqual([]));
-		},
-	);
-}
-
-ruleStory.it(
-	"effect/adapter-imports still reports Node imports in a config deeper in src/ and accepts its tool imports",
-	[repositoryHas(WORKSPACE, KIT, { content: TOOL_CONFIG, path: "packages/kit/src/domEnvironment.config.ts" })],
-	function* ({ check, locations }) {
-		yield* check(adapterImports);
-
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["packages/kit/src/domEnvironment.config.ts:1"]));
-	},
-);
-
-ruleStory.it(
-	"effect/boundary accepts Promise syntax in a package-root tool config and still reports it in a config deeper in src/",
-	[
-		repositoryHas(
-			WORKSPACE,
-			KIT,
-			{ content: CONFIG_LOADER, path: "packages/kit/vitest.config.ts" },
-			{ content: CONFIG_LOADER, path: "packages/kit/src/loader.config.ts" },
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(effectBoundary);
-
-		yield* assertThat(yield* locations(), (actual) =>
-			actual.toEqual(["packages/kit/src/loader.config.ts:1", "packages/kit/src/loader.config.ts:2", "packages/kit/src/loader.config.ts:4"]),
-		);
-	},
-	CLI_TIMEOUT,
-);
-
 const COMMAND = `import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Effect } from "effect";
 
 const plan = Effect.sync(() => process.cwd());
 `;
 
-for (const [path, content] of [
-	["src/cli.ts", `#!/usr/bin/env node\nimport process from "node:process";\n${COMMAND}`],
-	["src/plan.ts", `import process from "node:process";\n${COMMAND}NodeRuntime.runMain(plan);\n`],
-	[
-		"src/attempt.ts",
-		`import process from "node:process";\nimport { fileURLToPath } from "node:url";\n${COMMAND}if (fileURLToPath(import.meta.url) === process.argv[1]) {\n\tNodeRuntime.runMain(plan);\n}\n`,
-	],
-] as const) {
-	ruleStory.it(
-		`effect/adapter-imports accepts node:process in the entry module ${path} and reports its other Node imports`,
-		[repositoryHas({ content: "{}", path: "package.json" }, { content, path })],
-		function* ({ check, locations }) {
-			yield* check(adapterImports);
-
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(path === "src/attempt.ts" ? ["src/attempt.ts:2"] : []));
-		},
-	);
+const HOSTED = {
+	...WORKSPACE,
+	"packages/kit/src/attempt.ts": `import process from "node:process";
+import { fileURLToPath } from "node:url"; // reported
+${COMMAND}if (fileURLToPath(import.meta.url) === process.argv[1]) {
+	NodeRuntime.runMain(plan);
 }
+`,
+	"packages/kit/src/cli.spec.ts": `import process from "node:process"; // reported
+${COMMAND}NodeRuntime.runMain(plan);
+`,
+	"packages/kit/src/cli.ts": `#!/usr/bin/env node
+import { readFileSync } from "node:fs"; // reported
+import process from "node:process";
+${COMMAND}`,
+	"packages/kit/src/domEnvironment.config.ts": `import { fileURLToPath } from "node:url"; // reported
+${TOOL_CONFIG}`,
+	"packages/kit/src/plan.ts": `import process from "node:process";
+${COMMAND}NodeRuntime.runMain(plan);
+`,
+	"packages/kit/src/run.ts": `import process from "node:process"; // reported
+export const write = (line: string) => process.stdout.write(line);
+`,
+	"packages/kit/src/start.ts": `import process from "node:process"; // reported
+${COMMAND}export function start() {
+	NodeRuntime.runMain(plan);
+}
+`,
+	"packages/kit/vitest.config.ts": `import { fileURLToPath } from "node:url";\n${TOOL_CONFIG}`,
+	"vitest.config.ts": `import { fileURLToPath } from "node:url";\n${TOOL_CONFIG}`,
+};
 
 ruleStory.it(
-	"effect/adapter-imports reports node:process in a module whose runMain sits in an exported function",
-	[
-		repositoryHas(
-			{ content: "{}", path: "package.json" },
-			{
-				content: `import process from "node:process";\n${COMMAND}export function start() {\n\tNodeRuntime.runMain(plan);\n}\n`,
-				path: "src/start.ts",
-			},
-		),
-	],
-	function* ({ check, locations }) {
+	"effect/adapter-imports accepts Node imports in a config at a package's root and node:process where a program starts, and reports them everywhere else",
+	[repositoryShows(HOSTED)],
+	function* ({ check, marked }) {
 		yield* check(adapterImports);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/start.ts:1"]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(HOSTED));
 	},
 );
 
-ruleStory.it(
-	"effect/adapter-imports reports node:fs in an entry and node:process in a module that is not an entry or in a spec",
-	[
-		repositoryHas(
-			{ content: "{}", path: "package.json" },
-			{ content: `import { readFileSync } from "node:fs";\n${COMMAND}NodeRuntime.runMain(plan);\n`, path: "src/cli.ts" },
-			{ content: 'import process from "node:process";\nexport const write = (line: string) => process.stdout.write(line);\n', path: "src/run.ts" },
-			{ content: `import process from "node:process";\n${COMMAND}NodeRuntime.runMain(plan);\n`, path: "src/cli.spec.ts" },
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(adapterImports);
+const LOADED = {
+	...WORKSPACE,
+	"packages/kit/src/loader.config.ts": `export default async function workspace() { // reported: async function
+	const { default: config } = await import("./other.config.ts"); // reported: await
+	if (config === undefined) {
+		throw new Error("expected a config"); // reported: throw statement
+	}
+	return config;
+}
+`,
+	"packages/kit/vitest.config.ts": `export default async function workspace() {
+	const { default: config } = await import("./other.config.ts");
+	if (config === undefined) {
+		throw new Error("expected a config");
+	}
+	return config;
+}
+`,
+};
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/cli.spec.ts:1", "src/cli.ts:1", "src/run.ts:1"]));
+ruleStory.it(
+	"effect/boundary accepts Promise syntax in a config at a package's root and reports it in a config deeper in src/",
+	[repositoryShows(LOADED)],
+	function* ({ check, marked }) {
+		yield* check(effectBoundary);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(LOADED));
 	},
 );
