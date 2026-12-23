@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62.5 - 2026-12-23
+
+### Changed
+
+- Every line that a job's own code logs carries `job.queue` and `job.id`.
+
 ## 0.62.4 - 2026-12-23
 
 ### Changed

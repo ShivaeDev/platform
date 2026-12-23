@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.66.0 - 2026-12-23
+
+### Added
+
+- `continuedSignIn` from `@shivaedev/identity/client/adapters/continuedSignIn.ts` lets a sign-in of your own, such as one with a username, lead on to the question of a waiting program.
+
+### Changed
+
+- The log line `RPC defect` carries the redacted cause. The annotation `rpc.defect` is gone; read the cause of the line instead.
+
+### Fixed
+
+- Somebody who connects a program and stays longer than ten minutes on the sign-in page is signed in. Before, the right password was refused. Take `oauthProviderClient()` out of your auth client for this, because it still sends the expired request.
+
+### Breaking
+
+- `/api/auth/oauth2/public-client` answers 404. Delete a call of `client.oauth2.publicClient` and use `consentPage` of `@shivaedev/mcp`, which shows the program's name.
+
 ## 0.65.0 - 2026-12-23
 
 ### Changed

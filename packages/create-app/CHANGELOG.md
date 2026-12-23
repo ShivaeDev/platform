@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.59.9 - 2026-12-23
+
+### Changed
+
+- `create-app resource` says when the app comes from another release than the files it adds, and how to update.
+
+### Fixed
+
+- `create-app update` no longer brings files of the notes example back into an app that has removed it, and the README of a new app names everything that goes with the example.
+
 ## 0.59.8 - 2026-12-23
 
 ### Changed

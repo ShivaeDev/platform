@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0 - 2026-12-23
+
+### Added
+
+- `consentPage({ app: "Notes" })` from `@shivaedev/mcp/client/consentPage.ts` is the page at `/consent` that asks a person whether a program may use the app as them. It shows no Allow for a request that has expired or that somebody changed.
+
+### Breaking
+
+- `mcpProvider` takes only `resource` and `schema`. Delete `loginPage`, `consentPage`, `scopes`, `allowDynamicClientRegistration` and `allowUnauthenticatedClientRegistration`; they are fixed now, with the sign-in page at `/sign-in` and the question at `/consent`. Delete your own consent page with `answerConsent.ts`, and `oauthProviderClient()` in your auth client, and add `consentPage({ app: "Notes" })` to your client modules.
+- Import `mcpProvider` and `betterAuthMcp` from `@shivaedev/mcp/server/adapters/betterAuth.ts` instead of `@shivaedev/mcp/adapters/betterAuth.ts`, and `mcpRoutes` and the type `Audience` from `@shivaedev/mcp/server/routes.ts` instead of `@shivaedev/mcp/routes.ts`. `audienceTools.ts` moved to `@shivaedev/mcp/server/audienceTools.ts` too.
+
 ## 0.19.6 - 2026-12-23
 
 ### Changed

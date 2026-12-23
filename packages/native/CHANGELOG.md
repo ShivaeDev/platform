@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.8 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.65.0 to 0.66.0.
+- Update `@shivaedev/push` from 0.2.7 to 0.2.8.
+
 ## 0.15.7 - 2026-12-23
 
 ### Changed
