@@ -1,8 +1,7 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Schedule } from "effect";
-import { dockerEnvironment } from "@shivaedev/local-postgres/server/dockerEnvironment.ts";
-import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
+import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { CiFailure } from "#ci/Failure.ts";
 
 // These name the session that holds up a server-wide barrier, such as the one every DROP DATABASE waits on.
@@ -10,13 +9,9 @@ export const POSTGRES_LOG_SETTINGS = ["log_checkpoints", "log_connections", "log
 
 const SERVER = `${LOCAL_SERVER}/postgres`;
 
-const sql = Effect.fn("Ci.sql")(function* (query: string) {
-	return yield* localPostgres(yield* dockerEnvironment).sql(SERVER, query);
-});
-
 export const newSessionLogSettings = Effect.fn("Ci.newSessionLogSettings")(function* () {
 	const names = POSTGRES_LOG_SETTINGS.map((name) => `'${name}'`).join(", ");
-	return yield* sql(`SELECT string_agg(name || '=' || setting, ' ' ORDER BY name) FROM pg_settings WHERE name IN (${names})`);
+	return yield* sql(SERVER, `SELECT string_agg(name || '=' || setting, ' ' ORDER BY name) FROM pg_settings WHERE name IN (${names})`);
 });
 
 // The postmaster applies pg_reload_conf() asynchronously, and only sessions that start afterwards see the change.
@@ -33,9 +28,9 @@ const untilNewSessionsShow = Effect.fn("Ci.untilNewSessionsShow")(function* (val
 
 export const enablePostgresLogging = Effect.fn("Ci.enablePostgresLogging")(function* () {
 	for (const name of POSTGRES_LOG_SETTINGS) {
-		yield* sql(`ALTER SYSTEM SET ${name} = on`);
+		yield* sql(SERVER, `ALTER SYSTEM SET ${name} = on`);
 	}
-	yield* sql("SELECT pg_reload_conf()");
+	yield* sql(SERVER, "SELECT pg_reload_conf()");
 	return yield* untilNewSessionsShow("on");
 });
 
