@@ -100,16 +100,26 @@ schemaKit.it(
 );
 
 schemaKit.it(
-	"an app that runs while the next release migrates keeps working, and the database stops announcing every job change",
+	"an app that runs while the next release migrates keeps working, and the database stops announcing every job change but keeps the trigger that the older release looks for",
 	[installed(), ran("old release", [worker(Orders, "succeeds")], {}), announcedChanges("pgboss")],
 	function* ({ announcements, answered, checkSchema, enqueue, migrateSchema, untilJob }) {
-		expect(yield* announcements("pgboss")).not.toStrictEqual([]);
+		expect(yield* announcements("pgboss")).toStrictEqual([
+			{ enabled: true, table: "job" },
+			{ enabled: true, table: "job_common" },
+		]);
 
 		yield* migrateSchema();
 		yield* checkSchema();
 		yield* outcomes([
 			["check", () => answered(), "done"],
-			["announcements", () => announcements("pgboss"), []],
+			[
+				"announcements",
+				() => announcements("pgboss"),
+				[
+					{ enabled: false, table: "job" },
+					{ enabled: false, table: "job_common" },
+				],
+			],
 		]);
 
 		yield* enqueue("old release", Orders, { id: 42 }, { as: "order 42" });
