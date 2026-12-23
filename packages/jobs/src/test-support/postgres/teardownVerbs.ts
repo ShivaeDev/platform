@@ -51,13 +51,6 @@ export function teardownVerbs(engine: DatabaseEngine, tell: Tell) {
 				Effect.sync(() => (engine.pgBossStops.length > 0 ? true : undefined)),
 			);
 		},
-		untilStarted: (name: string) => {
-			tell(`wait until ${name} has started`);
-			return Effect.suspend(() => {
-				const fiber = engine.starting.get(name);
-				return fiber === undefined ? Effect.die(new Error(`${name} never began to start`)) : Fiber.join(fiber).pipe(Effect.timeout("20 seconds"));
-			});
-		},
 		untilStopped: (name: string) => {
 			tell(`wait until ${name} has stopped`);
 			return Effect.suspend(() => {
