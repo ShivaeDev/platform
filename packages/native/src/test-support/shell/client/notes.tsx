@@ -1,5 +1,6 @@
 import { createRoute } from "@tanstack/react-router";
 import { Option } from "effect";
+import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { NotesScreen } from "#test/shell/client/NotesScreen.tsx";
@@ -8,14 +9,14 @@ import { SignIn } from "#test/shell/client/SignIn.tsx";
 import { Notes } from "#test/shell/notes.ts";
 
 // The landing page and sign-in stand in one module, as they do in an application that never split them.
-export const accountModule = clientModule({}, () => ({
+const accountModule = clientModule({}, () => ({
 	routes: (root) => [
 		createRoute({ component: () => <h1>Notes for everyone</h1>, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
 		createRoute({ component: () => <SignIn auth={root.useRouteContext().auth} />, getParentRoute: () => root, path: "/sign-in" }),
 	],
 }));
 
-export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
+const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 	routes: (root) => {
 		const join = createRoute({
 			component: () => <h1>Join {join.useParams().code}</h1>,
@@ -35,3 +36,5 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 		];
 	},
 }));
+
+export const notesClient = clientApp([accountModule, notesModule]);

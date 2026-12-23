@@ -1,5 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect, Layer, Queue } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { RpcClient } from "effect/rpc";
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -51,7 +52,14 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const history = createMemoryHistory({ initialEntries: [path] });
-	const { container, registry } = yield* render(<PeopleApp app={tracked.app} history={history} session={session} signOut={signOut} />);
+	const { container, registry } = yield* render(
+		<PeopleApp
+			app={tracked.app}
+			history={history}
+			session={{ atom: Atom.make((get) => AsyncResult.success(get(session))), refresh: Effect.succeed(browser.session) }}
+			signOut={signOut}
+		/>,
+	);
 	const driver = screenDriver({
 		act: reactAct,
 		activity: tracked.activity,
