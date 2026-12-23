@@ -10,7 +10,6 @@ import { App } from "#client/App.tsx";
 import { makeAuth } from "#client/adapters/auth.ts";
 import { appModules } from "#client/modules.ts";
 import { type RunningHost, startHost } from "#test-support/host.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 export const openApp = Effect.fn("AppStory.openApp")(function* ({
 	host: { baseUrl },
@@ -46,13 +45,13 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 export type AppScreen = Effect.Success<ReturnType<typeof openApp>>;
 
 export const appScreen = Effect.fn("AppStory.appScreen")(function* ({
-	account,
+	account: { name, ...options },
 	route,
 }: {
-	readonly account: { readonly name: string; readonly role?: typeof AppAccess.Role.Type };
+	readonly account: { readonly name: string; readonly password?: string; readonly role?: typeof AppAccess.Role.Type };
 	readonly route: string;
 }) {
 	const host = yield* startHost();
-	const visitor = yield* signedInVisitor(host, account.name, account.role);
+	const visitor = yield* host.signedIn(name, options);
 	return { ...(yield* openApp({ host, route, visitor })), host, visitor };
 });

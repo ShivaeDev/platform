@@ -311,15 +311,16 @@ A tool that runs only beside its user, with no database or no sign-in, is descri
 
 ## Test it
 
-A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) and calls it as a person would. Give it your description and `replacements` for what it must not reach, and its settings through Effect's `ConfigProvider`:
+A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) and calls it as a person would. Give `startedHost` your app, with `replacements` for what it must not reach:
 
 ```ts
-const settings = ConfigProvider.fromEnv({ env: { DATABASE_URL: databaseUrl, PORT: "0" } });
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-export const host = webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web).pipe(Layer.provide(ConfigProvider.layer(settings)));
+const host = yield* startedHost(webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web));
+const visitor = yield* host.visitor();
 ```
 
-`PORT: "0"` takes any free port. The [starter's kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/host.ts) is one to copy.
+[test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) shows how to change its settings and how to put it behind a proxy.
 
 ## Install
 

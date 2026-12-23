@@ -1,8 +1,9 @@
-import { Context, Effect, Layer, Redacted, Schema } from "effect";
-import { FetchHttpClient, HttpClient, HttpServer } from "effect/http";
+import { Effect, Layer, Redacted, Schema } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { workerHost } from "@shivaedev/server/workerHost.ts";
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -19,17 +20,10 @@ export const webhooksStory = storyKit({
 	...postgres,
 	*create() {
 		const database = yield* PostgresTestDatabase;
-		const settings = environment({
-			"BETTER_AUTH_SECRET": "adoption-auth-secret-with-at-least-32-characters",
-			"DATABASE_URL": Redacted.value(database.url),
-			"GITHUB_WEBHOOK_SECRET": SIGNING_SECRET,
-			"PORT": "0",
-		});
-		const context = yield* Layer.build(webHost(testApp, web).pipe(Layer.provide(settings)));
-		const baseUrl = HttpServer.formatAddress(Context.get(context, HttpServer.HttpServer).address);
+		const { baseUrl } = yield* startedHost(webHost(testApp, web), { env: { "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET } });
 		const testing = makePgBossTesting();
 		const worker = workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, testing.clientFactory) });
-		yield* Layer.build(worker.pipe(Layer.provide(settings)));
+		yield* Layer.build(worker.pipe(Layer.provide(environment({ "DATABASE_URL": Redacted.value(database.url), "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET }))));
 		return { answer: { body: "", status: 0 }, baseUrl, testing };
 	},
 	name: "generated app webhooks",
