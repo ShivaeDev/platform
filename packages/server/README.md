@@ -22,9 +22,8 @@ What only the web server has, such as the sign-in and the pages, goes into an Ef
 
 ```ts
 // web.ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { AppAuth } from "./AppAuth.ts";
 
@@ -33,7 +32,7 @@ export const web = Effect.gen(function* () {
 	return {
 		assets: { root: "dist" },
 		routes,
-		sessions: Layer.succeed(SessionPolicy, sessions),
+		sessions,
 	} satisfies WebOptions;
 });
 ```
@@ -85,14 +84,15 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field                 | What it brings                                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requestServices`     | services that are built for each call because they need to know who is calling                                                                  |
-| `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts` |
-| `ports`               | services from outside that a test may want to replace                                                                                           |
-| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                        |
-| `queues`, `workers`   | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                           |
-| `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                         |
+| Field                 | What it brings                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestServices`     | services that are built for each call because they need to know who is calling                                                                      |
+| `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts`     |
+| `ports`               | services from outside that a test may want to replace                                                                                               |
+| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
+| `queues`, `workers`   | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                               |
+| `accountHandOver`     | what happens to shared data [before an account is deleted](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/personal-data.md) |
+| `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                             |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
