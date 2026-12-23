@@ -6,7 +6,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { appHost } from "#appHost.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 
@@ -21,8 +21,9 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 	yield* Effect.promise(async () => {
 		await (await getMigrations(options)).runMigrations();
 	});
+	yield* rateLimitWindows.apply;
 	const context = yield* Effect.gen(function* () {
-		const mounted = yield* betterAuthMount({ options }).pipe(Effect.provide(memoryStore));
+		const mounted = yield* betterAuthMount({ options });
 		return yield* Layer.build(
 			appHost({
 				config: { port: 0 },

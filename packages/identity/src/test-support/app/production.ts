@@ -5,7 +5,6 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { ConfigProvider, Effect, Layer, Logger } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
@@ -39,6 +38,6 @@ const visited = Effect.gen(function* () {
 await Effect.runPromise(
 	Effect.scoped(visited).pipe(
 		Effect.tap((answer) => Effect.sync(() => process.stdout.write(JSON.stringify(answer)))),
-		Effect.provide([memoryStore, Logger.layer([]), ConfigProvider.layer(ConfigProvider.fromEnv())]),
+		Effect.provide([Logger.layer([]), ConfigProvider.layer(ConfigProvider.fromEnv())]),
 	),
 );

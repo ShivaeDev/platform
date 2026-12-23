@@ -226,7 +226,7 @@ These calls work with the options from above. Wrap each in `authCall`, as you di
 | asks for the confirmation mail again | `client.sendVerificationEmail({ email })`                                            |
 | sees and ends their other sessions   | `client.listSessions()` and `client.revokeOtherSessions()`                           |
 
-**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. This count needs a table: run `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` as one of your migrations.
+**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
 
 **A new email address** needs `user: { changeEmail: { enabled: true } }` in the options and the current password:
 

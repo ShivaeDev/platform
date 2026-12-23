@@ -1,6 +1,5 @@
 import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
 import { allowedAccounts } from "#server/better-auth/allowedAccounts.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { gitHub } from "#test/app/gitHub.ts";
@@ -118,13 +117,6 @@ export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0
 export const secondServer = app.trait("listening", "a second server of the same app runs beside the first", function* (state) {
 	state.secondHost = yield* startHost(state.settings);
 });
-
-export const sharedLimits = [
-	configured("the host keeps its limits in PostgreSQL", (settings) => {
-		settings.store = postgresStore;
-	}),
-	secondServer,
-];
 
 export const limitStorageIsGone = app.trait("listening", "the table that keeps the limits is gone", () =>
 	Effect.flatMap(SqlClient.SqlClient, (sql) => sql`drop table rate_limit_windows`),

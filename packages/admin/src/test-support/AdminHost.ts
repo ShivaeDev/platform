@@ -45,7 +45,12 @@ function officeApp<TOptions extends BetterAuthOptions>(
 		modules: appModules([
 			{
 				admin: [Tasks, Handover, Users, Sessions, Jobs],
-				migrations: { loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
+				migrations: {
+					loader: Migrator.fromRecord({
+						"0001_notes": notesTable,
+						"0002_accounts": Effect.scoped(migrateBetterAuth(auth)),
+					}),
+				},
 				name: "office",
 				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, queues),
 			},

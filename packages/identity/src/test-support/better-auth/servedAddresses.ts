@@ -3,7 +3,7 @@ import { admin } from "better-auth/plugins";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -35,8 +35,8 @@ function addressesOf(api: object): readonly Address[] {
 const startApp = Effect.fnUntraced(function* (offer: Offer) {
 	const options = { ...offer, "baseURL": ORIGIN, logger: { disabled: true }, plugins: [admin(), ...(offer.plugins ?? [])] };
 	yield* migrateBetterAuth({ options });
+	yield* rateLimitWindows.apply;
 	const mounted = yield* betterAuthMount({ options }).pipe(
-		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(
 				ConfigProvider.fromEnv({

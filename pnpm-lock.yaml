@@ -568,9 +568,6 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
-      '@shivaedev/rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@shivaedev/react':
         specifier: workspace:*
         version: link:../react
@@ -1545,9 +1542,6 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
-      '@shivaedev/rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@shivaedev/react':
         specifier: workspace:*
         version: link:../react
@@ -2283,9 +2277,6 @@ importers:
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
-      '@shivaedev/rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@shivaedev/server':
         specifier: workspace:*
         version: link:../server

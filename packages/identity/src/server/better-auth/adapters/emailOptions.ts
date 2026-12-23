@@ -1,8 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Redacted, Schema } from "effect";
-import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
-import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
-import { Store } from "@shivaedev/rate-limit/Store.ts";
+import { SqlClient } from "effect/sql";
+import { forgetAttempts, rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 
@@ -24,7 +23,7 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		return options;
 	}
 	const { routes, deliver, window = "1 minute", windows } = emails;
-	const store = yield* Store.pipe(Effect.provide(postgresStore));
+	const sql = yield* SqlClient.SqlClient;
 	function send(message: Outgoing, request?: Request, callback?: string | null) {
 		const url = new URL(routes[message._tag]);
 		if (callback && URL.parse(callback, url.origin)?.origin === url.origin) {
@@ -41,15 +40,15 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 					per: 1,
 					window: windows?.[message._tag] ?? window,
 				}).pipe(
-					Effect.provideService(Store, store),
 					Effect.as(true),
 					Effect.catchTag("TooManyRequests", () => Effect.succeed(false)),
 					Effect.orDie,
 					Effect.flatMap((allowed) =>
 						allowed
-							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(store.forget(key))))
+							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(forgetAttempts(key))))
 							: Effect.void,
 					),
+					Effect.provideService(SqlClient.SqlClient, sql),
 				),
 			request?.signal,
 		);

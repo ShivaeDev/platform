@@ -1,5 +1,4 @@
 import type { Effect, Layer, Scope } from "effect";
-import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
@@ -20,8 +19,7 @@ export type DescribedDatabaseLayer<TApp> = ReturnType<
 export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
 
 // What each step of a process can use from the steps before it, in the order in which describedServices builds them.
-type Opened<TApp> =
-	HostGiven | Layer.Success<LayerPart<TApp, "preflight">> | Layer.Success<DescribedDatabaseLayer<TApp>> | Layer.Success<typeof memoryStore>;
+type Opened<TApp> = HostGiven | Layer.Success<LayerPart<TApp, "preflight">> | Layer.Success<DescribedDatabaseLayer<TApp>>;
 type Replaced<TApp> = Opened<TApp> | Layer.Success<LayerPart<TApp, "replacements">>;
 type Queued<TApp> = Replaced<TApp> | Layer.Success<LayerPart<Part<TApp, "jobs">, "client">>;
 export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;

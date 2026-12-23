@@ -1,6 +1,6 @@
 import { createAuthClient } from "better-auth/client";
 import { type Duration, Effect, Redacted } from "effect";
-import { postgresTestDatabase } from "@shivaedev/rate-limit/postgresTestDatabase.ts";
+import * as TestClock from "effect/testing/TestClock";
 import { changeEmail } from "#client/changeEmail.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
@@ -66,12 +66,10 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 		const answer = yield* authRequest(on === undefined ? host : (state.secondHost ?? host), path, headersOf(caller), body);
 		return answerWords(answer.status, answer.body, "accepted");
 	});
-	// The windows follow the clock of the database, which the story clock does not move.
 	function windowsPass(duration: Duration.Input) {
 		tell(`${String(duration)} pass`);
-		return Effect.flatMap(postgresTestDatabase, (storage) => storage.elapseWindows(duration));
+		return TestClock.adjust(duration);
 	}
-	const expireWindows = Effect.flatMap(postgresTestDatabase, (storage) => storage.expireWindows);
 	return {
 		answerToResetOf: Effect.fnUntraced(function* (name: string) {
 			tell(`somebody asks for a new password for ${name}`);
@@ -93,7 +91,7 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 			return clientAnswer(changeEmail(client)({ "callbackURL": "/settings", newEmail: emailOf(`${name}-new`), password }));
 		},
 		continuesAt: Effect.fnUntraced(function* (name: string, returnTo: string) {
-			yield* expireWindows;
+			yield* TestClock.adjust("1 minute");
 			const before = messages.length;
 			const answer = yield* asksForEmail(name, "ResetPassword", { returnTo });
 			return messages.length === before ? answer : (readable(yield* latest("ResetPassword")).returnTo ?? "the app's own page");

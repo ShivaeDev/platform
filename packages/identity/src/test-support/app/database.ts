@@ -2,7 +2,7 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { admin, username } from "better-auth/plugins";
 import { Effect } from "effect";
 import { Migrator } from "effect/sql";
-import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -55,7 +55,8 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
 				migratePostgres({
-					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration, "0002_rate_limit": postgresMigration }),
+					components: [rateLimitWindows],
+					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }),
 					lockTimeout: "5 seconds",
 				}),
 			),
