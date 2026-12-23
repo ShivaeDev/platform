@@ -10,7 +10,7 @@ export interface AppViteOptions {
 	readonly webPort?: number;
 }
 
-export function appViteConfig(plugins: PluginOption[], proxyPaths: string[] = [], { webPort = 5173 }: AppViteOptions = {}) {
+export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppViteOptions = {}) {
 	const apiPort = viteSetting(Config.Int("PORT").pipe(Config.withDefault(3000)));
 	const network = Option.getOrUndefined(viteSetting(networkOrigin));
 	// The app believes these from its proxy, so they replace whatever the browser sent under the same names.
@@ -24,7 +24,7 @@ export function appViteConfig(plugins: PluginOption[], proxyPaths: string[] = []
 			host: network?.hostname ?? "127.0.0.1",
 			port: webPort,
 			proxy: Object.fromEntries(
-				["/_platform", "/api/auth", "/rpc", ...proxyPaths].map((path) => [
+				["/.well-known", "/_platform", "/api/", "/mcp", "/rpc"].map((path) => [
 					path,
 					{ changeOrigin: false, headers, target: `http://127.0.0.1:${apiPort}`, ws: path === "/rpc" },
 				]),

@@ -9,4 +9,4 @@ export const CountWords = defineQueue({
 	subject: [{ field: "noteId", label: "Note" }],
 });
 
-export const NoteJobs = makePgBoss("app/NoteJobs", [CountWords.name]);
+export const NoteJobs = makePgBoss("app/NoteJobs");

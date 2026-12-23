@@ -42,25 +42,12 @@ database.it(
 );
 
 const OrdersSchedule = defineSchedule({ cron: "17 3 * * *", name: "orders" });
-const Cleanup = defineSchedule({ cron: "17 3 * * *", name: "cleanup" });
 const refused = [
 	{
 		because: "a queue and a schedule share a name",
 		jobs: [worker(Orders, "succeeds"), scheduled(OrdersSchedule, "succeeds")],
 		options: {},
 		says: "register failed with pg-boss job names must be unique",
-	},
-	{
-		because: "the browser declares no queue the server has",
-		jobs: [Orders],
-		options: { queueNames: [] },
-		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add "orders" to the queue names in makePgBoss("@test/Jobs", […]): a job with this name is in the jobs of its layer.',
-	},
-	{
-		because: "the browser declares a schedule the server lacks",
-		jobs: [Orders],
-		options: { queueNames: ["cleanup", "orders"] },
-		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add the job "cleanup" to the jobs of its layer, or take the name out of the queue names in makePgBoss("@test/Jobs", […]).',
 	},
 	{
 		because: "a current queue is to be retired",
@@ -76,23 +63,16 @@ const refused = [
 	},
 ];
 
-database.it(
-	"a start with names that contradict each other is refused before it creates a queue, and matching browser names are accepted",
-	[],
-	function* ({ start, startup, storedQueue }) {
-		for (const { because, jobs, options, says } of refused) {
-			yield* start(because, jobs, options);
+database.it("a start with names that contradict each other is refused before it creates a queue", [], function* ({ start, startup, storedQueue }) {
+	for (const { because, jobs, options, says } of refused) {
+		yield* start(because, jobs, options);
 
-			yield* outcomes([
-				["orders queue", () => storedQueue("orders"), "missing"],
-				[because, () => startup(because), says],
-			]);
-		}
-
-		yield* start("matching", [Orders, scheduled(Cleanup, "succeeds")], { queueNames: ["cleanup", "orders"] });
-		expect(yield* startup("matching")).toBe("started");
-	},
-);
+		yield* outcomes([
+			["orders queue", () => storedQueue("orders"), "missing"],
+			[because, () => startup(because), says],
+		]);
+	}
+});
 
 database.it(
 	"a start that PostgreSQL refuses names the cause without the connection string",

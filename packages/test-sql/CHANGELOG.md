@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.1 - 2026-12-23
+
+### Fixed
+
+- PostgreSQL tests in a GitHub Actions job also run with a database user who is not a superuser. The Layer then leaves the server's disk settings as they are; before, it failed with `permission denied to set parameter "fsync"`.
+
 ## 0.35.0 - 2026-12-23
 
 ### Added

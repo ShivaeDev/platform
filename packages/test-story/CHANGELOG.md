@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.74.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/test-sql` from 0.35.0 to 0.35.1.
+
 ## 0.74.0 - 2026-12-23
 
 ### Added

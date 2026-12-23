@@ -72,6 +72,8 @@ pnpm add @better-auth/oauth-provider
 
 2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
 
+   If people can [delete their account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages), write `accountDeletion(mcpAuth("https://app.example.com/mcp"))` in place of `accountDeletion(AppAuth)`. Otherwise every deletion fails, because it finds tables about a person that it does not know.
+
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
    ```ts
@@ -117,12 +119,6 @@ pnpm add @better-auth/oauth-provider
    Either answer takes the person back to their client. Your sign-in page needs `oauthProviderClient()` in its auth client too. It leads people who had to sign in first on to this page.
 
    Show who asks: `client.oauth2.publicClient({ query: { client_id } })` gives the name for the `client_id` in the page's address. The client chose that name itself, so also show the host of the `redirect_uri` beside it.
-
-5. For `pnpm dev`, let Vite pass the new addresses on to the server:
-
-   ```ts
-   export default appViteConfig([tailwindcss(), react()], ["/health", "/mcp", "/.well-known"]);
-   ```
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 

@@ -148,6 +148,7 @@ const kit = storyKit({
 					),
 				);
 			},
+			origins: () => Effect.sync(() => openPage(engine).order.origins.value),
 			passwordsReceived: () => Effect.sync(() => server.stored.map(({ password }) => Redacted.value(password))),
 			photo: () => Effect.sync(() => openPage(engine).order.values.value.photo?.name),
 			picksPhoto: (name: string) => {

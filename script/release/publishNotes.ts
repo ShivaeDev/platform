@@ -1,11 +1,10 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { forwardedEntry } from "@shivaedev/releases/forwardedEntry.ts";
 import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sections.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import { type PublishedPackage, PublishedPackages } from "#release/publishedPackages.ts";
 
@@ -94,8 +93,8 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 		.pipe(Effect.flatMap((response) => response.decode(Schema.Struct({ id: Schema.Number }))));
 });
 
-if (import.meta.main) {
-	NodeRuntime.runMain(
+defineScript(import.meta, {
+	run: () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
@@ -103,6 +102,5 @@ if (import.meta.main) {
 			const summary = yield* fs.readFileString(path.join(root, "pnpm-publish-summary.json"));
 			const { publishedPackages } = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(PublishedPackages))(summary);
 			yield* publishNotes(root, yield* Config.String("GITHUB_REPOSITORY"), publishedPackages, yield* Config.String("RELEASE_HEAD_SHA"));
-		}).pipe(Effect.provide(githubLayer), Effect.provide(NodeServices.layer)),
-	);
-}
+		}).pipe(Effect.provide(githubLayer)),
+});

@@ -368,6 +368,9 @@ importers:
       '@shivaedev/releases':
         specifier: workspace:*
         version: link:packages/releases
+      '@shivaedev/script':
+        specifier: workspace:*
+        version: link:packages/script
       '@shivaedev/skills':
         specifier: workspace:*
         version: link:packages/skills

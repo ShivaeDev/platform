@@ -32,7 +32,7 @@ export const retryFailedWelcomes = Effect.gen(function* () {
 | what landed in the dead-letter queue | `inspection.deadLetteredJobs(queue, { limit })`, with the first job's id as `sourceId` |
 | one job                              | `inspection.getJob(queue, id)`                                                         |
 
-A list gives one page, newest first (`activeJobs`: longest running first); pass its `next` as `cursor` for the following one. Payloads come wrapped in `Redacted`. `decodeJobs(queue)`, or `decodeJob(queue)` for one, unwraps them and masks what is secret. `data` is then an `Option`: `None` means that the stored payload no longer fits the queue's Schema. `storedJobs` gives them unmasked, so keep its result on the server.
+A list gives one page, newest first (`activeJobs`: longest running first); pass `Option.getOrUndefined(page.next)` as `cursor` for the following one. Payloads come wrapped in `Redacted`. `decodeJobs(queue)`, or `decodeJob(queue)` for one, unwraps them and masks what is secret. `data` is then an `Option`: `None` means that the stored payload no longer fits the queue's Schema. `storedJobs` gives them unmasked, so keep its result on the server.
 
 `jobs.retry` takes the id of the failed job, not of its copy in the dead-letter queue. When the job then succeeds, the copy goes away by itself.
 
