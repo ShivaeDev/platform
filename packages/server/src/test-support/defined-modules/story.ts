@@ -46,7 +46,7 @@ export const definedModulesHost = storyKit({
 			const database = yield* PostgresTestDatabase;
 			const app = {
 				database: {},
-				jobs: { client: Layer.empty, runIn: "worker" },
+				jobs: { runIn: "worker" },
 				modules: appModules([membersModule, ownedDataModule, providerTokensModule, readingsModule]),
 				sensitiveKeys: state.sensitiveKeys,
 			} as const satisfies AppDescription;

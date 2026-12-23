@@ -39,7 +39,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
    ```ts
    import { webhookReceipts } from "@shivaedev/webhooks/server/webhookReceipts.ts";
 
-   export const components = [pgBossSchema(), webhookReceipts()];
+   export const components = [webhookReceipts()];
    ```
 
 3. Let a worker delete old receipts, or the table grows forever:

@@ -2,10 +2,10 @@ import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, Redacted, type Sco
 import { FetchHttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import { SqlClient } from "effect/sql";
+import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -27,6 +27,7 @@ interface State {
 	readonly env: Record<string, string>;
 	replaced: boolean;
 	readonly reported: Cause.Cause<unknown>[];
+	schema?: string;
 	readonly sender: ReturnType<typeof makePgBossTesting>;
 	sensitiveKeys?: readonly string[];
 	readonly testing: ReturnType<typeof makePgBossTesting>;
@@ -45,12 +46,12 @@ export const moduleWorkers = storyKit({
 			function describedFor({ clientFactory }: ReturnType<typeof makePgBossTesting>) {
 				return {
 					database: {},
-					jobs: {
-						client: pgBossLayer({ connectionString: database.url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, clientFactory))),
-						runIn: "worker",
-					},
+					jobs: { runIn: "worker", ...(state.schema === undefined ? {} : { schema: state.schema }) },
 					modules: appModules([publishingModule, indexingModule, memberCardsModule]),
-					...(state.replaced ? { replacements: Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) } : {}),
+					replacements: Layer.merge(
+						Layer.succeed(JobsClientFactory, clientFactory),
+						state.replaced ? Layer.succeed(Publisher, (title) => Effect.succeed(`Replacement: ${title}`)) : Layer.empty,
+					),
 					...(state.sensitiveKeys === undefined ? {} : { sensitiveKeys: state.sensitiveKeys }),
 				} as const satisfies AppDescription;
 			}
@@ -137,10 +138,25 @@ export const moduleWorkers = storyKit({
 				story.tell(`a visitor submits ${title} to indexing over HTTP`);
 				return Effect.flatMap(client(), (api) => api.index({ title }));
 			},
+			jobSchemas: () =>
+				Effect.map(
+					SqlClient.SqlClient.use((sql) => sql<{ name: string }>`select schemaname as name from pg_tables where tablename = 'job' order by name`),
+					(rows) => rows.map(({ name }) => name),
+				),
 			joinMember: (name: string, address: string) => {
 				story.tell(`a visitor adds the member ${name} living at ${address} over HTTP`);
 				return Effect.flatMap(members(), (api) => api.join({ address, name }));
 			},
+			migrationListing: Effect.fnUntraced(function* (schema: string) {
+				story.tell(`a deployment migrates an app with jobs whose module still lists pg-boss's tables in the schema ${schema}`);
+				const { url } = yield* PostgresTestDatabase;
+				const left = { migrations: { components: [pgBossSchema({ schema })], loader: Migrator.fromRecord({}) }, name: "left" };
+				return yield* migrateApp({ database: {}, jobs: { runIn: "worker" }, modules: appModules([left]) }).pipe(
+					Effect.as("migrated"),
+					Effect.catchDefect((defect) => Effect.succeed(String(defect))),
+					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(url) } }))),
+				);
+			}),
 			preview: (title: string) => Effect.flatMap(client(), (api) => api.preview({ title })),
 			printCard: (id: number) => {
 				story.tell(`a visitor asks for a card for member ${id}, whose job logs the member's row and stores the address it prints`);
@@ -167,6 +183,12 @@ export const moduleWorkers = storyKit({
 export const replacedPublisher = moduleWorkers.trait("configured", "the application replaces the publisher once", (state) => {
 	state.replaced = true;
 });
+
+export function jobsIn(schema: string) {
+	return moduleWorkers.trait("configured", `the app keeps its jobs in the schema ${schema}`, (state) => {
+		state.schema = schema;
+	});
+}
 
 export const releasedWithoutCommit = moduleWorkers.trait("configured", "Railway runs a release that it did not build from a commit", (state) => {
 	state.env.RAILWAY_REPLICA_ID = "replica-1";

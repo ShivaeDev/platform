@@ -8,8 +8,8 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    export const app = {
    	auth: AppAuth,
    	database: {},
-   	jobs: { client: pgBossLayer(), runIn: "worker" },
-   	modules: serverModules,
+   	jobs: { runIn: "worker" },
+   	modules: appModules(modules),
    } satisfies AppDescription;
    ```
 

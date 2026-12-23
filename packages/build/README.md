@@ -184,14 +184,18 @@ export const notesRegistration = {
 } satisfies AppModule;
 ```
 
-Your app composes the list once, and that file stays as it is when a module joins:
+Your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) composes the list once, and that file stays as it is when a module joins:
 
 ```ts
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { modules } from "#generated/server/modules.ts";
 import { foundation } from "#server/foundation.ts";
 
-export const composed = appModules([foundation(), ...modules]);
+export const app = {
+	database: {},
+	modules: appModules([foundation(), ...modules]),
+} satisfies AppDescription;
 ```
 
 `foundation` stands for what belongs to no module. It is a function that returns its registration, so the list does not find it a second time.

@@ -75,18 +75,7 @@ export const mailRegistration = {
 
 `workers` run in the worker process. `producer` gives the rest of the app `Jobs` to enqueue with, for every queue in the list, and runs none of its handlers. To fill a queue that another worker handles, put the queue itself in the list, `SendWelcome` instead of `sendWelcome`.
 
-Each process needs one connection for all its modules, and the migrations need pg-boss's tables:
-
-```ts
-import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-
-export const jobsConnection = pgBossLayer();
-
-export const jobsMigrations = { components: [pgBossSchema()] };
-```
-
-The connection goes to `DATABASE_URL` unless you pass a `connectionString`. It never creates or upgrades those tables: only your migrations do, and without the tables the process does not start. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
+The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says where the jobs run, and its host brings the connection and pg-boss's tables. Only your migration step creates or upgrades those tables, and without them no process starts. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
 
 What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose how long your hosting waits for a worker to stop, or run two releases side by side.
 
