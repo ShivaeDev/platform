@@ -1,7 +1,7 @@
 import type { ResourceNames } from "#resource/names.ts";
 
 export function resourceKit({ camel, name, pascal, table }: ResourceNames) {
-	return `import { DateTime, Effect, Queue, Schema, Stream } from "effect";
+	return `import { Effect, Queue, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
@@ -28,7 +28,6 @@ function describeUpdate(update: QueryUpdate) {
 
 export const app = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
 		return { accounts: new Map<string, Client>(), host };

@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -12,7 +12,6 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const noteStatistics = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		return { host: yield* startHost() };
 	},

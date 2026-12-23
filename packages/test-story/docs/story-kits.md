@@ -63,7 +63,6 @@ Keep one application kit in the app's `test-support/`, and give a screen or a fe
 ```ts
 export const app = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const sourceApi = yield* fakeHttpService({
 			routes: { post: { path: "/posts/:id", reply: () => ({ body: { title: "A note from outside" } }) } },
@@ -81,7 +80,7 @@ export const app = storyKit({
 
 `postgres` is [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits). It gives each story a copy of the migrated database, so the host and the worker commit for real. It drops the copy after both have closed. `startHost`, `notesRequests` and `appVerbs` are the app's own.
 
-- **The clock starts now** because Better Auth reads the wall clock and would call a session from 1970 expired.
+- **The clock starts now**, which `postgres` sets because Better Auth reads the wall clock and would call a session from 1970 expired.
 - **A repository on one connection** can use `withTestTransaction` instead, which rolls back and is faster. A story whose traits choose an empty or a migrated database uses [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits): return its `acquire` from the `after` hook of a database stage, before the stage that starts the app. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) explains all three.
 
 ## One host for the whole file

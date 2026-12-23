@@ -9,7 +9,6 @@ interface Denied { readonly reason: "denied" }
 const Generic = defineService({
   id: "consumer/Generic",
   requires: [],
-  initialize: Effect.void,
   methods: () => ({
     preserve: genericMethod(<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<{ readonly value: A }, E, R> =>
       Effect.map(effect, value => ({ value }))),
