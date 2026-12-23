@@ -3,17 +3,13 @@ import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 import { migrationsIn } from "@shivaedev/server/migrationsIn.ts";
 import { foundationRegistration } from "#server/admin/foundationRegistration.ts";
-import { foundationWorker } from "#server/foundationWorker.ts";
 
 export function serverRegistration<const TModules extends readonly AppModule[]>(modules: TModules) {
-	const queues = foundationWorker.queues;
-	const foundation = foundationRegistration(...queues, ...featureQueues(modules));
+	const foundation = foundationRegistration(...featureQueues(modules));
 	return {
 		admin: foundation.admin,
 		migrations: { ...migrationsIn(import.meta.dirname), components: [pgBossSchema()] },
-		queues,
 		services: foundation.services,
-		workers: foundationWorker.workers,
 	} satisfies AppModule;
 }
 

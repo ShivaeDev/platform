@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.84.0 - 2026-12-23
+
+### Added
+
+- `useEditor` and `useCreate` take `onSuccess`, which means the same as in `useAction`, and `input`, which makes the payload once for each press.
+- `run` can be written inline in `useAction` and `usePendingCommand`, as in `useCreate` and `useEditor`. Drop the `useCallback` or `useMemo` around it.
+- every command given to `useAction` or `usePendingCommand`, and the action of a notice, starts a trace of its own named `ui.action`, so the calls it makes are found together.
+- `NoticeHost` takes `className`, for the one element that holds every notice.
+- When `useEditor` opens with text from before, the `NoticeHost` says so once, and "Start over" brings back the saved values. `useCreate` says nothing.
+
+### Changed
+
+- `hostOrigin()` also answers while a build renders pages, with `http://localhost`. An app's `makeAuth` can give it to `createAuthClient` as `baseURL` in the browser, in an installed app and in the build, and lose its `baseUrl` argument.
+- a control that shows another command than before keeps the last answer of the hook until the next press, and a new press interrupts the one before it. Give the control a `key` when it stands for another record.
+- the warning of `browserTracing` on a server without the trace route no longer names an option to turn on.
+
+### Fixed
+
+- the address stays as it was written while no value in it changes, so a signed link still works after the app has opened it.
+- a notice that the data of a page is gone goes when the page is left, as the notices with Retry do. Deleting the row that is open no longer leaves that notice behind on the next page.
+
+### Breaking
+
+- Signing out removes everything a person typed into a form, also what they typed before the last page load. So does a page that finds nobody, or somebody else, signed in.
+- `SessionBoundary` and `SessionApp` keep drafts in the browser by themselves, so delete the `draftPersistence` setup. `maxAgeMs` and `maxBytes` are gone; a draft lives for seven days and holds up to 256 KiB, without the fields that do not fit.
+- Every form of `useEditor` and `useCreate` keeps what a signed-in person typed over a reload, without an option. Delete `persistedDraft` from every call. Then ask one question for each form: does it stand for one record? If so, put the id of that record into `fixed`, or the text begun for one record shows up in the form of another.
+- An operation made by hand for `useEditor` or `useCreate` needs a `name`, under which the text is kept. `{ ...client.save, run }` has the name of its command already.
+- `fixed` says what the form is for, and the new `input` adds what is made at the moment of saving. Move ids and versions that a wrapped `run` made into `input`.
+- `clientCrypto` is gone. Provide `SecureRandom.layerWebCrypto` and `Digest.layerWebCrypto` from `effect/crypto`.
+- `useNow`, `useDebouncedValue`, `useDelay` and `useClock` read the clock of the app's connection and take no runtime. Remove the last argument. Outside `SessionApp`, render them under a `ConnectionProvider`.
+- `actionTrace` is gone. Pass its Effect to `useAction` as `{ run, runtime }`.
+- `NoticeHost` shows all notices in one element at the end of the page and no longer below its children, so a notice from inside an open sheet stands above it and notices do not cover each other. Give that element its place with `className`, and delete a portal, a fixed column or a position of a single card of your own. A test that reads notices with `view.container.querySelector(…)` reads them from `document` instead; `screenDriver` finds their buttons by itself.
+- the page of another record is a new page. When a path parameter changes, as from `/notes/1` to `/notes/2`, `SessionApp` mounts the page anew, so an open panel, a waiting button or typed words of the first record do not show on the second. Delete a `key` made from a path parameter on a page. A layout route stays while only its children's parameters change, and a change of the search mounts nothing anew.
+- `parseSearch` and `stringifySearch` are gone from `SessionApp` and `sessionRouter`. Remove them and the module they came from. The router reads the address as TanStack does, so a value of digits alone, such as `?token=2012`, is a number for an app that passed a parser of its own that read text. Search your client code for `validateSearch` and turn such a value into text where the page wants text: `typeof search.token === "string"` drops it.
+
 ## 0.83.0 - 2026-12-22
 
 ### Added
