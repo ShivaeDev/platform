@@ -38,6 +38,7 @@
 		"@shivaedev/local-postgres": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/releases": "workspace:*",
+		"@shivaedev/script": "workspace:*",
 		"@shivaedev/skills": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",

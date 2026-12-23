@@ -1,27 +1,29 @@
 import { resolve } from "node:path";
-import process from "node:process";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer } from "effect";
+import { Effect, FileSystem, Option } from "effect";
+import { Flag } from "effect/cli";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
-import { parsedArguments } from "#adapters/parsedArguments.ts";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
 
-const program = Effect.gen(function* () {
-	const { values } = yield* parsedArguments({ options: { archives: { type: "string" }, prepare: { type: "string" } } });
-	const root = process.cwd();
-	const fs = yield* FileSystem.FileSystem;
-	const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "platform-packages-" });
-	const archives = resolve(values.prepare ?? values.archives ?? temporary);
-	const packages = yield* workspaceArchives(root, archives);
-	if (values.archives === undefined) {
-		yield* prepareArchives(packages, archives);
-	} else {
-		yield* verifyArchives(packages, archives);
-	}
-	if (values.prepare === undefined) {
-		yield* checkConsumers(root, packages, temporary);
-	}
+defineScript(import.meta, {
+	args: { archives: Flag.String("archives").pipe(Flag.optional), prepare: Flag.String("prepare").pipe(Flag.optional) },
+	run: (args) =>
+		Effect.gen(function* () {
+			const shared = Option.getOrUndefined(args.archives);
+			const prepared = Option.getOrUndefined(args.prepare);
+			const root = resolve(".");
+			const fs = yield* FileSystem.FileSystem;
+			const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "platform-packages-" });
+			const archives = resolve(prepared ?? shared ?? temporary);
+			const packages = yield* workspaceArchives(root, archives);
+			if (shared === undefined) {
+				yield* prepareArchives(packages, archives);
+			} else {
+				yield* verifyArchives(packages, archives);
+			}
+			if (prepared === undefined) {
+				yield* checkConsumers(root, packages, temporary);
+			}
+		}).pipe(Effect.provide(Compiler.layer)),
 });
-NodeRuntime.runMain(program.pipe(Effect.scoped, Effect.provide(Layer.provideMerge(Compiler.layer, NodeServices.layer))));
