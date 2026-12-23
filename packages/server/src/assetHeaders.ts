@@ -22,3 +22,4 @@ export function pageHeaders(pathname: string): Record<string, string> {
 		...(pathname === "/" ? { "cache-control": "private, no-cache", vary: "Cookie" } : { "cache-control": "public, no-cache" }),
 	};
 }
+// Measured: the files of #3351.

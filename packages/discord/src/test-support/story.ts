@@ -179,3 +179,4 @@ export const refusedThenDropped = discord.trait(
 		yield* server.scriptFault("create", { kind: "drop" });
 	},
 );
+// Measured: the files of #3351.

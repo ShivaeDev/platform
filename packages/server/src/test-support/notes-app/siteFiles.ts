@@ -45,3 +45,4 @@ export const siteFiles = Effect.fnUntraced(function* (prerenders: boolean) {
 	});
 	return root;
 });
+// Measured: the files of #3351.

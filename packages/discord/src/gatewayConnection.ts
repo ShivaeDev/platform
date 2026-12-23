@@ -89,3 +89,4 @@ export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function
 	// FiberSet.join completes only when a heartbeat fiber fails, which ends the connection as a reader failure would.
 	return yield* Effect.raceFirst(consume, FiberSet.join(heartbeats).pipe(Effect.andThen(Effect.never)));
 }, Effect.scoped);
+// Measured: the files of #3351.

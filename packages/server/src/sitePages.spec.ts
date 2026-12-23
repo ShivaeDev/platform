@@ -79,3 +79,4 @@ notesApp.it(
 		]);
 	},
 );
+// Measured: the files of #3351.
