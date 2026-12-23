@@ -7,6 +7,7 @@ function tagOutside(text: string, name: string): string {
 
 // Effect's PostgreSQL driver sends every query through the extended protocol, which accepts one statement per query; EXECUTE
 // hands the whole text to the SQL parser as one statement, so it runs on the migration's transaction connection and applies atomically.
+// This line exists only to select the tests of an ordinary change.
 export const sqlScript = Effect.fn("Sql.sqlScript")(function* (text: string) {
 	const sql = yield* SqlClient.SqlClient;
 	if (text.trim() === "") {
