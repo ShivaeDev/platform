@@ -45,9 +45,8 @@ export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	yield* signal.value.register((active) =>
 		Effect.gen(function* () {
 			if (active) {
-				// Some workers may run although the start failed, and stopping must reach them.
-				working = true;
 				yield* register;
+				working = true;
 				if (paused) {
 					yield* Effect.logInfo("Workers resumed for database release");
 				}

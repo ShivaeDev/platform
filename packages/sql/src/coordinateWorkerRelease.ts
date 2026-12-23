@@ -34,15 +34,6 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 			claimed = false;
 		}
 	});
-	const stepBack = gate.setActive(false).pipe(
-		Effect.orDie,
-		Effect.andThen(rows.remove),
-		Effect.andThen(
-			Effect.sync(() => {
-				claimed = false;
-			}),
-		),
-	);
 	// The release that began last works. A process writes its row before it reads the others, so of two that start together at least one sees the
 	// other, and only once a worker registers, so a host without workers never holds back another release's takeover.
 	const poll = Effect.gen(function* () {
@@ -57,11 +48,11 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 			others = yield* rows.others;
 		}
 		if (others.newer) {
-			yield* stepBack;
+			yield* gate.setActive(false).pipe(Effect.orDie);
+			yield* rows.remove;
+			claimed = false;
 		} else if (!others.any) {
-			yield* gate
-				.setActive(true)
-				.pipe(Effect.catch((error) => Effect.logError("Workers could not start; the next check tries again", error).pipe(Effect.andThen(stepBack))));
+			yield* gate.setActive(true).pipe(Effect.orDie);
 		}
 		answeredAt = startedAt;
 	}).pipe(Effect.tapError(() => stopBeforeExpiry));

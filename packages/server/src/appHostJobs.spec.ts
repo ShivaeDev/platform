@@ -235,31 +235,3 @@ releasedJobs.it(
 		]);
 	},
 );
-
-releasedJobs.it(
-	"a new release that loses the database while it starts its workers runs its jobs once the database is back",
-	[],
-	function* ({ connectionBreaksAtNextStart, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses, releaseLines }) {
-		yield* hostStarts("v1");
-		yield* readinessOnceTakingJobs("v1");
-		yield* hostStarts("v2", { checksEvery: "50 millis" });
-		yield* connectionBreaksAtNextStart("v2");
-
-		yield* releaseCheckPasses("v1");
-		yield* readinessOnceTakingJobs("v2");
-		yield* jobIsEnqueued("v2", "job 1");
-
-		yield* outcomes([
-			["job 1", () => jobRanOn("job 1"), "the v2 host"],
-			[
-				"v2 release lines",
-				() => releaseLines("v2"),
-				[
-					expect.stringMatching("Workers could not start"),
-					"Workers paused: another release owns the database, or the database is away",
-					"Workers resumed for database release",
-				],
-			],
-		]);
-	},
-);
