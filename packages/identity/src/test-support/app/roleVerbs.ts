@@ -6,6 +6,7 @@ import type { Caller, Callers } from "#test/app/callers.ts";
 import { authRequest, client } from "#test/app/clients.ts";
 import { HANDLER_RAN } from "#test/app/doors.ts";
 import type { Host } from "#test/app/host.ts";
+import { answerWords } from "#test/app/signInVerbs.ts";
 
 const ClientSession = Schema.fromJsonString(
 	Schema.Struct({ user: Schema.Struct({ permissions: Schema.Array(Schema.Unknown), role: Schema.String }) }),
@@ -13,6 +14,12 @@ const ClientSession = Schema.fromJsonString(
 
 export function roleVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
 	return {
+		claimsPermissions: Effect.fnUntraced(function* (caller: Caller, ...names: string[]) {
+			tell(`${words(caller)} writes ${names.join(" and ")} into the permissions of their own record`);
+			const permissions = names.map((name) => ({ name, strength: "any" }));
+			const { body, status } = yield* authRequest(host, "update-user", headersOf({ from: "the app", ...caller }), { permissions });
+			return answerWords(status, body, "stored");
+		}),
 		clientSession: Effect.fnUntraced(function* (caller: Caller) {
 			tell(`the page of ${words(caller)} asks who is signed in`);
 			const { body, headers, status } = yield* authRequest(host, "get-session", headersOf(caller));
