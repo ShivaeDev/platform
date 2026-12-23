@@ -42,7 +42,7 @@ catalog:
   vite: 8.4.4
   tailwindcss: 4.3.5
   class-variance-authority: 0.7.1
-  lucide-react: 1.92.0
+  lucide-react: 1.93.0
   "@biomejs/biome": 2.6.11
   "@effect/vitest": 4.2.1
   "@effect/atom-react": 4.2.1
