@@ -1,4 +1,4 @@
-import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
@@ -79,22 +79,10 @@ export const githubConsumer = storyKit({
 					.pipe(Effect.flatMap((response) => response.decode(Comment)))
 					.pipe(Effect.provide(context));
 			},
-			rateLimited: () =>
-				provider.server.scriptFault("issue", {
-					kind: "status",
-					reply: { body: { message: "You have exceeded a secondary rate limit" }, headers: { "retry-after": "30" }, status: 429 },
-				}),
 			readIssue: () => {
 				story.tell("the application reads issue 3 using its installation");
 				return issue().pipe(Effect.provide(context));
 			},
-			readLimitedIssue: () =>
-				issue().pipe(
-					Effect.provide(context),
-					Effect.catchTag("GitHubRateLimited", (failure) =>
-						Effect.succeed(`rate limited on ${failure.resource} until ${DateTime.formatIso(failure.retryAt)}`),
-					),
-				),
 			readRepository: () => {
 				story.tell("the application queries the installed repository");
 				return Effect.flatMap(GitHub, (github) => github.graphql(QUERY, { owner: "acme" }))

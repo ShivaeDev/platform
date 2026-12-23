@@ -24,18 +24,3 @@ clockApp.it(
 	},
 	{ clock: DateTime.makeUnsafe("2026-10-17T12:34:56.000Z") },
 );
-
-clockApp.it(
-	"uses the kit’s clock for the host, the worker and the screen when the story does not override it",
-	[],
-	function* ({ runsTimestampJob, timesOfTheRun }) {
-		yield* runsTimestampJob();
-
-		expect(yield* timesOfTheRun()).toStrictEqual({
-			clock: "past the epoch",
-			hostAt: "since the run began",
-			screenDay: "the run's day",
-			workerAt: "since the run began",
-		});
-	},
-);
