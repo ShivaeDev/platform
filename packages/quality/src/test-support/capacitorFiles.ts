@@ -1,6 +1,6 @@
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
-// Naming depends on the paths in @capacitor/cli 8.0.0's native templates, not their binary contents.
+// Naming depends on the paths in @capacitor/cli 9.2.0's native templates, not their binary contents.
 const paths = [
 	"android/app/build.gradle",
 	"android/app/proguard-rules.pro",
@@ -53,6 +53,7 @@ const paths = [
 	"android/variables.gradle",
 	"ios/App/App.xcodeproj/project.pbxproj",
 	"ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
+	"ios/App/App/App.swift",
 	"ios/App/App/AppDelegate.swift",
 	"ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
 	"ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json",
@@ -62,12 +63,12 @@ const paths = [
 	"ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-2.png",
 	"ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png",
 	"ios/App/App/Base.lproj/LaunchScreen.storyboard",
-	"ios/App/App/Base.lproj/Main.storyboard",
+	"ios/App/App/CapacitorView.swift",
 	"ios/App/App/Info.plist",
+	"ios/App/App/SceneDelegate.swift",
 	"ios/App/CapApp-SPM/Package.swift",
 	"ios/App/CapApp-SPM/README.md",
 	"ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift",
-	"ios/debug.xcconfig",
 ];
 
 export const capacitorFiles: readonly SeedFile[] = paths.map((path) => ({ content: "", path }));

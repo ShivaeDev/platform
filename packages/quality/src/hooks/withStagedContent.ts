@@ -2,7 +2,7 @@ import { Console, Effect, FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { SetupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
-import { shellWords } from "#hooks/command.ts";
+import { shellWords } from "#hooks/shellWords.ts";
 import { orWhenAbsent } from "#inventory/filesystem.ts";
 
 type WorkingCopy =

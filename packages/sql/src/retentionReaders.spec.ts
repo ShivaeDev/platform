@@ -17,21 +17,15 @@ purgeReaders.it(
 
 		yield* start();
 
-		const afterFirstBatch = yield* nextBucket();
-		expect([[first], [second]]).toContainEqual(afterFirstBatch);
-		if (!afterFirstBatch.includes(first)) {
-			expect(yield* nextItem()).toStrictEqual([]);
-		}
+		expect([[first], [second]]).toContainEqual(yield* nextBucket());
 
 		yield* nextBatch();
 
 		yield* outcomes([
 			["bucket results after the final batch", () => nextBucket(), []],
+			["item result once its row is gone", () => nextItem(), []],
 			["rows removed", () => finish(), original.length],
 			["collection access after retention", () => collectionAccess(), "denied"],
 		]);
-		if (afterFirstBatch.includes(first)) {
-			expect(yield* nextItem()).toStrictEqual([]);
-		}
 	},
 );

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 const Sha256 = Schema.String.check(Schema.isPattern(/^[\da-f]{64}$/u));
 const Build = Schema.Int.check(Schema.isGreaterThan(0));
+const Builds = Schema.Struct({ android: Build, ios: Build });
 
 // What the host says about its newest page, beside the app, the host and the time of the build, which stand in the token's own claims.
 // Phones that are out there refuse every channel but this one, so another one can be added without reaching them. The checksum and the
@@ -11,9 +12,10 @@ export const PageRelease = Schema.Struct({
 	channel: Schema.Literal("stable"),
 	checksum: Schema.String.check(Schema.isPattern(/^[\da-f]{512}$/u)),
 	iat: Schema.Int.check(Schema.isGreaterThan(0)),
-	minimumBuild: Schema.Struct({ android: Build, ios: Build }),
+	minimumBuild: Builds,
 	page: Sha256,
 	sessionKey: Schema.String.check(Schema.isPattern(/^[\d+/a-z]{22}==:[\d+/a-z]{342}==$/iu)),
+	shell: Schema.optionalKey(Schema.Struct({ capacitor: Schema.Int, minimumBuild: Builds })),
 });
 
 export type PageRelease = typeof PageRelease.Type;

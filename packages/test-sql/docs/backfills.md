@@ -20,7 +20,7 @@ const deployments = storyKit({
 	stages: ["old schema"],
 	*create() {
 		const { migrations } = yield* serverModules;
-		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps({ ...migrations, lockTimeout: "5 seconds" }) };
+		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps(migrations) };
 	},
 	verbs: ({ sql, steps }, story) => ({
 		addresses: () => sql`select contact_id, address from emails`,

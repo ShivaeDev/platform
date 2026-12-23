@@ -36,7 +36,7 @@ expectTypeOf<Effect.Error<typeof isolated>>().toEqualTypeOf<"refused" | SqlError
 expectTypeOf<Effect.Services<typeof isolated>>().toEqualTypeOf<Missing | PostgresTestDatabase>();
 
 const options = {
-	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" as const },
+	migrations: { loader: Migrator.fromRecord({}) },
 	url: Redacted.make("postgresql://typecheck"),
 };
 const layer = makePostgresTestLayer(options);

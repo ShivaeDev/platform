@@ -13,14 +13,14 @@ export function uiScreenVerbs(engine: AppScreen, tell: (line: string) => void) {
 		tell,
 		transport: engine.transport,
 	});
-	function texts(selector: string) {
-		return [...engine.view.container.querySelectorAll(selector)].map((node) => node.textContent);
+	function texts(selector: string, root: HTMLElement = engine.view.container) {
+		return [...root.querySelectorAll(selector)].map((node) => node.textContent);
 	}
 	return {
 		...driver,
 		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
 		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
-		notices: () => Effect.sync(() => texts("[role=alert] > p")),
+		notices: () => Effect.sync(() => texts("[role=alert] > p", document.body)),
 		route: () => Effect.sync(() => engine.history.location.pathname),
 	};
 }

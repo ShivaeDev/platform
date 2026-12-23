@@ -18,9 +18,7 @@ If nobody realistic does it, leave out both the code and the story, and do not l
 
 Four kinds of harm survive a reload and deserve a story: a person sees or does what they may not, an outsider gains something by hostile input, data is lost, or an error stays hidden. The person is the one who is hurt, not the one who made the mistake. A setting that a developer mistypes needs no story when the mistake refuses everybody, because it shows itself.
 
-An outsider controls less than it seems, so ask two things. Who wrote the input? GitHub's record of a pull request, a PostgreSQL answer and a Railway variable come from services we chose to trust. A file that somebody committed to a fork is a stranger's, even though GitHub delivers it. And what do they gain that ordinary input would not give them? A malformed host name that ends in the same refusal as a well-formed one gains nothing. Whoever already runs scripts in our page, holds the signing key or sits at the developer's own laptop has what the story would protect.
-
-A reviewer owes the same answer. Ask for a test or a guard only when you can write the person and the day into the comment. When a comment asks for one without them and you cannot name them either, decline it in one sentence.
+How to weigh a rare failure, a stranger's input and a request in a review is in the [worth-it skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md), which holds for code as much as for stories.
 
 Then name the plausible mistake in this code that the story would catch. Without one, the story cannot fail, or it tests somebody else's promise: Effect, React, PostgreSQL and every package test their own behaviour, and a test helper is proven by the stories that use it.
 
