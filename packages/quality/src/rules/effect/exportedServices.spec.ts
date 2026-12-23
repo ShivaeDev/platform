@@ -1,6 +1,7 @@
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { storyKitResolves } from "#test/storyKitResolves.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
@@ -24,6 +25,43 @@ consumeInEffect((store: StoreShape) => store.read());
 export function isStore(store: StoreShape | undefined): store is StoreShape {
 	return store !== undefined;
 }
+`,
+	"src/clients.ts": `import { Effect } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type * as AtomRpc from "effect/reactivity/AtomRpc";
+import type { Rpc } from "effect/rpc";
+import type { StoreShape } from "./store.ts";
+
+type Registry = AtomRegistry.AtomRegistry;
+type Client = AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>;
+
+const owners = new WeakMap<Registry, () => void>();
+export function register(registry: Registry, recheck: () => void): () => void {
+	owners.set(registry, recheck);
+	return () => owners.delete(registry);
+}
+export function bindingOwner(scope: string | undefined, registry?: Registry) {
+	return scope === undefined ? undefined : { registry };
+}
+export function queryRoute<TContext extends { readonly registry: Registry } = { readonly registry: Registry }>(load: (registry: Registry) => void) {
+	return { loader: (context: { readonly context: TContext }) => load(context.context.registry) };
+}
+export function operations(service: Client, owner: { readonly registry: Registry } | undefined) {
+	const run = (effect: Effect.Effect<unknown, unknown>) =>
+		owner === undefined ? effect : Effect.suspend(() => AtomRegistry.getResult(owner.registry, service.runtime.atom(effect)));
+	return { run };
+}
+
+export const traced = Effect.fn(function* (registry: Registry) { // reported: Parameter registry carries
+	return registry;
+});
+export const named = Effect.fn("Shop.named")(function* (client: Client) { // reported: Parameter client carries
+	return client;
+});
+export const inner = Effect.gen(function* () {
+	return (registry: Registry) => registry; // reported: Parameter registry carries
+});
+export const mixed = (held: { readonly registry: Registry; readonly store: StoreShape }) => held.registry; // reported: Parameter held carries
 `,
 	"src/computations.ts": `import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { Store, type StoreShape } from "./store.ts";
@@ -126,6 +164,34 @@ export const carried = (held: { readonly options?: Options; readonly store?: Sto
 export interface StoreShape { readonly read: () => Effect.Effect<string> }
 export class Store extends Context.Service<Store, StoreShape>()("shop/Store") {}
 `,
+	"src/story.ts": `import { Effect } from "effect";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { Store, type StoreShape } from "./store.ts";
+import type { EngineState } from "./test-support/engineState.ts";
+
+const kit = storyKit({
+	create: () => Effect.gen(function* () { return { store: yield* Store }; }),
+	inspect: (engine) => ({ store: engine.store }),
+	name: "Shop",
+	stages: ["ready"],
+	verbs: (engine) => ({ ask: (run: (store: StoreShape) => Effect.Effect<string>) => run(engine.store), read: () => engine.store.read() }),
+});
+export const ready = kit.trait("ready", "the store is ready", (engine) => engine.store.read());
+kit.it("runs a story", [], function* ({ ask }) {
+	yield* ask((store) => store.read());
+	function helper(store: StoreShape) { // reported: Parameter store carries
+		return store.read();
+	}
+});
+export function inspect(state: EngineState) {
+	return state.count;
+}
+`,
+	"src/test-support/engineState.ts": `import { Context } from "effect";
+
+export interface EngineState { readonly count: number }
+export class FixtureState extends Context.Service<FixtureState, EngineState>()("shop/FixtureState") {}
+`,
 	"src/test-support/store.ts": `import type { Store } from "../store.ts";
 
 export const direct = (store: Store) => store;
@@ -133,8 +199,8 @@ export const direct = (store: Store) => store;
 };
 
 ruleStory.it(
-	"effect/service-parameters reports a service in any function's parameters and accepts computations, callbacks, Layer constructors, service implementations and the settings a Reference holds",
-	[effectResolves(), repositoryShows(SHOP)],
+	"effect/service-parameters reports a service in any function's parameters and accepts computations, callbacks, Layer constructors, service implementations, the settings a Reference holds and the client handles of plain functions",
+	[effectResolves(), storyKitResolves(), repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(serviceParameters);
 

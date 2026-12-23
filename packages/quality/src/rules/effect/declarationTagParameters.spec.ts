@@ -1,102 +1,80 @@
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
-import { carries, effectResolves, serviceModule } from "#test/effectPolicyFiles.ts";
-import { ruleCases } from "#test/ruleCases.ts";
+import { effectResolves } from "#test/effectPolicyFiles.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository(effectResolves());
+const SHOP = {
+	"src/declared.ts": `import { Context } from "effect";
+import type { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
+import type { Group } from "./group.ts";
 
-const RPC_IMPORTS = [
-	'import type { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";',
-	"interface Group { middleware: (middleware: RpcMiddleware.AnyService) => Group }",
-];
+interface Page { readonly id: string; readonly permission: RpcMiddleware.AnyService }
+export function declarePage(page: Page): { readonly id: string };
+export function declarePage(page: Page, group?: RpcGroup.RpcGroup<Rpc.Any>) {
+	const { permission, ...definition } = page;
+	return { ...definition, contract: group?.middleware(page.permission), key: permission.key };
+}
+export function withDeclaration(group: Group): Group {
+	const nativeMiddleware = group.middleware.bind(group);
+	return { middleware: (middleware: RpcMiddleware.AnyService) => withDeclaration(nativeMiddleware(middleware)) };
+}
+export interface Declared extends RpcGroup.RpcGroup<Rpc.Any> { middleware: <TM extends RpcMiddleware.AnyService>(middleware: TM) => Declared }
+export const declare = (group: Declared): Declared => group;
 
-ruleCases.it(
-	"effect/service-parameters accepts tags that a function only hands to middleware declarations or Context.pick",
-	[
-		repository.has(
-			serviceModule(
-				"src/declarations.ts",
-				...RPC_IMPORTS,
-				"export function declarePage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }): { readonly id: string };",
-				"export function declarePage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }, group?: RpcGroup.RpcGroup<Rpc.Any>) {",
-				"const { permission, ...definition } = page;",
-				"return { ...definition, key: permission.key, contract: group?.middleware(page.permission) };",
-				"}",
-				"export function withDeclaration(group: Group): Group {",
-				"const nativeMiddleware = group.middleware.bind(group);",
-				"return { middleware: (middleware: RpcMiddleware.AnyService) => withDeclaration(nativeMiddleware(middleware)) };",
-				"}",
-				"export interface Declared extends RpcGroup.RpcGroup<Rpc.Any> { middleware: <TM extends RpcMiddleware.AnyService>(middleware: TM) => Declared }",
-				"export const declare = (group: Declared): Declared => group;",
-				"const bindRequirements = (definition: { readonly requires: readonly Context.Key<any, any>[]; readonly methods: () => unknown }) => [Context.pick(...definition.requires), definition.methods()];",
-				"export const defineThing = (definition: { readonly requires: readonly Context.Key<any, any>[]; readonly methods: () => unknown }) => bindRequirements(definition);",
-				"export const declared = (definition: { readonly requires: readonly Context.Key<any, any>[] }, ambient: Context.Context<never>) => Context.pick(...definition.requires)(ambient);",
-			),
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(serviceParameters), (actual) => actual.toEqual([]));
-	},
-);
+interface Definition { readonly methods: () => unknown; readonly requires: readonly Context.Key<any, any>[] }
+const bindRequirements = (definition: Definition) => [Context.pick(...definition.requires), definition.methods()];
+export const defineThing = (definition: Definition) => bindRequirements(definition);
+export const picked = (definition: { readonly requires: readonly Context.Key<any, any>[] }, ambient: Context.Context<never>) =>
+	Context.pick(...definition.requires)(ambient);
 
-ruleCases.it(
-	"effect/service-parameters accepts a presence check on an optional tag that is otherwise only declared",
-	[
-		repository.has(
-			serviceModule(
-				"src/presence.ts",
-				...RPC_IMPORTS,
-				"export const compared = (group: Group, middleware?: RpcMiddleware.AnyService) => (middleware === undefined ? group : group.middleware(middleware));",
-				"export const reversed = (group: Group, reversedTag?: RpcMiddleware.AnyService) => (undefined !== reversedTag ? group.middleware(reversedTag) : group);",
-				"export const chained = (group: Group, options?: { readonly middleware?: RpcMiddleware.AnyService }) => (options?.middleware === undefined ? group : group.middleware(options.middleware));",
-			),
-		),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(serviceParameters), (actual) => actual.toEqual([]));
-	},
-);
+export const compared = (group: Group, tag?: RpcMiddleware.AnyService) => (tag === undefined ? group : group.middleware(tag));
+export const reversed = (group: Group, tag?: RpcMiddleware.AnyService) => (undefined !== tag ? group.middleware(tag) : group);
+export const chained = (group: Group, options?: { readonly middleware?: RpcMiddleware.AnyService }) =>
+	options?.middleware === undefined ? group : group.middleware(options.middleware);
+`,
+	"src/group.ts": `import type { RpcMiddleware } from "effect/rpc";
 
-ruleCases.it(
-	"effect/service-parameters reports a tag that is yielded, called, stored, returned, never declared or handed to anything but a declaration, also after a presence check",
-	[
-		repository.has(
-			serviceModule(
-				"src/declarations.ts",
-				...RPC_IMPORTS,
-				"export function readHandlers<TService>(queues: readonly string[], service: Context.Service<TService, StoreShape>) {",
-				'return { read: Effect.fn("read")(function* () { const runtime = yield* service; return [queues, runtime]; }) };',
-				"}",
-				"export const both = (group: Group, declaredAndRead: RpcMiddleware.AnyService) => Effect.gen(function* () { group.middleware(declaredAndRead); return yield* declaredAndRead; });",
-				"export const piped = (group: Group, piping: RpcMiddleware.AnyService) => [group.middleware(piping), piping.pipe()];",
-				"export const notMiddleware = (holder: { middleware: (tag: unknown) => void }, plainTag: typeof Store) => holder.middleware(plainTag);",
-				"const readsTag = (reading: { readonly tag: typeof Store }) => Effect.gen(function* () { return yield* reading.tag; });",
-				"export const forwards = (forwarded: { readonly tag: typeof Store }) => readsTag(forwarded);",
-				"export const unused = (neverDeclared: RpcMiddleware.AnyService) => 1;",
-				"export const shorthand = (group: Group, escapes: RpcMiddleware.AnyService) => [group.middleware(escapes), { escapes }];",
-				"export const checkedOnly = (group: Group, checked?: RpcMiddleware.AnyService) => (checked === undefined ? undefined : group);",
-				"export const returned = (group: Group, returnedTag?: RpcMiddleware.AnyService) => (returnedTag === undefined ? group : [group.middleware(returnedTag), returnedTag]);",
-				"export const stored = (group: Group, storedTag?: RpcMiddleware.AnyService) => { if (storedTag !== undefined) { group.middleware(storedTag); } return { storedTag }; };",
-			),
-		),
-	],
-	function* ({ check, messages }) {
+export interface Group { middleware: (middleware: RpcMiddleware.AnyService) => Group }
+`,
+	"src/store.ts": `import { Context, type Effect } from "effect";
+
+export interface StoreShape { readonly read: () => Effect.Effect<string> }
+export class Store extends Context.Service<Store, StoreShape>()("shop/Store") {}
+`,
+	"src/used.ts": `import { type Context, Effect } from "effect";
+import type { RpcMiddleware } from "effect/rpc";
+import type { Group } from "./group.ts";
+import type { Store, StoreShape } from "./store.ts";
+
+export function readHandlers<TService>(queues: readonly string[], service: Context.Service<TService, StoreShape>) { // reported: Parameter service carries a service.
+	return { read: Effect.fn("Shop.read")(function* () { return [queues, yield* service]; }) };
+}
+export const both = (group: Group, tag: RpcMiddleware.AnyService) => // reported: Parameter tag carries a service.
+	Effect.gen(function* () {
+		group.middleware(tag);
+		return yield* tag;
+	});
+export const piped = (group: Group, tag: RpcMiddleware.AnyService) => [group.middleware(tag), tag.pipe()]; // reported: Parameter tag carries
+export const notMiddleware = (holder: { middleware: (tag: unknown) => void }, tag: typeof Store) => holder.middleware(tag); // reported: Parameter tag carries
+const readsTag = (reading: { readonly tag: typeof Store }) => Effect.gen(function* () { return yield* reading.tag; }); // reported: Parameter reading carries
+export const forwards = (forwarded: { readonly tag: typeof Store }) => readsTag(forwarded); // reported: Parameter forwarded carries
+export const unused = (tag: RpcMiddleware.AnyService) => 1; // reported: Parameter tag carries
+export const shorthand = (group: Group, tag: RpcMiddleware.AnyService) => [group.middleware(tag), { tag }]; // reported: Parameter tag carries
+export const onlyCompared = (group: Group, tag?: RpcMiddleware.AnyService) => (tag === undefined ? undefined : group); // reported: Parameter tag carries
+export const returned = (group: Group, tag?: RpcMiddleware.AnyService) => (tag === undefined ? group : [group.middleware(tag), tag]); // reported: Parameter tag carries
+export const stored = (group: Group, tag?: RpcMiddleware.AnyService) => { // reported: Parameter tag carries
+	if (tag !== undefined) group.middleware(tag);
+	return { tag };
+};
+`,
+};
+
+ruleStory.it(
+	"effect/service-parameters accepts a tag that a function only declares as middleware or picks from a Context, also after a presence check, and reports one that it reads, stores, returns or passes to anything else",
+	[effectResolves(), repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(serviceParameters);
 
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual([
-				carries("service"),
-				carries("declaredAndRead"),
-				carries("piping"),
-				carries("plainTag"),
-				carries("reading"),
-				carries("forwarded"),
-				carries("neverDeclared"),
-				carries("escapes"),
-				carries("checked"),
-				carries("returnedTag"),
-				carries("storedTag"),
-			]),
-		);
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

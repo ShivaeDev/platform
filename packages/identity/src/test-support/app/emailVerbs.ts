@@ -1,10 +1,7 @@
-import { createAuthClient } from "better-auth/client";
 import { type Duration, Effect, Redacted } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import { changeEmail } from "#client/changeEmail.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
-import { clientAnswer } from "#test/app/authClientVerbs.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { emailOf } from "#test/app/people.ts";
@@ -85,11 +82,6 @@ export function emailVerbs(state: State, { headersOf, words }: Callers, tell: (l
 			});
 			return answerWords(status, body, "accepted");
 		}),
-		clientChangesEmail: (name: string, password: string = CURRENT_PASSWORD) => {
-			tell(`${name} asks for a new address through the app's auth client`);
-			const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers: headersOf({ cookie: name, from: "the app" }) } });
-			return clientAnswer(changeEmail(client)({ "callbackURL": "/settings", newEmail: emailOf(`${name}-new`), password }));
-		},
 		continuesAt: Effect.fnUntraced(function* (name: string, returnTo: string) {
 			yield* TestClock.adjust("1 minute");
 			const before = messages.length;

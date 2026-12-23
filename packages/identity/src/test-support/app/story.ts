@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { vi } from "vitest";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { accountClientVerbs } from "#test/app/accountClientVerbs.ts";
 import { accountDataVerbs } from "#test/app/accountDataVerbs.ts";
 import { authClientVerbs } from "#test/app/authClientVerbs.ts";
 import { callers } from "#test/app/callers.ts";
@@ -56,6 +57,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 			const known = callers(() => host.baseUrl, state.accounts);
 			const shell = nativeShell(host);
 			return {
+				...accountClientVerbs(state, known, story.tell),
 				...accountDataVerbs(host, known, story.tell),
 				...authClientVerbs(host, story.tell),
 				...clockVerbs(host, known, story.tell),
