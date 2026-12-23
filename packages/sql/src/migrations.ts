@@ -3,7 +3,6 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
 import { migrationLock } from "#migrationLock.ts";
-import { RELEASE_COMPONENT, recordPostgresRelease } from "#postgresRelease.ts";
 import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
 import { transact } from "#transact.ts";
 
@@ -11,7 +10,6 @@ export interface PostgresMigrationOptions<R, E = never> {
 	readonly components?: readonly SchemaComponent<R, E>[];
 	readonly loader: Migrator.Loader<R>;
 	readonly lockTimeout?: Duration.Input | undefined;
-	readonly release?: string;
 	readonly table?: string;
 }
 
@@ -22,17 +20,8 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	components = [],
 	table = "effect_sql_migrations",
 	lockTimeout = "5 seconds",
-	release,
 }: PostgresMigrationOptions<R, E>) {
 	const sql = yield* SqlClient.SqlClient;
-	// A migration that started later wins, however long each one takes.
-	const recordRelease =
-		release === undefined
-			? undefined
-			: yield* sql`select clock_timestamp()::text as "startedAt"`.withoutTransform.pipe(
-					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Tuple([Schema.Struct({ startedAt: Schema.String })]))),
-					Effect.map(([{ startedAt }]) => recordPostgresRelease(release, table, startedAt)),
-				);
 	const current = [...(yield* loader)].sort(([left], [right]) => left - right);
 	const shared = current.flatMap(([id, name], index) => {
 		const [earlierId, earlierName] = current[index - 1] ?? [];
@@ -44,7 +33,7 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 			message: `Migrations share a number: ${shared.join("; ")}. Give each its own number`,
 		});
 	}
-	const extendedLock = components.length > 0 || release !== undefined;
+	const extendedLock = components.length > 0;
 	const millis = Duration.toMillis(lockTimeout);
 	const timeout = millis === Number.POSITIVE_INFINITY ? "0" : `${Math.max(1, Math.ceil(millis))}ms`;
 	if (extendedLock) {
@@ -91,9 +80,6 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	}).pipe(transact(), Effect.provideService(Reactivity.Reactivity, reactivity));
 	for (const component of components) {
 		yield* runSchemaComponent(component.name, component.apply);
-	}
-	if (recordRelease !== undefined) {
-		yield* runSchemaComponent(RELEASE_COMPONENT, recordRelease);
 	}
 	return appliedMigrations;
 }, Effect.scoped);

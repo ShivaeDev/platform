@@ -35,7 +35,7 @@ export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effec
 		Effect.provideService(References.MinimumLogLevel, "Debug"),
 		Effect.withTracer(engine.trace.tracer),
 	);
-	return release === undefined ? logged : Effect.provideService(logged, WorkerRelease, release.service);
+	return release === undefined ? logged : Effect.provideService(logged, WorkerRelease, release);
 }
 
 function jobsLayer(

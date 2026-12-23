@@ -12,7 +12,6 @@ export interface MigrationEngine {
 	readonly logs: readonly RecordedLog[];
 	readonly pause: { readonly entered: Deferred.Deferred<void>; readonly resume: Deferred.Deferred<void> };
 	paused: Fiber.Fiber<Applied | string> | undefined;
-	readonly releasesSeenByComponents: string[];
 	readonly runs: Array<Applied | string>;
 	readonly sql: SqlClient.SqlClient;
 	readonly tables: { readonly audit: string; readonly ledger: string; readonly orders: string };
@@ -23,10 +22,7 @@ export const migrationEngine = Effect.fnUntraced(function* () {
 	const prefix = `migration_${crypto.randomUUID().replaceAll("-", "")}`;
 	const tables = { audit: `${prefix}_audit`, ledger: `${prefix}_ledger`, orders: `${prefix}_orders` };
 	yield* Effect.addFinalizer(() =>
-		Effect.forEach(
-			[tables.audit, tables.orders, tables.ledger, `${tables.ledger}_release`, `${tables.ledger}_workers`],
-			(name) => sql`drop table if exists ${sql(name)}`,
-		).pipe(Effect.orDie),
+		Effect.forEach([tables.audit, tables.orders, tables.ledger], (name) => sql`drop table if exists ${sql(name)}`).pipe(Effect.orDie),
 	);
 	const engine: MigrationEngine = {
 		bodiesRun: [],
@@ -35,7 +31,6 @@ export const migrationEngine = Effect.fnUntraced(function* () {
 		logs: (yield* StoryLogs).logs,
 		pause: { entered: yield* Deferred.make<void>(), resume: yield* Deferred.make<void>() },
 		paused: undefined,
-		releasesSeenByComponents: [],
 		runs: [],
 		sql,
 		tables,

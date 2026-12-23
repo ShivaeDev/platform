@@ -1,10 +1,9 @@
-import { Cause, Deferred, type Duration, Effect, Exit, Option } from "effect";
+import { Cause, type Duration, Effect, Exit, Option } from "effect";
 import { Migrator } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
 import { assertPostgresMigrations } from "#assertPostgresMigrations.ts";
 import { migratePostgres } from "#migrations.ts";
 import { pendingPostgresMigrations } from "#pendingPostgresMigrations.ts";
-import { readPostgresRelease } from "#postgresRelease.ts";
 import { type ComponentName, componentOf, described, loaderOf, type Migration } from "#test/migrationCatalog.ts";
 import { migrationConcurrency } from "#test/migrationConcurrency.ts";
 import type { Applied, MigrationEngine } from "#test/migrationEngine.ts";
@@ -15,10 +14,9 @@ import { singleConnectionMigration } from "#test/singleConnectionMigration.ts";
 export interface RunOptions {
 	readonly components?: readonly ComponentName[];
 	readonly lockTimeout?: Duration.Input;
-	readonly release?: string;
 }
 
-const TABLES = ["audit", "ledger", "orders", "release", "workers"] as const;
+const TABLES = ["audit", "ledger", "orders"] as const;
 
 function runOutcome(exit: Exit.Exit<unknown, unknown>): string {
 	const failure = Exit.isFailure(exit) ? Cause.findErrorOption(exit.cause) : Option.none();
@@ -31,7 +29,6 @@ function runOutcome(exit: Exit.Exit<unknown, unknown>): string {
 function withOptions(options: RunOptions) {
 	const parts = [
 		...(options.components === undefined ? [] : [`schema components ${options.components.join(", ")}`]),
-		...(options.release === undefined ? [] : [`release ${options.release}`]),
 		...(options.lockTimeout === undefined ? [] : [`a lock timeout of ${String(options.lockTimeout)}`]),
 	];
 	return parts.length === 0 ? "" : ` with ${parts.join(" and ")}`;
@@ -45,20 +42,13 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 			loader: loaderOf(engine, migrations),
 			lockTimeout: options.lockTimeout ?? "5 seconds",
 			table: tables.ledger,
-			...(options.release === undefined ? {} : { release: options.release }),
 		};
 	}
-	function run(migrations: readonly Migration[], options: RunOptions, pauseLoader = false) {
+	function run(migrations: readonly Migration[], options: RunOptions) {
 		return Effect.gen(function* () {
 			yield* TestClock.adjust("1 millis");
 			const configured = optionsOf(migrations, options);
-			const loader = pauseLoader
-				? Deferred.succeed(engine.pause.entered, undefined).pipe(
-						Effect.andThen(Deferred.await(engine.pause.resume)),
-						Effect.andThen(configured.loader),
-					)
-				: configured.loader;
-			const exit = yield* Effect.exit(migratePostgres({ ...configured, loader }));
+			const exit = yield* Effect.exit(migratePostgres(configured));
 			return Exit.isSuccess(exit) ? exit.value : runOutcome(exit);
 		});
 	}
@@ -83,8 +73,6 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 					audit: tables.audit,
 					ledger: tables.ledger,
 					orders: tables.orders,
-					release: `${tables.ledger}_release`,
-					workers: `${tables.ledger}_workers`,
 				};
 				const present: string[] = [];
 				for (const table of TABLES) {
@@ -141,8 +129,6 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 				tell(`a service reads the pending work for ${described(migrations)}${withOptions(options)}`);
 				return pendingPostgresMigrations(optionsOf(migrations, options));
 			}).pipe(Effect.orDie),
-		recordedRelease: () => Effect.map(readPostgresRelease(tables.ledger), (marker) => marker?.release ?? "none").pipe(Effect.orDie),
-		releasesSeenByComponents: () => Effect.sync(() => [...engine.releasesSeenByComponents]),
 		runs: () => Effect.sync((): ReadonlyArray<Applied | string> => [...engine.runs]),
 	};
 }

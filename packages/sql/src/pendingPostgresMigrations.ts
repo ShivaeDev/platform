@@ -1,9 +1,7 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import type { PostgresMigrationOptions } from "#migrations.ts";
-import { pendingPostgresRelease, RELEASE_COMPONENT } from "#postgresRelease.ts";
-import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
+import { runSchemaComponent } from "#SchemaComponent.ts";
 import { tableExists } from "#tableExists.ts";
 
 export interface PendingPostgresMigrations {
@@ -15,8 +13,7 @@ export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigration
 	loader,
 	components = [],
 	table = "effect_sql_migrations",
-	release,
-}: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components" | "release">) {
+}: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components">) {
 	const expected = yield* loader;
 	const migrations: { id: number; name: string }[] = [];
 	if (expected.length > 0) {
@@ -33,11 +30,7 @@ export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigration
 		}
 	}
 	const pendingComponents: { name: string; detail: string }[] = [];
-	const checks: readonly Pick<SchemaComponent<R, E | SqlError | Schema.SchemaError>, "name" | "pending">[] = [
-		...components,
-		...(release === undefined ? [] : [{ name: RELEASE_COMPONENT, pending: pendingPostgresRelease(release, table) }]),
-	];
-	for (const { name, pending } of checks) {
+	for (const { name, pending } of components) {
 		const detail = yield* runSchemaComponent(name, pending);
 		if (detail !== undefined) {
 			pendingComponents.push({ detail, name });
