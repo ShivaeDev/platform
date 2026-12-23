@@ -72,6 +72,8 @@ pnpm add @better-auth/oauth-provider
 
 2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
 
+   If people can [delete their account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages), write `accountDeletion(mcpAuth("https://app.example.com/mcp"))` in place of `accountDeletion(AppAuth)`. Otherwise every deletion fails, because it finds tables about a person that it does not know.
+
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
    ```ts
