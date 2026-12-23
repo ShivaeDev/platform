@@ -1,7 +1,8 @@
 import { Context, Duration, Effect, Exit, Layer, type Schema, Scope } from "effect";
 import { TestClock as PgBossTestClock } from "pg-boss";
-import type { JobReadOptions, PgBossClientFactory } from "@shivaedev/jobs/server/adapters/client.ts";
+import type { JobReadOptions } from "@shivaedev/jobs/server/adapters/client.ts";
 import { runScheduleNow } from "@shivaedev/jobs/server/adapters/runScheduleNow.ts";
+import type { ClientOptions } from "@shivaedev/jobs/server/clientOptions.ts";
 import type { JobPayloadSchema, QueueDefinition, ScheduleDefinition } from "@shivaedev/jobs/server/definition.ts";
 import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
@@ -48,7 +49,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			},
 		};
 	});
-	const clientFactory: PgBossClientFactory = (options) => {
+	function clientFactory(options: ClientOptions): EngineClient {
 		if (built) {
 			throw new Error("A testing controller owns one jobs client; create a controller per runtime");
 		}
@@ -64,7 +65,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 				stopping: () => Effect.runPromise(Scope.close(scope, Exit.void)),
 			},
 		);
-	};
+	}
 	return {
 		clientFactory,
 		failNextSend: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => failures.add(queue.name)).pipe(Effect.asVoid),

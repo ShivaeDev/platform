@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/test-kits",
-	"version": "0.49.0",
+	"version": "0.50.1",
 	"description": "Reusable story building blocks for Platform applications",
 	"keywords": [
 		"effect"
@@ -96,7 +96,6 @@
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
-		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*",

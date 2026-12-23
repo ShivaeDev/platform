@@ -10,8 +10,7 @@ import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrat
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
-import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -22,14 +21,6 @@ import { authEmailQueue } from "#server/authEmailQueue.ts";
 
 export const APP_ORIGIN = "https://app.example.test";
 
-export const appPaths = {
-	AccountAlreadyExists: "/sign-in",
-	ApproveEmailChange: "/email-change/approve",
-	ConfirmAccount: "/auth/confirm",
-	ConfirmNewAddress: "/email-change/confirm",
-	ResetPassword: "/reset-password",
-} as const;
-
 const settings = { "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters", "PUBLIC_URL": APP_ORIGIN };
 
 // appHost's default body limit, which the auth routes need from a server built outside it.
@@ -38,7 +29,7 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">) {
+export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
 	if (!NetAddress.isInetAddress(address)) {
@@ -56,9 +47,9 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	});
 	const database = yield* PostgresTestDatabase;
 	const sql = yield* Layer.build(postgresLayer(database.url, clientOptions({ maxConnections: 2 })));
-	yield* postgresMigration.pipe(Effect.provideContext(sql));
+	yield* rateLimitWindows.apply.pipe(Effect.provideContext(sql));
 	yield* migrateBetterAuth(Auth).pipe(Effect.provideContext(sql));
-	const AuthEmails = authEmailQueue({ paths: appPaths, ...options });
+	const AuthEmails = authEmailQueue(options);
 	const mail = yield* inbox();
 	const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 	const worker = yield* Layer.build(
@@ -70,11 +61,7 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	);
 	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
-	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(
-		Effect.provide(memoryStore),
-		Effect.provideContext(sql),
-		Effect.provide(config),
-	);
+	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
 	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));
 	return { auth, baseUrl, jobs, mail };
 });

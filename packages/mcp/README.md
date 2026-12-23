@@ -48,6 +48,8 @@ Your app is also the place where people sign their client in. This needs [Better
 pnpm add @better-auth/oauth-provider
 ```
 
+It has to be the same version as your `better-auth`, or TypeScript finds errors all over your sign-in. When they differ, write the version of `better-auth` for both in `pnpm-workspace.yaml` and run `pnpm install`.
+
 1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint, and `loginPage` is the sign-in page you have:
 
    ```ts
@@ -66,11 +68,15 @@ pnpm add @better-auth/oauth-provider
    	});
    	return { ...AppAuth, options: { ...AppAuth.options, plugins: [jwt(), signIn] } };
    }
+
+   export const DeclaredAuth = mcpAuth("https://app.example.com/mcp");
    ```
 
-   The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list.
+   The two `allow` lines let a client that you have never heard of introduce itself. With `offline_access` it stays connected, and without it the person signs in again when the token expires. If `AppAuth` has plugins already, keep them in the list. `DeclaredAuth` is for step 2, where only the tables matter and any address will do.
 
-2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `mcpAuth("https://app.example.com/mcp")`. The address does not end up in it.
+2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), generated from `DeclaredAuth`. An app from create-app checks these tables in a story: write `personalData(DeclaredAuth)` in `src/test-support/accountData.ts` too.
+
+   If people can [delete their account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages), write `accountDeletion(mcpAuth("https://app.example.com/mcp"))` in place of `accountDeletion(AppAuth)`. Otherwise every deletion fails, because it finds tables about a person that it does not know.
 
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
@@ -86,17 +92,26 @@ pnpm add @better-auth/oauth-provider
 
    Then return `Layer.mergeAll(mounted.routes, mcp.routes)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
 
-4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them:
+4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them. The call goes in a file of its own, `src/client/adapters/answerConsent.ts`:
 
-   ```tsx
+   ```ts
    import { oauthProviderClient } from "@better-auth/oauth-provider/client";
    import { createAuthClient } from "better-auth/react";
    import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
-   import { authAction } from "@shivaedev/react/client/authAction.ts";
-   import { useAction } from "@shivaedev/react/client/resultState.ts";
 
    const client = createAuthClient({ plugins: [oauthProviderClient()] });
-   const consent = authAction(authCall((answer: { readonly accept: boolean }, signal) => client.oauth2.consent(answer, { signal })));
+
+   export const answerConsent = authCall((answer: { readonly accept: boolean }, signal) => client.oauth2.consent(answer, { signal }));
+   ```
+
+   The page uses it:
+
+   ```tsx
+   import { authAction } from "@shivaedev/react/client/authAction.ts";
+   import { useAction } from "@shivaedev/react/client/resultState.ts";
+   import { answerConsent } from "#client/adapters/answerConsent.ts";
+
+   const consent = authAction(answerConsent);
 
    export function ConsentPage() {
    	const answer = useAction(consent);
@@ -117,12 +132,6 @@ pnpm add @better-auth/oauth-provider
    Either answer takes the person back to their client. Your sign-in page needs `oauthProviderClient()` in its auth client too. It leads people who had to sign in first on to this page.
 
    Show who asks: `client.oauth2.publicClient({ query: { client_id } })` gives the name for the `client_id` in the page's address. The client chose that name itself, so also show the host of the `redirect_uri` beside it.
-
-5. For `pnpm dev`, let Vite pass the new addresses on to the server:
-
-   ```ts
-   export default appViteConfig([tailwindcss(), react()], ["/auth/confirm", "/health", "/mcp", "/.well-known"]);
-   ```
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 

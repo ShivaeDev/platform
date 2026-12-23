@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/rate-limit",
-	"version": "0.10.0",
-	"description": "Per-key rate limits with memory and PostgreSQL stores for Effect applications",
+	"version": "0.11.0",
+	"description": "Per-key rate limits in PostgreSQL for Effect applications",
 	"keywords": [
 		"effect"
 	],

@@ -17,10 +17,10 @@ import { rerunStory } from "#test/rerunStory.ts";
 const DEVELOPER = { "NODE_ENV": "production", "TEST": "false", "VITEST": "false" };
 
 rerunStory.it(
-	"a failure that no rerun repairs fails the run after the last rerun and keeps its message in the report, beside a recovery",
-	[broken(), brokenHook(), breaksInRerun(), skippedByRerun()],
+	"in CI, where a failed test gets one rerun by default, a failure that it does not repair fails the run and keeps its message in the report, beside a recovery",
+	[inCi(), broken(), brokenHook(), breaksInRerun(), skippedByRerun()],
 	function* ({ exitCode, flakyTests, jobSummary, junitResults, runs, testsRun }) {
-		yield* runs("--reruns", "1");
+		yield* runs();
 
 		yield* outcomes([
 			["exit code", () => exitCode(), 1],
@@ -98,15 +98,6 @@ rerunStory.it(
 		]);
 	},
 );
-
-rerunStory.it("without --reruns, a failed test gets a second chance in CI", [inCi(), flaky()], function* ({ exitCode, runs, testsRun }) {
-	yield* runs();
-
-	yield* outcomes([
-		["exit code", () => exitCode(), 0],
-		["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > passes", "flaky.spec.ts > recovers"], ["flaky.spec.ts > recovers"]]],
-	]);
-});
 
 rerunStory.it(
 	"a crashed worker fails the run, and nothing runs again",

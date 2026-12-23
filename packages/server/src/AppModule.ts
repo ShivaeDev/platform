@@ -1,5 +1,6 @@
 import type { Layer, Pipeable } from "effect";
 import type { RpcGroup } from "effect/rpc";
+import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
 import type { AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
 import type { ApplicationServices } from "#applicationServices.ts";
@@ -12,7 +13,7 @@ interface ModuleParts {
 	readonly applicationServices?: ApplicationServices<unknown>;
 	readonly migrations?: Pick<MigrationOptions<unknown, unknown>, "loader" | "components">;
 	readonly ports?: ModuleLayer;
-	readonly queues?: readonly { readonly name: string }[];
+	readonly queues?: readonly JobsEntry[];
 	readonly requestServices?: Layer.Layer<never, never, unknown>;
 	readonly services?: ModuleLayer;
 	readonly workers?: ModuleLayer;

@@ -4,10 +4,10 @@ import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { registrationName } from "#server/adapters/register.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
+import { queueOf } from "#server/queueOf.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { type Observation, observed } from "#test/postgres/clientObservers.ts";
@@ -21,7 +21,6 @@ const MoreJobs = makePgBoss("@test/MoreJobs");
 export type StartOptions = Omit<PgBossOptions, "connectionString"> &
 	Observation & {
 		readonly retired?: readonly string[];
-		readonly queueNames?: readonly string[];
 		readonly controller?: "none";
 		readonly finalizesInParallel?: true;
 		readonly moreWorkers?: readonly Registration[];
@@ -42,10 +41,9 @@ export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effec
 function jobsLayer(
 	engine: DatabaseEngine,
 	jobs: readonly JobRegistration<Context.Service.Identifier<typeof Jobs>>[],
-	{ moreWorkers, queueNames, retired }: StartOptions,
+	{ moreWorkers, retired }: StartOptions,
 ) {
-	const service = queueNames === undefined ? Jobs : makePgBoss(Jobs.key, queueNames);
-	const layer = service.layer({ jobs, ...(retired === undefined ? {} : { retired }) });
+	const layer = Jobs.layer({ jobs, ...(retired === undefined ? {} : { retired }) });
 	return moreWorkers === undefined ? layer : Layer.provideMerge(MoreJobs.layer({ jobs: registrations(engine.work, moreWorkers) }), layer);
 }
 
@@ -57,7 +55,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 ) {
 	const {
 		retired: _retired,
-		queueNames: _queueNames,
 		controller,
 		finalizesInParallel,
 		moreWorkers: _moreWorkers,
@@ -102,7 +99,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 		client,
 		inspection: Context.get(built.value, PgBossInspection),
 		jobs: Context.get(built.value, Jobs),
-		queues: registered.map(registrationName),
+		queues: registered.map((registration) => queueOf(registration).name),
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
 		testing,
 	});

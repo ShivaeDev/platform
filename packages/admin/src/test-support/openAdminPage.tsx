@@ -9,44 +9,27 @@ import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/conne
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { adminApp, adminScreen } from "#client/adminApp.ts";
-import { JobsView } from "#client/JobsView.ts";
+import { type AdminShellProps, adminApp } from "#client/adminApp.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
-import { UsersView } from "#client/UsersView.ts";
-import { JobsPage } from "#jobs/Page.ts";
-import { SessionsPage } from "#sessions/Page.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { homeModule } from "#test/homeModule.tsx";
 import { PeopleApp } from "#test/PeopleApp.tsx";
-import { SessionsScreen } from "#test/SessionsScreen.tsx";
-import { UsersPage } from "#users/Page.ts";
 
 export interface Browser {
 	readonly protocol: Layer.Layer<RpcClient.Protocol>;
 	readonly roleNames: Readonly<Record<string, string>>;
 	readonly session: RegisteredSession | null;
-	readonly sessionId: string;
 	readonly signOut: Effect.Effect<void>;
 	readonly tell: (line: string) => void;
 }
 
-function adminScreens({ roleNames, sessionId }: Browser, signOut: Atom.AtomResultFn<void, void>) {
-	return [
-		adminScreen(UsersPage, (users) => ({
-			component: () => (
-				<RoleNamesContext.Provider value={roleNames}>
-					<UsersView api={users} />
-				</RoleNamesContext.Provider>
-			),
-		})),
-		adminScreen(SessionsPage, (sessions) => ({
-			component: () => <SessionsScreen currentSessionId={sessionId} list={sessions.list.query} revoke={sessions.revoke} signOut={signOut} />,
-		})),
-		adminScreen(JobsPage, (jobs) => ({
-			component: () => <JobsView api={jobs} />,
-		})),
-	];
+function shellNaming(roleNames: Browser["roleNames"]) {
+	return (props: AdminShellProps) => (
+		<RoleNamesContext.Provider value={roleNames}>
+			<AdminShell {...props} />
+		</RoleNamesContext.Provider>
+	);
 }
 
 export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: string) {
@@ -62,7 +45,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const tracked = yield* connectionActivity(
-		clientApp([homeModule, adminApp({ screens: adminScreens(browser, signOut), shell: AdminShell })], {
+		clientApp([homeModule, adminApp({ screens: [], shell: shellNaming(browser.roleNames) })], {
 			protocol: browser.protocol,
 			runtime,
 			url: "http://localhost/rpc",

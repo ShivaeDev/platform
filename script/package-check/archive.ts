@@ -1,10 +1,11 @@
 import { join, posix, sep } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
+import { dependencyKeys } from "#lib/dependencyKeys.ts";
 import { exportTargets } from "#package-check/exports.ts";
 import { generatedProblems } from "#package-check/generatedProblems.ts";
 import { CODE, missingImportTargets } from "#package-check/imports.ts";
 import { command, requireThat } from "#package-check/io.ts";
-import { bins, decodeManifest, dependencyKeys, type Manifest, type Package, targets } from "#package-check/model.ts";
+import { bins, decodeManifest, type Manifest, type Package, targets } from "#package-check/model.ts";
 
 const exact = /^(?:npm:.+@)?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 const SourceMap = Schema.fromJsonString(Schema.Struct({ sourceRoot: Schema.optional(Schema.String), sources: Schema.Array(Schema.String) }));

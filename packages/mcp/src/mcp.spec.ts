@@ -232,17 +232,33 @@ mcpStory.it(
 	},
 );
 
+for (const way of ["resetsPassword", "changesPassword"] as const) {
+	mcpStory.it(
+		`Alice ${way === "resetsPassword" ? "resets" : "changes"} her password: every client she connected is out and cannot renew, and Bob's goes on`,
+		[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
+		function* ({ calls, renews, [way]: setsNewPassword }) {
+			yield* setsNewPassword("Alice");
+
+			yield* outcomes([
+				["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
+				["Claude renews", () => renews("Alice"), "400 invalid_grant"],
+				["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
+				["Bob", () => calls("Bob", "whoami"), "Bob"],
+			]);
+		},
+	);
+}
+
 mcpStory.it(
-	"Alice sets a new password: every client she connected is out and cannot renew, and Bob's goes on",
-	[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
-	function* ({ calls, renews, setsNewPassword }) {
-		yield* setsNewPassword("Alice");
+	"Alice comes back after two days and mistypes her current password: the change is refused, and Claude goes on",
+	[connected("Alice", "Alice", { offline: true })],
+	function* ({ calls, changesPassword, passes, renews }) {
+		yield* passes("2 days");
 
 		yield* outcomes([
-			["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
-			["Claude renews", () => renews("Alice"), "400 invalid_grant"],
-			["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
-			["Bob", () => calls("Bob", "whoami"), "Bob"],
+			["the change", () => changesPassword("Alice", "a-mistyped-password"), "APIError: Invalid password"],
+			["Claude renews", () => renews("Alice"), "renewed"],
+			["Claude asks", () => calls("Alice", "whoami"), "Alice"],
 		]);
 	},
 );

@@ -1,8 +1,7 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_PAGE } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { servesPagesUnderApp, servesSite, signedIn } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 const page = { accept: "text/html" };
 const UNFRAMED = ["DENY", "frame-ancestors 'none'"];
@@ -19,6 +18,7 @@ notesApp.it(
 			["a page with a hash in its name", () => asksFor("/release-a1b2c3d4.html"), { ...APP, body: "the release notes" }],
 			["a script", () => asksFor("/assets/app-a1b2c3d4.js"), FOREVER],
 			["a style", () => asksFor("/assets/app-DiwrgTda.css?version=2"), FOREVER],
+			["a script of an older release", () => asksFor("/assets/app-0ld5cr1pt.js", { headers: page }), { status: 404 }],
 			["the service worker", () => asksFor("/service-worker.js"), { cached: "no-cache", frames: [], status: 200 }],
 			["an icon with its size in its name", () => asksFor("/icon-maskable-192.png"), { cached: "no-cache", status: 200 }],
 			["a script with only words in its name", () => asksFor("/assets/theme-switcher.js"), { cached: "no-cache", status: 200 }],
@@ -58,24 +58,3 @@ notesApp.it("at / a visitor sees the welcome page, and alice sees the app", [ser
 		["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
 	]);
 });
-
-notesApp.it(
-	"an app that lives under /app with a shell of its own keeps the same rules there, and its calls answer at /calls beside an old API that keeps /rpc",
-	[servesPagesUnderApp, signedIn("alice")],
-	function* ({ asksFor }) {
-		const shell = { ...APP, body: "the app in its own shell" };
-		const theme = `${JSON.stringify({ _tag: "Request", headers: [], id: "1", payload: {}, tag: "theme.current" })}\n`;
-		yield* outcomes([
-			["its first page, without a welcome page", () => asksFor("/app/", { headers: page }), { ...shell, varies: undefined }],
-			["a page", () => asksFor("/app/notes?tab=open", { headers: page }), shell],
-			["a script", () => asksFor("/app/assets/app-a1b2c3d4.js"), FOREVER],
-			["the service worker", () => asksFor("/app/service-worker.js"), { cached: "no-cache", status: 200 }],
-			[
-				"a call",
-				() => asksFor("/calls", { body: theme, headers: { "content-type": "application/ndjson", cookie: "session=alice" }, method: "POST" }),
-				{ body: expect.stringContaining("alice's theme is not chosen"), status: 200 },
-			],
-			["the old API", () => asksFor("/rpc", { body: "hello", method: "POST" }), { body: "hello from 127.0.0.1, forwarded by nobody", status: 200 }],
-		]);
-	},
-);

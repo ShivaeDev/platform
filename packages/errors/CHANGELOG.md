@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 - 2026-12-23
+
+### Breaking
+
+- `isConflict`, `isPreconditionFailed`, `isTooManyRequests`, `isPayloadTooLarge` and `isUnsupportedMediaType` are gone. Write `Effect.catchTag("Conflict", …)` in an Effect, or `error instanceof Conflict` in plain code.
+
 ## 0.23.1 - 2026-12-23
 
 ### Changed

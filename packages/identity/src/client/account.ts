@@ -8,7 +8,7 @@ type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: Ab
 
 export interface AccountRoutes {
 	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
-	readonly changePassword: Route<{ currentPassword: string; newPassword: string; revokeOtherSessions: boolean }>;
+	readonly changePassword: Route<{ currentPassword: string; newPassword: string }>;
 	readonly requestPasswordReset: Route<{ email: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
@@ -65,10 +65,7 @@ export function accountClient(client: AccountRoutes) {
 			"changePassword",
 			{ currentPassword: Password, newPassword: Password },
 			authCall(({ currentPassword, newPassword }, signal) =>
-				client.changePassword(
-					{ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword), revokeOtherSessions: true },
-					{ signal },
-				),
+				client.changePassword({ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword) }, { signal }),
 			),
 			{ newPassword: "newPassword", password: "currentPassword" },
 		),

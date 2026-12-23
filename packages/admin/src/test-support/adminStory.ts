@@ -6,23 +6,27 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { appModules } from "@shivaedev/server/appModules.ts";
+import { readyPages } from "@shivaedev/server/readyPages.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { Handover } from "#generated/test-support/Handover.ts";
 import { Tasks as TasksClient } from "#generated/test-support/Tasks.ts";
-import { Users } from "#generated/Users.ts";
+import { Users as UsersClient } from "#generated/Users.ts";
 import { adminPages } from "#server/adminPages.ts";
 import { AdminHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
+import { appAuth } from "#test/appAuth.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { firstChange } from "#test/firstChange.ts";
 import { testDatabase } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
 import type { Person } from "#test/team.ts";
 import { Unguarded } from "#test/Unguarded.ts";
+import { Users } from "#Users.ts";
 
-const pages = RpcGroup.make().merge(TasksClient, Handover, Users);
+const pages = RpcGroup.make().merge(TasksClient, Handover, UsersClient);
 
 const adminEngine = Effect.gen(function* () {
 	const host = yield* AdminHost;
@@ -51,6 +55,10 @@ const as = Effect.fnUntraced(function* <A, E, R>(engine: Engine, person: Person,
 	const browser = yield* engine.visitor(person);
 	return yield* answered(ask(yield* browser.rpc(pages)));
 }, Effect.scoped);
+
+function startOf<A, E, R>(start: Effect.Effect<A, E, R>) {
+	return start.pipe(Effect.exit, Effect.map(Exit.match({ onFailure: (cause) => Cause.pretty(cause).split("\n")[0], onSuccess: () => "started" })));
+}
 
 export const adminStory = storyKit({
 	create: () => adminEngine,
@@ -91,14 +99,18 @@ export const adminStory = storyKit({
 					),
 				);
 			},
+			servesItsOwnUsersPage: () => {
+				story.tell("the app also lists the Users page, which its host already serves");
+				return startOf(Effect.flatMap(appModules([{ admin: [Users], name: "own" }]), (modules) => readyPages(appAuth, modules)));
+			},
 			starts: (how: "with a page that needs no permission" | "with the tasks page twice") => {
 				story.tell(`the app starts ${how}`);
 				const { handlers } = how === "with the tasks page twice" ? adminPages(Tasks, Tasks) : adminPages(Tasks, Unguarded);
-				return Layer.build(handlers).pipe(
-					Effect.scoped,
-					Effect.provide(Layer.mergeAll(Layer.succeed(OpenTasks, engine.tasks), Layer.succeed(SessionPolicy, nobody))),
-					Effect.exit,
-					Effect.map(Exit.match({ onFailure: (cause) => Cause.pretty(cause).split("\n")[0], onSuccess: () => "started" })),
+				return startOf(
+					Layer.build(handlers).pipe(
+						Effect.scoped,
+						Effect.provide(Layer.mergeAll(Layer.succeed(OpenTasks, engine.tasks), Layer.succeed(SessionPolicy, nobody))),
+					),
 				);
 			},
 			tasksOnAdasPage: () => answered(AtomRegistry.getResult(engine.registry, engine.list)),

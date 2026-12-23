@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
-import { JobButton } from "#client/JobButton.tsx";
+import { AdminButton } from "#client/AdminButton.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { UnfitPayload } from "#client/JobTable.tsx";
 import type { AdminJob, JobsViewClient } from "#client/jobsTypes.ts";
@@ -96,9 +96,9 @@ function RetryButton({ api, job }: { readonly api: JobsViewClient; readonly job:
 	const action = useAction(api.retry, { silent: true });
 	return (
 		<div className="space-y-2">
-			<JobButton disabled={action.pending} onClick={() => action.dispatch({ id: job.id, queue: job.queue })}>
+			<AdminButton disabled={action.pending} onClick={() => action.dispatch({ id: job.id, queue: job.queue })}>
 				{action.pending ? "Retrying…" : "Retry job"}
-			</JobButton>
+			</AdminButton>
 			<ActionOutcome action={action} done={() => "Retry requested."} failed="Could not retry this job. Refresh and try again." />
 		</div>
 	);
