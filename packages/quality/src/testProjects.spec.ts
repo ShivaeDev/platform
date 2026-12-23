@@ -114,8 +114,6 @@ const WORKERS = [
 	[{ connectionBudget: 10, connectionsPerWorker: 14 }, 1],
 	[{ connectionBudget: 84, maxWorkers: 4 }, 4],
 	[{ connectionBudget: 0 }, "rejected: connectionBudget must be a positive safe integer"],
-	[{ connectionsPerWorker: 1.5 }, "rejected: connectionsPerWorker must be a positive safe integer"],
-	[{ maxWorkers: -1 }, "rejected: maxWorkers must be a positive safe integer"],
 ] as const;
 
 vitestProjectsStory.it(

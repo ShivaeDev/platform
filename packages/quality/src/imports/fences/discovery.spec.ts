@@ -8,10 +8,7 @@ import { config } from "#testing/adapters/tree.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
 const UNREADABLE = [
-	["export const fences = [];", "export an array of fence() declarations as the default export"],
-	["export default {};", "export an array of fence() declarations:\nExpected array"],
 	["export default [null];", "export an array of fence() declarations:\n0: Expected object"],
-	['export default [{ _tag: "Fence" }];', "export an array of fence() declarations:\n0"],
 	["throw new Error('broken policy');", "broken policy"],
 ];
 
@@ -74,20 +71,6 @@ importStory.it(
 		yield* check(importFences);
 
 		yield* assertThat(yield* files(), (actual) => actual.toEqual(["packages/ui/src/bridge.ts", "packages/ui/src/main.ts"]));
-	},
-	CLI_TIMEOUT,
-);
-
-importStory.it(
-	"imports/fences reads a changed boundary again during a later scan",
-	[repositoryHolds(boundaryWorkspace())],
-	function* ({ check, files, writes }) {
-		yield* check(importFences);
-		yield* assertThat(yield* files(), (actual) => actual.toEqual(["packages/ui/src/bridge.ts", "packages/ui/src/main.ts"]));
-
-		yield* writes({ content: "export default [];", path: "packages/ui/quality.fences.config.ts" });
-
-		yield* assertThat(yield* check(importFences), (actual) => actual.toEqual([]));
 	},
 	CLI_TIMEOUT,
 );

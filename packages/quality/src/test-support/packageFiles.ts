@@ -1,6 +1,6 @@
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
-export const packageFiles: readonly SeedFile[] = [
+const packageFiles: readonly SeedFile[] = [
 	{ content: '{"workspaces":["apps/*"]}', path: "package.json" },
 	{ content: '{"name":"@example/server","devDependencies":{"@example/traces":"workspace:*"}}', path: "apps/server/package.json" },
 	{ content: "export const send = () => 'sent';", path: "apps/server/src/mail/send.ts" },

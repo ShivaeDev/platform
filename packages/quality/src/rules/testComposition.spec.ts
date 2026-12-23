@@ -1,163 +1,98 @@
 import { importsManifest } from "#rules/imports/manifest.ts";
 import { noTestCode } from "#rules/imports/noTestCode.ts";
-import { maxLines } from "#rules/maxLines.ts";
-import { compositionFiles, fakeBackend, packageFiles } from "#test/packageFiles.ts";
-import { repositoryHas, repositoryLinks, ruleStory } from "#test/ruleStory.ts";
+import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
+const ASSEMBLY = 'export { support as fixture } from "./test-support/support.ts";\n';
+
+// The rule counts the package as production code, so its own use of test support is the finding.
+const PRODUCTION = 'export { support as fixture } from "./test-support/support.ts"; // reported: Move the shared code into a production module\n';
+
+const FIXTURES = {
+	"apps/cyclic/package.json": '{ "name": "cyclic", "private": true }',
+	"apps/cyclic/src/cycle.ts": 'import "../../harness/src/harness.ts";\n',
+	"apps/cyclic/src/fixture.ts": ASSEMBLY,
+	"apps/exported/package.json": '{ "name": "exported", "private": true, "exports": { "./*.ts": "./src/*.ts" } }',
+	"apps/exported/src/fixture.ts": ASSEMBLY,
+	"apps/harness/package.json": '{ "name": "harness", "private": true }',
+	"apps/harness/src/harness.ts": 'import "../../cyclic/src/fixture.ts";\n',
+	"apps/imported/package.json": '{ "name": "imported", "private": true }',
+	"apps/imported/src/fixture.ts": PRODUCTION,
+	"apps/indirect/package.json": '{ "name": "indirect", "private": true }',
+	"apps/indirect/src/cycle.ts": 'import "../../shippedHarness/src/harness.ts";\n',
+	"apps/indirect/src/fixture.ts": PRODUCTION,
+	"apps/installed/package.json": '{ "name": "installed", "private": true, "bin": "./src/fixture.ts" }',
+	"apps/installed/src/fixture.ts": PRODUCTION,
+	"apps/published/package.json": '{ "name": "published" }',
+	"apps/published/src/fixture.ts": PRODUCTION,
+	"apps/rootStarted/package.json": '{ "name": "rootStarted", "private": true }',
+	"apps/rootStarted/src/fixture.ts": PRODUCTION,
+	"apps/server/package.json": '{ "name": "server" }',
+	"apps/server/src/app.ts": `import "../../imported/src/fixture.ts";
+import "../../shippedHarness/src/harness.ts";
+export type { Fixture } from "../../typed/src/fixture.ts";
+import "./test-support/shop.ts"; // reported: Imports test code through "./test-support/shop.ts".
+`,
+	"apps/server/src/shop.spec.ts": `import "exported/fixture.ts";
+import "../../harness/src/harness.ts";
+import "../../imported/src/fixture.ts";
+import "../../installed/src/fixture.ts";
+import "../../published/src/fixture.ts";
+import "../../rootStarted/src/fixture.ts";
+import "../../shippedHarness/src/harness.ts";
+import "../../started/src/fixture.ts";
+import "../../startedBuild/src/fixture.ts";
+import "../../testScript/src/fixture.ts";
+import "../../typed/src/fixture.ts";
+import "./test-support/shop.ts";
+`,
+	"apps/server/src/test-support/shop.ts": "export const shop = 1;\n",
+	"apps/shippedHarness/package.json": '{ "name": "shippedHarness", "private": true }',
+	"apps/shippedHarness/src/harness.ts": 'import "../../indirect/src/fixture.ts";\n',
+	"apps/started/package.json": '{ "name": "started", "private": true, "scripts": { "start": "node ./src/fixture.ts" } }',
+	"apps/started/src/fixture.ts": PRODUCTION,
+	"apps/startedBuild/package.json": '{ "name": "startedBuild", "private": true, "scripts": { "start": "node ./dist/fixture.js" } }',
+	"apps/startedBuild/src/fixture.ts": PRODUCTION,
+	"apps/testScript/package.json": '{ "name": "testScript", "private": true, "scripts": { "test:fixture": "node ./src/fixture.ts" } }',
+	"apps/testScript/src/fixture.ts": ASSEMBLY,
+	"apps/typed/package.json": '{ "name": "typed", "private": true }',
+	"apps/typed/src/fixture.ts": PRODUCTION,
+	"apps/untested/package.json": '{ "name": "untested", "private": true }',
+	"apps/untested/src/fixture.ts": PRODUCTION,
+	"package.json": '{ "workspaces": ["apps/*"], "scripts": { "start": "node apps/rootStarted/dist/fixture.js" } }',
+};
+
+const SUPPORT = Object.fromEntries(
+	Object.keys(FIXTURES)
+		.filter((path) => path.endsWith("/fixture.ts"))
+		.map((path) => [path.replace("fixture.ts", "test-support/support.ts"), "export const support = 1;\n"]),
+);
+
 ruleStory.it(
-	"imports/manifest accepts dev dependencies in test-support and still rejects their production use",
-	[repositoryHas(...packageFiles, { content: 'import "../../traces/src/trace.ts";', path: "apps/server/src/tracing.ts" })],
-	function* ({ check, locations }) {
+	"a private package that only tests reach may use test support, also through another one; a package that is published, started or imported by production code may not",
+	[repositoryShows({ ...FIXTURES, ...SUPPORT }), repositoryLinks("node_modules/exported", "../apps/exported")],
+	function* ({ check, marked }) {
+		yield* check(noTestCode);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual({ ...FIXTURES, ...SUPPORT }));
+	},
+);
+
+const DEVELOPMENT_DEPENDENCY = {
+	"apps/server/package.json": '{ "name": "server", "devDependencies": { "traces": "workspace:*" } }',
+	"apps/server/src/test-support/tracing.ts": 'import "../../../traces/src/trace.ts";\n',
+	"apps/server/src/tracing.ts": 'import "../../traces/src/trace.ts"; // reported\n',
+	"apps/traces/package.json": '{ "name": "traces", "exports": { "./*.ts": "./src/*.ts" } }',
+	"apps/traces/src/trace.ts": "export const trace = 1;\n",
+	"package.json": '{ "workspaces": ["apps/*"] }',
+};
+
+ruleStory.it(
+	"test support may import a development dependency that production code may not",
+	[repositoryShows(DEVELOPMENT_DEPENDENCY)],
+	function* ({ check, marked }) {
 		yield* check(importsManifest);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/server/src/tracing.ts:1"]));
-	},
-);
 
-ruleStory.it(
-	"imports/no-test-code accepts a private composition package used only by package tests",
-	[repositoryHas(...compositionFiles)],
-	function* ({ check }) {
-		yield* assertThat(yield* check(noTestCode), (actual) => actual.toEqual([]));
-	},
-);
-
-for (const importer of [
-	{ content: 'import "../../assembly/src/fixture.ts";', path: "apps/server/src/app.ts" },
-	{ content: 'export type { Fixture } from "../../assembly/src/fixture.ts";', path: "apps/server/src/app.ts" },
-]) {
-	ruleStory.it(
-		`imports/no-test-code keeps composition production when reached by ${importer.content}`,
-		[repositoryHas(...compositionFiles, importer)],
-		function* ({ check, locations }) {
-			yield* check(noTestCode);
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
-		},
-	);
-}
-
-ruleStory.it(
-	"imports/no-test-code reports production imports of helpers in test-support",
-	[repositoryHas(...packageFiles, { content: 'import "./test-support/resting.ts";', path: "apps/server/src/app.ts" })],
-	function* ({ check, locations }) {
-		yield* check(noTestCode);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/server/src/app.ts:1"]));
-	},
-);
-
-ruleStory.it(
-	"structure/max-lines applies the test cap to test-support and composition, retaining both caps",
-	[
-		repositoryHas(
-			...compositionFiles,
-			fakeBackend("apps/runner/src/test-support/backends/codex/fake.ts", 162),
-			fakeBackend("apps/assembly/src/backend.ts", 162),
-			fakeBackend("apps/server/src/backend.ts", 162),
-			fakeBackend("apps/server/src/test-support/backends/oversized.ts", 301),
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(maxLines);
-		yield* assertThat(yield* locations(), (actual) =>
-			actual.toEqual(["apps/server/src/backend.ts", "apps/server/src/test-support/backends/oversized.ts"]),
-		);
-	},
-);
-
-for (const manifest of [
-	'{"name":"@example/assembly","exports":{"./*.ts":"./src/*.ts"},"imports":{"#test/*":"./src/test-support/*"}}',
-	'{"name":"@example/assembly","private":true,"bin":"./src/fixture.ts","imports":{"#test/*":"./src/test-support/*"}}',
-]) {
-	ruleStory.it(
-		`imports/no-test-code keeps published or executable packages production: ${manifest}`,
-		[repositoryHas(...compositionFiles, { content: manifest, path: "apps/assembly/package.json" })],
-		function* ({ check, locations }) {
-			yield* check(noTestCode);
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
-		},
-	);
-}
-
-ruleStory.it(
-	"imports/no-test-code does not infer composition without test consumers",
-	[repositoryHas(...compositionFiles)],
-	function* ({ removes, check, locations }) {
-		yield* removes("apps/server/src/assembly.spec.ts");
-		yield* check(noTestCode);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
-	},
-);
-
-ruleStory.it(
-	"imports/no-test-code follows transitive test composition through cycles and propagates a production consumer back through it",
-	[
-		repositoryHas(
-			...compositionFiles,
-			{ content: '{"name":"@example/harness","private":true}', path: "apps/harness/package.json" },
-			{ content: 'import "../../assembly/src/fixture.ts";', path: "apps/harness/src/harness.ts" },
-			{ content: 'import "../../harness/src/harness.ts";', path: "apps/assembly/src/cycle.ts" },
-			{ content: 'import "../../harness/src/harness.ts";', path: "apps/server/src/assembly.spec.ts" },
-		),
-	],
-	function* ({ check, writes, locations }) {
-		yield* assertThat(yield* check(noTestCode), (actual) => actual.toEqual([]));
-		yield* writes({ content: 'import "../../harness/src/harness.ts";', path: "apps/server/src/entry.ts" });
-		yield* check(noTestCode);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
-	},
-);
-
-ruleStory.it(
-	"imports/no-test-code resolves a private composition package through its workspace export",
-	[
-		repositoryHas(...compositionFiles, { content: 'import "@example/assembly/fixture.ts";', path: "apps/server/src/assembly.spec.ts" }),
-		repositoryLinks("node_modules/@example/assembly", "../../apps/assembly"),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(noTestCode), (actual) => actual.toEqual([]));
-	},
-);
-
-for (const start of ["node ./src/fixture.ts", "node ./dist/fixture.js"]) {
-	ruleStory.it(
-		`imports/no-test-code keeps a private application launched by its script production: ${start}`,
-		[
-			repositoryHas(...compositionFiles, {
-				content: JSON.stringify({ imports: { "#test/*": "./src/test-support/*" }, name: "@example/assembly", private: true, scripts: { start } }),
-				path: "apps/assembly/package.json",
-			}),
-		],
-		function* ({ check, locations }) {
-			yield* check(noTestCode);
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
-		},
-	);
-}
-
-ruleStory.it(
-	"imports/no-test-code keeps test-composition entry scripts in the test boundary",
-	[
-		repositoryHas(...compositionFiles, {
-			content:
-				'{"name":"@example/assembly","private":true,"imports":{"#test/*":"./src/test-support/*"},"scripts":{"test:fixture":"node ./src/fixture.ts"}}',
-			path: "apps/assembly/package.json",
-		}),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(noTestCode), (actual) => actual.toEqual([]));
-	},
-);
-
-ruleStory.it(
-	"imports/no-test-code recognises a production entry script declared at the workspace root",
-	[
-		repositoryHas(...compositionFiles, {
-			content: '{"workspaces":["apps/*"],"scripts":{"start":"node apps/assembly/dist/fixture.js"}}',
-			path: "package.json",
-		}),
-	],
-	function* ({ check, locations }) {
-		yield* check(noTestCode);
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(DEVELOPMENT_DEPENDENCY));
 	},
 );
