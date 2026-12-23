@@ -12,7 +12,6 @@ export interface StreamAnchor extends FollowedStream {
 export interface ReflectionFollower {
 	readonly armed: () => void;
 	readonly confirmed: (ids: readonly number[]) => void;
-	readonly data: () => void;
 }
 
 // A mounted query keeps one place in its connection's waits across attempts; it leaves when it unmounts, or while the page shows its failure.
@@ -24,7 +23,6 @@ function follow(reflection: Reflection, anchor: StreamAnchor) {
 	const follower: ReflectionFollower = {
 		armed: () => reflection.armed(anchor),
 		confirmed: (ids) => reflection.confirmed(anchor, ids),
-		data: () => reflection.data(anchor),
 	};
 	return {
 		follower,

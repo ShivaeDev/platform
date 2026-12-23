@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
 import { type DeeplyAllowMatchers, expect } from "vitest";
+import { differingRows } from "#server/differingRows.ts";
 import { exactly, isMatcher, matches } from "#server/matches.ts";
 import type { NumericBound } from "#server/outcomeMatchers.ts";
 
@@ -55,5 +56,13 @@ export const assertOutcomes = Effect.fnUntraced(function* (actual: readonly Reco
 	const rows = expected.map((row, index) =>
 		Object.fromEntries(Object.entries(row).map(([label, value]) => [label, settled(actual[index]?.[label], value, new Set())])),
 	);
-	yield* Effect.sync(() => expect(actual).toMatchObject(rows));
+	yield* Effect.try({
+		catch: (error) => {
+			if (error instanceof Error) {
+				error.message = differingRows(actual, rows) || error.message;
+			}
+			return error;
+		},
+		try: () => expect(actual).toMatchObject(rows),
+	}).pipe(Effect.orDie);
 });

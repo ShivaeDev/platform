@@ -138,7 +138,7 @@ import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";
 
 ## Make the Jobs page easy to read
 
-The page counts what waits in each queue, and lists the jobs that run and those that failed, with the reason. Give a queue a `label`, and name the fields of its payload that tell one job from another:
+The page counts what waits in each queue, and lists the jobs that run and those that failed, with the reason. It writes the name of a queue in words, `send-invoice` as "Send invoice". Name the fields of its payload that tell one job from another:
 
 ```ts
 import { Schema } from "effect";
@@ -146,7 +146,6 @@ import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 
 export const SendInvoice = defineQueue({
 	name: "send-invoice",
-	label: "Invoices",
 	schema: Schema.Struct({ invoice: Schema.String, customer: Schema.String }),
 	subject: [
 		{ field: "invoice", label: "Invoice" },

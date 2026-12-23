@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ownerStory, shellOrigins } from "#test/local-owner/story.ts";
 
 const SHELL = "capacitor://localhost";
-const FORBIDDEN = "forbidden: Local same-origin requests only";
+const FORBIDDEN = "forbidden: Local same-origin requests only (problem)";
 const UNAUTHORIZED = "failed with unauthorized";
 const OWNER = { actor: "local-owner", role: "owner" };
 const READER = { actor: "local-owner", role: "reader" };

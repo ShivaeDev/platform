@@ -1,7 +1,6 @@
-import { Effect, Layer, Option, type Schema, Stream } from "effect";
+import { Effect, Layer, type Schema, Stream } from "effect";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
-import { compareQueries } from "@shivaedev/contract/compareQueries.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { subscribe as subscribeQueries } from "@shivaedev/contract/live-server/subscribe.ts";
 import type { QueryReference } from "@shivaedev/contract/serverMetadata.ts";
@@ -19,13 +18,14 @@ export function hostChanges<R extends Rpc.Any>(
 	never,
 	| Rpc.ExtractRequires<Extract<R, { readonly _tag: `${string}.$changes` }>, `${string}.$changes`>
 	| Rpc.ToHandler<Exclude<R, { readonly _tag: `${string}.$changes` }>>
+	| typeof LiveServer.Identifier
 >;
 export function hostChanges(group: RpcGroup.RpcGroup<ServedRpc>) {
 	return Layer.unwrap(initializeHostChanges(group));
 }
 
 const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGroup<ServedRpc>) {
-	const changes = yield* Effect.serviceOption(LiveServer);
+	const changes = yield* LiveServer;
 	function subscribe(rpc: Rpc.AnyWithProps, queries: readonly QueryReference[], options: Parameters<Rpc.Handler<string>["handler"]>[1]) {
 		return Stream.unwrap(
 			Effect.gen(function* () {
@@ -41,12 +41,7 @@ const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGr
 					{ ...subscription, syncClient: syncClient(options.headers) },
 					read,
 				);
-				return Option.isSome(changes)
-					? Stream.unwrap(pending.pipe(Effect.provideService(LiveServer, changes.value)))
-					: Stream.concat(
-							Stream.fromEffect(compareQueries(subscription, read)({ _tag: "Resync" })).pipe(Stream.flatMap(Stream.fromIterable)),
-							Stream.never,
-						);
+				return Stream.unwrap(pending.pipe(Effect.provideService(LiveServer, changes)));
 			}),
 		);
 	}
