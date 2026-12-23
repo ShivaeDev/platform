@@ -23,7 +23,6 @@ const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: R
 	}).pipe(Effect.map((result) => result.exitCode));
 });
 
-// An author waits for the first answer, and a second chance would only say the same thing twice.
 const rerunsByDefault = Config.String("CI").pipe(
 	Config.withDefault(""),
 	Effect.map((ci) => (ci === "" ? 0 : 1)),
