@@ -4,7 +4,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
 import { type BeforeCommit as CommitHook, makeChannel } from "@shivaedev/changes/channel.ts";
-import { type Observation, type Observer, unobserved } from "@shivaedev/changes/observe.ts";
+import { type Observer, unobserved } from "@shivaedev/changes/observe.ts";
 import type { Publish } from "@shivaedev/changes/publish.ts";
 import { flatten, type Invalidation, keysOf } from "#invalidationKeys.ts";
 
@@ -22,8 +22,8 @@ export const CommittedSink = Context.Reference<Publish<unknown, Services> | unde
 	defaultValue: () => undefined,
 });
 
-function observe(event: Observation<Invalidation>) {
-	return Effect.flatMap(ChangeObserver, (observer) => observer({ ...event, changes: keysOf(event.changes) }));
+function observe(changes: readonly Invalidation[]) {
+	return Effect.flatMap(ChangeObserver, (observer) => observer(keysOf(changes)));
 }
 
 function invalidate(keys: readonly unknown[]) {
