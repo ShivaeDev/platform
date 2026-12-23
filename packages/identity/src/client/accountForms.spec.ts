@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { confirmsSignUps, sendsEmails } from "#test/app/emailTraits.ts";
+import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
 import { allowedList, twoPasswordChangesPerMinute } from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
@@ -48,7 +48,7 @@ app.it(
 			[
 				"an address of somebody else",
 				() => signsUp("alice"),
-				"Conflict USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL at email: An account with this email address already exists.",
+				"Conflict USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL at email: An account with this email address already exists. Sign in instead.",
 			],
 			["a wrong password", () => signsIn("alice", "guessed"), WRONG_SIGN_IN],
 			["an address nobody has", () => signsIn("nobody"), WRONG_SIGN_IN],
@@ -123,6 +123,16 @@ app.it(
 			["one too many", () => changesPassword(alice, NEW_PASSWORD), TOO_MANY],
 		]);
 		yield* hostStops();
-		expect(yield* changesPassword(alice, NEW_PASSWORD)).toBe("AuthUnavailable UNKNOWN: The account could not be reached.");
+		expect(yield* changesPassword(alice, NEW_PASSWORD)).toBe(
+			"AuthUnavailable UNKNOWN: The server could not be reached. Check your connection and try again.",
+		);
+	},
+);
+
+app.it(
+	"dana, whose confirmation email cannot be sent, is told to try again and not to check her connection",
+	[sendsEmails(), confirmsSignUps, mailIsDown],
+	function* ({ signsUp }) {
+		expect(yield* signsUp("dana")).toBe("AuthUnavailable UNKNOWN: That did not work. Try again in a moment.");
 	},
 );

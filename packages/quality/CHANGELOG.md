@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.111.0 - 2026-12-23
+
+### Added
+
+- `i++` in the head of a `for` loop is allowed. The rule is there to catch a change hidden inside an expression, and the head of a loop hides nothing.
+
+### Changed
+
+- `tsc` keeps its last answers in `node_modules/.cache/typescript` for a project that extends `tsconfig/app.json`, so a repeated typecheck checks only what a change can affect.
+
 ## 0.110.1 - 2026-12-23
 
 ### Changed

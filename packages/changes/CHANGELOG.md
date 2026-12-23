@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 - 2026-12-23
+
+### Fixed
+
+- a bucket key now also refreshes the queries on the whole table, as an item key does. A raw SQL write that announced only its buckets left an open list of the whole table old.
+
 ## 0.18.0 - 2026-12-23
 
 ### Breaking
