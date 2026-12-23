@@ -76,7 +76,7 @@ export const Save = command("save", {
 
 The first save inserts a row; later saves update the named settings columns at the same entity id. `updateColumns` deliberately excludes the identity. The command declares `settings.item(entityId)` as its invalidation key, and the query declares the same key as a read dependency; the host publishes it after the command succeeds. A single upsert commits on its own, so the command needs no `transact`.
 
-The module lists both operations under identity's `Authenticated` middleware, which supplies `Identity`, and its registration provides the two repositories. Each mounted editor subscribes through the session's WebSocket connection and receives its first authorized settings result there. A committed settings change makes the socket process rerun each affected subscription under its current session and read policy and push the changed value into its already-open editor. The client issues no follow-up read. See [live updates](./live-updates.md) for server coalescing and reconciliation.
+The module lists both operations under identity's `Authenticated` middleware, which supplies `Identity`, and its registration provides the two repositories. Each mounted editor subscribes through the session's WebSocket connection and receives its first authorized settings result there. A committed settings change makes the socket process rerun each affected subscription under its current session and read policy and push the changed value into its already-open editor. The client issues no follow-up read. See [live updates](../../packages/contract/docs/how-live-updates-work.md) for server coalescing and reconciliation.
 
 ## Edit fields and keep typed failures
 

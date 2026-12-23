@@ -208,7 +208,7 @@ A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. T
 
 ## Show changes as they happen
 
-An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains what is announced and what is not.
+An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Live updates](https://github.com/ShivaeDev/platform/blob/main/packages/contract/docs/live-updates.md) says what a change costs and what to do when a list stays old.
 
 This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. With a transaction pooler the app does not start.
 

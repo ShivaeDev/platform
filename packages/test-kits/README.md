@@ -46,7 +46,7 @@ A story that writes or reads `encrypted(...)` columns needs `columnKeyTestLayer`
 
 ## Published change keys
 
-`body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` checks which keys were published. The [change guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains it.
+`body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` checks which [keys](https://github.com/ShivaeDev/platform/blob/main/packages/changes/README.md) the body announced, in any order. Put it around the code that commits. What was rolled back does not count, and a wrong set fails with `PublishedKeysMismatch`, which names both.
 
 ## Signed webhooks
 
