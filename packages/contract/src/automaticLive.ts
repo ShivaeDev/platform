@@ -23,16 +23,12 @@ export interface LiveBound {
 	readonly [LiveConnection]: {
 		readonly connection: Atom.Atom<unknown>;
 		readonly identity?: Atom.Writable<string | undefined>;
-		readonly paused: Atom.Writable<boolean>;
 		readonly status: Atom.Atom<LiveStatus<unknown>>;
 	};
 }
 
-const pausedByRuntime = Atom.family((_runtime: object) => Atom.keepAlive(Atom.make(false)));
-
 export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>, activity: ActivityTracker, name: string) {
 	const service = changesClient(operations);
-	const paused = pausedByRuntime(service.runtime);
 	const statuses = Atom.make<ReadonlyMap<object, LiveStatus<unknown>>>(new Map());
 	const status = Atom.map(statuses, (current) => aggregateLiveStatus([...current.values()]));
 	const signal = resumeSignal(service.runtime);
@@ -49,7 +45,7 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 	) {
 		const ready = Atom.make(false);
 		const signals = querySignals(atom);
-		const delivery = queryDelivery(decode, paused, signals);
+		const delivery = queryDelivery(decode, signals);
 		const source = delivery.atom;
 		const anchors = new WeakMap<object, StreamAnchor>();
 		function anchor(registry: object) {
@@ -79,7 +75,6 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 			anchor,
 			clientStatuses: activity.statuses,
 			equivalent,
-			paused,
 			ready,
 			signals,
 			source,
@@ -96,5 +91,5 @@ export function automaticLive(operations: AtomRpc.AtomRpcClient<unknown, string,
 		shareQuerySignals(result, atom, subscription.status);
 		return result;
 	}
-	return { query, subscription: { connection, identity: socketIdentity, paused, status } };
+	return { query, subscription: { connection, identity: socketIdentity, status } };
 }

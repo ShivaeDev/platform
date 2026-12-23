@@ -12,7 +12,6 @@ export function automaticQuery<A, E>({
 	anchor,
 	clientStatuses,
 	equivalent,
-	paused,
 	ready,
 	signals,
 	source,
@@ -91,12 +90,6 @@ export function automaticQuery<A, E>({
 				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
 				if (result !== undefined) {
 					show(result);
-				}
-			});
-			get.addFinalizer(registry.subscribe(paused, (value) => registry.set(subscription.paused, value), { immediate: true }));
-			get.subscribe(paused, (value) => {
-				if (!value && get.once(subscription.status).connection !== "failed") {
-					get.refresh(subscription.connection);
 				}
 			});
 			// The subscription settles its own failures, so a failed connection means its runtime never started, such as a protocol Layer

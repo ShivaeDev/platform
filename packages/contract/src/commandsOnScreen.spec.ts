@@ -125,29 +125,6 @@ notesApp.it(
 );
 
 notesApp.it(
-	"while alice's app has its live updates paused her screen stays as it is and her command waits, and both catch up when it resumes",
-	[wrote("bob", "Call mum")],
-	function* ({ alice, bob }) {
-		yield* alice.opens("the wall");
-		yield* alice.pausesUpdates();
-		yield* alice.startsWriting("Order the cake");
-		yield* alice.untilHeldBack(1);
-		yield* bob.writes("Pay the rent");
-		yield* alice.untilHeldBack(2);
-		yield* outcomes([
-			["her command", () => alice.commandStates(), ["sent", "accepted"]],
-			["her screen", () => alice.sees("the wall"), "Call mum"],
-		]);
-		yield* alice.resumesUpdates();
-
-		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
-			["her screen", () => alice.sees("the wall"), "Call mum, Order the cake, Pay the rent"],
-		]);
-	},
-);
-
-notesApp.it(
 	"the server confirms a command behind everything it changed, and only to the page that sent it",
 	[mayRead("bob", "alice"), isAdmin("alice")],
 	function* ({ alice, bob, theServer }) {

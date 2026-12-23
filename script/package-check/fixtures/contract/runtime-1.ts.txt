@@ -48,13 +48,6 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
  title = 'Pushed';
  yield* reactivity.invalidate(invalidationKeys([workspace.list]));
  yield* shown('Pushed');
- registry.set(api[LiveConnection].paused, true);
- title = 'While paused';
- yield* reactivity.invalidate(invalidationKeys([workspace.list]));
- yield* AtomRegistry.toStream(registry, api[LiveConnection].status).pipe(Stream.filter(status => status.pending === 1), Stream.runHead);
- if ((yield* AtomRegistry.getResult(registry, atom)).title !== 'Pushed') throw new Error('Packed paused query replaced its visible result');
- registry.set(api[LiveConnection].paused, false);
- yield* shown('While paused');
  title = 'After resume';
  if (resumeListener === undefined) throw new Error('Packed resume source was not initialized');
  resumeListener();

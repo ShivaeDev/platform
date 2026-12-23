@@ -7,8 +7,6 @@ export function liveAttempt<E, R>(
 	observe: {
 		readonly denied: (denial: QueryReadDenied) => void;
 		readonly delivered: () => void;
-		readonly paused: () => boolean;
-		readonly queued: () => void;
 	},
 ) {
 	return stream.pipe(
@@ -16,8 +14,6 @@ export function liveAttempt<E, R>(
 			Effect.sync(() => {
 				if (event._tag === "QueryReadDenied") {
 					observe.denied(event);
-				} else if (observe.paused()) {
-					observe.queued();
 				} else {
 					observe.delivered();
 				}

@@ -9,7 +9,6 @@ export interface AutomaticQueryOptions<A, E> {
 	readonly anchor: (registry: object) => StreamAnchor;
 	readonly clientStatuses: Atom.Writable<ReadonlyMap<object, LiveStatus<unknown>>>;
 	readonly equivalent: (left: A, right: A) => boolean;
-	readonly paused: Atom.Writable<boolean>;
 	readonly ready: Atom.Writable<boolean>;
 	readonly signals: Atom.Writable<QuerySignals>;
 	readonly source: Atom.Atom<AsyncResult.AsyncResult<A, E>>;

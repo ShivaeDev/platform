@@ -56,7 +56,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 	function viewOf(view: View): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
 		return views[view];
 	}
-	const { paused, status } = notes[LiveConnection];
+	const { status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
 	const stops = new Map<View, () => void>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
@@ -109,7 +109,6 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 			yield* startsOpening(view);
 			yield* until(AtomRegistry.toStream(registry, viewOf(view)), answered, { name: `${view} answered` });
 		}),
-		pauses: (pause: boolean) => registry.set(paused, pause),
 		refreshes: (view: View) => {
 			const signals = querySignals(viewOf(view));
 			const before = registry.get(signals).completed;
@@ -129,8 +128,6 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		startsOpening,
 		sync: screenSync(made, registry),
 		trips,
-		untilHeldBack: (count: number) =>
-			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
 		untilShows: (view: View, words: string) =>
 			until(AtomRegistry.toStream(registry, viewOf(view)), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
 	};

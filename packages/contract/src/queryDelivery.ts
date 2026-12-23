@@ -6,15 +6,15 @@ import type { QuerySignals } from "#querySignals.ts";
 import type { QuerySynced, QuerySyncing, QueryUpdate, SubscriptionEvent } from "#queryUpdate.ts";
 import type { ReflectionFollower } from "#reflectedStream.ts";
 
-function confirm(update: QuerySyncing | QuerySynced, follower: ReflectionFollower | undefined) {
+function confirm(update: QuerySyncing | QuerySynced, follower: ReflectionFollower) {
 	if (update._tag === "Syncing") {
-		follower?.armed();
+		follower.armed();
 	} else {
-		follower?.confirmed(update.ids);
+		follower.confirmed(update.ids);
 	}
 }
 
-export function queryDelivery<A, E>(decode: (value: unknown) => A, paused: Atom.Atom<boolean>, signals: Atom.Writable<QuerySignals>) {
+export function queryDelivery<A, E>(decode: (value: unknown) => A, signals: Atom.Writable<QuerySignals>) {
 	const updates = Atom.make(0);
 	const pushed = Atom.make<AsyncResult.AsyncResult<A, E>>(AsyncResult.initial(true));
 	const deliver = Effect.fnUntraced(function* (
@@ -22,26 +22,19 @@ export function queryDelivery<A, E>(decode: (value: unknown) => A, paused: Atom.
 		follower: ReflectionFollower,
 	): Effect.fn.Return<SubscriptionEvent | undefined, never, AtomRegistry.AtomRegistry> {
 		const registry = yield* AtomRegistry.AtomRegistry;
-		const showing = !registry.get(paused);
-		// A paused screen shows none of what its stream passed, so its confirmations wait for the stream it reopens on resume.
-		const shown = showing ? follower : undefined;
 		if (update._tag === "Syncing" || update._tag === "Synced") {
-			confirm(update, shown);
+			confirm(update, follower);
 			return;
 		}
 		registry.update(updates, (current) => current + 1);
 		if (update._tag === "Unchanged") {
-			if (showing) {
-				registry.update(signals, (current) => ({ ...current, completed: current.completed + 1, pending: false }));
-			}
+			registry.update(signals, (current) => ({ ...current, completed: current.completed + 1, pending: false }));
 			return { _tag: "Delivered" };
 		}
 		if (update._tag !== "Result") {
 			return update;
 		}
-		if (showing) {
-			registry.set(pushed, AsyncResult.success(decode(update.value)));
-		}
+		registry.set(pushed, AsyncResult.success(decode(update.value)));
 		return { _tag: "Delivered" };
 	});
 	return {
