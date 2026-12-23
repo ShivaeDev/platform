@@ -61,15 +61,8 @@ const REFUSED = "retry: APNs refused the server's credentials or settings: ";
 const APPLE_ANSWERS = [
 	[410, "Unregistered", "completed"],
 	[400, "BadDeviceToken", "failed: APNs refused the notification: 400 BadDeviceToken for topic com.example.notes on the sandbox host"],
-	[
-		400,
-		"DeviceTokenNotForTopic",
-		"failed: APNs refused the notification: 400 DeviceTokenNotForTopic for topic com.example.notes on the sandbox host",
-	],
 	[400, "BadCollapseId", "failed: APNs refused the notification: 400 BadCollapseId"],
 	[400, "BadTopic", `${REFUSED}400 BadTopic`],
-	[400, "MissingTopic", `${REFUSED}400 MissingTopic`],
-	[400, "TopicDisallowed", `${REFUSED}400 TopicDisallowed`],
 	[403, "InvalidProviderToken", `${REFUSED}403 InvalidProviderToken`],
 	[503, "ServiceUnavailable", `${UNAVAILABLE}503 ServiceUnavailable`],
 	[429, "TooManyRequests", "retry: APNs answered 429 TooManyRequests"],
@@ -78,7 +71,7 @@ const APPLE_ANSWERS = [
 push.it(
 	"Apple's answer decides whether a phone is forgotten, the author is told, or the message goes out again",
 	[providers],
-	function* ({ appleAnswers, appleRequests, deliver, deliveryTo, register, send, stillRegistered, timePasses }) {
+	function* ({ appleAnswers, appleRequests, appleToken, deliver, deliveryTo, register, send, stillRegistered, timePasses }) {
 		function attempts(phone: string) {
 			return Effect.map(appleRequests(phone), (requests) => requests.length);
 		}
@@ -100,7 +93,7 @@ push.it(
 		yield* timePasses("1 minute");
 
 		const [invalid, invalidAgain] = yield* appleRequests("InvalidProviderToken");
-		const expiredAttempts = yield* appleRequests("ExpiredProviderToken");
+		const [, renewed] = yield* appleRequests("ExpiredProviderToken");
 		yield* outcomes([
 			["phones that alice's next message goes to", () => stillRegistered("alice"), APPLE_ANSWERS.slice(1).map(([, reason]) => reason)],
 			["429, attempts within a minute", throttled, 1],
@@ -108,8 +101,11 @@ push.it(
 			["wrong topic, next attempt", () => deliveryTo("BadTopic"), "completed"],
 			["503, next attempt", () => deliveryTo("ServiceUnavailable"), "completed"],
 			["invalid provider token, next attempt", invalidAgain?.headers.authorization, invalid?.headers.authorization],
-			["expired provider token, attempts", expiredAttempts.length, 2],
-			["expired provider token, tokens of their own", new Set(expiredAttempts.map(({ headers }) => headers.authorization)).size, 2],
+			[
+				"expired provider token, the next attempt's token is made for it",
+				() => appleToken(renewed?.headers.authorization),
+				{ claims: { iat: STORY_SECONDS + 120 }, verified: true },
+			],
 		]);
 	},
 );

@@ -1,7 +1,4 @@
 {"path":"packages/quality/src/rules/comments/patterns.spec.ts","rule":"tests/grouped-outcomes","count":1}
 {"path":"packages/quality/src/rules/effect/boundaryDetection.spec.ts","rule":"tests/grouped-outcomes","count":1}
 {"path":"packages/quality/src/rules/files/nativePlatformNames.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/imports/adminRegistrationImports.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/imports/developmentComposition.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/imports/groupedModules.spec.ts","rule":"tests/grouped-outcomes","count":1}
 {"path":"packages/quality/src/rules/suppressions/biomeWeakenings.spec.ts","rule":"tests/grouped-outcomes","count":1}

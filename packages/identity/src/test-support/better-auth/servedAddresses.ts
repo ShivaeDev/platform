@@ -40,7 +40,7 @@ const startApp = Effect.fnUntraced(function* (offer: Offer) {
 		Effect.provide(
 			ConfigProvider.layer(
 				ConfigProvider.fromEnv({
-					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "served-addresses-story-secret-with-32-characters" },
+					env: { "BETTER_AUTH_SECRET": "served-addresses-story-secret-with-32-characters" },
 				}),
 			),
 		),

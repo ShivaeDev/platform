@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { onSecondHost, signedIn, throughProxy, wrote } from "#test/notes-app/traits.ts";
+import { onSecondHost, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 const tabs = Array.from({ length: 12 }, (_, index) => `alice's tab ${index + 1}`);
 const views = ["notes", "published notes"] as const;
@@ -49,40 +49,15 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a theme saved under a name too long to announce stays saved once, both hosts' open pages show it, and the log says why they were refreshed",
-	[signedIn("alice", "alice's tablet"), onSecondHost("alice's tablet")],
-	function* ({ publicationErrors, savesLongTheme, shown, themeSaves, watches }) {
-		yield* watches("alice", "theme");
-		yield* watches("alice's tablet", "theme");
-
+	"a theme saved under a name too long to announce stays saved once, and the log says that open pages were not told",
+	[signedIn("alice")],
+	function* ({ publicationErrors, savesLongTheme, storedThemes, themeSaves }) {
 		expect(yield* savesLongTheme("alice")).toBe("saved");
 
-		const seen = ["alice's theme is not chosen", expect.stringMatching(/^alice's theme is dark dark /u)];
 		yield* outcomes([
-			["alice", () => shown("alice", "theme"), seen],
-			["her tablet", () => shown("alice's tablet", "theme"), seen],
 			["saves", () => themeSaves(), ["alice saved a theme"]],
-			["logged", () => publicationErrors(), ["Committed command invalidation failed; resynchronizing live streams"]],
-		]);
-	},
-);
-
-notesApp.it(
-	"when the database goes away right after alice's theme is committed, she is still told it is saved, and the log says other hosts may show the old one",
-	[signedIn("alice"), throughProxy],
-	function* ({ publicationErrors, savesLongTheme, storedThemes }) {
-		expect(yield* savesLongTheme("alice", "the database goes away")).toBe("saved");
-
-		yield* outcomes([
 			["stored", () => storedThemes(), ["alice"]],
-			[
-				"logged",
-				() => publicationErrors(),
-				[
-					"Committed command invalidation failed; resynchronizing live streams",
-					"Committed command Resync broadcast failed; other hosts may remain stale",
-				],
-			],
+			["logged", () => publicationErrors(), ["A command is saved, but open pages were not told"]],
 		]);
 	},
 );

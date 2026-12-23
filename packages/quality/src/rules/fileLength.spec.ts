@@ -5,7 +5,6 @@ import { assertThat } from "#testing/assertThat.ts";
 
 const LENGTHS = {
 	"e2e/flow.ts": 151,
-	"packages/fixture/src/backend.ts": 300,
 	"packages/shop/src/backend.ts": 168,
 	"packages/shop/src/contract.d.ts": 400,
 	"packages/shop/src/full.ts": 150,
@@ -18,16 +17,12 @@ const LENGTHS = {
 };
 
 ruleStory.it(
-	"a source file may have 150 lines; tests, their kits and a package that only tests import may have 300, and declaration files have no limit",
+	"a source file may have 150 lines; tests and their kits may have 300, and declaration files have no limit",
 	[
-		repositoryHas(
-			...Object.entries(LENGTHS).map(([path, count]) => ({ content: lines(count), path })),
-			{ content: '{ "workspaces": ["packages/*"] }', path: "package.json" },
-			{ content: '{ "name": "shop" }', path: "packages/shop/package.json" },
-			{ content: '{ "name": "fixture", "private": true }', path: "packages/fixture/package.json" },
-			{ content: 'import "../../fixture/src/backend.ts";\n', path: "packages/shop/src/checkout.spec.ts" },
-			{ content: `${lines(150)}export const last = 1;`, path: "src/noLastNewline.ts" },
-		),
+		repositoryHas(...Object.entries(LENGTHS).map(([path, count]) => ({ content: lines(count), path })), {
+			content: `${lines(150)}export const last = 1;`,
+			path: "src/noLastNewline.ts",
+		}),
 	],
 	function* ({ check }) {
 		yield* assertThat(yield* check(maxLines), (actual) =>

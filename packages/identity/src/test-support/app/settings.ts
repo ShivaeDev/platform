@@ -42,8 +42,7 @@ export function appSettings(base: AppOptions): AppSettings {
 		base,
 		dayStart: undefined,
 		defaultRole: DEFAULT_ROLE,
-		// A story signs in more callers from one address than the default limit lets through.
-		env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "story-auth-secret-with-at-least-32-characters" },
+		env: { "BETTER_AUTH_SECRET": "story-auth-secret-with-at-least-32-characters" },
 		handOver: undefined,
 		maxBodySize: undefined,
 		members: [],

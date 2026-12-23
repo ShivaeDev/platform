@@ -35,7 +35,6 @@ export const poolLifetime = storyKit({
 				appDatabase({
 					config: {
 						applicationName: APPLICATION_NAME,
-						changes: { heartbeatInterval: "1 hour" },
 						clock,
 						databaseUrl: database.url,
 						maxConnections: 2,

@@ -39,12 +39,6 @@ export default defineConfig({
 			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
-			"files": ["packages/test-kits/src/process/commands.unit.test.ts"],
-			"reason":
-				"The test builds and compares ChildProcess.Command values with no ChildProcessSpawner in its environment, so it reaches effect/process only for the data type and can start no process.",
-			"rules": ["tests/story-specs"],
-		},
-		{
 			"files": ["packages/mcp/src/test-support/stdio/spawnProgram.ts"],
 			"reason":
 				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",

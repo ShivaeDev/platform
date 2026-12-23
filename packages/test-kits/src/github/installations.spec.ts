@@ -38,11 +38,13 @@ githubInstallations.it(
 );
 
 githubInstallations.it(
-	"the token requests record the permissions and repository names each exchange asked for",
+	"the permissions and repository names that an exchange asked for are in its token request and belong to its token",
 	[],
-	function* ({ readWithScope, tokenRequests }) {
-		yield* readWithScope("issue writer");
-		yield* readWithScope("widgets reader");
+	function* ({ scopeAs, tokenRequests }) {
+		yield* outcomes([
+			["issue writer", () => scopeAs("issue writer"), { permissions: { issues: "write", metadata: "read" } }],
+			["widgets reader", () => scopeAs("widgets reader"), { permissions: { contents: "read" }, repositories: ["widgets"] }],
+		]);
 
 		expect(yield* tokenRequests()).toStrictEqual([
 			{ installationId: 7, outcome: "issued", permissions: { issues: "write", metadata: "read" } },
@@ -82,20 +84,11 @@ githubInstallations.it(
 	},
 );
 
-githubInstallations.it(
-	"a request reports the permissions, repository names and repository IDs of the exchange that issued its token",
-	[],
-	function* ({ scopeAs }) {
-		yield* outcomes([
-			["issue writer", () => scopeAs("issue writer"), { permissions: { issues: "write", metadata: "read" } }],
-			["widgets reader", () => scopeAs("widgets reader"), { permissions: { contents: "read" }, repositories: ["widgets"] }],
-		]);
-	},
-);
-
-githubInstallations.it("a request whose token GitHub revoked has no scope", [], function* ({ readAs, replayedTokenScope, revoke }) {
+githubInstallations.it("a token that GitHub revoked answers 401", [], function* ({ readAs, replaysFirstToken, revoke }) {
 	yield* readAs(7);
+	expect(yield* replaysFirstToken()).toBe(HttpStatus.fromLiteral("OK"));
+
 	yield* revoke(7);
 
-	expect(yield* replayedTokenScope()).toBe("no live token");
+	expect(yield* replaysFirstToken()).toBe(HttpStatus.fromLiteral("Unauthorized"));
 });

@@ -1,14 +1,5 @@
 import { expect, it } from "vitest";
-import { isLight, storyboardColor } from "#projects/color.ts";
-
-it.each([
-	["#0d1117", false],
-	["#B23B25", false],
-	["#f6f8fa", true],
-	["#ffd60a", true],
-])("takes %s for a light color: %s", (color, light) => {
-	expect(isLight(color)).toBe(light);
-});
+import { storyboardColor } from "#projects/color.ts";
 
 it("names a color's channels as Xcode's storyboards do, from 0 to 1", () => {
 	expect(storyboardColor("#ff0033")).toBe(

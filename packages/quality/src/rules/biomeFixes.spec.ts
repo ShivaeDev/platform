@@ -16,13 +16,18 @@ const INDEX_OF = {
 	path: "src/contains.ts",
 };
 
+const CARD = {
+	content: "const Card = () => (\n\t<div>\n\t\t<b>card</b>\n\t</div>\n);\n\nexport { Card };\n",
+	path: "src/Card.tsx",
+};
+
 const TWO_ROUNDS = { content: 'export function isA(text: string): boolean {\n\treturn text.indexOf("a") == 0;\n}\n', path: "src/is-a.ts" };
 
 const FIXED_IS_A = 'export function isA(text: string): boolean {\n\treturn text.startsWith("a");\n}\n';
 
 repositoryStory.it(
 	"quality fix repeats unsafe fixes and formatting until a round rewrites nothing, and leaves to a person what a fix could break",
-	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, TWO_ROUNDS)],
+	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, CARD, TWO_ROUNDS)],
 	function* ({ reads, runs, stdout }) {
 		yield* runs("fix");
 
@@ -32,6 +37,7 @@ repositoryStory.it(
 				["key order and duplicate keys", () => reads("src/b.ts"), "export const b = { z: 1, a: 2 };\nexport const twice = { a: 1, a: 2 };\n"],
 				["the later of two Date fields, where Math.max returns a number", () => reads("src/later.ts"), LATER_VISIT.content],
 				["indexOf, which includes compares differently from", () => reads("src/contains.ts"), INDEX_OF.content],
+				["markup that an arrow function returns", () => reads("src/Card.tsx"), CARD.content],
 				[
 					"last round",
 					() => stdout(),

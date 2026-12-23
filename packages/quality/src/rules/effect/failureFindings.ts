@@ -23,7 +23,7 @@ function operationFailure(checker: Checker, operation: FailureOperation, before:
 	if (["option", "orElseSucceed"].includes(operation.name) && before.some((part) => fileSystemCall(checker, part.node))) {
 		return "FileSystem failure becomes absence or success. Catch a named reason such as NotFound, re-fail other errors, or return an explicit unavailable state.";
 	}
-	if (/^fork(?:Scoped|In|Detach|Daemon|Child)?$/u.test(operation.name)) {
+	if (/^fork(?:Scoped|In|Detach|Child)?$/u.test(operation.name)) {
 		const names = before.map((part) => part.name);
 		const forever = names.indexOf("forever");
 		if (forever !== -1 && names.indexOf("orDie", forever + 1) !== -1) {
@@ -34,7 +34,7 @@ function operationFailure(checker: Checker, operation: FailureOperation, before:
 }
 
 function storyReadout(checker: Checker, name: string | undefined, handler: Node, testSupport: boolean): boolean {
-	return testSupport && (name === "catch" || name === "catchAll") && translatesFailure(checker, handler);
+	return testSupport && name === "catch" && translatesFailure(checker, handler);
 }
 
 export function failureFindings(checker: Checker, node: CallExpression, testSupport: boolean): readonly FailureFinding[] {
@@ -49,7 +49,7 @@ export function failureFindings(checker: Checker, node: CallExpression, testSupp
 	}
 	const handler = node.arguments.at(-1);
 	if (
-		["catch", "catchAll", "catchCause", "catchAllCause"].includes(name ?? "")
+		(name === "catch" || name === "catchCause")
 		&& handler !== undefined
 		&& successRecovery(checker, handler)
 		&& !storyReadout(checker, name, handler, testSupport)

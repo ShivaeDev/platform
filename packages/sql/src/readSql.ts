@@ -2,32 +2,28 @@ import { Data, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { Row } from "effect/sql/SqlConnection";
 import type { SqlError } from "effect/sql/SqlError";
-import { type Composite, type CompositeBucketKey, type CompositeItemKey, isComposite } from "@shivaedev/changes/compositeKeys.ts";
+import { type Composite, type CompositeItemKey, isComposite } from "@shivaedev/changes/compositeKeys.ts";
 import { type BucketKey, type ItemKey, Key, recordKey } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { storedKeyValue } from "#storedKeyValue.ts";
 
 export class MultiColumnKeyParameter extends Data.TaggedError("MultiColumnKeyParameter")<{
-	readonly key: CompositeBucketKey | CompositeItemKey;
+	readonly key: CompositeItemKey;
 }> {
 	override get message() {
-		const named =
-			this.key._tag === "Bucket"
-				? `the tuple bucket ${this.key.collection}.${this.key.field} ${this.key.value}`
-				: `the composite row ${recordKey(this.key.collection, this.key.id)}`;
-		return `readSql cannot bind ${named} as one parameter, because it spans several columns. Bind each column's value and declare the key in the query's reads.`;
+		return `readSql cannot bind the composite row ${recordKey(this.key.collection, this.key.id)} as one parameter, because it spans several columns. Bind each column's value and declare the key in the query's reads.`;
 	}
 }
 
 type Refused<TArgs extends readonly unknown[]> = {
 	readonly [TIndex in keyof TArgs]: TArgs[TIndex] extends { readonly [Composite]: true }
-		? "A tuple bucket or composite row key spans several columns, so it cannot be one parameter"
+		? "A composite row key spans several columns, so it cannot be one parameter"
 		: TArgs[TIndex];
 };
 
 type MayBindMultiColumn<TArg> = 0 extends 1 & TArg ? true : unknown extends TArg ? true : TArg extends unknown ? MemberMayBind<TArg> : never;
 
-// Only the single-column key types carry the mark's key, so a plain key type may hide a composite.
+// Only a single-column row key type carries the mark's key, so a plain one may hide a composite.
 type MemberMayBind<TMember> = typeof Composite extends keyof TMember
 	? TMember extends { readonly [Composite]?: infer TMark }
 		? [TMark] extends [false | undefined]
@@ -35,16 +31,12 @@ type MemberMayBind<TMember> = typeof Composite extends keyof TMember
 			: true
 		: true
 	: TMember extends { readonly _tag: infer TTag }
-		? "Bucket" extends TTag
+		? "Item" extends TTag
 			? true
-			: "Item" extends TTag
-				? true
-				: false
-		: BucketKey extends TMember
+			: false
+		: ItemKey extends TMember
 			? true
-			: ItemKey extends TMember
-				? true
-				: false;
+			: false;
 
 type SingleColumn<TArgs extends readonly unknown[]> = {
 	readonly [TIndex in keyof TArgs]: true extends MayBindMultiColumn<TArgs[TIndex]> ? never : TArgs[TIndex];
