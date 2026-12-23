@@ -8,19 +8,12 @@ export const AppAuth = defineAuth({
 	defaultRole: User.name,
 	options: {
 		emailAndPassword: { enabled: true },
+		emailVerification: { sendOnSignUp: true },
 		user: { changeEmail: { enabled: true } },
 	},
 	roles: AppAccess,
 });
 
-export const AuthEmails = authEmailQueue({
-	paths: {
-		AccountAlreadyExists: "/sign-in",
-		ApproveEmailChange: "/auth/confirm",
-		ConfirmAccount: "/auth/confirm",
-		ConfirmNewAddress: "/auth/confirm",
-		ResetPassword: "/reset-password",
-	},
-});
+export const AuthEmails = authEmailQueue();
 
 export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;

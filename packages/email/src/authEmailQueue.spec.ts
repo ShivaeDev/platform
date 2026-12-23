@@ -1,12 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_ORIGIN, appPaths } from "#test/authEmailHost.ts";
+import { APP_ORIGIN } from "#test/authEmailHost.ts";
 import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } from "#test/authEmails.ts";
 
+const CONFIRMS = "/api/auth/verify-email";
 const ALICE = "alice@example.test";
 
 authEmails.it(
-	"alice confirms her account, resets her password, signs up again and changes her address, and each email links to its page of the app",
+	"alice confirms her account, resets her password, signs up again and changes her address, and each email leads to the usual page, or confirms by itself and leads home",
 	[ownResetCopy, aliceAccount],
 	function* ({ nextEmail, openLink, request }) {
 		yield* request("ConfirmAccount");
@@ -27,7 +28,7 @@ authEmails.it(
 		const { from, html, link, text } = confirmation;
 		const token = expect.stringMatching(/./u);
 		yield* outcomes([
-			["1. confirm the account", confirmation, { address: page(appPaths.ConfirmAccount), subject: "Confirm your account", to: ALICE, token }],
+			["1. confirm the account", confirmation, { address: page(CONFIRMS), subject: "Confirm your account", to: ALICE, token }],
 			["1. sender", from, "Accounts <onboarding@resend.dev>"],
 			[
 				"1. text",
@@ -43,32 +44,28 @@ authEmails.it(
 					"<p>If you did not create an account, you can ignore this email.</p>",
 				].join("\n"),
 			],
-			["1. the token opens", confirmed, "accepted"],
-			["2. reset the password", reset, { address: page(appPaths.ResetPassword), subject: "Reset your Example password", to: ALICE, token }],
+			["1. where the link leads", confirmed, "/"],
+			["2. reset the password", reset, { address: page("/reset-password"), subject: "Reset your Example password", to: ALICE, token }],
 			["2. text", reset.text, `Pick a new Example password.\n\nChoose a password: ${reset.link}`],
 			[
 				"2. HTML without a footer",
 				reset.html,
 				`<p>Pick a new Example password.</p>\n<p><a href="${reset.link.replaceAll("&", "&amp;")}">Choose a password</a></p>`,
 			],
-			["3. sign up again", existing, { address: page(appPaths.AccountAlreadyExists), subject: "Sign in to your account", to: ALICE, token: null }],
-			[
-				"4. approve the new address",
-				approval,
-				{ address: page(appPaths.ApproveEmailChange), subject: "Approve your email change", to: ALICE, token },
-			],
-			["4. the token opens", approved, "accepted"],
+			["3. sign up again", existing, { address: page("/sign-in"), subject: "Sign in to your account", to: ALICE, token: null }],
+			["4. approve the new address", approval, { address: page(CONFIRMS), subject: "Approve your email change", to: ALICE, token }],
+			["4. where the link leads", approved, "/"],
 			[
 				"5. confirm the new address",
 				newAddress,
-				{ address: page(appPaths.ConfirmNewAddress), subject: "Confirm your new email address", to: "alice-new@example.test", token },
+				{ address: page(CONFIRMS), subject: "Confirm your new email address", to: "alice-new@example.test", token },
 			],
 		]);
 	},
 );
 
 authEmails.it(
-	"the app's layout and copy replace the defaults, with everything in the HTML escaped, and its own window decides when alice gets a second email",
+	"the app's layout, copy and page replace the defaults, with everything in the HTML escaped, and its own window decides when alice gets a second email",
 	[branded, aliceAccount],
 	function* ({ emailsSent, nextEmail, request }) {
 		yield* request("ConfirmAccount");
@@ -95,6 +92,7 @@ authEmails.it(
 				].join(""),
 			],
 			["an email without its own copy", reset.subject, "Reset your password"],
+			["the page that the app named", reset.address, `${APP_ORIGIN}/new-password`],
 			["a second confirmation request within the default minute", confirmedAgain, "accepted"],
 			["emails after it", confirmationsLater, 2],
 			["emails after a second reset request, once the app's own window passed", resetsLater, 3],

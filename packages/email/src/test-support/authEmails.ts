@@ -12,7 +12,7 @@ import { postgres, testDatabase } from "#test/fixture.ts";
 interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
-	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">;
+	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">;
 	process: Layer.Layer<never>;
 }
 
@@ -103,11 +103,11 @@ export const authEmails = storyKit({
 				const url = new URL(link);
 				return { address: `${url.origin}${url.pathname}`, from, html, link, subject, text, to, token: url.searchParams.get("token") };
 			}),
-		openLink: ({ subject, token }: { readonly subject: string; readonly token: string | null }) => {
+		openLink: ({ link, subject }: { readonly link: string; readonly subject: string }) => {
 			story.tell(`alice opens the link in "${subject}"`);
-			const query = new URLSearchParams({ token: token ?? "" });
-			return Effect.promise(() => fetch(`${started(engine).baseUrl}/api/auth/verify-email?${query}`, { redirect: "manual" })).pipe(
-				Effect.flatMap(answer),
+			const { pathname, search } = new URL(link);
+			return Effect.promise(() => fetch(`${started(engine).baseUrl}${pathname}${search}`, { redirect: "manual" })).pipe(
+				Effect.map(({ headers }) => headers.get("location")),
 			);
 		},
 		request: (kind: Requested) => {
@@ -138,7 +138,7 @@ export const ownResetCopy = authEmails.trait("configured", "the app writes its o
 
 export const branded = authEmails.trait(
 	"configured",
-	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a millisecond after the first',
+	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a millisecond after the first, which leads to /new-password',
 	(engine) => {
 		engine.options = {
 			copy: {
@@ -156,6 +156,7 @@ export const branded = authEmails.trait(
 					footer === undefined ? "<footer>No footer</footer>" : `<footer>${footer}</footer>`,
 					"</body></html>",
 				].join(""),
+			paths: { ResetPassword: "/new-password" },
 			windows: { ResetPassword: "1 millis" },
 		};
 	},

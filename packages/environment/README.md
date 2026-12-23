@@ -34,9 +34,9 @@ Development entry points set `NODE_ENV` explicitly: `@shivaedev/server`'s develo
 import { Effect } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 
-const confirmLink = Effect.gen(function* () {
+const inviteLink = Effect.gen(function* () {
 	const { origin } = yield* publicOrigin;
-	return new URL("/auth/confirm", origin).href;
+	return new URL("/invite", origin).href;
 });
 ```
 
