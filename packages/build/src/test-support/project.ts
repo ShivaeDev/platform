@@ -14,6 +14,7 @@ import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { MARKETING_PAGES, PRICING_PAGES } from "#test/pages.ts";
 import { fileText, type ProjectEngine, removeFile, replaceInFile, saveFile } from "#test/projectFile.ts";
 import { serverCodeFiles } from "#test/serverCodeFiles.ts";
+import { STYLED_PAGE } from "#test/styledPage.ts";
 import { viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
 const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
@@ -174,6 +175,14 @@ export const project = storyKit({
 			yield* Effect.promise(() => server.close());
 			return { compilersEnded: yield* compilersEnded };
 		}),
+		styledClasses: Effect.fn("BuildStory.styledClasses")(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			const assets = path.join(engine.root, "dist", "assets");
+			const files = (yield* fs.readDirectory(assets)).filter((file) => file.endsWith(".css"));
+			const styles = yield* Effect.forEach(files, (file) => fs.readFileString(path.join(assets, file)));
+			return Array.from(styles.join("\n").matchAll(/^\s*\.(?<name>(?:[\w-]|\\.)+)/gmu), ({ groups }) => groups?.name?.replaceAll("\\", ""));
+		}),
 		terminalErrors: () => Effect.map(runningDevServer(engine), ({ terminal }) => terminal),
 		writes: Effect.fn("BuildStory.writes")(function* (files: Readonly<Record<string, string>>) {
 			for (const [file, text] of Object.entries(files)) {
@@ -267,6 +276,14 @@ export function marketingPages(publicUrl: string) {
 			);
 			yield* writeFiles(engine.root, MARKETING_PAGES);
 		},
+	);
+}
+
+export function styledPage() {
+	return project.trait(
+		"project",
+		"the page's stylesheet imports Tailwind and gives the framework's names their colors, and says nothing else",
+		(engine) => writeFiles(engine.root, STYLED_PAGE),
 	);
 }
 

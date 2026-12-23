@@ -7,6 +7,7 @@ import {
 	crash,
 	flaky,
 	globalSetupFailsOnce,
+	inCi,
 	renamed,
 	skippedByRerun,
 	staleReports,
@@ -100,19 +101,45 @@ rerunStory.it(
 	},
 );
 
-rerunStory.it("a crashed worker fails the run, and nothing runs again", [crash(), flaky()], function* ({ exitCode, printed, runs, testsRun }) {
+rerunStory.it(
+	"without --reruns, a failed test runs once on a developer's machine, so the author gets one answer at once",
+	[flaky()],
+	function* ({ exitCode, runs, testsRun }) {
+		yield* runs();
+
+		yield* outcomes([
+			["exit code", () => exitCode(), 1],
+			["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > passes", "flaky.spec.ts > recovers"]]],
+		]);
+	},
+);
+
+rerunStory.it("without --reruns, a failed test gets a second chance in CI", [inCi(), flaky()], function* ({ exitCode, runs, testsRun }) {
 	yield* runs();
 
 	yield* outcomes([
-		["exit code", () => exitCode(), 1],
-		["message", () => printed(/Worker exited unexpectedly/gu), ["Worker exited unexpectedly"]],
-		["tests run in each attempt", () => testsRun(), [["crash.spec.ts > crashes", "flaky.spec.ts > passes", "flaky.spec.ts > recovers"]]],
+		["exit code", () => exitCode(), 0],
+		["tests run in each attempt", () => testsRun(), [["flaky.spec.ts > passes", "flaky.spec.ts > recovers"], ["flaky.spec.ts > recovers"]]],
 	]);
 });
 
 rerunStory.it(
+	"a crashed worker fails the run, and nothing runs again",
+	[inCi(), crash(), flaky()],
+	function* ({ exitCode, printed, runs, testsRun }) {
+		yield* runs();
+
+		yield* outcomes([
+			["exit code", () => exitCode(), 1],
+			["message", () => printed(/Worker exited unexpectedly/gu), ["Worker exited unexpectedly"]],
+			["tests run in each attempt", () => testsRun(), [["crash.spec.ts > crashes", "flaky.spec.ts > passes", "flaky.spec.ts > recovers"]]],
+		]);
+	},
+);
+
+rerunStory.it(
 	"a global setup that fails fails the run, and nothing runs again",
-	[globalSetupFailsOnce(), flaky()],
+	[inCi(), globalSetupFailsOnce(), flaky()],
 	function* ({ exitCode, printed, runs, testsRun }) {
 		yield* runs();
 

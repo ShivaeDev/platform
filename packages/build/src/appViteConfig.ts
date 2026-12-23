@@ -1,6 +1,9 @@
+import { Config, Option } from "effect";
 import { defaultClientConditions, type PluginOption } from "vite";
+import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { buildPlugin } from "#adapters/buildPlugin.ts";
-import { vitePort } from "#adapters/vitePort.ts";
+import { stylesPlugin } from "#adapters/stylesPlugin.ts";
+import { viteSetting } from "#adapters/viteSetting.ts";
 
 export interface AppViteOptions {
 	readonly webPort?: number;
@@ -12,19 +15,22 @@ export function appViteConfig(
 	proxyPaths: string[] = [],
 	{ webPort = 5173 }: AppViteOptions = {},
 ) {
-	const apiPort = vitePort("PORT", 3000);
+	const apiPort = viteSetting(Config.Int("PORT").pipe(Config.withDefault(3000)));
+	const network = Option.getOrUndefined(viteSetting(networkOrigin));
+	// The app believes these from its proxy, so they replace whatever the browser sent under the same names.
+	const headers = network === undefined ? {} : { "x-forwarded-host": network.host, "x-forwarded-proto": "http" };
 	return {
-		plugins: [...plugins, ...buildPlugin()],
+		plugins: [stylesPlugin(), ...plugins, ...buildPlugin()],
 		resolve: { conditions: [...conditions, ...defaultClientConditions] },
 		server: {
 			// A plugin may not load any module, not only a file, from outside the allowed paths.
 			fs: { strict: "extended" as const },
-			host: "127.0.0.1",
+			host: network?.hostname ?? "127.0.0.1",
 			port: webPort,
 			proxy: Object.fromEntries(
 				["/_platform", "/api/auth", "/rpc", ...proxyPaths].map((path) => [
 					path,
-					{ changeOrigin: false, target: `http://127.0.0.1:${apiPort}`, ws: path === "/rpc" },
+					{ changeOrigin: false, headers, target: `http://127.0.0.1:${apiPort}`, ws: path === "/rpc" },
 				]),
 			),
 			strictPort: true,

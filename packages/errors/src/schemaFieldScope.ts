@@ -103,7 +103,7 @@ export class SensitiveFieldConflict extends Schema.TaggedError<SensitiveFieldCon
 	}
 }
 
-export const validateFieldScope = Effect.fn("Errors.validateFieldScope")(function* (
+export const validateFieldScope = Effect.fnUntraced(function* (
 	schemas: readonly { readonly ast: SchemaAST.AST; readonly name: string }[],
 	extra: readonly string[],
 ) {

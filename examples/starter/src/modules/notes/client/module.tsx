@@ -28,7 +28,7 @@ export const notesModule = clientModule(
 				component: (): ReactElement => {
 					const { navigate } = note.useRouteContext();
 					const loaded = noteQuery.useLoaded();
-					return <NoteEdit client={notes} key={loaded.loaded.id} note={loaded} onDeleted={() => navigate("/")} />;
+					return <NoteEdit client={notes} note={loaded} onDeleted={() => navigate("/")} />;
 				},
 				getParentRoute: () => parent,
 				...noteQuery,

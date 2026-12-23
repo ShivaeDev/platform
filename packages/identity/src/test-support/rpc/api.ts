@@ -1,5 +1,7 @@
-import { Effect, Redacted, Schema, Struct } from "effect";
+import { Effect, Layer, Redacted, Schema, Struct } from "effect";
+import * as Reactivity from "effect/reactivity/Reactivity";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import {
 	BadRequest,
 	Conflict,
@@ -100,5 +102,5 @@ export const handlers = [
 			Rename: ({ rejectWith }) => Effect.fail(rejections[rejectWith]()),
 			Save: ({ storage }): Effect.Effect<never, Error | string> => faults[storage](),
 		}),
-	),
+	).pipe(Layer.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer)))),
 ] as const;

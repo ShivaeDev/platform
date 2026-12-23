@@ -63,6 +63,23 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a pin that still waits belongs to the note she pinned, and the next note she opens can be pinned meanwhile",
+	[notes, opens("alice", "/notes/1")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("pin");
+		yield* alice.presses("Pin");
+		expect(yield* alice.disabledButtons()).toStrictEqual(["Pin"]);
+
+		yield* alice.follows("Next note");
+		yield* alice.lingers();
+		yield* outcomes([
+			["page", () => alice.page(), "Call mum"],
+			["disabled", () => alice.disabledButtons(), []],
+		]);
+	},
+);
+
+notesApp.it(
 	"two notes she deletes one after the other each tell her when they are gone, whichever goes first",
 	[notes, opens("alice", "/")],
 	function* ({ alice, theServer }) {

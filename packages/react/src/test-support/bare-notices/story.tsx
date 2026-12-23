@@ -10,7 +10,7 @@ export const bareApp = storyKit({
 	stages: ["screen"],
 	verbs: ({ container, unmount }) => ({
 		leaves: () => unmount,
-		text: () => Effect.sync(() => container.textContent),
+		text: () => Effect.sync(() => container.ownerDocument.body.textContent),
 	}),
 });
 

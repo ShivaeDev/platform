@@ -76,7 +76,7 @@ export function automaticLive(
 			if (existing !== undefined) {
 				return existing;
 			}
-			const made: StreamAnchor = { armedAt: undefined, mounted: false, reflection: undefined, supported: undefined };
+			const made: StreamAnchor = { armedAt: undefined, mounted: false, reflection: undefined };
 			anchors.set(registry, made);
 			return made;
 		}
