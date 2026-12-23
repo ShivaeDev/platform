@@ -1,6 +1,7 @@
 import { Data, Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { accountData } from "#server/better-auth/accountData.ts";
 import type { Callers } from "#test/app/callers.ts";
@@ -57,9 +58,7 @@ export function accountDataVerbs(host: Host, { account, named }: Callers, tell: 
 		// Whose rows each table holds.
 		ownersIn: Effect.fnUntraced(function* (...tables: readonly string[]) {
 			const sql = yield* SqlClient.SqlClient;
-			const owners = yield* Effect.forEach(tables, (table) =>
-				SqlSchema.findAll({ execute: () => sql`select user_id as owner from ${sql(table)}`, Request: Schema.Void, Result: Owner })(undefined),
-			);
+			const owners = yield* Effect.forEach(tables, (table) => readSql(Owner)`select user_id as owner from ${sql(table)}`);
 			return Object.fromEntries(tables.map((table, index) => [table, (owners[index] ?? []).map(({ owner }) => named(owner ?? "nobody")).toSorted()]));
 		}),
 		scriptHandlesAccount: Effect.fnUntraced(function* (name: string) {

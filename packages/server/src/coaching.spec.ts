@@ -22,12 +22,13 @@ notesApp.it(
 );
 
 notesApp.it(
-	"carl may neither write in alice's journal nor read the diary she keeps to herself, and bob, who does not coach her, may do nothing with either",
+	"carl may read alice's journal, but neither write in it nor read the diary she keeps to herself, and bob, who does not coach her, may do nothing with either",
 	[...people, coaches("carl", "alice")],
 	function* ({ ended, reads, watches, writesJournal }) {
 		yield* watches("bob", "journal", "alice");
 
 		yield* outcomes([
+			["carl reads", () => reads("carl", "journal", "alice"), "alice: Run 5k"],
 			["carl writes", () => writesJournal("carl", "Skip the run", "alice"), "failed with not your client"],
 			["carl reads the diary", () => reads("carl", "diary", "alice"), "failed with diary private"],
 			["bob reads", () => reads("bob", "journal", "alice"), "failed with not your client"],

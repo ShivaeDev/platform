@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.6 - 2026-12-23
+
+### Changed
+
+- `create-app resource` writes story kits without a `clock` line.
+
 ## 0.59.5 - 2026-12-23
 
 ### Changed

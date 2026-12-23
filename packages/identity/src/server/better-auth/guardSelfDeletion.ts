@@ -1,9 +1,12 @@
 import { Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { AuthUnavailable, PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
 import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
 import { tables } from "#server/better-auth/tables.ts";
+
+const Departure = Schema.Struct({ others: Schema.Boolean, role: Schema.NullOr(Schema.String) });
 
 // People own their data, so the last holder of AssignRoles may still leave an app nobody else uses; while others remain, the
 // refusal asks them to hand the role over first rather than leave those users with no one who can assign roles.
@@ -14,13 +17,13 @@ export const guardSelfDeletion = Effect.fn("Identity.guardSelfDeletion")(functio
 	}
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(auth.options);
-	const readDeparture = SqlSchema.findOne({
-		execute: (id) =>
-			sql`select ${sql(user.role)} as role, exists (select 1 from ${sql(user.table)} where id <> ${id}) as others from ${sql(user.table)} where id = ${id}`,
-		Request: Schema.String,
-		Result: Schema.Struct({ others: Schema.Boolean, role: Schema.NullOr(Schema.String) }),
-	});
-	const departure = yield* readDeparture(userId).pipe(Effect.mapError(() => new AuthUnavailable({ message: "Could not delete the account" })));
+	const departure = yield* readSql(Departure)`
+		select ${sql(user.role)} as role, exists (select 1 from ${sql(user.table)} where id <> ${userId}) as others
+		from ${sql(user.table)} where id = ${userId}`.pipe(
+		Effect.provideService(SqlClient.SqlClient, sql),
+		Effect.flatMap(([row]) => Effect.fromNullishOr(row)),
+		Effect.mapError(() => new AuthUnavailable({ message: "Could not delete the account" })),
+	);
 	if (!departure.others) {
 		return;
 	}

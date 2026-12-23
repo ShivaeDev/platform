@@ -1,14 +1,13 @@
 // A raw SQL read decoded with an exported Schema class that marks pulse sensitive, returned inside an object and an array.
 export const READINGS_PROJECT: Readonly<Record<string, string>> = {
-	"src/modules/readings/latest.ts": `import { Effect, Schema } from "effect";
+	"src/modules/readings/latest.ts": `import { Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { Reading } from "#modules/readings/reading.ts";
 
 export const Latest = query("latest", {
 	*run() {
-		const rows = yield* Effect.orDie(readSql\`select day, pulse from readings order by day\`);
-		const history = yield* Effect.orDie(Schema.decodeUnknownEffect(Schema.Array(Reading))(rows));
+		const history = yield* Effect.orDie(readSql(Reading)\`select day, pulse from readings order by day\`);
 		return { history, latest: history[0] ?? new Reading({ day: "today", pulse: 0 }) };
 	},
 });

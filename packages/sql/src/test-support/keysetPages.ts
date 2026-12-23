@@ -2,6 +2,7 @@ import { Effect, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type KeysetOrder, keysetPage } from "#keysetPage.ts";
+import { readSql } from "#readSql.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
@@ -36,10 +37,8 @@ const create = Effect.fnUntraced(function* () {
 			limit,
 			orderBy: [orders[sort]],
 			read: (page) =>
-				sql`select r.id, r.rank, r.seen_at as "seenAt", to_json(r.seen_at) #>> '{}' as "cursorAt"
-					from ${sql(table)} r where r.owner = ${"alice"} and ${page.seek} order by ${page.orderBy} limit ${page.limit}`.pipe(
-					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Row))),
-				),
+				readSql(Row)`select r.id, r.rank, r.seen_at as "seenAt", to_json(r.seen_at) #>> '{}' as "cursorAt"
+					from ${sql(table)} r where r.owner = ${"alice"} and ${page.seek} order by ${page.orderBy} limit ${page.limit}`,
 			tieBreaker: { column: sql`r.id`, direction: tieDirection, value: (cursor) => cursor.id },
 		});
 	}

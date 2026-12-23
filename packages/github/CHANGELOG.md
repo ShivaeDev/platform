@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.1 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/service` from 0.10.2 to 0.11.0.
+
 ## 0.32.0 - 2026-12-23
 
 ### Breaking

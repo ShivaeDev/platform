@@ -2,6 +2,7 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { type SessionList, type SessionListInput, SignedInSession } from "#signedInSessions.ts";
@@ -20,16 +21,12 @@ export const listSessions = Effect.fn("Identity.listSessions")(function* (input:
 		limit: input.limit,
 		orderBy: [{ column: sql`s.${sql(session.updatedAt)}`, direction: "desc", value: (cursor) => DateTime.formatIso(cursor.lastActivityAt) }],
 		read: ({ limit, orderBy, seek }) =>
-			SqlSchema.findAll({
-				execute: () => sql`select s.id, s.${sql(session.createdAt)} as "startedAt", s.${sql(session.updatedAt)} as "lastActivityAt",
+			readSql(SignedInSession)`select s.id, s.${sql(session.createdAt)} as "startedAt", s.${sql(session.updatedAt)} as "lastActivityAt",
 					s.${sql(session.expiresAt)} as "expiresAt",
 					json_build_object('id', u.id, 'name', u.${sql(user.name)}, 'email', u.${sql(user.email)}) as "user"
 					from ${sql(session.table)} s join ${sql(user.table)} u on u.id = s.${sql(session.userId)}
 					where s.${sql(session.expiresAt)} > ${now} and ${seek}
-					order by ${orderBy} limit ${limit}`,
-				Request: Schema.Void,
-				Result: SignedInSession,
-			})(undefined),
+					order by ${orderBy} limit ${limit}`.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
 		tieBreaker: { column: sql`s.id`, direction: "desc", value: (cursor) => cursor.id },
 	}).pipe(Effect.catch(providerFailure));
 	const list: SessionList = { next: page.next, sessions: page.rows };
