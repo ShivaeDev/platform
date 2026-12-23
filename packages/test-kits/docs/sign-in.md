@@ -33,12 +33,11 @@ yield* ada.seedCookies(cookies);
 
 These take a Better Auth instance: the application's own, or `storyAuth(declaration, host)`.
 
-| You want                                     | Use                                                                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A user with fields of your own               | `signedInUser(auth, fields)`                                                                                                                                      |
-| The same user again, after a session ran out | `signInAgain(auth, userId)`, on the story's clock                                                                                                                 |
-| A user with a password                       | `passwordUser`. Give it a `passwordHash` when hashing is not what the story is about                                                                              |
-| Which provider credentials are stored        | `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`. It says which are stored and never returns their values |
+| You want                                     | Use                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A user with fields of your own               | `signedInUser(auth, fields)`                                                         |
+| The same user again, after a session ran out | `signInAgain(auth, userId)`, on the story's clock                                    |
+| A user with a password                       | `passwordUser`. Give it a `passwordHash` when hashing is not what the story is about |
 
 ## Sign in through another provider
 
