@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-23
+
+### Breaking
+
+- `webService` and `workerService` take a service's variables in `env` alone. Move the entries of `variables` into `env`.
+
 ## 0.16.0 - 2026-12-23
 
 ### Added

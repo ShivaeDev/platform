@@ -5,7 +5,6 @@ import { plural } from "#report/plural.ts";
 import { staleSections } from "#report/staleSections.ts";
 
 export interface ReportContext {
-	readonly baseline: string;
 	readonly checked: number;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly exceptions: string;
@@ -74,7 +73,7 @@ function regressionsOf(outcome: Outcome): ReadonlyMap<string, Regression> {
 export function render(outcome: Outcome, context: ReportContext): string {
 	return [
 		...ruleSections(outcome.errors, context, regressionsOf(outcome)),
-		...staleSections(outcome, context),
+		...staleSections(outcome, context.exceptions),
 		summary(outcome, context),
 		...nextSteps(outcome),
 	].join("\n\n");

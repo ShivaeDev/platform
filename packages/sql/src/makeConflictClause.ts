@@ -1,6 +1,7 @@
 import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { freshValues } from "#generatedOnUpdate.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 
 export const makeConflictClause = Effect.fnUntraced(function* (
@@ -31,9 +32,14 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 			}
 		});
 	}
-	function assignment(column: string) {
-		return sql`${sql(column)} = excluded.${sql(column)}`;
-	}
+	const fresh = freshValues(model);
+	const doUpdate = Effect.fnUntraced(function* (columns: readonly string[]) {
+		const generated = Object.entries(yield* fresh).filter(([column]) => !columns.includes(column));
+		return sql`do update set ${sql.csv([
+			...columns.map((column) => sql`${sql(column)} = excluded.${sql(column)}`),
+			...generated.map(([column, value]) => sql`${sql(column)} = ${value}`),
+		])}`;
+	});
 	function clause(encoded: Readonly<Record<string, unknown>>, updateColumns?: readonly string[], updateWhere?: Readonly<Record<string, unknown>>) {
 		return Effect.gen(function* () {
 			yield* validateColumns(encoded, conflictColumns);
@@ -41,8 +47,8 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 				yield* validateColumns(encoded, updateColumns, [...idColumns, ...conflictColumns, ...immutable]);
 			}
 			const conflict = sql.csv(conflictColumns.map((column) => sql`${sql(column)}`));
-			const action = updateColumns === undefined ? sql`do nothing` : sql`do update set ${sql.csv(updateColumns.map(assignment))}`;
-			const condition = updateWhere === undefined ? sql`` : sql`where ${yield* updateFilter.where(updateWhere, true, true)}`;
+			const action = updateColumns === undefined ? sql`do nothing` : yield* doUpdate(updateColumns);
+			const condition = updateWhere === undefined ? sql`` : sql`where ${yield* updateFilter.where(updateWhere)}`;
 			return sql`on conflict (${conflict}) ${action} ${condition}`;
 		});
 	}

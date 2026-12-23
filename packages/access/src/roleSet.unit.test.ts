@@ -8,8 +8,14 @@ it("a role declared again under a name the compiler cannot check keeps the permi
 	const AssignRoles = permission("roles.assign");
 	const repeated: string = "reader";
 	const access = roleSet(role("reader", [ReadUsers]), role(repeated, [AssignRoles]));
-	const alice = { id: "alice", role: "reader" };
 
 	expect(access.grants("reader")).toStrictEqual([ReadUsers]);
-	expect([access.canAccess(alice, ReadUsers, "alice"), access.canAccess(alice, AssignRoles, "alice")]).toStrictEqual([true, false]);
+});
+
+it("the roles that hold a permission are those that grant it or its override, and an own grant holds no override", () => {
+	const ReadUsers = permission("users.read");
+	const access = roleSet(role("guest", []), role("member", [ReadUsers]), role("operator", [ReadUsers.any]));
+
+	expect(access.holders(ReadUsers)).toStrictEqual(["member", "operator"]);
+	expect(access.holders(ReadUsers.any)).toStrictEqual(["operator"]);
 });

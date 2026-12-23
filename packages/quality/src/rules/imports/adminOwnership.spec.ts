@@ -6,19 +6,19 @@ const POLLS = {
 	"package.json": '{ "name": "polls", "type": "module", "imports": { "#*": "./src/*" }, "workspaces": ["packages/*"] }',
 	"packages/ui/package.json": '{ "name": "@polls/ui", "exports": { "./*": "./src/*" } }',
 	"packages/ui/src/Chart.tsx": "export const Chart = () => null;\n",
-	"src/client/admin/module.ts": `import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
+	"src/client/App.tsx": `import { clientModules } from "#client/modules.ts";
+
+export const App = () => clientModules;
+`,
+	"src/client/admin/Shell.tsx": "export const AdminShell = () => null;\n",
+	"src/client/modules.ts": `import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { AdminShell } from "#client/admin/Shell.tsx";
+import { operatorsModule } from "#client/operators/module.ts";
+import { adminScreens } from "#generated/client/adminScreens.ts";
 import { exportsModule } from "#modules/exports/client/module.tsx";
 import { pollsModule } from "#modules/polls/client/module.tsx";
 
-export const adminModule = adminApp({ modules: [exportsModule, pollsModule], shell: AdminShell });
-`,
-	"src/client/admin/Shell.tsx": "export const AdminShell = () => null;\n",
-	"src/client/modules.ts": `import { adminModule } from "#client/admin/module.ts";
-import { operatorsModule } from "#client/operators/module.ts";
-import { pollsModule } from "#modules/polls/client/module.tsx";
-
-export const clientModules = [pollsModule, adminModule, operatorsModule];
+export const clientModules = [exportsModule, pollsModule, adminApp({ screens: adminScreens, shell: AdminShell }), operatorsModule];
 `,
 	"src/client/Navigation.tsx": `import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
 import { historyScreen } from "#modules/exports/client/admin/historyScreen.tsx";
@@ -28,7 +28,7 @@ export const Navigation = [useAdminNavigation, historyScreen];
 	"src/client/operators/module.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/client/admin/operators/.
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 
-export const operatorsModule = adminApp({ modules: [] });
+export const operatorsModule = adminApp({ screens: [] });
 `,
 	"src/modules/admin/people/client/Avatar.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/people/client/.
 export const Avatar = () => null;
@@ -41,7 +41,7 @@ export const historyScreen = {};
 	"src/modules/exports/client/module.tsx": `import { makeExports } from "#modules/exports/client/admin/make.ts";
 import { Download } from "#modules/exports/client/Download.tsx";
 
-export const exportsModule = { admin: [Download, makeExports] };
+export const exportsModule = [Download, makeExports];
 `,
 	"src/modules/polls/admin/pages.ts": 'export const pages = ["/admin/results"];\n',
 	"src/modules/polls/admin/permissions.ts": "export const ReadResults = {};\n",
@@ -66,11 +66,9 @@ export const resultsScreen = [Results, Bars, Chart, PollScreen];
 export const Bars = () => null;
 `,
 	"src/modules/polls/client/module.tsx": `import { Legend } from "#modules/polls/client/admin/Legend.tsx";
-import { resultsScreen } from "#modules/polls/client/admin/resultsScreen.tsx";
 import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
-import { votersScreen } from "#modules/polls/client/votersScreen.tsx";
 
-export const pollsModule = { admin: [resultsScreen, votersScreen, Legend], screens: [PollScreen] };
+export const pollsModule = [Legend, PollScreen];
 `,
 	"src/modules/polls/client/PollScreen.tsx": `import { Avatar } from "#modules/admin/people/client/Avatar.tsx";
 

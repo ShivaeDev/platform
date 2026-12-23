@@ -10,7 +10,7 @@ export const noteFields = {
 };
 export class Note extends Model.Class<Note>("Note")(noteFields) {}
 export const NoteFields = Schema.Struct({ title: Note.fields.title });
-export const NoteEditFields = Schema.Struct({ title: Note.fields.title, version: Note.fields.version });
+const NoteEditFields = Schema.Struct({ title: Note.fields.title, version: Note.fields.version });
 export const NoteId = Schema.Struct({ id: Schema.Number });
 export const NoteVersion = Schema.Struct({ ...NoteId.fields, version: Note.fields.version });
 export const NoteEdit = Schema.Struct({ ...NoteId.fields, ...NoteEditFields.fields });

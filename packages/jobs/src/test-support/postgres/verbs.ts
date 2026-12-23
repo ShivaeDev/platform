@@ -129,10 +129,6 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`${name} asks its jobs service to ${request}`);
 			return Effect.suspend(() => answer(engine, provided(engine, name, call(runningIn(engine, name).jobs, runningIn(engine, name).inspection))));
 		},
-		askForJob: (as: string) => {
-			tell(`read the details of ${as}`);
-			return answer(engine, lookup(engine, as));
-		},
 		enqueue: <const TPayload extends StoryPayload>(
 			name: string,
 			queue: QueueDefinition<string, TPayload>,

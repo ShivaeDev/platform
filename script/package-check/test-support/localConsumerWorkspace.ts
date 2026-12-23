@@ -8,7 +8,7 @@ export const localConsumerWorkspace = Effect.fn("ConsumerStory.localConsumerWork
 	const fs = yield* FileSystem.FileSystem;
 	const modules = join(process.cwd(), "node_modules");
 	const effect = decodeManifest(yield* fs.readFileString(join(modules, "effect/package.json")));
-	const compiler = yield* fs.realPath(join(modules, "@typescript/native"));
+	const compiler = yield* fs.realPath(join(modules, "typescript"));
 	const effectDirectory = yield* fs.realPath(join(modules, "effect"));
 	const store = (yield* command(process.cwd(), "pnpm", ["store", "path", "--silent"])).trim();
 	const nodeTypes = join(root, "node-types");
@@ -16,7 +16,7 @@ export const localConsumerWorkspace = Effect.fn("ConsumerStory.localConsumerWork
 	yield* writeJson(join(nodeTypes, "package.json"), { name: "@types/node", private: true, types: "index.d.ts", version: "0.0.0" });
 	// Lifetime probes need only these built-ins; the full Node type graph adds unrelated compiler work to every install.
 	yield* fs.copyFile(join(process.cwd(), "script/package-check/test-support/probeNodeTypes.d.ts.txt"), join(nodeTypes, "index.d.ts"));
-	const catalog = { "@types/node": `link:${nodeTypes}`, "@typescript/native": `link:${compiler}`, effect: effect.version };
+	const catalog = { "@types/node": `link:${nodeTypes}`, effect: effect.version, typescript: `link:${compiler}` };
 	const pnpmfile = join(root, ".pnpmfile.cjs");
 	yield* fs.writeFileString(
 		pnpmfile,
@@ -31,8 +31,6 @@ export const localConsumerWorkspace = Effect.fn("ConsumerStory.localConsumerWork
 			"packages: [packages/*]",
 			"offline: true",
 			`pnpmfile: ${JSON.stringify(pnpmfile)}`,
-			"overrides:",
-			'  effect: "catalog:"',
 			`storeDir: ${JSON.stringify(store)}`,
 			"catalog:",
 			...Object.entries(catalog).map(([name, version]) => `  ${JSON.stringify(name)}: ${JSON.stringify(version)}`),

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.74.0 - 2026-12-23
+
+### Added
+
+- `newerPage.ts` holds the newer page that a person can move to.
+
+### Fixed
+
+- a live query that the server refused with `Unauthorized` asks again after the client has opened a new connection for the session.
+- an operation from `forSubject` carries its `subject`.
+
+### Breaking
+
+- `keyScope: "session"` is gone from `contract`, `defineModule` and `clientContract`, and `registry` from the options of `makeClient`. Delete both, also where a test gives `makeClient` its `registry`. `SessionBoundary` gives each session a registry of its own, so results never cross accounts.
+- a bound query's options take only `subject`. `headers` and `serializationKey` are gone; put what the server needs into the query's payload.
+- live updates can no longer be paused. A `LiveStatus` has no `needsResync` and no `pending`, `LiveBound` carries no `paused`, and a status built by hand drops both fields.
+- `makeLiveServer` and `LiveServer.stream` are gone. Provide `liveServerLayer` and call `subscribe` from `@shivaedev/contract/live-server/subscribe.ts` for query results, or `LiveServer.register` for the plain hints.
+- a `ClientActivityState` has no `liveHints`; no reader of the state used it.
+- `validateLiveGroup` is gone. The type `LiveGroup`, now imported from `@shivaedev/contract/LiveGroup.ts`, refuses a contract that is served without its `$changes` stream.
+- the client's own modules `querySignals.ts`, `queryProgress.ts`, `wrapAtom.ts`, `withClientProtocol.ts`, `liveSyncRequest.ts` and `liveHintStream.ts` are gone. Read a query through its atom and `clientActivity`.
+- `resync()` of the live server returns nothing instead of the number of open streams.
+
 ## 0.73.0 - 2026-12-23
 
 ### Added

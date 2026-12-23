@@ -1,7 +1,6 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, type Layer, Option, Schema, Stream } from "effect";
 import { identity } from "effect/Function";
-import { camelToSnake, snakeToCamel } from "effect/String";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -145,10 +144,6 @@ function countedKit(name: string, layer: Layer.Layer<PgClient.PgClient | SqlClie
 export const snakeCaseJson = countedKit(
 	"snake_case SQL names over jsonb",
 	postgresLayer(postgresOptions.url, { ...postgresOptions, ...clientOptions({}) }),
-);
-export const ownTransformsJson = countedKit(
-	"postgresLayer with its own name transforms over jsonb",
-	postgresLayer(postgresOptions.url, { ...postgresOptions, transformQueryNames: camelToSnake, transformResultNames: snakeToCamel }),
 );
 export const nativeSnakeCaseJson = countedKit(
 	"native PgClient with clientOptions over jsonb",

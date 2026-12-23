@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { confirmsSignUps, sendsEmails } from "#test/app/emailTraits.ts";
 import { app, passwordMember, singleConnectionApp } from "#test/app/story.ts";
 import { hooksWriteNotes, registrationTable, signOutDuringRefresh } from "#test/app/transactionTraits.ts";
 
@@ -31,6 +32,17 @@ app.it(
 			["registrations", () => registrations(), ["alice", "carol"]],
 			["notes", () => storedNotes(), ["an account for alice", "the user alice"]],
 			["announced", () => announcedLists(), ANNOUNCED],
+		]);
+	},
+);
+
+app.it(
+	"alice, who signs up through auth that is built in the app's transaction, is sent the email to confirm her address",
+	[registrationTable, sendsEmails(), confirmsSignUps],
+	function* ({ registers, sentEmails }) {
+		yield* outcomes([
+			["alice", () => registers("alice", OWN, "commits"), "signed up"],
+			["emails", () => sentEmails(), ["ConfirmAccount to alice"]],
 		]);
 	},
 );

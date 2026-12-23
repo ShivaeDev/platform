@@ -171,15 +171,6 @@ mcpStory.it(
 	},
 );
 
-mcpStory.it("two endpoints of one app keep their tools apart", [connected("Alice")], function* ({ archive, calls, tools }) {
-	yield* outcomes([
-		["the app's tools", () => tools("Alice"), MEMBER_TOOLS],
-		["the archive's tools", () => archive.tools("Alice"), ["searchArchive"]],
-		["the archive's tool, asked at the app", () => calls("Alice", "searchArchive"), "no such tool"],
-		["the app's tool, asked at the archive", () => archive.calls("Alice", "whoami"), "no such tool"],
-	]);
-});
-
 mcpStory.it(
 	"Alice's Claude is shut out while she is banned or not admitted and comes back with the same token; once her account is removed it stays out, and Bob's goes on",
 	[connected("Alice"), connected("Bob")],
@@ -209,10 +200,23 @@ mcpStory.it(
 mcpStory.it(
 	"Alice disconnects Claude: it can neither ask nor renew, her tablet and Bob go on, and connecting again does not revive the old token",
 	[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
-	function* ({ calls, connectsAgain, disconnects, renews }) {
+	function* ({ calls, connectsAgain, disconnects, listsClients, renews }) {
+		const client = { name: "Story client", scopes: ["mcp"] };
+		const tablet = { ...client, device: "Alice's tablet" } as const;
+		yield* disconnects("Bob", "Alice");
+		yield* outcomes([
+			[
+				"Alice's list, after Bob tried to disconnect her Claude",
+				() => listsClients("Alice"),
+				[{ device: "Alice", name: "Story client", scopes: ["mcp", "offline_access"] }, tablet],
+			],
+			["Bob's list", () => listsClients("Bob"), [{ ...client, device: "Bob" }]],
+		]);
+
 		yield* disconnects("Alice");
 
 		yield* outcomes([
+			["Alice's list", () => listsClients("Alice"), [tablet]],
 			["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
 			["Claude renews", () => renews("Alice"), "400 invalid_grant"],
 			["her tablet", () => calls("Alice's tablet", "whoami"), "Alice"],
@@ -228,17 +232,33 @@ mcpStory.it(
 	},
 );
 
+for (const way of ["resetsPassword", "changesPassword"] as const) {
+	mcpStory.it(
+		`Alice ${way === "resetsPassword" ? "resets" : "changes"} her password: every client she connected is out and cannot renew, and Bob's goes on`,
+		[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
+		function* ({ calls, renews, [way]: setsNewPassword }) {
+			yield* setsNewPassword("Alice");
+
+			yield* outcomes([
+				["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
+				["Claude renews", () => renews("Alice"), "400 invalid_grant"],
+				["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
+				["Bob", () => calls("Bob", "whoami"), "Bob"],
+			]);
+		},
+	);
+}
+
 mcpStory.it(
-	"Alice sets a new password: every client she connected is out and cannot renew, and Bob's goes on",
-	[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
-	function* ({ calls, renews, setsNewPassword }) {
-		yield* setsNewPassword("Alice");
+	"Alice comes back after two days and mistypes her current password: the change is refused, and Claude goes on",
+	[connected("Alice", "Alice", { offline: true })],
+	function* ({ calls, changesPassword, passes, renews }) {
+		yield* passes("2 days");
 
 		yield* outcomes([
-			["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
-			["Claude renews", () => renews("Alice"), "400 invalid_grant"],
-			["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
-			["Bob", () => calls("Bob", "whoami"), "Bob"],
+			["the change", () => changesPassword("Alice", "a-mistyped-password"), "APIError: Invalid password"],
+			["Claude renews", () => renews("Alice"), "renewed"],
+			["Claude asks", () => calls("Alice", "whoami"), "Alice"],
 		]);
 	},
 );

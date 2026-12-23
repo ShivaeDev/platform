@@ -1,8 +1,7 @@
-import { RegistryProvider } from "@effect/atom-react";
 import { Effect, Fiber, type Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { startClient } from "@shivaedev/react/client/start.ts";
 import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
@@ -13,9 +12,9 @@ import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
-import { NoteScreen } from "#test/updates/NoteScreen.tsx";
 import type { NotesClient, Removals } from "#test/updates/removals.ts";
 import type { reportReceiver } from "#test/updates/reportReceiver.ts";
+import { StartedPage } from "#test/updates/StartedPage.tsx";
 
 const FIRST_LIMIT = "3 seconds";
 export const LOGIN = "alice-signed-credential";
@@ -63,20 +62,8 @@ export const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
 });
 
 // A blank page draws nothing, and a flickering one takes back what it drew before a second has passed.
-const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, container: HTMLElement, client: NotesClient) {
-	const root = createRoot(container);
-	yield* startNative(
-		app,
-		() =>
-			story.blankPages.has(running())
-				? undefined
-				: root.render(
-						<RegistryProvider>
-							<NoteScreen client={client} />
-						</RegistryProvider>,
-					),
-		{ updates },
-	);
+const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, client: NotesClient) {
+	const root = yield* startNative(app, () => startClient(<StartedPage blank={story.blankPages.has(running())} client={client} />), { updates });
 	if (story.flickeringPages.has(running())) {
 		yield* Effect.forkScoped(
 			Effect.delay(
@@ -94,7 +81,7 @@ export const install = Effect.fnUntraced(function* (story: UpdatesStory, given: 
 		client: () => Effect.succeed(story.removals.watched),
 		host: host.url,
 		login: LOGIN,
-		start: (container, client) => starts(story, given, container, client),
+		start: (client) => starts(story, given, client),
 		system,
 		updates: given,
 	});

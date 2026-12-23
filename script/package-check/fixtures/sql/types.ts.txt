@@ -72,7 +72,7 @@ const program = Effect.gen(function* () {
   ingest.findById({ id: 1 })
   // @ts-expect-error Primary and conflict columns cannot be updated by an upsert.
   ingest.upsert({ id: 1, name: "Consulting", amount: 52 }, { updateColumns: ["name"] })
-  const saved: string = yield* Effect.as(invalidateOnCommit({ invoiceLines: [1] }), "saved").pipe(transact({ onSqlError: () => "unavailable" as const }))
+  const saved: string = yield* Effect.as(invalidateOnCommit(["invoiceLines:1"]), "saved").pipe(transact({ onSqlError: () => "unavailable" as const }))
   void saved
   const documents = yield* makeRepository(Document, { tableName: "documents", versionColumn: "lockVersion" })
   const original = yield* documents.insert({ name: "Draft" })

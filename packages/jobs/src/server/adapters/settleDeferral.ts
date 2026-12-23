@@ -1,9 +1,8 @@
-import { Effect, PubSub, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import { MAX_DEFERRALS, STATELY_DEFERRAL_POLICY } from "#server/deferral.ts";
 import { toPgBossError } from "#server/error.ts";
 import type { JobAttempt } from "#server/job.ts";
-import { localInspectionChanges } from "#server/localInspectionChanges.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
@@ -48,16 +47,9 @@ async function settle(db: ClientDatabase, schema: string, job: JobAttempt, at: s
 			)
 		)
 		SELECT EXISTS (SELECT 1 FROM claimed) AS claimed, EXISTS (SELECT 1 FROM deferred) AS deferred`,
-		[job.name, job.id, job.retryCount, at, reason, Reflect.get(job, "startedOn"), MAX_DEFERRALS],
+		[job.name, job.id, job.retryCount, at, reason, job.startedOn, MAX_DEFERRALS],
 	);
-	const settled = Schema.decodeUnknownSync(Settlement)(rows[0]);
-	if (settled.deferred) {
-		const local = localInspectionChanges.get(db);
-		if (local !== undefined) {
-			PubSub.publishUnsafe(local, { schema });
-		}
-	}
-	return settled;
+	return Schema.decodeUnknownSync(Settlement)(rows[0]);
 }
 
 export const settleDeferral = Effect.fnUntraced(function* (job: JobAttempt, at: string, reason: string) {

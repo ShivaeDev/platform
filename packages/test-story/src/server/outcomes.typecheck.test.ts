@@ -63,7 +63,7 @@ it("accepts nested partial values and numeric bounds while rejecting wrong neste
 	]);
 });
 
-it("preserves every readout's error and requirement types", () => {
+it("asks for what every readout needs, and cannot fail, because a readout that fails is a wrong row", () => {
 	const result = outcomes([
 		[
 			"alice's next request",
@@ -72,5 +72,5 @@ it("preserves every readout's error and requirement types", () => {
 		],
 		["bob's sessions", () => Sessions.pipe(Effect.flatMap((count) => (count < 0 ? Effect.fail(new Unavailable()) : Effect.succeed(count)))), 0],
 	]);
-	expectTypeOf(result).toEqualTypeOf<Effect.Effect<void, Unavailable | RequestDenied, Sessions | Requests>>();
+	expectTypeOf(result).toEqualTypeOf<Effect.Effect<void, never, Sessions | Requests>>();
 });

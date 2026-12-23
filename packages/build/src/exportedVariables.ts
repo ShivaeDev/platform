@@ -9,14 +9,14 @@ import {
 	type Statement,
 	SyntaxKind,
 	type VariableDeclaration,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 
 export interface ExportedVariable {
 	readonly name: string;
 	readonly variable: VariableDeclaration;
 }
 
-function isExported(statement: Statement): boolean {
+export function isExported(statement: Statement): boolean {
 	return canHaveModifiers(statement) && statement.getModifiers()?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword) === true;
 }
 

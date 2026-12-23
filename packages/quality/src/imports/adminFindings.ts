@@ -1,13 +1,13 @@
 import { posix } from "node:path";
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import type { ImportGraph } from "#imports/graph.ts";
 import { namedImports } from "#imports/named.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { SourceFile } from "#rule.ts";
 
-const REGISTERED = /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|make|module|pages)\.[cm]?[jt]sx?$/u;
+const REGISTERED = /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|[^/]*Shell|make|module|pages)\.[cm]?[jt]sx?$/u;
 
 // A feature's own admin/ folder holds the modules its registration lists; client/admin/ and server/admin/ hold implementation.
 const LISTED = /^(?!.*\/(?:client|server)\/).*\/admin\/[A-Z][^/]*\.ts$/u;

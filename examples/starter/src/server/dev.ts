@@ -1,3 +1,8 @@
-import { runDevelopment } from "@shivaedev/server/adapters/development.ts";
+import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
 
-runDevelopment({ conditions: ["@shivaedev/source"], server: "src/server/server.ts", worker: "src/server/worker.ts" });
+runDevelopment({
+	migrate: "src/server/migrate.ts",
+	server: "src/server/server.ts",
+	setup: "src/server/setup-database.ts",
+	worker: "src/server/worker.ts",
+});

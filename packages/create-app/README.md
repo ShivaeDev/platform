@@ -52,7 +52,7 @@ Published framework pins live in the generated workspace’s `framework` catalog
 
 Run `pnpm run setup` after cloning the generated repository to install dependencies and the hook for that checkout. Run `pnpm ready` for the full local gate: lint, typecheck, build and tests, using the same script as CI.
 
-`pnpm dev` first runs `pnpm db:setup` to prepare both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
+`pnpm dev` first prepares both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
 
 After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 
@@ -88,10 +88,10 @@ Generator modules are available through `@shivaedev/create-app/*.ts`. Compose th
 ```ts
 import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
 
-const template = packTemplate("/path/to/starter", "/path/to/template.json");
+const template = packTemplate("/path/to/starter", "/path/to/template.json", "main");
 ```
 
-`packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
+The third argument is the Platform commit, or a branch, whose CI workflow the generated app calls. `packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
 
 ### Requirements
 

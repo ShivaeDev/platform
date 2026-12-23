@@ -2,21 +2,24 @@ import type { BetterAuthOptions } from "better-auth";
 import type { AccessPolicy, RoleSet } from "@shivaedev/access/roleSet.ts";
 
 // The secret comes from BETTER_AUTH_SECRET, and the trusted origins from the mount's browser origin policy, so neither is declared here. Every client of the platform reaches auth at /api/auth, so no path is either.
-// Sessions live in the application's PostgreSQL alone, so a revoked one is refused at its next request. Better Auth keeps its cookie cache off unless an option turns it on.
+// Sessions live in the application's PostgreSQL alone, so a revoked one is refused at its next request. Better Auth keeps its cookie cache off unless an option turns it on. A new password always ends every session, since a thief may hold one.
 interface MountManaged {
 	readonly basePath?: never;
+	readonly database?: never;
+	readonly emailAndPassword?: { readonly revokeSessionsOnPasswordReset?: never } | undefined;
 	readonly secondaryStorage?: never;
 	readonly secret?: never;
 	readonly session?: { readonly cookieCache?: never };
 	readonly trustedOrigins?: never;
 }
 
-export type AuthDeclaration<TOptions extends BetterAuthOptions = BetterAuthOptions> = {
+export type AuthDeclaration<TOptions extends BetterAuthOptions = DeclaredOptions> = {
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly options: TOptions & MountManaged;
 } & ({ readonly defaultRole?: undefined; readonly roles?: undefined } | { readonly defaultRole: string; readonly roles: RoleSet });
 
 export type DeclaredOptions = Omit<BetterAuthOptions, keyof MountManaged> & {
+	readonly emailAndPassword?: Omit<NonNullable<BetterAuthOptions["emailAndPassword"]>, "revokeSessionsOnPasswordReset"> | undefined;
 	readonly session?: Omit<NonNullable<BetterAuthOptions["session"]>, "cookieCache">;
 };
 
@@ -46,7 +49,7 @@ export function storedRole(auth: AuthSchemaDeclaration) {
 
 export interface RoleTables<TRole extends string> {
 	readonly options?: BetterAuthOptions | undefined;
-	readonly roles: Pick<AccessPolicy<TRole>, "grants" | "Role">;
+	readonly roles: Pick<AccessPolicy<TRole>, "holders" | "Role">;
 }
 
 export function defineAuth<const TOptions extends BetterAuthOptions, TRole extends string>(declaration: {

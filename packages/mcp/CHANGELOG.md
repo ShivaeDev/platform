@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-23
+
+### Breaking
+
+- `betterAuthMcp` takes your tools and returns the whole endpoint. Pass it `audiences`, `name` and `version`, and drop your calls of `betterAuthOauthGrants` and `mcpRoutes`. Its `routes` now hold everything, and its `grants` are the Layer for the `services` of your host. The endpoint is served at the path of `resource`. Write `const mcp = yield* betterAuthMcp({ audiences: [{ tools: noteTools }], mounted, name: "Notes", resource, version: "1" })`, then `routes: Layer.mergeAll(mounted.routes, mcp.routes)` and `services: mcp.grants`.
+
 ## 0.18.1 - 2026-12-23
 
 ### Changed

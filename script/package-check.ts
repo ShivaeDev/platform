@@ -3,7 +3,7 @@ import { Effect, FileSystem, Option } from "effect";
 import { Flag } from "effect/cli";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
-import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
+import { checkArchives, prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
 
 defineScript(import.meta, {
@@ -23,6 +23,7 @@ defineScript(import.meta, {
 				yield* verifyArchives(packages, archives);
 			}
 			if (prepared === undefined) {
+				yield* checkArchives(packages);
 				yield* checkConsumers(root, packages, temporary);
 			}
 		}).pipe(Effect.provide(Compiler.layer)),

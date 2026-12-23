@@ -1,39 +1,46 @@
 import type { BetterAuthOptions } from "better-auth";
-import { type BetterAuthDBSchema, getAuthTables } from "better-auth/db";
+import { getAuthTables } from "better-auth/db";
 
 export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "session" | "plugins">;
 
-function optionalField(table: BetterAuthDBSchema[string] | undefined, name: string) {
-	return table?.fields[name] === undefined ? undefined : field(table, name);
-}
-
-function field(table: BetterAuthDBSchema[string] | undefined, name: string) {
-	return table?.fields[name]?.fieldName ?? name;
+// The app may give Better Auth's tables and columns names of its own.
+export function authTable(options: Omit<BetterAuthOptions, "database">, model: string) {
+	const table = getAuthTables(options)[model];
+	return {
+		column: (name: string) => table?.fields[name]?.fieldName ?? name,
+		has: (name: string) => table?.fields[name] !== undefined,
+		table: table?.modelName ?? model,
+	};
 }
 
 export function tables(options: AuthTableOptions = {}) {
-	const schema = getAuthTables(options);
+	const account = authTable(options, "account");
+	const session = authTable(options, "session");
+	const user = authTable(options, "user");
 	return {
 		account: {
-			accountId: field(schema.account, "accountId"),
-			providerId: field(schema.account, "providerId"),
-			table: schema.account?.modelName ?? "account",
-			userId: field(schema.account, "userId"),
+			accountId: account.column("accountId"),
+			providerId: account.column("providerId"),
+			table: account.table,
+			userId: account.column("userId"),
 		},
 		session: {
-			expiresAt: field(schema.session, "expiresAt"),
-			table: schema.session?.modelName ?? "session",
+			createdAt: session.column("createdAt"),
+			expiresAt: session.column("expiresAt"),
+			table: session.table,
+			updatedAt: session.column("updatedAt"),
+			userId: session.column("userId"),
 		},
 		user: {
-			createdAt: field(schema.user, "createdAt"),
+			createdAt: user.column("createdAt"),
 			// Better Auth's username plugin adds displayUsername and username; without it the user table has neither.
-			displayUsername: optionalField(schema.user, "displayUsername"),
-			email: field(schema.user, "email"),
-			name: field(schema.user, "name"),
-			role: field(schema.user, "role"),
-			table: schema.user?.modelName ?? "user",
-			updatedAt: field(schema.user, "updatedAt"),
-			username: optionalField(schema.user, "username"),
+			displayUsername: user.has("displayUsername") ? user.column("displayUsername") : undefined,
+			email: user.column("email"),
+			name: user.column("name"),
+			role: user.column("role"),
+			table: user.table,
+			updatedAt: user.column("updatedAt"),
+			username: user.has("username") ? user.column("username") : undefined,
 		},
 	};
 }

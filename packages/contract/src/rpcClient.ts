@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Stream } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRpc from "effect/reactivity/AtomRpc";
 import { type Rpc, RpcClient, RpcGroup } from "effect/rpc";
@@ -14,7 +14,6 @@ import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
 import { reflections } from "#reflection.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
 import { socketProtocol } from "#socketProtocol.ts";
-import { withClientProtocol } from "#withClientProtocol.ts";
 
 export interface RpcSource {
 	readonly annotations: Context.Context<never>;
@@ -52,12 +51,6 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		const observed = new Proxy(client, {
 			apply(target, receiver, args) {
 				const result = Reflect.apply(target, receiver, args);
-				if (String(args[0]).endsWith(".$changes") && Stream.isStream(result)) {
-					// Publish after the consumer handles the hint so idle cannot race its invalidation.
-					return result.pipe(
-						Stream.flatMap((hint) => Stream.concat(Stream.succeed(hint), Stream.fromEffect(Effect.sync(activity.hint)).pipe(Stream.drain))),
-					);
-				}
 				return Effect.isEffect(result) && !args[2]?.asQueue ? activity.track(result, commands.has(args[0])) : result;
 			},
 		});
@@ -68,7 +61,7 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		const { connection, reflection } = yield* ConnectionScope;
 		const wait = Effect.suspend(() => (connection.isReady() ? Effect.void : activity.hold(connection.wait)));
 		const native = yield* RpcClient.make(group, { flatten: true });
-		const observed = observeClient(native, { reopened: connection.reopened, wait });
+		const observed = observeClient(native, { ...connection, wait });
 		// Only the shared socket proves a command reaches the host that holds its streams; any other protocol syncs after the reply.
 		reflections.set(observed, { piggyback: options.protocol === undefined, reflection });
 		yield* catchUp(reflection, native, wait, activity);
@@ -80,12 +73,15 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		protocol: typeof options.protocol === "object" ? protocol : (get) => protocolFor(get(socketIdentity)),
 		runtime: options.runtime,
 	});
-	const directClient = withClientProtocol(protocol, make).pipe(
-		Effect.map((flat) =>
-			Object.fromEntries([...group.requests.keys()].map((tag) => [tag, (payload: never, callOptions: never) => flat(tag, payload, callOptions)])),
-		),
-	);
 	const layer = Layer.effect(Client, make).pipe(Layer.provide(protocol));
+	const directClient = Layer.build(layer).pipe(
+		Effect.map((context) => {
+			const flat = Context.get(context, Client);
+			return Object.fromEntries(
+				[...group.requests.keys()].map((tag) => [tag, (payload: never, callOptions: never) => flat(tag, payload, callOptions)]),
+			);
+		}),
+	);
 	return { activity, connection: Object.assign(layer, { [Activity]: activity.activity, Client, client: directClient, runtime: Client.runtime }) };
 }
 

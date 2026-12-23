@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { signedInAs, withoutRole } from "#test/app/memberTraits.ts";
+import { ownPermissionsField, signedInAs, withoutRole } from "#test/app/memberTraits.ts";
 import { app, signedIn } from "#test/app/story.ts";
 
 const BROKEN = "failed with internal server error";
@@ -49,6 +49,17 @@ app.it(
 				() => openedDoors(),
 				["the notes: alice", "the books: carol", "the books: owner", "the notes: owner", "the shredder: owner"],
 			],
+		]);
+	},
+);
+
+app.it(
+	"in an app without roles, the permissions that alice writes into her own record open no door",
+	[ownPermissionsField, signedIn("alice")],
+	function* ({ claimsPermissions, opensEveryDoor }) {
+		yield* outcomes([
+			["what she writes", () => claimsPermissions({ cookie: "alice" }, "books.keep", "notes.read", "sessions.manage"), "stored"],
+			["the doors", () => opensEveryDoor({ cookie: "alice" }), REFUSED],
 		]);
 	},
 );

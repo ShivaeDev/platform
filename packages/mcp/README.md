@@ -75,27 +75,16 @@ pnpm add @better-auth/oauth-provider
 3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
 
    ```ts
-   import { HttpRouter } from "effect/http";
    import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-   import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
    import { betterAuthMcp } from "@shivaedev/mcp/adapters/betterAuth.ts";
-   import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
 
    const { origin } = yield* publicOrigin;
    const resource = `${origin}/mcp`;
    const mounted = yield* betterAuthMount(mcpAuth(resource), { emails });
-   const grants = betterAuthOauthGrants(mounted);
-   const oauth = yield* betterAuthMcp({ mounted, resource }).pipe(Effect.provide(grants));
-   const mcp = mcpRoutes({
-   	name: "Notes",
-   	version: "1",
-   	path: "/mcp",
-   	resourceMetadataUrl: oauth.resourceMetadataUrl,
-   	audiences: [{ tools: noteTools }],
-   }).pipe(HttpRouter.provideRequest(oauth.sessions));
+   const mcp = yield* betterAuthMcp({ audiences: [{ tools: noteTools }], mounted, name: "Notes", resource, version: "1" });
    ```
 
-   Then return `Layer.mergeAll(mounted.routes, oauth.routes, mcp)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
+   Then return `Layer.mergeAll(mounted.routes, mcp.routes)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `Layer.succeed(SessionPolicy, mounted.sessions)` as its `sessions`, as before.
 
 4. Make the page at `/consent`, for people who are signed in. It asks whether this client may act for them:
 
@@ -132,14 +121,14 @@ pnpm add @better-auth/oauth-provider
 5. For `pnpm dev`, let Vite pass the new addresses on to the server:
 
    ```ts
-   export default appViteConfig([tailwindcss(), react()], [], ["/auth/confirm", "/health", "/mcp", "/.well-known"]);
+   export default appViteConfig([tailwindcss(), react()], ["/health", "/mcp", "/.well-known"]);
    ```
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 
 **Clients that do not speak MCP `2026-07-28` cannot connect.** They get a `400`. Try the clients that your people use before you announce it.
 
-A person can also [disconnect a client](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md) again, with a page that you make.
+A person can also [see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md), with a module that is ready and a page that you make.
 
 ## Write a tool
 

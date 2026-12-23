@@ -1,4 +1,4 @@
-import { Clock, type Context, Data, DateTime, Deferred, Duration, Effect } from "effect";
+import { Clock, type Context, Data, DateTime, Deferred, Effect } from "effect";
 import type { JobContext, JobPayloadSchema, JobRegistration, QueueDefinition, ScheduleDefinition } from "#server/definition.ts";
 import { RetryAt } from "#server/definition.ts";
 import { makePgBoss, type PgBossService } from "#server/service.ts";
@@ -25,9 +25,7 @@ export type Attempt =
 
 export interface StartedAttempt {
 	readonly at: number;
-	readonly budget: number;
 	readonly deadline: number;
-	readonly deferralCount: number;
 	readonly id: string;
 	readonly payload: unknown;
 	readonly queue: string;
@@ -53,10 +51,6 @@ export function workLog() {
 	const changed = new Set<() => void>();
 	const active = new Map<string, number>();
 	const overlaps: string[] = [];
-	let changes = 0;
-	changed.add(() => {
-		changes += 1;
-	});
 	function gate(name: string): Gate {
 		const existing = gates.get(name);
 		if (existing !== undefined) {
@@ -77,7 +71,6 @@ export function workLog() {
 		handled: (queue: string) => started.filter((attempt) => attempt.queue === queue).map((attempt) => attempt.payload),
 		interrupted,
 		overlaps,
-		revision: () => changes,
 		started,
 	};
 }
@@ -182,12 +175,11 @@ const performed = Effect.fnUntraced(function* (
 	perRun = false,
 ) {
 	const at = yield* Clock.currentTimeMillis;
-	const budget = Duration.toMillis(yield* job.remainingBudget);
 	const index = log.started.filter((attempt) => (perRun ? attempt.queue === queue : attempt.id === job.id)).length;
 	if (count(log.active, job.id, 1) > 1) {
 		log.overlaps.push(job.id);
 	}
-	log.started.push({ at, budget, deadline: at + budget, deferralCount: job.deferralCount, id: job.id, payload, queue, retryCount: job.retryCount });
+	log.started.push({ at, deadline: at + job.expireInSeconds * 1000, id: job.id, payload, queue, retryCount: job.retryCount });
 	yield* Effect.sync(() => notifyWork(log)).pipe(
 		Effect.andThen(Effect.suspend(() => run(choose(index), log, job))),
 		Effect.tap(() => moment(log.finished, job.id)),
@@ -222,11 +214,9 @@ export function scheduled<const TName extends string>(schedule: ScheduleDefiniti
 		schedule.run(
 			Effect.suspend(() => {
 				const job: JobContext = {
-					deferralCount: 0,
 					expireInSeconds: 0,
 					id: `run ${log.attemptsOf(schedule.name).length + 1} of ${schedule.name}`,
 					name: schedule.name,
-					remainingBudget: Effect.succeed(Duration.zero),
 					retryCount: 0,
 					signal: new AbortController().signal,
 				};

@@ -10,7 +10,12 @@ export default defineConfig({
 	entries: ["examples/starter/src/client/prerender.ts"],
 	exceptions: [
 		{
-			"files": ["packages/identity/src/server/better-auth/sessionAdministration.ts", "packages/identity/src/server/better-auth/testDatabase.ts"],
+			"files": ["examples/starter/src/server/dev.ts"],
+			"reason": "Only the starter's dev script runs this file. A generated app installs build from npm, so the rule accepts the import there.",
+			"rules": ["imports/manifest"],
+		},
+		{
+			"files": ["packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],
 		},
@@ -75,12 +80,6 @@ export default defineConfig({
 			"files": ["packages/test-story/src/server/hookInference.ts", "packages/test-story/src/server/storyKit.ts"],
 			"reason":
 				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
-			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
-		},
-		{
-			"files": ["packages/test-story/src/server/compositionTypes.ts"],
-			"reason":
-				"A composition collision is a mapped type so the compiler prints its message as a property name; TypeScript prints Readonly<Record> as an alias and hides the duplicate names from the author.",
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
 	],

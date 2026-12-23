@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { FRESH_CLOSE, RESUMABLE_CLOSE } from "#gatewayProtocol.ts";
-import { discord, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/story.ts";
+import { discord, sessionStartsUnreadable, sessionStartsUsedUp, slowAnswers } from "#test/story.ts";
 
 discord.it(
 	"a bot whose socket drops resumes its session and receives the events that it missed",
@@ -47,6 +47,23 @@ discord.it(
 		yield* heartbeatDeadlinePasses();
 
 		expect(yield* reconnectIntervalPasses()).toMatchObject({ type: "RESUMED" });
+	},
+);
+
+discord.it(
+	"a bot that works two minutes on a message keeps its connection and finishes the work",
+	[slowAnswers],
+	function* ({ answerArrives, connect, dispatch, heartbeatIntervalPasses, loggedCloseCodes }) {
+		yield* connect();
+		yield* dispatch("MESSAGE_CREATE", { content: "summarize this channel" });
+
+		yield* heartbeatIntervalPasses();
+		yield* heartbeatIntervalPasses();
+
+		yield* outcomes([
+			["the finished work", () => answerArrives(), { data: { content: "summarize this channel" } }],
+			["reconnects", () => loggedCloseCodes(), []],
+		]);
 	},
 );
 

@@ -55,7 +55,6 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		}
 	}
 	if (initialized) {
-		yield* retryable(target, folder, ["baseline", "prune"]);
 		yield* commitGit(target);
 	}
 	yield* Console.log(`Created ${folder}.\n\nNext steps:\n  cd ${Result.getOrThrow(CommandLine.quote(folder))}\n  pnpm dev`);

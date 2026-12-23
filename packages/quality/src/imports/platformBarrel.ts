@@ -1,5 +1,5 @@
-import type { SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import type { SourceFile as Tree } from "typescript/ast";
 import { Compiler } from "#compiler/service.ts";
 import { namedImports } from "#imports/named.ts";
 import { importSites } from "#imports/sites.ts";

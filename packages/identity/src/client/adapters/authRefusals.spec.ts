@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
 import { allowedList, githubEntries, nativeHookRefuses, onlyMembersSignIn, roleSeedFailsFor } from "#test/app/signInTraits.ts";
@@ -12,18 +12,16 @@ app.it(
 		allowedList(githubEntries("bob", "carol", "dana", "erin")),
 		onlyMembersSignIn(members),
 		nativeHookRefuses("erin"),
-		roleSeedFailsFor("carol"),
+		roleSeedFailsFor("carol", "erin"),
 		passwordMember("alice", "bob", "carol", "dana", "erin"),
 	],
 	function* ({ allowedAccountsBecome, clientSignIn, logged, storedSessions }) {
 		yield* outcomes([
-			["alice, off the list", () => clientSignIn("alice"), { code: "SIGN_IN_REFUSED", wire: "sign_in_refused" }],
-			["alice, in a client without codes", () => clientSignIn("alice", { codes: [] }), { code: "SIGN_IN_REFUSED", known: true }],
-			["bob, no member", () => clientSignIn("bob"), { code: "MEMBERS_ONLY", wire: "MEMBERS_ONLY" }],
-			["bob, in a client without codes", () => clientSignIn("bob", { codes: [] }), { code: "UNKNOWN", known: true, wire: "MEMBERS_ONLY" }],
+			["alice, off the list", () => clientSignIn("alice"), { code: "SIGN_IN_REFUSED", known: true, wire: "sign_in_refused" }],
+			["bob, no member", () => clientSignIn("bob"), { code: "UNKNOWN", known: true, wire: "MEMBERS_ONLY" }],
 			["carol, whose role cannot be stored", () => clientSignIn("carol"), { code: "AUTH_UNAVAILABLE", wire: "role_seed_failed" }],
 			["erin, refused by the native hook", () => clientSignIn("erin"), { code: "FAILED_TO_CREATE_SESSION" }],
-			["dana's wrong password", () => clientSignIn("dana", { password: "wrong" }), { code: "INVALID_EMAIL_OR_PASSWORD", known: true }],
+			["dana's wrong password", () => clientSignIn("dana", "wrong"), { code: "INVALID_EMAIL_OR_PASSWORD", known: true }],
 			["dana", () => clientSignIn("dana"), "accepted"],
 		]);
 		yield* allowedAccountsBecome("github");
@@ -31,8 +29,8 @@ app.it(
 			["dana, while the list cannot be read", () => clientSignIn("dana"), { code: "AUTH_UNAVAILABLE", wire: "sign_in_unavailable" }],
 			[
 				"whom the app's Effect was asked about",
-				() => logged("The app's hook asks for membership"),
-				expect.not.arrayContaining([expect.objectContaining({ user: "erin" })]),
+				() => Effect.map(logged("The app's hook asks for membership"), (lines) => lines.map(({ user }) => user)),
+				["alice", "bob", "carol", "dana", "dana"],
 			],
 			["alice's sessions", () => storedSessions("alice"), ["valid"]],
 			["bob's sessions", () => storedSessions("bob"), ["valid"]],
@@ -48,8 +46,21 @@ app.it(
 	[sendsEmails(), confirmsSignUps, mailIsDown],
 	function* ({ clientSignUp, storedUsers }) {
 		yield* outcomes([
-			["dana's sign-up", () => clientSignUp("dana"), { code: "MAIL_UNAVAILABLE", wire: "MAIL_UNAVAILABLE" }],
+			["dana's sign-up", () => clientSignUp("dana"), { code: "UNKNOWN", wire: "MAIL_UNAVAILABLE" }],
 			["users", () => storedUsers(), ["dana"]],
+		]);
+	},
+);
+
+app.it(
+	"an update of the app waits until alice's sign-in is answered, refused or given up",
+	[onlyMembersSignIn(members), passwordMember("alice", "bob")],
+	function* ({ appUpdateDuring, callerLeaves, clientSignIn }) {
+		const waited = ["may go on", "waits", "may go on"];
+		yield* outcomes([
+			["alice signs in", () => appUpdateDuring(clientSignIn("alice")), waited],
+			["bob, no member", () => appUpdateDuring(clientSignIn("bob")), waited],
+			["alice, who gives up", () => appUpdateDuring(callerLeaves("the app's sign-in hook", clientSignIn("alice"))), waited],
 		]);
 	},
 );

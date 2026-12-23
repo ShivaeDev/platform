@@ -1,13 +1,19 @@
 import { type AnyRoute, type AnyRouter, createRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
-import { Option } from "effect";
+import { Array as Arr, Option, Order } from "effect";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
+import { JobsView } from "#client/JobsView.ts";
+import { SignedInSessions } from "#client/SignedInSessions.tsx";
 import type { AdminScreenRoute, AdminScreenRoutes, DetailBelowPage, ScreenPage } from "#client/screenPage.ts";
+import { UsersView } from "#client/UsersView.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
+import { SessionsPage } from "#sessions/Page.ts";
+import { UsersPage } from "#users/Page.ts";
 
 export interface AdminNavigation {
 	readonly path: string;
@@ -40,20 +46,20 @@ export function adminScreen<const TPage extends ScreenPage>(
 	};
 }
 
+const readyScreens = [
+	adminScreen(JobsPage, (api) => ({ component: () => createElement(JobsView, { api }) })),
+	adminScreen(SessionsPage, (client) => ({ component: () => createElement(SignedInSessions, { client }) })),
+	adminScreen(UsersPage, (api) => ({ component: () => createElement(UsersView, { api }) })),
+] as const;
+
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
 		readonly adminRoutes?: readonly AdminRoute[];
 	}
 }
 
-declare module "@shivaedev/react/client/module.ts" {
-	interface ModuleExtensions {
-		readonly admin?: readonly AdminScreen[];
-	}
-}
-
 export interface AdminAppOptions {
-	readonly modules: readonly ClientModule[];
+	readonly screens: readonly AdminScreen[];
 	readonly shell: ComponentType<AdminShellProps>;
 }
 
@@ -112,19 +118,18 @@ type ScreenPath<TScreen> =
 		? TPage["path"] | (TPage extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
 		: never;
 
-type ModuleScreen<TModules extends readonly ClientModule[]> = Extract<TModules[number], { readonly admin: readonly AdminScreen[] }>["admin"][number];
-
 type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeof screenRoute<TPath>> : never;
 
 // The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
-export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
-	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
+export type AdminAreaRoute<TScreens extends readonly AdminScreen[]> =
+	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<(typeof readyScreens)[number] | TScreens[number]>>;
 
-export function adminApp<const TModules extends readonly ClientModule[]>(
-	options: AdminAppOptions & { readonly modules: TModules },
-): ClientModule<AdminAreaRoute<TModules>, never>;
-export function adminApp({ modules, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
-	const screens = modules.flatMap((module) => module.admin ?? []);
+export function adminApp<const TScreens extends readonly AdminScreen[]>(
+	options: AdminAppOptions & { readonly screens: TScreens },
+): ClientModule<AdminAreaRoute<TScreens>, never>;
+export function adminApp({ screens: own, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
+	const ready = readyScreens.filter((screen) => !own.some(({ page }) => page === screen.page));
+	const screens = Arr.sortWith([...ready, ...own], ({ page }) => page.path, Order.String);
 	const routes = screens.map((screen) => screen.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {

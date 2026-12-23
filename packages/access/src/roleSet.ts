@@ -1,11 +1,6 @@
 import { Effect, Schema } from "effect";
-import { hasPermission, type OwnPermission, Permission } from "#permission.ts";
+import { hasPermission, Permission } from "#permission.ts";
 import type { Role as RoleDefinition } from "#role.ts";
-
-export interface User<TName extends string> {
-	readonly id: string;
-	readonly role: TName;
-}
 
 type RoleList = readonly [RoleDefinition, ...RoleDefinition[]];
 
@@ -37,12 +32,8 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	function grants(name: TName): readonly Permission[] {
 		return grantsByName.get(name) ?? [];
 	}
-	function canAccess(user: User<TName> | null | undefined, permission: OwnPermission, ownerId: string): boolean {
-		return (
-			user !== null
-			&& user !== undefined
-			&& (hasPermission(grants(user.role), permission.any) || (user.id === ownerId && hasPermission(grants(user.role), permission)))
-		);
+	function holders(permission: Permission): readonly TName[] {
+		return Role.literals.filter((name) => hasPermission(grants(name), permission));
 	}
 	function resolve(stored: unknown) {
 		return Effect.gen(function* () {
@@ -52,8 +43,8 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 		});
 	}
 	return {
-		canAccess,
 		grants,
+		holders,
 		Role,
 		resolve,
 	};

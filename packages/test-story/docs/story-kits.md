@@ -37,20 +37,20 @@ export function sailsAreTurning() {
 
 A story runs its hooks in this order: `around` opens, `create` runs, then each stage applies its traits and runs its `after` hook, then the body runs. Everything that these open closes in reverse order when the story ends, however it ends.
 
-| Hook                   | What it is for                                                                                                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                 | What failures call the engine, and the start of every test's name: `Bakery Story: …`.                                                                                                           |
-| `create()`             | Starts a fresh engine for each story.                                                                                                                                                           |
-| `stages`               | The order in which traits are applied. Put a stage before the ones that need what it makes; the order in the spec does not matter.                                                              |
-| `after`                | One hook per stage, for what follows from that stage's traits. It runs even when a story names none of them. When it returns an Effect `Context`, later stages and the body get those services. |
-| `verbs(engine, story)` | The verbs and readouts that the spec receives.                                                                                                                                                  |
-| `inspect`              | What a failure shows of the engine. Without it, the failure prints a short summary. Leave secrets out.                                                                                          |
-| `layer`                | The services that hooks, traits and bodies use. A test file opens it once and its stories share it. A hook or trait that needs a service it does not provide does not compile.                  |
-| `around(effect)`       | Wraps the whole story, for example in a database of its own.                                                                                                                                    |
-| `clock`                | Where the story's clock starts: 0 ms unless you pass a UTC `DateTime`. A story's own `clock` option wins.                                                                                       |
-| `run`                  | For an engine that moves in steps; see [below](#an-engine-that-moves-in-steps).                                                                                                                 |
-| `runIf`                | A requirement `{ configured, requirement }` for all stories of the kit. When it is not met, the stories are skipped before anything starts, and one line says what to set.                      |
-| `outbound`             | Sends requests for outside hosts to a fake; see [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake).                     |
+| Hook                   | What it is for                                                                                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                 | What failures call the engine, and the start of every test's name: `Bakery Story: …`.                                                                                                                      |
+| `create()`             | Starts a fresh engine for each story.                                                                                                                                                                      |
+| `stages`               | The order in which traits are applied. Put a stage before the ones that need what it makes; the order in the spec does not matter.                                                                         |
+| `after`                | One hook per stage, for what follows from that stage's traits. It runs even when a story names none of them. When it returns an Effect `Context`, later stages and the body get those services.            |
+| `verbs(engine, story)` | The verbs and readouts that the spec receives.                                                                                                                                                             |
+| `inspect`              | What a failure shows of the engine. For a page, return `pageState(root)`: its text, dialogs and notices, and what stands in its fields. Without it, the failure prints a short summary. Leave secrets out. |
+| `layer`                | The services that hooks, traits and bodies use. A test file opens it once and its stories share it. A hook or trait that needs a service it does not provide does not compile.                             |
+| `around(effect)`       | Wraps the whole story, for example in a database of its own.                                                                                                                                               |
+| `clock`                | Where the story's clock starts: 0 ms unless you pass a UTC `DateTime`. A story's own `clock` option wins.                                                                                                  |
+| `run`                  | For an engine that moves in steps; see [below](#an-engine-that-moves-in-steps).                                                                                                                            |
+| `runIf`                | A requirement `{ configured, requirement }` for all stories of the kit. When it is not met, the stories are skipped before anything starts, and one line says what to set.                                 |
+| `outbound`             | Sends requests for outside hosts to a fake; see [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake).                                |
 
 `create`, `after`, `inspect` and the functions in `run` can each be a plain function, a generator, or a function that returns an Effect.
 
@@ -111,20 +111,6 @@ Keep a host per story when the story starts, stops or configures it, or when it 
 ## A library package
 
 A library has an engine too: its own services. `create` or a trait opens the real ones, each verb calls one thing from the public API, and a fake stands only where the package talks to the outside. The [backfill kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/test-support/migrationStory.ts) in `test-sql` is an example.
-
-## Join two kits
-
-When one story crosses two features that have their own kits, join the kits:
-
-```ts
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { bakery } from "./bakery.ts";
-import { mill } from "./mill.ts";
-
-export const village = storyKit({ extends: [mill, bakery], name: "village" });
-```
-
-A story of `village` takes traits from both and receives the verbs of both. The engines start from left to right, then the stages run in the same order. Engine fields, verb names and stage names must be different in every kit; a double name does not compile, and the error says which one it is. Each kit's `runUntil` still steps its own engine.
 
 ## An engine that moves in steps
 

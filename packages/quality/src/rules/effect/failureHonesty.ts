@@ -1,5 +1,5 @@
-import { isCallExpression } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+import { isCallExpression } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import { inTestSupport } from "#naming/unsafeFolders.ts";

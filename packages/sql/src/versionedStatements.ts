@@ -1,6 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { wholeRowValues } from "#generatedOnUpdate.ts";
 import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
@@ -18,22 +19,15 @@ export interface VersionedOptions {
 export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any, options: VersionedOptions) {
 	const sql = yield* SqlClient.SqlClient;
 	const { tableName, idColumns, versionColumn, conflict } = options;
-	const entries: [string, Schema.Constraint][] = [];
-	for (const column of idColumns) {
-		const field = model.fields[column];
-		if (field === undefined) {
-			return yield* Effect.die(new Error(`Unknown ID column: ${column}`));
-		}
-		entries.push([column, field]);
-	}
-	const encodeKey = Schema.encodeEffect(Schema.Struct(Object.fromEntries(entries)));
+	const encodeKey = Schema.encodeEffect(Schema.Struct(Struct.pick(model.fields, idColumns)));
 	const versionSchema = model.fields[versionColumn];
 	if (versionSchema === undefined) {
 		return yield* Effect.die(new Error(`Unknown version column: ${versionColumn}`));
 	}
 	const encodeVersion = Schema.encodeEffect(versionSchema);
 	const encodeInsert = encodeGenerated(model.insert);
-	const encodeUpdate = encodeGenerated(model.update);
+	const wholeRow = wholeRowValues(model);
+	const encodeWholeRow = Schema.encodeEffect<Schema.Constraint>(model.update);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const validateVersion = Schema.decodeUnknownEffect(Version);
 	const clause =
@@ -64,7 +58,7 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 		return Effect.gen(function* () {
 			const encoded = yield* record(
 				yield* columns === undefined
-					? encodeUpdate(input)
+					? Effect.flatMap(wholeRow(input), encodeWholeRow)
 					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), ({ Request, values }) =>
 							Schema.encodeEffect(Request)(values),
 						),

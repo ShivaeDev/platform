@@ -10,6 +10,10 @@ export class SetupFailure extends Data.TaggedError("SetupFailure")<{ readonly me
 	override readonly [Runtime.errorExitCode] = 2;
 }
 
+export function setupFailure(cause: { readonly message: string }): SetupFailure {
+	return cause instanceof SetupFailure ? cause : new SetupFailure({ cause, message: cause.message });
+}
+
 export class GateFailed extends Data.TaggedError("GateFailed") {
 	override readonly [Runtime.errorReported] = false;
 	override readonly [Runtime.errorExitCode] = 1;

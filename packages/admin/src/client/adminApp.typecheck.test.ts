@@ -8,36 +8,34 @@ import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import type { ShellBrand, ShellState } from "@shivaedev/react/client/shellQuery.ts";
-import { type AdminAreaRoute, adminApp, adminScreen } from "#client/adminApp.ts";
+import { type AdminAreaRoute, type AdminScreen, adminApp, adminScreen } from "#client/adminApp.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { tasksScreen } from "#test/tasksScreen.tsx";
 import { UsersPage } from "#users/Page.ts";
 
 const Profile = query("profile", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
 
-const tasksModule = clientModule({}, () => ({}), { admin: [tasksScreen] });
-const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(UsersPage, () => ({ component: () => null }))] });
-const plainModule = clientModule({}, () => ({}));
+const usersScreen = adminScreen(UsersPage, () => ({ component: () => null }));
 
-type Paths<TModules extends readonly (typeof plainModule)[]> = Extract<AdminAreaRoute<TModules>["path"], `/admin/${string}`>;
+type Paths<TScreens extends readonly AdminScreen[]> = Extract<AdminAreaRoute<TScreens>["path"], `/admin/${string}`>;
 
-expectTypeOf<Paths<[typeof tasksModule, typeof plainModule, typeof usersModule]>>().toEqualTypeOf<
-	"/admin/tasks" | "/admin/tasks/$title" | "/admin/users"
+expectTypeOf<Paths<[typeof tasksScreen, typeof usersScreen]>>().toEqualTypeOf<
+	"/admin/jobs" | "/admin/sessions" | "/admin/tasks" | "/admin/tasks/$title" | "/admin/users"
 >();
-expectTypeOf<Paths<[typeof plainModule]>>().toEqualTypeOf<never>();
+expectTypeOf<Paths<[]>>().toEqualTypeOf<"/admin/jobs" | "/admin/sessions" | "/admin/users">();
 
-// @ts-expect-error A module's admin part takes screens, not pages.
-clientModule({}, () => ({}), { admin: [UsersPage] });
+// @ts-expect-error The area takes screens, not pages.
+adminApp({ screens: [UsersPage], shell: AdminShell });
 
 const Unguarded = contract("admin.unguarded", { queries: [Profile] });
 // @ts-expect-error A page whose contract checks no permission would be open to everyone who signed in.
 adminScreen({ contract: Unguarded, path: "/admin/unguarded", title: "Unguarded" }, () => ({ component: () => null }));
 
-const adminModule = adminApp({ modules: [tasksModule, usersModule], shell: AdminShell });
+const adminModule = adminApp({ screens: [tasksScreen, usersScreen], shell: AdminShell });
 const profileModule = clientModule({ profile: contract("app.profile", { queries: [Profile] }) }, ({ profile }) => ({
 	shell: queryRoute(() => profile.profile.query()),
 }));
-const app = clientApp([profileModule, tasksModule, usersModule, adminModule]);
+const app = clientApp([profileModule, adminModule]);
 type Router = SessionRouter<typeof app>;
 
 // The area's module adds no shell query, so the app's own shell query keeps its type beside it.

@@ -1,5 +1,5 @@
-import { type Expression, isCallExpression, isPropertyAccessExpression, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { type Expression, isCallExpression, isPropertyAccessExpression, type Node } from "typescript/ast";
 import { defineRule } from "#rule.ts";
 import { storySources } from "#rules/stories/sources.ts";
 import { memberName, nodesWhere, numericValue, syntaxFindings } from "#rules/stories/syntax.ts";

@@ -123,9 +123,7 @@ yield* books.delete(momo.id);
 yield* books.delete({ note: "lost" });
 ```
 
-With `columns` the update writes only these columns, and `updatedAt`. Without it you give the whole row. `insertMany` saves all rows or none, however long the list.
-
-**A whole row that you read before brings its old `updatedAt` along.** `books.update({ ...momo, pages: 320 })` keeps that date, because a date you give is a date you want. Name the `columns`, or leave `updatedAt` out of the row.
+With `columns` the update writes only these columns. Without it you give the whole row. Every update sets `updatedAt` to now; to store another time, name it in `columns`. `insertMany` saves all rows or none, however long the list.
 
 | The row is not there                 | What happens                                             |
 | ------------------------------------ | -------------------------------------------------------- |
@@ -174,7 +172,7 @@ An import that runs again, or a button pressed twice, meets rows that exist. `co
 
 ```ts
 const added = yield* books.insertOrIgnore(book);
-const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "pages", "updatedAt"] });
+const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "pages"] });
 ```
 
 | The book               | is new                           | exists                                               |
@@ -183,7 +181,7 @@ const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "
 | `insertOrIgnore(book)` | saved, `Option.some(row)`        | stays as it is, `Option.none()`                      |
 | `upsert(book, …)`      | saved, `{ row, inserted: true }` | gets the `updateColumns`, `{ row, inserted: false }` |
 
-**An upsert changes `updatedAt` only when you list it,** as above. For many rows there are `insertManyOrIgnore` and `upsertMany`.
+For many rows there are `insertManyOrIgnore` and `upsertMany`.
 
 When messages can arrive in the wrong order, let an older one lose:
 
@@ -191,7 +189,7 @@ When messages can arrive in the wrong order, let an older one lose:
 yield* books.upsert(book, { updateColumns: ["pages", "updatedAt"], updateWhere: { updatedAt: { lt: { excluded: "updatedAt" } } } });
 ```
 
-`excluded` is the row that comes in; its `updatedAt` has to be the time from the message. When the stored one is kept, you get `Option.none()`.
+`excluded` is the row that comes in; its `updatedAt` has to be the time from the message, and it is stored because it is listed. When the stored one is kept, you get `Option.none()`.
 
 ## Stop two people from overwriting each other
 
@@ -296,7 +294,7 @@ export default Effect.gen(function* () {
 
 The registration says `migrations: migrationsIn(import.meta.dirname)`, from `@shivaedev/server/migrationsIn.ts`, and finds the files itself.
 
-**Run `pnpm migrate` after you write one.** It runs the new ones, each once, and if one fails, all the new ones are undone. `pnpm dev` does it before it starts the app, and a deployment before the new version starts. No app migrates by itself: if you forget it, the web server refuses to start and names what is missing, such as `migration 4 (add_shelf)`, and the worker waits for it for up to five minutes.
+**`pnpm migrate` applies them.** It runs the new ones, each once, and if one fails, all the new ones are undone. `pnpm dev` does it when it starts and when you save a new one, and a deployment before the new version starts. A server does not migrate by itself: if a migration is missing, the web server refuses to start and names what is missing, such as `migration 4 (add_shelf)`, and the worker waits for it for up to five minutes.
 
 **Never edit a migration that has run.** The databases that have it do not run it again, and nothing tells you that yours now looks different. Add another one.
 

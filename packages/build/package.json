@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/build",
-	"version": "0.26.0",
-	"description": "An application's build setup: its Vite and Vitest configuration, and the generated wire and browser contract of each defined module",
+	"version": "0.27.0",
+	"description": "An application's build setup and development runner: its Vite and Vitest configuration, and the generated wire and browser contract of each defined module",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/build#readme",
 	"bugs": {
 		"url": "https://github.com/ShivaeDev/platform/issues"
@@ -50,11 +50,12 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/script": "workspace:*",
 		"@shivaedev/service": "workspace:*",
-		"@typescript/native": "catalog:"
+		"typescript": "catalog:"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",
@@ -62,7 +63,6 @@
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
-		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/react": "workspace:*",

@@ -1,5 +1,5 @@
 import type { BaselineEntry } from "#baseline/format.ts";
-import { groupBy, halfSkipped, isSplit, keyOf, levelOf, type RuleIndex, skipped, unusedEntryProblem, type Violation } from "#engine/violation.ts";
+import { groupBy, halfSkipped, isKnown, isSplit, keyOf, type RuleIndex, skipped, unusedEntryProblem, type Violation } from "#engine/violation.ts";
 
 export interface Regression {
 	readonly allowed?: number;
@@ -49,7 +49,7 @@ type Verdict =
 function verdict(entry: BaselineEntry, group: readonly Violation[], rules: RuleIndex): Verdict {
 	const { allowed, exact, share } = allowance(entry, rules);
 	if (group.length === 0) {
-		if (levelOf(rules, entry.rule) !== undefined && !(exact && allowed > 0)) {
+		if (isKnown(rules, entry.rule) && !(exact && allowed > 0)) {
 			return { kind: "aside" };
 		}
 		const left = share === "" ? "has no violations left" : `has no violations left${share}: 0 against ${allowed} baselined`;
@@ -73,7 +73,7 @@ export function applyBaseline(violations: readonly Violation[], entries: readonl
 	for (const entry of entries.filter((candidate) => !skipped(rules, candidate.rule))) {
 		const judged = verdict(entry, groups.get(keyOf(entry.rule, entry.file)) ?? [], rules);
 		if (judged.kind === "unused") {
-			(levelOf(rules, entry.rule) === undefined ? stale : loose).push({ entry, problem: judged.problem });
+			(isKnown(rules, entry.rule) ? loose : stale).push({ entry, problem: judged.problem });
 		} else if (judged.kind === "regression") {
 			regressions.push(judged.regression);
 		} else if (judged.kind === "covered") {

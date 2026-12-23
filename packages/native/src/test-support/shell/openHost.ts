@@ -8,7 +8,6 @@ import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapt
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
@@ -45,7 +44,6 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	const pool = yield* betterAuthDatabase();
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
 	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
-		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);
 	const recorder = yield* logRecorder;

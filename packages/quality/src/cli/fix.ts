@@ -4,7 +4,7 @@ import { changedRanges } from "#cli/changedRanges.ts";
 import { MAX_FIX_ROUNDS } from "#cli/limits.ts";
 import { loadConfig } from "#config/load.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
-import { SetupFailure } from "#failure.ts";
+import { SetupFailure, setupFailure } from "#failure.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { walk } from "#inventory/walk.ts";
 import { sortManifests } from "#manifests/sorted.ts";
@@ -26,7 +26,7 @@ export function snapshotOf(root: string): Effect.Effect<ReadonlyMap<string, stri
 			Effect.map(fs.readFile(path), (bytes) => (isBinary(bytes) ? [] : [[posix(relative(root, path)), decoder.decode(bytes)] as const])),
 		);
 		return new Map(texts.flat());
-	}).pipe(Effect.mapError((failure) => new SetupFailure({ cause: failure, message: failure.message })));
+	}).pipe(Effect.mapError(setupFailure));
 }
 
 export interface Pass<TFailure, TRequirements> {
@@ -46,9 +46,7 @@ function changedBy(
 	nonEffectFolders: readonly string[],
 ): Effect.Effect<number, SetupFailure, RuleServices> {
 	return Effect.map(
-		biomeReport(root, args, exceptions, ["."], nonEffectFolders).pipe(
-			Effect.mapError((cause) => new SetupFailure({ cause, message: cause.message })),
-		),
+		biomeReport(root, args, exceptions, ["."], nonEffectFolders).pipe(Effect.mapError(setupFailure)),
 		(report) => report.summary.changed,
 	);
 }
@@ -130,8 +128,9 @@ export const settle = Effect.fn("Cli.settle")(function* <TFailure, TRequirements
 });
 
 export const fix = Effect.fn("Cli.fix")(function* (cwd: string, config: string | undefined): Effect.fn.Return<void, SetupFailure, RuleServices> {
-	const { root, exceptions, nonEffectFolders } = yield* loadConfig(cwd, config);
-	const sorted = yield* Effect.mapError(sortManifests(root), (failure) => new SetupFailure({ cause: failure, message: failure.message }));
+	const loaded = yield* loadConfig(cwd, config);
+	const { root, exceptions, nonEffectFolders } = loaded;
+	const sorted = yield* Effect.mapError(sortManifests(root), setupFailure);
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
 	yield* settle({ passes: biomePasses(root, exceptions, nonEffectFolders), snapshot: snapshotOf(root) });
 });

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type Expression,
 	isBlock,
@@ -7,8 +8,7 @@ import {
 	isVariableStatement,
 	type Node,
 	type SourceFile,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { defineRule } from "#rule.ts";
 import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
 import { storySources } from "#rules/stories/sources.ts";

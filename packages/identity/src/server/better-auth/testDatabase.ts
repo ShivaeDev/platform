@@ -20,6 +20,7 @@ export const authTestDatabase = Effect.gen(function* () {
 		Result: StoredSession,
 	});
 	return {
+		addPermissionsColumn: sql`alter table "user" add column permissions jsonb`.pipe(Effect.asVoid),
 		deleteSessions: sql`delete from "session"`.pipe(Effect.asVoid),
 		expireSessions: (userId?: string) =>
 			Effect.gen(function* () {

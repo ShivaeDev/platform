@@ -1,11 +1,7 @@
-import process from "node:process";
-import { fileURLToPath } from "node:url";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ConfigProvider, Duration, Effect, Predicate, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { SqlClient } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
-import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
@@ -25,7 +21,6 @@ export const NEW_PASSWORD = "replacement-password";
 const SignedIn = Schema.fromJsonString(
 	Schema.Struct({ session: Schema.Struct({ id: Schema.String }), user: Schema.Struct({ id: Schema.String, name: Schema.String }) }),
 );
-const Visit = Schema.fromJsonString(Schema.Struct({ status: Schema.Number, warnings: Schema.Array(Schema.String) }));
 const PROVIDER_FAILED = "Authentication provider failed";
 
 interface Attempt {
@@ -158,15 +153,6 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				}),
 			).pipe(Effect.map(({ status }) => status));
 		},
-		productionVisit: (env: Readonly<Record<string, string>>) =>
-			Effect.gen(function* () {
-				tell(`a visitor comes to the app in production with ${JSON.stringify(env)}`);
-				const script = fileURLToPath(import.meta.resolve("#test/app/production.ts"));
-				const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", script], {
-					env: { "BETTER_AUTH_SECRET": "production-story-secret-with-at-least-32-characters", "NODE_ENV": "production", ...env },
-				});
-				return exitCode === 0 ? Schema.decodeUnknownSync(Visit)(stdout) : stderr;
-			}).pipe(Effect.provide(NodeServices.layer)),
 		providerFails: () =>
 			Effect.sync(() => {
 				tell("the authentication provider throws an error that carries a token, a password and a cookie");

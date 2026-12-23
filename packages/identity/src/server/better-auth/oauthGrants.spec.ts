@@ -1,12 +1,11 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { existingGrants, HOUR, oauthGrants } from "#test/better-auth/oauthGrants.ts";
+import { existingGrants, oauthGrants } from "#test/better-auth/oauthGrants.ts";
 
-const DESKTOP = { clientId: "desktop", scopes: ["mcp"] };
-const PHONE = { clientId: "phone", scopes: ["mcp"] };
+const DESKTOP = { clientId: "desktop", connectedAt: "2026-11-04T12:00:00.000Z", name: "Claude", scopes: ["mcp"] };
+const PHONE = { clientId: "phone", connectedAt: "2026-11-04T11:00:00.000Z", name: null, scopes: ["mcp"] };
 
 oauthGrants.it(
-	"alice sees her clients with their scopes, and revoking her desktop takes its grant and its tokens but not her phone's or bob's",
+	"alice sees her clients by name with the newest connection first, and revoking her desktop takes its grant and its tokens but not her phone's or bob's",
 	[existingGrants],
 	function* ({ list, revokeClient, storedTokens, subject }) {
 		yield* outcomes([
@@ -61,22 +60,6 @@ oauthGrants.it(
 		yield* outcomes([
 			["alice, denied", () => subject("alice", "desktop"), "refused"],
 			["bob", () => subject("bob", "desktop"), "bob"],
-		]);
-	},
-);
-
-oauthGrants.it(
-	"a ban for an hour refuses alice's grant until one millisecond after it ends, and bob's ban for good never ends",
-	[existingGrants],
-	function* ({ ban, subject, timePasses }) {
-		yield* ban("alice", "for an hour");
-		yield* ban("bob", "for good");
-
-		yield* outcomes([
-			["alice, just banned", () => subject("alice", "desktop"), "refused"],
-			["alice, when the hour ends", () => timePasses(HOUR).pipe(Effect.andThen(subject("alice", "desktop"))), "refused"],
-			["alice, a millisecond later", () => timePasses(1).pipe(Effect.andThen(subject("alice", "desktop"))), "alice"],
-			["bob, a day later", () => timePasses(24 * HOUR).pipe(Effect.andThen(subject("bob", "desktop"))), "refused"],
 		]);
 	},
 );

@@ -5,7 +5,6 @@ export type PgBossOperation =
 	| "activeJobs"
 	| "counts"
 	| "deadLetteredJobs"
-	| "deleteQueue"
 	| "enqueue"
 	| "failedJobs"
 	| "getJob"
@@ -13,23 +12,18 @@ export type PgBossOperation =
 	| "install"
 	| "inspect"
 	| "register"
-	| "refreshQueueStats"
 	| "retry"
 	| "runScheduleNow"
 	| "settle"
 	| "start"
-	| "stop"
-	| "unschedule";
+	| "stop";
 
 export class PgBossNotFoundError extends Data.TaggedError("PgBossNotFoundError")<{
-	readonly operation: "deleteQueue" | "runScheduleNow" | "unschedule";
 	readonly queue: string;
-	readonly key?: string;
+	readonly key: string;
 }> {
 	override get message(): string {
-		return this.operation === "deleteQueue"
-			? `Queue ${this.queue} does not exist`
-			: `Schedule ${this.queue} with key ${JSON.stringify(this.key ?? "")} does not exist`;
+		return `Schedule ${this.queue} with key ${JSON.stringify(this.key)} does not exist`;
 	}
 }
 
@@ -70,10 +64,16 @@ export class PgBossQueueOptionsError extends Data.TaggedError("PgBossQueueOption
 
 export class PgBossQueueNamesError extends Data.TaggedError("PgBossQueueNamesError")<{
 	readonly missing: readonly string[];
+	readonly service: string;
 	readonly unexpected: readonly string[];
 }> {
 	override get message(): string {
-		return `Queue names differ from their declaration: missing [${this.missing.join(", ")}], unexpected [${this.unexpected.join(", ")}]`;
+		const list = `the queue names in makePgBoss("${this.service}", […])`;
+		return [
+			`${this.service} cannot start, because its jobs and its queue names differ.`,
+			...this.unexpected.map((name) => `Add "${name}" to ${list}: a job with this name is in the jobs of its layer.`),
+			...this.missing.map((name) => `Add the job "${name}" to the jobs of its layer, or take the name out of ${list}.`),
+		].join(" ");
 	}
 }
 

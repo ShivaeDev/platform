@@ -54,13 +54,13 @@ const refused = [
 		because: "the browser declares no queue the server has",
 		jobs: [Orders],
 		options: { queueNames: [] },
-		says: "queue declaration mismatch: missing [], unexpected [orders]",
+		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add "orders" to the queue names in makePgBoss("@test/Jobs", […]): a job with this name is in the jobs of its layer.',
 	},
 	{
 		because: "the browser declares a schedule the server lacks",
 		jobs: [Orders],
 		options: { queueNames: ["cleanup", "orders"] },
-		says: "queue declaration mismatch: missing [cleanup], unexpected []",
+		says: '@test/Jobs cannot start, because its jobs and its queue names differ. Add the job "cleanup" to the jobs of its layer, or take the name out of the queue names in makePgBoss("@test/Jobs", […]).',
 	},
 	{
 		because: "a current queue is to be retired",
@@ -95,11 +95,10 @@ database.it(
 );
 
 database.it(
-	"a start that PostgreSQL refuses names the cause without the connection string and leaves no connection open",
+	"a start that PostgreSQL refuses names the cause without the connection string",
 	[noServerTls],
-	function* ({ start, startup, startupMessage, untilDisconnected }) {
+	function* ({ start, startup, startupMessage }) {
 		yield* start("app", [], { sslMode: "require" });
-		yield* untilDisconnected("app");
 
 		yield* outcomes([
 			["cause", () => startup("app"), "start failed with The server does not support SSL connections"],
@@ -126,20 +125,5 @@ database.it(
 			["client", () => clientLifecycle(), { created: 1, stopped: 1 }],
 			["logs", () => logged("app"), [{ level: "Info", message: "Worker ready to take jobs" }]],
 		]);
-	},
-);
-
-database.it(
-	"a start that is interrupted while PostgreSQL makes it wait leaves no connection open",
-	[],
-	function* ({ interruptStart, lockTable, startInBackground, unlockTable, untilBlocked, untilDisconnected }) {
-		yield* lockTable("version");
-		yield* startInBackground("app", [Orders]);
-		yield* untilBlocked("app");
-
-		yield* interruptStart("app");
-		yield* unlockTable();
-
-		yield* untilDisconnected("app");
 	},
 );

@@ -5,7 +5,7 @@ import { traced } from "#test/notes-app/traced.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 notesApp.it(
-	"the app's spans are named by route and not by address, continue the trace of the caller, and share one prefix per package",
+	"the app's spans are named by route and not by address, continue the trace of the caller, and leave out the check of secret fields",
 	[servesSite, signedIn("alice"), traced()],
 	function* ({ asksFor, exportedSpanNamesWithPrefixes, reads, serverSpan, serverSpanNames, stops }) {
 		const caller = { parentSpanId: "0123456789abcdef", traceId: "0123456789abcdef0123456789abcdef" };
@@ -19,21 +19,7 @@ notesApp.it(
 			["requests", () => serverSpanNames(), ["POST", "POST /old-api", "POST /rpc"]],
 			["the old API's", () => serverSpan("POST /old-api"), { attributes: { "http.route": "/old-api" }, ...caller }],
 			["one no route matches", () => serverSpan("POST"), { attributes: expect.not.objectContaining({ "http.route": expect.anything() }) }],
-			[
-				"the host's and the database's, and none of the check of secret fields",
-				() => exportedSpanNamesWithPrefixes("Errors.", "Server.", "Sql."),
-				[
-					"Server.hostTransport",
-					"Server.pageScript",
-					"Server.prerenderedPages",
-					"Sql.applyPostgresSettings",
-					"Sql.assertPostgresMigrations",
-					"Sql.listenForChanges",
-					"Sql.makePostgresClient",
-					"Sql.pendingPostgresMigrations",
-					"Sql.postgresStream",
-				],
-			],
+			["the check of secret fields", () => exportedSpanNamesWithPrefixes("Errors."), []],
 		]);
 	},
 );

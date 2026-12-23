@@ -77,15 +77,7 @@
 			"matchPackageNames": ["effect", "@effect/**"]
 		},
 		{
-			"description": "`@types/pg` describes the `pg` runtime, so both move in one update and never drift apart. The update runs whenever either side has one instead of waiting for the daily patch window.",
-			"groupName": "pg",
-			"groupSlug": "pg",
-			"matchPackageNames": ["pg", "@types/pg"],
-			"schedule": ["at any time"],
-			"updateNotScheduled": true
-		},
-		{
-			"description": "TypeScript's releases are trusted after two days instead of seven. pnpm can only skip its own wait for a package, so both workspace files exclude TypeScript and this rule does the waiting. The catalog names the package twice, as `typescript` and as the alias `@typescript/native`, so both move in one update.",
+			"description": "TypeScript's releases are trusted after two days instead of seven. pnpm can only skip its own wait for a package, so both workspace files exclude TypeScript and this rule does the waiting.",
 			"groupName": "typescript",
 			"groupSlug": "typescript-{{{newVersion}}}",
 			"matchPackageNames": ["typescript"],

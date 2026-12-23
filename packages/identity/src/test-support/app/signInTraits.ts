@@ -1,6 +1,5 @@
 import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
 import { allowedAccounts } from "#server/better-auth/allowedAccounts.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { gitHub } from "#test/app/gitHub.ts";
@@ -78,10 +77,10 @@ export const usersAreRenamed = configured(
 	},
 );
 
-export function roleSeedFailsFor(name: string) {
-	return app.trait("configured", `the app cannot store the starting role of ${name}`, (state) => {
+export function roleSeedFailsFor(...names: readonly string[]) {
+	return app.trait("configured", `the app cannot store the starting role of ${names.join(" and ")}`, (state) => {
 		function onSignIn(userId: string) {
-			return nameIn(state)(userId) === name ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
+			return names.includes(nameIn(state)(userId) ?? "") ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
 		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
 	});
@@ -111,6 +110,10 @@ export const twoSignInsPerMinute = configured(
 	},
 );
 
+export const twoPasswordChangesPerMinute = configured("a visitor may try to change a password twice a minute", (settings) => {
+	settings.options = { ...settings.options, rateLimit: { customRules: { "/change-password": { max: 2, window: 60 } } } };
+});
+
 export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0.0.1, which names each visitor in X-Real-IP", (settings) => {
 	Object.assign(settings.env, { "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" });
 });
@@ -118,13 +121,6 @@ export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0
 export const secondServer = app.trait("listening", "a second server of the same app runs beside the first", function* (state) {
 	state.secondHost = yield* startHost(state.settings);
 });
-
-export const sharedLimits = [
-	configured("the host keeps its limits in PostgreSQL", (settings) => {
-		settings.store = postgresStore;
-	}),
-	secondServer,
-];
 
 export const limitStorageIsGone = app.trait("listening", "the table that keeps the limits is gone", () =>
 	Effect.flatMap(SqlClient.SqlClient, (sql) => sql`drop table rate_limit_windows`),

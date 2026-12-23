@@ -94,7 +94,7 @@ yield* withIsolatedDatabase(firstMigration, { template: "empty" });
 
 ## Ordinary tests: rollback
 
-A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit, after `...postgres`. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint.
+A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit, after `...postgres`. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint. An operation with a rate limit refuses to run there, because it counts outside the transaction.
 
 - Nothing commits, so no `NOTIFY` and no published change ever comes.
 - Stories that run at the same time wait for each other when they write the same row or unique key. Give them different keys.

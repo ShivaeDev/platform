@@ -1,9 +1,0 @@
-{"path":"packages/quality/src/rules/comments/patterns.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/dependencyPins.spec.ts","rule":"tests/grouped-outcomes","count":3}
-{"path":"packages/quality/src/rules/exportsShapePrivate.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/importsShape.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/privateTestImports.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/publishedTesting.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/sourceConditions.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/suppressions/biomeWeakenings.spec.ts","rule":"tests/grouped-outcomes","count":1}
-{"path":"packages/quality/src/rules/unusedBuildEntryDirname.spec.ts","rule":"tests/grouped-outcomes","count":1}

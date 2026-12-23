@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { evaluate } from "#engine/evaluate.ts";
 import { type ReportContext, render } from "#report/render.ts";
-import { levels, violation } from "#test/violations.ts";
+import { knownRules, violation } from "#test/violations.ts";
 
-const known = levels({ "local/todo": "error", "structure/max-lines": "error" });
+const known = knownRules(["local/todo", "structure/max-lines"]);
 
 function context(overrides: Partial<ReportContext> = {}): ReportContext {
 	return {
-		baseline: "quality-baseline.jsonl",
 		checked: 12,
 		descriptions: new Map([["structure/max-lines", "Keep each module to one job."]]),
 		exceptions: "quality.config.ts exceptions",
