@@ -3,6 +3,7 @@ import { Effect, Queue } from "effect";
 
 export interface ApnsRequest {
 	readonly body: unknown;
+	readonly bytes: number;
 	readonly connection: number;
 	readonly headers: Readonly<Record<string, string>>;
 	readonly sealed: string | undefined;
@@ -47,6 +48,7 @@ export const fakeApns = Effect.fnUntraced(function* () {
 			const parsed: unknown = JSON.parse(body);
 			const request: ApnsRequest = {
 				body: parsed,
+				bytes: Buffer.byteLength(body),
 				connection,
 				headers: plainHeaders(headers),
 				sealed: sealedOf(parsed),

@@ -100,7 +100,7 @@ push.it(
 		yield* timePasses("1 minute");
 
 		const [invalid, invalidAgain] = yield* appleRequests("InvalidProviderToken");
-		const [expired, renewed] = yield* appleRequests("ExpiredProviderToken");
+		const expiredAttempts = yield* appleRequests("ExpiredProviderToken");
 		yield* outcomes([
 			["phones that alice's next message goes to", () => stillRegistered("alice"), APPLE_ANSWERS.slice(1).map(([, reason]) => reason)],
 			["429, attempts within a minute", throttled, 1],
@@ -108,7 +108,8 @@ push.it(
 			["wrong topic, next attempt", () => deliveryTo("BadTopic"), "completed"],
 			["503, next attempt", () => deliveryTo("ServiceUnavailable"), "completed"],
 			["invalid provider token, next attempt", invalidAgain?.headers.authorization, invalid?.headers.authorization],
-			["expired provider token, next attempt", renewed?.headers.authorization, expect.not.stringMatching(expired?.headers.authorization ?? "")],
+			["expired provider token, attempts", expiredAttempts.length, 2],
+			["expired provider token, tokens of their own", new Set(expiredAttempts.map(({ headers }) => headers.authorization)).size, 2],
 		]);
 	},
 );
