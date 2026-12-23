@@ -1263,9 +1263,6 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

@@ -76,7 +76,7 @@ export const Pin = command("pin", {
 export function newApplication() {
 	return project.trait(
 		"project",
-		"a new application, in a folder named modules, imports both module lists and has no module yet, only the kits its tests use",
+		"a new application, in a folder named modules, imports the three generated lists and has no module yet, only the kits its tests use",
 		function* (engine) {
 			const path = yield* Path.Path;
 			engine.root = yield* projectIn(path.join(engine.root, "modules", "my-app"));

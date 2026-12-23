@@ -50,7 +50,7 @@ export function otlpReadoutApp(protobuf: boolean, immediate = false) {
 			);
 			return { contexts, host, receiver };
 		},
-		inspect: ({ receiver }) => ({ errors: receiver.errors(), queries: receiver.queries(), spans: receiver.spans.map(({ name }) => name) }),
+		inspect: ({ receiver }) => ({ errors: receiver.errors(), spans: receiver.spans.map(({ name }) => name) }),
 		layer: Logger.layer([]),
 		name: `${protobuf ? "protobuf" : "JSON"} telemetry${immediate ? " in flight" : ""}`,
 		stages: [],
