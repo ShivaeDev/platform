@@ -47,7 +47,6 @@ export function teardownVerbs(engine: DatabaseEngine, tell: Tell) {
 		untilPgBossStopsWorking: () => {
 			tell("wait until pg-boss is asked to stop working");
 			return until(
-				engine,
 				"pg-boss is asked to stop working",
 				Effect.sync(() => (engine.pgBossStops.length > 0 ? true : undefined)),
 			);
@@ -69,7 +68,6 @@ export function teardownVerbs(engine: DatabaseEngine, tell: Tell) {
 		untilWorkersDrain: (count: number) => {
 			tell(`wait until pg-boss is asked to drain ${count} worker registrations`);
 			return until(
-				engine,
 				`${count} worker registrations are draining`,
 				Effect.sync(() => (engine.pgBossStops.filter((stop) => stop.startsWith("stop working ")).length >= count ? true : undefined)),
 			);
