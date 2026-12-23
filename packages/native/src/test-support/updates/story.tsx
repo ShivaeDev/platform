@@ -57,6 +57,7 @@ export const pageUpdates = storyKit({
 			return waitsForUpdater(engine, openOf(engine).phone.reloadsPage());
 		}
 		return {
+			canRestart: () => Effect.sync(() => document.querySelector("[data-notice=success] button:not(:disabled)")?.textContent === "Restart"),
 			click: Effect.fnUntraced(function* (name: string) {
 				const before = restartCount(engine);
 				yield* driver(engine, story.tell).click({ name, role: "button" });
@@ -95,7 +96,7 @@ export const pageUpdates = storyKit({
 			},
 			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
-			offer: () => Effect.sync(() => document.querySelector("aside p")?.textContent),
+			offer: () => Effect.sync(() => document.querySelector("[data-notice=success] p")?.textContent),
 			pageReloads: () => {
 				story.tell("the page loads again");
 				return reloads();
@@ -117,7 +118,7 @@ export const pageUpdates = storyKit({
 				yield* reloads();
 				return routeShown();
 			}),
-			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
+			problem: () => Effect.sync(() => document.querySelector("[data-notice=failure] p")?.textContent),
 			publishes: (name: string, options: Publication = {}) => {
 				const { blank = false, flickers = false, forged } = options;
 				const drawn = [blank ? ", which draws nothing" : "", flickers ? ", which empties what it drew at once" : ""].join("");

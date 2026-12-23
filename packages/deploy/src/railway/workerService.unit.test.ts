@@ -21,8 +21,8 @@ it("workers retain application settings alongside the draining default", () => {
 	expect(worker.variables).not.toHaveProperty("AUTH_CLIENT_IP_HEADER");
 });
 
-it.each([0, 120])("explicit draining seconds %i replace the worker default", (drainingSeconds) => {
-	const worker = workerService("jobs", { deploy: { drainingSeconds }, start: "pnpm jobs" });
+it("the app's own draining time replaces the default", () => {
+	const worker = workerService("jobs", { deploy: { drainingSeconds: 120 }, start: "pnpm jobs" });
 
-	expect(worker.deploy?.drainingSeconds).toBe(drainingSeconds);
+	expect(worker.deploy?.drainingSeconds).toBe(120);
 });

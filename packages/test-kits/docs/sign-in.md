@@ -4,7 +4,9 @@ For someone whose story starts with a person who is already signed in, or is abo
 
 ## Start signed in
 
-`mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
+A story that starts the whole app writes [`host.signedIn("alice")`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and needs nothing else from here.
+
+On another host, `mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
 
 ```ts
 import { AUTH_TEST_SECRET, mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -17,6 +19,8 @@ const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
 
 - **The host** runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`; otherwise it refuses the session.
 - **`providerAccounts`** links accounts as if the person had signed in there. The tokens are stored as Better Auth stores them, encrypted when the declaration says so.
+- **`password`** gives her a password, for a story that asks for it. Without one, she can only use the session she has.
+- **`emailVerified: false`** leaves her address unconfirmed.
 - **What you get** is the user, the session, its token, and `headers` and `cookies` for a client.
 
 For an HTTP visitor, put the cookies into its jar. Mint with the visitor's public URL, because the cookie belongs to that host:
@@ -33,12 +37,11 @@ yield* ada.seedCookies(cookies);
 
 These take a Better Auth instance: the application's own, or `storyAuth(declaration, host)`.
 
-| You want                                     | Use                                                                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A user with fields of your own               | `signedInUser(auth, fields)`                                                                                                                                      |
-| The same user again, after a session ran out | `signInAgain(auth, userId)`, on the story's clock                                                                                                                 |
-| A user with a password                       | `passwordUser`. Give it a `passwordHash` when hashing is not what the story is about                                                                              |
-| Which provider credentials are stored        | `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`. It says which are stored and never returns their values |
+| You want                                     | Use                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A user with fields of your own               | `signedInUser(auth, fields)`                                                         |
+| The same user again, after a session ran out | `signInAgain(auth, userId)`, on the story's clock                                    |
+| A user with a password                       | `passwordUser`. Give it a `passwordHash` when hashing is not what the story is about |
 
 ## Sign in through another provider
 

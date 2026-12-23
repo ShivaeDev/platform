@@ -1,12 +1,11 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hasPermission, type Permission } from "#permission.ts";
-import { Access, AccessWithReaderTwice, AssignRoles, ReadAllUsers, ReadJobDetails, ReadJobs, ReadUsers } from "#test/policy.ts";
+import { Access, AssignRoles, ReadAllUsers, ReadJobDetails, ReadJobs, ReadUsers } from "#test/policy.ts";
 
 type RoleName = typeof Access.Role.Type;
 
 interface AccessEngine {
-	access: typeof Access | typeof AccessWithReaderTwice;
 	role: RoleName | undefined;
 }
 
@@ -36,30 +35,14 @@ function signedInRole({ role }: AccessEngine) {
 }
 
 export const accessStory = storyKit({
-	create: (): AccessEngine => ({ access: Access, role: undefined }),
+	create: (): AccessEngine => ({ role: undefined }),
 	name: "application access",
-	stages: ["policy", "session"],
+	stages: ["session"],
 	verbs: (engine) => ({
-		decodeRole: (stored: string) => outcomeOf(Schema.decodeUnknownEffect(engine.access.Role)(stored)),
-		resolve: (stored: string) => outcomeOf(engine.access.resolve(stored)),
-		resolvedGrants: () =>
-			Effect.gen(function* () {
-				const role = yield* signedInRole(engine);
-				return grantNames((yield* engine.access.resolve(role)).permissions);
-			}),
-		shownGrants: () => Effect.map(signedInRole(engine), (role) => grantedOf(engine.access.grants(role))),
+		resolve: (stored: string) => outcomeOf(Access.resolve(stored)),
+		shownGrants: () => Effect.map(signedInRole(engine), (role) => grantedOf(Access.grants(role))),
 	}),
 });
-
-export function readerDeclaredTwice() {
-	return accessStory.trait(
-		"policy",
-		"the role set declares reader with users.read and jobs.read, then again with roles.assign under a name known only at runtime",
-		(engine) => {
-			engine.access = AccessWithReaderTwice;
-		},
-	);
-}
 
 export function signedIn(role: RoleName) {
 	return accessStory.trait("session", `alice is already signed in as a ${role}`, (engine) => {

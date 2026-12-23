@@ -3,12 +3,10 @@ import { JobsPage } from "@shivaedev/admin/jobs/Page.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
 
 const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 
@@ -17,7 +15,7 @@ export const foundationAdmin = storyKit({
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const host = yield* startHost();
-		const visitor = yield* httpVisitor(host.baseUrl);
+		const visitor = yield* host.visitor();
 		return { host, people: new Map([["visitor", visitor]]) };
 	},
 	inspect: ({ host, people }) => ({ baseUrl: host.baseUrl, people: [...people.keys()] }),
@@ -62,6 +60,6 @@ export const foundationAdmin = storyKit({
 
 export function signedInAs(name: string, role: typeof AppAccess.Role.Type) {
 	return foundationAdmin.trait("accounts", `${name} is signed in with the ${role} role`, function* ({ host, people }) {
-		people.set(name, yield* signedInVisitor(host, name, role));
+		people.set(name, yield* host.signedIn(name, { role }));
 	});
 }
