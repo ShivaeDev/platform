@@ -79,13 +79,13 @@ export const notes = {
 
 `Notes` is what [`defineModule`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) returned, and `migrationsIn` reads the `migrations` folder beside the file. The numbers of the migrations count through the whole app. Leave out what a module does not have, and add what else it brings:
 
-| Field               | What it brings                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requestServices`   | services that are built for each call because they need to know who is calling                                                                                                 |
-| `ports`             | services from outside that a test may want to replace                                                                                                                          |
-| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                                                       |
-| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                                                          |
-| `group`, `handlers` | [operations that you serve by hand](https://github.com/ShivaeDev/platform/tree/main/packages/contract#operations-declared-without-run), such as a stream, in place of `module` |
+| Field               | What it brings                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `requestServices`   | services that are built for each call because they need to know who is calling                        |
+| `ports`             | services from outside that a test may want to replace                                                 |
+| `admin`             | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)              |
+| `queues`, `workers` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) |
+| `group`, `handlers` | operations that you serve by hand, in place of `module`                                               |
 
 Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
 
@@ -95,6 +95,7 @@ Say in the description where the jobs run:
 
 ```ts
 export const app = {
+	auth: AppAuth,
 	database: {},
 	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
 	modules: appModules([notes]),
@@ -102,6 +103,8 @@ export const app = {
 ```
 
 With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). `pgBossLayer` comes from [`@shivaedev/jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. Leave it out if your app has no Better Auth.
 
 At a deployment, a new release takes over the jobs only when the old one has finished its own. [Deploying](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases) shows what that needs.
 
@@ -118,7 +121,7 @@ The `sessions` that `web` returns are the app's sign-in, and the server asks the
 | any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie. |
 | somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.           |
 
-You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#mount-better-auth), and the calls, the sign-in and your own routes all follow that list:
+You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md), and the calls, the sign-in and your own routes all follow that list:
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, {
@@ -142,7 +145,7 @@ With `spa`, an address that is no file opens the app, so a link to `/notes/42` w
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
-To tell people with an open tab that there is a new release, use `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts`. It works when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
+People with an open tab [learn of a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) by themselves.
 
 If people also type `example.com` for `www.example.com`, list it, and they are led to the same page at `PUBLIC_URL`:
 
@@ -210,7 +213,7 @@ A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. T
 
 An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains what is announced and what is not.
 
-This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. With a transaction pooler the app does not start.
+This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. **With a pooler in transaction mode, such as PgBouncer, the app starts, but no page ever hears of a change and nothing reports it.** When the connection is lost, the server listens again within seconds and lets every open page read again.
 
 ## When somebody leaves in the middle
 
@@ -308,15 +311,16 @@ A tool that runs only beside its user, with no database or no sign-in, is descri
 
 ## Test it
 
-A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) and calls it as a person would. Give it your description and `replacements` for what it must not reach, and its settings through Effect's `ConfigProvider`:
+A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) and calls it as a person would. Give `startedHost` your app, with `replacements` for what it must not reach:
 
 ```ts
-const settings = ConfigProvider.fromEnv({ env: { DATABASE_URL: databaseUrl, PORT: "0" } });
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-export const host = webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web).pipe(Layer.provide(ConfigProvider.layer(settings)));
+const host = yield* startedHost(webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web));
+const visitor = yield* host.visitor();
 ```
 
-`PORT: "0"` takes any free port. The [starter's kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/host.ts) is one to copy.
+[test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) shows how to change its settings and how to put it behind a proxy.
 
 ## Install
 

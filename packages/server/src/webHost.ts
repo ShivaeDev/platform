@@ -58,11 +58,11 @@ type Guarded<TApp, TWeb> = TWeb extends { readonly sessions: Layer.Any }
 		: TWeb extends { readonly policy: "loopback" }
 			? unknown
 			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
-// A description without jobs would leave its modules' workers out without a word.
+// A description without jobs would leave its modules' workers and the session sweep out without a word.
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
-	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">>] extends [never]
+	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown
-		: { readonly "Modules with workers need jobs in the description": never }
+		: { readonly "Modules with workers, and auth, need jobs in the description": never }
 	: unknown;
 
 export function webHost<const TApp extends AppDescription, TWeb extends WebOptions, E, R>(
@@ -76,20 +76,20 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 			Effect.gen(function* () {
 				// The web options need the opened services, so an address or a proxy setting that refuses the start is read here first.
 				yield* hostTransport({});
-				const release = yield* announcedRelease;
+				const release = app.jobs?.runIn === "web" ? yield* announcedRelease : undefined;
 				const modules = yield* describedModules(app);
 				if (app.jobs?.runIn === "worker") {
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 				}
 				const served = Effect.gen(function* () {
 					const group = rpcGroup(modules);
-					const options = webOptions(yield* web, group, modules, release);
+					const options = webOptions(yield* web, group, modules);
 					yield* sensitive.serve({ group });
 					return servedHost(options, sensitive);
 				});
 				return Layer.unwrap(served).pipe(
-					Layer.provideMerge(describedServices(app, modules, "web")),
-					Layer.provideMerge(describedDatabase(app, modules, "web", app.jobs?.runIn === "web" ? release : undefined)),
+					Layer.provideMerge(yield* describedServices(app, modules, "web")),
+					Layer.provideMerge(describedDatabase(app, modules, "web", release)),
 				);
 			}),
 		),
@@ -104,11 +104,10 @@ function webOptions(
 	{ maxBodySize, policy, services, sessions, ...web }: WebOptions,
 	group: ReturnType<typeof rpcGroup>,
 	modules: DescribedModules | undefined,
-	buildVersion: string | undefined,
 ) {
 	const shared = {
 		...web,
-		config: { ...(buildVersion === undefined ? {} : { buildVersion }), ...(maxBodySize === undefined ? {} : { maxBodySize }) },
+		config: maxBodySize === undefined ? {} : { maxBodySize },
 		services: Layer.mergeAll(Layer.empty, services ?? Layer.empty),
 	};
 	const served = {

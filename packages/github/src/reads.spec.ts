@@ -2,7 +2,6 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { script } from "#test/callers.ts";
-import { DIFF } from "#test/fakeGitHub.ts";
 import { enterprise, github } from "#test/github.ts";
 import { answers, checkRuns, listLeadsElsewhere } from "#test/traits.ts";
 
@@ -102,7 +101,7 @@ const tree = {
 	url: "https://api.github.com/tree",
 };
 
-github.it("each typed read returns its record, and a diff comes back as GitHub's text", [], function* ({ call, readTyped }) {
+github.it("each typed read returns its record", [], function* ({ readTyped }) {
 	yield* outcomes([
 		["issue", () => readTyped("issue"), issue],
 		["closed issues", () => readTyped("closed issues"), [{ hasNext: false, items: [closedIssue], skipped: 0 }]],
@@ -113,7 +112,6 @@ github.it("each typed read returns its record, and a diff comes back as GitHub's
 		["comparison", () => readTyped("comparison"), { aheadBy: 1, behindBy: 0, commits: [commit], files: [file], status: "ahead", totalCommits: 1 }],
 		["tree", () => readTyped("tree"), tree],
 		["permission", () => readTyped("permission"), { permission: "write", roleName: "maintain", user }],
-		["diff", () => call("diff"), DIFF],
 	]);
 });
 
@@ -160,7 +158,7 @@ github.it(
 github.it("a list never leaves GitHub's own origin, by a link or by a redirect", [listLeadsElsewhere], function* ({ call, callsSent }) {
 	yield* outcomes([
 		["linked elsewhere", () => call("list"), `cross-origin next link on ${PULLS_PATH}`],
-		["redirected elsewhere", () => call("list"), `transport failure at ${PULLS_PATH}`],
+		["redirected elsewhere", () => call("list"), `transport failure at ${PULLS_PATH}: fetch failed, unexpected redirect`],
 		["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`, `${PULLS} 302 ${WITH_TOKEN}`]],
 	]);
 });
@@ -195,7 +193,6 @@ github.it("every kind of call fails on an answer over its caller's limit, also w
 		["read", () => call("read", 8), over],
 		["list", () => call("list", 8), over],
 		["write", () => call("write", 8), over],
-		["diff", () => call("diff", 8), over],
 		["GraphQL", () => call("graphql", 8), over],
 		["typed read", () => readTyped("issue", 8), over],
 		["typed list", () => readTyped("files", 8), over],
@@ -217,7 +214,7 @@ enterprise.it(
 	"every kind of call to a GitHub Enterprise address keeps its path, and GraphQL goes to /api/graphql",
 	[],
 	function* ({ call, requests }) {
-		for (const kind of ["read", "list", "diff", "write", "graphql", "artifact"] as const) {
+		for (const kind of ["read", "list", "write", "graphql", "artifact"] as const) {
 			yield* call(kind);
 		}
 
@@ -228,7 +225,6 @@ enterprise.it(
 			`GET ${root}/pulls 200 ${WITH_TOKEN}`,
 			`GET ${root}/pulls?page=2 200 ${WITH_TOKEN}`,
 			`GET ${root}/pulls?page=3 200 ${WITH_TOKEN}`,
-			`GET ${root}/pulls/1 200 ${WITH_TOKEN}`,
 			`POST ${root}/issues 201 ${WITH_TOKEN}`,
 			`POST /api/graphql 200 ${WITH_TOKEN}`,
 			`GET ${root}/actions/artifacts/7/zip 302 ${WITH_TOKEN}`,

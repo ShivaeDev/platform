@@ -2,55 +2,11 @@
 
 Reusable TypeScript packages for Effect-based applications. The packages share native Effect data, service and lifecycle conventions. Published packages may change quickly before 1.0.
 
-## Native Effect framework
-
-The [framework design](./docs/framework/README.md) explains the application path and its boundaries.
-
-Every package has a README for people and agents using it and a short `AGENTS.md` for agents changing it. Published packages ship their README, and `docs/` where they have one, to npm; agent instructions stay in the repository.
-
 ## Packages
 
-- [`@shivaedev/service`](./packages/service): Declared service dependencies and private initialization, kept as native Effect services with native Layers and caller-owned scopes.
-- [`@shivaedev/changes`](./packages/changes): Commit-bound change channels that publish recorded changes only after their transaction commits.
-- [`@shivaedev/sql`](./packages/sql): Rows described once with an Effect model for writes, filters and decoded reads, through small repositories over native Effect SQL, transactions and migrations.
-- [`@shivaedev/contract`](./packages/contract): Query, command and stream declarations with typed rejections and refresh dependencies, compiled to native Effect RPC and bound to native AtomRpc queries.
-- [`@shivaedev/build`](./packages/build): An application's build setup: the generator that writes each defined module's wire and browser contract from its operations' `run` types.
-- [`@shivaedev/form`](./packages/form): Schema-based forms that keep input values, decoded submissions and fresh server data together, with optional React bindings.
-- [`@shivaedev/react`](./packages/react): Readable state for native Effect atom queries and actions, editors that join a record to its form, and session-owned client state.
-- [`@shivaedev/native`](./packages/native): One declaration of the phone app that wraps a web application, the Android and iOS projects generated from it, their signed releases to testers, the start of its page on the phone, the page origins its host admits and the files that connect it to the site.
-- [`@shivaedev/jobs`](./packages/jobs): Schema-defined PostgreSQL jobs and scoped pg-boss workers on the application's Effect services.
-- [`@shivaedev/test`](./packages/test): One Effect Vitest runner for tests and reusable fixtures, with the application's services and a controlled clock.
-- [`@shivaedev/test-sql`](./packages/test-sql): PostgreSQL test fixtures prepared once, per-test rollback and isolated databases for real commits.
-- [`@shivaedev/test-story`](./packages/test-story): Tests that read like short stories and run the real engine: a spec names its setup in domain words and acts through the application's verbs.
-- [`@shivaedev/platform`](./packages/platform): The framework in one dependency: a code-free shell that depends on every runtime piece, for applications that import each piece by its own name.
-- [`@shivaedev/errors`](./packages/errors): The shared failure taxonomy, typed field rejections and redaction of sensitive values, safe in the browser.
-- [`@shivaedev/environment`](./packages/environment): One fail-closed answer to whether a process is a deployment: only `NODE_ENV=development` or `test` means development.
-- [`@shivaedev/http`](./packages/http): Bounded bodies, typed status failures with retry hints, Fetch API handlers and client addresses for Effect's HTTP client and server.
-- [`@shivaedev/webhooks`](./packages/webhooks): Signed webhook deliveries verified, deduplicated and recorded with their queued work in one transaction.
-- [`@shivaedev/identity`](./packages/identity): Request identity, session resolution, transport trust and permission checks, with an optional Better Auth adapter.
-- [`@shivaedev/server`](./packages/server): The application host: migrations, native RPC and static assets over Node HTTP, session checks, redacted diagnostics, trace export, development mode and a runtime for Promise callers.
-- [`@shivaedev/mcp`](./packages/mcp): Identity-aware Effect MCP tools mounted on the application host.
-- [`@shivaedev/rate-limit`](./packages/rate-limit): Per-key rate limits with memory and PostgreSQL stores.
-- [`@shivaedev/email`](./packages/email): Transactional email with Resend and durable Effect jobs.
-- [`@shivaedev/events`](./packages/events): Durable event history and rebuildable SQL projections.
-- [`@shivaedev/reconciler`](./packages/reconciler): Change-driven background reconciliation with scoped supervision.
-- [`@shivaedev/discord`](./packages/discord): Discord integrations for Effect applications.
-- [`@shivaedev/command`](./packages/command): Child processes run to completion with typed exit failures, scoped lifetimes and explicit cwd and env.
-- [`@shivaedev/script`](./packages/script): Scripts for Effect applications.
-- [`@shivaedev/test-kits`](./packages/test-kits): Reusable story building blocks for Platform applications.
-- [`@shivaedev/browser-check`](./packages/browser-check): Local screenshots and smoke checks for running Platform apps.
-- [`@shivaedev/access`](./packages/access): Browser-safe role declarations and permission checks.
-- [`@shivaedev/admin`](./packages/admin): Explicit admin page contracts and a protected native Effect RPC registry.
-- [`@shivaedev/github`](./packages/github): Typed GitHub REST and GraphQL requests, conditional reads and resource budgets.
-- [`@shivaedev/create-app`](./packages/create-app): Creates and installs an application from the maintained starter and merges later starter releases into it.
-- [`@shivaedev/deploy`](./packages/deploy): Composable Railway web and worker services with overridable migration, proxy and draining defaults.
-- [`@shivaedev/releases`](./packages/releases): Explicit changesets and reproducible workspace releases.
-- [`@shivaedev/quality`](./packages/quality): Opinionated repository quality policy with shared tooling and minimal setup; counted existing debt keeps adoption practical without weakening the checks.
-- [`@shivaedev/types`](./packages/types): Type-only helpers shared by the packages, such as `Bivariant`.
-- [`@shivaedev/heavy-lock`](./packages/heavy-lock): Shared advisory lock that runs cooperating heavy commands one at a time across repositories.
-- [`@shivaedev/local-postgres`](./packages/local-postgres): Shared local PostgreSQL service preparation that preserves existing databases and data.
-- [`@shivaedev/vitest-rerun`](./packages/vitest-rerun): Reruns failed Vitest tests in a fresh process and lists the tests that only passed on a rerun in `flaky-tests.json` beside the JUnit report.
-- [`@shivaedev/skills`](./packages/skills): ShivaeDev's shared agent skills, distributed as committed repository files with simple updates and drift checks.
+[How Platform fits together](./docs/framework/README.md) shows how the parts work with each other and lists every package with its job. To begin, follow [your first app](./docs/framework/quickstart.md).
+
+Every package has a README for people and agents using it and a short `AGENTS.md` for agents changing it. Published packages ship their README, and `docs/` where they have one, to npm; agent instructions stay in the repository.
 
 Work Board, Work Fleet and the Work Board plugin are applications built on these packages, maintained in [ShivaeDev/work-apps](https://github.com/ShivaeDev/work-apps). This repository's plugin marketplace still installs the plugin with `/plugin install workboard --marketplace ShivaeDev/platform`; it builds the plugin from that repository.
 
@@ -106,7 +62,7 @@ Pending changesets choose archives only while the packed create-app version is a
 
 CI does not run on main: the merge queue ran it on the exact commit that becomes main, and nobody can push past the queue.
 
-A green pull request has run the tests related to it, dependants in other packages included; the merge queue runs all of them. The queue can therefore throw out a green pull request, and its owner reads the queue's run, fixes it and queues it again. Vitest's `--changed` picks the related tests by their imports. A change that imports cannot trace, such as the lockfile, a manifest, a workflow or the starter, runs every test, by the `forceRerunTriggers` in `script/test/adapters/workspace.ts`. The release PR runs everything too.
+A green pull request has run the tests related to it, dependants in other packages included; the merge queue runs all of them. The queue can therefore throw out a green pull request, and its owner reads the queue's run, fixes it and queues it again. Vitest's `--changed` picks the related tests by their imports. Some tests open files by path, which imports cannot trace. The table in `script/test/adapters/changedFiles.ts` names those tests for the starter, create-app, the skills and most of `script`. Every other change that imports cannot trace, such as the lockfile, a manifest or `ci.yml`, runs every test, by the `forceRerunTriggers` in `script/test/adapters/workspace.ts`. If the queue fails in a test that the pull request did not run, add its folder to the table. The release PR runs everything too.
 
 The number of test shards stands in the matrix of the `tests` job. The shards share the test files so that all of them end at about the same time, by the seconds each file took in the last merge-queue run that was over ten minutes before the checked commit was made, so that every shard finds the same run. A file of a single-worker project such as `:heavy` counts in full plus its start-up, because it runs alone after the others; any other file counts its seconds divided by the parallelism a runner reaches. The `timings` job of a merge-queue run saves the shards' JUnit reports as the `test-balancing` artifact for that.
 
@@ -122,4 +78,4 @@ Each shard's `coverage-tests-<shard>` artifact holds the LCOV report, `measured-
 
 `pnpm test:package` packs every publishable package once, validates its manifest, source maps and packed files, then installs clean consumers from the tarballs. Consumers use the catalog Effect versions, reject duplicate Effect installations, import every exported module under bundler and NodeNext resolution, check Platform's declarations with one TypeScript 7 compiler, reject `any` exports and run executable bins against real input, except create-app, which the packed starter runs. Executable packages on the Node platform declare its shared layer as an exact peer, because their consumers omit the repository's Effect overrides.
 
-Consumer type-error fixtures live in `script/package-check/fixtures`; declarative cases beside the runner describe optional-peer consumers and executable input. CI runs this gate in the merge queue and on the release PR.
+Consumer type-error fixtures live in `script/package-check/fixtures`; declarative cases beside the runner describe optional-peer consumers and executable input. CI runs this gate in the merge queue and on the release PR. `pnpm typecheck` also types the fixtures against the sources, so a fixture that uses a removed or changed export fails on the pull request.

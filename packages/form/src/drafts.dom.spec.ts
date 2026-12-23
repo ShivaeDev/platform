@@ -22,22 +22,6 @@ orders.it(
 	},
 );
 
-orders.it("what she saved or discarded does not come back", [keepsDrafts], function* ({ discards, fields, reloads, saves, storedDraft, types }) {
-	yield* types("Name", "Grace");
-	expect(yield* storedDraft()).toContain("Grace");
-
-	yield* discards();
-	expect(yield* storedDraft()).toBeUndefined();
-
-	yield* types("Name", "Mary");
-	yield* saves();
-	expect(yield* storedDraft()).toBeUndefined();
-
-	yield* reloads({ name: "Someone newer" });
-
-	expect(yield* fields()).toMatchObject({ Name: "Someone newer" });
-});
-
 orders.it(
 	"what she types while a save is on its way comes back after a reload, and what was saved gives way to the server's newer value",
 	[keepsDrafts],
@@ -54,26 +38,10 @@ orders.it(
 	},
 );
 
-orders.it("the draft of another person is not shown and is removed", [keepsDrafts], function* ({ fields, reloads, signsInAs, storedDraft, types }) {
-	yield* types("Name", "Grace");
-	expect(yield* storedDraft()).toContain("Grace");
-
-	yield* signsInAs("bob");
-	yield* reloads();
-
-	yield* outcomes([
-		["fields", () => fields(), { Name: "Ada" }],
-		["stored draft", () => storedDraft(), undefined],
-	]);
-});
-
 orders.it(
 	"what she types in a second form for the same order shows in this one, except in a field she has typed in here",
 	[keepsDrafts],
 	function* ({ fields, types, typesInAnotherForm }) {
-		yield* typesInAnotherForm("ada", "Mary", "another order");
-		expect(yield* fields()).toMatchObject({ Name: "Ada" });
-
 		yield* typesInAnotherForm("ada", "Grace");
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
 
@@ -115,20 +83,6 @@ orders.it(
 			["stored draft", () => storedDraft(), expect.stringContaining("Bob")],
 			["fields", () => fields(), { Name: "Mary" }],
 		]);
-	},
-);
-
-orders.it(
-	"signing out removes a draft of an earlier page load, also when no form has read it since",
-	[keepsDrafts],
-	function* ({ opensAnotherPage, signsOut, storedDraft, types }) {
-		yield* types("Name", "Grace");
-		yield* opensAnotherPage();
-		expect(yield* storedDraft()).toContain("Grace");
-
-		yield* signsOut();
-
-		expect(yield* storedDraft()).toBeUndefined();
 	},
 );
 

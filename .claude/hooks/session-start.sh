@@ -2,7 +2,7 @@
 # Prepares a Claude Code cloud session to run this repository's checks. The repository states every version it needs,
 # so the cloud environment stays generic and never needs an update when a version moves:
 #   Node           .node-version
-#   PostgreSQL     the image tag and server URL in packages/local-postgres/src/server/localContainer.ts and localPostgres.ts
+#   PostgreSQL     the major version of the image and the server URL in packages/local-postgres/src/server/localContainer.ts and localPostgres.ts
 # Every step skips work that is already done, so a resumed or cached session starts in seconds.
 set -euo pipefail
 
@@ -64,13 +64,12 @@ if ! command -v pnpm >/dev/null; then
   timeout 300 npm install -g "pnpm@$(sed -n 's/.*"packageManager": "pnpm@\([^+"]*\).*/\1/p' package.json)"
 fi
 
-# --- PostgreSQL: the major and minor of the pinned image, served on the port local setup expects ---
-tag="$(sed -n 's/.*"postgres:\([0-9][0-9.]*\)-alpine.*/\1/p' packages/local-postgres/src/server/localContainer.ts | head -1)"
+# --- PostgreSQL: the newest release of the major version local setup expects, on its port ---
+major="$(sed -n 's/.*"postgres:\([0-9]*\)\..*/\1/p' packages/local-postgres/src/server/localContainer.ts | head -1)"
 url="$(sed -n 's/.*LOCAL_SERVER = "\([^"]*\)".*/\1/p' packages/local-postgres/src/server/localPostgres.ts | head -1)"
-major="${tag%%.*}"
 port="${url##*:}"
 password="$(printf '%s' "$url" | sed -n 's#^postgresql://[^:]*:\([^@]*\)@.*#\1#p')"
-if [ -z "$tag" ] || [ -z "$port" ] || [ -z "$password" ]; then
+if [ -z "$major" ] || [ -z "$port" ] || [ -z "$password" ]; then
   echo "session-start: cannot read the PostgreSQL pin from local-postgres; update $0" >&2
   exit 1
 fi
@@ -90,14 +89,7 @@ if [ ! -x "/usr/lib/postgresql/$major/bin/postgres" ]; then
   fi
   aptOptions=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
   timeout 300 apt-get "${aptOptions[@]}" update -qq
-  # The pinned release when PGDG still serves it, otherwise the newest release of the same major version.
-  exact="$(apt-cache madison "postgresql-$major" | awk -v prefix="$tag-" 'index($3, prefix) == 1 { print $3; exit }')"
-  if [ -n "$exact" ]; then
-    DEBIAN_FRONTEND=noninteractive timeout 400 apt-get "${aptOptions[@]}" install -y -qq "postgresql-$major=$exact" "postgresql-client-$major=$exact"
-  else
-    echo "session-start: PostgreSQL $tag is gone from PGDG; installing the newest $major.x, which local setup may refuse" >&2
-    DEBIAN_FRONTEND=noninteractive timeout 400 apt-get "${aptOptions[@]}" install -y -qq "postgresql-$major"
-  fi
+  DEBIAN_FRONTEND=noninteractive timeout 400 apt-get "${aptOptions[@]}" install -y -qq "postgresql-$major"
 fi
 if ! pg_lsclusters --no-header | awk -v major="$major" -v port="$port" '$1 == major && $3 == port { found = 1 } END { exit !found }'; then
   pg_dropcluster "$major" main 2>/dev/null || true

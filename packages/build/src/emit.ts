@@ -17,7 +17,6 @@ export interface PlannedOperation {
 
 export interface PlannedModule {
 	readonly exportName: string;
-	readonly keyScope: Copied | undefined;
 	readonly middleware: Copied | undefined;
 	readonly module: Codegen.Import;
 	readonly name: string;
@@ -58,7 +57,7 @@ export function emit(planned: PlannedModule): string {
 		MATCHES,
 		moduleType,
 		SCHEMA,
-		...[planned.keyScope, planned.middleware, planned.subject].flatMap(importsIn),
+		...[planned.middleware, planned.subject].flatMap(importsIn),
 		...operations.flatMap((operation) => [
 			...importsIn(operation.payload),
 			...operation.rejections.map(([, imported]) => imported),
@@ -98,7 +97,6 @@ export function emit(planned: PlannedModule): string {
 		);
 		const fields = [
 			field("commands", client("command")),
-			field("keyScope", copied(planned.keyScope)),
 			field("middleware", copied(planned.middleware)),
 			`\tname: ${Codegen.literal(planned.name)},\n`,
 			field("payloads", payloads.length === 0 ? undefined : Codegen.code`{\n${payloads}\t}`),

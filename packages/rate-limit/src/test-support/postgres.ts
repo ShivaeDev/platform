@@ -1,7 +1,6 @@
 import { Context, Effect, Layer, Result } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
-import { advisoryXactLock } from "@shivaedev/sql/advisoryXactLock.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -44,16 +43,13 @@ export const postgres = storyKit({
 		burst: limiter.burst,
 		expireWindows: () => limiter.passTime(limit.window).pipe(Effect.andThen(storage.expireWindows)),
 		forget: limiter.forget,
-		race: () =>
+		raceForLastCall: () =>
 			Effect.gen(function* () {
-				const options = { ...limit, per: 1 };
-				const results = yield* raceWithLock({
-					effects: [
-						rateLimit(options).pipe(Effect.provideService(Store, Context.get(local, Store))),
-						rateLimit(options).pipe(Effect.provideService(Store, Context.get(remote, Store))),
-					],
-					lock: advisoryXactLock(`@shivaedev/rate-limit:${limit.key}`),
-				});
+				const here = rateLimit(limit).pipe(Effect.provideService(Store, Context.get(local, Store)));
+				const elsewhere = rateLimit(limit).pipe(Effect.provideService(Store, Context.get(remote, Store)));
+				yield* here;
+				// The holder's own attempt is rolled back, so both callers wait for the window's row and one admission is left.
+				const results = yield* raceWithLock({ effects: [here, elsewhere], lock: here });
 				return results
 					.map((result) => {
 						if (Result.isSuccess(result)) {
@@ -63,7 +59,6 @@ export const postgres = storyKit({
 					})
 					.sort();
 			}),
-		spanNamesOfAttempt: limiter.spanNamesOfAttempt,
 		storageUnavailable: () => sql`drop table rate_limit_windows`,
 	}),
 });

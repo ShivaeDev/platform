@@ -11,13 +11,12 @@ import { migrationSteps } from "@shivaedev/test-sql/server/migrationSteps.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { serverModules } from "#server/modules.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
+import { postgres } from "#test-support/postgres.ts";
 
 const deployments = storyKit({
+	...postgres,
 	name: "deployments",
 	around: (story) => withIsolatedDatabase(story, { template: "empty" }),
-	layer: postgres,
-	runIf: testDatabase,
 	stages: ["old schema"],
 	*create() {
 		const { migrations } = yield* serverModules;

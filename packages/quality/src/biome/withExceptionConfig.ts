@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { parseConfig, relocateConfig } from "#adapters/biome/relocateConfig.ts";
-import { browserOverrides } from "#biome/browserTargets.ts";
 import { exceptionConfig, type RulesOff } from "#biome/exceptionConfig.ts";
 import { gitIgnorePatterns } from "#biome/gitIgnorePatterns.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
@@ -23,26 +22,13 @@ function linterWithRulesOff(linter: unknown, off: RulesOff): unknown {
 
 export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(function* <TValue, TError, TRequirements>(
 	root: string,
-	paths: readonly string[],
 	declarations: readonly ExceptionDeclaration[],
 	run: (args: readonly string[]) => Effect.Effect<TValue, TError, TRequirements>,
 	nonEffectFolders: readonly string[] = [],
 	liftAdapters = false,
 ) {
 	const { includes, overrides, rules } = exceptionConfig(declarations);
-	const targets = yield* browserOverrides(root, paths);
 	const gitIgnores = gitIgnorePatterns(root, (yield* ignoredPaths(root)) ?? []);
-	if (
-		!liftAdapters
-		&& includes.length === 0
-		&& overrides.length === 0
-		&& Object.keys(rules).length === 0
-		&& nonEffectFolders.length === 0
-		&& targets.length === 0
-		&& gitIgnores.length === 0
-	) {
-		return yield* run([]);
-	}
 	const { config, text } = yield* Effect.gen(function* () {
 		for (const candidate of ["biome.json", "biome.jsonc"]) {
 			const content = yield* readOptionalText(join(root, candidate));
@@ -71,7 +57,7 @@ export const withExceptionConfig = Effect.fn("Biome.withExceptionConfig")(functi
 			includes: [...previousIncludes, ...includes.filter((pattern) => pattern !== "**"), ...gitIgnores, "!.worktrees"],
 		},
 		linter: linterWithRulesOff(own.linter, rules),
-		overrides: [...previousOverrides, ...overrides, ...targets],
+		overrides: [...previousOverrides, ...overrides],
 	};
 	const path = yield* relocateConfig(root, join(root, config), generated, nonEffectFolders, liftAdapters);
 	return yield* run([`--config-path=${path}`]);

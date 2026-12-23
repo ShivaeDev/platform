@@ -18,8 +18,8 @@ if (import.meta.env.MODE === "native") {
 const NOTES = `import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
-import { pageUpdate, takePageUpdate } from "@shivaedev/native/client/pageUpdate.ts";
 import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
 import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
 import { TabBar } from "@shivaedev/native/client/TabBar.ts";
@@ -45,9 +45,9 @@ export function showNotes(title) {
 	registry.mount(updateFromStore);
 	registry.subscribe(storeUpdate, ({ status }) => { update.textContent = status; }, { immediate: true });
 	const page = document.createElement("button");
-	page.onclick = () => registry.set(takePageUpdate, undefined);
-	registry.mount(takePageUpdate);
-	registry.subscribe(pageUpdate, ({ status }) => { page.textContent = status; }, { immediate: true });
+	page.onclick = () => registry.set(takeNewerPage, undefined);
+	registry.mount(takeNewerPage);
+	registry.subscribe(newerPage, (found) => { page.textContent = found?.by ?? "none"; }, { immediate: true });
 	const reminders = document.createElement("button");
 	reminders.onclick = () => registry.set(askForPush, undefined);
 	registry.mount(askForPush);
@@ -68,7 +68,7 @@ import { nativeApp } from "./nativeApp.ts";
 import { showNotes } from "./notes.ts";
 
 export const startPhone = startNative(nativeApp, () => showNotes("Notes on a phone")${started}).pipe(
-	Effect.catchTag("NativeStartFailed", ({ message }) => Effect.sync(() => document.body.append(message))),
+	Effect.catchTag("NativeFailed", ({ message }) => Effect.sync(() => document.body.append(message))),
 	Effect.andThen(Effect.never),
 	Effect.scoped,
 );

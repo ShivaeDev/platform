@@ -17,9 +17,6 @@ export const memory = storyKit({
 		limitTo: (policy: Partial<Pick<RateLimitOptions, "per" | "window">>) => limiter.invalid({ ...limit, ...policy }),
 		now: limiter.now,
 		passTime: limiter.passTime,
-		raceForLastCall: () => limiter.burst(2, { ...limit, per: 1 }),
-		request: limiter.request,
-		spanNamesOfAttempt: () => limiter.spanNamesOfAttempt(),
 		useUpWindow: () => limiter.burst(limit.per, limit),
 	}),
 });

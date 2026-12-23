@@ -8,7 +8,6 @@ export class CommandPublicationError extends Data.TaggedError("CommandPublicatio
 
 export interface CommandPublisher {
 	readonly publish: (keys: readonly unknown[], sync?: SyncToken) => Effect.Effect<void, CommandPublicationError, Reactivity.Reactivity>;
-	readonly recover: Effect.Effect<void, CommandPublicationError>;
 }
 
 export const CommandPublication = Context.Reference<CommandPublisher>("@shivaedev/changes/CommandPublication", {
@@ -18,6 +17,5 @@ export const CommandPublication = Context.Reference<CommandPublisher>("@shivaede
 				Effect.andThen(sync === undefined ? Effect.void : Effect.flatMap(SyncDelivery, (deliver) => deliver(sync))),
 				Effect.catchCause((cause) => Effect.fail(new CommandPublicationError({ cause }))),
 			),
-		recover: Effect.void,
 	}),
 });

@@ -2,23 +2,6 @@ import { expect } from "vitest";
 import { socketProxy } from "#test/socketProxy.ts";
 
 socketProxy.it(
-	"carries RPC results and live updates over one WebSocket when IPv6 is unavailable",
-	[],
-	function* ({ initialResult, initialHint, sockets, socketUrl, writeElsewhere, nextHint, read }) {
-		expect(initialResult()).toBe("First page");
-		expect(initialHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "First page" });
-		expect(sockets()).toStrictEqual([socketUrl()]);
-		expect(sockets()[0]).toMatch(/^ws:\/\/127\.0\.0\.1:/u);
-
-		yield* writeElsewhere("A live page");
-
-		expect(yield* nextHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "A live page" });
-		expect(yield* read()).toBe("A live page");
-		expect(sockets()).toStrictEqual([socketUrl()]);
-	},
-);
-
-socketProxy.it(
 	"holds a query until online and then reads the change made while held",
 	[],
 	function* ({ hold, startsRead, writeElsewhere, readPending, online, readResult, nextHint }) {

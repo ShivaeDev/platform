@@ -79,17 +79,17 @@ export const List = query("list", {
 });
 ```
 
-Neither query declares `reads`. A query that declares no keys listens on what its repository reads filter by, named from their arguments before the statement is sent. `get` reads `findOne({ where: { id, userId } })` and listens on that note's row; `list` reads `findMany({ where: { userId } })` and listens on the owner's `userId` bucket. A read that pins every column of a tuple bucket, such as `findMany({ where: { ownerId, day } })` over an `ownerDay` tuple declared on the collection as the [changes guide](../../packages/changes/README.md) shows, listens on that tuple's key; a tuple pinned only in part pins nothing, so the read falls back to a single-column bucket it pins. A read that pins no id and no bucket, or only buckets over 1,000 keys, listens on the whole table. The [sql guide](../../packages/sql/docs/live-reads.md) lists which key each filter pins. Filters on other columns do not narrow the key: a list filtered by owner and status reruns for any write in the owner's bucket.
+Neither query declares `reads`. A query that declares no keys listens on what its repository reads filter by, named from their arguments before the statement is sent. `get` reads `findOne({ where: { id, userId } })` and listens on that note's row; `list` reads `findMany({ where: { userId } })` and listens on the owner's `userId` bucket. A read that pins no id and no bucket, or only buckets over 1,000 keys, listens on the whole table. The [sql guide](../../packages/sql/docs/live-reads.md) lists which key each filter pins. Filters on other columns do not narrow the key: a list filtered by owner and status reruns for any write in the owner's bucket.
 
 Declared keys win. A query that declares `reads` or `readsCollections` listens exactly on those keys, and its repository reads add none. Declare them when the keys cannot come from a repository read:
 
 - A raw SQL read, such as a join, marks its key by interpolating it as the parameter it filters by with `readSql` from `@shivaedev/sql/readSql.ts`, as the [sql guide](../../packages/sql/README.md#write-the-sql-yourself) shows. A read through the native `sql` tag records no key, so a query built from such reads keeps a declared `reads`, such as `reads: () => [notes.list]` for a count over the whole table. When a query that declares no keys finishes a run without recording one, the host logs a warning that names it.
-- A raw read of a tuple bucket or a composite row declares its key, as in `reads: ({ day }, viewer) => (Option.isSome(viewer) ? [entries.bucket.ownerDay({ ownerId: viewer.value.id, day })] : [])`, because `readSql` binds one column per parameter and refuses such a key.
+- A raw read of a row whose key spans several columns declares that key in `reads`, because `readSql` binds one column per parameter and refuses it.
 - `reads: () => []` declares that a query reads nothing live, and logs no warning.
 
 The browser keeps no keys: every query reruns on the server and receives its new result over its subscription, so the keys a host records are all a query needs.
 
-Session-scoped contracts use these same keys. `keyScope: "session"` runs a contract's operations in the session's registry and adds no server key prefix. Repository writes from workers reach matching subscriptions without an authenticated write context. Shared dependencies can cause reruns for several accounts; model buckets narrow that fan-out.
+Repository writes from workers reach matching subscriptions without an authenticated write context. Shared dependencies can cause reruns for several accounts; model buckets narrow that fan-out.
 
 ## Push current results from the socket process
 
@@ -107,13 +107,13 @@ Pausing through `api[LiveConnection].paused` keeps consuming updates while holdi
 
 A command's reply reaches the client before the live queries it changed are updated. The client gives each command a number and names itself on its live streams. When the handler has finished, the host sends that number as a sync token on the change channel behind the command's keys. Every host's listener reads it in order, and the host holding that client's socket queues it in each of that client's subscriptions behind the hints already waiting there. A subscription confirms the token on its own stream after the reruns ahead of it. The client folds the confirmations into one signal per command with the states `sent`, `accepted` and `reflected`, and applies no optimistic update. Without PostgreSQL the host hands the token to its subscriptions directly.
 
-`untilReflected` from `@shivaedev/contract/commandSignal.ts` completes a command's Effect when it is reflected, and a client's `sync` waits the same way for writes it did not make. Client activity counts a command as pending until it is reflected or fails. A command that publishes nothing is reflected when its token returns, and a failed command sends no token and leaves nothing to wait for. The token leaves after the handler's last commit. Work a command starts for later, such as a job, is not covered. The [contract README](../../packages/contract/README.md#when-a-commands-change-is-on-the-screen) lists the rules for queries opened mid-command, reconnects, paused connections, a listener that was down, hosts from before sync tokens and other clients.
+`untilReflected` from `@shivaedev/contract/commandSignal.ts` completes a command's Effect when it is reflected, and a client's `sync` waits the same way for writes it did not make. Client activity counts a command as pending until it is reflected or fails. A command that publishes nothing is reflected when its token returns, and a failed command sends no token and leaves nothing to wait for. The token leaves after the handler's last commit. Work a command starts for later, such as a job, is not covered.
 
 ## PostgreSQL delivery and pool configuration
 
 The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Set the size of the pool with `database.maxConnections` in the application's description, or with `maxConnections` of sql's `postgresLayer(url, options)`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`.
 
-LISTEN requires a session connection. Startup waits for its own heartbeat. NOTIFY is a wake-up signal, not a durable log. Raw SQL writers must record their keys inside `transact`; rollback discards both writes and notifications. Payloads contain keys rather than row values, and oversized keys fail before commit.
+LISTEN requires a session connection. NOTIFY is a wake-up signal, not a durable log. Raw SQL writers must record their keys inside `transact`; rollback discards both writes and notifications. Payloads contain keys rather than row values, and oversized keys fail before commit.
 
 ## Session checks and cost
 

@@ -14,7 +14,7 @@ phoneProjects.it(
 			["not named", () => syncs(), expect.stringMatching(/google-services\.json from Firebase console[\s\S]*set the variable GOOGLE_SERVICES_FILE/u)],
 		]);
 
-		yield* firebaseSettings("lie beside package.json", { inside: "google-services.json" });
+		yield* firebaseSettings("lie beside the app in its repository", { inside: "../google-services.json" });
 		expect(yield* syncs()).toMatch(/Move google-services\.json out of the repository/u);
 
 		yield* firebaseSettings("are the key of a service account", { text: '{"type":"service_account"}' });
