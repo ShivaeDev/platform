@@ -2,14 +2,8 @@ import { type Context, Duration, Effect, Option, Schema } from "effect";
 import { deferralOf } from "@shivaedev/jobs/server/deferral.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { StoryTell } from "@shivaedev/test-story/server/StoryTell.ts";
+import { type FailedJob, JobsCrashed } from "#jobs/JobsCrashed.ts";
 import { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
-
-export interface FailedJob {
-	readonly failure: string;
-	readonly id: string;
-	readonly queue: string;
-	readonly state: "failed" | "retry";
-}
 
 export interface WorkerSignals {
 	readonly changes: Effect.Success<ReturnType<Context.Service.Shape<typeof PgBossInspection>["changes"]>>;
@@ -45,7 +39,7 @@ const storedJobs = Effect.fnUntraced(function* (queues: readonly string[]) {
 	return stored.flat();
 });
 
-// A failure is news once: `reported` holds the attempts that an earlier wait of the same controller has returned or told.
+// A failure is news once: `reported` holds the attempts that an earlier wait of the same controller has failed with.
 const newFailures = Effect.fnUntraced(function* (queues: readonly string[], reported: Set<string>) {
 	const tell = yield* StoryTell;
 	const found: FailedJob[] = [];
@@ -86,7 +80,7 @@ const gaveUp = Effect.fnUntraced(function* (queues: readonly string[]) {
 	});
 });
 
-export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (
+export const failuresUntilIdle = Effect.fn("PgBossTesting.failuresUntilIdle")(function* (
 	signals: WorkerSignals,
 	queues: readonly string[],
 	reported: Set<string>,
@@ -95,3 +89,7 @@ export const runUntilIdle = Effect.fn("PgBossTesting.runUntilIdle")(function* (
 	yield* idle(signals, named).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(named) }));
 	return yield* newFailures(named, reported);
 });
+
+export function noneCrashed(jobs: readonly FailedJob[]) {
+	return jobs.length === 0 ? Effect.void : Effect.fail(new JobsCrashed({ jobs }));
+}

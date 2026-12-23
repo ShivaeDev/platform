@@ -12,7 +12,7 @@
 
 ### Breaking
 
-- `@shivaedev/test-kits`: `runUntilIdle()` also returns jobs that failed and wait for their retry, and each returned job has a `state` of `"failed"` or `"retry"`. A story that expects no failure and now gets one had a job that crashed unseen: fix the job. A story that wants only final failures keeps those with `state === "failed"`.
+- `@shivaedev/test-kits`: `runUntilIdle()` and `timePasses()` fail with `JobsCrashed` when a job crashed, also when it waits for its retry, and `runUntilIdle()` no longer returns the failed jobs. A story that goes red now had a job that crashed unseen: fix the job. A story that expects the crash wraps its verb: `yield* answered(deliver())`, or `Effect.flip(testing.runUntilIdle())`, whose `jobs` are the failed ones. Delete a guard of your own that fails when the returned list is not empty. `FailedJob` moved to `@shivaedev/test-kits/jobs/JobsCrashed.ts`.
 
 ### Changed
 

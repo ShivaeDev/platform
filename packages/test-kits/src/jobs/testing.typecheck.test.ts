@@ -3,9 +3,9 @@ import { expectTypeOf } from "vitest";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 import type { Job } from "@shivaedev/jobs/server/job.ts";
+import type { JobsCrashed } from "#jobs/JobsCrashed.ts";
 import type { PgBossWaitError } from "#jobs/PgBossWaitError.ts";
 import { makePgBossTesting } from "#jobs/testing.ts";
-import type { FailedJob } from "#jobs/testingIdle.ts";
 
 class DecodeDependency extends Context.Service<DecodeDependency, number>()("@shivaedev/test-kits/test/DecodeDependency") {}
 
@@ -32,5 +32,5 @@ expectTypeOf<Effect.Success<typeof emptyReadout>>().toEqualTypeOf<Job<null>[]>()
 expectTypeOf<Effect.Services<typeof emptyReadout>>().toEqualTypeOf<never>();
 
 const run = testing.runUntilIdle();
-expectTypeOf<Effect.Success<typeof run>>().toEqualTypeOf<FailedJob[]>();
-expectTypeOf<Effect.Error<typeof run>>().toEqualTypeOf<PgBossError | PgBossWaitError>();
+expectTypeOf<Effect.Success<typeof run>>().toEqualTypeOf<void>();
+expectTypeOf<Effect.Error<typeof run>>().toEqualTypeOf<JobsCrashed | PgBossError | PgBossWaitError>();

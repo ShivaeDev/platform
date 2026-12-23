@@ -1,5 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
@@ -86,7 +87,7 @@ push.it(
 			yield* appleAnswers(reason, status, reason);
 		}
 		yield* send("alice", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		yield* outcomes(APPLE_ANSWERS.map(([, reason, delivery]) => [reason, () => deliveryTo(reason), delivery] as const));
 
 		yield* timePasses("59 seconds");
@@ -95,7 +96,7 @@ push.it(
 		yield* register("bob", "ExpiredProviderToken");
 		yield* appleAnswers("ExpiredProviderToken", 403, "ExpiredProviderToken");
 		yield* send("bob", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		yield* timePasses("1 minute");
 
 		const [invalid, invalidAgain] = yield* appleRequests("InvalidProviderToken");
@@ -125,16 +126,16 @@ push.it(
 
 		yield* appleClosesTheStream("alice's iPhone");
 		yield* send("alice", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		const closed = yield* deliveryTo("alice's iPhone");
 		yield* timePasses("1 minute");
 		yield* send("bob", FERN);
-		yield* deliverWhileAppleHangs("bob's iPhone");
+		yield* answered(deliverWhileAppleHangs("bob's iPhone"));
 		const hanging = yield* deliveryTo("bob's iPhone");
 		yield* timePasses("1 minute");
 		yield* appleAnswers("carol's iPhone", 400, "IdleTimeout");
 		yield* send("carol", FERN);
-		yield* deliver();
+		yield* answered(deliver());
 		const idle = yield* deliveryTo("carol's iPhone");
 		yield* timePasses("1 minute");
 
@@ -158,10 +159,10 @@ push.it(
 		yield* send("alice", FERN);
 
 		const waits: number[] = [];
-		yield* deliver();
+		yield* answered(deliver());
 		for (let retry = 0; retry < 9; retry += 1) {
 			waits.push(...(yield* retryWait()));
-			yield* timePasses("15 minutes");
+			yield* answered(timePasses("15 minutes"));
 		}
 
 		const minutes = waits.reduce((sum, wait) => sum + wait, 0) / 60;

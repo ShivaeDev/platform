@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { atLeast, atMost } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
@@ -52,7 +53,7 @@ email.it(
 		for (let retry = 1; retry <= RETRIES; retry += 1) {
 			const { secondsUntilRetry } = yield* storedRetryPlan(id);
 			waited += secondsUntilRetry;
-			yield* timePasses(`${secondsUntilRetry + 1} seconds`);
+			yield* answered(timePasses(`${secondsUntilRetry + 1} seconds`));
 		}
 
 		const stored = yield* failedDiagnostics();

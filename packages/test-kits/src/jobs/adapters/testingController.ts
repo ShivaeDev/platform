@@ -9,7 +9,7 @@ import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { decodeStoredData } from "@shivaedev/jobs/server/storedRows.ts";
 import { testingClient } from "#jobs/adapters/testingClient.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
-import { runUntilIdle, type WorkerSignals } from "#jobs/testingIdle.ts";
+import { failuresUntilIdle, noneCrashed, type WorkerSignals } from "#jobs/testingIdle.ts";
 
 interface RunningClient extends WorkerSignals {
 	readonly boss: Context.Service.Shape<typeof PgBoss>;
@@ -27,6 +27,9 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 	const running = Effect.suspend(() =>
 		started === undefined ? Effect.die(new Error("Provide the testing clientFactory to a jobs Layer first")) : Effect.succeed(started),
 	);
+	function failuresUntil(runtime: RunningClient, names: readonly string[]) {
+		return Effect.provideService(failuresUntilIdle(runtime, names, reported), PgBossInspection, runtime.inspection);
+	}
 	const observe = Effect.fnUntraced(function* (client: EngineClient, schema: string, time: PgBossTestClock | undefined) {
 		const boss = { client, schema };
 		const inspection = Context.get(
@@ -75,9 +78,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 				return yield* Effect.forEach(stored, (job) => Effect.map(decodeStoredData(queue, job.data), (data) => ({ ...job, data })));
 			}),
 		runUntilIdle: (named?: readonly Pick<QueueDefinition, "name">[]) =>
-			Effect.flatMap(running, (runtime) =>
-				Effect.provideService(runUntilIdle(runtime, named?.map(({ name }) => name) ?? [...queues], reported), PgBossInspection, runtime.inspection),
-			),
+			Effect.flatMap(running, (runtime) => Effect.flatMap(failuresUntil(runtime, named?.map(({ name }) => name) ?? [...queues]), noneCrashed)),
 		schedules: () =>
 			Effect.flatMap(running, ({ inspection }) => inspection.schedules()).pipe(
 				Effect.map((schedules) => schedules.map(({ name, cron, timezone }) => ({ cron, name, timezone }))),
@@ -88,13 +89,12 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			if (clock === undefined || time === undefined) {
 				return yield* Effect.die(new Error("Provide the story's TestClock to makePgBossTesting before passing time"));
 			}
-			const idle = Effect.provideService(runUntilIdle(runtime, [...queues], reported), PgBossInspection, runtime.inspection);
-			yield* idle;
+			const before = yield* failuresUntil(runtime, [...queues]);
 			const next = clock.currentTimeMillisUnsafe() + Duration.toMillis(Duration.fromInputUnsafe(duration));
 			yield* Effect.promise(() => time.setTime(next));
 			yield* clock.adjust(duration);
 			yield* Effect.promise(() => time.tick(0));
-			yield* idle;
+			yield* noneCrashed([...before, ...(yield* failuresUntil(runtime, [...queues]))]);
 		}),
 		trigger: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) =>
 			Effect.flatMap(running, ({ boss }) => Effect.provideService(runScheduleNow(schedule), PgBoss, boss)),
