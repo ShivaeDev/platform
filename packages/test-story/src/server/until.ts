@@ -44,21 +44,3 @@ export function until<A, E, R>(stream: Stream.Stream<A, E, R>, matches: (value: 
 		return Effect.raceFirst(read, deadline);
 	});
 }
-
-export function collectUntil<A, E, R>(stream: Stream.Stream<A, E, R>, matches: (values: readonly A[]) => boolean, options: UntilOptions) {
-	return Effect.suspend(() => {
-		const values: A[] = [];
-		return until(
-			stream.pipe(
-				Stream.mapEffect((value) =>
-					Effect.sync((): readonly A[] => {
-						values.push(value);
-						return [...values];
-					}),
-				),
-			),
-			matches,
-			options,
-		);
-	});
-}
