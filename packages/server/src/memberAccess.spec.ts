@@ -1,12 +1,12 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { signedIn, withoutSessions, wrote } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn, withoutSessions, wrote } from "#test/notes-app/traits.ts";
 
 notesApp.it(
-	"a visitor can ask for the app's version but is refused alice's notes, a save, a visit and a page without a sign-in check, by post and by socket, before anything of the app runs",
-	[wrote("alice", "Buy milk")],
-	function* ({ noticed, reads, readsVersion, savesTheme }) {
+	"a visitor can ask which page the app serves now but is refused alice's notes, a save, a visit and a page without a sign-in check, by post and by socket, before anything of the app runs",
+	[servesSite, wrote("alice", "Buy milk")],
+	function* ({ noticed, reads, readsServedPage, savesTheme }) {
 		yield* outcomes([
 			["notes by post", () => reads("a visitor", "notes", "alice", "post"), "failed with unauthorized"],
 			["notes by socket", () => reads("a visitor", "notes", "alice", "socket"), "failed with unauthorized"],
@@ -15,8 +15,8 @@ notesApp.it(
 			["a visit of their own", () => reads("a visitor", "visit"), "failed with unauthorized"],
 			["unguarded page by post", () => reads("a visitor", "unguarded notes", undefined, "post"), "failed with query read denied"],
 			["unguarded page by socket", () => reads("a visitor", "unguarded notes", undefined, "socket"), "failed with query read denied"],
-			["version by post", () => readsVersion("post"), "notes 1.0"],
-			["version by socket", () => readsVersion("socket"), "notes 1.0"],
+			["the script of the app's page by post", () => readsServedPage("post"), "/assets/app-a1b2c3d4.js"],
+			["the script of the app's page by socket", () => readsServedPage("socket"), "/assets/app-a1b2c3d4.js"],
 			["what the app noticed", () => noticed(), ["a visit began for nobody", "a visit began for nobody"]],
 		]);
 	},

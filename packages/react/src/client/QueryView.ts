@@ -1,12 +1,13 @@
-import { Cause, Option } from "effect";
+import { type Cause, Option } from "effect";
 import { createElement, type ReactNode, useContext } from "react";
 import type { Unhandled } from "#client/failures.ts";
 import { QueryLookContext } from "#client/QueryLookContext.ts";
 import type { QueryState } from "#client/resultState.ts";
-import { useFailureWording } from "#client/useFailureWording.ts";
+import { useFailureLayout } from "#client/useFailureLayout.ts";
 import { useQueryDefect } from "#client/useQueryDefect.ts";
 
 export interface FailureLayout {
+	readonly action: string;
 	readonly error: unknown;
 	readonly heading?: string | undefined;
 	readonly message: ReactNode;
@@ -25,11 +26,11 @@ export type QueryViewProps<A, E> = {
 
 export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	const { content, query } = props;
-	const word = useFailureWording();
+	const layoutOf = useFailureLayout();
 	const defect = useQueryDefect(query);
 	const look = useContext(QueryLookContext);
 	function failed(cause: Cause.Cause<unknown>, retry: () => void) {
-		return createElement(look.failure, { error: Cause.squash(cause), message: word(cause), retry, retrying: query.pending });
+		return createElement(look.failure, layoutOf({ cause, retry, retrying: query.pending }));
 	}
 	const refused = Option.map(Option.all([query.refusal, query.cause]), ([refusal, cause]) =>
 		props.failure === undefined ? failed(cause, query.refresh) : props.failure(refusal, query),
